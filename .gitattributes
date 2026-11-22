@@ -17,3 +17,8 @@
 *.png binary
 *.webp binary
 *.zip binary
+
+/apps/api/prisma/migrations/202610160001_org_scope_foundation/migration.sql -text
+/apps/api/prisma/migrations/202610160005_meal_plan_scope/migration.sql -text
+/apps/api/prisma/migrations/202610170004_guardian_consent_scope/migration.sql -text
+/apps/api/prisma/migrations/202610170007_staff_daily_report_scope/migration.sql -text
