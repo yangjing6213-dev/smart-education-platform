@@ -90,6 +90,25 @@ a {
 
 #admin-navigation {
   display: grid;
+  gap: 20px;
+}
+
+.admin-nav-group {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-nav-group h2 {
+  margin: 0;
+  padding: 0 12px;
+  color: #405548;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.admin-nav-links {
+  display: grid;
   gap: 4px;
 }
 
@@ -134,7 +153,7 @@ a {
 
 .institution-overview-eyebrow {
   margin: 0;
-  color: #62843d;
+  color: #4f682e;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -153,7 +172,7 @@ a {
 
 .institution-overview-header > p:last-child {
   margin: 0;
-  color: #64786a;
+  color: #526658;
   line-height: 1.65;
 }
 
@@ -176,7 +195,7 @@ a {
 }
 
 .institution-overview-scope dt {
-  color: #718374;
+  color: #526658;
   font-size: 14px;
 }
 
@@ -209,7 +228,7 @@ a {
 }
 
 .institution-overview-section-heading > span {
-  color: #718374;
+  color: #526658;
   font-size: 13px;
 }
 
@@ -263,7 +282,7 @@ a {
 }
 
 .institution-overview-link > span:first-child > span {
-  color: #64786a;
+  color: #526658;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -279,7 +298,7 @@ a {
   margin: 0;
   padding: 14px 16px;
   border-radius: 12px;
-  color: #64786a;
+  color: #526658;
   background: #eaf3dd;
   font-size: 13px;
   line-height: 1.6;

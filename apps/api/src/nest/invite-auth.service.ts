@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import {
   isRecord,
   isTrustedIdentity,
@@ -12,9 +12,16 @@ import type {
   ApiHttpRequest,
   InviteAuthOperations,
   InviteLoginResult,
+  ManagedAccountAccessScope,
+  ManagedAccountCreateInput,
+  ManagedAccountRecord,
+  ManagedAccountStatusInput,
   ProfileChangeRecord,
 } from "./api-tokens.js";
-import { InMemoryInviteAccountStore, type InviteAccountStore } from "./invite-account.store.js";
+import {
+  InMemoryInviteAccountStore,
+  type InviteAccountStore,
+} from "./invite-account.store.js";
 import { InMemoryInviteSessionStore, type InviteSessionStore } from "./invite-session-store.js";
 
 const PASSWORD_HASH_ALGORITHM = "scrypt";
@@ -187,8 +194,8 @@ export function parseInviteAccountsJson(
 }
 
 export async function createInvitePasswordHash(password: string): Promise<string> {
-  if (password.length < 12 || password.length > 128) {
-    throw new Error("Invite passwords must contain 12 to 128 characters.");
+  if (password.length < 8 || password.length > 128) {
+    throw new Error("Invite passwords must contain 8 to 128 characters.");
   }
   const salt = randomBytes(16);
   const derivedKey = await derivePasswordKey(password, salt);
@@ -226,10 +233,9 @@ export class InviteAuthService implements InviteAuthOperations {
 
     const normalized = normalizedUsername(username);
     const stored = normalized === undefined ? undefined : await this.accountStore.findByUsername(normalized);
-    const configured = stored ? this.accountsByActorId.get(stored.actor_id) : undefined;
     if (
       stored === undefined ||
-      configured === undefined ||
+      stored.memberships.length === 0 ||
       stored.account_status !== "ACTIVE"
     ) {
       await derivePasswordKey(password, DUMMY_SALT);
@@ -273,8 +279,9 @@ export class InviteAuthService implements InviteAuthOperations {
       return undefined;
     }
     const account = this.accountsByActorId.get(session.actorId);
-    const stored = account === undefined ? undefined : await this.accountStore.findByActorId(session.actorId);
-    if (account === undefined || stored === undefined || stored.account_status !== "ACTIVE") {
+    const stored = await this.accountStore.findByActorId(session.actorId);
+    const memberships = stored?.memberships.length ? stored.memberships : account?.memberships;
+    if (stored === undefined || memberships === undefined || memberships.length === 0 || stored.account_status !== "ACTIVE") {
       await this.sessions.delete(tokenHash);
       return undefined;
     }
@@ -283,11 +290,11 @@ export class InviteAuthService implements InviteAuthOperations {
       session: {
         trusted: true,
         status: "ACTIVE",
-        actor_id: account.identity.actor_id,
+        actor_id: session.actorId,
         expires_at: session.expiresAt.toISOString(),
       },
-      identity: { actor_id: account.identity.actor_id, display_name: stored.display_name },
-      memberships: account.memberships,
+      identity: { actor_id: session.actorId, display_name: stored.display_name },
+      memberships,
     };
   }
 
@@ -307,7 +314,6 @@ export class InviteAuthService implements InviteAuthOperations {
 
   public async getAccount(actorId: string): Promise<AccountCenterRecord | undefined> {
     await this.ensureInitialized();
-    if (!this.accountsByActorId.has(actorId)) return undefined;
     const account = await this.accountStore.findByActorId(actorId);
     if (account === undefined) return undefined;
     return {
@@ -322,7 +328,6 @@ export class InviteAuthService implements InviteAuthOperations {
     await this.ensureInitialized();
     const cleaned = cleanDisplayName(displayName);
     if (cleaned === undefined) return { ok: false, reason: "PROFILE_INVALID" };
-    if (!this.accountsByActorId.has(actorId)) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
     return this.accountStore.updateProfile(actorId, cleaned);
   }
 
@@ -334,7 +339,6 @@ export class InviteAuthService implements InviteAuthOperations {
     await this.ensureInitialized();
     const normalized = normalizedUsername(newUsername);
     if (normalized === undefined) return { ok: false, reason: "USERNAME_INVALID" };
-    if (!this.accountsByActorId.has(actorId)) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
     const verified = await this.verifyCurrentPassword(actorId, currentPassword);
     if (!verified.ok) return verified;
     return this.accountStore.updateUsername(actorId, normalized, normalized, this.now());
@@ -346,14 +350,61 @@ export class InviteAuthService implements InviteAuthOperations {
     newPassword: string,
   ): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
-    if (newPassword.length < 12 || newPassword.length > 128) {
+    if (newPassword.length < 8 || newPassword.length > 128) {
       return { ok: false, reason: "PASSWORD_INVALID" };
     }
-    if (!this.accountsByActorId.has(actorId)) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
     const verified = await this.verifyCurrentPassword(actorId, currentPassword);
     if (!verified.ok) return verified;
     const passwordHash = await createInvitePasswordHash(newPassword);
     return this.accountStore.updatePassword(actorId, passwordHash, this.now());
+  }
+
+  public async listManagedAccounts(
+    scope: ManagedAccountAccessScope,
+  ): Promise<readonly ManagedAccountRecord[]> {
+    await this.ensureInitialized();
+    if (!scope.capabilities.includes("memberships:manage")) return [];
+    return this.accountStore.listManagedAccounts(scope);
+  }
+
+  public async createManagedAccount(input: ManagedAccountCreateInput): Promise<{
+    readonly result: AccountUpdateResult;
+    readonly account?: ManagedAccountRecord;
+  }> {
+    await this.ensureInitialized();
+    if (!input.scope.capabilities.includes("memberships:manage")) {
+      return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+    }
+    const username = normalizedUsername(input.username);
+    if (username === undefined) return { result: { ok: false, reason: "USERNAME_INVALID" } };
+    const displayName = cleanDisplayName(input.display_name);
+    if (displayName === undefined) return { result: { ok: false, reason: "PROFILE_INVALID" } };
+    if (input.password.length < 8 || input.password.length > 128) {
+      return { result: { ok: false, reason: "PASSWORD_INVALID" } };
+    }
+    if (!("GUARDIAN" === input.role || "STAFF" === input.role || "INSTITUTION_ADMIN" === input.role)) {
+      return { result: { ok: false, reason: "MANAGED_ACCOUNT_ROLE_INVALID" } };
+    }
+    const passwordHash = await createInvitePasswordHash(input.password);
+    const result = await this.accountStore.createManagedAccount({
+      actor_id: randomUUID(),
+      username,
+      normalized_username: username,
+      display_name: displayName,
+      password_hash: passwordHash,
+      role: input.role,
+      scope: input.scope,
+      now: this.now(),
+    });
+    return result;
+  }
+
+  public async updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult> {
+    await this.ensureInitialized();
+    if (!input.scope.capabilities.includes("memberships:manage")) {
+      return { ok: false, reason: "FORBIDDEN_SCOPE" };
+    }
+    return this.accountStore.updateManagedAccountStatus({ ...input, now: this.now() });
   }
 
   public async createProfileChangeRequest(

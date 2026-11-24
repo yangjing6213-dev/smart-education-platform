@@ -63,7 +63,7 @@ export function AdminLoginPanel() {
         requested === "/admin/resources" ||
         requested === "/admin/guides"
           ? requested
-          : "/admin/binding-review";
+          : "/admin/institution";
       window.location.replace(nextPath);
     } catch {
       setMessage("暂时无法连接登录服务，请稍后重试。");

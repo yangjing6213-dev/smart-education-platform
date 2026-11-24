@@ -171,7 +171,7 @@ export function AdminBindingReviewPanel() {
     setBusy(true);
     try {
       await request<unknown>("identity/logout", { method: "POST", body: "{}" });
-      window.location.assign("/admin/login");
+      window.location.assign("/admin/login?next=%2Fadmin%2Fbinding-review");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "退出登录未完成，请重试。");
       setBusy(false);
@@ -193,7 +193,7 @@ export function AdminBindingReviewPanel() {
 
       <div className="binding-review-actions">
         {state === "UNAUTHENTICATED" ? (
-          <Link className="binding-review-primary" href="/admin/login">
+          <Link className="binding-review-primary" href="/admin/login?next=%2Fadmin%2Fbinding-review">
             前往账号登录
           </Link>
         ) : null}

@@ -25,3 +25,10 @@ test("account route is registered and accessible from both authenticated role ho
   assert.match(account, /退出所有设备/u);
   assert.doesNotMatch(account, /actor_id\s*:\s*account\.actor_id|tenant_id\s*:\s*.*input/u);
 });
+
+test("Mini account password change uses the shared 8–128 character policy", async () => {
+  const account = await read("../src/pages/account/index.tsx");
+  assert.match(account, /placeholder="至少 8 位新密码"/u);
+  assert.match(account, /maxlength=\{128\}/u);
+  assert.match(account, /newPassword\.length < 8/u);
+});

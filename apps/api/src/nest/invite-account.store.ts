@@ -1,7 +1,11 @@
 import type { TrustedMembership } from "@student-care/auth";
+import type { IdentityCapability } from "@student-care/contracts";
 import type {
   AccountCenterRecord,
   AccountUpdateResult,
+  ManagedAccountAccessScope,
+  ManagedAccountRecord,
+  ManagedAccountRole,
   ProfileChangeRecord,
 } from "./api-tokens.js";
 import type { InviteAccountConfiguration } from "./invite-auth.service.js";
@@ -17,6 +21,23 @@ export interface InviteAccountStore {
   initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void>;
   findByActorId(actorId: string): Promise<StoredInviteAccount | undefined>;
   findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined>;
+  listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]>;
+  createManagedAccount(input: {
+    readonly actor_id: string;
+    readonly username: string;
+    readonly normalized_username: string;
+    readonly display_name: string;
+    readonly password_hash: string;
+    readonly role: ManagedAccountRole;
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<{ readonly result: AccountUpdateResult; readonly account?: ManagedAccountRecord }>;
+  updateManagedAccountStatus(input: {
+    readonly target_actor_id: string;
+    readonly status: "ACTIVE" | "SUSPENDED";
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<AccountUpdateResult>;
   updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult>;
   updateUsername(
     actorId: string,
@@ -53,6 +74,15 @@ interface MemoryAccount {
   displayName: string;
   memberships: readonly TrustedMembership[];
   accountStatus: AccountCenterRecord["account_status"];
+}
+
+interface ManagedAccountAuditEvent {
+  readonly actor_id: string;
+  readonly subject_id: string;
+  readonly tenant_id: string;
+  readonly role: ManagedAccountRole;
+  readonly action: "CREATED" | "SUSPENDED" | "RESTORED";
+  readonly created_at: Date;
 }
 
 interface MemorySecurityEvent {
@@ -112,10 +142,67 @@ function canRequestOrganizationNameChange(
   );
 }
 
+const ROLE_CAPABILITIES: Readonly<Record<ManagedAccountRole, readonly IdentityCapability[]>> = {
+  GUARDIAN: ["identity:read", "memberships:read", "binding:apply", "binding:read", "leave:apply", "attendance:read", "learning:summary"],
+  STAFF: ["identity:read", "memberships:read", "care:read", "care:write", "daily:read", "daily:create", "daily:submit", "attendance:write", "leave:read", "feedback:create", "feedback:submit", "task:read", "task:claim", "task:start", "task:complete", "library:read"],
+  INSTITUTION_ADMIN: ["identity:read", "memberships:read", "memberships:manage", "content:write", "content:publish", "binding:review", "care:review", "care:publish", "daily:read", "daily:review", "feedback:review", "feedback:publish", "fees:manage", "learning:institution-setting", "library:manage", "notice:review", "notice:publish", "attendance:review", "leave:review", "students:transfer:review", "task:read", "task:assign", "task:check"],
+};
+
+export function managedAccountCapabilities(role: ManagedAccountRole): readonly IdentityCapability[] {
+  return ROLE_CAPABILITIES[role];
+}
+
+export function managedAccountRoleFromMembership(
+  membership: Pick<TrustedMembership, "capabilities">,
+): ManagedAccountRole | undefined {
+  if (membership.capabilities.includes("memberships:manage")) return "INSTITUTION_ADMIN";
+  if (
+    membership.capabilities.includes("binding:apply") ||
+    membership.capabilities.includes("learning:summary") ||
+    membership.capabilities.includes("leave:apply")
+  ) return "GUARDIAN";
+  if (
+    membership.capabilities.includes("care:write") ||
+    membership.capabilities.includes("daily:create")
+  ) return "STAFF";
+  return undefined;
+}
+
+function withinCampusScope(
+  target: readonly string[],
+  manager: readonly string[],
+): boolean {
+  if (manager.length === 0) return true;
+  return target.length > 0 && target.every((campusId) => manager.includes(campusId));
+}
+
+function validManagerScope(
+  account: MemoryAccount | undefined,
+  scope: ManagedAccountAccessScope,
+): boolean {
+  return account?.accountStatus === "ACTIVE" && scope.capabilities.includes("memberships:manage") &&
+    account.memberships.some((membership) => membership.tenant_id === scope.tenant_id &&
+      membership.status === "ACTIVE" && membership.capabilities.includes("memberships:manage") &&
+      JSON.stringify([...membership.campus_ids].sort()) === JSON.stringify([...scope.campus_ids].sort()));
+}
+
+function accountRecord(account: MemoryAccount, tenantId: string): ManagedAccountRecord | undefined {
+  const membership = account.memberships.find((item) => item.tenant_id === tenantId && item.status === "ACTIVE");
+  const role = membership && managedAccountRoleFromMembership(membership);
+  return role ? {
+    actor_id: account.actorId,
+    username: account.username,
+    display_name: account.displayName,
+    account_status: account.accountStatus,
+    role,
+  } : undefined;
+}
+
 export class InMemoryInviteAccountStore implements InviteAccountStore {
   private readonly accountsByActorId = new Map<string, MemoryAccount>();
   private readonly actorIdByUsername = new Map<string, string>();
   private readonly events: MemorySecurityEvent[] = [];
+  private readonly managedAccountAuditEvents: ManagedAccountAuditEvent[] = [];
   private readonly profileChanges = new Map<string, MemoryProfileChange>();
 
   public constructor(private readonly sessions?: InviteSessionStore) {}
@@ -152,6 +239,102 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
   public async findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined> {
     const actorId = this.actorIdByUsername.get(normalizedUsername);
     return actorId === undefined ? undefined : this.findByActorId(actorId);
+  }
+
+  public async listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]> {
+    const manager = this.accountsByActorId.get(scope.actor_id);
+    if (!validManagerScope(manager, scope)) return [];
+    return [...this.accountsByActorId.values()]
+      .filter((account) => account.memberships.some((membership) =>
+        membership.tenant_id === scope.tenant_id && membership.status === "ACTIVE" &&
+        withinCampusScope(membership.campus_ids, scope.campus_ids)))
+      .map((account) => accountRecord(account, scope.tenant_id))
+      .filter((account): account is ManagedAccountRecord => account !== undefined)
+      .sort((left, right) => left.username.localeCompare(right.username));
+  }
+
+  public async createManagedAccount(input: {
+    readonly actor_id: string;
+    readonly username: string;
+    readonly normalized_username: string;
+    readonly display_name: string;
+    readonly password_hash: string;
+    readonly role: ManagedAccountRole;
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<{ readonly result: AccountUpdateResult; readonly account?: ManagedAccountRecord }> {
+    const manager = this.accountsByActorId.get(input.scope.actor_id);
+    if (!validManagerScope(manager, input.scope)) return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+    if (this.actorIdByUsername.has(input.normalized_username)) return { result: { ok: false, reason: "USERNAME_TAKEN" } };
+    const membership: TrustedMembership = {
+      tenant_id: input.scope.tenant_id,
+      campus_ids: [...input.scope.campus_ids],
+      status: "ACTIVE",
+      capabilities: managedAccountCapabilities(input.role),
+    };
+    const account: MemoryAccount = {
+      actorId: input.actor_id,
+      username: input.username,
+      normalizedUsername: input.normalized_username,
+      passwordHash: input.password_hash,
+      displayName: input.display_name,
+      memberships: [membership],
+      accountStatus: "ACTIVE",
+    };
+    if (this.accountsByActorId.has(account.actorId)) return { result: { ok: false, reason: "ACCOUNT_NOT_FOUND" } };
+    this.accountsByActorId.set(account.actorId, account);
+    this.actorIdByUsername.set(account.normalizedUsername, account.actorId);
+    this.managedAccountAuditEvents.push({ actor_id: input.scope.actor_id, subject_id: account.actorId, tenant_id: input.scope.tenant_id, role: input.role, action: "CREATED", created_at: input.now });
+    return {
+      result: { ok: true },
+      account: {
+        actor_id: account.actorId,
+        username: account.username,
+        display_name: account.displayName,
+        account_status: account.accountStatus,
+        role: input.role,
+      },
+    };
+  }
+
+  public async updateManagedAccountStatus(input: {
+    readonly target_actor_id: string;
+    readonly status: "ACTIVE" | "SUSPENDED";
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<AccountUpdateResult> {
+    const manager = this.accountsByActorId.get(input.scope.actor_id);
+    const target = this.accountsByActorId.get(input.target_actor_id);
+    if (!validManagerScope(manager, input.scope)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
+    if (!target) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+    if (input.status === "SUSPENDED" && input.target_actor_id === input.scope.actor_id) return { ok: false, reason: "CANNOT_DISABLE_SELF" };
+    const targetMembership = target.memberships.find((membership) => membership.tenant_id === input.scope.tenant_id && membership.status === "ACTIVE");
+    if (!targetMembership || !withinCampusScope(targetMembership.campus_ids, input.scope.campus_ids)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
+    if (input.status === "SUSPENDED") {
+      if (target.memberships.some((membership) => membership.status === "ACTIVE" &&
+        (membership.tenant_id !== input.scope.tenant_id || !withinCampusScope(membership.campus_ids, input.scope.campus_ids)))) {
+        return { ok: false, reason: "ACCOUNT_SCOPE_CONFLICT" };
+      }
+      const targetRole = managedAccountRoleFromMembership(targetMembership);
+      if (targetRole === "INSTITUTION_ADMIN") {
+        const otherAdmins = [...this.accountsByActorId.values()].filter((account) => account.actorId !== target.actorId &&
+          account.accountStatus === "ACTIVE" && account.memberships.some((membership) => membership.tenant_id === input.scope.tenant_id &&
+            membership.status === "ACTIVE" && managedAccountRoleFromMembership(membership) === "INSTITUTION_ADMIN"));
+        if (otherAdmins.length === 0) return { ok: false, reason: "LAST_ADMIN_REQUIRED" };
+      }
+      target.accountStatus = "SUSPENDED";
+      await this.sessions?.deleteByActor?.(target.actorId);
+    } else {
+      if (target.accountStatus !== "SUSPENDED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+      target.accountStatus = "ACTIVE";
+    }
+    this.managedAccountAuditEvents.push({ actor_id: input.scope.actor_id, subject_id: target.actorId, tenant_id: input.scope.tenant_id,
+      role: managedAccountRoleFromMembership(targetMembership) ?? "STAFF", action: input.status === "ACTIVE" ? "RESTORED" : "SUSPENDED", created_at: input.now });
+    return { ok: true };
+  }
+
+  public getManagedAccountAuditEvents(): readonly ManagedAccountAuditEvent[] {
+    return this.managedAccountAuditEvents.map((event) => ({ ...event }));
   }
 
   public async updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult> {

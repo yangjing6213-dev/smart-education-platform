@@ -46,7 +46,63 @@ const expectedRoutes = [
   ["/admin/pickup-review", "接送异常处理"],
   ["/admin/health-incident-review", "健康异常审核", "健康异常审核与发布"],
   ["/admin/platform-operations", "平台运营"],
+  ["/admin/accounts", "账号管理"],
   ["/admin/account", "我的账号"],
+];
+const expectedNavigationGroups = [
+  {
+    label: "审批与审核",
+    hrefs: [
+      "/admin/student-transfers",
+      "/admin/staff-daily-review",
+      "/admin/monthly-feedback-review",
+      "/admin/child-monthly-review",
+      "/admin/binding-review",
+      "/admin/consent-review",
+      "/admin/leave-review",
+      "/admin/care-record-review",
+      "/admin/notice-review",
+      "/admin/supply-request-review",
+      "/admin/pickup-review",
+      "/admin/health-incident-review",
+    ],
+  },
+  {
+    label: "日常运营",
+    hrefs: [
+      "/admin/institution",
+      "/admin/fees",
+      "/admin/resources",
+      "/admin/statistics",
+      "/admin/learning-safety",
+      "/admin/staff",
+      "/admin/staff-credentials",
+      "/admin/staff-operations",
+      "/admin/staff-tasks",
+      "/admin/files",
+      "/admin/platform-operations",
+    ],
+  },
+  {
+    label: "公开内容",
+    hrefs: [
+      "/admin/home-content",
+      "/admin/public-teachers",
+      "/admin/meals",
+      "/admin/activities",
+      "/admin/guides",
+      "/admin/publishing",
+    ],
+  },
+  {
+    label: "账号与安全",
+    hrefs: [
+      "/admin/audit-logs",
+      "/admin/privacy-requests",
+      "/admin/accounts",
+      "/admin/account",
+    ],
+  },
 ];
 const browserRouteOrder = [
   expectedRoutes.find(([href]) => href === "/admin/monthly-feedback-review"),
@@ -167,9 +223,149 @@ async function launchAdminBrowser(t) {
   return { browser, baseUrl, nextMode };
 }
 
+test("institution administrators can create, suspend, and restore managed accounts", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t);
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const tenantId = "00000000-0000-4000-8000-000000000064";
+  const campusId = "00000000-0000-4000-8000-000000000065";
+  const adminId = "00000000-0000-4000-8000-000000000066";
+  let rows = [
+    { actor_id: adminId, username: "admin.demo", display_name: "合成机构管理员", account_status: "ACTIVE", role: "INSTITUTION_ADMIN" },
+    { actor_id: "00000000-0000-4000-8000-000000000067", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" },
+  ];
+  const calls = [];
+  const external = [];
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== baseUrl) {
+      external.push(url.origin);
+      return route.abort();
+    }
+    if (!url.pathname.startsWith("/api/admin/")) return route.continue();
+    const method = route.request().method();
+    calls.push({ method, path: url.pathname, query: url.search, body: route.request().postDataJSON() });
+    if (url.pathname === "/api/admin/identity/account")
+      return route.fulfill({ json: { data: {
+        actor_id: adminId,
+        username: "admin.demo",
+        display_name: "合成机构管理员",
+        account_status: "ACTIVE",
+        memberships: [{ tenant_id: tenantId, campus_ids: [campusId], status: "ACTIVE", capabilities: ["memberships:manage"] }],
+      } } });
+    if (url.pathname === "/api/admin/identity/managed-accounts" && method === "GET")
+      return route.fulfill({ json: { data: rows } });
+    if (url.pathname === "/api/admin/identity/managed-accounts" && method === "POST") {
+      const body = route.request().postDataJSON();
+      assert.deepEqual(Object.keys(body).sort(), ["display_name", "password", "role", "username"]);
+      const created = { actor_id: "00000000-0000-4000-8000-000000000068", username: body.username, display_name: body.display_name, account_status: "ACTIVE", role: body.role };
+      rows = [...rows, created];
+      return route.fulfill({ status: 201, json: { data: { ...created, password_hash: "must-not-render" } } });
+    }
+    if (/^\/api\/admin\/identity\/managed-accounts\/[0-9a-f-]+\/status$/u.test(url.pathname) && method === "PATCH") {
+      const actorId = url.pathname.split("/")[5];
+      const body = route.request().postDataJSON();
+      rows = rows.map((row) => row.actor_id === actorId ? { ...row, account_status: body.status } : row);
+      return route.fulfill({ json: { data: { updated: true, status: body.status, password_hash: "must-not-render" } } });
+    }
+    return route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND" } } });
+  });
+
+  try {
+    await page.goto(`${baseUrl}/admin/accounts`);
+    await page.getByRole("heading", { name: "账号管理", exact: true }).waitFor();
+    await page.getByText("合成员工", { exact: true }).waitFor();
+    const ownRow = page.locator(`[data-managed-account="${adminId}"]`);
+    await ownRow.waitFor();
+    assert.equal(await ownRow.getByRole("button", { name: "停用", exact: true }).count(), 0);
+    await page.getByLabel("登录用户名").fill("parent.demo");
+    await page.getByLabel("显示姓名").fill("合成家长");
+    await page.getByLabel("角色").selectOption("GUARDIAN");
+    await page.getByLabel("初始密码").fill("trial-123");
+    await page.getByRole("button", { name: "创建账号", exact: true }).click();
+    await page.getByText("合成家长", { exact: true }).waitFor();
+    assert.equal(await page.getByLabel("初始密码").inputValue(), "");
+    assert.doesNotMatch(await page.locator("body").innerText(), /must-not-render|trial-123/u);
+
+    const newRow = page.locator('[data-managed-account="00000000-0000-4000-8000-000000000068"]');
+    await newRow.getByRole("button", { name: "停用", exact: true }).click();
+    await newRow.getByText("已停用", { exact: true }).waitFor();
+    await newRow.getByRole("button", { name: "恢复", exact: true }).click();
+    await newRow.getByText("正常", { exact: true }).waitFor();
+    const accountCalls = calls.filter((call) => call.path.endsWith("managed-accounts"));
+    assert.equal(accountCalls.filter((call) => call.method === "POST").length, 1);
+    assert.ok(accountCalls.filter((call) => call.method === "GET").length >= 4);
+    assert.equal(calls.filter((call) => call.path.endsWith("/status")).length, 2);
+    assert.equal(accountCalls.every((call) => call.query === `?tenant_id=${tenantId}`), true);
+
+    if (process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR) {
+      const evidenceDir = resolve(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR);
+      await mkdir(evidenceDir, { recursive: true });
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({ path: resolve(evidenceDir, "desktop.png"), fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileState = await page.evaluate(() => ({
+      width: innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      layoutClass: document.querySelector(".admin-layout").className,
+      mobileQuery: matchMedia("(max-width: 760px)").matches,
+      menuWidth: document.querySelector(".nav-toggle").getBoundingClientRect().width,
+    }));
+    assert.equal(mobileState.width, 390);
+    assert.equal(mobileState.scrollWidth, 390);
+    assert.ok(mobileState.menuWidth > 0);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden");
+    await page.getByText("在账号列表左右滑动，可查看角色、状态和操作。", { exact: true }).waitFor();
+    const accountTable = page.locator("[data-managed-accounts-table]");
+    const tableGeometry = await accountTable.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    assert.ok(tableGeometry.scrollWidth > tableGeometry.clientWidth, JSON.stringify(tableGeometry));
+    await accountTable.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+    const mobileSuspend = newRow.getByRole("button", { name: "停用", exact: true });
+    const mobileSuspendBox = await mobileSuspend.boundingBox();
+    assert.ok(
+      mobileSuspendBox && mobileSuspendBox.x >= 0 && mobileSuspendBox.x + mobileSuspendBox.width <= 390,
+      JSON.stringify(mobileSuspendBox),
+    );
+    if (process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR) {
+      await page.locator('section[aria-labelledby="managed-account-list-title"]').screenshot({ path: resolve(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR, "mobile-actions.png") });
+    }
+    await mobileSuspend.click();
+    await newRow.getByText("已停用", { exact: true }).waitFor();
+    await accountTable.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+    await newRow.getByRole("button", { name: "恢复", exact: true }).click();
+    await newRow.getByText("正常", { exact: true }).waitFor();
+    await accountTable.evaluate((element) => { element.scrollLeft = 0; });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden");
+    const menuToggle = page.getByRole("button", { name: "打开菜单", exact: true });
+    await menuToggle.click();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "visible");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden");
+    assert.equal(await page.locator(".nav-toggle").getAttribute("aria-expanded"), "false");
+    if (process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR) {
+      const evidenceDir = resolve(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR);
+      await mkdir(evidenceDir, { recursive: true });
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({ path: resolve(evidenceDir, "mobile.png"), fullPage: true });
+    }
+    assert.deepEqual(external, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("invited login returns reviewers to the original page and rejects unsafe destinations", async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
-  const fallback = "/admin/binding-review";
+  const fallback = "/admin/institution";
   const notice = "/admin/notice-review";
   const transfer = "/admin/student-transfers";
   const homeContent = "/admin/home-content";
@@ -181,6 +377,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
     [account, account, "前往登录"],
     ["/admin/unknown", fallback],
     ["//external.invalid", fallback],
+    [null, fallback],
   ]) {
     await t.test(requested, async () => {
       const page = await browser.newPage();
@@ -237,7 +434,10 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           return route.fulfill({ status: 404, json: {} });
         });
         if (expected === fallback) {
-          await page.goto(baseUrl + "/admin/login?next=" + encodeURIComponent(requested));
+          const loginPath = requested
+            ? "/admin/login?next=" + encodeURIComponent(requested)
+            : "/admin/login";
+          await page.goto(baseUrl + loginPath);
         } else {
           await page.goto(baseUrl + requested);
           await page
@@ -249,6 +449,11 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           await page.waitForURL((url) => url.pathname === "/admin/login");
           assert.equal(new URL(page.url()).searchParams.get("next"), requested);
         }
+        assert.equal(await page.locator('a[href="/admin/institution"]').count(), 1);
+        assert.equal(
+          await page.getByText("无法登录？请联系所在机构管理员核对账号状态或重置密码。", { exact: true }).count(),
+          1,
+        );
         await page.locator("#admin-login-username").fill("reviewer-demo");
         await page.locator("#admin-login-password").fill("synthetic-input-only");
         await page.getByRole("button", { name: "登录", exact: true }).click();
@@ -1300,7 +1505,70 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   };
   await page.goto(`${baseUrl}/admin/institution`, { waitUntil: "networkidle" });
   assert.equal(await page.locator("h1").innerText(), "机构概览");
-  assert.equal(await page.locator("#admin-navigation a").count(), 32);
+  assert.equal(
+    await page.locator("#main-content").evaluate((main) => {
+      const overview = main.querySelector(".institution-overview-panel");
+      const setting = main.querySelector("[data-learning-institution-setting]");
+      return Boolean(
+        overview &&
+          setting &&
+          (overview.compareDocumentPosition(setting) & Node.DOCUMENT_POSITION_FOLLOWING),
+      );
+    }),
+    true,
+    "机构概览及当前校区应排在设置区之前。",
+  );
+  const overviewContrast = await page.locator(".institution-overview-panel").evaluate((panel) => {
+    const relativeLuminance = (color) => {
+      const [red, green, blue] = color.match(/[\d.]+/gu).slice(0, 3).map(Number);
+      const linear = [red, green, blue].map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const checks = [
+      [".institution-overview-eyebrow", "body"],
+      [".institution-overview-header > p:last-child", "body"],
+      [".institution-overview-scope dt", ".institution-overview-scope > div"],
+      [".institution-overview-section-heading > span", "body"],
+      [".institution-overview-link > span:first-child > span", ".institution-overview-link"],
+      [".institution-overview-note", ".institution-overview-note"],
+    ];
+    return checks.flatMap(([selector, backgroundSelector]) => {
+      const background = getComputedStyle(
+        backgroundSelector === "body" ? document.body : panel.querySelector(backgroundSelector),
+      ).backgroundColor;
+      const backgroundLuminance = relativeLuminance(background);
+      return [...panel.querySelectorAll(selector)].map((element) => {
+        const foregroundLuminance = relativeLuminance(getComputedStyle(element).color);
+        const ratio =
+          (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+          (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+        return { selector, text: element.textContent.trim(), ratio };
+      });
+    });
+  });
+  assert.ok(
+    overviewContrast.every(({ ratio }) => ratio >= 4.5),
+    `机构概览小字对比度必须至少为4.5:1：${JSON.stringify(overviewContrast)}`,
+  );
+  const navigation = page.locator("#admin-navigation");
+  assert.equal(await navigation.locator("a").count(), expectedRoutes.length);
+  const groups = navigation.locator("[data-admin-nav-group]");
+  assert.equal(await groups.count(), expectedNavigationGroups.length);
+  for (const [index, expectedGroup] of expectedNavigationGroups.entries()) {
+    const group = groups.nth(index);
+    assert.equal(await group.locator("h2").innerText(), expectedGroup.label);
+    assert.deepEqual(
+      await group.locator("a").evaluateAll((anchors) =>
+        anchors.map((anchor) => anchor.getAttribute("href")),
+      ),
+      expectedGroup.hrefs,
+    );
+  }
   const institutionSettingPanel = page.locator("[data-learning-institution-setting]");
   await institutionSettingPanel.waitFor();
   await page.getByText("已关闭", { exact: true }).waitFor();
@@ -2216,6 +2484,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         .waitFor();
       await page.waitForLoadState("networkidle");
       assert.equal(await page.locator(".admin-sidebar [aria-current=page]").getAttribute("href"), href);
+    } else if (href === "/admin/accounts") {
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
+      await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
+      await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
     } else {
       assert.equal(await page.locator(".migration-notice").count(), 1);
     }
@@ -2368,11 +2641,18 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     return fulfillJson(route, { error: { code: "NOT_FOUND" } }, 404);
   });
 
+  const initialHomeDraftRead = page.waitForResponse(
+    (response) =>
+      response.url() === `${baseUrl}${homeDraftPath}` &&
+      response.request().method() === "GET",
+  );
   await page.goto(`${baseUrl}/admin/home-content`, {
     waitUntil: "networkidle",
   });
+  assert.equal((await initialHomeDraftRead).status(), 404);
   const homeContentPanel = page.locator(".home-content-panel");
   await page.getByRole("heading", { name: "首页内容管理" }).waitFor();
+  await homeContentPanel.getByText("未保存", { exact: true }).waitFor();
   assert.match(await homeContentPanel.innerText(), /仅使用合成示例资料/u);
   assert.match(await homeContentPanel.innerText(), /未保存/u);
   assert.equal(homeContentCalls.filter((call) => call.method !== "GET").length, 0);
@@ -2646,7 +2926,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.goto(baseUrl + "/admin/binding-review", { waitUntil: "networkidle" });
   await page.locator("[data-binding-review-state='UNAUTHENTICATED']").waitFor();
   await page.getByRole("link", { name: "前往账号登录" }).click();
-  await page.waitForURL("**/admin/login");
+  await page.waitForURL((url) => url.pathname === "/admin/login");
+  assert.equal(new URL(page.url()).searchParams.get("next"), "/admin/binding-review");
   await page.locator("#admin-login-username").fill("missing-demo");
   await page.locator("#admin-login-password").fill("synthetic-only-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
@@ -2696,7 +2977,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.getByText("关系申请已拒绝。", { exact: true }).waitFor();
   assert.equal(await page.locator(".binding-review-row").count(), 0);
   await page.getByRole("button", { name: "退出登录" }).click();
-  await page.waitForURL("**/admin/login");
+  await page.waitForURL((url) => url.pathname === "/admin/login");
+  assert.equal(new URL(page.url()).searchParams.get("next"), "/admin/binding-review");
 
   await page.locator("#admin-login-username").fill("parent-demo");
   await page.locator("#admin-login-password").fill("synthetic-only-password");

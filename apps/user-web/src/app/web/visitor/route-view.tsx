@@ -97,6 +97,9 @@ function officialInstitutionPage(): ReactNode {
         <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
         <h1 id="official-institution-heading">机构介绍</h1>
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
+        <p className="section-note" data-institution-copy-source="fixed">
+          本页机构介绍为网站固定文案，目前不由管理后台编辑。
+        </p>
       </section>
       <section
         id="institution-culture"
@@ -150,6 +153,9 @@ function publicHomePage(
         <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
         <h1 id="visitor-home-heading">做有温度的教育，温暖孩子成长路。</h1>
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
+        <p className="section-note" data-institution-copy-source="fixed">
+          本页机构介绍为网站固定文案，目前不由管理后台编辑。
+        </p>
         <a className="button button-dark" href="/web/visitor/institution">
           了解同芯学园 <span aria-hidden="true">→</span>
         </a>
@@ -197,17 +203,9 @@ function publicHomePage(
           </div>
           <p className="section-note">机构活动实景照片。</p>
         </div>
-        <figure className="visitor-home-activity-card">
-          <img
-            className="visitor-home-activity-photo"
-            data-institution-activity-photo
-            src="/assets/institution-activity-visit.jpg"
-            alt="同芯学园教师带领学生参加校园参观交流活动"
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>教师与学生参加校园活动</figcaption>
-        </figure>
+        <p className="public-vertical-card status-message" role="status">
+          暂无可展示的活动照片。
+        </p>
       </section>
       <section
         className="public-vertical-section institution-team-section"
@@ -218,30 +216,11 @@ function publicHomePage(
             <p className="visitor-section-kicker">同芯学园 · 教师团队</p>
             <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
           </div>
-          <p className="section-note">教师团队真实合影。</p>
+          <p className="section-note">暂无可展示的教师团队照片。</p>
         </div>
-        <div className="institution-team-grid">
-          <figure className="institution-team-card">
-            <img
-              className="institution-team-photo"
-              src="/assets/teacher-team-outdoor.jpg"
-              alt="同芯学园教师团队户外合影"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>教师团队 · 户外合影</figcaption>
-          </figure>
-          <figure className="institution-team-card">
-            <img
-              className="institution-team-photo"
-              src="/assets/teacher-team-campus.jpg"
-              alt="同芯学园教师团队在校区合影"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>教师团队 · 校区合影</figcaption>
-          </figure>
-        </div>
+        <p className="public-vertical-card status-message" role="status">
+          教师团队照片暂不可用。
+        </p>
       </section>
       <PublicMealsPanel />
       <section
@@ -258,6 +237,22 @@ function publicHomePage(
         </div>
         <div id="contact-intent-body" data-contact-intent-body />
         <ContactIntent />
+      </section>
+      <section
+        id="public-content-notice"
+        className="public-vertical-section"
+        aria-labelledby="public-content-notice-heading"
+      >
+        <h2 id="public-content-notice-heading">公开资料使用说明</h2>
+        <p>
+          页面只展示适合公开的机构资料，并尽量减少未成年人相关信息的展示。当前暂无可展示的活动或团队照片。
+        </p>
+        <a className="text-link" href="#contact-intent">
+          查看反馈入口
+        </a>
+        <p className="section-note">
+          反馈入口仅为本机演示，反馈内容不会送达机构。
+        </p>
       </section>
     </main>
   );

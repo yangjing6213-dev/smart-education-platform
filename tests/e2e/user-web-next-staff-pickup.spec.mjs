@@ -3,7 +3,8 @@ import test from "node:test";
 import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { browserApiModuleUrl, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 import {
   capture,
   clickParentControl,
@@ -14,11 +15,14 @@ import {
 } from "./helpers/user-web-next-browser.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const evidenceRoot = resolve(repositoryRoot, "artifacts/rc-a1609/run/browser");
-const apiOutput = resolve(repositoryRoot, "apps/api/dist/src");
+const browserEnv = process.env.TASK20_BROWSER_ARTIFACT_ROOT
+  ? process.env
+  : { ...process.env, TASK20_BROWSER_ARTIFACT_ROOT: "artifacts/rc-a1609/run" };
+const releasePaths = resolveReleaseBrowserPaths(repositoryRoot, browserEnv);
+const evidenceRoot = join(releasePaths.artifactRoot, "browser");
 const [{ createApiApp }, { InviteAuthService, createInvitePasswordHash }] = await Promise.all([
-  import(pathToFileURL(join(apiOutput, "nest/api-app.js")).href),
-  import(pathToFileURL(join(apiOutput, "nest/invite-auth.service.js")).href),
+  import(browserApiModuleUrl(repositoryRoot, "nest/api-app.js", browserEnv).href),
+  import(browserApiModuleUrl(repositoryRoot, "nest/invite-auth.service.js", browserEnv).href),
 ]);
 
 const tenantId = "00000000-0000-4000-8000-000000000064";
@@ -133,7 +137,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   const previousDistDir = process.env.TASK20_NEXT_DIST_DIR;
   process.env.USER_WEB_LOCAL_NEST_API = apiUrl;
   process.env.USER_WEB_LOCAL_PREVIEW = "true";
-  process.env.TASK20_NEXT_DIST_DIR = ".next-rc-a1609-user-web";
+  process.env.TASK20_NEXT_DIST_DIR = releasePaths.userDistDirectory;
   t.after(async () => {
     if (previousApi === undefined) delete process.env.USER_WEB_LOCAL_NEST_API;
     else process.env.USER_WEB_LOCAL_NEST_API = previousApi;

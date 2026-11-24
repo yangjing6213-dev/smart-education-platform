@@ -186,6 +186,8 @@ export type TenantWhereInput = {
   memberships?: Prisma.MembershipListRelationFilter
   institutionContentRecords?: Prisma.InstitutionContentRecordListRelationFilter
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventListRelationFilter
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestListRelationFilter
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventListRelationFilter
 }
 
 export type TenantOrderByWithRelationInput = {
@@ -198,6 +200,8 @@ export type TenantOrderByWithRelationInput = {
   memberships?: Prisma.MembershipOrderByRelationAggregateInput
   institutionContentRecords?: Prisma.InstitutionContentRecordOrderByRelationAggregateInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventOrderByRelationAggregateInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestOrderByRelationAggregateInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventOrderByRelationAggregateInput
 }
 
 export type TenantWhereUniqueInput = Prisma.AtLeast<{
@@ -213,6 +217,8 @@ export type TenantWhereUniqueInput = Prisma.AtLeast<{
   memberships?: Prisma.MembershipListRelationFilter
   institutionContentRecords?: Prisma.InstitutionContentRecordListRelationFilter
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventListRelationFilter
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestListRelationFilter
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventListRelationFilter
 }, "id">
 
 export type TenantOrderByWithAggregationInput = {
@@ -247,6 +253,8 @@ export type TenantCreateInput = {
   memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUncheckedCreateInput = {
@@ -259,6 +267,8 @@ export type TenantUncheckedCreateInput = {
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUpdateInput = {
@@ -271,6 +281,8 @@ export type TenantUpdateInput = {
   memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantUncheckedUpdateInput = {
@@ -283,6 +295,8 @@ export type TenantUncheckedUpdateInput = {
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantCreateManyInput = {
@@ -338,14 +352,6 @@ export type TenantScalarRelationFilter = {
   isNot?: Prisma.TenantWhereInput
 }
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string
-}
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type TenantCreateNestedOneWithoutCampusesInput = {
   create?: Prisma.XOR<Prisma.TenantCreateWithoutCampusesInput, Prisma.TenantUncheckedCreateWithoutCampusesInput>
   connectOrCreate?: Prisma.TenantCreateOrConnectWithoutCampusesInput
@@ -388,6 +394,34 @@ export type TenantUpdateOneRequiredWithoutInstitutionContentPublicationEventsNes
   update?: Prisma.XOR<Prisma.XOR<Prisma.TenantUpdateToOneWithWhereWithoutInstitutionContentPublicationEventsInput, Prisma.TenantUpdateWithoutInstitutionContentPublicationEventsInput>, Prisma.TenantUncheckedUpdateWithoutInstitutionContentPublicationEventsInput>
 }
 
+export type TenantCreateNestedOneWithoutManagedAccountAuditEventsInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedCreateWithoutManagedAccountAuditEventsInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutManagedAccountAuditEventsInput
+  connect?: Prisma.TenantWhereUniqueInput
+}
+
+export type TenantUpdateOneRequiredWithoutManagedAccountAuditEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedCreateWithoutManagedAccountAuditEventsInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutManagedAccountAuditEventsInput
+  upsert?: Prisma.TenantUpsertWithoutManagedAccountAuditEventsInput
+  connect?: Prisma.TenantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TenantUpdateToOneWithWhereWithoutManagedAccountAuditEventsInput, Prisma.TenantUpdateWithoutManagedAccountAuditEventsInput>, Prisma.TenantUncheckedUpdateWithoutManagedAccountAuditEventsInput>
+}
+
+export type TenantCreateNestedOneWithoutUserProfileChangeRequestsInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedCreateWithoutUserProfileChangeRequestsInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutUserProfileChangeRequestsInput
+  connect?: Prisma.TenantWhereUniqueInput
+}
+
+export type TenantUpdateOneRequiredWithoutUserProfileChangeRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.TenantCreateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedCreateWithoutUserProfileChangeRequestsInput>
+  connectOrCreate?: Prisma.TenantCreateOrConnectWithoutUserProfileChangeRequestsInput
+  upsert?: Prisma.TenantUpsertWithoutUserProfileChangeRequestsInput
+  connect?: Prisma.TenantWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TenantUpdateToOneWithWhereWithoutUserProfileChangeRequestsInput, Prisma.TenantUpdateWithoutUserProfileChangeRequestsInput>, Prisma.TenantUncheckedUpdateWithoutUserProfileChangeRequestsInput>
+}
+
 export type TenantCreateNestedOneWithoutMembershipsInput = {
   create?: Prisma.XOR<Prisma.TenantCreateWithoutMembershipsInput, Prisma.TenantUncheckedCreateWithoutMembershipsInput>
   connectOrCreate?: Prisma.TenantCreateOrConnectWithoutMembershipsInput
@@ -411,6 +445,8 @@ export type TenantCreateWithoutCampusesInput = {
   memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUncheckedCreateWithoutCampusesInput = {
@@ -422,6 +458,8 @@ export type TenantUncheckedCreateWithoutCampusesInput = {
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
 }
 
 export type TenantCreateOrConnectWithoutCampusesInput = {
@@ -449,6 +487,8 @@ export type TenantUpdateWithoutCampusesInput = {
   memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantUncheckedUpdateWithoutCampusesInput = {
@@ -460,6 +500,8 @@ export type TenantUncheckedUpdateWithoutCampusesInput = {
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantCreateWithoutInstitutionContentRecordsInput = {
@@ -471,6 +513,8 @@ export type TenantCreateWithoutInstitutionContentRecordsInput = {
   campuses?: Prisma.CampusCreateNestedManyWithoutTenantInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUncheckedCreateWithoutInstitutionContentRecordsInput = {
@@ -482,6 +526,8 @@ export type TenantUncheckedCreateWithoutInstitutionContentRecordsInput = {
   campuses?: Prisma.CampusUncheckedCreateNestedManyWithoutTenantInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
 }
 
 export type TenantCreateOrConnectWithoutInstitutionContentRecordsInput = {
@@ -509,6 +555,8 @@ export type TenantUpdateWithoutInstitutionContentRecordsInput = {
   campuses?: Prisma.CampusUpdateManyWithoutTenantNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantUncheckedUpdateWithoutInstitutionContentRecordsInput = {
@@ -520,6 +568,8 @@ export type TenantUncheckedUpdateWithoutInstitutionContentRecordsInput = {
   campuses?: Prisma.CampusUncheckedUpdateManyWithoutTenantNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantCreateWithoutInstitutionContentPublicationEventsInput = {
@@ -531,6 +581,8 @@ export type TenantCreateWithoutInstitutionContentPublicationEventsInput = {
   campuses?: Prisma.CampusCreateNestedManyWithoutTenantInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUncheckedCreateWithoutInstitutionContentPublicationEventsInput = {
@@ -542,6 +594,8 @@ export type TenantUncheckedCreateWithoutInstitutionContentPublicationEventsInput
   campuses?: Prisma.CampusUncheckedCreateNestedManyWithoutTenantInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
 }
 
 export type TenantCreateOrConnectWithoutInstitutionContentPublicationEventsInput = {
@@ -569,6 +623,8 @@ export type TenantUpdateWithoutInstitutionContentPublicationEventsInput = {
   campuses?: Prisma.CampusUpdateManyWithoutTenantNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantUncheckedUpdateWithoutInstitutionContentPublicationEventsInput = {
@@ -580,6 +636,144 @@ export type TenantUncheckedUpdateWithoutInstitutionContentPublicationEventsInput
   campuses?: Prisma.CampusUncheckedUpdateManyWithoutTenantNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantCreateWithoutManagedAccountAuditEventsInput = {
+  id?: string
+  name: string
+  slug: string
+  status: string
+  createdAt?: Date | string
+  campuses?: Prisma.CampusCreateNestedManyWithoutTenantInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+}
+
+export type TenantUncheckedCreateWithoutManagedAccountAuditEventsInput = {
+  id?: string
+  name: string
+  slug: string
+  status: string
+  createdAt?: Date | string
+  campuses?: Prisma.CampusUncheckedCreateNestedManyWithoutTenantInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+}
+
+export type TenantCreateOrConnectWithoutManagedAccountAuditEventsInput = {
+  where: Prisma.TenantWhereUniqueInput
+  create: Prisma.XOR<Prisma.TenantCreateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedCreateWithoutManagedAccountAuditEventsInput>
+}
+
+export type TenantUpsertWithoutManagedAccountAuditEventsInput = {
+  update: Prisma.XOR<Prisma.TenantUpdateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedUpdateWithoutManagedAccountAuditEventsInput>
+  create: Prisma.XOR<Prisma.TenantCreateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedCreateWithoutManagedAccountAuditEventsInput>
+  where?: Prisma.TenantWhereInput
+}
+
+export type TenantUpdateToOneWithWhereWithoutManagedAccountAuditEventsInput = {
+  where?: Prisma.TenantWhereInput
+  data: Prisma.XOR<Prisma.TenantUpdateWithoutManagedAccountAuditEventsInput, Prisma.TenantUncheckedUpdateWithoutManagedAccountAuditEventsInput>
+}
+
+export type TenantUpdateWithoutManagedAccountAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campuses?: Prisma.CampusUpdateManyWithoutTenantNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantUncheckedUpdateWithoutManagedAccountAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campuses?: Prisma.CampusUncheckedUpdateManyWithoutTenantNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantCreateWithoutUserProfileChangeRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status: string
+  createdAt?: Date | string
+  campuses?: Prisma.CampusCreateNestedManyWithoutTenantInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutTenantInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
+}
+
+export type TenantUncheckedCreateWithoutUserProfileChangeRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status: string
+  createdAt?: Date | string
+  campuses?: Prisma.CampusUncheckedCreateNestedManyWithoutTenantInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutTenantInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
+}
+
+export type TenantCreateOrConnectWithoutUserProfileChangeRequestsInput = {
+  where: Prisma.TenantWhereUniqueInput
+  create: Prisma.XOR<Prisma.TenantCreateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedCreateWithoutUserProfileChangeRequestsInput>
+}
+
+export type TenantUpsertWithoutUserProfileChangeRequestsInput = {
+  update: Prisma.XOR<Prisma.TenantUpdateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedUpdateWithoutUserProfileChangeRequestsInput>
+  create: Prisma.XOR<Prisma.TenantCreateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedCreateWithoutUserProfileChangeRequestsInput>
+  where?: Prisma.TenantWhereInput
+}
+
+export type TenantUpdateToOneWithWhereWithoutUserProfileChangeRequestsInput = {
+  where?: Prisma.TenantWhereInput
+  data: Prisma.XOR<Prisma.TenantUpdateWithoutUserProfileChangeRequestsInput, Prisma.TenantUncheckedUpdateWithoutUserProfileChangeRequestsInput>
+}
+
+export type TenantUpdateWithoutUserProfileChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campuses?: Prisma.CampusUpdateManyWithoutTenantNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutTenantNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
+}
+
+export type TenantUncheckedUpdateWithoutUserProfileChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  campuses?: Prisma.CampusUncheckedUpdateManyWithoutTenantNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutTenantNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantCreateWithoutMembershipsInput = {
@@ -591,6 +785,8 @@ export type TenantCreateWithoutMembershipsInput = {
   campuses?: Prisma.CampusCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutTenantInput
 }
 
 export type TenantUncheckedCreateWithoutMembershipsInput = {
@@ -602,6 +798,8 @@ export type TenantUncheckedCreateWithoutMembershipsInput = {
   campuses?: Prisma.CampusUncheckedCreateNestedManyWithoutTenantInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutTenantInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutTenantInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutTenantInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutTenantInput
 }
 
 export type TenantCreateOrConnectWithoutMembershipsInput = {
@@ -629,6 +827,8 @@ export type TenantUpdateWithoutMembershipsInput = {
   campuses?: Prisma.CampusUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUpdateManyWithoutTenantNestedInput
 }
 
 export type TenantUncheckedUpdateWithoutMembershipsInput = {
@@ -640,6 +840,8 @@ export type TenantUncheckedUpdateWithoutMembershipsInput = {
   campuses?: Prisma.CampusUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutTenantNestedInput
   institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutTenantNestedInput
+  userProfileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutTenantNestedInput
+  managedAccountAuditEvents?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutTenantNestedInput
 }
 
 
@@ -652,6 +854,8 @@ export type TenantCountOutputType = {
   memberships: number
   institutionContentRecords: number
   institutionContentPublicationEvents: number
+  userProfileChangeRequests: number
+  managedAccountAuditEvents: number
 }
 
 export type TenantCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -659,6 +863,8 @@ export type TenantCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   memberships?: boolean | TenantCountOutputTypeCountMembershipsArgs
   institutionContentRecords?: boolean | TenantCountOutputTypeCountInstitutionContentRecordsArgs
   institutionContentPublicationEvents?: boolean | TenantCountOutputTypeCountInstitutionContentPublicationEventsArgs
+  userProfileChangeRequests?: boolean | TenantCountOutputTypeCountUserProfileChangeRequestsArgs
+  managedAccountAuditEvents?: boolean | TenantCountOutputTypeCountManagedAccountAuditEventsArgs
 }
 
 /**
@@ -699,6 +905,20 @@ export type TenantCountOutputTypeCountInstitutionContentPublicationEventsArgs<Ex
   where?: Prisma.InstitutionContentPublicationEventWhereInput
 }
 
+/**
+ * TenantCountOutputType without action
+ */
+export type TenantCountOutputTypeCountUserProfileChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserProfileChangeRequestWhereInput
+}
+
+/**
+ * TenantCountOutputType without action
+ */
+export type TenantCountOutputTypeCountManagedAccountAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+}
+
 
 export type TenantSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -710,6 +930,8 @@ export type TenantSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   memberships?: boolean | Prisma.Tenant$membershipsArgs<ExtArgs>
   institutionContentRecords?: boolean | Prisma.Tenant$institutionContentRecordsArgs<ExtArgs>
   institutionContentPublicationEvents?: boolean | Prisma.Tenant$institutionContentPublicationEventsArgs<ExtArgs>
+  userProfileChangeRequests?: boolean | Prisma.Tenant$userProfileChangeRequestsArgs<ExtArgs>
+  managedAccountAuditEvents?: boolean | Prisma.Tenant$managedAccountAuditEventsArgs<ExtArgs>
   _count?: boolean | Prisma.TenantCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["tenant"]>
 
@@ -743,6 +965,8 @@ export type TenantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   memberships?: boolean | Prisma.Tenant$membershipsArgs<ExtArgs>
   institutionContentRecords?: boolean | Prisma.Tenant$institutionContentRecordsArgs<ExtArgs>
   institutionContentPublicationEvents?: boolean | Prisma.Tenant$institutionContentPublicationEventsArgs<ExtArgs>
+  userProfileChangeRequests?: boolean | Prisma.Tenant$userProfileChangeRequestsArgs<ExtArgs>
+  managedAccountAuditEvents?: boolean | Prisma.Tenant$managedAccountAuditEventsArgs<ExtArgs>
   _count?: boolean | Prisma.TenantCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TenantIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -755,6 +979,8 @@ export type $TenantPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     memberships: Prisma.$MembershipPayload<ExtArgs>[]
     institutionContentRecords: Prisma.$InstitutionContentRecordPayload<ExtArgs>[]
     institutionContentPublicationEvents: Prisma.$InstitutionContentPublicationEventPayload<ExtArgs>[]
+    userProfileChangeRequests: Prisma.$UserProfileChangeRequestPayload<ExtArgs>[]
+    managedAccountAuditEvents: Prisma.$ManagedAccountAuditEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1160,6 +1386,8 @@ export interface Prisma__TenantClient<T, Null = never, ExtArgs extends runtime.T
   memberships<T extends Prisma.Tenant$membershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   institutionContentRecords<T extends Prisma.Tenant$institutionContentRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$institutionContentRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstitutionContentRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   institutionContentPublicationEvents<T extends Prisma.Tenant$institutionContentPublicationEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$institutionContentPublicationEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InstitutionContentPublicationEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  userProfileChangeRequests<T extends Prisma.Tenant$userProfileChangeRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$userProfileChangeRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserProfileChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  managedAccountAuditEvents<T extends Prisma.Tenant$managedAccountAuditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Tenant$managedAccountAuditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ManagedAccountAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1680,6 +1908,54 @@ export type Tenant$institutionContentPublicationEventsArgs<ExtArgs extends runti
   take?: number
   skip?: number
   distinct?: Prisma.InstitutionContentPublicationEventScalarFieldEnum | Prisma.InstitutionContentPublicationEventScalarFieldEnum[]
+}
+
+/**
+ * Tenant.userProfileChangeRequests
+ */
+export type Tenant$userProfileChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserProfileChangeRequest
+   */
+  select?: Prisma.UserProfileChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserProfileChangeRequest
+   */
+  omit?: Prisma.UserProfileChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserProfileChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.UserProfileChangeRequestWhereInput
+  orderBy?: Prisma.UserProfileChangeRequestOrderByWithRelationInput | Prisma.UserProfileChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.UserProfileChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserProfileChangeRequestScalarFieldEnum | Prisma.UserProfileChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * Tenant.managedAccountAuditEvents
+ */
+export type Tenant$managedAccountAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ManagedAccountAuditEvent
+   */
+  select?: Prisma.ManagedAccountAuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ManagedAccountAuditEvent
+   */
+  omit?: Prisma.ManagedAccountAuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ManagedAccountAuditEventInclude<ExtArgs> | null
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+  orderBy?: Prisma.ManagedAccountAuditEventOrderByWithRelationInput | Prisma.ManagedAccountAuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.ManagedAccountAuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ManagedAccountAuditEventScalarFieldEnum | Prisma.ManagedAccountAuditEventScalarFieldEnum[]
 }
 
 /**

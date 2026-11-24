@@ -1,10 +1,20 @@
 import type { PrismaClient } from "../generated/prisma/client.js";
+import { randomUUID } from "node:crypto";
+import type { TrustedMembership } from "@student-care/auth";
 import type {
   AccountUpdateResult,
+  ManagedAccountAccessScope,
+  ManagedAccountRecord,
+  ManagedAccountRole,
   ProfileChangeRecord,
 } from "./api-tokens.js";
 import type { InviteAccountConfiguration } from "./invite-auth.service.js";
-import type { InviteAccountStore, StoredInviteAccount } from "./invite-account.store.js";
+import {
+  managedAccountCapabilities,
+  managedAccountRoleFromMembership,
+  type InviteAccountStore,
+  type StoredInviteAccount,
+} from "./invite-account.store.js";
 
 function accountStatus(status: string): StoredInviteAccount["account_status"] {
   if (status === "ACTIVE" || status === "REVOKED") return status;
@@ -14,6 +24,69 @@ function accountStatus(status: string): StoredInviteAccount["account_status"] {
 function prismaCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("code" in error)) return undefined;
   return typeof error.code === "string" ? error.code : undefined;
+}
+
+function isManagedRole(value: string | null): value is ManagedAccountRole {
+  return value === "GUARDIAN" || value === "STAFF" || value === "INSTITUTION_ADMIN";
+}
+
+function withinCampusScope(target: readonly string[], manager: readonly string[]): boolean {
+  return manager.length === 0 || (target.length > 0 && target.every((campusId) => manager.includes(campusId)));
+}
+
+function sameCampusScope(left: readonly string[], right: readonly string[]): boolean {
+  return JSON.stringify([...left].sort()) === JSON.stringify([...right].sort());
+}
+
+function storedMemberships(
+  actorId: string,
+  rows: readonly { tenantId: string; status: string; role: string | null; campuses: readonly { campusId: string }[] }[],
+  fallback: readonly TrustedMembership[],
+): readonly TrustedMembership[] {
+  return rows.flatMap((row) => {
+    if (row.status !== "ACTIVE" && row.status !== "SUSPENDED") return [];
+    const campusIds = row.campuses.map((campus) => campus.campusId).sort();
+    const role = isManagedRole(row.role) ? row.role : undefined;
+    const configured = fallback.find((membership) => membership.tenant_id === row.tenantId &&
+      sameCampusScope(membership.campus_ids, campusIds));
+    if (role !== undefined || configured !== undefined) {
+      const resolvedRole = role ?? managedAccountRoleFromMembership(configured!);
+      return [{
+        tenant_id: row.tenantId,
+        campus_ids: campusIds,
+        status: row.status,
+        capabilities: resolvedRole ? managedAccountCapabilities(resolvedRole) : configured!.capabilities,
+      } as TrustedMembership];
+    }
+    const scopedConfigurations = fallback.filter((membership) =>
+      membership.tenant_id === row.tenantId &&
+      membership.campus_ids.length > 0 &&
+      membership.campus_ids.every((campusId) => campusIds.includes(campusId)));
+    if (scopedConfigurations.length) {
+      return scopedConfigurations.map((membership) => ({
+        tenant_id: row.tenantId,
+        campus_ids: [...membership.campus_ids].sort(),
+        status: row.status,
+        capabilities: membership.capabilities,
+      } as TrustedMembership));
+    }
+    return [{ tenant_id: row.tenantId, campus_ids: campusIds, status: row.status, capabilities: [] } as TrustedMembership];
+  });
+}
+
+function safeManagedRecord(value: {
+  userId: string;
+  username: string;
+  displayName: string;
+  user: { status: string };
+}, role: ManagedAccountRole): ManagedAccountRecord {
+  return {
+    actor_id: value.userId,
+    username: value.username,
+    display_name: value.displayName,
+    account_status: accountStatus(value.user.status),
+    role,
+  };
 }
 
 function profileChangeRecord(value: {
@@ -40,6 +113,8 @@ function profileChangeRecord(value: {
 }
 
 export class PrismaInviteAccountStore implements InviteAccountStore {
+  private readonly configuredMembershipsByActorId = new Map<string, readonly TrustedMembership[]>();
+
   public constructor(private readonly prisma: PrismaClient) {}
 
   public async initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void> {
@@ -48,6 +123,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         async (tx) => {
           for (const account of accounts) {
             const userId = account.identity.actor_id;
+            this.configuredMembershipsByActorId.set(userId, account.memberships);
             const existing = await tx.inviteAuthAccount.findUnique({ where: { userId } });
             if (existing) continue;
             await tx.inviteAuthAccount.create({
@@ -71,7 +147,17 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
   public async findByActorId(actorId: string): Promise<StoredInviteAccount | undefined> {
     const value = await this.prisma.inviteAuthAccount.findUnique({
       where: { userId: actorId },
-      include: { user: { select: { status: true } } },
+      include: {
+        user: {
+          select: {
+            status: true,
+            memberships: {
+              where: { status: "ACTIVE" },
+              include: { campuses: { select: { campusId: true } } },
+            },
+          },
+        },
+      },
     });
     return value === null
       ? undefined
@@ -82,14 +168,24 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           password_hash: value.passwordHash,
           display_name: value.displayName,
           account_status: accountStatus(value.user.status),
-          memberships: [],
+          memberships: storedMemberships(actorId, value.user.memberships, this.configuredMembershipsByActorId.get(actorId) ?? []),
         };
   }
 
   public async findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined> {
     const value = await this.prisma.inviteAuthAccount.findUnique({
       where: { normalizedUsername },
-      include: { user: { select: { status: true } } },
+      include: {
+        user: {
+          select: {
+            status: true,
+            memberships: {
+              where: { status: "ACTIVE" },
+              include: { campuses: { select: { campusId: true } } },
+            },
+          },
+        },
+      },
     });
     return value === null
       ? undefined
@@ -100,8 +196,166 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           password_hash: value.passwordHash,
           display_name: value.displayName,
           account_status: accountStatus(value.user.status),
-          memberships: [],
+          memberships: storedMemberships(value.userId, value.user.memberships, this.configuredMembershipsByActorId.get(value.userId) ?? []),
         };
+  }
+
+  public async listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]> {
+    return this.prisma.$transaction(async (tx) => {
+      const managerRows = await tx.membership.findMany({
+        where: { tenantId: scope.tenant_id, userId: scope.actor_id, status: "ACTIVE" },
+        include: { campuses: { select: { campusId: true } } },
+      });
+      if (!scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
+        sameCampusScope(row.campuses.map((campus) => campus.campusId), scope.campus_ids))) return [];
+      const rows = await tx.inviteAuthAccount.findMany({
+        where: { user: { memberships: { some: { tenantId: scope.tenant_id, status: "ACTIVE" } } } },
+        include: { user: { select: { status: true, memberships: { where: { tenantId: scope.tenant_id, status: "ACTIVE" }, include: { campuses: { select: { campusId: true } } } } } } },
+      });
+      const records: ManagedAccountRecord[] = [];
+      for (const account of rows) {
+        for (const membership of account.user.memberships) {
+          const campusIds = membership.campuses.map((campus) => campus.campusId);
+          if (!withinCampusScope(campusIds, scope.campus_ids)) continue;
+          const configured = this.configuredMembershipsByActorId.get(account.userId)?.find((item) =>
+            item.tenant_id === membership.tenantId && sameCampusScope(item.campus_ids, campusIds));
+          const role = isManagedRole(membership.role) ? membership.role : configured ? managedAccountRoleFromMembership(configured) : undefined;
+          if (role) records.push(safeManagedRecord(account, role));
+        }
+      }
+      return records.sort((left, right) => left.username.localeCompare(right.username));
+    });
+  }
+
+  public async createManagedAccount(input: {
+    readonly actor_id: string;
+    readonly username: string;
+    readonly normalized_username: string;
+    readonly display_name: string;
+    readonly password_hash: string;
+    readonly role: ManagedAccountRole;
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<{ readonly result: AccountUpdateResult; readonly account?: ManagedAccountRecord }> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const managerRows = await tx.membership.findMany({
+          where: { tenantId: input.scope.tenant_id, userId: input.scope.actor_id, status: "ACTIVE" },
+          include: { campuses: { select: { campusId: true } } },
+        });
+        if (!input.scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
+          sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+          return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+        }
+        await tx.user.create({ data: { id: input.actor_id, status: "ACTIVE" } });
+        await tx.inviteAuthAccount.create({ data: {
+          userId: input.actor_id,
+          username: input.username,
+          normalizedUsername: input.normalized_username,
+          passwordHash: input.password_hash,
+          displayName: input.display_name,
+        } });
+        const membershipId = randomUUID();
+        await tx.membership.create({ data: {
+          tenantId: input.scope.tenant_id,
+          id: membershipId,
+          userId: input.actor_id,
+          status: "ACTIVE",
+          role: input.role,
+        } });
+        if (input.scope.campus_ids.length) {
+          await tx.membershipCampus.createMany({ data: input.scope.campus_ids.map((campusId) => ({
+            tenantId: input.scope.tenant_id,
+            membershipId,
+            campusId,
+          })) });
+        }
+        await tx.managedAccountAuditEvent.create({ data: {
+          tenantId: input.scope.tenant_id,
+          actorUserId: input.scope.actor_id,
+          subjectUserId: input.actor_id,
+          role: input.role,
+          action: "CREATED",
+          createdAt: input.now,
+        } });
+        return { result: { ok: true }, account: {
+          actor_id: input.actor_id,
+          username: input.username,
+          display_name: input.display_name,
+          account_status: "ACTIVE",
+          role: input.role,
+        } };
+      }, { isolationLevel: "Serializable", maxWait: 4000, timeout: 8000 });
+    } catch (error) {
+      if (prismaCode(error) === "P2002") return { result: { ok: false, reason: "USERNAME_TAKEN" } };
+      throw error;
+    }
+  }
+
+  public async updateManagedAccountStatus(input: {
+    readonly target_actor_id: string;
+    readonly status: "ACTIVE" | "SUSPENDED";
+    readonly scope: ManagedAccountAccessScope;
+    readonly now: Date;
+  }): Promise<AccountUpdateResult> {
+    if (input.status === "SUSPENDED" && input.target_actor_id === input.scope.actor_id) {
+      return { ok: false, reason: "CANNOT_DISABLE_SELF" };
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const managerRows = await tx.membership.findMany({
+        where: { tenantId: input.scope.tenant_id, userId: input.scope.actor_id, status: "ACTIVE" },
+        include: { campuses: { select: { campusId: true } } },
+      });
+      if (!input.scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
+        sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+        return { ok: false, reason: "FORBIDDEN_SCOPE" };
+      }
+      const target = await tx.inviteAuthAccount.findUnique({
+        where: { userId: input.target_actor_id },
+        include: { user: { select: { status: true, memberships: { where: { status: "ACTIVE" }, include: { campuses: { select: { campusId: true } } } } } } },
+      });
+      if (!target) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+      const memberships = target.user.memberships;
+      const inTenant = memberships.filter((membership) => membership.tenantId === input.scope.tenant_id);
+      if (!inTenant.length || !inTenant.some((membership) => withinCampusScope(membership.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+        return { ok: false, reason: "FORBIDDEN_SCOPE" };
+      }
+      if (input.status === "SUSPENDED" && memberships.some((membership) =>
+        membership.tenantId !== input.scope.tenant_id || !withinCampusScope(membership.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+        return { ok: false, reason: "ACCOUNT_SCOPE_CONFLICT" };
+      }
+      const targetMembership = inTenant.find((membership) => withinCampusScope(membership.campuses.map((campus) => campus.campusId), input.scope.campus_ids));
+      if (!targetMembership) return { ok: false, reason: "FORBIDDEN_SCOPE" };
+      const configured = this.configuredMembershipsByActorId.get(target.userId)?.find((item) =>
+        item.tenant_id === targetMembership.tenantId && sameCampusScope(item.campus_ids, targetMembership.campuses.map((campus) => campus.campusId)));
+      const role = isManagedRole(targetMembership.role) ? targetMembership.role : configured ? managedAccountRoleFromMembership(configured) : undefined;
+      if (!role) return { ok: false, reason: "MANAGED_ACCOUNT_ROLE_INVALID" };
+      if (input.status === "SUSPENDED" && role === "INSTITUTION_ADMIN") {
+        const activeMemberships = await tx.membership.findMany({
+          where: { tenantId: input.scope.tenant_id, status: "ACTIVE", userId: { not: input.target_actor_id } },
+          select: { role: true, userId: true },
+        });
+        const anotherAdmin = activeMemberships.some((membership) => {
+          if (membership.role === "INSTITUTION_ADMIN") return true;
+          return this.configuredMembershipsByActorId.get(membership.userId)?.some((item) =>
+            item.tenant_id === input.scope.tenant_id && managedAccountRoleFromMembership(item) === "INSTITUTION_ADMIN") ?? false;
+        });
+        if (!anotherAdmin) return { ok: false, reason: "LAST_ADMIN_REQUIRED" };
+      }
+      if (input.status === "ACTIVE" && target.user.status !== "SUSPENDED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+      if (input.status === "SUSPENDED" && target.user.status !== "ACTIVE") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+      await tx.user.update({ where: { id: input.target_actor_id }, data: { status: input.status } });
+      if (input.status === "SUSPENDED") await tx.inviteAuthSession.deleteMany({ where: { userId: input.target_actor_id } });
+      await tx.managedAccountAuditEvent.create({ data: {
+        tenantId: input.scope.tenant_id,
+        actorUserId: input.scope.actor_id,
+        subjectUserId: input.target_actor_id,
+        role,
+        action: input.status === "ACTIVE" ? "RESTORED" : "SUSPENDED",
+        createdAt: input.now,
+      } });
+      return { ok: true };
+    }, { isolationLevel: "Serializable", maxWait: 4000, timeout: 8000 });
   }
 
   public async updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult> {

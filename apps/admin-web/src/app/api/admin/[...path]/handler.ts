@@ -296,6 +296,15 @@ function allowed(method: string, path: readonly string[]): boolean {
   }
   if (joined === "/identity/login" || joined === "/identity/logout") return method === "POST";
   if (joined === "/identity/account") return method === "GET";
+  if (joined === "/identity/managed-accounts") return method === "GET" || method === "POST";
+  if (
+    path.length === 4 &&
+    path[0] === "identity" &&
+    path[1] === "managed-accounts" &&
+    UUID.test(path[2] ?? "") &&
+    path[3] === "status"
+  )
+    return method === "PATCH";
   if (joined === "/identity/account/profile" || joined === "/identity/account/username")
     return method === "PATCH";
   if (
@@ -616,6 +625,28 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
     );
   }
   if (joined === "/identity/logout") return keys.length === 0;
+  if (joined === "/identity/managed-accounts" && method === "POST")
+    return (
+      keys.length === 4 &&
+      typeof value.username === "string" &&
+      /^[a-z0-9][a-z0-9._-]{2,63}$/iu.test(value.username) &&
+      typeof value.display_name === "string" &&
+      value.display_name.trim().length > 0 &&
+      value.display_name.length <= 80 &&
+      ["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(value.role)) &&
+      typeof value.password === "string" &&
+      value.password.length >= 8 &&
+      value.password.length <= 128
+    );
+  if (
+    path.length === 4 &&
+    path[0] === "identity" &&
+    path[1] === "managed-accounts" &&
+    UUID.test(path[2] ?? "") &&
+    path[3] === "status" &&
+    method === "PATCH"
+  )
+    return keys.length === 1 && ["ACTIVE", "SUSPENDED"].includes(String(value.status));
   if (joined === "/identity/account/profile")
     return keys.length === 1 && typeof value.display_name === "string" && value.display_name.length <= 80;
   if (joined === "/identity/account/username")
@@ -634,7 +665,7 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
       value.current_password.length > 0 &&
       value.current_password.length <= 128 &&
       typeof value.new_password === "string" &&
-      value.new_password.length >= 12 &&
+      value.new_password.length >= 8 &&
       value.new_password.length <= 128
     );
   if (joined === "/identity/account/logout-all") return keys.length === 0;
@@ -781,8 +812,20 @@ function validIdentityQuery(
     path[1] === "profile-change-requests" &&
     UUID.test(path[2] ?? "") &&
     (path[3] === "approve" || path[3] === "reject");
+  const scopedManagedAccounts =
+    path.length === 2 &&
+    path[0] === "identity" &&
+    path[1] === "managed-accounts" &&
+    (method === "GET" || method === "POST");
+  const scopedManagedAccountStatus =
+    method === "PATCH" &&
+    path.length === 4 &&
+    path[0] === "identity" &&
+    path[1] === "managed-accounts" &&
+    UUID.test(path[2] ?? "") &&
+    path[3] === "status";
   return (
-    (scopedRead || scopedReview) &&
+    (scopedRead || scopedReview || scopedManagedAccounts || scopedManagedAccountStatus) &&
     entries.length === 1 &&
     entries[0]?.[0] === "tenant_id" &&
     UUID.test(entries[0]?.[1] ?? "")
@@ -864,6 +907,51 @@ function safeAccount(payload: unknown): unknown | undefined {
       memberships,
     },
   };
+}
+
+function safeManagedAccount(value: unknown): Record<string, unknown> | undefined {
+  if (
+    !isRecord(value) ||
+    typeof value.actor_id !== "string" ||
+    !UUID.test(value.actor_id) ||
+    typeof value.username !== "string" ||
+    !/^[a-z0-9][a-z0-9._-]{2,63}$/u.test(value.username) ||
+    typeof value.display_name !== "string" ||
+    !value.display_name.trim() ||
+    !["ACTIVE", "SUSPENDED", "REVOKED"].includes(String(value.account_status)) ||
+    !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(value.role))
+  )
+    return undefined;
+  return {
+    actor_id: value.actor_id,
+    username: value.username,
+    display_name: value.display_name,
+    account_status: value.account_status,
+    role: value.role,
+  };
+}
+
+function safeManagedAccounts(payload: unknown): unknown | undefined {
+  if (!isRecord(payload) || !Array.isArray(payload.data)) return undefined;
+  const data = payload.data.map(safeManagedAccount);
+  if (data.some((item) => item === undefined)) return undefined;
+  return { data };
+}
+
+function safeManagedAccountCreate(payload: unknown): unknown | undefined {
+  if (!isRecord(payload)) return undefined;
+  const data = safeManagedAccount(payload.data);
+  return data ? { data } : undefined;
+}
+
+function safeManagedAccountStatus(payload: unknown): unknown | undefined {
+  if (!isRecord(payload) || !isRecord(payload.data)) return undefined;
+  if (
+    payload.data.updated !== true ||
+    !["ACTIVE", "SUSPENDED"].includes(String(payload.data.status))
+  )
+    return undefined;
+  return { data: { updated: true, status: payload.data.status } };
 }
 
 function safeProfileChange(value: unknown): Record<string, unknown> | undefined {
@@ -1929,7 +2017,15 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   }
 
   const safePayload =
-    path[0] === "identity" && path[1] === "account" && path.length <= 3
+    path[0] === "identity" && path[1] === "managed-accounts"
+      ? path.length === 2 && method === "GET"
+        ? safeManagedAccounts(payload)
+        : path.length === 2 && method === "POST"
+          ? safeManagedAccountCreate(payload)
+          : path.length === 4 && path[3] === "status"
+            ? safeManagedAccountStatus(payload)
+            : undefined
+    : path[0] === "identity" && path[1] === "account" && path.length <= 3
       ? path.length === 2 || path[2] === "profile"
         ? safeAccount(payload)
         : path[2] === "profile-change-requests"

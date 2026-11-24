@@ -178,6 +178,12 @@ export type UserWhereInput = {
   transfersRequested?: Prisma.StudentTransferRequestListRelationFilter
   transfersReviewed?: Prisma.StudentTransferRequestListRelationFilter
   transferAuditEvents?: Prisma.StudentTransferAuditEventListRelationFilter
+  inviteAuthAccount?: Prisma.XOR<Prisma.InviteAuthAccountNullableScalarRelationFilter, Prisma.InviteAuthAccountWhereInput> | null
+  identitySecurityEvents?: Prisma.IdentitySecurityEventListRelationFilter
+  profileChangeRequests?: Prisma.UserProfileChangeRequestListRelationFilter
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestListRelationFilter
+  managedAccountActions?: Prisma.ManagedAccountAuditEventListRelationFilter
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -196,6 +202,12 @@ export type UserOrderByWithRelationInput = {
   transfersRequested?: Prisma.StudentTransferRequestOrderByRelationAggregateInput
   transfersReviewed?: Prisma.StudentTransferRequestOrderByRelationAggregateInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventOrderByRelationAggregateInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountOrderByWithRelationInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventOrderByRelationAggregateInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestOrderByRelationAggregateInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestOrderByRelationAggregateInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventOrderByRelationAggregateInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -217,6 +229,12 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   transfersRequested?: Prisma.StudentTransferRequestListRelationFilter
   transfersReviewed?: Prisma.StudentTransferRequestListRelationFilter
   transferAuditEvents?: Prisma.StudentTransferAuditEventListRelationFilter
+  inviteAuthAccount?: Prisma.XOR<Prisma.InviteAuthAccountNullableScalarRelationFilter, Prisma.InviteAuthAccountWhereInput> | null
+  identitySecurityEvents?: Prisma.IdentitySecurityEventListRelationFilter
+  profileChangeRequests?: Prisma.UserProfileChangeRequestListRelationFilter
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestListRelationFilter
+  managedAccountActions?: Prisma.ManagedAccountAuditEventListRelationFilter
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventListRelationFilter
 }, "id">
 
 export type UserOrderByWithAggregationInput = {
@@ -253,6 +271,12 @@ export type UserCreateInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -271,6 +295,12 @@ export type UserUncheckedCreateInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUpdateInput = {
@@ -289,6 +319,12 @@ export type UserUpdateInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -307,6 +343,12 @@ export type UserUncheckedUpdateInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -367,6 +409,92 @@ export type UserUpdateOneRequiredWithoutInviteAuthSessionsNestedInput = {
   upsert?: Prisma.UserUpsertWithoutInviteAuthSessionsInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutInviteAuthSessionsInput, Prisma.UserUpdateWithoutInviteAuthSessionsInput>, Prisma.UserUncheckedUpdateWithoutInviteAuthSessionsInput>
+}
+
+export type UserCreateNestedOneWithoutInviteAuthAccountInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutInviteAuthAccountInput, Prisma.UserUncheckedCreateWithoutInviteAuthAccountInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutInviteAuthAccountInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutInviteAuthAccountNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutInviteAuthAccountInput, Prisma.UserUncheckedCreateWithoutInviteAuthAccountInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutInviteAuthAccountInput
+  upsert?: Prisma.UserUpsertWithoutInviteAuthAccountInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutInviteAuthAccountInput, Prisma.UserUpdateWithoutInviteAuthAccountInput>, Prisma.UserUncheckedUpdateWithoutInviteAuthAccountInput>
+}
+
+export type UserCreateNestedOneWithoutIdentitySecurityEventsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedCreateWithoutIdentitySecurityEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdentitySecurityEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutIdentitySecurityEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedCreateWithoutIdentitySecurityEventsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIdentitySecurityEventsInput
+  upsert?: Prisma.UserUpsertWithoutIdentitySecurityEventsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutIdentitySecurityEventsInput, Prisma.UserUpdateWithoutIdentitySecurityEventsInput>, Prisma.UserUncheckedUpdateWithoutIdentitySecurityEventsInput>
+}
+
+export type UserCreateNestedOneWithoutManagedAccountActionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountActionsInput, Prisma.UserUncheckedCreateWithoutManagedAccountActionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedAccountActionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutManagedAccountHistoryInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedCreateWithoutManagedAccountHistoryInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedAccountHistoryInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutManagedAccountActionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountActionsInput, Prisma.UserUncheckedCreateWithoutManagedAccountActionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedAccountActionsInput
+  upsert?: Prisma.UserUpsertWithoutManagedAccountActionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutManagedAccountActionsInput, Prisma.UserUpdateWithoutManagedAccountActionsInput>, Prisma.UserUncheckedUpdateWithoutManagedAccountActionsInput>
+}
+
+export type UserUpdateOneRequiredWithoutManagedAccountHistoryNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedCreateWithoutManagedAccountHistoryInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedAccountHistoryInput
+  upsert?: Prisma.UserUpsertWithoutManagedAccountHistoryInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutManagedAccountHistoryInput, Prisma.UserUpdateWithoutManagedAccountHistoryInput>, Prisma.UserUncheckedUpdateWithoutManagedAccountHistoryInput>
+}
+
+export type UserCreateNestedOneWithoutProfileChangeRequestsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedCreateWithoutProfileChangeRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileChangeRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutReviewedProfileChangesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedCreateWithoutReviewedProfileChangesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewedProfileChangesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutProfileChangeRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedCreateWithoutProfileChangeRequestsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutProfileChangeRequestsInput
+  upsert?: Prisma.UserUpsertWithoutProfileChangeRequestsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProfileChangeRequestsInput, Prisma.UserUpdateWithoutProfileChangeRequestsInput>, Prisma.UserUncheckedUpdateWithoutProfileChangeRequestsInput>
+}
+
+export type UserUpdateOneWithoutReviewedProfileChangesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedCreateWithoutReviewedProfileChangesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewedProfileChangesInput
+  upsert?: Prisma.UserUpsertWithoutReviewedProfileChangesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReviewedProfileChangesInput, Prisma.UserUpdateWithoutReviewedProfileChangesInput>, Prisma.UserUncheckedUpdateWithoutReviewedProfileChangesInput>
 }
 
 export type UserCreateNestedOneWithoutMembershipsInput = {
@@ -540,6 +668,12 @@ export type UserCreateWithoutInviteAuthSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutInviteAuthSessionsInput = {
@@ -557,6 +691,12 @@ export type UserUncheckedCreateWithoutInviteAuthSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutInviteAuthSessionsInput = {
@@ -590,6 +730,12 @@ export type UserUpdateWithoutInviteAuthSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutInviteAuthSessionsInput = {
@@ -607,6 +753,660 @@ export type UserUncheckedUpdateWithoutInviteAuthSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserCreateWithoutInviteAuthAccountInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutInviteAuthAccountInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutInviteAuthAccountInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutInviteAuthAccountInput, Prisma.UserUncheckedCreateWithoutInviteAuthAccountInput>
+}
+
+export type UserUpsertWithoutInviteAuthAccountInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutInviteAuthAccountInput, Prisma.UserUncheckedUpdateWithoutInviteAuthAccountInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutInviteAuthAccountInput, Prisma.UserUncheckedCreateWithoutInviteAuthAccountInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutInviteAuthAccountInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutInviteAuthAccountInput, Prisma.UserUncheckedUpdateWithoutInviteAuthAccountInput>
+}
+
+export type UserUpdateWithoutInviteAuthAccountInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutInviteAuthAccountInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserCreateWithoutIdentitySecurityEventsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutIdentitySecurityEventsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutIdentitySecurityEventsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedCreateWithoutIdentitySecurityEventsInput>
+}
+
+export type UserUpsertWithoutIdentitySecurityEventsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedUpdateWithoutIdentitySecurityEventsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedCreateWithoutIdentitySecurityEventsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutIdentitySecurityEventsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutIdentitySecurityEventsInput, Prisma.UserUncheckedUpdateWithoutIdentitySecurityEventsInput>
+}
+
+export type UserUpdateWithoutIdentitySecurityEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutIdentitySecurityEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserCreateWithoutManagedAccountActionsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutManagedAccountActionsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutManagedAccountActionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountActionsInput, Prisma.UserUncheckedCreateWithoutManagedAccountActionsInput>
+}
+
+export type UserCreateWithoutManagedAccountHistoryInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+}
+
+export type UserUncheckedCreateWithoutManagedAccountHistoryInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type UserCreateOrConnectWithoutManagedAccountHistoryInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedCreateWithoutManagedAccountHistoryInput>
+}
+
+export type UserUpsertWithoutManagedAccountActionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutManagedAccountActionsInput, Prisma.UserUncheckedUpdateWithoutManagedAccountActionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountActionsInput, Prisma.UserUncheckedCreateWithoutManagedAccountActionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutManagedAccountActionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutManagedAccountActionsInput, Prisma.UserUncheckedUpdateWithoutManagedAccountActionsInput>
+}
+
+export type UserUpdateWithoutManagedAccountActionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutManagedAccountActionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUpsertWithoutManagedAccountHistoryInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedUpdateWithoutManagedAccountHistoryInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedCreateWithoutManagedAccountHistoryInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutManagedAccountHistoryInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutManagedAccountHistoryInput, Prisma.UserUncheckedUpdateWithoutManagedAccountHistoryInput>
+}
+
+export type UserUpdateWithoutManagedAccountHistoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+}
+
+export type UserUncheckedUpdateWithoutManagedAccountHistoryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type UserCreateWithoutProfileChangeRequestsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutProfileChangeRequestsInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutProfileChangeRequestsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedCreateWithoutProfileChangeRequestsInput>
+}
+
+export type UserCreateWithoutReviewedProfileChangesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutReviewedProfileChangesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutReviewedProfileChangesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedCreateWithoutReviewedProfileChangesInput>
+}
+
+export type UserUpsertWithoutProfileChangeRequestsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedUpdateWithoutProfileChangeRequestsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedCreateWithoutProfileChangeRequestsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutProfileChangeRequestsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutProfileChangeRequestsInput, Prisma.UserUncheckedUpdateWithoutProfileChangeRequestsInput>
+}
+
+export type UserUpdateWithoutProfileChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutProfileChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUpsertWithoutReviewedProfileChangesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedUpdateWithoutReviewedProfileChangesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedCreateWithoutReviewedProfileChangesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReviewedProfileChangesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReviewedProfileChangesInput, Prisma.UserUncheckedUpdateWithoutReviewedProfileChangesInput>
+}
+
+export type UserUpdateWithoutReviewedProfileChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReviewedProfileChangesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -624,6 +1424,12 @@ export type UserCreateWithoutMembershipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -641,6 +1447,12 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -674,6 +1486,12 @@ export type UserUpdateWithoutMembershipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -691,6 +1509,12 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutTransfersRequestedInput = {
@@ -708,6 +1532,12 @@ export type UserCreateWithoutTransfersRequestedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutTransfersRequestedInput = {
@@ -725,6 +1555,12 @@ export type UserUncheckedCreateWithoutTransfersRequestedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutTransfersRequestedInput = {
@@ -747,6 +1583,12 @@ export type UserCreateWithoutTransfersReviewedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutTransfersReviewedInput = {
@@ -764,6 +1606,12 @@ export type UserUncheckedCreateWithoutTransfersReviewedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutTransfersReviewedInput = {
@@ -797,6 +1645,12 @@ export type UserUpdateWithoutTransfersRequestedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTransfersRequestedInput = {
@@ -814,6 +1668,12 @@ export type UserUncheckedUpdateWithoutTransfersRequestedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUpsertWithoutTransfersReviewedInput = {
@@ -842,6 +1702,12 @@ export type UserUpdateWithoutTransfersReviewedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTransfersReviewedInput = {
@@ -859,6 +1725,12 @@ export type UserUncheckedUpdateWithoutTransfersReviewedInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutTransferAuditEventsInput = {
@@ -876,6 +1748,12 @@ export type UserCreateWithoutTransferAuditEventsInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutTransferAuditEventsInput = {
@@ -893,6 +1771,12 @@ export type UserUncheckedCreateWithoutTransferAuditEventsInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutTransferAuditEventsInput = {
@@ -926,6 +1810,12 @@ export type UserUpdateWithoutTransferAuditEventsInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTransferAuditEventsInput = {
@@ -943,6 +1833,12 @@ export type UserUncheckedUpdateWithoutTransferAuditEventsInput = {
   childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutBindingApplicationsInput = {
@@ -960,6 +1856,12 @@ export type UserCreateWithoutBindingApplicationsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutBindingApplicationsInput = {
@@ -977,6 +1879,12 @@ export type UserUncheckedCreateWithoutBindingApplicationsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutBindingApplicationsInput = {
@@ -1010,6 +1918,12 @@ export type UserUpdateWithoutBindingApplicationsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBindingApplicationsInput = {
@@ -1027,6 +1941,12 @@ export type UserUncheckedUpdateWithoutBindingApplicationsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutGuardianRelationshipsInput = {
@@ -1044,6 +1964,12 @@ export type UserCreateWithoutGuardianRelationshipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutGuardianRelationshipsInput = {
@@ -1061,6 +1987,12 @@ export type UserUncheckedCreateWithoutGuardianRelationshipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutGuardianRelationshipsInput = {
@@ -1094,6 +2026,12 @@ export type UserUpdateWithoutGuardianRelationshipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGuardianRelationshipsInput = {
@@ -1111,6 +2049,12 @@ export type UserUncheckedUpdateWithoutGuardianRelationshipsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutLeaveRequestsInput = {
@@ -1128,6 +2072,12 @@ export type UserCreateWithoutLeaveRequestsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutLeaveRequestsInput = {
@@ -1145,6 +2095,12 @@ export type UserUncheckedCreateWithoutLeaveRequestsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutLeaveRequestsInput = {
@@ -1178,6 +2134,12 @@ export type UserUpdateWithoutLeaveRequestsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLeaveRequestsInput = {
@@ -1195,6 +2157,12 @@ export type UserUncheckedUpdateWithoutLeaveRequestsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutNoticeReceiptsInput = {
@@ -1212,6 +2180,12 @@ export type UserCreateWithoutNoticeReceiptsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutNoticeReceiptsInput = {
@@ -1229,6 +2203,12 @@ export type UserUncheckedCreateWithoutNoticeReceiptsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutNoticeReceiptsInput = {
@@ -1262,6 +2242,12 @@ export type UserUpdateWithoutNoticeReceiptsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNoticeReceiptsInput = {
@@ -1279,6 +2265,12 @@ export type UserUncheckedUpdateWithoutNoticeReceiptsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutGuardianConsentsInput = {
@@ -1296,6 +2288,12 @@ export type UserCreateWithoutGuardianConsentsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutGuardianConsentsInput = {
@@ -1313,6 +2311,12 @@ export type UserUncheckedCreateWithoutGuardianConsentsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutGuardianConsentsInput = {
@@ -1346,6 +2350,12 @@ export type UserUpdateWithoutGuardianConsentsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGuardianConsentsInput = {
@@ -1363,6 +2373,12 @@ export type UserUncheckedUpdateWithoutGuardianConsentsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutParentLearningSessionsInput = {
@@ -1380,6 +2396,12 @@ export type UserCreateWithoutParentLearningSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutParentLearningSessionsInput = {
@@ -1397,6 +2419,12 @@ export type UserUncheckedCreateWithoutParentLearningSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutParentLearningSessionsInput = {
@@ -1430,6 +2458,12 @@ export type UserUpdateWithoutParentLearningSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParentLearningSessionsInput = {
@@ -1447,6 +2481,12 @@ export type UserUncheckedUpdateWithoutParentLearningSessionsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserCreateWithoutChildMonthlyEventsInput = {
@@ -1464,6 +2504,12 @@ export type UserCreateWithoutChildMonthlyEventsInput = {
   transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
 }
 
 export type UserUncheckedCreateWithoutChildMonthlyEventsInput = {
@@ -1481,6 +2527,12 @@ export type UserUncheckedCreateWithoutChildMonthlyEventsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type UserCreateOrConnectWithoutChildMonthlyEventsInput = {
@@ -1514,6 +2566,12 @@ export type UserUpdateWithoutChildMonthlyEventsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
 }
 
 export type UserUncheckedUpdateWithoutChildMonthlyEventsInput = {
@@ -1531,6 +2589,12 @@ export type UserUncheckedUpdateWithoutChildMonthlyEventsInput = {
   transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
   transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
   transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 
@@ -1551,6 +2615,11 @@ export type UserCountOutputType = {
   transfersRequested: number
   transfersReviewed: number
   transferAuditEvents: number
+  identitySecurityEvents: number
+  profileChangeRequests: number
+  reviewedProfileChanges: number
+  managedAccountActions: number
+  managedAccountHistory: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1566,6 +2635,11 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   transfersRequested?: boolean | UserCountOutputTypeCountTransfersRequestedArgs
   transfersReviewed?: boolean | UserCountOutputTypeCountTransfersReviewedArgs
   transferAuditEvents?: boolean | UserCountOutputTypeCountTransferAuditEventsArgs
+  identitySecurityEvents?: boolean | UserCountOutputTypeCountIdentitySecurityEventsArgs
+  profileChangeRequests?: boolean | UserCountOutputTypeCountProfileChangeRequestsArgs
+  reviewedProfileChanges?: boolean | UserCountOutputTypeCountReviewedProfileChangesArgs
+  managedAccountActions?: boolean | UserCountOutputTypeCountManagedAccountActionsArgs
+  managedAccountHistory?: boolean | UserCountOutputTypeCountManagedAccountHistoryArgs
 }
 
 /**
@@ -1662,6 +2736,41 @@ export type UserCountOutputTypeCountTransferAuditEventsArgs<ExtArgs extends runt
   where?: Prisma.StudentTransferAuditEventWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountIdentitySecurityEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IdentitySecurityEventWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountProfileChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserProfileChangeRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReviewedProfileChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserProfileChangeRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountManagedAccountActionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountManagedAccountHistoryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1679,6 +2788,12 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   transfersRequested?: boolean | Prisma.User$transfersRequestedArgs<ExtArgs>
   transfersReviewed?: boolean | Prisma.User$transfersReviewedArgs<ExtArgs>
   transferAuditEvents?: boolean | Prisma.User$transferAuditEventsArgs<ExtArgs>
+  inviteAuthAccount?: boolean | Prisma.User$inviteAuthAccountArgs<ExtArgs>
+  identitySecurityEvents?: boolean | Prisma.User$identitySecurityEventsArgs<ExtArgs>
+  profileChangeRequests?: boolean | Prisma.User$profileChangeRequestsArgs<ExtArgs>
+  reviewedProfileChanges?: boolean | Prisma.User$reviewedProfileChangesArgs<ExtArgs>
+  managedAccountActions?: boolean | Prisma.User$managedAccountActionsArgs<ExtArgs>
+  managedAccountHistory?: boolean | Prisma.User$managedAccountHistoryArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1714,6 +2829,12 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   transfersRequested?: boolean | Prisma.User$transfersRequestedArgs<ExtArgs>
   transfersReviewed?: boolean | Prisma.User$transfersReviewedArgs<ExtArgs>
   transferAuditEvents?: boolean | Prisma.User$transferAuditEventsArgs<ExtArgs>
+  inviteAuthAccount?: boolean | Prisma.User$inviteAuthAccountArgs<ExtArgs>
+  identitySecurityEvents?: boolean | Prisma.User$identitySecurityEventsArgs<ExtArgs>
+  profileChangeRequests?: boolean | Prisma.User$profileChangeRequestsArgs<ExtArgs>
+  reviewedProfileChanges?: boolean | Prisma.User$reviewedProfileChangesArgs<ExtArgs>
+  managedAccountActions?: boolean | Prisma.User$managedAccountActionsArgs<ExtArgs>
+  managedAccountHistory?: boolean | Prisma.User$managedAccountHistoryArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1734,6 +2855,12 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     transfersRequested: Prisma.$StudentTransferRequestPayload<ExtArgs>[]
     transfersReviewed: Prisma.$StudentTransferRequestPayload<ExtArgs>[]
     transferAuditEvents: Prisma.$StudentTransferAuditEventPayload<ExtArgs>[]
+    inviteAuthAccount: Prisma.$InviteAuthAccountPayload<ExtArgs> | null
+    identitySecurityEvents: Prisma.$IdentitySecurityEventPayload<ExtArgs>[]
+    profileChangeRequests: Prisma.$UserProfileChangeRequestPayload<ExtArgs>[]
+    reviewedProfileChanges: Prisma.$UserProfileChangeRequestPayload<ExtArgs>[]
+    managedAccountActions: Prisma.$ManagedAccountAuditEventPayload<ExtArgs>[]
+    managedAccountHistory: Prisma.$ManagedAccountAuditEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2145,6 +3272,12 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   transfersRequested<T extends Prisma.User$transfersRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$transfersRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentTransferRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transfersReviewed<T extends Prisma.User$transfersReviewedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$transfersReviewedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentTransferRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transferAuditEvents<T extends Prisma.User$transferAuditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$transferAuditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentTransferAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  inviteAuthAccount<T extends Prisma.User$inviteAuthAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$inviteAuthAccountArgs<ExtArgs>>): Prisma.Prisma__InviteAuthAccountClient<runtime.Types.Result.GetResult<Prisma.$InviteAuthAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  identitySecurityEvents<T extends Prisma.User$identitySecurityEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$identitySecurityEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IdentitySecurityEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  profileChangeRequests<T extends Prisma.User$profileChangeRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$profileChangeRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserProfileChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviewedProfileChanges<T extends Prisma.User$reviewedProfileChangesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewedProfileChangesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserProfileChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  managedAccountActions<T extends Prisma.User$managedAccountActionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$managedAccountActionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ManagedAccountAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  managedAccountHistory<T extends Prisma.User$managedAccountHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$managedAccountHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ManagedAccountAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2855,6 +3988,145 @@ export type User$transferAuditEventsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.StudentTransferAuditEventScalarFieldEnum | Prisma.StudentTransferAuditEventScalarFieldEnum[]
+}
+
+/**
+ * User.inviteAuthAccount
+ */
+export type User$inviteAuthAccountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InviteAuthAccount
+   */
+  select?: Prisma.InviteAuthAccountSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InviteAuthAccount
+   */
+  omit?: Prisma.InviteAuthAccountOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InviteAuthAccountInclude<ExtArgs> | null
+  where?: Prisma.InviteAuthAccountWhereInput
+}
+
+/**
+ * User.identitySecurityEvents
+ */
+export type User$identitySecurityEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IdentitySecurityEvent
+   */
+  select?: Prisma.IdentitySecurityEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IdentitySecurityEvent
+   */
+  omit?: Prisma.IdentitySecurityEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IdentitySecurityEventInclude<ExtArgs> | null
+  where?: Prisma.IdentitySecurityEventWhereInput
+  orderBy?: Prisma.IdentitySecurityEventOrderByWithRelationInput | Prisma.IdentitySecurityEventOrderByWithRelationInput[]
+  cursor?: Prisma.IdentitySecurityEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IdentitySecurityEventScalarFieldEnum | Prisma.IdentitySecurityEventScalarFieldEnum[]
+}
+
+/**
+ * User.profileChangeRequests
+ */
+export type User$profileChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserProfileChangeRequest
+   */
+  select?: Prisma.UserProfileChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserProfileChangeRequest
+   */
+  omit?: Prisma.UserProfileChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserProfileChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.UserProfileChangeRequestWhereInput
+  orderBy?: Prisma.UserProfileChangeRequestOrderByWithRelationInput | Prisma.UserProfileChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.UserProfileChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserProfileChangeRequestScalarFieldEnum | Prisma.UserProfileChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * User.reviewedProfileChanges
+ */
+export type User$reviewedProfileChangesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserProfileChangeRequest
+   */
+  select?: Prisma.UserProfileChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserProfileChangeRequest
+   */
+  omit?: Prisma.UserProfileChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserProfileChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.UserProfileChangeRequestWhereInput
+  orderBy?: Prisma.UserProfileChangeRequestOrderByWithRelationInput | Prisma.UserProfileChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.UserProfileChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserProfileChangeRequestScalarFieldEnum | Prisma.UserProfileChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * User.managedAccountActions
+ */
+export type User$managedAccountActionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ManagedAccountAuditEvent
+   */
+  select?: Prisma.ManagedAccountAuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ManagedAccountAuditEvent
+   */
+  omit?: Prisma.ManagedAccountAuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ManagedAccountAuditEventInclude<ExtArgs> | null
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+  orderBy?: Prisma.ManagedAccountAuditEventOrderByWithRelationInput | Prisma.ManagedAccountAuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.ManagedAccountAuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ManagedAccountAuditEventScalarFieldEnum | Prisma.ManagedAccountAuditEventScalarFieldEnum[]
+}
+
+/**
+ * User.managedAccountHistory
+ */
+export type User$managedAccountHistoryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ManagedAccountAuditEvent
+   */
+  select?: Prisma.ManagedAccountAuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ManagedAccountAuditEvent
+   */
+  omit?: Prisma.ManagedAccountAuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ManagedAccountAuditEventInclude<ExtArgs> | null
+  where?: Prisma.ManagedAccountAuditEventWhereInput
+  orderBy?: Prisma.ManagedAccountAuditEventOrderByWithRelationInput | Prisma.ManagedAccountAuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.ManagedAccountAuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ManagedAccountAuditEventScalarFieldEnum | Prisma.ManagedAccountAuditEventScalarFieldEnum[]
 }
 
 /**

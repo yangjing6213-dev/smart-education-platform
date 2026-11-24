@@ -262,7 +262,7 @@ export function AccountPanel() {
               <label htmlFor="account-current-password-password">当前密码</label>
               <input id="account-current-password-password" type="password" autoComplete="current-password" value={passwordCurrentPassword} onChange={(event) => setPasswordCurrentPassword(event.currentTarget.value)} required />
               <label htmlFor="account-new-password">新密码</label>
-              <input id="account-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.currentTarget.value)} required />
+              <input id="account-new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.currentTarget.value)} required />
               <button className={styles.buttonSecondary} type="submit" disabled={busy}>修改密码</button>
             </form>
             <p className={styles.help}>用户名或密码变更后，所有设备都需要重新登录。忘记凭据时，请联系机构管理员重置邀请账号。</p>

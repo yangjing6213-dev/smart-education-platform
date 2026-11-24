@@ -361,10 +361,19 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
       assert.match(body, /contact-intent/u, path);
       assert.match(body, /教师团队/u, path);
       assert.match(body, /校园活动现场/u, path);
-      assert.match(body, /\/assets\/institution-activity-visit\.jpg/u, path);
-      assert.match(body, /\/assets\/teacher-team-outdoor\.jpg/u, path);
-      assert.match(body, /\/assets\/teacher-team-campus\.jpg/u, path);
+      assert.match(body, /暂无可展示的活动照片/u, path);
+      assert.match(body, /教师团队照片暂不可用/u, path);
+      assert.doesNotMatch(
+        body,
+        /institution-activity-visit\.jpg|teacher-team-outdoor\.jpg|teacher-team-campus\.jpg/u,
+        path,
+      );
       assert.doesNotMatch(body, /林老师|周老师|许老师/u, path);
+      assert.match(body, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u, path);
+      assert.match(body, /公开资料使用说明/u, path);
+      assert.match(body, /查看反馈入口/u, path);
+      assert.match(body, /反馈内容不会送达机构/u, path);
+      assert.match(body, /反馈入口仅为本机演示/u, path);
     }
   }
   const missing = await fetch(baseUrl + "/visitor/content/not-published");
@@ -402,28 +411,76 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     "document.querySelector('#visitor-home-heading')",
   );
   assert.match(await evaluate(page, "document.body.innerText"), /合成访客动态/u);
+  assert.equal(
+    await evaluate(
+      page,
+      "document.querySelectorAll('.site-header a[href=\"/web/visitor/day-flow\"]').length",
+    ),
+    1,
+    "页眉应只提供一个通往一日流程说明的入口。",
+  );
+  assert.equal(
+    await evaluate(
+      page,
+      "document.querySelector('.site-header a[href=\"/web/visitor/day-flow\"]')?.textContent.trim()",
+    ),
+    "服务方向",
+    "服务方向入口应指向真实的一日流程说明页。",
+  );
+  await evaluate(
+    page,
+    "document.querySelector('.site-header a[href=\"/web/visitor/day-flow\"]')?.click()",
+  );
+  await waitForExpression(
+    page,
+    "location.pathname === '/web/visitor/day-flow' && document.querySelector('#day-flow-heading')",
+    "服务方向链接没有打开有效服务说明页。",
+  );
+  await navigate(
+    page,
+    baseUrl + "/web/visitor/home",
+    "document.querySelector('#visitor-home-heading')",
+  );
   await evaluate(
     page,
     "document.querySelector('[data-institution-activity-photo]')?.scrollIntoView({ block: 'center' })",
   );
-  await waitForExpression(
-    page,
-    "(() => { const image=document.querySelector('[data-institution-activity-photo]'); return image?.complete && image.naturalWidth > 0; })()",
-    "首页活动照片没有成功加载。",
+  assert.match(
+    await evaluate(page, "document.querySelector('.visitor-home-activity-section')?.innerText ?? ''"),
+    /暂无可展示的活动照片/u,
+  );
+  assert.equal(
+    await evaluate(page, "document.querySelector('[data-institution-activity-photo]')"),
+    null,
+    "没有合适的已核实活动照片时，不应渲染失效图片或不相符素材。",
   );
   await evaluate(
     page,
     "document.querySelector('.institution-team-section')?.scrollIntoView({ block: 'center' })",
   );
-  await waitForExpression(
-    page,
-    "[...document.querySelectorAll('.institution-team-photo')].length === 2 && [...document.querySelectorAll('.institution-team-photo')].every((image) => image.complete && image.naturalWidth > 0)",
-    "教师团队照片没有全部加载。",
+  assert.match(
+    await evaluate(page, "document.querySelector('.institution-team-section')?.innerText ?? ''"),
+    /教师团队照片暂不可用/u,
+  );
+  assert.equal(
+    await evaluate(page, "document.querySelectorAll('.institution-team-photo').length"),
+    0,
+    "当前候选无可用教师照片时，不应显示失效图像。",
   );
   await waitForExpression(
     page,
     "document.querySelector('[data-contact-intent-ready=\"true\"]')",
     "联系表单未完成初始化。",
+  );
+  assert.match(
+    await evaluate(page, "document.querySelector('#contact-intent')?.innerText ?? ''"),
+    /本地确认流程，不接入真实联系服务/u,
+    "联系意向必须明确仅是本机模拟。",
+  );
+  assert.match(
+    await evaluate(page, "document.querySelector('#contact-intent-body')?.innerText ?? ''"),
+    /仅用于当前浏览器演示，不保存、不发送/u,
+    "联系意向必须告知不会保存或发送。",
   );
   await waitForExpression(
     page,

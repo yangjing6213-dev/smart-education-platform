@@ -8,12 +8,18 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/StaffLibraryItem.js'
+export type * from './models/StaffLibraryActivity.js'
 export type * from './models/Tenant.js'
 export type * from './models/Campus.js'
 export type * from './models/InstitutionContentRecord.js'
 export type * from './models/InstitutionContentPublicationEvent.js'
 export type * from './models/User.js'
 export type * from './models/InviteAuthSession.js'
+export type * from './models/InviteAuthAccount.js'
+export type * from './models/IdentitySecurityEvent.js'
+export type * from './models/ManagedAccountAuditEvent.js'
+export type * from './models/UserProfileChangeRequest.js'
 export type * from './models/Membership.js'
 export type * from './models/MembershipCampus.js'
 export type * from './models/MembershipClass.js'

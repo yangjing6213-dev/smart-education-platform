@@ -221,3 +221,104 @@ test("staff display-name changes require an authorized same-tenant admin review"
     assert.equal((staffAfterReview.body.data as { display_name: string }).display_name, "员工申请新名称");
   });
 });
+
+test("institution admins can create, list, suspend, and restore scoped invite accounts", async () => {
+  await withIdentityApp(async (baseUrl) => {
+    const adminToken = await login(baseUrl, "admin.demo", INITIAL_PASSWORD);
+    const parentList = await call(
+      baseUrl,
+      "GET",
+      `/identity/managed-accounts?tenant_id=${TENANT_ID}`,
+      undefined,
+      await login(baseUrl, "parent.demo", INITIAL_PASSWORD),
+    );
+    assert.equal(parentList.status, 403);
+
+    const wrongTenantList = await call(
+      baseUrl,
+      "GET",
+      "/identity/managed-accounts?tenant_id=00000000-0000-4000-8000-000000000201",
+      undefined,
+      adminToken,
+    );
+    assert.equal(wrongTenantList.status, 403);
+
+    const created = await call(
+      baseUrl,
+      "POST",
+      `/identity/managed-accounts?tenant_id=${TENANT_ID}`,
+      {
+        username: "parent.created",
+        display_name: "合成家长",
+        role: "GUARDIAN",
+        password: "Trial-2026",
+      },
+      adminToken,
+    );
+    assert.equal(created.status, 201);
+    const createdActorId = (created.body.data as { actor_id: string }).actor_id;
+
+    const listed = await call(
+      baseUrl,
+      "GET",
+      `/identity/managed-accounts?tenant_id=${TENANT_ID}`,
+      undefined,
+      adminToken,
+    );
+    assert.equal(listed.status, 200);
+    const accounts = listed.body.data as Array<Record<string, unknown>>;
+    const parent = accounts.find((value) => value.actor_id === createdActorId);
+    assert.deepEqual(
+      parent && Object.keys(parent).sort(),
+      ["account_status", "actor_id", "display_name", "role", "username"],
+    );
+    assert.equal(parent?.role, "GUARDIAN");
+    assert.equal("password_hash" in (parent ?? {}), false);
+
+    const selfSuspend = await call(
+      baseUrl,
+      "PATCH",
+      `/identity/managed-accounts/${ADMIN_ID}/status?tenant_id=${TENANT_ID}`,
+      { status: "SUSPENDED" },
+      adminToken,
+    );
+    assert.equal(selfSuspend.status, 409);
+    assert.equal((selfSuspend.body.error as { code: string }).code, "CANNOT_DISABLE_SELF");
+
+    const createdToken = await login(baseUrl, "parent.created", "Trial-2026");
+    const membership = await call(baseUrl, "GET", "/me", undefined, createdToken);
+    assert.equal(membership.status, 200);
+    assert.deepEqual(
+      ((membership.body.data as { memberships: Array<{ capabilities: string[] }> }).memberships[0])
+        ?.capabilities.includes("memberships:manage"),
+      false,
+    );
+
+    const suspended = await call(
+      baseUrl,
+      "PATCH",
+      `/identity/managed-accounts/${createdActorId}/status?tenant_id=${TENANT_ID}`,
+      { status: "SUSPENDED" },
+      adminToken,
+    );
+    assert.equal(suspended.status, 200);
+    assert.equal((await call(baseUrl, "GET", "/me", undefined, createdToken)).status, 401);
+    assert.equal((await call(baseUrl, "POST", "/identity/login", {
+      username: "parent.created",
+      password: "Trial-2026",
+    })).status, 401);
+
+    const restored = await call(
+      baseUrl,
+      "PATCH",
+      `/identity/managed-accounts/${createdActorId}/status?tenant_id=${TENANT_ID}`,
+      { status: "ACTIVE" },
+      adminToken,
+    );
+    assert.equal(restored.status, 200);
+    assert.equal((await call(baseUrl, "POST", "/identity/login", {
+      username: "parent.created",
+      password: "Trial-2026",
+    })).status, 200);
+  });
+});

@@ -23,6 +23,7 @@ const apiModule = await import(pathToFileURL(path.resolve(apiServerModulePath)).
 assert.equal(typeof apiModule.buildLocalSyntheticServer, "function");
 const localApi = await apiModule.buildLocalSyntheticServer({
   mode: "local-synthetic",
+  now: () => Date.parse("2026-10-21T04:34:00.000Z"),
   allowedOrigins: [`http://127.0.0.1:${adminPort}`],
 });
 

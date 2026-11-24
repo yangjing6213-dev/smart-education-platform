@@ -13,8 +13,11 @@ export default function AdminLoginPage() {
         <h1 id="admin-login-title">管理端登录</h1>
         <p className={styles.intro}>使用机构发放的账号和密码进入管理工作台。</p>
         <AdminLoginPanel />
-        <Link className={styles.backLink} href="/admin/binding-review">
-          返回家长关系审核
+        <p className={styles.help}>
+          无法登录？请联系所在机构管理员核对账号状态或重置密码。
+        </p>
+        <Link className={styles.backLink} href="/admin/institution">
+          返回管理工作台
         </Link>
       </section>
     </main>

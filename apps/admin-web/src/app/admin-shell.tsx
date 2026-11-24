@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ADMIN_ROUTES } from "./admin-routes";
+import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
+
+const adminRoutesByHref = new Map(ADMIN_ROUTES.map((route) => [route.href, route]));
 
 export function AdminShell({
   currentPath,
@@ -52,17 +54,33 @@ export function AdminShell({
           <span className="preview-badge">Next.js 迁移预览</span>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">
-          {ADMIN_ROUTES.map(({ href, label }) => (
-            <Link
-              aria-current={currentPath === href ? "page" : undefined}
-              className={currentPath === href ? "admin-nav-link active" : "admin-nav-link"}
-              href={href}
-              key={href}
-              onClick={() => setNavigationOpen(false)}
-              prefetch={false}
+          {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => (
+            <section
+              aria-labelledby={`admin-navigation-${id}`}
+              className="admin-nav-group"
+              data-admin-nav-group={id}
+              key={id}
             >
-              {label}
-            </Link>
+              <h2 id={`admin-navigation-${id}`}>{label}</h2>
+              <div className="admin-nav-links">
+                {hrefs.map((href) => {
+                  const route = adminRoutesByHref.get(href);
+                  if (!route) throw new Error(`Admin navigation references an unknown route: ${href}`);
+                  return (
+                    <Link
+                      aria-current={currentPath === href ? "page" : undefined}
+                      className={currentPath === href ? "admin-nav-link active" : "admin-nav-link"}
+                      href={href}
+                      key={href}
+                      onClick={() => setNavigationOpen(false)}
+                      prefetch={false}
+                    >
+                      {route.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
           ))}
         </nav>
       </aside>

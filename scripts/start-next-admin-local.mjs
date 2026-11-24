@@ -82,8 +82,18 @@ export async function startNextAdminLocal({ parentOrigin, now, buildLocalSynthet
     const port = probe.address().port;
     await new Promise((done, reject) => probe.close((error) => (error ? reject(error) : done())));
     const admin = `http://127.0.0.1:${port}`;
+    const configuredApiModule = process.env.A1615_LOCAL_SYNTHETIC_API_MODULE;
+    const expectedApiModule = resolve(root, "apps/api/.dist-rc-a1615-api/src/local-synthetic/server.js");
+    const apiModuleUrl = configuredApiModule
+      ? (() => {
+          const configured = resolve(root, configuredApiModule);
+          if (configured !== expectedApiModule)
+            throw new Error("A1.615 local synthetic API module is outside its approved build output.");
+          return pathToFileURL(configured).href;
+        })()
+      : new URL("../apps/api/dist/src/local-synthetic/server.js", import.meta.url).href;
     const buildServer = buildLocalSyntheticServer ??
-      (await import("../apps/api/dist/src/local-synthetic/server.js")).buildLocalSyntheticServer;
+      (await import(apiModuleUrl)).buildLocalSyntheticServer;
     service = await buildServer({
       mode: "local-synthetic",
       ...(now ? { now } : {}),

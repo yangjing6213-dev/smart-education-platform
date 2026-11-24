@@ -30,5 +30,66 @@ export const ADMIN_ROUTES = [
   { href: "/admin/pickup-review", label: "接送异常处理" },
   { href: "/admin/health-incident-review", label: "健康异常审核" },
   { href: "/admin/platform-operations", label: "平台运营" },
+  { href: "/admin/accounts", label: "账号管理" },
   { href: "/admin/account", label: "我的账号" },
+] as const;
+
+export const ADMIN_NAV_GROUPS = [
+  {
+    id: "approvals",
+    label: "审批与审核",
+    hrefs: [
+      "/admin/student-transfers",
+      "/admin/staff-daily-review",
+      "/admin/monthly-feedback-review",
+      "/admin/child-monthly-review",
+      "/admin/binding-review",
+      "/admin/consent-review",
+      "/admin/leave-review",
+      "/admin/care-record-review",
+      "/admin/notice-review",
+      "/admin/supply-request-review",
+      "/admin/pickup-review",
+      "/admin/health-incident-review",
+    ],
+  },
+  {
+    id: "operations",
+    label: "日常运营",
+    hrefs: [
+      "/admin/institution",
+      "/admin/fees",
+      "/admin/resources",
+      "/admin/statistics",
+      "/admin/learning-safety",
+      "/admin/staff",
+      "/admin/staff-credentials",
+      "/admin/staff-operations",
+      "/admin/staff-tasks",
+      "/admin/files",
+      "/admin/platform-operations",
+    ],
+  },
+  {
+    id: "public-content",
+    label: "公开内容",
+    hrefs: [
+      "/admin/home-content",
+      "/admin/public-teachers",
+      "/admin/meals",
+      "/admin/activities",
+      "/admin/guides",
+      "/admin/publishing",
+    ],
+  },
+  {
+    id: "accounts-security",
+    label: "账号与安全",
+    hrefs: [
+      "/admin/audit-logs",
+      "/admin/privacy-requests",
+      "/admin/accounts",
+      "/admin/account",
+    ],
+  },
 ] as const;

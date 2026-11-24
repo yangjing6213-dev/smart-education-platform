@@ -174,8 +174,8 @@ export default function AccountPage() {
           <View className="account-form">
             <Text className="account-label">修改密码</Text>
             <Input className="account-input" value={passwordCurrentPassword} password onInput={(event) => setPasswordCurrentPassword(event.detail.value)} placeholder="当前密码" />
-            <Input className="account-input" value={newPassword} password maxlength={128} onInput={(event) => setNewPassword(event.detail.value)} placeholder="至少 12 位新密码" />
-            <Button className="account-secondary" disabled={busy || !passwordCurrentPassword || newPassword.length < 12} onClick={() => void changePassword()}>修改密码并重新登录</Button>
+            <Input className="account-input" value={newPassword} password maxlength={128} onInput={(event) => setNewPassword(event.detail.value)} placeholder="至少 8 位新密码" />
+            <Button className="account-secondary" disabled={busy || !passwordCurrentPassword || newPassword.length < 8} onClick={() => void changePassword()}>修改密码并重新登录</Button>
           </View>
           <Button className="account-secondary" disabled={busy} onClick={() => void logoutAll()}>退出所有设备</Button>
           <Button className="account-secondary" disabled={busy} onClick={() => void logout()}>退出当前设备</Button>

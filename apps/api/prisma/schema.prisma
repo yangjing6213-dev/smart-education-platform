@@ -548,6 +548,7 @@ model Tenant {
   institutionContentRecords           InstitutionContentRecord[]           @relation("InstitutionContentRecordTenant")
   institutionContentPublicationEvents InstitutionContentPublicationEvent[] @relation("InstitutionContentPublicationEventTenant")
   userProfileChangeRequests           UserProfileChangeRequest[]           @relation("UserProfileChangeRequestTenant")
+  managedAccountAuditEvents           ManagedAccountAuditEvent[]            @relation("ManagedAccountAuditTenant")
 
   @@index([slug])
   @@map("tenants")
@@ -661,6 +662,8 @@ model User {
   identitySecurityEvents IdentitySecurityEvent[]
   profileChangeRequests  UserProfileChangeRequest[] @relation("ProfileChangeApplicant")
   reviewedProfileChanges UserProfileChangeRequest[] @relation("ProfileChangeReviewer")
+  managedAccountActions  ManagedAccountAuditEvent[] @relation("ManagedAccountAuditActor")
+  managedAccountHistory ManagedAccountAuditEvent[] @relation("ManagedAccountAuditSubject")
 
   @@map("users")
 }
@@ -703,6 +706,23 @@ model IdentitySecurityEvent {
   @@map("identity_security_events")
 }
 
+model ManagedAccountAuditEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  actorUserId   String   @map("actor_user_id") @db.Uuid
+  subjectUserId String   @map("subject_user_id") @db.Uuid
+  role          String   @db.VarChar(24)
+  action        String   @db.VarChar(16)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant        Tenant   @relation("ManagedAccountAuditTenant", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor         User     @relation("ManagedAccountAuditActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  subject       User     @relation("ManagedAccountAuditSubject", fields: [subjectUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([tenantId, createdAt(sort: Desc)], map: "managed_account_audit_events_tenant_time_idx")
+  @@index([subjectUserId, createdAt(sort: Desc)], map: "managed_account_audit_events_subject_time_idx")
+  @@map("managed_account_audit_events")
+}
+
 model UserProfileChangeRequest {
   id                   String    @id @default(uuid()) @db.Uuid
   userId               String    @map("user_id") @db.Uuid
@@ -727,6 +747,7 @@ model Membership {
   id        String             @default(uuid()) @db.Uuid
   userId    String             @map("user_id") @db.Uuid
   status    MembershipStatus
+  role      String?            @db.VarChar(24)
   version   Int                @default(1)
   createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)

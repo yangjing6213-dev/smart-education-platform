@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 export default function InstitutionOverviewPage() {
   return (
     <AdminShell currentPath="/admin/institution">
-      <LearningInstitutionSettingPanel />
       <InstitutionOverviewPanel />
+      <LearningInstitutionSettingPanel />
     </AdminShell>
   );
 }

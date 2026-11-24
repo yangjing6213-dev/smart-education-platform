@@ -14,8 +14,13 @@ import {
   clickParentControl,
   capture,
 } from "./helpers/user-web-next-browser.mjs";
+import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const { createApiApp } = await import(browserApiModuleUrl(repositoryRoot, "nest/api-app.js"));
+const { InviteAuthService, createInvitePasswordHash } = await import(
+  browserApiModuleUrl(repositoryRoot, "nest/invite-auth.service.js")
+);
 const artifactsRoot = resolve(
   repositoryRoot,
   process.env.USER_WEB_E2E_ARTIFACT_ROOT ?? "artifacts/task20-a1-50-next-staff-workbench-20261015",
@@ -85,6 +90,34 @@ async function seedParentLearning(baseUrl) {
       { version: approved.version, action: "approve" },
     );
   }
+  const consents = await localApiRequest(baseUrl, "/local/consents", parent);
+  if (
+    !consents.some(
+      (row) =>
+        row.bindingId === approved.id &&
+        row.purposeKey === "LEARNING_SUPPORT" &&
+        row.status === "ACTIVE",
+    )
+  )
+    await localApiRequest(baseUrl, "/local/consents", parent, "POST", {
+      bindingId: approved.id,
+      purposeKey: "LEARNING_SUPPORT",
+      noticeVersion: "LEARNING_SUPPORT_NOTICE_V1",
+      confirmed: true,
+    });
+  const institutionSetting = await localApiRequest(
+    baseUrl,
+    "/local/learning-institution-setting",
+    owner,
+  );
+  if (!institutionSetting.enabled)
+    await localApiRequest(
+      baseUrl,
+      "/local/learning-institution-setting",
+      owner,
+      "PATCH",
+      { enabled: true, expectedVersion: institutionSetting.version },
+    );
   await localApiRequest(baseUrl, "/local/binding-applications", parent, "POST", {
     student: "student-beta",
     relationship: "GUARDIAN",
@@ -212,33 +245,57 @@ async function waitForParentMessage(page, state, row, receipt, id) {
 }
 
 async function clickMealRefresh(page) {
-  const point = await evaluate(
-    page,
-    "(() => { const button=Array.from(document.querySelectorAll('[data-public-meals-state] button')).find((item)=>item.textContent.trim()==='刷新食谱'); if(!button||button.disabled)return null; button.scrollIntoView({block:'center'}); const rect=button.getBoundingClientRect(); return {x:rect.left+rect.width/2,y:rect.top+rect.height/2}; })()",
-  );
-  assert.ok(point, "食谱页面必须提供可点击的刷新食谱按钮。");
-  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-  await page.send("Input.dispatchMouseEvent", {
-    type: "mousePressed",
-    button: "left",
-    clickCount: 1,
-    ...point,
-  });
-  await page.send("Input.dispatchMouseEvent", {
-    type: "mouseReleased",
-    button: "left",
-    clickCount: 1,
-    ...point,
-  });
+  await clickParentControl(page, '[data-public-meals-state] button');
 }
 
 test("Next visitor routes, public meals, local contact flow, and responsive browser behavior", async (t) => {
-  const harness = await startNextBrowser(t, { repositoryRoot });
+  const inviteUsername = "parent-alpha";
+  const invitePassword = "Synthetic-Only-Visitor-2026!";
+  const harness = await startNextBrowser(t, {
+    repositoryRoot,
+    startInviteApi: async (local) => {
+      const capabilities = [
+        "identity:read",
+        "binding:read",
+        "binding:apply",
+        "care:read",
+      ];
+      const inviteAuthService = new InviteAuthService([
+        {
+          username: inviteUsername,
+          password_hash: await createInvitePasswordHash(invitePassword),
+          identity: {
+            actor_id: "00000000-0000-4000-8000-000000000001",
+            display_name: "合成监护人甲",
+          },
+          memberships: [
+            {
+              tenant_id: "00000000-0000-4000-8000-000000000064",
+              campus_ids: ["00000000-0000-4000-8000-000000000065"],
+              status: "ACTIVE",
+              capabilities,
+            },
+          ],
+        },
+      ]);
+      const api = await createApiApp({
+        inviteAuthService,
+        guardianBindingOperations: local.guardianBindingOperations,
+        parentGovernanceOperations: local.parentGovernanceOperations,
+        careRecordOperations: local.careRecordOperations,
+      });
+      t.after(() => api.close());
+      await api.listen(0, "127.0.0.1");
+      return `http://127.0.0.1:${api.getHttpServer().address().port}`;
+    },
+  });
   const { baseUrl, apiBaseUrl } = harness;
   let pageCdp;
   const rootRedirect = await fetch(baseUrl + "/", { redirect: "manual" });
-  assert.equal(rootRedirect.status, 307, "根地址应转到访客首页。\n" + harness.nextOutput);
-  assert.equal(rootRedirect.headers.get("location"), "/visitor");
+  assert.equal(rootRedirect.status, 200, "根地址应提供登录状态分流入口。\n" + harness.nextOutput);
+  const rootBody = await rootRedirect.text();
+  assert.match(rootBody, /正在打开同芯学园/u);
+  assert.doesNotMatch(rootBody, /模拟私密记录|模拟草稿预览/u);
 
   const expectedPages = [
     "/web/parent/home",
@@ -285,13 +342,13 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       if (new URL(params.request.url).pathname === "/local/public-meals")
         publicMealRequests.push(params.request);
       if (
-        /^\/local\/care-records\/[0-9a-f-]{36}\/receipt$/iu.test(
+        /^\/api-local\/parent\/care-records\/[0-9a-f-]{36}\/receipt$/iu.test(
           new URL(params.request.url).pathname,
         )
       )
         careReceiptRequests.push(params.request);
       if (
-        /^\/local\/(notices|health-incidents)\/[0-9a-f-]{36}\/(read|ack)$/iu.test(
+        /^\/api-local\/parent\/(notices|health-incidents)\/[0-9a-f-]{36}\/(read|ack)$/iu.test(
           new URL(params.request.url).pathname,
         )
       )
@@ -331,6 +388,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   const careFixtures = await seedParentCare(apiBaseUrl);
   let currentCareRecord = careFixtures.record;
   const careUrl = baseUrl + "/local/care-records";
+  const parentCareUrl = baseUrl + "/api-local/parent/care-records";
   const messageTeacher = await createLocalProfile(apiBaseUrl, "teacher-east");
   const otherMessageParent = await createLocalProfile(apiBaseUrl, "parent-beta");
   const otherMessageOwner = await createLocalProfile(apiBaseUrl, "owner-west");
@@ -394,8 +452,22 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   );
   await waitForExpression(
     pageCdp,
-    "document.querySelector('[data-parent-care-state]')?.dataset.parentCareState === 'READY'",
-    "家长首页尚未连接本机成长记录服务。",
+    "document.querySelector('[data-parent-care-state]')?.dataset.parentCareState === 'IDLE'",
+    "无登录会话时，家长首页应显示受邀登录入口。",
+  );
+  assert.match(
+    await evaluate(pageCdp, "document.querySelector('[data-parent-care-state]')?.innerText ?? ''"),
+    /使用受邀账号登录/u,
+  );
+  assert.equal(
+    await evaluate(pageCdp, "document.querySelector('[data-parent-notices-state]')?.dataset.parentNoticesState"),
+    "DENIED",
+    "未登录家长不能读取通知。",
+  );
+  assert.equal(
+    await evaluate(pageCdp, "document.querySelector('[data-parent-health-state]')?.dataset.parentHealthState"),
+    "DENIED",
+    "未登录家长不能读取健康摘要。",
   );
   assert.equal(
     await evaluate(pageCdp, "document.querySelector('h1')?.textContent.trim()"),
@@ -408,8 +480,20 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       "家长首页必须提供已迁移的通知与健康面板：" + selector,
     );
   }
-  for (const panel of parentMessages)
+  await evaluate(
+    pageCdp,
+    `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('section[data-parent-care-state] input[autocomplete=username]',${JSON.stringify(inviteUsername)});set('section[data-parent-care-state] input[autocomplete=current-password]',${JSON.stringify(invitePassword)});})()`,
+  );
+  await clickParentControl(pageCdp, "section[data-parent-care-state] form button[type=submit]");
+  await waitForExpression(
+    pageCdp,
+    "document.querySelector('[data-parent-care-state]')?.dataset.parentCareState === 'READY'",
+    "合成受邀家长登录后应看到成长记录首页。",
+  );
+  for (const panel of parentMessages) {
+    await clickParentControl(pageCdp, `[data-parent-${panel.state}-refresh]`);
     await waitForParentMessage(pageCdp, panel.state, panel.row, null);
+  }
   assert.equal(
     await evaluate(pageCdp, "document.querySelectorAll('article[data-parent-care-row]').length"),
     0,
@@ -421,7 +505,10 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     baseUrl + "/web/visitor/home",
     "document.querySelector('#visitor-home-heading')",
   );
-  assert.match(await evaluate(pageCdp, "document.body.innerText"), /让成长从放学后继续发生/u);
+  assert.equal(
+    await evaluate(pageCdp, "document.querySelector('#visitor-home-heading')?.textContent.trim()"),
+    "做有温度的教育，温暖孩子成长路。",
+  );
   assert.equal(
     await evaluate(pageCdp, "document.querySelector('link[rel=icon]')?.getAttribute('href')"),
     "/assets/tongxin-logo.png",
@@ -577,20 +664,19 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   );
   await waitForExpression(
     pageCdp,
-    "location.pathname === '/web/visitor/institution' && document.querySelector('#institution-heading')",
+    "location.pathname === '/web/visitor/institution' && document.querySelector('#official-institution-heading')",
     "手机导航没有打开机构介绍页面。",
   );
 
   for (const [path, title] of routeTitles) {
-    await navigate(pageCdp, baseUrl + path, "document.querySelector('#visitor-content-heading')");
+    await navigate(pageCdp, baseUrl + path, "document.querySelector('#visitor-unavailable-heading')");
     assert.equal(
-      await evaluate(
-        pageCdp,
-        "document.querySelector('#visitor-content-heading').textContent.trim()",
-      ),
-      title,
+      await evaluate(pageCdp, "document.querySelector('#visitor-unavailable-heading').textContent.trim()"),
+      "访客内容暂不可用",
       path,
     );
+    assert.match(await evaluate(pageCdp, "document.body.innerText"), /暂时无法展示|暂未配置/u, path);
+    assert.doesNotMatch(await evaluate(pageCdp, "document.body.innerText"), /私密记录|模拟草稿预览/u, title);
   }
 
   const mealDate = new Intl.DateTimeFormat("en-CA", {
@@ -604,7 +690,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   let currentMeal = mealFixtures.meal;
   await navigate(
     pageCdp,
-    baseUrl + "/visitor/content/meal-plan",
+    baseUrl + "/web/visitor/home",
     "document.querySelector('[data-public-meals-state]')",
   );
   await waitForExpression(
@@ -691,11 +777,23 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   );
   const requestsBeforePublishRefresh = publicMealRequests.length;
   await clickMealRefresh(pageCdp);
-  await waitForExpression(
-    pageCdp,
-    "document.querySelector('[data-public-meals-state]')?.dataset.publicMealsState === 'READY' && document.querySelector('[data-public-meals-state]').innerText.includes('模拟当日米饭')",
-    "发布后点击刷新没有显示今天的食谱。",
-  );
+  try {
+    await waitForExpression(
+      pageCdp,
+      "document.querySelector('[data-public-meals-state]')?.dataset.publicMealsState === 'READY' && document.querySelector('[data-public-meals-state]').innerText.includes('模拟当日米饭')",
+      "发布后点击刷新没有显示今天的食谱。",
+    );
+  } catch (error) {
+    const snapshot = await evaluate(
+      pageCdp,
+      "JSON.stringify({state:document.querySelector('[data-public-meals-state]')?.dataset.publicMealsState,text:document.querySelector('[data-public-meals-state]')?.innerText,requests:performance.getEntriesByType('resource').filter((entry)=>entry.name.includes('/local/public-meals')).map((entry)=>entry.name)})",
+    );
+    const serverResponse = await fetch(mealUrl).then(async (response) => ({
+      status: response.status,
+      body: await response.json(),
+    }));
+    throw new Error(`${error.message} UI=${snapshot}; API=${JSON.stringify(serverResponse)}`);
+  }
   assert.equal(
     publicMealRequests.length,
     requestsBeforePublishRefresh + 1,
@@ -834,7 +932,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   await navigate(
     pageCdp,
     baseUrl + "/web/visitor/institution",
-    "document.querySelector('#institution-heading')",
+    "document.querySelector('#official-institution-heading')",
   );
   await navigate(
     pageCdp,
@@ -860,7 +958,16 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     "NONE",
     "新家长应先看到尚未申请状态。",
   );
-  await evaluate(pageCdp, "document.querySelector('[data-parent-binding-submit]').click()");
+  await evaluate(
+    pageCdp,
+    "(() => { const select=document.querySelector('[data-parent-binding-student]'); const option=Array.from(select.options).find((item)=>item.textContent.trim()==='示例学生甲'); if(!option)throw new Error('缺少预期的合成学生选项'); const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; setter.call(select,option.value); select.dispatchEvent(new Event('change',{bubbles:true})); })()",
+  );
+  await waitForExpression(
+    pageCdp,
+    "document.querySelector('[data-parent-binding-submit]') && !document.querySelector('[data-parent-binding-submit]').disabled",
+    "选择合成学生后应允许提交关系申请。",
+  );
+  await clickParentControl(pageCdp, "[data-parent-binding-submit]");
   await waitForExpression(
     pageCdp,
     "document.querySelector('[data-parent-binding-state]')?.dataset.bindingStatus === 'PENDING'",
@@ -905,8 +1012,17 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   await clickParentControl(pageCdp, 'main a[href="/web/parent/binding"]');
   await waitForExpression(
     pageCdp,
-    "location.pathname === '/web/parent/binding' && document.querySelector('[data-parent-binding-state]')?.dataset.bindingStatus === 'PENDING'",
-    "家长首页的关系绑定入口不可达。",
+    "location.pathname === '/web/parent/binding' && document.querySelector('[data-parent-binding-state]')?.dataset.parentBindingState === 'READY'",
+    "家长首页的关系绑定入口没有打开绑定页面。",
+  );
+  await evaluate(
+    pageCdp,
+    "(() => { const select=document.querySelector('[data-parent-binding-student]'); const option=Array.from(select.options).find((item)=>item.textContent.trim()==='示例学生甲'); if(!option)throw new Error('缺少预期的合成学生选项'); const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; setter.call(select,option.value); select.dispatchEvent(new Event('change',{bubbles:true})); })()",
+  );
+  await waitForExpression(
+    pageCdp,
+    "location.pathname === '/web/parent/binding' && document.querySelector('[data-parent-binding-state]')?.dataset.parentBindingState === 'READY' && document.querySelector('[data-parent-binding-state]')?.dataset.bindingStatus === 'PENDING'",
+    "选择已申请的合成学生后，应显示关系待审核状态。",
   );
 
   const reviewOwner = await createLocalProfile(apiBaseUrl, "owner-east");
@@ -1099,7 +1215,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     "按计划到校",
     "已完成整理",
     "按示例完成用餐",
-    "完成休息",
+    "完成模拟休息",
     "参与活动",
     "日常状态",
   ];
@@ -1118,7 +1234,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     true,
     "家长必须先打开成长记录，才能独立确认知悉。",
   );
-  const receiptUrl = `${careUrl}/${currentCareRecord.id}/receipt`;
+  const receiptUrl = `${parentCareUrl}/${currentCareRecord.id}/receipt`;
   for (const [action, receipt] of [
     ["read", "READ"],
     ["acknowledge", "ACKNOWLEDGED"],
@@ -1226,12 +1342,12 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   pausedCareRequest = undefined;
   holdNextCareRequest = true;
   await pageCdp.send("Fetch.enable", {
-    patterns: [{ urlPattern: careUrl, requestStage: "Request" }],
+    patterns: [{ urlPattern: parentCareUrl, requestStage: "Request" }],
   });
   await clickParentControl(pageCdp, "[data-parent-care-refresh]");
   for (let attempt = 0; attempt < 80 && !pausedCareRequest; attempt += 1) await delay(100);
   assert.ok(pausedCareRequest, "必须只拦截本次成长记录刷新请求。");
-  assert.equal(pausedCareRequest.request.url, careUrl);
+  assert.equal(pausedCareRequest.request.url, parentCareUrl);
   assert.equal(pausedCareRequest.request.method, "GET");
   assert.ok(pausedCareRequest.networkId);
   await waitForExpression(
@@ -1306,7 +1422,8 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     assert.equal(response.status, 404, "家长代理不能开放员工通知或健康队列：" + path);
   }
   for (const panel of parentMessages) {
-    const listUrl = `${baseUrl}/local/${panel.resource}`;
+    const listUrl = `${baseUrl}/api-local/parent/${panel.resource}`;
+    const proxyUrl = `${baseUrl}/local/${panel.resource}`;
     for (const path of [
       `/local/${panel.resource}`,
       ...["submit", "edit", "withdraw", "review", "publish", "revoke", "supplement"].map(
@@ -1331,11 +1448,11 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       "?extra=1",
       "?version=1&version=2",
     ]) {
-      const response = await fetch(listUrl + query, {
+      const response = await fetch(proxyUrl + query, {
         headers: { authorization: "Bearer " + reviewParent },
       });
       assert.equal(response.status, 400, "通知/健康列表不允许客户端查询筛选：" + query);
-      const writeResponse = await fetch(`${listUrl}/${panel.record.id}/read${query}`, {
+      const writeResponse = await fetch(`${proxyUrl}/${panel.record.id}/read${query}`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + reviewParent },
         body: JSON.stringify({ version: panel.record.version }),
@@ -1343,10 +1460,10 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       assert.equal(writeResponse.status, 400, "通知/健康回执不允许额外查询：" + query);
     }
     for (const [url, methods] of [
-      [listUrl, ["PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
-      [`${listUrl}/${panel.record.id}/read`, ["GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
-      [`${listUrl}/${panel.record.id}/ack`, ["GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
-      [`${listUrl}/${panel.record.id}`, ["GET"]],
+      [proxyUrl, ["PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
+      [`${proxyUrl}/${panel.record.id}/read`, ["GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
+      [`${proxyUrl}/${panel.record.id}/ack`, ["GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]],
+      [`${proxyUrl}/${panel.record.id}`, ["GET"]],
     ]) {
       for (const method of methods) {
         const response = await fetch(url, { method });
@@ -1562,7 +1679,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
         pageCdp,
         `document.querySelector('[data-parent-${panel.state}-refresh]').innerText`,
       ),
-      /重新连接/u,
+      /重新(?:连接|读取)/u,
     );
     assert.equal(
       await evaluate(pageCdp, companionSnapshot),
@@ -1893,7 +2010,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       "解除关系后共享服务也必须清空可见范围。",
     );
     for (const action of ["read", "ack"]) {
-      const originalUrl = `${baseUrl}/local/${panel.resource}/${panel.record.id}/${action}`;
+      const originalUrl = `${baseUrl}/api-local/parent/${panel.resource}/${panel.record.id}/${action}`;
       assert.equal(
         parentMessageWrites.filter((request) => request.url === originalUrl).length,
         1,
@@ -1903,7 +2020,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     assert.equal(
       parentMessageWrites.filter(
         (request) =>
-          request.url === `${baseUrl}/local/${panel.resource}/${panel.remainingRecord.id}/read`,
+          request.url === `${baseUrl}/api-local/parent/${panel.resource}/${panel.remainingRecord.id}/read`,
       ).length,
       1,
     );
@@ -1925,12 +2042,12 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   assert.equal(expectedMealFailures.length, 1, "只能出现一次精确注入的食谱 503 失败。");
   const expectedCareFailures = failedResponses.filter(
     ({ requestId, url, status }) =>
-      injectedCareFailures.has(requestId) && url === careUrl && status === 503,
+      injectedCareFailures.has(requestId) && url === parentCareUrl && status === 503,
   );
   assert.equal(expectedCareFailures.length, 1, "只能出现一次精确注入的成长记录 503 失败。");
   assert.equal(injectedMessageFailures.size, 2);
   for (const resource of ["notices", "health-incidents"]) {
-    const listUrl = `${baseUrl}/local/${resource}`;
+    const listUrl = `${baseUrl}/api-local/parent/${resource}`;
     const expectedFailures = failedResponses.filter(
       ({ requestId, url, status }) =>
         injectedMessageFailures.get(requestId) === listUrl && url === listUrl && status === 503,
@@ -1940,13 +2057,27 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   const unexpectedFailedResponses = failedResponses.filter(({ requestId, url, status }) => {
     const pathname = new URL(url).pathname;
     return !(
+      (pathname === "/api-local/me" && status === 401) ||
+      (pathname === "/api-local/parent/notices" && status === 401) ||
+      (pathname === "/api-local/parent/health-incidents" && status === 401) ||
       (pathname === "/local/profiles" && status === 404) ||
       (pathname === "/local/sessions" && status === 403) ||
       (injectedMealFailures.has(requestId) && url === mealUrl && status === 503) ||
-      (injectedCareFailures.has(requestId) && url === careUrl && status === 503) ||
+      (injectedCareFailures.has(requestId) && url === parentCareUrl && status === 503) ||
       (injectedMessageFailures.get(requestId) === url && status === 503)
     );
   });
+  for (const path of [
+    "/api-local/me",
+    "/api-local/parent/notices",
+    "/api-local/parent/health-incidents",
+  ])
+    assert.equal(
+      failedResponses.filter(({ url, status }) => new URL(url).pathname === path && status === 401)
+        .length,
+      1,
+      `登录前 ${path} 应恰好被拒绝一次。`,
+    );
   assert.deepEqual(externalRequests, [], "页面不能请求本站以外的地址。");
   assert.deepEqual(unexpectedFailedResponses, [], "页面不能出现非预期失败请求。");
   assert.deepEqual(failedLoads, [], "页面不能出现传输失败请求。");

@@ -93,7 +93,11 @@ export type AccountUpdateFailure =
   | "PROFILE_CHANGE_PENDING"
   | "PROFILE_CHANGE_NOT_FOUND"
   | "PROFILE_CHANGE_CONFLICT"
-  | "FORBIDDEN_SCOPE";
+  | "FORBIDDEN_SCOPE"
+  | "ACCOUNT_SCOPE_CONFLICT"
+  | "CANNOT_DISABLE_SELF"
+  | "LAST_ADMIN_REQUIRED"
+  | "MANAGED_ACCOUNT_ROLE_INVALID";
 
 export type AccountUpdateResult =
   | { readonly ok: true }
@@ -104,6 +108,33 @@ export interface AccountCenterRecord {
   readonly username: string;
   readonly display_name: string;
   readonly account_status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+}
+
+export type ManagedAccountRole = "GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN";
+
+export interface ManagedAccountAccessScope {
+  readonly actor_id: string;
+  readonly tenant_id: string;
+  readonly campus_ids: readonly string[];
+  readonly capabilities: readonly string[];
+}
+
+export interface ManagedAccountRecord extends AccountCenterRecord {
+  readonly role: ManagedAccountRole;
+}
+
+export interface ManagedAccountCreateInput {
+  readonly scope: ManagedAccountAccessScope;
+  readonly username: string;
+  readonly display_name: string;
+  readonly password: string;
+  readonly role: ManagedAccountRole;
+}
+
+export interface ManagedAccountStatusInput {
+  readonly scope: ManagedAccountAccessScope;
+  readonly target_actor_id: string;
+  readonly status: "ACTIVE" | "SUSPENDED";
 }
 
 export interface ProfileChangeRecord {
@@ -125,6 +156,12 @@ export interface InviteAuthOperations {
   logout(request: ApiHttpRequest): void | Promise<void>;
   logoutAll(request: ApiHttpRequest): Promise<void>;
   getAccount(actorId: string): Promise<AccountCenterRecord | undefined>;
+  listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]>;
+  createManagedAccount(input: ManagedAccountCreateInput): Promise<{
+    readonly result: AccountUpdateResult;
+    readonly account?: ManagedAccountRecord;
+  }>;
+  updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult>;
   updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult>;
   changeUsername(
     actorId: string,

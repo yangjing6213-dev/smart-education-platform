@@ -190,6 +190,7 @@ export type CampusWhereInput = {
   status?: Prisma.StringFilter<"Campus"> | string
   publicProfileRef?: Prisma.StringNullableFilter<"Campus"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Campus"> | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemListRelationFilter
   tenant?: Prisma.XOR<Prisma.TenantScalarRelationFilter, Prisma.TenantWhereInput>
   membershipScopes?: Prisma.MembershipCampusListRelationFilter
   students?: Prisma.StudentListRelationFilter
@@ -224,6 +225,7 @@ export type CampusOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   publicProfileRef?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  staffLibraryItems?: Prisma.StaffLibraryItemOrderByRelationAggregateInput
   tenant?: Prisma.TenantOrderByWithRelationInput
   membershipScopes?: Prisma.MembershipCampusOrderByRelationAggregateInput
   students?: Prisma.StudentOrderByRelationAggregateInput
@@ -262,6 +264,7 @@ export type CampusWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.StringFilter<"Campus"> | string
   publicProfileRef?: Prisma.StringNullableFilter<"Campus"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Campus"> | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemListRelationFilter
   tenant?: Prisma.XOR<Prisma.TenantScalarRelationFilter, Prisma.TenantWhereInput>
   membershipScopes?: Prisma.MembershipCampusListRelationFilter
   students?: Prisma.StudentListRelationFilter
@@ -319,6 +322,7 @@ export type CampusCreateInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -353,6 +357,7 @@ export type CampusUncheckedCreateInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -385,6 +390,7 @@ export type CampusUpdateInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -419,6 +425,7 @@ export type CampusUncheckedUpdateInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -471,6 +478,11 @@ export type CampusUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type CampusScalarRelationFilter = {
+  is?: Prisma.CampusWhereInput
+  isNot?: Prisma.CampusWhereInput
+}
+
 export type CampusListRelationFilter = {
   every?: Prisma.CampusWhereInput
   some?: Prisma.CampusWhereInput
@@ -518,9 +530,18 @@ export type CampusNullableScalarRelationFilter = {
   isNot?: Prisma.CampusWhereInput | null
 }
 
-export type CampusScalarRelationFilter = {
-  is?: Prisma.CampusWhereInput
-  isNot?: Prisma.CampusWhereInput
+export type CampusCreateNestedOneWithoutStaffLibraryItemsInput = {
+  create?: Prisma.XOR<Prisma.CampusCreateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedCreateWithoutStaffLibraryItemsInput>
+  connectOrCreate?: Prisma.CampusCreateOrConnectWithoutStaffLibraryItemsInput
+  connect?: Prisma.CampusWhereUniqueInput
+}
+
+export type CampusUpdateOneRequiredWithoutStaffLibraryItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.CampusCreateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedCreateWithoutStaffLibraryItemsInput>
+  connectOrCreate?: Prisma.CampusCreateOrConnectWithoutStaffLibraryItemsInput
+  upsert?: Prisma.CampusUpsertWithoutStaffLibraryItemsInput
+  connect?: Prisma.CampusWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CampusUpdateToOneWithWhereWithoutStaffLibraryItemsInput, Prisma.CampusUpdateWithoutStaffLibraryItemsInput>, Prisma.CampusUncheckedUpdateWithoutStaffLibraryItemsInput>
 }
 
 export type CampusCreateNestedManyWithoutTenantInput = {
@@ -563,10 +584,6 @@ export type CampusUncheckedUpdateManyWithoutTenantNestedInput = {
   update?: Prisma.CampusUpdateWithWhereUniqueWithoutTenantInput | Prisma.CampusUpdateWithWhereUniqueWithoutTenantInput[]
   updateMany?: Prisma.CampusUpdateManyWithWhereWithoutTenantInput | Prisma.CampusUpdateManyWithWhereWithoutTenantInput[]
   deleteMany?: Prisma.CampusScalarWhereInput | Prisma.CampusScalarWhereInput[]
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type CampusCreateNestedOneWithoutInstitutionContentRecordsInput = {
@@ -909,12 +926,161 @@ export type CampusUpdateOneRequiredWithoutFeeDocumentAuditEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CampusUpdateToOneWithWhereWithoutFeeDocumentAuditEventsInput, Prisma.CampusUpdateWithoutFeeDocumentAuditEventsInput>, Prisma.CampusUncheckedUpdateWithoutFeeDocumentAuditEventsInput>
 }
 
+export type CampusCreateWithoutStaffLibraryItemsInput = {
+  id?: string
+  name: string
+  status: string
+  publicProfileRef?: string | null
+  createdAt?: Date | string
+  tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
+  membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
+  students?: Prisma.StudentCreateNestedManyWithoutCampusInput
+  mealPlans?: Prisma.MealPlanCreateNestedManyWithoutCampusInput
+  mealPublicationEvents?: Prisma.MealPublicationEventCreateNestedManyWithoutCampusInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutCampusInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutCampusInput
+  guardianRelationshipAuditEvents?: Prisma.GuardianRelationshipAuditEventCreateNestedManyWithoutCampusInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutCampusInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutCampusInput
+  workTasks?: Prisma.WorkTaskCreateNestedManyWithoutCampusInput
+  pickupExceptions?: Prisma.PickupExceptionCreateNestedManyWithoutCampusInput
+  staffDailyReports?: Prisma.StaffDailyReportCreateNestedManyWithoutCampusInput
+  monthlyFeedbackReports?: Prisma.MonthlyFeedbackReportCreateNestedManyWithoutCampusInput
+  childMonthlyReports?: Prisma.ChildMonthlyReportCreateNestedManyWithoutCampusInput
+  aiInstitutionSetting?: Prisma.AIInstitutionSettingCreateNestedOneWithoutCampusInput
+  notices?: Prisma.NoticeCreateNestedManyWithoutCampusInput
+  parentLearningSummaries?: Prisma.ParentLearningSummarySnapshotCreateNestedManyWithoutCampusInput
+  parentLearningControls?: Prisma.ParentLearningControlCreateNestedManyWithoutCampusInput
+  parentLearningContactIntents?: Prisma.ParentLearningContactIntentCreateNestedManyWithoutCampusInput
+  feeDocuments?: Prisma.FeeDocumentCreateNestedManyWithoutCampusInput
+  feeLedgerEntries?: Prisma.FeeLedgerEntryCreateNestedManyWithoutCampusInput
+  feeDocumentAuditEvents?: Prisma.FeeDocumentAuditEventCreateNestedManyWithoutCampusInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordCreateNestedManyWithoutCampusInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventCreateNestedManyWithoutCampusInput
+}
+
+export type CampusUncheckedCreateWithoutStaffLibraryItemsInput = {
+  tenantId: string
+  id?: string
+  name: string
+  status: string
+  publicProfileRef?: string | null
+  createdAt?: Date | string
+  membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
+  students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
+  mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
+  mealPublicationEvents?: Prisma.MealPublicationEventUncheckedCreateNestedManyWithoutCampusInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutCampusInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutCampusInput
+  guardianRelationshipAuditEvents?: Prisma.GuardianRelationshipAuditEventUncheckedCreateNestedManyWithoutCampusInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutCampusInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutCampusInput
+  workTasks?: Prisma.WorkTaskUncheckedCreateNestedManyWithoutCampusInput
+  pickupExceptions?: Prisma.PickupExceptionUncheckedCreateNestedManyWithoutCampusInput
+  staffDailyReports?: Prisma.StaffDailyReportUncheckedCreateNestedManyWithoutCampusInput
+  monthlyFeedbackReports?: Prisma.MonthlyFeedbackReportUncheckedCreateNestedManyWithoutCampusInput
+  childMonthlyReports?: Prisma.ChildMonthlyReportUncheckedCreateNestedManyWithoutCampusInput
+  aiInstitutionSetting?: Prisma.AIInstitutionSettingUncheckedCreateNestedOneWithoutCampusInput
+  notices?: Prisma.NoticeUncheckedCreateNestedManyWithoutCampusInput
+  parentLearningSummaries?: Prisma.ParentLearningSummarySnapshotUncheckedCreateNestedManyWithoutCampusInput
+  parentLearningControls?: Prisma.ParentLearningControlUncheckedCreateNestedManyWithoutCampusInput
+  parentLearningContactIntents?: Prisma.ParentLearningContactIntentUncheckedCreateNestedManyWithoutCampusInput
+  feeDocuments?: Prisma.FeeDocumentUncheckedCreateNestedManyWithoutCampusInput
+  feeLedgerEntries?: Prisma.FeeLedgerEntryUncheckedCreateNestedManyWithoutCampusInput
+  feeDocumentAuditEvents?: Prisma.FeeDocumentAuditEventUncheckedCreateNestedManyWithoutCampusInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedCreateNestedManyWithoutCampusInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedCreateNestedManyWithoutCampusInput
+}
+
+export type CampusCreateOrConnectWithoutStaffLibraryItemsInput = {
+  where: Prisma.CampusWhereUniqueInput
+  create: Prisma.XOR<Prisma.CampusCreateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedCreateWithoutStaffLibraryItemsInput>
+}
+
+export type CampusUpsertWithoutStaffLibraryItemsInput = {
+  update: Prisma.XOR<Prisma.CampusUpdateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedUpdateWithoutStaffLibraryItemsInput>
+  create: Prisma.XOR<Prisma.CampusCreateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedCreateWithoutStaffLibraryItemsInput>
+  where?: Prisma.CampusWhereInput
+}
+
+export type CampusUpdateToOneWithWhereWithoutStaffLibraryItemsInput = {
+  where?: Prisma.CampusWhereInput
+  data: Prisma.XOR<Prisma.CampusUpdateWithoutStaffLibraryItemsInput, Prisma.CampusUncheckedUpdateWithoutStaffLibraryItemsInput>
+}
+
+export type CampusUpdateWithoutStaffLibraryItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
+  membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
+  students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
+  mealPlans?: Prisma.MealPlanUpdateManyWithoutCampusNestedInput
+  mealPublicationEvents?: Prisma.MealPublicationEventUpdateManyWithoutCampusNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutCampusNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutCampusNestedInput
+  guardianRelationshipAuditEvents?: Prisma.GuardianRelationshipAuditEventUpdateManyWithoutCampusNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutCampusNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutCampusNestedInput
+  workTasks?: Prisma.WorkTaskUpdateManyWithoutCampusNestedInput
+  pickupExceptions?: Prisma.PickupExceptionUpdateManyWithoutCampusNestedInput
+  staffDailyReports?: Prisma.StaffDailyReportUpdateManyWithoutCampusNestedInput
+  monthlyFeedbackReports?: Prisma.MonthlyFeedbackReportUpdateManyWithoutCampusNestedInput
+  childMonthlyReports?: Prisma.ChildMonthlyReportUpdateManyWithoutCampusNestedInput
+  aiInstitutionSetting?: Prisma.AIInstitutionSettingUpdateOneWithoutCampusNestedInput
+  notices?: Prisma.NoticeUpdateManyWithoutCampusNestedInput
+  parentLearningSummaries?: Prisma.ParentLearningSummarySnapshotUpdateManyWithoutCampusNestedInput
+  parentLearningControls?: Prisma.ParentLearningControlUpdateManyWithoutCampusNestedInput
+  parentLearningContactIntents?: Prisma.ParentLearningContactIntentUpdateManyWithoutCampusNestedInput
+  feeDocuments?: Prisma.FeeDocumentUpdateManyWithoutCampusNestedInput
+  feeLedgerEntries?: Prisma.FeeLedgerEntryUpdateManyWithoutCampusNestedInput
+  feeDocumentAuditEvents?: Prisma.FeeDocumentAuditEventUpdateManyWithoutCampusNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUpdateManyWithoutCampusNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUpdateManyWithoutCampusNestedInput
+}
+
+export type CampusUncheckedUpdateWithoutStaffLibraryItemsInput = {
+  tenantId?: Prisma.StringFieldUpdateOperationsInput | string
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
+  students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
+  mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
+  mealPublicationEvents?: Prisma.MealPublicationEventUncheckedUpdateManyWithoutCampusNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutCampusNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutCampusNestedInput
+  guardianRelationshipAuditEvents?: Prisma.GuardianRelationshipAuditEventUncheckedUpdateManyWithoutCampusNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutCampusNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutCampusNestedInput
+  workTasks?: Prisma.WorkTaskUncheckedUpdateManyWithoutCampusNestedInput
+  pickupExceptions?: Prisma.PickupExceptionUncheckedUpdateManyWithoutCampusNestedInput
+  staffDailyReports?: Prisma.StaffDailyReportUncheckedUpdateManyWithoutCampusNestedInput
+  monthlyFeedbackReports?: Prisma.MonthlyFeedbackReportUncheckedUpdateManyWithoutCampusNestedInput
+  childMonthlyReports?: Prisma.ChildMonthlyReportUncheckedUpdateManyWithoutCampusNestedInput
+  aiInstitutionSetting?: Prisma.AIInstitutionSettingUncheckedUpdateOneWithoutCampusNestedInput
+  notices?: Prisma.NoticeUncheckedUpdateManyWithoutCampusNestedInput
+  parentLearningSummaries?: Prisma.ParentLearningSummarySnapshotUncheckedUpdateManyWithoutCampusNestedInput
+  parentLearningControls?: Prisma.ParentLearningControlUncheckedUpdateManyWithoutCampusNestedInput
+  parentLearningContactIntents?: Prisma.ParentLearningContactIntentUncheckedUpdateManyWithoutCampusNestedInput
+  feeDocuments?: Prisma.FeeDocumentUncheckedUpdateManyWithoutCampusNestedInput
+  feeLedgerEntries?: Prisma.FeeLedgerEntryUncheckedUpdateManyWithoutCampusNestedInput
+  feeDocumentAuditEvents?: Prisma.FeeDocumentAuditEventUncheckedUpdateManyWithoutCampusNestedInput
+  institutionContentRecords?: Prisma.InstitutionContentRecordUncheckedUpdateManyWithoutCampusNestedInput
+  institutionContentPublicationEvents?: Prisma.InstitutionContentPublicationEventUncheckedUpdateManyWithoutCampusNestedInput
+}
+
 export type CampusCreateWithoutTenantInput = {
   id?: string
   name: string
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanCreateNestedManyWithoutCampusInput
@@ -947,6 +1113,7 @@ export type CampusUncheckedCreateWithoutTenantInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -1017,6 +1184,7 @@ export type CampusCreateWithoutInstitutionContentRecordsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -1050,6 +1218,7 @@ export type CampusUncheckedCreateWithoutInstitutionContentRecordsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -1097,6 +1266,7 @@ export type CampusUpdateWithoutInstitutionContentRecordsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -1130,6 +1300,7 @@ export type CampusUncheckedUpdateWithoutInstitutionContentRecordsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -1161,6 +1332,7 @@ export type CampusCreateWithoutInstitutionContentPublicationEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -1194,6 +1366,7 @@ export type CampusUncheckedCreateWithoutInstitutionContentPublicationEventsInput
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -1241,6 +1414,7 @@ export type CampusUpdateWithoutInstitutionContentPublicationEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -1274,6 +1448,7 @@ export type CampusUncheckedUpdateWithoutInstitutionContentPublicationEventsInput
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -1305,6 +1480,7 @@ export type CampusCreateWithoutMembershipScopesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanCreateNestedManyWithoutCampusInput
@@ -1338,6 +1514,7 @@ export type CampusUncheckedCreateWithoutMembershipScopesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedCreateNestedManyWithoutCampusInput
@@ -1385,6 +1562,7 @@ export type CampusUpdateWithoutMembershipScopesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUpdateManyWithoutCampusNestedInput
@@ -1418,6 +1596,7 @@ export type CampusUncheckedUpdateWithoutMembershipScopesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedUpdateManyWithoutCampusNestedInput
@@ -1449,6 +1628,7 @@ export type CampusCreateWithoutStudentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanCreateNestedManyWithoutCampusInput
@@ -1482,6 +1662,7 @@ export type CampusUncheckedCreateWithoutStudentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedCreateNestedManyWithoutCampusInput
@@ -1529,6 +1710,7 @@ export type CampusUpdateWithoutStudentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUpdateManyWithoutCampusNestedInput
@@ -1562,6 +1744,7 @@ export type CampusUncheckedUpdateWithoutStudentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedUpdateManyWithoutCampusNestedInput
@@ -1593,6 +1776,7 @@ export type CampusCreateWithoutMealPlansInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -1626,6 +1810,7 @@ export type CampusUncheckedCreateWithoutMealPlansInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedCreateNestedManyWithoutCampusInput
@@ -1673,6 +1858,7 @@ export type CampusUpdateWithoutMealPlansInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -1706,6 +1892,7 @@ export type CampusUncheckedUpdateWithoutMealPlansInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPublicationEvents?: Prisma.MealPublicationEventUncheckedUpdateManyWithoutCampusNestedInput
@@ -1737,6 +1924,7 @@ export type CampusCreateWithoutMealPublicationEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -1770,6 +1958,7 @@ export type CampusUncheckedCreateWithoutMealPublicationEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -1817,6 +2006,7 @@ export type CampusUpdateWithoutMealPublicationEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -1850,6 +2040,7 @@ export type CampusUncheckedUpdateWithoutMealPublicationEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -1881,6 +2072,7 @@ export type CampusCreateWithoutBindingApplicationsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -1914,6 +2106,7 @@ export type CampusUncheckedCreateWithoutBindingApplicationsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -1961,6 +2154,7 @@ export type CampusUpdateWithoutBindingApplicationsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -1994,6 +2188,7 @@ export type CampusUncheckedUpdateWithoutBindingApplicationsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2025,6 +2220,7 @@ export type CampusCreateWithoutGuardianRelationshipsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2058,6 +2254,7 @@ export type CampusUncheckedCreateWithoutGuardianRelationshipsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2105,6 +2302,7 @@ export type CampusUpdateWithoutGuardianRelationshipsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2138,6 +2336,7 @@ export type CampusUncheckedUpdateWithoutGuardianRelationshipsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2169,6 +2368,7 @@ export type CampusCreateWithoutGuardianRelationshipAuditEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2202,6 +2402,7 @@ export type CampusUncheckedCreateWithoutGuardianRelationshipAuditEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2249,6 +2450,7 @@ export type CampusUpdateWithoutGuardianRelationshipAuditEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2282,6 +2484,7 @@ export type CampusUncheckedUpdateWithoutGuardianRelationshipAuditEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2313,6 +2516,7 @@ export type CampusCreateWithoutNoticesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2346,6 +2550,7 @@ export type CampusUncheckedCreateWithoutNoticesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2393,6 +2598,7 @@ export type CampusUpdateWithoutNoticesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2426,6 +2632,7 @@ export type CampusUncheckedUpdateWithoutNoticesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2457,6 +2664,7 @@ export type CampusCreateWithoutGuardianConsentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2490,6 +2698,7 @@ export type CampusUncheckedCreateWithoutGuardianConsentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2537,6 +2746,7 @@ export type CampusUpdateWithoutGuardianConsentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2570,6 +2780,7 @@ export type CampusUncheckedUpdateWithoutGuardianConsentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2601,6 +2812,7 @@ export type CampusCreateWithoutParentLearningSessionsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2634,6 +2846,7 @@ export type CampusUncheckedCreateWithoutParentLearningSessionsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2681,6 +2894,7 @@ export type CampusUpdateWithoutParentLearningSessionsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2714,6 +2928,7 @@ export type CampusUncheckedUpdateWithoutParentLearningSessionsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2745,6 +2960,7 @@ export type CampusCreateWithoutParentLearningSummariesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2778,6 +2994,7 @@ export type CampusUncheckedCreateWithoutParentLearningSummariesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2825,6 +3042,7 @@ export type CampusUpdateWithoutParentLearningSummariesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -2858,6 +3076,7 @@ export type CampusUncheckedUpdateWithoutParentLearningSummariesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -2889,6 +3108,7 @@ export type CampusCreateWithoutParentLearningControlsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -2922,6 +3142,7 @@ export type CampusUncheckedCreateWithoutParentLearningControlsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -2969,6 +3190,7 @@ export type CampusUpdateWithoutParentLearningControlsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3002,6 +3224,7 @@ export type CampusUncheckedUpdateWithoutParentLearningControlsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3033,6 +3256,7 @@ export type CampusCreateWithoutParentLearningContactIntentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3066,6 +3290,7 @@ export type CampusUncheckedCreateWithoutParentLearningContactIntentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3113,6 +3338,7 @@ export type CampusUpdateWithoutParentLearningContactIntentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3146,6 +3372,7 @@ export type CampusUncheckedUpdateWithoutParentLearningContactIntentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3177,6 +3404,7 @@ export type CampusCreateWithoutAiInstitutionSettingInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3210,6 +3438,7 @@ export type CampusUncheckedCreateWithoutAiInstitutionSettingInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3257,6 +3486,7 @@ export type CampusUpdateWithoutAiInstitutionSettingInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3290,6 +3520,7 @@ export type CampusUncheckedUpdateWithoutAiInstitutionSettingInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3321,6 +3552,7 @@ export type CampusCreateWithoutWorkTasksInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3354,6 +3586,7 @@ export type CampusUncheckedCreateWithoutWorkTasksInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3401,6 +3634,7 @@ export type CampusUpdateWithoutWorkTasksInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3434,6 +3668,7 @@ export type CampusUncheckedUpdateWithoutWorkTasksInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3465,6 +3700,7 @@ export type CampusCreateWithoutPickupExceptionsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3498,6 +3734,7 @@ export type CampusUncheckedCreateWithoutPickupExceptionsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3545,6 +3782,7 @@ export type CampusUpdateWithoutPickupExceptionsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3578,6 +3816,7 @@ export type CampusUncheckedUpdateWithoutPickupExceptionsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3609,6 +3848,7 @@ export type CampusCreateWithoutMonthlyFeedbackReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3642,6 +3882,7 @@ export type CampusUncheckedCreateWithoutMonthlyFeedbackReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3689,6 +3930,7 @@ export type CampusUpdateWithoutMonthlyFeedbackReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3722,6 +3964,7 @@ export type CampusUncheckedUpdateWithoutMonthlyFeedbackReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3753,6 +3996,7 @@ export type CampusCreateWithoutChildMonthlyReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3786,6 +4030,7 @@ export type CampusUncheckedCreateWithoutChildMonthlyReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3833,6 +4078,7 @@ export type CampusUpdateWithoutChildMonthlyReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -3866,6 +4112,7 @@ export type CampusUncheckedUpdateWithoutChildMonthlyReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -3897,6 +4144,7 @@ export type CampusCreateWithoutStaffDailyReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -3930,6 +4178,7 @@ export type CampusUncheckedCreateWithoutStaffDailyReportsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -3977,6 +4226,7 @@ export type CampusUpdateWithoutStaffDailyReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -4010,6 +4260,7 @@ export type CampusUncheckedUpdateWithoutStaffDailyReportsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -4041,6 +4292,7 @@ export type CampusCreateWithoutFeeDocumentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -4074,6 +4326,7 @@ export type CampusUncheckedCreateWithoutFeeDocumentsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -4121,6 +4374,7 @@ export type CampusUpdateWithoutFeeDocumentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -4154,6 +4408,7 @@ export type CampusUncheckedUpdateWithoutFeeDocumentsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -4185,6 +4440,7 @@ export type CampusCreateWithoutFeeLedgerEntriesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -4218,6 +4474,7 @@ export type CampusUncheckedCreateWithoutFeeLedgerEntriesInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -4265,6 +4522,7 @@ export type CampusUpdateWithoutFeeLedgerEntriesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -4298,6 +4556,7 @@ export type CampusUncheckedUpdateWithoutFeeLedgerEntriesInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -4329,6 +4588,7 @@ export type CampusCreateWithoutFeeDocumentAuditEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemCreateNestedManyWithoutCampusInput
   tenant: Prisma.TenantCreateNestedOneWithoutCampusesInput
   membershipScopes?: Prisma.MembershipCampusCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentCreateNestedManyWithoutCampusInput
@@ -4362,6 +4622,7 @@ export type CampusUncheckedCreateWithoutFeeDocumentAuditEventsInput = {
   status: string
   publicProfileRef?: string | null
   createdAt?: Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedCreateNestedManyWithoutCampusInput
   membershipScopes?: Prisma.MembershipCampusUncheckedCreateNestedManyWithoutCampusInput
   students?: Prisma.StudentUncheckedCreateNestedManyWithoutCampusInput
   mealPlans?: Prisma.MealPlanUncheckedCreateNestedManyWithoutCampusInput
@@ -4409,6 +4670,7 @@ export type CampusUpdateWithoutFeeDocumentAuditEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   tenant?: Prisma.TenantUpdateOneRequiredWithoutCampusesNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
@@ -4442,6 +4704,7 @@ export type CampusUncheckedUpdateWithoutFeeDocumentAuditEventsInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -4481,6 +4744,7 @@ export type CampusUpdateWithoutTenantInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUpdateManyWithoutCampusNestedInput
@@ -4513,6 +4777,7 @@ export type CampusUncheckedUpdateWithoutTenantInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   publicProfileRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  staffLibraryItems?: Prisma.StaffLibraryItemUncheckedUpdateManyWithoutCampusNestedInput
   membershipScopes?: Prisma.MembershipCampusUncheckedUpdateManyWithoutCampusNestedInput
   students?: Prisma.StudentUncheckedUpdateManyWithoutCampusNestedInput
   mealPlans?: Prisma.MealPlanUncheckedUpdateManyWithoutCampusNestedInput
@@ -4553,6 +4818,7 @@ export type CampusUncheckedUpdateManyWithoutTenantInput = {
  */
 
 export type CampusCountOutputType = {
+  staffLibraryItems: number
   membershipScopes: number
   students: number
   mealPlans: number
@@ -4579,6 +4845,7 @@ export type CampusCountOutputType = {
 }
 
 export type CampusCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  staffLibraryItems?: boolean | CampusCountOutputTypeCountStaffLibraryItemsArgs
   membershipScopes?: boolean | CampusCountOutputTypeCountMembershipScopesArgs
   students?: boolean | CampusCountOutputTypeCountStudentsArgs
   mealPlans?: boolean | CampusCountOutputTypeCountMealPlansArgs
@@ -4612,6 +4879,13 @@ export type CampusCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exten
    * Select specific fields to fetch from the CampusCountOutputType
    */
   select?: Prisma.CampusCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * CampusCountOutputType without action
+ */
+export type CampusCountOutputTypeCountStaffLibraryItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StaffLibraryItemWhereInput
 }
 
 /**
@@ -4783,6 +5057,7 @@ export type CampusSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   status?: boolean
   publicProfileRef?: boolean
   createdAt?: boolean
+  staffLibraryItems?: boolean | Prisma.Campus$staffLibraryItemsArgs<ExtArgs>
   tenant?: boolean | Prisma.TenantDefaultArgs<ExtArgs>
   membershipScopes?: boolean | Prisma.Campus$membershipScopesArgs<ExtArgs>
   students?: boolean | Prisma.Campus$studentsArgs<ExtArgs>
@@ -4842,6 +5117,7 @@ export type CampusSelectScalar = {
 
 export type CampusOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "id" | "name" | "status" | "publicProfileRef" | "createdAt", ExtArgs["result"]["campus"]>
 export type CampusInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  staffLibraryItems?: boolean | Prisma.Campus$staffLibraryItemsArgs<ExtArgs>
   tenant?: boolean | Prisma.TenantDefaultArgs<ExtArgs>
   membershipScopes?: boolean | Prisma.Campus$membershipScopesArgs<ExtArgs>
   students?: boolean | Prisma.Campus$studentsArgs<ExtArgs>
@@ -4879,6 +5155,7 @@ export type CampusIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type $CampusPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Campus"
   objects: {
+    staffLibraryItems: Prisma.$StaffLibraryItemPayload<ExtArgs>[]
     tenant: Prisma.$TenantPayload<ExtArgs>
     membershipScopes: Prisma.$MembershipCampusPayload<ExtArgs>[]
     students: Prisma.$StudentPayload<ExtArgs>[]
@@ -5306,6 +5583,7 @@ readonly fields: CampusFieldRefs;
  */
 export interface Prisma__CampusClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  staffLibraryItems<T extends Prisma.Campus$staffLibraryItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Campus$staffLibraryItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffLibraryItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tenant<T extends Prisma.TenantDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TenantDefaultArgs<ExtArgs>>): Prisma.Prisma__TenantClient<runtime.Types.Result.GetResult<Prisma.$TenantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   membershipScopes<T extends Prisma.Campus$membershipScopesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Campus$membershipScopesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MembershipCampusPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   students<T extends Prisma.Campus$studentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Campus$studentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -5764,6 +6042,30 @@ export type CampusDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Limit how many Campuses to delete.
    */
   limit?: number
+}
+
+/**
+ * Campus.staffLibraryItems
+ */
+export type Campus$staffLibraryItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StaffLibraryItem
+   */
+  select?: Prisma.StaffLibraryItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StaffLibraryItem
+   */
+  omit?: Prisma.StaffLibraryItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StaffLibraryItemInclude<ExtArgs> | null
+  where?: Prisma.StaffLibraryItemWhereInput
+  orderBy?: Prisma.StaffLibraryItemOrderByWithRelationInput | Prisma.StaffLibraryItemOrderByWithRelationInput[]
+  cursor?: Prisma.StaffLibraryItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StaffLibraryItemScalarFieldEnum | Prisma.StaffLibraryItemScalarFieldEnum[]
 }
 
 /**

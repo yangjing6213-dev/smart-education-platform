@@ -39,6 +39,7 @@ export type MembershipMinAggregateOutputType = {
   id: string | null
   userId: string | null
   status: $Enums.MembershipStatus | null
+  role: string | null
   version: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +50,7 @@ export type MembershipMaxAggregateOutputType = {
   id: string | null
   userId: string | null
   status: $Enums.MembershipStatus | null
+  role: string | null
   version: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -59,6 +61,7 @@ export type MembershipCountAggregateOutputType = {
   id: number
   userId: number
   status: number
+  role: number
   version: number
   createdAt: number
   updatedAt: number
@@ -79,6 +82,7 @@ export type MembershipMinAggregateInputType = {
   id?: true
   userId?: true
   status?: true
+  role?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -89,6 +93,7 @@ export type MembershipMaxAggregateInputType = {
   id?: true
   userId?: true
   status?: true
+  role?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +104,7 @@ export type MembershipCountAggregateInputType = {
   id?: true
   userId?: true
   status?: true
+  role?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -196,6 +202,7 @@ export type MembershipGroupByOutputType = {
   id: string
   userId: string
   status: $Enums.MembershipStatus
+  role: string | null
   version: number
   createdAt: Date
   updatedAt: Date
@@ -229,6 +236,7 @@ export type MembershipWhereInput = {
   id?: Prisma.UuidFilter<"Membership"> | string
   userId?: Prisma.UuidFilter<"Membership"> | string
   status?: Prisma.EnumMembershipStatusFilter<"Membership"> | $Enums.MembershipStatus
+  role?: Prisma.StringNullableFilter<"Membership"> | string | null
   version?: Prisma.IntFilter<"Membership"> | number
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
@@ -242,6 +250,7 @@ export type MembershipOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  role?: Prisma.SortOrderInput | Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -259,6 +268,7 @@ export type MembershipWhereUniqueInput = Prisma.AtLeast<{
   id?: Prisma.UuidFilter<"Membership"> | string
   userId?: Prisma.UuidFilter<"Membership"> | string
   status?: Prisma.EnumMembershipStatusFilter<"Membership"> | $Enums.MembershipStatus
+  role?: Prisma.StringNullableFilter<"Membership"> | string | null
   version?: Prisma.IntFilter<"Membership"> | number
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
@@ -272,6 +282,7 @@ export type MembershipOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  role?: Prisma.SortOrderInput | Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -290,6 +301,7 @@ export type MembershipScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Membership"> | string
   userId?: Prisma.UuidWithAggregatesFilter<"Membership"> | string
   status?: Prisma.EnumMembershipStatusWithAggregatesFilter<"Membership"> | $Enums.MembershipStatus
+  role?: Prisma.StringNullableWithAggregatesFilter<"Membership"> | string | null
   version?: Prisma.IntWithAggregatesFilter<"Membership"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Membership"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Membership"> | Date | string
@@ -298,6 +310,7 @@ export type MembershipScalarWhereWithAggregatesInput = {
 export type MembershipCreateInput = {
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -311,6 +324,7 @@ export type MembershipUncheckedCreateInput = {
   id?: string
   userId: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -320,6 +334,7 @@ export type MembershipUncheckedCreateInput = {
 export type MembershipUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -333,6 +348,7 @@ export type MembershipUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -344,6 +360,7 @@ export type MembershipCreateManyInput = {
   id?: string
   userId: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -352,6 +369,7 @@ export type MembershipCreateManyInput = {
 export type MembershipUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -362,6 +380,7 @@ export type MembershipUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -387,6 +406,7 @@ export type MembershipCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  role?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -401,6 +421,7 @@ export type MembershipMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  role?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -411,6 +432,7 @@ export type MembershipMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  role?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -530,6 +552,7 @@ export type MembershipUpdateOneRequiredWithoutCampusesNestedInput = {
 export type MembershipCreateWithoutTenantInput = {
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -541,6 +564,7 @@ export type MembershipUncheckedCreateWithoutTenantInput = {
   id?: string
   userId: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -581,6 +605,7 @@ export type MembershipScalarWhereInput = {
   id?: Prisma.UuidFilter<"Membership"> | string
   userId?: Prisma.UuidFilter<"Membership"> | string
   status?: Prisma.EnumMembershipStatusFilter<"Membership"> | $Enums.MembershipStatus
+  role?: Prisma.StringNullableFilter<"Membership"> | string | null
   version?: Prisma.IntFilter<"Membership"> | number
   createdAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Membership"> | Date | string
@@ -589,6 +614,7 @@ export type MembershipScalarWhereInput = {
 export type MembershipCreateWithoutUserInput = {
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -600,6 +626,7 @@ export type MembershipUncheckedCreateWithoutUserInput = {
   tenantId: string
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -635,6 +662,7 @@ export type MembershipUpdateManyWithWhereWithoutUserInput = {
 export type MembershipCreateWithoutCampusesInput = {
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -647,6 +675,7 @@ export type MembershipUncheckedCreateWithoutCampusesInput = {
   id?: string
   userId: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -671,6 +700,7 @@ export type MembershipUpdateToOneWithWhereWithoutCampusesInput = {
 export type MembershipUpdateWithoutCampusesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -683,6 +713,7 @@ export type MembershipUncheckedUpdateWithoutCampusesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -692,6 +723,7 @@ export type MembershipCreateManyTenantInput = {
   id?: string
   userId: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -700,6 +732,7 @@ export type MembershipCreateManyTenantInput = {
 export type MembershipUpdateWithoutTenantInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -711,6 +744,7 @@ export type MembershipUncheckedUpdateWithoutTenantInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -721,6 +755,7 @@ export type MembershipUncheckedUpdateManyWithoutTenantInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -730,6 +765,7 @@ export type MembershipCreateManyUserInput = {
   tenantId: string
   id?: string
   status: $Enums.MembershipStatus
+  role?: string | null
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -738,6 +774,7 @@ export type MembershipCreateManyUserInput = {
 export type MembershipUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -749,6 +786,7 @@ export type MembershipUncheckedUpdateWithoutUserInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -759,6 +797,7 @@ export type MembershipUncheckedUpdateManyWithoutUserInput = {
   tenantId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumMembershipStatusFieldUpdateOperationsInput | $Enums.MembershipStatus
+  role?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -800,6 +839,7 @@ export type MembershipSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   id?: boolean
   userId?: boolean
   status?: boolean
+  role?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -814,6 +854,7 @@ export type MembershipSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   userId?: boolean
   status?: boolean
+  role?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -826,6 +867,7 @@ export type MembershipSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   userId?: boolean
   status?: boolean
+  role?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -838,12 +880,13 @@ export type MembershipSelectScalar = {
   id?: boolean
   userId?: boolean
   status?: boolean
+  role?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type MembershipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "id" | "userId" | "status" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["membership"]>
+export type MembershipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "id" | "userId" | "status" | "role" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["membership"]>
 export type MembershipInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   tenant?: boolean | Prisma.TenantDefaultArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -871,6 +914,7 @@ export type $MembershipPayload<ExtArgs extends runtime.Types.Extensions.Internal
     id: string
     userId: string
     status: $Enums.MembershipStatus
+    role: string | null
     version: number
     createdAt: Date
     updatedAt: Date
@@ -1304,6 +1348,7 @@ export interface MembershipFieldRefs {
   readonly id: Prisma.FieldRef<"Membership", 'String'>
   readonly userId: Prisma.FieldRef<"Membership", 'String'>
   readonly status: Prisma.FieldRef<"Membership", 'MembershipStatus'>
+  readonly role: Prisma.FieldRef<"Membership", 'String'>
   readonly version: Prisma.FieldRef<"Membership", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Membership", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Membership", 'DateTime'>

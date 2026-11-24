@@ -11,7 +11,11 @@ import { chromium } from "playwright";
 import { startNextAdminLocal } from "../../../scripts/start-next-admin-local.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const apiOutput = resolve(root, "apps/api/.dist-task20-a1-132");
+const configuredApiOutput = process.env.A1615_API_TEST_BUILD_ROOT;
+const approvedApiOutput = resolve(root, "apps/api/.dist-rc-a1615-api");
+const apiOutput = configuredApiOutput ? resolve(root, configuredApiOutput) : resolve(root, "apps/api/.dist-task20-a1-132");
+if (configuredApiOutput && apiOutput !== approvedApiOutput)
+  throw new Error("A1.615 API tests must use the approved isolated build output.");
 const TENANT = "00000000-0000-4000-8000-000000000064";
 const EAST = "00000000-0000-4000-8000-000000000065";
 const WEST = "00000000-0000-4000-8000-000000000066";
@@ -167,7 +171,10 @@ test("Admin leave review uses invited campus identity and parents read the same 
     apiPort = address.port;
     const apiOrigin = `http://127.0.0.1:${address.port}`;
     process.env.ADMIN_WEB_LOCAL_NEST_API = apiOrigin;
-    process.env.TASK20_NEXT_DIST_DIR = ".next-task20-a1-133";
+    const configuredNextDist = process.env.A1615_ADMIN_NEXT_DIST_DIR;
+    if (configuredNextDist && configuredNextDist !== ".next-rc-a1615-admin-web")
+      throw new Error("A1.615 invite review must use its isolated Next build directory.");
+    process.env.TASK20_NEXT_DIST_DIR = configuredNextDist ?? ".next-task20-a1-133";
 
     const parentToken = await invitedLogin(apiOrigin, parentUsername, parentPassword);
     const created = await jsonRequest(apiOrigin, "/parent/leave-requests", {
@@ -212,6 +219,13 @@ test("Admin leave review uses invited campus identity and parents read the same 
       page.on("requestfailed", (request) => {
         const url = new URL(request.url());
         const error = request.failure()?.errorText ?? "unknown";
+        if (
+          url.origin === adminOrigin &&
+          url.pathname.startsWith("/admin-static/_next/static/webpack/") &&
+          url.pathname.endsWith(".hot-update.json") &&
+          error === "net::ERR_ABORTED"
+        )
+          return;
         if (
           url.origin === adminOrigin &&
           url.pathname === "/admin/leave-review" &&

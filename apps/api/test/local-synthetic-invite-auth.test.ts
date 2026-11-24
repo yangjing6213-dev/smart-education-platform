@@ -343,5 +343,5 @@ test("server invite configuration accepts hashed credentials and rejects unknown
     () => parseInviteAccountsJson("not-json"),
     /Invite account configuration is invalid\./,
   );
-  await assert.rejects(createInvitePasswordHash("short"), /12 to 128 characters/);
+  await assert.rejects(createInvitePasswordHash("short"), /8 to 128 characters/);
 });

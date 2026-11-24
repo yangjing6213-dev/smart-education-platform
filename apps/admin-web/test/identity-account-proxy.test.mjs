@@ -79,3 +79,56 @@ test("account proxy rejects cross-tenant query, malformed writes and unlisted ac
   assert.equal((await POST(req(action, "POST", {}), context(action))).status, 404);
   assert.equal(calls, 0);
 }));
+
+test("managed account proxy validates scoped writes and removes password fields from responses", async (t) => withApi(async () => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push({ url: String(url), init });
+    const pathname = new URL(String(url)).pathname;
+    if (pathname.endsWith("/status"))
+      return Response.json({ data: { updated: true, status: "SUSPENDED", password_hash: "drop" } });
+    if (pathname.endsWith("managed-accounts")) {
+      const record = { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF", password: "drop", password_hash: "drop" };
+      return init.method === "GET"
+        ? Response.json({ data: [record] })
+        : Response.json({ data: record }, { status: 201 });
+    }
+    return Response.json({ data: {} });
+  });
+
+  const listPath = ["identity", "managed-accounts"];
+  const listed = await GET(req(listPath, "GET", undefined, `?tenant_id=${tenantId}`), context(listPath));
+  assert.equal(listed.status, 200);
+  assert.deepEqual(await listed.json(), {
+    data: [{ actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" }],
+  });
+
+  const created = await POST(req(listPath, "POST", {
+    username: "staff.demo",
+    display_name: "合成员工",
+    role: "STAFF",
+    password: "trial-123",
+  }, `?tenant_id=${tenantId}`), context(listPath));
+  assert.equal(created.status, 201);
+  assert.deepEqual(await created.json(), {
+    data: { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" },
+  });
+
+  const statusPath = ["identity", "managed-accounts", "00000000-0000-4000-8000-000000000202", "status"];
+  const suspended = await PATCH(req(statusPath, "PATCH", { status: "SUSPENDED" }, `?tenant_id=${tenantId}`), context(statusPath));
+  assert.equal(suspended.status, 200);
+  assert.deepEqual(await suspended.json(), { data: { updated: true, status: "SUSPENDED" } });
+  assert.equal(calls.length, 3);
+  assert.equal(calls[1]?.init.body, JSON.stringify({ username: "staff.demo", display_name: "合成员工", role: "STAFF", password: "trial-123" }));
+}));
+
+test("managed account proxy rejects untrusted campus and capability fields before forwarding", async (t) => withApi(async () => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return Response.json({ data: [] }); });
+  const listPath = ["identity", "managed-accounts"];
+  const statusPath = ["identity", "managed-accounts", actorId, "status"];
+  assert.equal((await GET(req(listPath, "GET", undefined, `?tenant_id=${tenantId}&campus_id=${actorId}`), context(listPath))).status, 400);
+  assert.equal((await POST(req(listPath, "POST", { username: "staff.demo", display_name: "员工", role: "STAFF", password: "trial-123", campus_ids: [actorId] }, `?tenant_id=${tenantId}`), context(listPath))).status, 400);
+  assert.equal((await PATCH(req(statusPath, "PATCH", { status: "ACTIVE", capabilities: ["memberships:manage"] }, `?tenant_id=${tenantId}`), context(statusPath))).status, 400);
+  assert.equal(calls, 0);
+}));

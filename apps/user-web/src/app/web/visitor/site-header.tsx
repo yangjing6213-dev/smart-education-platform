@@ -27,11 +27,10 @@ const visitorLinks: readonly {
 }[] = [
   { href: "/visitor", label: "首页", section: "home" },
   { href: "/web/visitor/institution", label: "机构介绍", section: "institution" },
-  { href: "/web/visitor/day-flow", label: "一日流程", section: "day-flow" },
   { href: "/web/parent/learning", label: "学习摘要", section: "parent-learning" },
   { href: "/web/parent/home", label: "家长服务", section: "parent-home" },
   { href: "/web/staff/workbench", label: "员工服务", section: "staff-workbench" },
-  { href: "/visitor#visitor-empty-states", label: "服务方向" },
+  { href: "/web/visitor/day-flow", label: "服务方向" },
   { href: "/visitor#contact-intent", label: "联系我们" },
   { href: "/web/login", label: "账号登录", section: "login" },
 ];

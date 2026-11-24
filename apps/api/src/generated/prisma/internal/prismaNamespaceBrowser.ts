@@ -51,12 +51,18 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  StaffLibraryItem: 'StaffLibraryItem',
+  StaffLibraryActivity: 'StaffLibraryActivity',
   Tenant: 'Tenant',
   Campus: 'Campus',
   InstitutionContentRecord: 'InstitutionContentRecord',
   InstitutionContentPublicationEvent: 'InstitutionContentPublicationEvent',
   User: 'User',
   InviteAuthSession: 'InviteAuthSession',
+  InviteAuthAccount: 'InviteAuthAccount',
+  IdentitySecurityEvent: 'IdentitySecurityEvent',
+  ManagedAccountAuditEvent: 'ManagedAccountAuditEvent',
+  UserProfileChangeRequest: 'UserProfileChangeRequest',
   Membership: 'Membership',
   MembershipCampus: 'MembershipCampus',
   MembershipClass: 'MembershipClass',
@@ -127,6 +133,40 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 } as const)
 
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+
+
+export const StaffLibraryItemScalarFieldEnum = {
+  tenantId: 'tenantId',
+  campusId: 'campusId',
+  id: 'id',
+  kind: 'kind',
+  title: 'title',
+  summary: 'summary',
+  body: 'body',
+  category: 'category',
+  grade: 'grade',
+  subject: 'subject',
+  tags: 'tags',
+  scope: 'scope',
+  classId: 'classId',
+  expiresOn: 'expiresOn',
+  status: 'status',
+  version: 'version'
+} as const
+
+export type StaffLibraryItemScalarFieldEnum = (typeof StaffLibraryItemScalarFieldEnum)[keyof typeof StaffLibraryItemScalarFieldEnum]
+
+
+export const StaffLibraryActivityScalarFieldEnum = {
+  tenantId: 'tenantId',
+  campusId: 'campusId',
+  itemId: 'itemId',
+  membershipId: 'membershipId',
+  favorite: 'favorite',
+  lastUsedAt: 'lastUsedAt'
+} as const
+
+export type StaffLibraryActivityScalarFieldEnum = (typeof StaffLibraryActivityScalarFieldEnum)[keyof typeof StaffLibraryActivityScalarFieldEnum]
 
 
 export const TenantScalarFieldEnum = {
@@ -210,11 +250,65 @@ export const InviteAuthSessionScalarFieldEnum = {
 export type InviteAuthSessionScalarFieldEnum = (typeof InviteAuthSessionScalarFieldEnum)[keyof typeof InviteAuthSessionScalarFieldEnum]
 
 
+export const InviteAuthAccountScalarFieldEnum = {
+  userId: 'userId',
+  username: 'username',
+  normalizedUsername: 'normalizedUsername',
+  passwordHash: 'passwordHash',
+  displayName: 'displayName',
+  passwordChangedAt: 'passwordChangedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InviteAuthAccountScalarFieldEnum = (typeof InviteAuthAccountScalarFieldEnum)[keyof typeof InviteAuthAccountScalarFieldEnum]
+
+
+export const IdentitySecurityEventScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  eventType: 'eventType',
+  outcome: 'outcome',
+  createdAt: 'createdAt'
+} as const
+
+export type IdentitySecurityEventScalarFieldEnum = (typeof IdentitySecurityEventScalarFieldEnum)[keyof typeof IdentitySecurityEventScalarFieldEnum]
+
+
+export const ManagedAccountAuditEventScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  actorUserId: 'actorUserId',
+  subjectUserId: 'subjectUserId',
+  role: 'role',
+  action: 'action',
+  createdAt: 'createdAt'
+} as const
+
+export type ManagedAccountAuditEventScalarFieldEnum = (typeof ManagedAccountAuditEventScalarFieldEnum)[keyof typeof ManagedAccountAuditEventScalarFieldEnum]
+
+
+export const UserProfileChangeRequestScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tenantId: 'tenantId',
+  requestedDisplayName: 'requestedDisplayName',
+  status: 'status',
+  version: 'version',
+  reviewerUserId: 'reviewerUserId',
+  createdAt: 'createdAt',
+  reviewedAt: 'reviewedAt'
+} as const
+
+export type UserProfileChangeRequestScalarFieldEnum = (typeof UserProfileChangeRequestScalarFieldEnum)[keyof typeof UserProfileChangeRequestScalarFieldEnum]
+
+
 export const MembershipScalarFieldEnum = {
   tenantId: 'tenantId',
   id: 'id',
   userId: 'userId',
   status: 'status',
+  role: 'role',
   version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

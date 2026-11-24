@@ -15,6 +15,24 @@ import {
 
 type IdentityCapability = "identity:read" | "memberships:read" | "memberships:manage";
 
+function managedAccountScope(
+  auth: Extract<AuthResolution, { readonly ok: true }>,
+  request: ApiHttpRequest,
+) {
+  const tenantId = request.query.tenant_id;
+  if (typeof tenantId !== "string") return undefined;
+  const membership = auth.context.memberships.find(
+    (item) => item.tenant_id === tenantId && item.status === "ACTIVE" &&
+      item.capabilities.includes("memberships:manage"),
+  );
+  return membership ? {
+    actor_id: auth.context.identity.actor_id,
+    tenant_id: tenantId,
+    campus_ids: membership.campus_ids,
+    capabilities: membership.capabilities,
+  } : undefined;
+}
+
 type AccessResult =
   | { readonly ok: true; readonly auth: Extract<AuthResolution, { readonly ok: true }> }
   | {
@@ -168,7 +186,7 @@ function sendAccountFailure(
     ACCOUNT_NOT_FOUND: { status: 404, code: "ACCOUNT_UNAVAILABLE", message: "账号暂不可用。" },
     CURRENT_PASSWORD_INVALID: { status: 401, code: "REAUTH_FAILED", message: "当前密码不正确。" },
     PROFILE_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "姓名长度应为1至80个字符。" },
-    PASSWORD_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "新密码长度应为12至128个字符。" },
+    PASSWORD_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "密码长度应为8至128个字符。" },
     USERNAME_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "用户名格式无效。" },
     USERNAME_TAKEN: { status: 409, code: "USERNAME_UNAVAILABLE", message: "该用户名不可用。" },
     RATE_LIMITED: { status: 429, code: "RATE_LIMITED", message: "验证次数过多，请15分钟后重试。" },
@@ -176,6 +194,10 @@ function sendAccountFailure(
     PROFILE_CHANGE_NOT_FOUND: { status: 404, code: "PROFILE_CHANGE_NOT_FOUND", message: "该申请不存在或不在当前机构范围内。" },
     PROFILE_CHANGE_CONFLICT: { status: 409, code: "PROFILE_CHANGE_CONFLICT", message: "申请状态已变化，请刷新后重试。" },
     FORBIDDEN_SCOPE: { status: 403, code: "FORBIDDEN_SCOPE", message: "当前账号无权处理此机构范围。" },
+    ACCOUNT_SCOPE_CONFLICT: { status: 409, code: "ACCOUNT_SCOPE_CONFLICT", message: "该账号还关联其他管理范围，暂不能停用。" },
+    CANNOT_DISABLE_SELF: { status: 409, code: "CANNOT_DISABLE_SELF", message: "不能停用当前登录的管理员账号。" },
+    LAST_ADMIN_REQUIRED: { status: 409, code: "LAST_ADMIN_REQUIRED", message: "机构至少需要保留一名可用管理员。" },
+    MANAGED_ACCOUNT_ROLE_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "账号角色无效。" },
   };
   const error = mapping[reason] ?? { status: 503, code: "IDENTITY_UNAVAILABLE", message: "账号服务暂不可用。" };
   return response.status(error.status).json({
@@ -285,6 +307,83 @@ export class IdentityController {
       data: { ...account, memberships: activeMemberships(access.auth) },
       request_id: requestId,
     });
+  }
+
+  @Get("identity/managed-accounts")
+  public async listManagedAccounts(
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const scope = managedAccountScope(access.auth, request);
+    if (!scope) return sendAccountFailure(response, requestId, "FORBIDDEN_SCOPE");
+    return response.status(200).json({
+      data: await this.inviteAuthService.listManagedAccounts(scope),
+      request_id: requestId,
+    });
+  }
+
+  @Post("identity/managed-accounts")
+  public async createManagedAccount(
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const scope = managedAccountScope(access.auth, request);
+    const input = exactObject(body, ["username", "display_name", "role", "password"]);
+    if (
+      !scope || !input ||
+      typeof input.username !== "string" || input.username.length < 3 || input.username.length > 64 ||
+      typeof input.display_name !== "string" || input.display_name.length > 80 ||
+      typeof input.password !== "string" || input.password.length < 8 || input.password.length > 128 ||
+      !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role))
+    ) {
+      return response.status(400).json({
+        error: { code: "VALIDATION_FAILED", message: "账号资料、角色或密码长度不符合要求。" },
+        request_id: requestId,
+      });
+    }
+    const created = await this.inviteAuthService.createManagedAccount({
+      scope,
+      username: input.username,
+      display_name: input.display_name,
+      role: input.role as "GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN",
+      password: input.password,
+    });
+    if (!created.result.ok) return sendAccountFailure(response, requestId, created.result.reason);
+    return response.status(201).json({ data: created.account, request_id: requestId });
+  }
+
+  @Patch("identity/managed-accounts/:actorId/status")
+  public async updateManagedAccountStatus(
+    @Param("actorId") targetActorId: string,
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const scope = managedAccountScope(access.auth, request);
+    const input = exactObject(body, ["status"]);
+    if (!scope || !input || (input.status !== "ACTIVE" && input.status !== "SUSPENDED")) {
+      return response.status(400).json({
+        error: { code: "VALIDATION_FAILED", message: "请求内容无效。" },
+        request_id: requestId,
+      });
+    }
+    const result = await this.inviteAuthService.updateManagedAccountStatus({
+      scope,
+      target_actor_id: targetActorId,
+      status: input.status,
+    });
+    if (!result.ok) return sendAccountFailure(response, requestId, result.reason);
+    return response.status(200).json({ data: { updated: true, status: input.status }, request_id: requestId });
   }
 
   @Patch("identity/account/profile")

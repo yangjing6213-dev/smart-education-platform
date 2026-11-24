@@ -216,7 +216,7 @@ export function AccountPanel() {
             </form>
             <form onSubmit={(event) => void changePassword(event)}>
               <label htmlFor="admin-account-current-password">当前密码</label><input id="admin-account-current-password" type="password" autoComplete="current-password" value={passwordCurrentPassword} onChange={(event) => setPasswordCurrentPassword(event.currentTarget.value)} required />
-              <label htmlFor="admin-account-new-password">新密码</label><input id="admin-account-new-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.currentTarget.value)} required />
+              <label htmlFor="admin-account-new-password">新密码</label><input id="admin-account-new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.currentTarget.value)} required />
               <button className={styles.secondary} type="submit" disabled={busy}>修改密码并重新登录</button>
             </form>
             <p>修改用户名或密码后，原设备会话失效，需要重新登录。</p>

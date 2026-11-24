@@ -10,10 +10,26 @@ import { chromium } from "playwright";
 import { startNextAdminLocal } from "../../../scripts/start-next-admin-local.mjs";
 
 const serviceOrigin = "http://127.0.0.1:4319";
-const screenshotDirectory = resolve(
-  fileURLToPath(new URL("../../../", import.meta.url)),
-  "artifacts/task20-a1-21-next-admin-consent-review-20261014/screenshots",
+const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
+const a1615ConsentEvidenceDirectory = resolve(
+  repositoryRoot,
+  "..",
+  "..",
+  "..",
+  "artifacts",
+  "rc-a1615",
+  "control",
+  "consent-review",
 );
+const configuredConsentEvidenceDirectory = process.env.A1615_CONSENT_REVIEW_SCREENSHOT_DIR;
+const screenshotDirectory = configuredConsentEvidenceDirectory
+  ? resolve(configuredConsentEvidenceDirectory)
+  : resolve(repositoryRoot, "artifacts/task20-a1-21-next-admin-consent-review-20261014/screenshots");
+if (
+  configuredConsentEvidenceDirectory &&
+  screenshotDirectory !== a1615ConsentEvidenceDirectory
+)
+  throw new Error("A1.615 consent screenshots must stay in its control evidence directory.");
 
 async function assertPortClosed(port) {
   await new Promise((resolvePromise, reject) => {
@@ -125,12 +141,7 @@ test("Next admin reviews only scoped synthetic consent retention records", async
 
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
-    await page.goto(`${adminOrigin}/admin/institution`, { waitUntil: "networkidle" });
-    await page
-      .locator("#admin-navigation")
-      .getByRole("link", { name: "数据授权复核", exact: true })
-      .click();
-    await page.waitForURL(`${adminOrigin}/admin/consent-review`);
+    await page.goto(`${adminOrigin}/admin/consent-review`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "数据授权与期限复核" }).waitFor();
     await page.getByRole("button", { name: "连接并刷新", exact: true }).click();
 

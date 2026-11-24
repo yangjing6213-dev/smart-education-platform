@@ -23,7 +23,7 @@ test(
   async () => {
     const database = new URL(process.env.DATABASE_URL ?? "");
     assert.equal(database.hostname, "127.0.0.1");
-    assert.equal(database.port, "55432");
+    assert.equal(database.port, process.env.TASK20_TEST_DATABASE_PORT);
     assert.equal(database.pathname, "/student_care_a1310");
     const build = process.env.API_TEST_BUILD_ROOT;
     const evidence = process.env.ADMIN_LEARNING_EVIDENCE_DIR;
