@@ -201,11 +201,19 @@ function publicHomePage(
             <p className="visitor-section-kicker">同芯学园 · 校园动态</p>
             <h2 id="visitor-home-activity-heading">校园活动现场</h2>
           </div>
-          <p className="section-note">机构活动实景照片。</p>
+          <p className="section-note">记录同芯学园的校园活动与陪伴时光。</p>
         </div>
-        <p className="public-vertical-card status-message" role="status">
-          暂无可展示的活动照片。
-        </p>
+        <figure className="visitor-home-activity-card">
+          <img
+            data-institution-activity-photo
+            className="visitor-home-activity-photo"
+            src="/assets/institution-activity-visit.jpg"
+            alt="同芯学园校园活动现场"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>同芯学园校园活动现场</figcaption>
+        </figure>
       </section>
       <section
         className="public-vertical-section institution-team-section"
@@ -216,11 +224,30 @@ function publicHomePage(
             <p className="visitor-section-kicker">同芯学园 · 教师团队</p>
             <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
           </div>
-          <p className="section-note">暂无可展示的教师团队照片。</p>
+          <p className="section-note">教师团队合影，记录日常协作与陪伴。</p>
         </div>
-        <p className="public-vertical-card status-message" role="status">
-          教师团队照片暂不可用。
-        </p>
+        <div className="institution-team-grid">
+          <figure className="institution-team-card">
+            <img
+              className="institution-team-photo"
+              src="/assets/teacher-team-outdoor.jpg"
+              alt="同芯学园教师团队户外合影"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>教师团队户外合影</figcaption>
+          </figure>
+          <figure className="institution-team-card">
+            <img
+              className="institution-team-photo"
+              src="/assets/teacher-team-campus.jpg"
+              alt="同芯学园教师团队校区合影"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption>教师团队校区合影</figcaption>
+          </figure>
+        </div>
       </section>
       <PublicMealsPanel />
       <section

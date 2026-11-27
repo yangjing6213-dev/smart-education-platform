@@ -361,13 +361,13 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
       assert.match(body, /contact-intent/u, path);
       assert.match(body, /教师团队/u, path);
       assert.match(body, /校园活动现场/u, path);
-      assert.match(body, /暂无可展示的活动照片/u, path);
-      assert.match(body, /教师团队照片暂不可用/u, path);
-      assert.doesNotMatch(
-        body,
-        /institution-activity-visit\.jpg|teacher-team-outdoor\.jpg|teacher-team-campus\.jpg/u,
-        path,
-      );
+      assert.match(body, /src="\/assets\/institution-activity-visit\.jpg"/u, path);
+      assert.match(body, /src="\/assets\/teacher-team-outdoor\.jpg"/u, path);
+      assert.match(body, /src="\/assets\/teacher-team-campus\.jpg"/u, path);
+      assert.match(body, /alt="同芯学园校园活动现场"/u, path);
+      assert.match(body, /alt="同芯学园教师团队户外合影"/u, path);
+      assert.match(body, /alt="同芯学园教师团队校区合影"/u, path);
+      assert.doesNotMatch(body, /暂无可展示的活动照片|教师团队照片暂不可用/u, path);
       assert.doesNotMatch(body, /林老师|周老师|许老师/u, path);
       assert.match(body, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u, path);
       assert.match(body, /公开资料使用说明/u, path);
@@ -445,27 +445,41 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     page,
     "document.querySelector('[data-institution-activity-photo]')?.scrollIntoView({ block: 'center' })",
   );
-  assert.match(
-    await evaluate(page, "document.querySelector('.visitor-home-activity-section')?.innerText ?? ''"),
-    /暂无可展示的活动照片/u,
+  await waitForExpression(
+    page,
+    "document.querySelector('[data-institution-activity-photo]')?.complete && document.querySelector('[data-institution-activity-photo]')?.naturalWidth > 0",
+    "校园活动照片没有成功加载。",
   );
   assert.equal(
-    await evaluate(page, "document.querySelector('[data-institution-activity-photo]')"),
-    null,
-    "没有合适的已核实活动照片时，不应渲染失效图片或不相符素材。",
+    await evaluate(page, "document.querySelector('[data-institution-activity-photo]')?.getAttribute('src')"),
+    "/assets/institution-activity-visit.jpg",
+  );
+  assert.doesNotMatch(
+    await evaluate(page, "document.querySelector('.visitor-home-activity-section')?.innerText ?? ''"),
+    /暂无可展示的活动照片/u,
   );
   await evaluate(
     page,
     "document.querySelector('.institution-team-section')?.scrollIntoView({ block: 'center' })",
   );
-  assert.match(
+  await waitForExpression(
+    page,
+    "Array.from(document.querySelectorAll('.institution-team-photo')).length === 2 && Array.from(document.querySelectorAll('.institution-team-photo')).every((image) => image.complete && image.naturalWidth > 0)",
+    "教师团队照片没有全部成功加载。",
+  );
+  assert.deepEqual(
+    await evaluate(
+      page,
+      "Array.from(document.querySelectorAll('.institution-team-photo')).map((image) => ({ src: image.getAttribute('src'), alt: image.getAttribute('alt') }))",
+    ),
+    [
+      { src: "/assets/teacher-team-outdoor.jpg", alt: "同芯学园教师团队户外合影" },
+      { src: "/assets/teacher-team-campus.jpg", alt: "同芯学园教师团队校区合影" },
+    ],
+  );
+  assert.doesNotMatch(
     await evaluate(page, "document.querySelector('.institution-team-section')?.innerText ?? ''"),
     /教师团队照片暂不可用/u,
-  );
-  assert.equal(
-    await evaluate(page, "document.querySelectorAll('.institution-team-photo').length"),
-    0,
-    "当前候选无可用教师照片时，不应显示失效图像。",
   );
   await waitForExpression(
     page,

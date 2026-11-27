@@ -2078,9 +2078,11 @@ details p {
   display: block;
   inline-size: 100%;
   max-block-size: 560px;
-  aspect-ratio: 16 / 9;
+  block-size: auto;
+  aspect-ratio: auto;
   border-radius: inherit;
-  object-fit: cover;
+  background: var(--surface, #fff);
+  object-fit: contain;
 }
 
 .visitor-home-activity-card figcaption {
@@ -2460,8 +2462,11 @@ details p {
 .institution-team-photo {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  max-block-size: 560px;
+  block-size: auto;
+  aspect-ratio: auto;
+  background: var(--surface, #fff);
+  object-fit: contain;
 }
 
 .institution-team-card figcaption {
