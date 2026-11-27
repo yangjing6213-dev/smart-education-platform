@@ -31,6 +31,7 @@ export const ADMIN_ROUTES = [
   { href: "/admin/health-incident-review", label: "健康异常审核" },
   { href: "/admin/platform-operations", label: "平台运营" },
   { href: "/admin/accounts", label: "账号管理" },
+  { href: "/admin/model-providers", label: "模型供应商" },
   { href: "/admin/account", label: "我的账号" },
 ] as const;
 
@@ -89,6 +90,7 @@ export const ADMIN_NAV_GROUPS = [
       "/admin/audit-logs",
       "/admin/privacy-requests",
       "/admin/accounts",
+      "/admin/model-providers",
       "/admin/account",
     ],
   },

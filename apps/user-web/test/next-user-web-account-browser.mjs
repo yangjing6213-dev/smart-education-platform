@@ -5,7 +5,7 @@ import { dirname, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl } from "../../../tests/e2e/helpers/release-browser-paths.mjs";
-import { capture, evaluate, navigate, startNextBrowser, waitForExpression } from "../../../tests/e2e/helpers/user-web-next-browser.mjs";
+import { capture, clickParentControl, evaluate, navigate, startNextBrowser, waitForExpression } from "../../../tests/e2e/helpers/user-web-next-browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
@@ -14,7 +14,7 @@ const artifacts = resolve(root, "artifacts/rc-a1587/user-web-account");
 const relativeArtifacts = relative(resolve(root, "artifacts"), artifacts);
 assert.ok(relativeArtifacts && !relativeArtifacts.startsWith("..") && !isAbsolute(relativeArtifacts));
 
-test("parent account page reads a shared identity and saves display name through the authenticated API", { timeout: 90000 }, async (t) => {
+test("account updates persist and desktop and mobile navigation return each user to their workspace", { timeout: 90000 }, async (t) => {
   const password = "Synthetic-Account-Only-2026!";
   const account = {
     username: "parent.account",
@@ -24,14 +24,20 @@ test("parent account page reads a shared identity and saves display name through
       tenant_id: "00000000-0000-4000-8000-000000000064",
       campus_ids: ["00000000-0000-4000-8000-000000000065"],
       status: "ACTIVE",
-      capabilities: ["identity:read", "memberships:read", "binding:apply", "binding:read", "learning:summary", "leave:apply"],
+      capabilities: ["identity:read", "memberships:read", "care:read", "binding:apply", "binding:read", "learning:summary", "leave:apply"],
     }],
   };
   let apiBase;
   const browser = await startNextBrowser(t, {
     repositoryRoot: root,
     startInviteApi: async () => {
-      const service = new InviteAuthService([account]);
+      const staff = {
+        ...account,
+        username: "staff.account",
+        identity: { actor_id: "00000000-0000-4000-8000-000000000002", display_name: "模拟员工" },
+        memberships: [{ ...account.memberships[0], capabilities: ["task:read", "identity:read", "memberships:read"] }],
+      };
+      const service = new InviteAuthService([account, staff]);
       const api = await createApiApp({ inviteAuthService: service });
       t.after(() => api.close());
       await api.listen(0, "127.0.0.1");
@@ -66,6 +72,7 @@ test("parent account page reads a shared identity and saves display name through
     )
       loginEvents.push(`request:${new URL(params.request.url).pathname}`);
   });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await navigate(page, browser.baseUrl + "/web/login", "document.querySelector('#invite-username')");
   await waitForExpression(
     page,
@@ -130,5 +137,30 @@ test("parent account page reads a shared identity and saves display name through
   assert.equal((await refreshed.json()).data.display_name, "模拟家长乙");
   await mkdir(artifacts, { recursive: true });
   await capture(page, resolve(artifacts, "account-parent.png"), true);
+  const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
+  assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
+  const returnLink = "#site-navigation a[href='/']";
+  assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "返回工作台");
+  await clickParentControl(page, returnLink);
+  await waitForExpression(page, "location.pathname === '/web/parent/home'", "家长从我的账号返回家长首页");
+  const staffLogin = await evaluate(page, `(async () => {
+    await fetch('/api-local/identity/logout', { method: 'POST', credentials: 'same-origin' });
+    return (await fetch('/api-local/identity/login', {
+      method: 'POST', credentials: 'same-origin', headers: {'content-type':'application/json'},
+      body: JSON.stringify({username:'staff.account',password:${JSON.stringify(password)}})
+    })).status;
+  })()`);
+  assert.equal(staffLogin, 200);
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟员工'");
+  await clickParentControl(page, ".menu-toggle");
+  await waitForExpression(page, "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true'", "手机菜单可展开");
+  assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
+  await clickParentControl(page, returnLink);
+  await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "员工从账号直链返回工作台");
+  for (const path of ["/web/staff/care-review", "/web/visitor/day-flow"]) {
+    await navigate(page, browser.baseUrl + path, "document.querySelector('#site-navigation')");
+    assert.deepEqual(await evaluate(page, currentLinks), [path]);
+  }
   assert.deepEqual(errors, []);
 });

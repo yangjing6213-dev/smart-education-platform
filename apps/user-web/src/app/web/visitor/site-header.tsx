@@ -23,45 +23,45 @@ export type VisitorSection =
 const visitorLinks: readonly {
   readonly href: string;
   readonly label: string;
-  readonly section?: VisitorSection;
 }[] = [
-  { href: "/visitor", label: "首页", section: "home" },
-  { href: "/web/visitor/institution", label: "机构介绍", section: "institution" },
-  { href: "/web/parent/learning", label: "学习摘要", section: "parent-learning" },
-  { href: "/web/parent/home", label: "家长服务", section: "parent-home" },
-  { href: "/web/staff/workbench", label: "员工服务", section: "staff-workbench" },
+  { href: "/visitor", label: "首页" },
+  { href: "/web/visitor/institution", label: "机构介绍" },
+  { href: "/web/parent/learning", label: "学习摘要" },
+  { href: "/web/parent/home", label: "家长服务" },
+  { href: "/web/staff/workbench", label: "员工服务" },
   { href: "/web/visitor/day-flow", label: "服务方向" },
   { href: "/visitor#contact-intent", label: "联系我们" },
-  { href: "/web/login", label: "账号登录", section: "login" },
+  { href: "/web/login", label: "账号登录" },
 ];
 
 const loginLinks: typeof visitorLinks = [
-  { href: "/web/login", label: "账号服务", section: "login" },
+  { href: "/web/login", label: "账号服务" },
 ];
 
 const accountLinks: typeof visitorLinks = [
-  { href: "/web/account", label: "我的账号", section: "account" },
+  { href: "/", label: "返回工作台" },
+  { href: "/web/account", label: "我的账号" },
 ];
 
 const parentLinks: typeof visitorLinks = [
-  { href: "/web/parent/home", label: "家长首页", section: "parent-home" },
-  { href: "/web/account", label: "我的账号", section: "account" },
-  { href: "/web/parent/learning", label: "学习摘要", section: "parent-learning" },
-  { href: "/web/parent/binding", label: "关系绑定", section: "parent-binding" },
-  { href: "/web/parent/fees", label: "费用资料", section: "parent-fees" },
-  { href: "/web/parent/monthly", label: "月度反馈", section: "parent-monthly" },
-  { href: "/web/parent/pickup", label: "接送安排", section: "parent-pickup" },
-  { href: "/web/parent/leave", label: "请假申请", section: "parent-leave" },
+  { href: "/web/parent/home", label: "家长首页" },
+  { href: "/web/account", label: "我的账号" },
+  { href: "/web/parent/learning", label: "学习摘要" },
+  { href: "/web/parent/binding", label: "关系绑定" },
+  { href: "/web/parent/fees", label: "费用资料" },
+  { href: "/web/parent/monthly", label: "月度反馈" },
+  { href: "/web/parent/pickup", label: "接送安排" },
+  { href: "/web/parent/leave", label: "请假申请" },
 ];
 
 const staffLinks: typeof visitorLinks = [
-  { href: "/web/staff/workbench", label: "员工工作台", section: "staff-workbench" },
-  { href: "/web/account", label: "我的账号", section: "account" },
+  { href: "/web/staff/workbench", label: "员工工作台" },
+  { href: "/web/account", label: "我的账号" },
   { href: "/web/staff/binding", label: "关系审核" },
   { href: "/web/staff/daily", label: "工作日报" },
-  { href: "/web/staff/care", label: "成长记录", section: "staff-care" },
-  { href: "/web/staff/care-review", label: "成长记录审核", section: "staff-care" },
-  { href: "/web/staff/leave", label: "请假审核", section: "staff-leave" },
+  { href: "/web/staff/care", label: "成长记录" },
+  { href: "/web/staff/care-review", label: "成长记录审核" },
+  { href: "/web/staff/leave", label: "请假审核" },
 ];
 
 function homeForPath(pathname: string | null) {
@@ -69,7 +69,7 @@ function homeForPath(pathname: string | null) {
     return { href: "/web/login", ariaLabel: "同芯学园账号登录" };
   }
   if (pathname === "/web/account") {
-    return { href: "/web/account", ariaLabel: "同芯学园我的账号" };
+    return { href: "/", ariaLabel: "同芯学园工作台" };
   }
   if (pathname?.startsWith("/web/parent/")) {
     return { href: "/web/parent/home", ariaLabel: "同芯学园家长首页" };
@@ -82,11 +82,13 @@ function homeForPath(pathname: string | null) {
 
 export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const currentHref = pathname === "/web/visitor/home" ? "/visitor" : pathname;
   const isParent = active.startsWith("parent-");
   const isStaff = active.startsWith("staff-");
   const roleHome =
     active === "account"
-      ? { href: "/web/account", label: "我的账号", ariaLabel: "同芯学园我的账号" }
+      ? { href: "/", label: "返回工作台", ariaLabel: "返回同芯学园工作台" }
       : isParent
         ? { href: "/web/parent/home", label: "家长首页", ariaLabel: "同芯学园家长首页" }
         : isStaff
@@ -145,7 +147,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
             <a
               key={link.href}
               href={link.href}
-              aria-current={link.section === active ? "page" : undefined}
+              aria-current={link.href === currentHref ? "page" : undefined}
               onClick={() => setOpen(false)}
             >
               {link.label}

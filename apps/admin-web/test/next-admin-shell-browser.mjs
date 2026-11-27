@@ -47,6 +47,7 @@ const expectedRoutes = [
   ["/admin/health-incident-review", "健康异常审核", "健康异常审核与发布"],
   ["/admin/platform-operations", "平台运营"],
   ["/admin/accounts", "账号管理"],
+  ["/admin/model-providers", "模型供应商"],
   ["/admin/account", "我的账号"],
 ];
 const expectedNavigationGroups = [
@@ -100,6 +101,7 @@ const expectedNavigationGroups = [
       "/admin/audit-logs",
       "/admin/privacy-requests",
       "/admin/accounts",
+      "/admin/model-providers",
       "/admin/account",
     ],
   },
@@ -2484,6 +2486,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         .waitFor();
       await page.waitForLoadState("networkidle");
       assert.equal(await page.locator(".admin-sidebar [aria-current=page]").getAttribute("href"), href);
+    } else if (href === "/admin/model-providers") {
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      await page.getByRole("heading", { name: "模型供应商", exact: true }).waitFor();
     } else if (href === "/admin/accounts") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
