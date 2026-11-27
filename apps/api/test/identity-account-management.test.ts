@@ -102,6 +102,10 @@ test("HTTP login, rename and password change accept Unicode names and uncapped m
     assert.equal((await call(baseUrl, "PATCH", "/identity/account/username",
       { current_password: INITIAL_PASSWORD, new_username: name }, token)).status, 200);
     let current = await login(baseUrl, name.toLowerCase(), INITIAL_PASSWORD);
+    const invalid = await call(baseUrl, "POST", "/identity/account/password",
+      { current_password: INITIAL_PASSWORD, new_password: "lettersonly" }, current);
+    assert.equal(invalid.status, 400);
+    assert.match((invalid.body.error as { message: string }).message, /英文字母.*数字/);
     const longPassword = "abc".repeat(80) + "3";
     assert.equal((await call(baseUrl, "POST", "/identity/account/password",
       { current_password: INITIAL_PASSWORD, new_password: longPassword }, current)).status, 200);
