@@ -222,7 +222,7 @@ export function ManagedAccountsPanel() {
             <p>账号按所选机构管理员当前有权管理的校区范围建立。能力由服务端按角色配置。</p>
             <form className={styles.form} onSubmit={(event) => void createAccount(event)}>
               <label htmlFor="managed-account-username">登录用户名</label>
-              <input id="managed-account-username" autoComplete="off" minLength={3} maxLength={64} value={username} onChange={(event) => setUsername(event.currentTarget.value)} required />
+              <input id="managed-account-username" autoComplete="off" pattern="\s*\S.{4,}\S\s*" title="用户名至少 6 个字符" value={username} onChange={(event) => setUsername(event.currentTarget.value)} required />
               <label htmlFor="managed-account-display-name">显示姓名</label>
               <input id="managed-account-display-name" autoComplete="name" maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} required />
               <label htmlFor="managed-account-role">角色</label>
@@ -232,8 +232,8 @@ export function ManagedAccountsPanel() {
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
               </select>
               <label htmlFor="managed-account-password">初始密码</label>
-              <input id="managed-account-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.currentTarget.value)} required />
-              <p className={styles.help}>密码为 8–128 个字符；密码不会显示在账号列表或审计记录中。</p>
+              <input id="managed-account-password" type="password" autoComplete="new-password" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" title="密码须包含英文字母和数字" value={password} onChange={(event) => setPassword(event.currentTarget.value)} required />
+              <p className={styles.help}>用户名至少 6 个字符。密码须包含英文字母和数字。</p>
               <button className={styles.primary} type="submit" disabled={busy || !tenantId}>创建账号</button>
             </form>
           </section>

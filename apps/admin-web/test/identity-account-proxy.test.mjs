@@ -122,6 +122,36 @@ test("managed account proxy validates scoped writes and removes password fields 
   assert.equal(calls[1]?.init.body, JSON.stringify({ username: "staff.demo", display_name: "合成员工", role: "STAFF", password: "trial-123" }));
 }));
 
+test("account proxy handles six Unicode characters, long names and short mixed passwords", async (t) => withApi(async () => {
+  const list = ["identity", "managed-accounts"];
+  const passwordPath = ["identity", "account", "password"];
+  const usernamePath = ["identity", "account", "username"];
+  const longName = "校园老师".repeat(40);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    calls++;
+    if (init.method === "GET") return Response.json({ data: { ...account, username: longName } });
+    const body = JSON.parse(init.body);
+    if (body.role) return Response.json({ data: { ...account, username: body.username, role: body.role } }, { status: 201 });
+    return Response.json({ data: { changed: true, reauthentication_required: true } });
+  });
+  const create = (username, password) => POST(req(list, "POST", { username, display_name: "合成测试", role: "STAFF", password }, `?tenant_id=${tenantId}`), context(list));
+  const editPassword = (new_password) => POST(req(passwordPath, "POST", { current_password: "legacy", new_password }), context(passwordPath));
+  const editName = (new_username) => PATCH(req(usernamePath, "PATCH", { current_password: "legacy", new_username }), context(usernamePath));
+  for (const pair of [["😀😀😀😀😀", "a1"], [longName, "123456789"], [longName, "abcdefgh"]]) {
+    assert.equal((await create(...pair)).status, 400);
+  }
+  assert.equal((await editName("  12345  ")).status, 400);
+  assert.equal((await editPassword("abcdefgh")).status, 400);
+  assert.equal(calls, 0);
+  assert.equal((await create("一二三四五六", "a1")).status, 201);
+  assert.equal((await create(longName, "abcd1".repeat(80))).status, 201);
+  assert.equal((await editPassword("a1")).status, 200);
+  assert.equal((await editName(longName)).status, 200);
+  const path = ["identity", "account"];
+  assert.equal((await (await GET(req(path), context(path))).json()).data.username, longName);
+}));
+
 test("managed account proxy rejects untrusted campus and capability fields before forwarding", async (t) => withApi(async () => {
   let calls = 0;
   t.mock.method(globalThis, "fetch", async () => { calls++; return Response.json({ data: [] }); });

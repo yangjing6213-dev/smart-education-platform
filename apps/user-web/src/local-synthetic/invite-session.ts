@@ -177,7 +177,7 @@ export class InviteSessionClient {
 
   async login(username: string, password: string): Promise<void> {
     if (this.busy) return;
-    if (!username.trim() || username.trim().length > 120 || !password || password.length > 1024) {
+    if (!username.trim() || !password) {
       this.value = { ...empty, status: "ERROR", message: "请填写受邀账号和密码。" };
       return;
     }

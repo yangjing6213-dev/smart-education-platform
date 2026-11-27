@@ -137,7 +137,6 @@ export function LoginPanel() {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={120}
             value={username}
             onChange={(event) => setUsername(event.currentTarget.value)}
             required
@@ -149,7 +148,6 @@ export function LoginPanel() {
             name="password"
             type="password"
             autoComplete="current-password"
-            maxLength={1024}
             value={password}
             onChange={(event) => setPassword(event.currentTarget.value)}
             required

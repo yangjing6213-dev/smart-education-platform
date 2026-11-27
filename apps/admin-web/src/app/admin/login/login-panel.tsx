@@ -84,7 +84,6 @@ export function AdminLoginPanel() {
           autoComplete="username"
           disabled={!ready || busy}
           id="admin-login-username"
-          maxLength={64}
           onChange={(event) => setUsername(event.currentTarget.value)}
           required
           type="text"
@@ -97,7 +96,6 @@ export function AdminLoginPanel() {
           autoComplete="current-password"
           disabled={!ready || busy}
           id="admin-login-password"
-          maxLength={128}
           onChange={(event) => setPassword(event.currentTarget.value)}
           required
           type="password"

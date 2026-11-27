@@ -617,11 +617,9 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
       keys.includes("username") &&
       keys.includes("password") &&
       typeof value.username === "string" &&
-      value.username.length >= 3 &&
-      value.username.length <= 64 &&
+      value.username.trim().length > 0 &&
       typeof value.password === "string" &&
-      value.password.length >= 1 &&
-      value.password.length <= 128
+      value.password.length > 0
     );
   }
   if (joined === "/identity/logout") return keys.length === 0;
@@ -629,14 +627,13 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
     return (
       keys.length === 4 &&
       typeof value.username === "string" &&
-      /^[a-z0-9][a-z0-9._-]{2,63}$/iu.test(value.username) &&
+      Array.from(value.username.trim()).length >= 6 &&
       typeof value.display_name === "string" &&
       value.display_name.trim().length > 0 &&
       value.display_name.length <= 80 &&
       ["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(value.role)) &&
       typeof value.password === "string" &&
-      value.password.length >= 8 &&
-      value.password.length <= 128
+      /[A-Za-z]/u.test(value.password) && /[0-9]/u.test(value.password)
     );
   if (
     path.length === 4 &&
@@ -654,19 +651,16 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
       keys.length === 2 &&
       typeof value.current_password === "string" &&
       value.current_password.length > 0 &&
-      value.current_password.length <= 128 &&
       typeof value.new_username === "string" &&
-      value.new_username.length <= 64
+      Array.from(value.new_username.trim()).length >= 6
     );
   if (joined === "/identity/account/password")
     return (
       keys.length === 2 &&
       typeof value.current_password === "string" &&
       value.current_password.length > 0 &&
-      value.current_password.length <= 128 &&
       typeof value.new_password === "string" &&
-      value.new_password.length >= 8 &&
-      value.new_password.length <= 128
+      /[A-Za-z]/u.test(value.new_password) && /[0-9]/u.test(value.new_password)
     );
   if (joined === "/identity/account/logout-all") return keys.length === 0;
   if (joined === "/identity/account/profile-change-requests")
@@ -870,7 +864,7 @@ function safeAccount(payload: unknown): unknown | undefined {
     typeof value.actor_id !== "string" ||
     !UUID.test(value.actor_id) ||
     typeof value.username !== "string" ||
-    !/^[a-z0-9][a-z0-9._-]{2,63}$/u.test(value.username) ||
+    !value.username.trim() ||
     typeof value.display_name !== "string" ||
     !value.display_name.trim() ||
     !["ACTIVE", "SUSPENDED", "REVOKED"].includes(String(value.account_status)) ||
@@ -915,7 +909,7 @@ function safeManagedAccount(value: unknown): Record<string, unknown> | undefined
     typeof value.actor_id !== "string" ||
     !UUID.test(value.actor_id) ||
     typeof value.username !== "string" ||
-    !/^[a-z0-9][a-z0-9._-]{2,63}$/u.test(value.username) ||
+    !value.username.trim() ||
     typeof value.display_name !== "string" ||
     !value.display_name.trim() ||
     !["ACTIVE", "SUSPENDED", "REVOKED"].includes(String(value.account_status)) ||

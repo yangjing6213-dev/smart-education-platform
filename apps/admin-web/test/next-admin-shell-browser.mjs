@@ -2489,6 +2489,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     } else if (href === "/admin/model-providers") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.getByRole("heading", { name: "模型供应商", exact: true }).waitFor();
+      await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
+      await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
     } else if (href === "/admin/accounts") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
