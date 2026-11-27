@@ -50,7 +50,10 @@ async function request(method: "GET" | "PUT" | "POST", body?: object, signal?: A
     signal: signal ?? AbortSignal.timeout(method === "POST" ? 100_000 : 30_000),
     ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
-  if (!response.ok) throw new ApiError(response.status);
+  if (!response.ok) {
+    await response.arrayBuffer();
+    throw new ApiError(response.status);
+  }
   return (await response.json()).data as unknown;
 }
 
