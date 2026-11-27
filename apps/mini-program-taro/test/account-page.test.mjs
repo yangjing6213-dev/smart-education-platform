@@ -26,9 +26,33 @@ test("account route is registered and accessible from both authenticated role ho
   assert.doesNotMatch(account, /actor_id\s*:\s*account\.actor_id|tenant_id\s*:\s*.*input/u);
 });
 
-test("Mini account password change uses the shared 8–128 character policy", async () => {
+test("account changes count trimmed Unicode characters and accept mixed passwords", async () => {
+  const policy = await import("../src/auth/invite-session.ts");
+  assert.equal(policy.isNewUsernameValid("  😀😀😀😀😀  "), false);
+  assert.equal(policy.isNewUsernameValid("  😀😀😀😀😀😀  "), true);
+  assert.equal(policy.isNewUsernameValid("学".repeat(180)), true);
+  for (const value of ["", "ABCDE!", "12345", "你好1"]) {
+    assert.equal(policy.isNewPasswordValid(value), false);
+  }
+  for (const value of ["A1", "内.a7 !", "1" + "b".repeat(200)]) {
+    assert.equal(policy.isNewPasswordValid(value), true);
+  }
+});
+
+test("account changes apply the new policy and credential inputs allow long values", async () => {
   const account = await read("../src/pages/account/index.tsx");
-  assert.match(account, /placeholder="至少 8 位新密码"/u);
-  assert.match(account, /maxlength=\{128\}/u);
-  assert.match(account, /newPassword\.length < 8/u);
+  const login = await read("../src/pages/auth/login/index.tsx");
+  assert.match(account, /isNewUsernameValid\(newUsername\)/);
+  assert.match(account, /isNewPasswordValid\(newPassword\)/);
+  const credentialInputs = [
+    [account, ["newUsername", "newPassword", "usernameCurrentPassword", "passwordCurrentPassword"]],
+    [login, ["username", "password"]],
+  ];
+  for (const [source, values] of credentialInputs) {
+    const fields = source.match(/<Input\b.*?\/>/gs) ?? [];
+    for (const value of values) {
+      const field = fields.find(field => field.includes("value={" + value + "}"));
+      assert.ok(field?.includes("maxlength={-1}"), value);
+    }
+  }
 });

@@ -96,7 +96,7 @@ export default function InviteLoginPage() {
             <Input
               className="auth-input"
               value={username}
-              maxlength={64}
+              maxlength={-1}
               placeholder="受邀账号"
               placeholderClass="auth-placeholder"
               onInput={(event) => setUsername(event.detail.value)}
@@ -104,7 +104,7 @@ export default function InviteLoginPage() {
             <Input
               className="auth-input"
               value={password}
-              maxlength={128}
+              maxlength={-1}
               password
               placeholder="登录密码"
               placeholderClass="auth-placeholder"

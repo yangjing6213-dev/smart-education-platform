@@ -2,6 +2,7 @@ import { Button, Input, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useMemo, useState } from "react";
 import { inviteSession } from "../../auth/runtime-session";
+import { isNewPasswordValid, isNewUsernameValid } from "../../auth/invite-session";
 import { hasRoleAccess } from "../../auth/role-gate";
 import "./index.css";
 
@@ -98,6 +99,7 @@ export default function AccountPage() {
   }
 
   async function changeUsername() {
+    if (busy || !usernameCurrentPassword || !isNewUsernameValid(newUsername)) return;
     setBusy(true);
     try {
       await inviteSession.patchAuthenticated("/identity/account/username", {
@@ -112,6 +114,7 @@ export default function AccountPage() {
   }
 
   async function changePassword() {
+    if (busy || !passwordCurrentPassword || !isNewPasswordValid(newPassword)) return;
     setBusy(true);
     try {
       await inviteSession.postAuthenticated("/identity/account/password", {
@@ -167,15 +170,15 @@ export default function AccountPage() {
           <Text className="account-section-title">登录与安全</Text>
           <View className="account-form">
             <Text className="account-label">修改用户名</Text>
-            <Input className="account-input" value={usernameCurrentPassword} password onInput={(event) => setUsernameCurrentPassword(event.detail.value)} placeholder="当前密码" />
-            <Input className="account-input" value={newUsername} maxlength={64} onInput={(event) => setNewUsername(event.detail.value)} placeholder="新用户名" />
-            <Button className="account-secondary" disabled={busy || !usernameCurrentPassword || !newUsername.trim()} onClick={() => void changeUsername()}>修改用户名并重新登录</Button>
+            <Input className="account-input" value={usernameCurrentPassword} password maxlength={-1} onInput={(event) => setUsernameCurrentPassword(event.detail.value)} placeholder="当前密码" />
+            <Input className="account-input" value={newUsername} maxlength={-1} onInput={(event) => setNewUsername(event.detail.value)} placeholder="新用户名（至少 6 个字符）" />
+            <Button className="account-secondary" disabled={busy || !usernameCurrentPassword || !isNewUsernameValid(newUsername)} onClick={() => void changeUsername()}>修改用户名并重新登录</Button>
           </View>
           <View className="account-form">
             <Text className="account-label">修改密码</Text>
-            <Input className="account-input" value={passwordCurrentPassword} password onInput={(event) => setPasswordCurrentPassword(event.detail.value)} placeholder="当前密码" />
-            <Input className="account-input" value={newPassword} password maxlength={128} onInput={(event) => setNewPassword(event.detail.value)} placeholder="至少 8 位新密码" />
-            <Button className="account-secondary" disabled={busy || !passwordCurrentPassword || newPassword.length < 8} onClick={() => void changePassword()}>修改密码并重新登录</Button>
+            <Input className="account-input" value={passwordCurrentPassword} password maxlength={-1} onInput={(event) => setPasswordCurrentPassword(event.detail.value)} placeholder="当前密码" />
+            <Input className="account-input" value={newPassword} password maxlength={-1} onInput={(event) => setNewPassword(event.detail.value)} placeholder="新密码（含英文字母和数字）" />
+            <Button className="account-secondary" disabled={busy || !passwordCurrentPassword || !isNewPasswordValid(newPassword)} onClick={() => void changePassword()}>修改密码并重新登录</Button>
           </View>
           <Button className="account-secondary" disabled={busy} onClick={() => void logoutAll()}>退出所有设备</Button>
           <Button className="account-secondary" disabled={busy} onClick={() => void logout()}>退出当前设备</Button>

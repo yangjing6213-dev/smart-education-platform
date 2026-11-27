@@ -97,7 +97,7 @@ test("invalid invitation credentials never request identity or save a session", 
   assert.notEqual(session.snapshot.status, "READY");
 });
 
-test("credentials outside the invitation API length limits never leave the client", async () => {
+test("blank invitation credentials never leave the client", async () => {
   let requests = 0;
   const { session } = createHarness({
     request: async () => {
@@ -106,12 +106,30 @@ test("credentials outside the invitation API length limits never leave the clien
     },
   });
 
-  await session.login("ab", "synthetic-password");
-  await session.login("parent-demo", "x".repeat(129));
+  await session.login("  ", "synthetic-password");
+  await session.login("parent-demo", "");
 
   assert.equal(requests, 0);
   assert.equal(session.snapshot.status, "ERROR");
   assert.match(session.snapshot.message, /填写/u);
+});
+
+test("existing and long credentials reach the invitation API without truncation", async () => {
+  const sent = [];
+  const { session } = createHarness({
+    request: async (_url, options) => {
+      sent.push(options.data);
+      return { statusCode: 401, data: {} };
+    },
+  });
+  const longUser = "学".repeat(150);
+  const longPassword = "p".repeat(150) + "5";
+  await session.login(" a ", "x");
+  await session.login(longUser, longPassword);
+  assert.deepEqual(sent, [
+    { username: "a", password: "x" },
+    { username: longUser, password: longPassword },
+  ]);
 });
 
 test("missing or unavailable invitation services fail closed without storing a session", async () => {

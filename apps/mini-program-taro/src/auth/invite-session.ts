@@ -51,6 +51,14 @@ type Identity = {
   readonly canReadMonthlyFeedback: boolean;
 };
 
+export function isNewUsernameValid(value: string): boolean {
+  return Array.from(value.trim()).length >= 6;
+}
+
+export function isNewPasswordValid(value: string): boolean {
+  return /[a-zA-Z]/.test(value) && /[0-9]/.test(value);
+}
+
 const TOKEN = /^[A-Za-z0-9_-]{40,160}$/u;
 // Shared only for this process. Never use an uncleared logout credential for authorization again.
 const unclearedLogouts = new Set<string>();
@@ -319,12 +327,7 @@ export class InviteSession {
   public async login(username: string, password: string): Promise<InviteSessionSnapshot> {
     if (this.busy) return this.current;
     this.clearStoredSession();
-    if (
-      username.trim().length < 3 ||
-      username.trim().length > 64 ||
-      !password ||
-      password.length > 128
-    ) {
+    if (!username.trim() || !password) {
       this.current = { ...signedOut("请填写受邀账号和密码。"), status: "ERROR" };
       return this.current;
     }
