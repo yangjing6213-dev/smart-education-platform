@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import type { PrismaClient } from "../generated/prisma/client.js";
-import { parseInviteAccountsJson, type InviteAccountConfiguration } from "./invite-auth.service.js";
+import { isUuid } from "@student-care/auth";
+import { parseInviteAccountsJson, type InviteAccountConfiguration, type PersistedAccountOwner } from "./invite-auth.service.js";
 
 export function parseTrialAccounts(
   value: string | undefined,
@@ -9,6 +10,15 @@ export function parseTrialAccounts(
   const accounts = parseInviteAccountsJson(value);
   if (!accounts.length) throw new Error("Invited trial accounts are required.");
   return accounts;
+}
+
+export function parsePersistedAccountOwner(mode: string | undefined, owner: string | undefined): PersistedAccountOwner | undefined {
+  if (mode === undefined && owner === undefined) return undefined;
+  const parts = owner?.split("/") ?? [];
+  if (mode !== "persisted" || parts.length !== 2 || !isUuid(parts[0]) || !isUuid(parts[1])) {
+    throw new Error("Persistent account mode requires one configured institution owner.");
+  }
+  return { tenant_id: parts[0], actor_id: parts[1] };
 }
 
 interface AppliedMigration {
@@ -40,6 +50,7 @@ export function assertTrialMigrationHistory(
 export async function verifyInvitedTrialDatabase(
   prisma: PrismaClient,
   accounts: readonly InviteAccountConfiguration[],
+  owner?: PersistedAccountOwner,
 ): Promise<void> {
   const directory = new URL("../../../prisma/migrations/", import.meta.url);
   const expected = new Map<string, Set<string>>();
@@ -82,6 +93,17 @@ export async function verifyInvitedTrialDatabase(
          AND has_table_privilege(current_user, 'public.user_profile_change_requests', 'INSERT')
          AND has_table_privilege(current_user, 'public.user_profile_change_requests', 'UPDATE') AS ready
     `;
+      if (owner) {
+        const active = await tx.membership.findFirst({
+          where: {
+            userId: owner.actor_id, tenantId: owner.tenant_id, role: "INSTITUTION_ADMIN", status: "ACTIVE",
+            user: { status: "ACTIVE", inviteAuthAccount: { isNot: null } },
+          },
+          select: { id: true },
+        });
+        if (!rights?.ready || !active) throw new Error("Persistent institution owner or session storage is unavailable.");
+        return;
+      }
       const actorIds = accounts.map((account) => account.identity.actor_id);
       const users = await tx.user.findMany({
         where: { id: { in: actorIds } },

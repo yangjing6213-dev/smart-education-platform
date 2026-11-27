@@ -79,11 +79,9 @@ export function registerLocalRoutes(
     const { username, password } = exactBody(request.body, ["username", "password"]);
     if (
       typeof username !== "string" ||
-      username.length < 3 ||
-      username.length > 64 ||
+      !username.trim() ||
       typeof password !== "string" ||
-      password.length < 1 ||
-      password.length > 128
+      !password
     )
       return reply.code(400).send({ error: { code: "INVALID_REQUEST" } });
 

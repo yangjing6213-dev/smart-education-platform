@@ -9,12 +9,23 @@ import { createInvitePasswordHash } from "../src/nest/invite-auth.service.js";
 import {
   assertTrialMigrationHistory,
   parseTrialAccounts,
+  parsePersistedAccountOwner,
   verifyInvitedTrialDatabase,
 } from "../src/nest/invited-trial-preflight.js";
 
 test("trial mode refuses empty or invalid invitation configuration", () => {
   for (const value of [undefined, "", "   ", "[]", "{}", "[{}]", "private-broken-input"]) {
     assert.throws(() => parseTrialAccounts(value));
+  }
+});
+
+test("persisted mode requires exactly the configured tenant/actor pair", () => {
+  const tenant = randomUUID();
+  const actor = randomUUID();
+  assert.deepEqual(parsePersistedAccountOwner("persisted", tenant + "/" + actor), { tenant_id: tenant, actor_id: actor });
+  assert.equal(parsePersistedAccountOwner(undefined, undefined), undefined);
+  for (const [mode, value] of [["persisted", undefined], [undefined, tenant + "/" + actor], ["other", tenant + "/" + actor], ["persisted", actor], ["persisted", tenant + "/" + actor + "/"]]) {
+    assert.throws(() => parsePersistedAccountOwner(mode, value));
   }
 });
 

@@ -48,6 +48,12 @@ class FakePrisma {
     };
   }
 
+  public async $queryRaw(_query: TemplateStringsArray, name: string, exact: string) {
+    const account = [...this.accounts.values()].find((row) =>
+      row.normalizedUsername === name && row.normalizedUsername === exact);
+    return account ? [{ user_id: account.userId }] : [];
+  }
+
   public readonly inviteAuthAccount = {
     findUnique: async ({ where }: { where: { userId?: string; normalizedUsername?: string } }) => {
       const account = where.userId

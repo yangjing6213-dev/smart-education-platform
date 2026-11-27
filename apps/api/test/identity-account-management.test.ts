@@ -95,6 +95,23 @@ async function login(baseUrl: string, username: string, password: string): Promi
   return String((response.body.data as { access_token: string }).access_token);
 }
 
+test("HTTP login, rename and password change accept Unicode names and uncapped mixed passwords", async () => {
+  await withIdentityApp(async (baseUrl) => {
+    const name = "😀 A!日文".repeat(30);
+    const token = await login(baseUrl, "parent.demo", INITIAL_PASSWORD);
+    assert.equal((await call(baseUrl, "PATCH", "/identity/account/username",
+      { current_password: INITIAL_PASSWORD, new_username: name }, token)).status, 200);
+    let current = await login(baseUrl, name.toLowerCase(), INITIAL_PASSWORD);
+    const longPassword = "abc".repeat(80) + "3";
+    assert.equal((await call(baseUrl, "POST", "/identity/account/password",
+      { current_password: INITIAL_PASSWORD, new_password: longPassword }, current)).status, 200);
+    current = await login(baseUrl, name, longPassword);
+    assert.equal((await call(baseUrl, "POST", "/identity/account/password",
+      { current_password: longPassword, new_password: "X8" }, current)).status, 200);
+    await login(baseUrl, name, "X8");
+  });
+});
+
 test("identity account center shares profile and securely changes credentials and sessions", async () => {
   await withIdentityApp(async (baseUrl) => {
     const anonymous = await call(baseUrl, "GET", "/me");

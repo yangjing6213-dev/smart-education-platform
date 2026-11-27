@@ -173,31 +173,15 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
   }
 
   public async findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined> {
-    const value = await this.prisma.inviteAuthAccount.findUnique({
-      where: { normalizedUsername },
-      include: {
-        user: {
-          select: {
-            status: true,
-            memberships: {
-              where: { status: "ACTIVE" },
-              include: { campuses: { select: { campusId: true } } },
-            },
-          },
-        },
-      },
-    });
-    return value === null
-      ? undefined
-      : {
-          actor_id: value.userId,
-          username: value.username,
-          normalized_username: value.normalizedUsername,
-          password_hash: value.passwordHash,
-          display_name: value.displayName,
-          account_status: accountStatus(value.user.status),
-          memberships: storedMemberships(value.userId, value.user.memberships, this.configuredMembershipsByActorId.get(value.userId) ?? []),
-        };
+    const [row] = await this.prisma.$queryRaw<{ user_id: string }[]>`
+      SELECT user_id FROM public.invite_auth_accounts
+      WHERE public.invite_username_digest(normalized_username) = public.invite_username_digest(${normalizedUsername})
+        AND normalized_username = ${normalizedUsername}
+    `;
+    if (!row) return undefined;
+    const account = await this.findByActorId(row.user_id);
+    // A concurrent rename between the index lookup and membership read must not authenticate the old name.
+    return account?.normalized_username === normalizedUsername ? account : undefined;
   }
 
   public async listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]> {
@@ -381,10 +365,6 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-          const owner = await tx.inviteAuthAccount.findUnique({ where: { normalizedUsername } });
-          if (owner && owner.userId !== actorId) {
-            return { ok: false, reason: "USERNAME_TAKEN" };
-          }
           const updated = await tx.inviteAuthAccount.updateMany({
             where: { userId: actorId, user: { status: "ACTIVE" } },
             data: { username, normalizedUsername },

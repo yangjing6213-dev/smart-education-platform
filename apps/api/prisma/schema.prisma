@@ -682,8 +682,9 @@ model InviteAuthSession {
 
 model InviteAuthAccount {
   userId             String    @id @map("user_id") @db.Uuid
-  username           String    @db.VarChar(64)
-  normalizedUsername String    @unique @map("normalized_username") @db.VarChar(64)
+  username           String    @db.Text
+  /// The database uniquely indexes the digest of the entire normalized name.
+  normalizedUsername String    @map("normalized_username") @db.Text
   passwordHash       String    @map("password_hash") @db.VarChar(256)
   displayName        String    @map("display_name") @db.VarChar(80)
   passwordChangedAt  DateTime? @map("password_changed_at") @db.Timestamptz(6)

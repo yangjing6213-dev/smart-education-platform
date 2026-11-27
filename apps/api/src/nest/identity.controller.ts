@@ -145,11 +145,9 @@ function loginInput(value: unknown): InviteLoginRequest | undefined {
   const input = value as Record<string, unknown>;
   if (
     typeof input.username !== "string" ||
-    input.username.length < 3 ||
-    input.username.length > 64 ||
+    !input.username.trim() ||
     typeof input.password !== "string" ||
-    input.password.length < 1 ||
-    input.password.length > 128
+    !input.password
   ) {
     return undefined;
   }
@@ -338,13 +336,13 @@ export class IdentityController {
     const input = exactObject(body, ["username", "display_name", "role", "password"]);
     if (
       !scope || !input ||
-      typeof input.username !== "string" || input.username.length < 3 || input.username.length > 64 ||
+      typeof input.username !== "string" ||
       typeof input.display_name !== "string" || input.display_name.length > 80 ||
-      typeof input.password !== "string" || input.password.length < 8 || input.password.length > 128 ||
+      typeof input.password !== "string" ||
       !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role))
     ) {
       return response.status(400).json({
-        error: { code: "VALIDATION_FAILED", message: "账号资料、角色或密码长度不符合要求。" },
+        error: { code: "VALIDATION_FAILED", message: "账号资料、角色或密码不符合要求。" },
         request_id: requestId,
       });
     }
@@ -434,9 +432,7 @@ export class IdentityController {
       !input ||
       typeof input.current_password !== "string" ||
       input.current_password.length < 1 ||
-      input.current_password.length > 128 ||
-      typeof input.new_username !== "string" ||
-      input.new_username.length > 64
+      typeof input.new_username !== "string"
     ) {
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "请求内容无效。" },
@@ -466,9 +462,7 @@ export class IdentityController {
       !input ||
       typeof input.current_password !== "string" ||
       input.current_password.length < 1 ||
-      input.current_password.length > 128 ||
-      typeof input.new_password !== "string" ||
-      input.new_password.length > 128
+      typeof input.new_password !== "string"
     ) {
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "请求内容无效。" },

@@ -223,18 +223,18 @@ export type InviteAuthAccountOrderByWithRelationInput = {
 
 export type InviteAuthAccountWhereUniqueInput = Prisma.AtLeast<{
   userId?: string
-  normalizedUsername?: string
   AND?: Prisma.InviteAuthAccountWhereInput | Prisma.InviteAuthAccountWhereInput[]
   OR?: Prisma.InviteAuthAccountWhereInput[]
   NOT?: Prisma.InviteAuthAccountWhereInput | Prisma.InviteAuthAccountWhereInput[]
   username?: Prisma.StringFilter<"InviteAuthAccount"> | string
+  normalizedUsername?: Prisma.StringFilter<"InviteAuthAccount"> | string
   passwordHash?: Prisma.StringFilter<"InviteAuthAccount"> | string
   displayName?: Prisma.StringFilter<"InviteAuthAccount"> | string
   passwordChangedAt?: Prisma.DateTimeNullableFilter<"InviteAuthAccount"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"InviteAuthAccount"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"InviteAuthAccount"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
-}, "userId" | "normalizedUsername">
+}, "userId">
 
 export type InviteAuthAccountOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
@@ -534,6 +534,9 @@ export type $InviteAuthAccountPayload<ExtArgs extends runtime.Types.Extensions.I
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     userId: string
     username: string
+    /**
+     * The database uniquely indexes the digest of the entire normalized name.
+     */
     normalizedUsername: string
     passwordHash: string
     displayName: string

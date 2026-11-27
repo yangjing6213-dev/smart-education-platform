@@ -31,7 +31,15 @@ const SCRYPT_PARALLELISM = 1;
 const PASSWORD_KEY_BYTES = 64;
 const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
 const DUMMY_SALT = Buffer.from("invite-auth-dummy-salt", "utf8");
-const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,63}$/;
+const OWNER_CAPABILITIES = [
+  "health:review", "health:supplement", "health:publish", "health:revoke",
+  "notice:revoke", "task:cancel", "library:summary", "students:transfer:request", "feedback:read",
+] as const;
+
+export interface PersistedAccountOwner {
+  readonly tenant_id: string;
+  readonly actor_id: string;
+}
 
 export interface InviteAccountConfiguration {
   readonly username: string;
@@ -89,8 +97,19 @@ function parsePasswordHash(value: string): PasswordHashParts | undefined {
 }
 
 function normalizedUsername(value: string): string | undefined {
-  const normalized = value.trim().toLowerCase();
-  return USERNAME_PATTERN.test(normalized) ? normalized : undefined;
+  const trimmed = value.trim();
+  // PostgreSQL text represents Unicode scalar values other than NUL.
+  if (!trimmed || (trimmed.includes(String.fromCharCode(0)) || /[\uD800-\uDFFF]/u.test(trimmed))) return undefined;
+  return trimmed.toLowerCase();
+}
+
+function allowedNewUsername(value: string): string | undefined {
+  const trimmed = value.trim();
+  return [...trimmed].length >= 6 && normalizedUsername(trimmed) !== undefined ? trimmed : undefined;
+}
+
+function validNewPassword(password: string): boolean {
+  return /[A-Za-z]/.test(password) && /[0-9]/.test(password);
 }
 
 async function passwordMatches(password: string, passwordHash: string): Promise<boolean> {
@@ -194,9 +213,7 @@ export function parseInviteAccountsJson(
 }
 
 export async function createInvitePasswordHash(password: string): Promise<string> {
-  if (password.length < 8 || password.length > 128) {
-    throw new Error("Invite passwords must contain 8 to 128 characters.");
-  }
+  if (!password) throw new Error("Invite passwords must not be empty.");
   const salt = randomBytes(16);
   const derivedKey = await derivePasswordKey(password, salt);
   return [
@@ -219,6 +236,7 @@ export class InviteAuthService implements InviteAuthOperations {
     private readonly now: () => Date = () => new Date(),
     private readonly sessions: InviteSessionStore = new InMemoryInviteSessionStore(),
     accountStore?: InviteAccountStore,
+    private readonly owner?: PersistedAccountOwner,
   ) {
     const validated = validatedAccounts(accounts);
     this.accountsByActorId = new Map(
@@ -228,7 +246,7 @@ export class InviteAuthService implements InviteAuthOperations {
   }
 
   public async login(username: string, password: string): Promise<InviteLoginResult> {
-    if (this.accountsByActorId.size === 0) return { ok: false, reason: "AUTH_NOT_CONFIGURED" };
+    if (this.accountsByActorId.size === 0 && !this.owner) return { ok: false, reason: "AUTH_NOT_CONFIGURED" };
     await this.ensureInitialized();
 
     const normalized = normalizedUsername(username);
@@ -266,6 +284,7 @@ export class InviteAuthService implements InviteAuthOperations {
   public async getTrustedAuthResult(
     request: ApiHttpRequest,
   ): Promise<TrustedAuthResult | undefined> {
+    if (!this.accountsByActorId.size && !this.owner) return undefined;
     await this.ensureInitialized();
     const token = this.readBearerToken(request);
     if (token === undefined) return undefined;
@@ -294,7 +313,11 @@ export class InviteAuthService implements InviteAuthOperations {
         expires_at: session.expiresAt.toISOString(),
       },
       identity: { actor_id: session.actorId, display_name: stored.display_name },
-      memberships,
+      memberships: memberships.map((membership) =>
+        this.owner?.actor_id === session.actorId && this.owner.tenant_id === membership.tenant_id &&
+        membership.status === "ACTIVE" && membership.capabilities.includes("memberships:manage")
+          ? { ...membership, capabilities: [...new Set([...membership.capabilities, ...OWNER_CAPABILITIES])] }
+          : membership),
     };
   }
 
@@ -337,11 +360,11 @@ export class InviteAuthService implements InviteAuthOperations {
     newUsername: string,
   ): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
-    const normalized = normalizedUsername(newUsername);
-    if (normalized === undefined) return { ok: false, reason: "USERNAME_INVALID" };
+    const username = allowedNewUsername(newUsername);
+    if (username === undefined) return { ok: false, reason: "USERNAME_INVALID" };
     const verified = await this.verifyCurrentPassword(actorId, currentPassword);
     if (!verified.ok) return verified;
-    return this.accountStore.updateUsername(actorId, normalized, normalized, this.now());
+    return this.accountStore.updateUsername(actorId, username, username.toLowerCase(), this.now());
   }
 
   public async changePassword(
@@ -350,7 +373,7 @@ export class InviteAuthService implements InviteAuthOperations {
     newPassword: string,
   ): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
-    if (newPassword.length < 8 || newPassword.length > 128) {
+    if (!validNewPassword(newPassword)) {
       return { ok: false, reason: "PASSWORD_INVALID" };
     }
     const verified = await this.verifyCurrentPassword(actorId, currentPassword);
@@ -363,7 +386,7 @@ export class InviteAuthService implements InviteAuthOperations {
     scope: ManagedAccountAccessScope,
   ): Promise<readonly ManagedAccountRecord[]> {
     await this.ensureInitialized();
-    if (!scope.capabilities.includes("memberships:manage")) return [];
+    if (!this.canManageAccounts(scope)) return [];
     return this.accountStore.listManagedAccounts(scope);
   }
 
@@ -372,14 +395,14 @@ export class InviteAuthService implements InviteAuthOperations {
     readonly account?: ManagedAccountRecord;
   }> {
     await this.ensureInitialized();
-    if (!input.scope.capabilities.includes("memberships:manage")) {
+    if (!this.canManageAccounts(input.scope)) {
       return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
     }
-    const username = normalizedUsername(input.username);
+    const username = allowedNewUsername(input.username);
     if (username === undefined) return { result: { ok: false, reason: "USERNAME_INVALID" } };
     const displayName = cleanDisplayName(input.display_name);
     if (displayName === undefined) return { result: { ok: false, reason: "PROFILE_INVALID" } };
-    if (input.password.length < 8 || input.password.length > 128) {
+    if (!validNewPassword(input.password)) {
       return { result: { ok: false, reason: "PASSWORD_INVALID" } };
     }
     if (!("GUARDIAN" === input.role || "STAFF" === input.role || "INSTITUTION_ADMIN" === input.role)) {
@@ -389,7 +412,7 @@ export class InviteAuthService implements InviteAuthOperations {
     const result = await this.accountStore.createManagedAccount({
       actor_id: randomUUID(),
       username,
-      normalized_username: username,
+      normalized_username: username.toLowerCase(),
       display_name: displayName,
       password_hash: passwordHash,
       role: input.role,
@@ -401,8 +424,9 @@ export class InviteAuthService implements InviteAuthOperations {
 
   public async updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
-    if (!input.scope.capabilities.includes("memberships:manage")) {
-      return { ok: false, reason: "FORBIDDEN_SCOPE" };
+    if (!this.canManageAccounts(input.scope)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
+    if (this.owner && input.target_actor_id === this.owner.actor_id && input.status === "SUSPENDED") {
+      return { ok: false, reason: "CANNOT_DISABLE_SELF" };
     }
     return this.accountStore.updateManagedAccountStatus({ ...input, now: this.now() });
   }
@@ -432,6 +456,11 @@ export class InviteAuthService implements InviteAuthOperations {
   }): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
     return this.accountStore.reviewProfileChangeRequest({ ...input, now: this.now() });
+  }
+
+  private canManageAccounts(scope: ManagedAccountAccessScope): boolean {
+    return scope.capabilities.includes("memberships:manage") &&
+      (!this.owner || (this.owner.actor_id === scope.actor_id && this.owner.tenant_id === scope.tenant_id));
   }
 
   private async verifyCurrentPassword(

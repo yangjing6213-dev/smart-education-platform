@@ -1,4 +1,4 @@
-import { InviteAuthService, parseInviteAccountsJson } from "./invite-auth.service.js";
+import { InviteAuthService, parseInviteAccountsJson, type PersistedAccountOwner } from "./invite-auth.service.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaAttendanceService } from "../modules/attendance/prisma-attendance.service.js";
 import { PrismaCareRecordService } from "../modules/care-records/prisma-care-record.service.js";
@@ -28,6 +28,7 @@ import { PrismaParentPickupService } from "../modules/pickup/prisma-parent-picku
 export function createProductionApiOptions(
   prisma: PrismaClient,
   inviteAccounts: ReturnType<typeof parseInviteAccountsJson>,
+  owner?: PersistedAccountOwner,
 ): ApiAppOptions {
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
@@ -37,6 +38,7 @@ export function createProductionApiOptions(
       undefined,
       new PrismaInviteSessionStore(prisma),
       new PrismaInviteAccountStore(prisma),
+      owner,
     ),
     guardianBindingOperations: new PrismaGuardianBindingService(
       prisma,

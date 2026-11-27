@@ -5,7 +5,7 @@ import { PrismaClient } from "../generated/prisma/client.js";
 import { resolveApiListenConfig } from "./api-listen-config.js";
 import { createProductionApiOptions } from "./production-api-options.js";
 import { parseInviteAccountsJson } from "./invite-auth.service.js";
-import { parseTrialAccounts, verifyInvitedTrialDatabase } from "./invited-trial-preflight.js";
+import { parseTrialAccounts, parsePersistedAccountOwner, verifyInvitedTrialDatabase } from "./invited-trial-preflight.js";
 
 const invitedTrial = process.argv.slice(2).includes("--invited-trial");
 const trialFailure = "Invited trial API startup checks failed.";
@@ -16,7 +16,9 @@ async function bootstrap(): Promise<void> {
   if (!databaseUrl) throw new Error("DATABASE_URL is required for the Nest API.");
 
   const accountsJson = process.env.STUDENT_CARE_INVITE_ACCOUNTS_JSON;
-  const inviteAccounts = invitedTrial
+  const owner = parsePersistedAccountOwner(process.env.STUDENT_CARE_INVITE_ACCOUNT_MODE, process.env.STUDENT_CARE_PERSISTED_OWNER);
+  if (owner && !invitedTrial) throw new Error("Persistent account mode requires the invited database preflight.");
+  const inviteAccounts = owner ? [] : invitedTrial
     ? parseTrialAccounts(accountsJson)
     : parseInviteAccountsJson(accountsJson);
   const prisma = new PrismaClient({
@@ -28,8 +30,8 @@ async function bootstrap(): Promise<void> {
   let app: INestApplication | undefined;
   try {
     await prisma.$connect();
-    if (invitedTrial) await verifyInvitedTrialDatabase(prisma, inviteAccounts);
-    app = await createApiApp(createProductionApiOptions(prisma, inviteAccounts));
+    if (invitedTrial) await verifyInvitedTrialDatabase(prisma, inviteAccounts, owner);
+    app = await createApiApp(createProductionApiOptions(prisma, inviteAccounts, owner));
     app.enableShutdownHooks();
     await app.listen(listenConfig.port, listenConfig.host);
   } catch (error) {
