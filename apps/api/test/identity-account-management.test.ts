@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
+import "./invite-credential-policy.test.js";
 import { createInvitePasswordHash, InviteAuthService } from "../src/nest/invite-auth.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
 import type { InviteAccountConfiguration } from "../src/nest/invite-auth.service.js";

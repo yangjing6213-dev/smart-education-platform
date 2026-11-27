@@ -73,5 +73,6 @@ test("an unconfigured service rejects persistent entries by default", async () =
   assert.equal((await persisted.login("old", oldPassword)).ok, true);
   const empty = new InviteAuthService([], undefined, sessions, store);
   assert.equal(await empty.getTrustedAuthResult(request), undefined);
+  assert.equal(await persisted.getTrustedAuthResult(request), undefined);
   assert.deepEqual(await empty.login("old", oldPassword), { ok: false, reason: "AUTH_NOT_CONFIGURED" });
 });

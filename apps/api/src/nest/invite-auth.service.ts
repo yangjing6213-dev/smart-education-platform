@@ -284,11 +284,14 @@ export class InviteAuthService implements InviteAuthOperations {
   public async getTrustedAuthResult(
     request: ApiHttpRequest,
   ): Promise<TrustedAuthResult | undefined> {
-    if (!this.accountsByActorId.size && !this.owner) return undefined;
-    await this.ensureInitialized();
     const token = this.readBearerToken(request);
     if (token === undefined) return undefined;
     const tokenHash = this.hashToken(token);
+    if (!this.accountsByActorId.size && !this.owner) {
+      await this.sessions.delete(tokenHash);
+      return undefined;
+    }
+    await this.ensureInitialized();
     const session = await this.sessions.find(tokenHash);
     if (session === undefined) return undefined;
 
