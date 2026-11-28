@@ -103,7 +103,13 @@ function containedEntry(root, file, links = new Set()) {
   return current;
 }
 
-export function packageNextStandalone({ sourceRoot, app, distDir = ".next", destination }) {
+export function packageNextStandalone({
+  sourceRoot,
+  app,
+  distDir = ".next",
+  destination,
+  allowRunArtifactDestination = false,
+}) {
   if (!["user-web", "admin-web"].includes(app)) throw Error("INVALID_APP");
   sourceRoot = absoluteName(sourceRoot);
   destination = absoluteName(destination);
@@ -111,7 +117,18 @@ export function packageNextStandalone({ sourceRoot, app, distDir = ".next", dest
   for (const part of distDir.split("/")) rejectPrivateName(part);
   rejectAncestorLinks(sourceRoot);
   rejectAncestorLinks(destination);
-  if (contains(sourceRoot, destination) || contains(destination, sourceRoot))
+  const destinationRelativeToSource = slash(path.relative(sourceRoot, destination));
+  const allowedRunArtifactDestinations = new Set([
+    `artifacts/rc-a1641/run/site-packages/${app}`.toLowerCase(),
+    `artifacts/rc-a1641/run/site-packages-hallmark/${app}`.toLowerCase(),
+  ]);
+  const isExactRunArtifactDestination =
+    allowRunArtifactDestination === true &&
+    allowedRunArtifactDestinations.has(destinationRelativeToSource.toLowerCase());
+  if (
+    (contains(sourceRoot, destination) && !isExactRunArtifactDestination) ||
+    contains(destination, sourceRoot)
+  )
     throw Error("NESTED_SOURCE_DESTINATION");
   if (inspect(destination)) throw Error("DESTINATION_EXISTS");
 
@@ -333,6 +350,13 @@ export function packageNextStandalone({ sourceRoot, app, distDir = ".next", dest
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
+    const allowRunArtifactCount = args.filter(
+      (argument) => argument === "--allow-run-artifact-destination",
+    ).length;
+    if (allowRunArtifactCount > 1) throw Error("INVALID_ARGUMENTS");
+    const pairedArgs = args.filter(
+      (argument) => argument !== "--allow-run-artifact-destination",
+    );
     const names = {
       "--source": "sourceRoot",
       "--app": "app",
@@ -340,12 +364,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       "--output": "destination",
     };
     const options = {};
-    if (args.length % 2) throw Error("INVALID_ARGUMENTS");
-    for (let i = 0; i < args.length; i += 2) {
-      const name = names[args[i]];
-      if (!name || options[name] !== undefined || !args[i + 1]) throw Error("INVALID_ARGUMENTS");
-      options[name] = args[i + 1];
+    if (pairedArgs.length % 2) throw Error("INVALID_ARGUMENTS");
+    for (let i = 0; i < pairedArgs.length; i += 2) {
+      const name = names[pairedArgs[i]];
+      if (!name || options[name] !== undefined || !pairedArgs[i + 1])
+        throw Error("INVALID_ARGUMENTS");
+      options[name] = pairedArgs[i + 1];
     }
+    options.allowRunArtifactDestination = allowRunArtifactCount === 1;
     const manifest = packageNextStandalone(options);
     process.stdout.write(
       `${JSON.stringify({ status: "PACKAGED_LOCAL_RUNTIME", files: manifest.files.length, bytes: manifest.totalBytes })}\n`,

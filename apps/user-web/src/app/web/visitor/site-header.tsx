@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 export type VisitorSection =
@@ -35,7 +35,8 @@ const visitorLinks: readonly {
 ];
 
 const loginLinks: typeof visitorLinks = [
-  { href: "/web/login", label: "账号服务" },
+  { href: "/visitor", label: "访客首页" },
+  { href: "/web/login", label: "账号登录" },
 ];
 
 const accountLinks: typeof visitorLinks = [
@@ -66,7 +67,7 @@ const staffLinks: typeof visitorLinks = [
 
 function homeForPath(pathname: string | null) {
   if (pathname === "/web/login") {
-    return { href: "/web/login", ariaLabel: "同芯学园账号登录" };
+    return { href: "/visitor", ariaLabel: "同芯学园访客首页" };
   }
   if (pathname === "/web/account") {
     return { href: "/", ariaLabel: "同芯学园工作台" };
@@ -82,6 +83,7 @@ function homeForPath(pathname: string | null) {
 
 export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const currentHref = pathname === "/web/visitor/home" ? "/visitor" : pathname;
   const isParent = active.startsWith("parent-");
@@ -94,7 +96,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         : isStaff
           ? { href: "/web/staff/workbench", label: "员工工作台", ariaLabel: "同芯学园员工工作台" }
           : active === "login"
-            ? { href: "/web/login", label: "账号登录", ariaLabel: "同芯学园账号登录" }
+            ? { href: "/visitor", label: "返回首页", ariaLabel: "同芯学园访客首页" }
             : undefined;
   const links =
     active === "account"
@@ -108,12 +110,15 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
             : visitorLinks;
 
   useEffect(() => {
+    if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuToggleRef.current?.focus();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, []);
+  }, [open]);
 
   return (
     <header className="site-header">
@@ -128,10 +133,11 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         <button
           className="menu-toggle"
           type="button"
-          aria-label="菜单"
+          aria-label={open ? "关闭主导航" : "打开主导航"}
           aria-expanded={open}
           aria-controls="site-navigation"
           onClick={() => setOpen((value) => !value)}
+          ref={menuToggleRef}
         >
           <span className="menu-toggle-icon" aria-hidden="true">
             {open ? "×" : "＋"}
@@ -179,6 +185,10 @@ export function SiteFooter() {
           </a>
           <p className="footer-description">
             机构介绍与企业文化采用机构提供的正式资料；业务演示数据按页面说明展示。
+          </p>
+          <p className="font-attribution">
+            本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
+            <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
           </p>
         </div>
       </div>

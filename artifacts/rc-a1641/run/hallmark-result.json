@@ -1,0 +1,234 @@
+{
+  "batch": "A1.641",
+  "amendment": "HALLMARK-1",
+  "status": "LOCAL_RELEASE_GATES_PASS_PENDING_REMOTE_RELEASE",
+  "approvalSha256": "18B94E0C59CB85F36D73DB5928D1EC2A7C9CCDC60E7BA9A2429660FF44F17097",
+  "candidate": {
+    "worktree": "artifacts/rc-a1641-site",
+    "baseCommit": "7548fc598d09ab401d9733838505a8b0e9ee7e56",
+    "baseContractRecordedSha256": "15242F5ADA1EBEAC0649F2671571478A169BAA53FC412D0A3869647D62949CB2",
+    "baseContractObservedSha256": "77FCC4B59D3A962EAB017D426023DBF47BE16B0C928CE42AA16851D01C2298AF",
+    "baseContractMismatchCause": "UNKNOWN; HALLMARK-1 binds the observed SHA without replacing the earlier record",
+    "buildSnapshot": "artifacts/rc-a1641/run/hallmark-review/linux-build/source",
+    "changedProductAndFontFilesComparedToBuildSnapshot": 14,
+    "buildSnapshotComparison": "PASS"
+  },
+  "hallmark": {
+    "mode": "polish",
+    "routes": 4,
+    "changedSourceFiles": 10,
+    "before": {
+      "screenshots": 20,
+      "fail": 165,
+      "reflex": 106,
+      "warn": 17
+    },
+    "afterRendered": {
+      "fail": 0,
+      "reflex": 0,
+      "warn": 0,
+      "waived": 1,
+      "answered": 6,
+      "notes": 110,
+      "kept": {
+        "links": "17/17",
+        "fields": "4/4",
+        "handlers": "2/2",
+        "headings": "12/12",
+        "figures": "4/4"
+      }
+    },
+    "status": "PASS",
+    "log": "artifacts/rc-a1641/run/hallmark-review/hallmark-after.log",
+    "logSha256": "23928186582E76A68A946D6684340B6E63B30D83641C32A741D4B6AFEB204316",
+    "responsive": {
+      "status": "PASS",
+      "viewports": [
+        390,
+        1024
+      ],
+      "horizontalOverflow": false,
+      "fontLoaded": true,
+      "menuHasAccessibleName": true,
+      "pageErrors": 0,
+      "externalRequests": 0,
+      "log": "artifacts/rc-a1641/run/hallmark-review/production-responsive-final.log",
+      "logSha256": "7074FA5F1B00F0AFAF85C930053D3B82C23079A5FA8F97DB663DBDA9A4D3F00A"
+    }
+  },
+  "webChecks": [
+    {
+      "name": "user-web-typecheck",
+      "status": "PASS",
+      "logSha256": "658F71B5174E9838831139A12CE35DDB4C1CAD4FBE324E8A237852FD589B8741"
+    },
+    {
+      "name": "user-web-lint",
+      "status": "PASS",
+      "logSha256": "B4AAC422B9361C590366C5459DCDB94B34E9A5B1EAA172DE292E0BA51DEDFF22"
+    },
+    {
+      "name": "user-web-production-build",
+      "status": "PASS",
+      "logSha256": "2D7621C68D9D419D325E32EEF2FDC66527D061491531D1C7ABAEF9EEF48991EB"
+    },
+    {
+      "name": "user-web-browser",
+      "status": "PASS_2_OF_2",
+      "logSha256": "E972DD165FAE04B053E05E18CD7BFBBBB85F4A6E5F9A0765B9D291CE2542B2A2"
+    },
+    {
+      "name": "admin-web-typecheck",
+      "status": "PASS",
+      "logSha256": "658F71B5174E9838831139A12CE35DDB4C1CAD4FBE324E8A237852FD589B8741"
+    },
+    {
+      "name": "admin-web-lint",
+      "status": "PASS",
+      "logSha256": "B4AAC422B9361C590366C5459DCDB94B34E9A5B1EAA172DE292E0BA51DEDFF22"
+    },
+    {
+      "name": "admin-web-production-build",
+      "status": "PASS",
+      "logSha256": "FE42595FD46F5B43EC3CAE3AE9DC09241E54932811F4ADA00DEB14F5EE7F26C8"
+    },
+    {
+      "name": "admin-web-browser",
+      "status": "PASS_13_OF_13",
+      "logSha256": "785E6AC34BE070C76EFB90E1127C27311AF92F23DC8B298092799C8C11D62C8F"
+    },
+    {
+      "name": "standalone-packager-regression",
+      "status": "PASS_22_OF_22",
+      "logSha256": "69E4B6CBAB6ABE0FB0C9919B941D187DFF0DA5E0931989C7EB9B014655138BD1"
+    },
+    {
+      "name": "diff-check",
+      "status": "PASS_REMAINING_STAGED_FILES_WRITESET_INCOMPLETE",
+      "exitCode": 0,
+      "nonLicenseScopedCheck": "PASS"
+    }
+  ],
+  "linuxPackages": [
+    {
+      "app": "user-web",
+      "platform": "linux",
+      "architecture": "x64",
+      "files": 2469,
+      "bytes": 82262222,
+      "manifestSha256": "d3aa6a45e88e76ddf4397b41551282d12e8a6e06f497f03d97f39193c2265ba8",
+      "treeSha256": "e5426204cf78576aae7d7541385730e6cfbbfa33a448900fb77e20c02a4601be"
+    },
+    {
+      "app": "admin-web",
+      "platform": "linux",
+      "architecture": "x64",
+      "files": 1991,
+      "bytes": 65284521,
+      "manifestSha256": "95c856b8cab0d5ded83701f0e46b7bf2d69e61f59fbdc09ae2d18e85c7eb860c",
+      "treeSha256": "693468b35593308dd8422b9c43302914143ef6748660a413f66272769ae41e0d"
+    }
+  ],
+  "linuxPackageIntegrity": {
+    "status": "PASS",
+    "filesLinksHashesFontAndLicense": true,
+    "fontSha256": "6C7D5864C661516E1F400D9F21E4297F2E2A0719909691E29607CC4EF484A9F4",
+    "licenseSha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7",
+    "logSha256": "182B65F8360BB7FFA05B374E41254E29E6C573FC872C397AE9B0DE9F2E33DBCC"
+  },
+  "linuxRuntimeSmoke": {
+    "status": "PASS",
+    "userVisitorHttp": 200,
+    "adminLoginHttp": 200,
+    "isolatedNetwork": true,
+    "logSha256": "E62C922994FA0235FDEE1A9EF9784317883F2E8D1354BDE30F31ABE813EEF495"
+  },
+  "releaseMatrix": {
+    "status": "PASS_REUSED_UNCHANGED_MINI_ARTIFACT",
+    "evidence": "artifacts/rc-a1562/run/matrix-consolidation-20261111.json",
+    "sha256": "E8558834D824494D56915E25CFFB2EF19C930765C6C8A29F77AAB2A010D80B61",
+    "scopeNote": "The Mini Program has no source delta in A1.641; 1.0.4 is owner-reported as reviewed and formally released."
+  },
+  "git": {
+    "remote": "origin",
+    "branch": "feature/phase-1b-task-19-final-delivery-acceptance",
+    "remoteHeadBefore": "7548fc598d09ab401d9733838505a8b0e9ee7e56",
+    "push": "NOT_ATTEMPTED_LOCAL_GATES_PASS"
+  },
+  "deployment": {
+    "status": "NOT_ATTEMPTED_PENDING_GITHUB_PUSH",
+    "reason": "The active Windows session is CHINAMI-BB0KGCT\\Administrator; the configured private-key file is owned by the separate HU account. OpenSSH refuses use from this session. The file ACL has been restored and verified against its precheck; key bytes were not read and no SSH retry was made after rollback.",
+    "aclRollbackStatus": "PASS",
+    "remoteDeploymentAttempted": false
+  },
+  "miniProgram": {
+    "version": "1.0.4",
+    "status": "OWNER_REPORTED_REVIEWED_AND_FORMALLY_RELEASED",
+    "sourceChanged": false,
+    "uploadInThisBatch": false
+  },
+  "licenseDiffFinding": {
+    "status": "PASS",
+    "reason": "Path-scoped attributes preserve all three original license blobs and allow only their supplied trailing blanks in diff-check.",
+    "sha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7",
+    "files": [
+      "apps/admin-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "apps/user-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "packages/brand-assets/fonts/OPPO Sans 4.0 License Notice.txt"
+    ],
+    "scopedCodeCheck": "PASS",
+    "fullStagedCheck": "PASS"
+  },
+  "licenseIntegrityBlocker": {
+    "workingTreeBytes": 3304,
+    "workingTreeSha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7",
+    "currentIndexBytes": 3304,
+    "currentIndexSha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7",
+    "currentAttributes": "Exact three license paths: text unset; eol unset; whitespace=-blank-at-eol",
+    "files": [
+      "apps/admin-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "apps/user-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "packages/brand-assets/fonts/OPPO Sans 4.0 License Notice.txt"
+    ],
+    "status": "RESOLVED_PASS",
+    "finding": "The staged index normalized line endings, so its license blob no longer matches the verified original. Full staged diff-check also reports the original trailing spaces.",
+    "scopedNonLicenseDiffCheck": "PASS",
+    "noCommitOrPush": true,
+    "observedNormalizedIndexBytes": 3271,
+    "observedNormalizedIndexSha256": "C6E3694ABC6DEF8C69C1A3BF824ABBCF4B6545A8AD91DE102CF73E151D4DC1F7",
+    "currentIndexState": "THREE_ORIGINAL_LICENSE_FILES_STAGED_AND_BLOB_IDENTICAL",
+    "fullDiffCheck": "PASS"
+  },
+  "hallmark2": {
+    "approvalSha256": "B45B623534F2628B54B9FDA25B83DB525AC0EE4C41EC45D06367F6A670C63D6E",
+    "contractSha256": "B45B623534F2628B54B9FDA25B83DB525AC0EE4C41EC45D06367F6A670C63D6E",
+    "status": "PASS",
+    "gitattributesOriginalSha256": "3866D941F3FB74CC76493CA6C0FB0C92BFCC5A8592062DD672885D4668F41457",
+    "gitattributesUpdatedSha256": "7F3B19A5C271518DE6A42427F8629F270AC51F4D726157080CD8EB7DA404352F",
+    "licenseSourceAndIndexBytes": 3304,
+    "licenseSourceSha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7",
+    "licenseIndexGitBlobSha1": "e4bf297827cce70e50d69e88903fc40c92d3e781",
+    "attributeCheck": "PASS",
+    "nearbyTextRule": "PASS",
+    "packageIntegrity": "PASS",
+    "stagedDiffCheck": "PASS"
+  },
+  "hallmarkPackages": [
+    {
+      "app": "user-web",
+      "files": 2471,
+      "bytes": 82860900,
+      "manifestSha256": "e9f37e9e1421d8d3e4caaddb462b06f5813f8f428f8641ad2f381e42dbb24daa",
+      "treeSha256": "dfe4327dfdab3fa5af0a97b7520c5e3e52a99cc1161162a89affbf98e6f2e5d5",
+      "status": "PASS"
+    },
+    {
+      "app": "admin-web",
+      "files": 2230,
+      "bytes": 48210210,
+      "manifestSha256": "d0517b2abbe05a295efe2ac1c6b637cb5ce9a403905df61ef2678d4749162421",
+      "treeSha256": "387fb79e06dc0ca3d21df8c221821926c185420e4063d7d20c99cfe53310a448",
+      "status": "PASS"
+    }
+  ]
+}

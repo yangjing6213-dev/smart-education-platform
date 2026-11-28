@@ -24,7 +24,10 @@ const repository = fileURLToPath(new URL("../", import.meta.url));
 const evidenceRoot = process.env.TASK20_PACK_TEST_ROOT;
 assert(evidenceRoot && path.isAbsolute(evidenceRoot), "Explicit TASK20_PACK_TEST_ROOT required");
 const evidenceRelative = path.relative(repository, evidenceRoot).replaceAll("\\", "/");
-assert.match(evidenceRelative, /^artifacts\/[a-z0-9-]+\/pack-tool-[a-z0-9-]+$/u);
+assert.match(
+  evidenceRelative,
+  /^(?:artifacts\/[a-z0-9-]+\/(?:run\/)?pack-tool-[a-z0-9-]+|artifacts\/rc-a1641\/run\/hallmark-review\/pack-tool-[a-z0-9-]+)$/u,
+);
 let evidenceAncestor = path.parse(evidenceRoot).root;
 for (const segment of path.relative(evidenceAncestor, evidenceRoot).split(path.sep)) {
   evidenceAncestor = path.join(evidenceAncestor, segment);
@@ -123,6 +126,101 @@ test("existing destinations are rejected without overwriting their contents", ()
   write(path.join(f.options.destination, "keep.txt"), "keep");
   assert.throws(() => packageNextStandalone(f.options), /DESTINATION_EXISTS/u);
   assert.equal(readFileSync(path.join(f.options.destination, "keep.txt"), "utf8"), "keep");
+});
+
+test("explicit A1.641 run package destinations are allowed without packaging their own output", () => {
+  for (const app of ["user-web", "admin-web"]) {
+    const f = fixture(app);
+    f.options.destination = path.join(
+      f.options.sourceRoot,
+      "artifacts",
+      "rc-a1641",
+      "run",
+      "site-packages",
+      app,
+    );
+    const result = packageNextStandalone({
+      ...f.options,
+      allowRunArtifactDestination: true,
+    });
+
+    assert.equal(existsSync(path.join(f.options.destination, "package-manifest.json")), true);
+    assert.equal(result.files.length, 8);
+    assert.equal(result.files.some((file) => file.path.startsWith("artifacts/")), false);
+  }
+});
+
+test("A1.641 run destination permission rejects other nested paths and existing output", () => {
+  const arbitrary = fixture();
+  arbitrary.options.destination = path.join(arbitrary.options.sourceRoot, "nested-package");
+  assert.throws(
+    () => packageNextStandalone({ ...arbitrary.options, allowRunArtifactDestination: true }),
+    /NESTED_SOURCE_DESTINATION/u,
+  );
+
+  const wrongApp = fixture("user-web");
+  wrongApp.options.destination = path.join(
+    wrongApp.options.sourceRoot,
+    "artifacts",
+    "rc-a1641",
+    "run",
+    "site-packages",
+    "admin-web",
+  );
+  assert.throws(
+    () => packageNextStandalone({ ...wrongApp.options, allowRunArtifactDestination: true }),
+    /NESTED_SOURCE_DESTINATION/u,
+  );
+
+  const existing = fixture("user-web");
+  existing.options.destination = path.join(
+    existing.options.sourceRoot,
+    "artifacts",
+    "rc-a1641",
+    "run",
+    "site-packages",
+    "user-web",
+  );
+  write(path.join(existing.options.destination, "keep.txt"), "keep");
+  assert.throws(
+    () => packageNextStandalone({ ...existing.options, allowRunArtifactDestination: true }),
+    /DESTINATION_EXISTS/u,
+  );
+  assert.equal(readFileSync(path.join(existing.options.destination, "keep.txt"), "utf8"), "keep");
+});
+
+test("HALLMARK-1 allows only the exact fresh site-packages-hallmark app destinations", () => {
+  for (const app of ["user-web", "admin-web"]) {
+    const f = fixture(app);
+    f.options.destination = path.join(
+      f.options.sourceRoot,
+      "artifacts",
+      "rc-a1641",
+      "run",
+      "site-packages-hallmark",
+      app,
+    );
+    const result = packageNextStandalone({
+      ...f.options,
+      allowRunArtifactDestination: true,
+    });
+    assert.equal(existsSync(path.join(f.options.destination, "package-manifest.json")), true);
+    assert.equal(result.files.length, 8);
+    assert.equal(result.files.some((file) => file.path.startsWith("artifacts/")), false);
+  }
+
+  for (const destinationParts of [
+    ["artifacts", "rc-a1641", "run", "site-packages-hallmark-extra", "user-web"],
+    ["artifacts", "rc-a1641", "run", "site-packages-hallmark", "admin-web"],
+  ]) {
+    const f = fixture("user-web");
+    f.options.destination = path.join(f.options.sourceRoot, ...destinationParts);
+    assert.throws(
+      () => packageNextStandalone({ ...f.options, allowRunArtifactDestination: true }),
+      /NESTED_SOURCE_DESTINATION/u,
+    );
+    assert.equal(existsSync(f.options.destination), false);
+  }
 });
 
 test("Windows build metadata accepts native separators without changing package layout", () => {
@@ -379,4 +477,39 @@ test("CLI packages explicit inputs without installing or invoking Next", () => {
   assert.equal(run.status, 0, run.stderr);
   assert.equal(JSON.parse(run.stdout).status, "PACKAGED_LOCAL_RUNTIME");
   assert(existsSync(path.join(f.options.destination, "apps/user-web/server.js")));
+});
+
+test("CLI allows only the explicit A1.641 HALLMARK-1 run artifact destination flag", () => {
+  const f = fixture("admin-web");
+  f.options.destination = path.join(
+    f.options.sourceRoot,
+    "artifacts",
+    "rc-a1641",
+    "run",
+    "site-packages-hallmark",
+    "admin-web",
+  );
+  const run = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./package-next-standalone.mjs", import.meta.url)),
+      "--source",
+      f.options.sourceRoot,
+      "--app",
+      "admin-web",
+      "--dist-dir",
+      ".next",
+      "--output",
+      f.options.destination,
+      "--allow-run-artifact-destination",
+    ],
+    { encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).status, "PACKAGED_LOCAL_RUNTIME");
+  const manifest = JSON.parse(
+    readFileSync(path.join(f.options.destination, "package-manifest.json"), "utf8"),
+  );
+  assert.equal(manifest.files.some((file) => file.path.startsWith("artifacts/")), false);
+  assert(existsSync(path.join(f.options.destination, "apps/admin-web/server.js")));
 });

@@ -8,13 +8,78 @@ import { browserApiModuleUrl } from "../../../tests/e2e/helpers/release-browser-
 import { capture, clickParentControl, evaluate, navigate, startNextBrowser, waitForExpression } from "../../../tests/e2e/helpers/user-web-next-browser.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
-const { InviteAuthService, createInvitePasswordHash } = await import(browserApiModuleUrl(root, "nest/invite-auth.service.js"));
-const artifacts = resolve(root, "artifacts/rc-a1587/user-web-account");
+const artifacts = resolve(root, "artifacts/rc-a1641/run/user-web-account");
 const relativeArtifacts = relative(resolve(root, "artifacts"), artifacts);
 assert.ok(relativeArtifacts && !relativeArtifacts.startsWith("..") && !isAbsolute(relativeArtifacts));
 
+test("login navigation returns to the visitor home and mobile menu closes accessibly", { timeout: 90000 }, async (t) => {
+  const browser = await startNextBrowser(t, { repositoryRoot: root, skipLegacyApi: true });
+  const errors = [];
+  const page = await browser.connectPage((method, params) => {
+    if (method === "Runtime.exceptionThrown")
+      errors.push(params.exceptionDetails?.text ?? "网页脚本异常");
+  });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await navigate(page, browser.baseUrl + "/web/login", "document.querySelector('#site-navigation')");
+  await evaluate(page, "document.fonts.ready");
+  const fontState = await evaluate(page, `({
+    family: getComputedStyle(document.body).fontFamily,
+    loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
+    faces: Array.from(document.fonts).filter((face) => face.family === 'OPPO Sans 4.0').map((face) => face.status),
+    attribution: document.body.innerText.includes('本网站使用 OPPO Sans 4.0 字体'),
+    licenseHref: Array.from(document.querySelectorAll('a[href]'), (link) => link.getAttribute('href')).find((href) => href === '/fonts/OPPO Sans 4.0 License Notice.txt') ?? null,
+  })`);
+  assert.match(fontState.family, /^"OPPO Sans 4\.0"/u);
+  assert.equal(fontState.loaded, true, "User Web must load the local OPPO Sans font.");
+  assert.ok(fontState.faces.includes("loaded"), "User Web must finish loading the bundled OPPO Sans face.");
+  assert.equal(fontState.attribution, true, "User Web must visibly attribute OPPO Sans.");
+  assert.equal(fontState.licenseHref, "/fonts/OPPO Sans 4.0 License Notice.txt");
+  const licenseResponse = await page.send("Runtime.evaluate", {
+    expression: `fetch('/fonts/OPPO Sans 4.0 License Notice.txt').then(async response => ({ ok: response.ok, text: await response.text() }))`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  assert.equal(licenseResponse.result.value.ok, true, "User Web must serve the font license notice.");
+  assert.match(licenseResponse.result.value.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
+  assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/visitor");
+  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/visitor");
+  assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/visitor");
+  assert.deepEqual(
+    await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))"),
+    ["/web/login"],
+  );
+  assert.equal(
+    await evaluate(page, "document.querySelector('#site-navigation a[href=\"/visitor\"]')?.textContent?.trim()"),
+    "访客首页",
+  );
+  await mkdir(artifacts, { recursive: true });
+  await capture(page, resolve(artifacts, "login-navigation-desktop.png"), true);
+
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate(page, "document.fonts.ready");
+  assert.match(await evaluate(page, "getComputedStyle(document.body).fontFamily"), /^"OPPO Sans 4\.0"/u);
+  assert.equal(await evaluate(page, `document.fonts.check('400 16px "OPPO Sans 4.0"')`), true);
+  await clickParentControl(page, ".menu-toggle");
+  await waitForExpression(
+    page,
+    "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true' && document.querySelector('.menu-toggle').getAttribute('aria-label') === '关闭主导航'",
+    "手机菜单展开时应准确呈现可访问名称和状态",
+  );
+  await capture(page, resolve(artifacts, "login-navigation-mobile-open.png"));
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitForExpression(
+    page,
+    "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'false' && document.activeElement === document.querySelector('.menu-toggle')",
+    "按 Escape 关闭手机菜单后应把焦点还给菜单按钮",
+  );
+  assert.equal(await evaluate(page, "document.querySelector('.menu-toggle').getAttribute('aria-label')"), "打开主导航");
+  assert.deepEqual(errors, []);
+});
+
 test("account updates persist and desktop and mobile navigation return each user to their workspace", { timeout: 90000 }, async (t) => {
+  const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
+  const { InviteAuthService, createInvitePasswordHash } = await import(browserApiModuleUrl(root, "nest/invite-auth.service.js"));
   const password = "Synthetic-Account-Only-2026!";
   const account = {
     username: "parent.account",
@@ -136,8 +201,8 @@ test("account updates persist and desktop and mobile navigation return each user
   assert.equal(refreshed.status, 200);
   assert.equal((await refreshed.json()).data.display_name, "模拟家长乙");
   await mkdir(artifacts, { recursive: true });
-  await capture(page, resolve(artifacts, "account-parent.png"), true);
   const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
+  await capture(page, resolve(artifacts, "account-parent.png"), true);
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
   const returnLink = "#site-navigation a[href='/']";
   assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "返回工作台");

@@ -35,6 +35,18 @@
   line-height: 1.7;
 }
 
+.fontAttribution {
+  margin: 16px 0 0;
+  color: #526658;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.fontAttribution a {
+  color: #456d2a;
+  text-underline-offset: 2px;
+}
+
 .help {
   margin: 16px 0 0;
   color: #526658;

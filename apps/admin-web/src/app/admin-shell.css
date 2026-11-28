@@ -1,6 +1,16 @@
+@font-face {
+  font-family: "OPPO Sans 4.0";
+  src: url("../../../../packages/brand-assets/fonts/OPPO Sans 4.0.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-body: "OPPO Sans 4.0", sans-serif;
+  font-family: var(--font-body);
+  font-synthesis: none;
   color: #173b2d;
   background: #f4f7ed;
 }
@@ -86,6 +96,18 @@ a {
   color: #456d2a;
   background: #edf5dc;
   font-size: 12px;
+}
+
+.admin-font-attribution {
+  margin: 8px 0 0;
+  color: #64786a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-font-attribution a {
+  color: #456d2a;
+  text-underline-offset: 2px;
 }
 
 #admin-navigation {

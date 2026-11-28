@@ -22,3 +22,6 @@
 /apps/api/prisma/migrations/202610160005_meal_plan_scope/migration.sql -text
 /apps/api/prisma/migrations/202610170004_guardian_consent_scope/migration.sql -text
 /apps/api/prisma/migrations/202610170007_staff_daily_report_scope/migration.sql -text
+"apps/admin-web/public/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol
+"apps/user-web/public/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol
+"packages/brand-assets/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol

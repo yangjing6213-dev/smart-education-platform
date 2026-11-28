@@ -177,7 +177,9 @@ async function launchAdminBrowser(t) {
   });
 
   const nextCli = resolve(packageRoot, "node_modules/next/dist/bin/next");
-  await access(nextCli);
+  const sharedNextCli = resolve(packageRoot, "../user-web/node_modules/next/dist/bin/next");
+  const resolvedNextCli = existsSync(nextCli) ? nextCli : sharedNextCli;
+  await access(resolvedNextCli);
   const port = await reservePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const nextMode = process.env.TASK20_ADMIN_NEXT_MODE === "production" ? "start" : "dev";
@@ -188,7 +190,7 @@ async function launchAdminBrowser(t) {
     );
   }
   const nextArguments = [
-    nextCli,
+    resolvedNextCli,
     nextMode,
     ...(nextMode === "dev" ? ["--webpack"] : []),
     "--hostname",
@@ -224,6 +226,58 @@ async function launchAdminBrowser(t) {
   });
   return { browser, baseUrl, nextMode };
 }
+
+test("OPPO Sans loads across the admin workspace and standalone login with its license notice", { timeout: 90000 }, async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t);
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const screenshots = resolve(packageRoot, "../../artifacts/rc-a1641/run/admin-font");
+  try {
+    await mkdir(screenshots, { recursive: true });
+    await page.goto(`${baseUrl}/admin/login`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const loginFont = await page.evaluate(() => ({
+      family: getComputedStyle(document.body).fontFamily,
+      loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
+      faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
+      attribution: document.body.innerText.includes("本网站使用 OPPO Sans 4.0 字体"),
+    }));
+    assert.match(loginFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.equal(loginFont.loaded, true, "Standalone admin login must load the local OPPO Sans font.");
+    assert.ok(loginFont.faces.includes("loaded"), "Standalone admin login must finish loading the bundled OPPO Sans face.");
+    assert.equal(loginFont.attribution, true, "Standalone admin login must visibly attribute OPPO Sans.");
+    await page.screenshot({ path: resolve(screenshots, "admin-login-desktop.png"), fullPage: true });
+
+    await page.goto(`${baseUrl}/admin/institution`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const workspaceFont = await page.evaluate(() => ({
+      family: getComputedStyle(document.body).fontFamily,
+      loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
+      faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
+      attribution: document.body.innerText.includes("本网站使用 OPPO Sans 4.0 字体"),
+    }));
+    assert.match(workspaceFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.equal(workspaceFont.loaded, true, "Admin workspace must load the local OPPO Sans font.");
+    assert.ok(workspaceFont.faces.includes("loaded"), "Admin workspace must finish loading the bundled OPPO Sans face.");
+    assert.equal(workspaceFont.attribution, true, "Admin workspace must visibly attribute OPPO Sans.");
+    const license = await page.evaluate(async () => {
+      const response = await fetch("/fonts/OPPO Sans 4.0 License Notice.txt");
+      return { ok: response.ok, text: await response.text() };
+    });
+    assert.equal(license.ok, true, "Admin Web must serve the font license notice.");
+    assert.match(license.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
+    await page.screenshot({ path: resolve(screenshots, "admin-workspace-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileFont = await page.evaluate(() => ({
+      family: getComputedStyle(document.body).fontFamily,
+      loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
+    }));
+    assert.match(mobileFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.equal(mobileFont.loaded, true, "Admin workspace must retain OPPO Sans on mobile.");
+    await page.screenshot({ path: resolve(screenshots, "admin-workspace-mobile.png"), fullPage: true });
+  } finally {
+    await page.close();
+  }
+});
 
 test("institution administrators can create, suspend, and restore managed accounts", async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
@@ -631,6 +685,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   const adminMeResponseEvents = [];
   const adminMeFinishedEvents = [];
   const adminMeRequestStarts = new WeakMap();
+  const modelProviderRequestStarts = new WeakMap();
   const adminMeResponseStatuses = new WeakMap();
   const adminMeHeaderReads = [];
   const mainFrameNavigations = [];
@@ -643,6 +698,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   let expectedMonthlyFeedback409ConsoleError = false;
   let expectedStaffCredentials503ConsoleError = false;
   let expectedStaffCredentials503Responses = 0;
+  let modelProviderUnauthorizedReadConfirmed = false;
   const localApiOrigin = "http://127.0.0.1:4319";
   const reviewerId = "33333333-3333-4333-8333-333333333333";
   const handles = new Map();
@@ -887,6 +943,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         new URL(page.url()).pathname === "/admin/monthly-feedback-review")
     )
       monthlyLegacyRequests.push({ method: request.method(), path: requestUrl.pathname });
+    if (requestUrl.origin === baseUrl && requestUrl.pathname === "/api/admin/model-providers") {
+      modelProviderRequestStarts.set(request, {
+        sequence: ++diagnosticSequence,
+        startedAt: Date.now(),
+        method: request.method(),
+        pageUrl: page.url(),
+      });
+    }
     if (new URL(request.url()).pathname !== "/api/admin/me") return;
     let frameUrl = "unavailable";
     try {
@@ -929,7 +993,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       resourceType: request.resourceType(),
       isNavigationRequest: request.isNavigationRequest(),
       pageUrl: page.url(),
-      requestStart: adminMeRequestStarts.get(request) ?? null,
+      requestStart:
+        adminMeRequestStarts.get(request) ?? modelProviderRequestStarts.get(request) ?? null,
       failureSequence: ++diagnosticSequence,
       failedAt: Date.now(),
     });
@@ -1590,6 +1655,15 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         ? page.waitForResponse(
             (response) =>
               response.url() === `${baseUrl}/api/admin/me` &&
+              response.request().method() === "GET" &&
+              response.status() === 401,
+          )
+        : null;
+    const anonymousModelProvidersResponse =
+      href === "/admin/model-providers"
+        ? page.waitForResponse(
+            (response) =>
+              response.url() === `${baseUrl}/api/admin/model-providers` &&
               response.request().method() === "GET" &&
               response.status() === 401,
           )
@@ -2491,6 +2565,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByRole("heading", { name: "模型供应商", exact: true }).waitFor();
       await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
       await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
+      const modelProvidersResponse = await anonymousModelProvidersResponse;
+      assert.equal(modelProvidersResponse.status(), 401);
+      modelProviderUnauthorizedReadConfirmed = true;
     } else if (href === "/admin/accounts") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
@@ -3330,11 +3407,36 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       !finished
     );
   });
+  // ProviderPanel aborts its in-flight read during React Strict Mode's development effect replay.
+  // Accept at most one exact GET cancellation, and only after the same page confirmed its expected 401.
+  const expectedModelProviderStrictModeCancellations = failedRequests.filter((request) => {
+    const requestUrl = new URL(request.url);
+    const requestStart = request.requestStart;
+    if (
+      nextMode !== "dev" ||
+      request.error !== "net::ERR_ABORTED" ||
+      request.isNavigationRequest ||
+      request.resourceType !== "fetch" ||
+      requestUrl.origin !== baseUrl ||
+      requestUrl.pathname !== "/api/admin/model-providers" ||
+      requestStart?.method !== "GET" ||
+      new URL(requestStart.pageUrl).origin !== baseUrl ||
+      new URL(requestStart.pageUrl).pathname !== "/admin/model-providers" ||
+      !modelProviderUnauthorizedReadConfirmed
+    )
+      return false;
+    return true;
+  });
+  assert.ok(
+    expectedModelProviderStrictModeCancellations.length <= 1,
+    `模型供应商页 Strict Mode 取消次数超出预期：${JSON.stringify(expectedModelProviderStrictModeCancellations)}`,
+  );
   const unexpectedFailedRequests = failedRequests.filter(
     (request) =>
       !cancelledNavigationRequests.includes(request) &&
       !expectedLocalConnectionCancellations.includes(request) &&
-      !expectedAdminMeNavigationCancellations.includes(request),
+      !expectedAdminMeNavigationCancellations.includes(request) &&
+      !expectedModelProviderStrictModeCancellations.includes(request),
   );
 
   const adminMeFailedRequests = failedRequests
@@ -3391,7 +3493,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   assert.equal(expectedAuthenticationErrors.length, expectedAdminUnauthorizedResponses);
   if (unexpectedFailedRequests.length > 0) {
     console.error(
-      `[failed-request-lifecycle] ${JSON.stringify({ unexpectedFailedRequests, mainFrameNavigations, adminMeResponseEvents, adminMeFinishedEvents, expectedAdminMeNavigationCancellations })}`,
+      `[failed-request-lifecycle] ${JSON.stringify({ unexpectedFailedRequests, mainFrameNavigations, adminMeResponseEvents, adminMeFinishedEvents, expectedAdminMeNavigationCancellations, expectedModelProviderStrictModeCancellations })}`,
     );
   }
   assert.deepEqual(unexpectedFailedRequests, []);
