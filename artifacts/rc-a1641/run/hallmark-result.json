@@ -1,7 +1,7 @@
 {
   "batch": "A1.641",
   "amendment": "HALLMARK-1",
-  "status": "LOCAL_RELEASE_GATES_PASS_PENDING_REMOTE_RELEASE",
+  "status": "PARTIAL_LOCAL_COMMIT_GITHUB_PUSH_BLOCKED_NETWORK_TENCENT_DEPLOY_BLOCKED_SSH_IDENTITY",
   "approvalSha256": "18B94E0C59CB85F36D73DB5928D1EC2A7C9CCDC60E7BA9A2429660FF44F17097",
   "candidate": {
     "worktree": "artifacts/rc-a1641-site",
@@ -153,11 +153,16 @@
     "remote": "origin",
     "branch": "feature/phase-1b-task-19-final-delivery-acceptance",
     "remoteHeadBefore": "7548fc598d09ab401d9733838505a8b0e9ee7e56",
-    "push": "NOT_ATTEMPTED_LOCAL_GATES_PASS"
+    "push": "FAILED_NETWORK_CONNECTION",
+    "commit": "830f5f4acd49547d10d0af01bc197d92a8f48160",
+    "commitMessage": "feat(site): polish navigation and Hallmark styles",
+    "pushAttempted": true,
+    "remoteHeadAfterFailedPush": "7548fc598d09ab401d9733838505a8b0e9ee7e56",
+    "pushError": "Could not connect to github.com:443; GitHub API confirms branch remains at base."
   },
   "deployment": {
-    "status": "NOT_ATTEMPTED_PENDING_GITHUB_PUSH",
-    "reason": "The active Windows session is CHINAMI-BB0KGCT\\Administrator; the configured private-key file is owned by the separate HU account. OpenSSH refuses use from this session. The file ACL has been restored and verified against its precheck; key bytes were not read and no SSH retry was made after rollback.",
+    "status": "NOT_ATTEMPTED_PUSH_FAILED_SSH_IDENTITY_CONTEXT_UNAVAILABLE",
+    "reason": "GitHub API 复核目标分支仍为基线 7548fc598d09ab401d9733838505a8b0e9ee7e56。普通 git push 在访问 github.com:443 时失败（连接不可达）；未强推、未写入远端。腾讯云未尝试：本机会话为 CHINAMI-BB0KGCT\\Administrator，既有 SSH 身份属于 HU 账户；私钥 ACL 已还原并核验，未读取或复制私钥。",
     "aclRollbackStatus": "PASS",
     "remoteDeploymentAttempted": false
   },
@@ -193,10 +198,10 @@
     "status": "RESOLVED_PASS",
     "finding": "The staged index normalized line endings, so its license blob no longer matches the verified original. Full staged diff-check also reports the original trailing spaces.",
     "scopedNonLicenseDiffCheck": "PASS",
-    "noCommitOrPush": true,
+    "noCommitOrPush": false,
     "observedNormalizedIndexBytes": 3271,
     "observedNormalizedIndexSha256": "C6E3694ABC6DEF8C69C1A3BF824ABBCF4B6545A8AD91DE102CF73E151D4DC1F7",
-    "currentIndexState": "THREE_ORIGINAL_LICENSE_FILES_STAGED_AND_BLOB_IDENTICAL",
+    "currentIndexState": "COMMITTED_ORIGINAL_LICENSE_BLOBS",
     "fullDiffCheck": "PASS"
   },
   "hallmark2": {
