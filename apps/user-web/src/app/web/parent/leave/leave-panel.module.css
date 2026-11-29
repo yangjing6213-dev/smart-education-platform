@@ -71,27 +71,34 @@
 .sidebar {
   display: grid;
   gap: 8px;
-  padding: 18px;
+  padding: 14px;
   border: 1px solid #dce7d3;
-  border-radius: 18px;
+  border-radius: 14px;
   background: #f6f9ef;
 }
 
 .sidebar p {
-  margin: 0 0 8px;
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
   color: #647366;
   font-size: 13px;
   font-weight: 700;
 }
 
 .sidebar a {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 12px;
   min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
   color: #386d35;
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: background-color var(--tongxin-control-time) var(--tongxin-control-ease);
 }
 
 .sidebar a[aria-current="page"],
@@ -100,9 +107,31 @@
   background: #e8f1dc;
 }
 
+.sidebar[data-library-navigation] {
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+}
+
 @media (max-width: 760px) {
   .staffLayout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px;
+  }
+
+  .sidebar a {
+    padding-inline: 6px;
+    gap: 5px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar a {
+    transition: none;
   }
 }
 

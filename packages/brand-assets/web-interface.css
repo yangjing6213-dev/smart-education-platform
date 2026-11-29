@@ -1,0 +1,108 @@
+[data-tongxin-web] {
+  --tongxin-control-radius: 10px;
+  --tongxin-control-time: 150ms;
+  --tongxin-control-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --tongxin-triangle-shape: polygon(8% 10%, 94% 50%, 8% 90%);
+}
+
+:where([data-tongxin-web]) :where(button, input, select, textarea) {
+  font: inherit;
+}
+
+:where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button) {
+  min-block-size: 44px;
+  border-radius: var(--tongxin-control-radius);
+  touch-action: manipulation;
+  transition:
+    background-color var(--tongxin-control-time) var(--tongxin-control-ease),
+    border-color var(--tongxin-control-time) var(--tongxin-control-ease),
+    color var(--tongxin-control-time) var(--tongxin-control-ease),
+    transform var(--tongxin-control-time) var(--tongxin-control-ease);
+}
+
+:where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button):active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+:where([data-tongxin-web]) :where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+:where([data-tongxin-web]) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--tongxin-focus-color, currentColor);
+  outline-offset: 3px;
+}
+
+[data-tongxin-web] select:where(:not([multiple], [size])) {
+  appearance: none;
+  padding-inline-end: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--tongxin-focus-color) 50%),
+    linear-gradient(135deg, var(--tongxin-focus-color) 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-position: right 16px center, right 10px center;
+  background-size: 6px 6px;
+}
+
+.tongxin-direction {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  rotate: 90deg;
+}
+
+.tongxin-direction[data-direction="left"] {
+  rotate: -90deg;
+}
+
+.tongxin-direction[data-direction="down"] {
+  rotate: 180deg;
+}
+
+.tongxin-inline-direction {
+  margin-inline: 0.45em;
+}
+
+:where([data-tongxin-web]) summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+:where([data-tongxin-web]) summary::-webkit-details-marker {
+  display: none;
+}
+
+:where([data-tongxin-web]) summary::after {
+  display: inline-block;
+  flex: none;
+  inline-size: 11px;
+  block-size: 11px;
+  margin-inline-start: 0.625rem;
+  background: currentColor;
+  clip-path: var(--tongxin-triangle-shape);
+  content: "";
+  vertical-align: middle;
+  transition: rotate var(--tongxin-control-time) var(--tongxin-control-ease);
+}
+
+:where([data-tongxin-web] details[open]) > summary::after {
+  rotate: 90deg;
+}
+
+@media (forced-colors: active) {
+  [data-tongxin-web] select:where(:not([multiple], [size])) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button),
+  :where([data-tongxin-web]) summary::after {
+    transition: none;
+  }
+
+  :where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button):active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+  }
+}

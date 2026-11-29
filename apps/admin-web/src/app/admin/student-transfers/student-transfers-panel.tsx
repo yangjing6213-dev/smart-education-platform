@@ -1,5 +1,6 @@
 "use client";
 
+import { Triangle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   StudentTransferDto,
@@ -115,7 +116,10 @@ export function StudentTransfersPanel() {
         <span className={styles.status}>{STATUS[row.status]}</span>
       </div>
       <p>
-        {row.sourceClassRef} → {row.destinationClassRef}
+        {row.sourceClassRef}
+        <Triangle aria-label="转至" className="tongxin-direction tongxin-inline-direction"
+          fill="currentColor" focusable="false" role="img" size={11} />
+        {row.destinationClassRef}
       </p>
       <p className={styles.muted}>
         {row.isOwnRequest ? "由我提交 · " : "提交时间 · "}

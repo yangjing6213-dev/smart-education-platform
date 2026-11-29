@@ -11,6 +11,7 @@ import {
   type PublicInstitutionVisitorItem,
 } from "./public-institution";
 import { ContactIntent } from "./contact-intent";
+import { DirectionIcon } from "../direction-icon";
 import { PublicMealsPanel } from "./public-meals-panel";
 import { SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
 
@@ -43,6 +44,7 @@ function unavailablePage(title: string, state: PublicInstitutionReadState): Reac
         <h1 id="visitor-unavailable-heading">{title}</h1>
         <p className="public-vertical-lede">{unavailableMessage(state)}</p>
         <a className="button button-dark" href="/visitor">
+          <DirectionIcon direction="left" />
           返回访客首页
         </a>
       </section>
@@ -78,7 +80,8 @@ function publicContentPage(
           ))}
         </div>
         <a className="button button-secondary" href="/visitor" aria-label="返回访客首页">
-          返回访客首页 <span aria-hidden="true">←</span>
+          <DirectionIcon direction="left" />
+          返回访客首页
         </a>
       </article>
     </main>
@@ -146,7 +149,7 @@ function publicHomePage(
       aria-labelledby="visitor-home-heading"
     >
       <section
-        className="public-vertical-hero"
+        className="public-vertical-hero visitor-home-intro"
         aria-labelledby="visitor-home-heading"
         data-official-institution-profile
       >
@@ -156,9 +159,26 @@ function publicHomePage(
         <p className="section-note" data-institution-copy-source="fixed">
           本页机构介绍为网站固定文案，目前不由管理后台编辑。
         </p>
-        <a className="button button-dark" href="/web/visitor/institution">
-          了解同芯学园 <span aria-hidden="true">→</span>
-        </a>
+        <div className="hero-actions">
+          <a className="button button-dark" href="/web/visitor/institution">
+            了解同芯学园
+            <DirectionIcon />
+          </a>
+          <nav aria-label="浏览首页内容" className="visitor-home-jump">
+            <a className="text-link" href="#visitor-campus-activity">
+              校园活动
+              <DirectionIcon direction="down" />
+            </a>
+            <a className="text-link" href="#visitor-teacher-team">
+              教师团队
+              <DirectionIcon direction="down" />
+            </a>
+            <a className="text-link" href="#contact-intent">
+              联系意向
+              <DirectionIcon direction="down" />
+            </a>
+          </nav>
+        </div>
       </section>
       {dynamicState === "ERROR" ? (
         <p className="status-message" role="status" aria-live="polite">
@@ -185,7 +205,8 @@ function publicHomePage(
                 <h3>{item.title}</h3>
                 <p className="content-card-summary">{item.summary}</p>
                 <a className="text-link" href={`/visitor/content/${encodeURIComponent(item.slug)}`}>
-                  查看内容 <span aria-hidden="true">→</span>
+                  查看内容
+                  <DirectionIcon />
                 </a>
               </article>
             ))}
@@ -193,8 +214,10 @@ function publicHomePage(
         </section>
       ) : null}
       <section
+        id="visitor-campus-activity"
         className="public-vertical-section visitor-home-activity-section"
         aria-labelledby="visitor-home-activity-heading"
+        tabIndex={-1}
       >
         <div className="visitor-section-heading">
           <div>
@@ -216,8 +239,10 @@ function publicHomePage(
         </figure>
       </section>
       <section
+        id="visitor-teacher-team"
         className="public-vertical-section institution-team-section"
         aria-labelledby="institution-team-heading"
+        tabIndex={-1}
       >
         <div className="visitor-section-heading">
           <div>
@@ -254,6 +279,7 @@ function publicHomePage(
         id="contact-intent"
         className="public-vertical-section visitor-contact-intent"
         aria-labelledby="contact-intent-heading"
+        tabIndex={-1}
       >
         <div className="visitor-section-heading">
           <div>
@@ -361,8 +387,9 @@ export async function VisitorRouteView({
         <section className="public-vertical-callout" aria-labelledby="day-flow-next-heading">
           <h2 id="day-flow-next-heading">每一天都留有余地</h2>
           <p>流程仅用于说明服务节奏，具体安排以经确认的校区信息为准。</p>
-          <a className="button button-dark" href="/visitor#routine">
-            返回访客首页 <span aria-hidden="true">→</span>
+          <a className="button button-dark" href="/visitor">
+            <DirectionIcon direction="left" />
+            返回访客首页
           </a>
         </section>
       </main>

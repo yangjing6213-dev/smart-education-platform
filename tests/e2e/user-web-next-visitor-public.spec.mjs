@@ -271,6 +271,8 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
   );
   const loginHtml = await (await fetch(baseUrl + "/web/login")).text();
   const loginNavigation = loginHtml.match(/<nav id="site-navigation"[\s\S]*?<\/nav>/u)?.[0] ?? "";
+  const loginMenu = loginHtml.match(/<button[^>]+class="menu-toggle"[\s\S]+?<\/button>/u)?.[0] ?? "";
+  assert.match(loginMenu, /lucide-menu/u, "手机导航使用有明确菜单含义的图标。");
   assert.ok(
     loginHtml.includes('class="brand" href="/visitor" aria-label="同芯学园访客首页"'),
     "登录页的品牌入口应返回访客首页。",
@@ -408,6 +410,16 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     "document.querySelector('#visitor-home-heading')",
   );
   assert.match(await evaluate(page, "document.body.innerText"), /合成访客动态/u);
+  assert.deepEqual(
+    await evaluate(page, `Array.from(document.querySelectorAll('.visitor-home-jump a'), (link) => ({
+      id: link.hash.slice(1),
+      focusable: document.getElementById(link.hash.slice(1))?.tabIndex === -1,
+      pointsDown: Boolean(link.querySelector('svg.lucide-triangle[data-direction="down"]')),
+    }))`),
+    ["visitor-campus-activity", "visitor-teacher-team", "contact-intent"].map((id) => ({
+      id, focusable: true, pointsDown: true,
+    })),
+  );
   assert.equal(
     await evaluate(
       page,
@@ -432,6 +444,11 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     page,
     "location.pathname === '/web/visitor/day-flow' && document.querySelector('#day-flow-heading')",
     "服务方向链接没有打开有效服务说明页。",
+  );
+  assert.equal(
+    await evaluate(page, "document.querySelector('.public-vertical-callout a')?.getAttribute('href')"),
+    "/visitor",
+    "一日流程返回应指向可访问的访客首页。",
   );
   await navigate(
     page,

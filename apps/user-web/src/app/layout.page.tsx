@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import "../styles/user-web.css";
+import "../../../../packages/brand-assets/web-interface.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.enhe-tongxin.com"),
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="zh-CN">
-      <body>
+      <body data-tongxin-web>
         <a className="skip-link" href="#main-content">
           跳到主要内容
         </a>

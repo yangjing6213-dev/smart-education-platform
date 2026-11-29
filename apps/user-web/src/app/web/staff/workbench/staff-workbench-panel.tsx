@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardList, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { STAFF_TASK_RESULTS } from "../../../../local-synthetic/task-assignment";
 import {
@@ -7,6 +8,7 @@ import {
   type InviteStaffTaskSnapshot,
 } from "../../../../local-synthetic/invite-staff-task-client";
 import { InviteSessionClient } from "../../../../local-synthetic/invite-session";
+import { DirectionIcon } from "../../direction-icon";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import styles from "../../parent/home/parent-home.module.css";
 import workbenchStyles from "./staff-workbench.module.css";
@@ -125,11 +127,13 @@ export function StaffWorkbenchPanel() {
       data-staff-workbench-state={snapshot.status}
     >
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>一步一步处理分配任务</p>
-        <h2 id="staff-workbench-title">我的工作任务</h2>
+        <h2 className={workbenchStyles.taskTitle} id="staff-workbench-title">
+          <ClipboardList aria-hidden="true" focusable="false" size={22} />
+          我的工作任务
+        </h2>
         <p>只显示当前受邀账号在授权校区内可处理的任务。</p>
       </div>
-      <div className={styles.toolbar}>
+      <div className={`${styles.toolbar} ${workbenchStyles.toolbar}`}>
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}
         </p>
@@ -139,6 +143,7 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/binding"
           >
             审核家长关系申请
+            <DirectionIcon />
           </a>
         ) : null}
         {services.includes("/web/staff/care") ? (
@@ -148,6 +153,7 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/care"
           >
             填写成长记录
+            <DirectionIcon />
           </a>
         ) : null}
         {services.includes("/web/staff/care-review") ? (
@@ -157,6 +163,7 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/care-review"
           >
             审核成长记录
+            <DirectionIcon />
           </a>
         ) : null}
         {services.includes("/web/staff/daily") ? (
@@ -166,6 +173,7 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/daily"
           >
             填写工作日报
+            <DirectionIcon />
           </a>
         ) : null}
         {services.includes("/web/staff/monthly") ? (
@@ -175,16 +183,19 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/monthly"
           >
             班级月度总结
+            <DirectionIcon />
           </a>
         ) : null}
         {services.includes("/web/staff/resources") && (
           <a className={sharedStyles.secondaryButton} href="/web/staff/resources">
             教学资源
+            <DirectionIcon />
           </a>
         )}
         {services.includes("/web/staff/guides") && (
           <a className={sharedStyles.secondaryButton} href="/web/staff/guides">
             新员工指南
+            <DirectionIcon />
           </a>
         )}
         {services.includes("/web/staff/pickup") ? (
@@ -194,6 +205,7 @@ export function StaffWorkbenchPanel() {
             href="/web/staff/pickup"
           >
             接送核验
+            <DirectionIcon />
           </a>
         ) : null}
         <button
@@ -207,6 +219,7 @@ export function StaffWorkbenchPanel() {
           }
           type="button"
         >
+          <RefreshCw aria-hidden="true" focusable="false" size={16} />
           {busy
             ? "正在更新…"
             : snapshot.status === "ERROR" ||
@@ -222,7 +235,10 @@ export function StaffWorkbenchPanel() {
           <h3>{snapshot.status === "IDLE" ? "请先登录" : "暂时无法查看工作任务"}</h3>
           <p>{snapshot.message}</p>
           {snapshot.status === "IDLE" ? (
-            <a href="/web/login?next=%2Fweb%2Fstaff%2Fworkbench">使用受邀员工账号登录</a>
+            <a className="text-link" href="/web/login?next=%2Fweb%2Fstaff%2Fworkbench">
+              使用受邀员工账号登录
+              <DirectionIcon />
+            </a>
           ) : null}
         </div>
       ) : snapshot.status !== "READY" ? (

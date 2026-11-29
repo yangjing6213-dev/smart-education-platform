@@ -1,8 +1,9 @@
 "use client";
 
-import { Menu, Triangle, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { DirectionIcon } from "../direction-icon";
 
 export type VisitorSection =
   | "login"
@@ -88,7 +89,6 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const pathname = usePathname();
   const currentHref = pathname === "/web/visitor/home" ? "/visitor" : pathname;
   const isParent = active.startsWith("parent-");
-  const isParentHome = active === "parent-home";
   const isStaff = active.startsWith("staff-");
   const MenuIcon = open ? X : Menu;
   const roleHome =
@@ -142,9 +142,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
           onClick={() => setOpen((value) => !value)}
           ref={menuToggleRef}
         >
-          <span className="menu-toggle-icon" aria-hidden="true">
-            {isParentHome ? <MenuIcon aria-hidden="true" focusable="false" size={21} /> : open ? "×" : "＋"}
-          </span>
+          <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
         </button>
         <nav
           id="site-navigation"
@@ -169,12 +167,10 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
             roleHome?.href ?? (active === "home" ? "#contact-intent" : "/visitor#contact-intent")
           }
         >
-          {roleHome?.label ?? "了解更多"}{" "}
-          {isParentHome ? (
-            <Triangle aria-hidden="true" fill="currentColor" focusable="false" size={12} style={{ rotate: "90deg" }} />
-          ) : (
-            <span aria-hidden="true">↗</span>
-          )}
+          {roleHome?.label ?? "了解更多"}
+          <DirectionIcon direction={
+            roleHome && roleHome.href !== currentHref ? "left" : !roleHome && active === "home" ? "down" : "right"
+          } />
         </a>
       </div>
     </header>

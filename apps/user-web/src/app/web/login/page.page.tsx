@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DirectionIcon } from "../direction-icon";
 import { SiteFooter, SiteHeader } from "../visitor/site-header";
 import { LoginPanel } from "./login-panel";
 import styles from "./login-panel.module.css";
@@ -23,7 +24,7 @@ export default function LoginPage() {
             </h1>
             <p>一个受邀账号，连接家长与机构。登录后，只显示你可以使用的服务。</p>
             <a href="/visitor" className={styles.back}>
-              ← 返回访客首页
+              <DirectionIcon direction="left" /> 返回访客首页
             </a>
           </section>
           <LoginPanel />

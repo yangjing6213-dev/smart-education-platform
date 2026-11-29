@@ -16,6 +16,7 @@
     "next:e2e": "node --test test/next-admin-shell-browser.mjs"
   },
   "dependencies": {
+    "lucide-react": "1.80.0",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0"

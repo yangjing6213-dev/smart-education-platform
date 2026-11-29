@@ -230,7 +230,9 @@ async function launchAdminBrowser(t) {
 test("OPPO Sans loads across the admin workspace and standalone login with its license notice", { timeout: 90000 }, async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-  const screenshots = resolve(packageRoot, "../../artifacts/rc-a1641/run/admin-font");
+  const screenshots = process.env.ADMIN_WEB_FONT_EVIDENCE_DIR
+    ? resolve(process.env.ADMIN_WEB_FONT_EVIDENCE_DIR)
+    : resolve(packageRoot, "../../artifacts/rc-a1641/run/admin-font");
   try {
     await mkdir(screenshots, { recursive: true });
     await page.goto(`${baseUrl}/admin/login`, { waitUntil: "networkidle" });
@@ -399,11 +401,15 @@ test("institution administrators can create, suspend, and restore managed accoun
     await accountTable.evaluate((element) => { element.scrollLeft = 0; });
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden");
     const menuToggle = page.getByRole("button", { name: "打开菜单", exact: true });
+    assert.equal(await menuToggle.locator("svg.lucide-menu").count(), 1);
     await menuToggle.click();
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "visible");
+    assert.equal(await page.locator("main").getAttribute("inert"), "");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden");
     assert.equal(await page.locator(".nav-toggle").getAttribute("aria-expanded"), "false");
+    assert.equal(await page.locator("main").getAttribute("inert"), null);
+    assert.equal(await page.locator(".nav-toggle").evaluate((button) => button === document.activeElement), true);
     if (process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR) {
       const evidenceDir = resolve(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR);
       await mkdir(evidenceDir, { recursive: true });
@@ -1597,11 +1603,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
     };
     const checks = [
-      [".institution-overview-eyebrow", "body"],
-      [".institution-overview-header > p:last-child", "body"],
+      [".institution-overview-header > p:last-child", ".institution-overview-header"],
       [".institution-overview-scope dt", ".institution-overview-scope > div"],
-      [".institution-overview-section-heading > span", "body"],
-      [".institution-overview-link > span:first-child > span", ".institution-overview-link"],
+      [".institution-overview-link-copy > span", ".institution-overview-link"],
       [".institution-overview-note", ".institution-overview-note"],
     ];
     return checks.flatMap(([selector, backgroundSelector]) => {
@@ -1618,12 +1622,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       });
     });
   });
+  assert.equal(overviewContrast.length, 8, "机构概览应覆盖全部可见小字。");
   assert.ok(
     overviewContrast.every(({ ratio }) => ratio >= 4.5),
     `机构概览小字对比度必须至少为4.5:1：${JSON.stringify(overviewContrast)}`,
   );
   const navigation = page.locator("#admin-navigation");
   assert.equal(await navigation.locator("a").count(), expectedRoutes.length);
+  assert.equal(await navigation.locator('a svg.lucide-triangle[aria-hidden="true"]').count(), expectedRoutes.length);
   const groups = navigation.locator("[data-admin-nav-group]");
   assert.equal(await groups.count(), expectedNavigationGroups.length);
   for (const [index, expectedGroup] of expectedNavigationGroups.entries()) {
@@ -3228,13 +3234,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileTopGeometry.viewportWidth, 390, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.pageWidth, 390, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.scrollY, 0, JSON.stringify(mobileTopGeometry));
-    assert.ok(Math.abs(mobileTopGeometry.menu.top - 12) < 0.5, JSON.stringify(mobileTopGeometry));
+    assert.ok(Math.abs(mobileTopGeometry.menu.top - 10) < 0.5, JSON.stringify(mobileTopGeometry));
+    assert.ok(mobileTopGeometry.menu.bottom - mobileTopGeometry.menu.top >= 44, JSON.stringify(mobileTopGeometry));
     assert.ok(
       mobileTopGeometry.menu.bottom < mobileTopGeometry.heading.top,
       JSON.stringify(mobileTopGeometry),
     );
     assert.equal(mobileTopGeometry.bar.top, 0, JSON.stringify(mobileTopGeometry));
-    assert.equal(mobileTopGeometry.bar.bottom, 54, JSON.stringify(mobileTopGeometry));
+    assert.equal(mobileTopGeometry.bar.bottom, 64, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.bar.left, 0, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.bar.right, 390, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.bar.backgroundColor, "rgb(244, 247, 237)");
@@ -3273,11 +3280,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileScrolledGeometry.pageWidth, 390, JSON.stringify(mobileScrolledGeometry));
     assert.ok(mobileScrolledGeometry.scrollY >= 64, JSON.stringify(mobileScrolledGeometry));
     assert.ok(
-      Math.abs(mobileScrolledGeometry.menuTop - 12) < 0.5,
+      Math.abs(mobileScrolledGeometry.menuTop - 10) < 0.5,
       JSON.stringify(mobileScrolledGeometry),
     );
     assert.equal(mobileScrolledGeometry.barTop, 0, JSON.stringify(mobileScrolledGeometry));
-    assert.equal(mobileScrolledGeometry.barBottom, 54, JSON.stringify(mobileScrolledGeometry));
+    assert.equal(mobileScrolledGeometry.barBottom, 64, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barLeft, 0, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barRight, 390, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barBackground, "rgb(244, 247, 237)");

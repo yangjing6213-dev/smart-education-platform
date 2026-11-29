@@ -1,5 +1,6 @@
 "use client";
 
+import { Triangle } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   createLocalMembershipTransport,
@@ -260,7 +261,10 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
                 .map((event, index) => (
                   <li data-staff-member-event={index} key={`${event.occurredAt}-${index}`}>
                     {labelByActor.get(event.targetActorId) ?? "成员"}：
-                    {statusLabel(event.fromStatus)} → {statusLabel(event.toStatus)}
+                    {statusLabel(event.fromStatus)}
+                    <Triangle aria-label="变更为" className="tongxin-direction tongxin-inline-direction"
+                      fill="currentColor" focusable="false" role="img" size={11} />
+                    {statusLabel(event.toStatus)}
                   </li>
                 ))}
             </ul>

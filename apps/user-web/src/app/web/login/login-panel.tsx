@@ -7,6 +7,7 @@ import {
   type InviteService,
   type InviteSessionSnapshot,
 } from "../../../local-synthetic/invite-session";
+import { DirectionIcon } from "../direction-icon";
 import styles from "./login-panel.module.css";
 
 const initial: InviteSessionSnapshot = {
@@ -98,7 +99,7 @@ export function LoginPanel() {
                 data-invite-service
               >
                 {service.label}
-                <span aria-hidden="true">→</span>
+                <DirectionIcon />
               </a>
             ))}
           </div>
@@ -155,7 +156,7 @@ export function LoginPanel() {
           />
           <button type="submit" className={styles.primary} data-invite-submit disabled={busy}>
             {busy ? "正在核对…" : "登录并进入服务"}
-            <span aria-hidden="true">→</span>
+            <DirectionIcon />
           </button>
           <p className={styles.help}>暂不开放自主注册。如未收到邀请账号，请联系机构负责人。</p>
         </form>

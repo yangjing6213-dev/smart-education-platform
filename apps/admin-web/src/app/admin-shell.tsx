@@ -1,10 +1,19 @@
 "use client";
 
+import { ClipboardCheck, Files, LayoutGrid, Menu, ShieldCheck, Triangle, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
 
-const adminRoutesByHref = new Map(ADMIN_ROUTES.map((route) => [route.href, route]));
+const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
+  ADMIN_ROUTES.map((route) => [route.href, route]),
+);
+const groupIcons = {
+  approvals: ClipboardCheck,
+  operations: LayoutGrid,
+  "public-content": Files,
+  "accounts-security": ShieldCheck,
+};
 
 export function AdminShell({
   currentPath,
@@ -12,6 +21,7 @@ export function AdminShell({
 }: Readonly<{ currentPath: string; children: ReactNode }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const MenuIcon = isNavigationOpen ? X : Menu;
 
   useEffect(() => {
     if (!isNavigationOpen) return;
@@ -20,8 +30,16 @@ export function AdminShell({
       setNavigationOpen(false);
       toggleRef.current?.focus();
     };
+    const mobileLayout = window.matchMedia("(max-width: 760px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (!event.matches) setNavigationOpen(false);
+    };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    mobileLayout.addEventListener("change", closeOnDesktop);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      mobileLayout.removeEventListener("change", closeOnDesktop);
+    };
   }, [isNavigationOpen]);
 
   return (
@@ -36,14 +54,22 @@ export function AdminShell({
           ref={toggleRef}
           type="button"
         >
-          菜单
+          <MenuIcon aria-hidden="true" focusable="false" size={19} />
+          {isNavigationOpen ? "关闭" : "菜单"}
         </button>
+        <span className="mobile-route-title">
+          {adminRoutesByHref.get(currentPath)?.label ?? "机构管理工作台"}
+        </span>
       </div>
       {isNavigationOpen ? (
         <button
           aria-label="关闭导航菜单"
           className="drawer-backdrop"
-          onClick={() => setNavigationOpen(false)}
+          onClick={() => {
+            setNavigationOpen(false);
+            toggleRef.current?.focus();
+          }}
+          tabIndex={-1}
           type="button"
         />
       ) : null}
@@ -51,20 +77,20 @@ export function AdminShell({
         <header className="admin-brand">
           <strong>机构管理工作台</strong>
           <span>同芯学园 · 管理端</span>
-          <p className="admin-font-attribution">
-            本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
-            <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
-          </p>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">
-          {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => (
-            <section
+          {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => {
+            const GroupIcon = groupIcons[id];
+            return <section
               aria-labelledby={`admin-navigation-${id}`}
               className="admin-nav-group"
               data-admin-nav-group={id}
               key={id}
             >
-              <h2 id={`admin-navigation-${id}`}>{label}</h2>
+              <h2 id={`admin-navigation-${id}`}>
+                <GroupIcon aria-hidden="true" focusable="false" size={16} />
+                {label}
+              </h2>
               <div className="admin-nav-links">
                 {hrefs.map((href) => {
                   const route = adminRoutesByHref.get(href);
@@ -78,16 +104,22 @@ export function AdminShell({
                       onClick={() => setNavigationOpen(false)}
                       prefetch={false}
                     >
-                      {route.label}
+                      <span>{route.label}</span>
+                      <Triangle aria-hidden="true" className="tongxin-direction admin-nav-indicator"
+                        fill="currentColor" focusable="false" size={10} />
                     </Link>
                   );
                 })}
               </div>
-            </section>
-          ))}
+            </section>;
+          })}
         </nav>
+        <p className="admin-font-attribution">
+          本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
+          <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
+        </p>
       </aside>
-      <main className="admin-main" id="main-content">
+      <main className="admin-main" id="main-content" inert={isNavigationOpen}>
         {children}
       </main>
     </div>

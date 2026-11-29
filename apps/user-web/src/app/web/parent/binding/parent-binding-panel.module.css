@@ -11,10 +11,21 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  gap: 8px;
   margin-bottom: 24px;
   color: #386d35;
   font-weight: 700;
   text-decoration: none;
+}
+
+.backLink::before {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  clip-path: var(--tongxin-triangle-shape);
+  content: "";
+  rotate: 180deg;
 }
 
 .backLink:hover,

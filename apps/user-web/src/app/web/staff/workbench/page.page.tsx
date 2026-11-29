@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Info } from "lucide-react";
 import { SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import layoutStyles from "../../parent/leave/leave-panel.module.css";
 import { StaffNavigation } from "../staff-navigation";
 import { StaffWorkbenchPanel } from "./staff-workbench-panel";
+import workbenchStyles from "./staff-workbench.module.css";
 
 export const metadata: Metadata = {
   title: "员工工作台",
@@ -16,14 +18,16 @@ export default function StaffWorkbenchPage() {
       <SiteHeader active="staff-workbench" />
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
-          <p className={sharedStyles.eyebrow}>员工服务 · 本机合成数据</p>
-          <h1>员工工作台</h1>
-          <p className={sharedStyles.intro}>
-            使用机构邀请的账号登录。页面根据员工所属校区显示可处理的任务。
-          </p>
-          <p className={sharedStyles.notice}>
-            当前使用虚构的模拟资料，仅供本机体验，不是真实员工账号或机构数据。
-          </p>
+          <header className={workbenchStyles.heading}>
+            <div>
+              <h1>员工工作台</h1>
+              <p>查看所属校区的工作任务，进入日报、成长记录和审核。</p>
+            </div>
+            <p className={workbenchStyles.demoNote}>
+              <Info aria-hidden="true" focusable="false" size={18} />
+              本机合成数据，仅用于模拟体验。
+            </p>
+          </header>
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="workbench" />
             <StaffWorkbenchPanel />

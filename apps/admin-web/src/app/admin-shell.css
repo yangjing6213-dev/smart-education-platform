@@ -9,6 +9,7 @@
 :root {
   color-scheme: light;
   --font-body: "OPPO Sans 4.0", sans-serif;
+  --tongxin-focus-color: #28734a;
   font-family: var(--font-body);
   font-synthesis: none;
   color: #173b2d;
@@ -63,7 +64,7 @@ a {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 19px;
   width: 264px;
   height: 100vh;
   padding: 24px 16px;
@@ -76,6 +77,7 @@ a {
   display: grid;
   gap: 6px;
   padding: 4px 8px 14px;
+  border-bottom: 1px solid #d9e4d2;
 }
 
 .admin-brand strong {
@@ -121,12 +123,20 @@ a {
 }
 
 .admin-nav-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 0 12px;
+  padding: 2px 12px;
   color: #405548;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
+}
+
+.admin-nav-group h2 svg {
+  flex: none;
+  color: #28734a;
 }
 
 .admin-nav-links {
@@ -135,13 +145,28 @@ a {
 }
 
 .admin-nav-link {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
   padding: 10px 12px;
   border-radius: 9px;
   color: #405548;
   text-decoration: none;
   line-height: 1.4;
+  transition:
+    background-color var(--tongxin-control-time) var(--tongxin-control-ease),
+    color var(--tongxin-control-time) var(--tongxin-control-ease);
+}
+
+.admin-nav-indicator {
+  opacity: 0.55;
+}
+
+.admin-nav-link:is(.active, :hover, :focus-visible) .admin-nav-indicator {
+  opacity: 1;
 }
 
 .admin-nav-link:hover,
@@ -171,14 +196,10 @@ a {
 .institution-overview-header {
   display: grid;
   gap: 10px;
-}
-
-.institution-overview-eyebrow {
-  margin: 0;
-  color: #4f682e;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid #dce8d4;
+  border-radius: 16px;
+  background: #eaf3dd;
 }
 
 .institution-overview-header h1,
@@ -234,24 +255,11 @@ a {
 }
 
 .institution-overview-section-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.institution-overview-section-heading > div {
-  display: grid;
-  gap: 6px;
+  margin: 0;
 }
 
 .institution-overview-section-heading h2 {
   font-size: 22px;
-}
-
-.institution-overview-section-heading > span {
-  color: #526658;
-  font-size: 13px;
 }
 
 .institution-overview-links {
@@ -264,10 +272,10 @@ a {
 }
 
 .institution-overview-link {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   height: 100%;
   padding: 18px 20px;
@@ -275,12 +283,10 @@ a {
   border-radius: 15px;
   color: #173b2d;
   background: #fff;
-  box-shadow: 0 8px 22px rgb(37 70 47 / 5%);
   text-decoration: none;
   transition:
-    border-color 120ms ease,
-    background-color 120ms ease,
-    transform 120ms ease;
+    border-color var(--tongxin-control-time) var(--tongxin-control-ease),
+    background-color var(--tongxin-control-time) var(--tongxin-control-ease);
 }
 
 .institution-overview-link:hover,
@@ -289,10 +295,9 @@ a {
   background: #fbfdf7;
   outline: 2px solid #a8ce7a;
   outline-offset: 2px;
-  transform: translateY(-1px);
 }
 
-.institution-overview-link > span:first-child {
+.institution-overview-link-copy {
   display: grid;
   gap: 7px;
   min-width: 0;
@@ -303,17 +308,15 @@ a {
   line-height: 1.4;
 }
 
-.institution-overview-link > span:first-child > span {
+.institution-overview-link-copy > span {
   color: #526658;
   font-size: 14px;
   line-height: 1.55;
 }
 
-.institution-overview-arrow {
-  flex: 0 0 auto;
-  color: #6c993e;
-  font-size: 27px;
-  line-height: 1;
+.institution-overview-arrow,
+.institution-overview-icon {
+  color: #28734a;
 }
 
 .institution-overview-note {
@@ -639,6 +642,7 @@ a {
     z-index: 30;
     width: min(280px, 86vw);
     height: 100dvh;
+    padding-top: 72px;
     visibility: hidden;
     transform: translateX(-105%);
     transition:
@@ -656,10 +660,23 @@ a {
     inset: 0 0 auto;
     z-index: 40;
     display: flex;
-    align-items: flex-start;
-    min-height: 54px;
-    padding: 12px 12px 0;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 8px 14px;
     background: #f4f7ed;
+  }
+
+  .mobile-route-title {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-layout.nav-open .mobile-route-title {
+    visibility: hidden;
   }
 
   .admin-layout.nav-open .mobile-navigation-bar {
@@ -670,9 +687,10 @@ a {
   .nav-toggle {
     position: static;
     display: inline-flex;
-    min-height: 42px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
+    gap: 7px;
     padding: 0 14px;
     border: 1px solid #d8e5cc;
     border-radius: 999px;
