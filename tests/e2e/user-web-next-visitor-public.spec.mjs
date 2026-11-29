@@ -9,7 +9,6 @@ import test from "node:test";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import {
   capture,
-  clickParentControl,
   createLocalProfile,
   evaluate,
   localApiRequest,
@@ -129,7 +128,25 @@ async function seedTodayDraft(apiBaseUrl, date) {
   return { owner, meal: draft };
 }
 
-test("visitor public pages, contact intent, public meals, and responsive layout", async (t) => {
+async function assertHomepagePhotoLayout(page) {
+  const layout = await evaluate(page, `(() => {
+    const team = [...document.querySelectorAll('.institution-team-photo')].map((image) => {
+      const { x, right, width, height } = image.getBoundingClientRect();
+      return { x, right, width, height };
+    });
+    const photo = document.querySelector('[data-institution-activity-photo]');
+    const { x, right, width, height } = photo.getBoundingClientRect();
+    return { team, wide: { x, right, width, height }, naturalRatio: photo.naturalHeight / photo.naturalWidth };
+  })()`);
+  const [outdoor, campus] = layout.team;
+  const near = (left, right) => Math.abs(left - right) <= 1;
+  assert.ok(near(outdoor.width, campus.width) && near(outdoor.height, campus.height), '两张教师照片尺寸应一致。');
+  assert.ok(near(campus.height, (campus.width * 804) / 1210), '教师照片应使用固定的校区合影比例。');
+  assert.ok(near(layout.wide.x, Math.min(outdoor.x, campus.x)) && near(layout.wide.right, Math.max(outdoor.right, campus.right)), '活动照片应与教师照片网格对齐。');
+  assert.ok(near(layout.wide.height, layout.wide.width * layout.naturalRatio), '活动照片应保持原比例并占满宽度。');
+}
+
+test("visitor home layout, contact intent, and public meals API", async (t) => {
   const institutionService = new InstitutionService(new InMemoryContentRepository());
   const owner = {
     trusted: true,
@@ -359,7 +376,9 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
       assert.match(body, /合成访客动态/u, path);
       assert.match(body, /contact-intent/u, path);
       assert.match(body, /教师团队/u, path);
-      assert.match(body, /校园活动现场/u, path);
+      assert.match(body, /<h2 id="visitor-home-activity-heading">同芯学园动态<\/h2>/u, path);
+      assert.doesNotMatch(body, /data-public-meals-state|class="visitor-home-jump"|同芯学园 · (?:校园动态|教师团队)/u, path);
+      assert.doesNotMatch(body, /<figcaption>(?:同芯学园校园活动现场|教师团队户外合影|教师团队校区合影)<\/figcaption>/u, path);
       assert.match(body, /src="\/assets\/institution-activity-visit\.jpg"/u, path);
       assert.match(body, /src="\/assets\/teacher-team-outdoor\.jpg"/u, path);
       assert.match(body, /src="\/assets\/teacher-team-campus\.jpg"/u, path);
@@ -411,14 +430,14 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
   );
   assert.match(await evaluate(page, "document.body.innerText"), /合成访客动态/u);
   assert.deepEqual(
-    await evaluate(page, `Array.from(document.querySelectorAll('.visitor-home-jump a'), (link) => ({
-      id: link.hash.slice(1),
-      focusable: document.getElementById(link.hash.slice(1))?.tabIndex === -1,
-      pointsDown: Boolean(link.querySelector('svg.lucide-triangle[data-direction="down"]')),
-    }))`),
-    ["visitor-campus-activity", "visitor-teacher-team", "contact-intent"].map((id) => ({
-      id, focusable: true, pointsDown: true,
-    })),
+    await evaluate(page, "['visitor-campus-activity','visitor-teacher-team','contact-intent'].map((id) => document.getElementById(id)?.tabIndex)"),
+    [-1, -1, -1],
+    "访客首页分区的直达链接仍应有效。",
+  );
+  assert.equal(
+    await evaluate(page, `document.querySelectorAll('.visitor-home-intro a[href^="#"]').length`),
+    0,
+    "首页首屏应移除三个区内快捷入口。",
   );
   assert.equal(
     await evaluate(
@@ -510,11 +529,6 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     /仅用于当前浏览器演示，不保存、不发送/u,
     "联系意向必须告知不会保存或发送。",
   );
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-public-meals-state=\"READY\"]')",
-    "当日食谱未完成初始化。",
-  );
   const requestsBeforeSubmit = requests.length;
   await evaluate(page, "document.querySelector('#contact-intent-submit').click()");
   await waitForExpression(
@@ -550,6 +564,7 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     mobile: false,
   });
   assert.equal(await evaluate(page, "document.documentElement.scrollWidth <= innerWidth"), true);
+  await assertHomepagePhotoLayout(page);
   await mkdir(resolve(evidenceRoot, "screenshots"), { recursive: true });
   await evaluate(
     page,
@@ -572,6 +587,7 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     page,
     "document.querySelector('.institution-team-section')?.scrollIntoView({ block: 'start' })",
   );
+  await assertHomepagePhotoLayout(page);
   assert.equal(await evaluate(page, "Boolean(document.querySelector('.menu-toggle'))"), true);
   await evaluate(page, "document.querySelector('.menu-toggle').click()");
   await waitForExpression(
@@ -589,12 +605,8 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
   }).format(new Date());
   const fixtures = await seedTodayDraft(apiBaseUrl, mealDate);
   const mealUrl = baseUrl + "/local/public-meals?date=" + mealDate;
-  assert.match(
-    await evaluate(page, "document.querySelector('[data-public-meals-state]').innerText"),
-    /本日暂无已发布餐食。/u,
-  );
   assert.deepEqual(await (await fetch(mealUrl)).json(), [], "草稿不得出现在公开食谱中。");
-  let meal = await localApiRequest(
+  const meal = await localApiRequest(
     apiBaseUrl,
     `/local/meals/${fixtures.meal.id}/publish`,
     fixtures.owner,
@@ -603,14 +615,9 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
       expected_version: fixtures.meal.version,
     },
   );
-  await clickParentControl(page, "[data-public-meals-state] button");
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-public-meals-state]')?.dataset.publicMealsState === 'READY' && document.querySelector('[data-public-meals-state]').innerText.includes('模拟今日米饭')",
-    "发布食谱没有显示。",
-  );
   const published = await (await fetch(mealUrl)).json();
   assert.equal(published.length, 1);
+  assert.deepEqual(published[0].items, ["模拟今日米饭", "模拟今日青菜"]);
   assert.deepEqual(Object.keys(published[0]).sort(), [
     "id",
     "items",
@@ -623,7 +630,7 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
     JSON.stringify(published),
     /private_notes|tenant_id|campus_id|模拟食谱内部备注不可公开/u,
   );
-  meal = await localApiRequest(
+  await localApiRequest(
     apiBaseUrl,
     `/local/meals/${meal.id}/unpublish`,
     fixtures.owner,
@@ -632,24 +639,16 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
       expected_version: meal.version,
     },
   );
-  await clickParentControl(page, "[data-public-meals-state] button");
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-public-meals-state]')?.dataset.publicMealsState === 'READY' && document.querySelector('[data-public-meals-state]').innerText.includes('本日暂无已发布餐食。')",
-    "下架食谱后仍显示旧内容。",
+  assert.deepEqual(await (await fetch(mealUrl)).json(), [], "下架食谱不应通过接口显示旧内容。");
+  assert.equal(
+    requests.some(({ url }) => new URL(url).pathname === "/local/public-meals"),
+    false,
+    "首页不应再请求食谱接口。",
   );
   assert.ok(
     requests.every(({ url }) => new URL(url).origin === baseUrl),
     "访客页面只能访问本机地址。",
   );
-  for (const request of requests.filter(
-    ({ url }) => new URL(url).pathname === "/local/public-meals",
-  )) {
-    assert.equal(new URL(request.url).href, mealUrl);
-    assert.ok(
-      !Object.keys(request.headers).some((name) => /^(authorization|cookie)$/iu.test(name)),
-    );
-  }
   assert.deepEqual(pageErrors, []);
   await publicApi.close();
   publicApiClosed = true;

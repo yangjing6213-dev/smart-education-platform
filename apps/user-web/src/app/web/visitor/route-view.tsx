@@ -12,7 +12,6 @@ import {
 } from "./public-institution";
 import { ContactIntent } from "./contact-intent";
 import { DirectionIcon } from "../direction-icon";
-import { PublicMealsPanel } from "./public-meals-panel";
 import { SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
 
 const publicVerticals = createSyntheticPublicVerticalResponse();
@@ -164,20 +163,6 @@ function publicHomePage(
             了解同芯学园
             <DirectionIcon />
           </a>
-          <nav aria-label="浏览首页内容" className="visitor-home-jump">
-            <a className="text-link" href="#visitor-campus-activity">
-              校园活动
-              <DirectionIcon direction="down" />
-            </a>
-            <a className="text-link" href="#visitor-teacher-team">
-              教师团队
-              <DirectionIcon direction="down" />
-            </a>
-            <a className="text-link" href="#contact-intent">
-              联系意向
-              <DirectionIcon direction="down" />
-            </a>
-          </nav>
         </div>
       </section>
       {dynamicState === "ERROR" ? (
@@ -220,23 +205,19 @@ function publicHomePage(
         tabIndex={-1}
       >
         <div className="visitor-section-heading">
-          <div>
-            <p className="visitor-section-kicker">同芯学园 · 校园动态</p>
-            <h2 id="visitor-home-activity-heading">校园活动现场</h2>
-          </div>
+          <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
           <p className="section-note">记录同芯学园的校园活动与陪伴时光。</p>
         </div>
-        <figure className="visitor-home-activity-card">
-          <img
-            data-institution-activity-photo
-            className="visitor-home-activity-photo"
-            src="/assets/institution-activity-visit.jpg"
-            alt="同芯学园校园活动现场"
-            loading="lazy"
-            decoding="async"
-          />
-          <figcaption>同芯学园校园活动现场</figcaption>
-        </figure>
+        <img
+          data-institution-activity-photo
+          className="visitor-home-activity-photo"
+          src="/assets/institution-activity-visit.jpg"
+          alt="同芯学园校园活动现场"
+          width={1600}
+          height={977}
+          loading="lazy"
+          decoding="async"
+        />
       </section>
       <section
         id="visitor-teacher-team"
@@ -245,36 +226,26 @@ function publicHomePage(
         tabIndex={-1}
       >
         <div className="visitor-section-heading">
-          <div>
-            <p className="visitor-section-kicker">同芯学园 · 教师团队</p>
-            <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
-          </div>
+          <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
           <p className="section-note">教师团队合影，记录日常协作与陪伴。</p>
         </div>
         <div className="institution-team-grid">
-          <figure className="institution-team-card">
-            <img
-              className="institution-team-photo"
-              src="/assets/teacher-team-outdoor.jpg"
-              alt="同芯学园教师团队户外合影"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>教师团队户外合影</figcaption>
-          </figure>
-          <figure className="institution-team-card">
-            <img
-              className="institution-team-photo"
-              src="/assets/teacher-team-campus.jpg"
-              alt="同芯学园教师团队校区合影"
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption>教师团队校区合影</figcaption>
-          </figure>
+          <img
+            className="institution-team-photo"
+            src="/assets/teacher-team-outdoor.jpg"
+            alt="同芯学园教师团队户外合影"
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            className="institution-team-photo"
+            src="/assets/teacher-team-campus.jpg"
+            alt="同芯学园教师团队校区合影"
+            loading="lazy"
+            decoding="async"
+          />
         </div>
       </section>
-      <PublicMealsPanel />
       <section
         id="contact-intent"
         className="public-vertical-section visitor-contact-intent"
