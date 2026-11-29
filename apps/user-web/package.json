@@ -22,7 +22,8 @@
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "@student-care/contracts": "workspace:*"
+    "@student-care/contracts": "workspace:*",
+    "lucide-react": "1.80.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

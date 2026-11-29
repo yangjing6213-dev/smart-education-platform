@@ -1,11 +1,12 @@
 "use client";
 
+import { Check, Eye, HeartPulse, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   ParentHealthInviteClient,
   type ParentHealthInviteSnapshot,
 } from "../../../../local-synthetic/parent-health-invite-client";
-import sharedStyles from "../binding/parent-binding-panel.module.css";
+import { ParentHomeAction } from "./parent-home-action";
 import styles from "./parent-home.module.css";
 
 const initialSnapshot: ParentHealthInviteSnapshot = {
@@ -80,20 +81,23 @@ export function ParentHealthPanel() {
       aria-busy={busy}
       className={styles.panel}
       data-parent-health-state={snapshot.status}
+      id="parent-health"
+      tabIndex={-1}
     >
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>一起关注日常状态</p>
-        <h2 id="parent-health-title">健康跟进摘要</h2>
+        <h2 id="parent-health-title">
+          <HeartPulse aria-hidden="true" focusable="false" size={21} />
+          健康跟进摘要
+        </h2>
         <p>查看机构已发布给家长的摘要，阅读后可单独确认知悉。</p>
       </div>
       <div className={styles.toolbar}>
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}
         </p>
-        <button
-          className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
+        <ParentHomeAction
           data-parent-health-refresh
-          disabled={busy}
+          icon={RefreshCw}
           onClick={() =>
             void perform((client) =>
               client.snapshot.status === "READY"
@@ -101,14 +105,15 @@ export function ParentHealthPanel() {
                 : client.connect(),
             )
           }
-          type="button"
+          pending={busy}
+          variant="secondary"
         >
           {busy
             ? "正在更新…"
             : snapshot.status === "ERROR" || snapshot.status === "DENIED"
               ? "重新读取"
               : "刷新健康摘要"}
-        </button>
+        </ParentHomeAction>
       </div>
 
       {snapshot.status === "ERROR" || snapshot.status === "DENIED" ? (
@@ -117,14 +122,6 @@ export function ParentHealthPanel() {
           <p>
             请使用家长邀请账号重新登录并确认关系状态。页面已隐藏之前显示的摘要。
           </p>
-          <button
-            className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
-            disabled={busy}
-            onClick={() => void perform((client) => client.connect())}
-            type="button"
-          >
-            重新读取
-          </button>
         </div>
       ) : snapshot.status !== "READY" ? (
         <p className={styles.stateCard}>正在读取已发布的健康跟进摘要…</p>
@@ -154,39 +151,38 @@ export function ParentHealthPanel() {
                   <p className={styles.summary}>
                     有一条已发布的健康跟进摘要，打开后可查看内容。
                   </p>
-                  <button
-                    className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                  <ParentHomeAction
                     data-parent-health-action="read"
                     disabled={busy}
+                    icon={Eye}
                     onClick={() =>
                       void perform((client) =>
                         client.receipt(record.id, record.version, "read"),
                       )
                     }
-                    type="button"
                   >
                     查看摘要
-                  </button>
+                  </ParentHomeAction>
                 </>
               ) : (
                 <>
                   <p className={styles.body}>{record.parentSummary}</p>
                   {record.receiptStatus === "READ" ? (
-                    <button
-                      className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                    <ParentHomeAction
                       data-parent-health-action="ack"
                       disabled={busy}
+                      icon={Check}
                       onClick={() =>
                         void perform((client) =>
                           client.receipt(record.id, record.version, "ack"),
                         )
                       }
-                      type="button"
                     >
                       确认知悉
-                    </button>
+                    </ParentHomeAction>
                   ) : (
                     <p className={styles.acknowledged}>
+                      <Check aria-hidden="true" focusable="false" size={17} />
                       已确认知悉这条健康跟进摘要。
                     </p>
                   )}

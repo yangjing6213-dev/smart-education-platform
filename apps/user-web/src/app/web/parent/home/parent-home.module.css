@@ -1,11 +1,116 @@
-.entryGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 0 36px;
+.homeMain {
+  --home-border: #dce7d3;
+  --home-heading: #173b2d;
+  --home-text: #506657;
+  --home-accent: #386d35;
+  --home-focus: #557f34;
+  --home-tint: #edf4e3;
+  --home-curve: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.entryCard,
+.homeMain .homeContainer {
+  width: min(100%, 1120px);
+}
+
+.homeHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px 24px;
+  padding: 26px 28px 18px;
+  border: 1px solid var(--home-border);
+  border-radius: 16px;
+  background: #f5f8ef;
+}
+
+.homeMain .homeHeading h1 {
+  color: var(--home-heading);
+  font-size: 2.75rem;
+  line-height: 1.2;
+}
+
+.homeIntro {
+  margin: 8px 0 0;
+  color: var(--home-text);
+  line-height: 1.65;
+}
+
+.sampleNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--home-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.sampleNotice svg,
+.quickTriangle,
+.entryTriangle,
+.entryIcon svg,
+.homeAction svg {
+  flex: none;
+}
+
+.quickLinks {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--home-border);
+}
+
+.quickLinks a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border: 1px solid var(--home-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--home-accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 150ms var(--home-curve);
+}
+
+.quickLinks a:hover {
+  background: var(--home-tint);
+}
+
+.quickTriangle {
+  rotate: 180deg;
+}
+
+.serviceNavigation {
+  margin-block: 30px 34px;
+}
+
+.serviceNavigation h2 {
+  margin: 0 0 10px;
+  color: var(--home-heading);
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.entryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entryGrid li {
+  min-width: 0;
+  border-block-start: 1px solid var(--home-border);
+}
+
 .recordCard,
 .stateCard {
   min-width: 0;
@@ -18,25 +123,68 @@
 
 .entryCard {
   display: grid;
-  align-content: start;
-  gap: 10px;
-  padding: clamp(20px, 3vw, 28px);
-  color: #506657;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 78px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  color: var(--home-heading);
   text-decoration: none;
+  transition: background-color 150ms var(--home-curve);
 }
 
 .entryCard:hover {
-  border-color: #9dbd7e;
   background: #f7faef;
 }
 
-.entryCard:focus-visible,
+.entryIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--home-accent);
+  background: var(--home-tint);
+}
+
+.entryText {
+  display: grid;
+  gap: 3px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.entryText > span {
+  color: var(--home-text);
+  font-size: 0.875rem;
+}
+
+.entryTriangle {
+  rotate: 90deg;
+  color: var(--home-accent);
+  transition: transform 150ms var(--home-curve);
+}
+
+@media (hover: hover) {
+  .entryCard:hover .entryTriangle {
+    transform: translateX(2px);
+  }
+}
+
 .actionButton:focus-visible {
   outline: 3px solid #557f34;
   outline-offset: 4px;
 }
 
-.entryCard h2,
+.quickLinks a:focus-visible,
+.entryCard:focus-visible,
+.homeMain .panel:focus-visible,
+.homeMain input:focus-visible {
+  outline: 3px solid var(--home-focus);
+  outline-offset: 3px;
+}
+
 .sectionHeading h2,
 .recordHeading h3,
 .stateCard h3 {
@@ -45,12 +193,10 @@
   line-height: 1.4;
 }
 
-.entryCard h2,
 .sectionHeading h2 {
   font-size: clamp(22px, 3vw, 28px);
 }
 
-.entryCard p,
 .sectionHeading p,
 .stateCard p {
   margin: 0;
@@ -64,12 +210,6 @@
   font-weight: 800;
 }
 
-.entryAction {
-  margin-top: 6px;
-  color: #386d35;
-  font-weight: 700;
-}
-
 .panel,
 .recordList {
   display: grid;
@@ -78,13 +218,41 @@
 
 .services {
   display: grid;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.secondaryServices {
+  display: grid;
+  min-width: 0;
+  gap: 26px;
+}
+
+.homeMain .panel {
+  min-width: 0;
+  gap: 14px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--home-border);
+  scroll-margin-block-start: 20px;
 }
 
 .sectionHeading {
   display: grid;
   gap: 8px;
   color: #506657;
+}
+
+.homeMain .sectionHeading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.375rem;
+}
+
+.homeMain .sectionHeading h2 svg {
+  flex: none;
+  color: var(--home-accent);
 }
 
 .toolbar {
@@ -109,6 +277,18 @@
   overflow-wrap: anywhere;
 }
 
+.homeMain .toolbar {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.homeMain .status {
+  flex-basis: 100%;
+}
+
 .actionButton {
   width: fit-content;
   max-width: 100%;
@@ -117,6 +297,37 @@
   align-self: start;
   text-align: center;
   white-space: normal;
+}
+
+.homeAction {
+  justify-content: center;
+  gap: 8px;
+  transition:
+    transform 150ms var(--home-curve),
+    background-color 150ms var(--home-curve),
+    border-color 150ms var(--home-curve);
+}
+
+.homeMain .homeAction[data-variant="primary"] {
+  background-color: #497722;
+}
+
+.homeMain .homeAction[data-variant="primary"]:hover:not(:disabled) {
+  background-color: var(--home-accent);
+}
+
+.homeAction:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.pendingIcon {
+  animation: homeRefresh 900ms linear infinite;
+}
+
+@keyframes homeRefresh {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .recordCard,
@@ -128,6 +339,36 @@
   padding: clamp(20px, 3vw, 28px);
   color: #506657;
   line-height: 1.65;
+}
+
+.homeMain .recordCard,
+.homeMain .stateCard {
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.homeMain .stateCard form {
+  display: grid;
+  width: min(100%, 22rem);
+  gap: 12px;
+}
+
+.homeMain .stateCard label {
+  display: grid;
+  gap: 5px;
+}
+
+.homeMain .stateCard input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #9dbd7e;
+  border-radius: 9px;
+  color: var(--home-heading);
+  background: #fff;
+  font: inherit;
 }
 
 .recordHeading {
@@ -202,18 +443,91 @@
   font-weight: 700;
 }
 
-@media (max-width: 640px) {
-  .entryGrid,
-  .details {
+.homeMain .acknowledged {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.homeMain .acknowledged svg {
+  flex: none;
+}
+
+@media (max-width: 860px) {
+  .services {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .homeHeading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 18px 16px 14px;
+  }
+
+  .homeMain .homeHeading h1 {
+    font-size: 2rem;
+  }
+
+  .quickLinks a {
+    gap: 5px;
+    padding-inline: 7px;
+    font-size: 0.8125rem;
   }
 
   .entryGrid {
-    margin-bottom: 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+
+  .entryCard {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 103px;
+    align-content: start;
+    gap: 6px 8px;
+  }
+
+  .entryIcon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .entryText {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .entryText > span {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .recordHeading {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickLinks a,
+  .entryCard,
+  .entryTriangle,
+  .homeAction {
+    transition: none;
+  }
+
+  .entryCard:hover .entryTriangle,
+  .homeAction:active:not(:disabled) {
+    transform: none;
+  }
+
+  .pendingIcon {
+    animation: none;
   }
 }

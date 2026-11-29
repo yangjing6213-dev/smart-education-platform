@@ -316,13 +316,102 @@ test("employee submission, owner review and publication, and parent acknowledgme
   );
   const parentScreenshot = join(artifactRoot, "browser", "parent-care-unread-mobile.png");
   await page.send("Emulation.setDeviceMetricsOverride", {
+    width: 1365,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await evaluate(page, "window.scrollTo(0,0); document.fonts.ready.then(() => true)");
+  await capture(page, join(artifactRoot, "browser", "parent-home-desktop.png"));
+  const headerHasTriangle = await evaluate(page,
+    `Boolean(document.querySelector('a.header-action[href="/web/parent/home"] svg.lucide-triangle'))`);
+  assert.equal(headerHasTriangle, true, "桌面页头主按钮保留家长首页链接并使用三角图标。");
+  await page.send("Emulation.setDeviceMetricsOverride", {
     width: 390,
     height: 844,
     deviceScaleFactor: 1,
     mobile: true,
   });
   await evaluate(page, "document.activeElement instanceof HTMLElement && document.activeElement.blur()");
+  await capture(page, join(artifactRoot, "browser", "parent-home-mobile.png"));
   await capture(page, parentScreenshot, true);
+
+  const homeLinks = await evaluate(page, `Array.from(
+    document.querySelectorAll('nav[aria-label="本页内容"] a'),
+    (link) => [link.textContent.trim(), link.getAttribute("href")],
+  )`);
+  assert.deepEqual(homeLinks, [
+    ["成长记录", "#parent-care"],
+    ["通知与确认", "#parent-notices"],
+    ["健康跟进摘要", "#parent-health"],
+  ]);
+  const serviceLinks = await evaluate(page, `Array.from(
+    document.querySelectorAll('nav[aria-labelledby="parent-services-title"] a'),
+    (link) => link.getAttribute("href"),
+  ).sort()`);
+  assert.deepEqual(serviceLinks, [
+    "/web/parent/binding",
+    "/web/parent/fees",
+    "/web/parent/learning",
+    "/web/parent/leave",
+    "/web/parent/monthly",
+    "/web/parent/pickup",
+  ]);
+  const directionIcons = await evaluate(page, `[
+    'nav[aria-label="本页内容"]',
+    'nav[aria-labelledby="parent-services-title"]',
+  ].map((selector) => Array.from(
+    document.querySelectorAll(selector + ' a svg.lucide-triangle[aria-hidden="true"][fill="currentColor"]'),
+    (icon) => getComputedStyle(icon).rotate,
+  ))`);
+  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(6).fill("90deg")]);
+  const menuToggle = 'button[aria-controls="site-navigation"]';
+  assert.equal(await evaluate(page, `Boolean(document.querySelector(
+    ${JSON.stringify(menuToggle + ' svg[aria-hidden="true"]')},
+  ))`), true, "移动导航应使用菜单图标。");
+  await clickParentControl(page, menuToggle);
+  await waitForExpression(page, "document.querySelector('#site-navigation')?.hasAttribute('data-open')",
+    "手机主导航应打开。");
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", windowsVirtualKeyCode: 27 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", windowsVirtualKeyCode: 27 });
+  await waitForExpression(page,
+    "document.activeElement?.getAttribute('aria-expanded') === 'false' && !document.querySelector('#site-navigation')?.hasAttribute('data-open')",
+    "关闭手机导航后焦点应回到菜单按钮。");
+
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", windowsVirtualKeyCode: 9 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", windowsVirtualKeyCode: 9 });
+  const quickLinkFocus = await evaluate(page, `(() => {
+    const link = document.querySelector('nav[aria-label="本页内容"] a');
+    link.focus();
+    return link.matches(":focus-visible") && getComputedStyle(link).outlineStyle !== "none";
+  })()`);
+  assert.equal(quickLinkFocus, true, "键盘聚焦时应显示视觉焦点。");
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", windowsVirtualKeyCode: 13 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", windowsVirtualKeyCode: 13 });
+  await waitForExpression(
+    page,
+    "location.hash === '#parent-care' && document.activeElement?.id === 'parent-care'",
+    "使用键盘直达成长记录后，焦点应落在该区块。",
+  );
+  const action = '[data-parent-care-action="read"]';
+  const hasActionIcon = await evaluate(page, `Boolean(document.querySelector(
+    ${JSON.stringify(action + ' svg[aria-hidden="true"]')},
+  ))`);
+  assert.equal(hasActionIcon, true, "查看按钮使用对辅助技术隐藏的装饰图标。");
+  await page.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  });
+  const animatesByDefault = await evaluate(page, `getComputedStyle(document.querySelector(
+    ${JSON.stringify(action)},
+  )).transitionDuration.split(",").some((value) => parseFloat(value) > 0)`);
+  assert.equal(animatesByDefault, true, "查看按钮应有短过渡反馈。");
+  await page.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  const hasReducedMotion = await evaluate(page, `getComputedStyle(document.querySelector(
+    ${JSON.stringify(action)},
+  )).transitionDuration.split(",").every((value) => parseFloat(value) === 0)`);
+  assert.equal(hasReducedMotion, true, "系统要求减少动效时关闭按钮位移过渡。");
   await clickParentControl(page, '[data-parent-care-action="read"]');
   await waitForExpression(
     page,
@@ -378,4 +467,11 @@ test("employee submission, owner review and publication, and parent acknowledgme
     );
     assert.equal(dimensions.scrollWidth <= dimensions.width, true, `${width}px 页面不能横向溢出。`);
   }
+
+  await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] a[href="/web/parent/pickup"]');
+  await waitForExpression(page, "location.pathname === '/web/parent/pickup'",
+    "从常用服务应能进入接送安排。");
+  await clickParentControl(page, 'main a[href="/web/parent/home"]');
+  await waitForExpression(page, "location.pathname === '/web/parent/home'",
+    "接送安排应能返回家长首页。");
 });

@@ -1,11 +1,12 @@
 "use client";
 
+import { Bell, Check, Eye, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   ParentNoticesInviteClient,
   type ParentNoticesInviteSnapshot,
 } from "../../../../local-synthetic/parent-notices-invite-client";
-import sharedStyles from "../binding/parent-binding-panel.module.css";
+import { ParentHomeAction } from "./parent-home-action";
 import styles from "./parent-home.module.css";
 
 const initialSnapshot: ParentNoticesInviteSnapshot = {
@@ -69,29 +70,33 @@ export function ParentNoticesPanel() {
       aria-busy={busy}
       className={styles.panel}
       data-parent-notices-state={snapshot.status}
+      id="parent-notices"
+      tabIndex={-1}
     >
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>与机构保持联系</p>
-        <h2 id="parent-notices-title">通知与确认</h2>
+        <h2 id="parent-notices-title">
+          <Bell aria-hidden="true" focusable="false" size={21} />
+          通知与确认
+        </h2>
         <p>仅显示当前关系范围内已发布的通知，阅读与确认知悉分开记录。</p>
       </div>
       <div className={styles.toolbar}>
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}
         </p>
-        <button
-          className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
+        <ParentHomeAction
           data-parent-notices-refresh
-          disabled={busy}
+          icon={RefreshCw}
           onClick={() =>
             void perform((client) =>
               client.snapshot.status === "READY" ? client.refresh() : client.connect(),
             )
           }
-          type="button"
+          pending={busy}
+          variant="secondary"
         >
           {busy ? "正在更新…" : unavailable ? "重新连接" : "刷新通知"}
-        </button>
+        </ParentHomeAction>
       </div>
 
       {unavailable ? (
@@ -102,14 +107,6 @@ export function ParentNoticesPanel() {
               ? "当前关系或权限不允许查看，页面已清除之前显示的通知。"
               : "请确认本机服务正在运行，再重新连接读取通知。"}
           </p>
-          <button
-            className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
-            disabled={busy}
-            onClick={() => void perform((client) => client.connect())}
-            type="button"
-          >
-            重新连接
-          </button>
         </div>
       ) : snapshot.status !== "READY" ? (
         <p className={styles.stateCard}>正在读取已发布的通知…</p>
@@ -134,31 +131,32 @@ export function ParentNoticesPanel() {
               </p>
               <p className={styles.body}>{notice.body}</p>
               {notice.receiptStatus === "UNREAD" ? (
-                <button
-                  className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                <ParentHomeAction
                   data-parent-notice-action="read"
                   disabled={busy}
+                  icon={Eye}
                   onClick={() =>
                     void perform((client) => client.receipt(notice.id, notice.version, "read"))
                   }
-                  type="button"
                 >
                   阅读通知
-                </button>
+                </ParentHomeAction>
               ) : notice.receiptStatus === "READ" ? (
-                <button
-                  className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                <ParentHomeAction
                   data-parent-notice-action="ack"
                   disabled={busy}
+                  icon={Check}
                   onClick={() =>
                     void perform((client) => client.receipt(notice.id, notice.version, "ack"))
                   }
-                  type="button"
                 >
                   确认知悉
-                </button>
+                </ParentHomeAction>
               ) : (
-                <p className={styles.acknowledged}>已确认知悉这条通知。</p>
+                <p className={styles.acknowledged}>
+                  <Check aria-hidden="true" focusable="false" size={17} />
+                  已确认知悉这条通知。
+                </p>
               )}
             </article>
           ))}

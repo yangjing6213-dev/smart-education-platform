@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, ClipboardList, Eye, LogIn, LogOut, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   InviteSessionClient,
@@ -10,7 +11,7 @@ import {
   type ParentCareInviteAction,
   type ParentCareInviteSnapshot,
 } from "../../../../local-synthetic/parent-care-invite-client";
-import sharedStyles from "../binding/parent-binding-panel.module.css";
+import { ParentHomeAction } from "./parent-home-action";
 import styles from "./parent-home.module.css";
 
 const initialInvite: InviteSessionSnapshot = {
@@ -167,10 +168,14 @@ export function ParentHomePanel() {
       aria-busy={busy}
       className={styles.panel}
       data-parent-care-state={hasCareAccess ? careSnapshot.status : inviteSnapshot.status}
+      id="parent-care"
+      tabIndex={-1}
     >
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>关注孩子的每一天</p>
-        <h2 id="parent-care-title">成长记录</h2>
+        <h2 id="parent-care-title">
+          <ClipboardList aria-hidden="true" focusable="false" size={21} />
+          成长记录
+        </h2>
         <p>仅显示已审核关系下、由机构发布的记录。</p>
       </div>
 
@@ -203,9 +208,9 @@ export function ParentHomePanel() {
                     value={password}
                   />
                 </label>
-                <button className={sharedStyles.primaryButton} disabled={busy} type="submit">
+                <ParentHomeAction disabled={busy} icon={LogIn} type="submit">
                   {busy ? "正在验证…" : "登录并查看成长记录"}
-                </button>
+                </ParentHomeAction>
               </form>
             </>
           ) : inviteSnapshot.status === "CHECKING" || inviteSnapshot.status === "BUSY" ? (
@@ -221,14 +226,14 @@ export function ParentHomePanel() {
                   : inviteSnapshot.message}
               </p>
               {retryableInvite ? (
-                <button
-                  className={sharedStyles.secondaryButton}
+                <ParentHomeAction
                   disabled={busy}
+                  icon={LogOut}
                   onClick={() => void logout()}
-                  type="button"
+                  variant="secondary"
                 >
                   使用其他账号
-                </button>
+                </ParentHomeAction>
               ) : null}
             </>
           )}
@@ -239,24 +244,24 @@ export function ParentHomePanel() {
             <p className={styles.status} role="status" aria-live="polite">
               {careSnapshot.message}
             </p>
-            <button
-              className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
+            <ParentHomeAction
               data-parent-care-refresh
-              disabled={busy}
+              icon={RefreshCw}
               onClick={() => void refresh()}
-              type="button"
+              pending={busy}
+              variant="secondary"
             >
               {busy ? "正在更新…" : "刷新成长记录"}
-            </button>
-            <button
-              className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
+            </ParentHomeAction>
+            <ParentHomeAction
               data-parent-care-logout
               disabled={busy}
+              icon={LogOut}
               onClick={() => void logout()}
-              type="button"
+              variant="secondary"
             >
               退出登录
-            </button>
+            </ParentHomeAction>
           </div>
 
           {careSnapshot.status === "ERROR" || careSnapshot.status === "DENIED" ? (
@@ -293,15 +298,14 @@ export function ParentHomePanel() {
                       <p className={styles.summary} data-parent-care-alert role="status">
                         新成长记录已发布，打开后可查看当日摘要。
                       </p>
-                      <button
-                        className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                      <ParentHomeAction
                         data-parent-care-action="read"
                         disabled={busy}
+                        icon={Eye}
                         onClick={() => void receipt(record.id, "read")}
-                        type="button"
                       >
                         打开成长记录
-                      </button>
+                      </ParentHomeAction>
                     </>
                   ) : (
                     <>
@@ -314,17 +318,19 @@ export function ParentHomePanel() {
                         ))}
                       </dl>
                       {record.receipt === "READ" ? (
-                        <button
-                          className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
+                        <ParentHomeAction
                           data-parent-care-action="acknowledge"
                           disabled={busy}
+                          icon={Check}
                           onClick={() => void receipt(record.id, "acknowledge")}
-                          type="button"
                         >
                           确认知悉
-                        </button>
+                        </ParentHomeAction>
                       ) : (
-                        <p className={styles.acknowledged}>已确认知悉这条成长记录。</p>
+                        <p className={styles.acknowledged}>
+                          <Check aria-hidden="true" focusable="false" size={17} />
+                          已确认知悉这条成长记录。
+                        </p>
                       )}
                     </>
                   )}
