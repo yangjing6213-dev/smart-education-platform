@@ -1,6 +1,7 @@
 import Taro, { useRouter } from "@tarojs/taro";
 import { Button, Text, View } from "@tarojs/components";
 import { getVisitorActivity } from "../../../public/visitor-activities";
+import { navigateBackOrRedirect } from "../../../navigation";
 import "./index.css";
 
 export default function VisitorActivityDetail() {
@@ -12,7 +13,14 @@ export default function VisitorActivityDetail() {
     <View className="activity-detail-page">
       <Button
         className="activity-detail-return"
-        onClick={() => void Taro.navigateBack()}
+        onClick={() =>
+          navigateBackOrRedirect(
+            Taro.getCurrentPages().length,
+            "/pages/visitor/activities/index",
+            () => void Taro.navigateBack(),
+            (url) => void Taro.redirectTo({ url }),
+          )
+        }
       >
         ‹ 返回活动列表
       </Button>

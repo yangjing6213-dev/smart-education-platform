@@ -3,6 +3,7 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { navigateBackOrRedirect } from "../../../navigation";
 import {
   loadParentBindingApplications,
   loadParentBindingOptions,
@@ -185,7 +186,12 @@ export default function ParentBindingPage() {
   }
 
   function returnToParent() {
-    void Taro.navigateBack();
+    navigateBackOrRedirect(
+      Taro.getCurrentPages().length,
+      "/pages/parent/home/index",
+      () => void Taro.navigateBack(),
+      (url) => void Taro.redirectTo({ url }),
+    );
   }
 
   const selectedLabel = options.find((option) => option.id === selectedId)?.label ?? "请选择学生";

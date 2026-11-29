@@ -51,7 +51,6 @@ export function AdminShell({
         <header className="admin-brand">
           <strong>机构管理工作台</strong>
           <span>同芯学园 · 管理端</span>
-          <span className="preview-badge">Next.js 迁移预览</span>
           <p className="admin-font-attribution">
             本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
             <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>

@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import "../styles/user-web.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.enhe-tongxin.com"),
   title: {
-    default: "同芯学园访客首页",
+    default: "同芯学园",
     template: "%s | 同芯学园",
   },
-  description: "了解同芯学园的机构介绍、教育理念与公开服务信息。",
+  description: "同芯学园机构公开信息与服务介绍。",
   icons: { icon: "/assets/tongxin-logo.png" },
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

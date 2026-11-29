@@ -272,22 +272,19 @@ test("visitor public pages, contact intent, public meals, and responsive layout"
   const loginHtml = await (await fetch(baseUrl + "/web/login")).text();
   const loginNavigation = loginHtml.match(/<nav id="site-navigation"[\s\S]*?<\/nav>/u)?.[0] ?? "";
   assert.ok(
-    loginHtml.includes('class="brand" href="/web/login" aria-label="同芯学园账号登录"'),
-    "账号登录和服务选择页的品牌入口应留在账号区。",
+    loginHtml.includes('class="brand" href="/visitor" aria-label="同芯学园访客首页"'),
+    "登录页的品牌入口应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="header-action" href="/web/login"'),
-    "账号登录和服务选择页的主按钮应留在账号区。",
+    loginHtml.includes('class="header-action" href="/visitor"'),
+    "登录页的返回首页按钮应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="brand brand-footer" href="/web/login"'),
-    "账号登录和服务选择页的页脚品牌应留在账号区。",
+    loginHtml.includes('class="brand brand-footer" href="/visitor"'),
+    "登录页页脚的品牌入口应返回访客首页。",
   );
-  assert.doesNotMatch(
-    loginNavigation,
-    /href="(?:\/visitor|\/web\/visitor)/u,
-    "账号登录和服务选择页的导航不得把用户送回访客内容区。",
-  );
+  assert.match(loginNavigation, /href="\/visitor"/u, "登录页导航应提供访客首页。");
+  assert.match(loginNavigation, /href="\/web\/login"[^>]*aria-current="page"/u, "导航应标注当前登录页。");
   const roleRoutes = [
     ...["home", "learning", "binding", "fees", "monthly", "pickup", "leave"].map((page) => ({
       path: `/web/parent/${page}`,

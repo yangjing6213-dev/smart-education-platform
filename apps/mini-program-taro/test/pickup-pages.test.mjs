@@ -69,6 +69,7 @@ import { setImmediate } from "node:timers";
 import vm from "node:vm";
 import { InviteSession } from "../src/auth/invite-session.ts";
 import * as roles from "../src/auth/role-gate.ts";
+import * as navigation from "../src/navigation.ts";
 import * as pickup from "../src/pickup/parent-pickup.ts";
 import * as qr from "../src/pickup/credential-qr.ts";
 const ts = createRequire(import.meta.url)("typescript");
@@ -231,6 +232,9 @@ function mountPickup({
     },
     redirectTo: ({ url }) => redirects.push(url),
     navigateBack: () => redirects.push("back"),
+    getCurrentPages: () => staff
+      ? [{ route: "pages/staff/workbench/index" }, { route: "pages/staff/pickup/index" }]
+      : [{ route: "pages/parent/home/index" }, { route: "pages/parent/pickup/index" }],
     scanCode: () => {
       const scan = Promise.withResolvers();
       scans.push(scan);
@@ -261,6 +265,7 @@ function mountPickup({
     "@tarojs/taro": taro,
     "../../../auth/runtime-session": { inviteSession: session },
     "../../../auth/role-gate": roles,
+    "../../../navigation": navigation,
     "../../../pickup/parent-pickup": pickup,
     "../../../pickup/credential-qr": qr,
     "./index.css": {},

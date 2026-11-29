@@ -3,6 +3,7 @@ import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { navigateBackOrRedirect } from "../../../navigation";
 import {
   activateParentPickupAuthorization,
   createParentPickupAuthorization,
@@ -382,7 +383,14 @@ export default function ParentPickupPage() {
 
   return (
     <View className="pickup-page">
-      <Button className="pickup-back-button" onClick={() => void Taro.navigateBack()}>
+      <Button className="pickup-back-button" onClick={() =>
+        navigateBackOrRedirect(
+          Taro.getCurrentPages().length,
+          "/pages/parent/home/index",
+          () => void Taro.navigateBack(),
+          (url) => void Taro.redirectTo({ url }),
+        )
+      }>
         ‹ 返回家长首页
       </Button>
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { inviteSession } from "../../auth/runtime-session";
 import { isNewPasswordValid, isNewUsernameValid } from "../../auth/invite-session";
 import { hasRoleAccess } from "../../auth/role-gate";
+import { accountHomeForRoles, navigateBackOrRedirect } from "../../navigation";
 import "./index.css";
 
 type Membership = {
@@ -184,7 +185,14 @@ export default function AccountPage() {
           <Button className="account-secondary" disabled={busy} onClick={() => void logout()}>退出当前设备</Button>
         </View>
       </> : <View className="account-card"><Text className="account-copy">正在读取或无法读取账号资料，请重新登录后再试。</Text><Button className="account-secondary" onClick={() => void Taro.redirectTo({ url: "/pages/auth/login/index" })}>前往登录</Button></View>}
-      <Button className="account-secondary account-home" onClick={() => void Taro.navigateBack()}>返回上一页</Button>
+      <Button className="account-secondary account-home" onClick={() =>
+        navigateBackOrRedirect(
+          Taro.getCurrentPages().length,
+          accountHomeForRoles(roles),
+          () => void Taro.navigateBack(),
+          (url) => void Taro.redirectTo({ url }),
+        )
+      }>返回上一页</Button>
     </View>
   );
 }

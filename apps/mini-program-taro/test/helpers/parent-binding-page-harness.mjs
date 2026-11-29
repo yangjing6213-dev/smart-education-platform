@@ -18,6 +18,7 @@ export async function mountParentBindingPage(options = {}) {
   const pagePath = path.join(appDir, "src/pages/parent/binding/index.tsx");
   const binding = await import(pathToFileURL(path.join(appDir, "src/binding/parent-binding.ts")));
   const roleGate = await import(pathToFileURL(path.join(appDir, "src/auth/role-gate.ts")));
+  const navigation = await import(pathToFileURL(path.join(appDir, "src/navigation.ts")));
   const calls = [];
   const routes = [];
   const slots = [];
@@ -79,6 +80,7 @@ export async function mountParentBindingPage(options = {}) {
     redirectTo: async ({ url }) => { routes.push(url); },
     navigateTo: async ({ url }) => { routes.push(url); },
     navigateBack: async () => { routes.push("BACK"); },
+    getCurrentPages: () => [{ route: "pages/parent/home/index" }, { route: "pages/parent/binding/index" }],
     showModal: async () => ({ confirm: options.confirm ?? true }),
     useDidShow: (handler) => { events.show = handler; },
     useDidHide: (handler) => { events.hide = handler; },
@@ -108,6 +110,7 @@ export async function mountParentBindingPage(options = {}) {
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
       if (name.endsWith("runtime-session")) return { inviteSession: facade };
       if (name.endsWith("role-gate")) return roleGate;
+      if (name === "../../../navigation") return navigation;
       if (name.endsWith("parent-binding")) return binding;
       if (name.endsWith(".css")) return {};
       throw new Error(`Unexpected page import: ${name}`);

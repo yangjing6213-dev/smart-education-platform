@@ -272,7 +272,7 @@ function publicHomePage(
       >
         <h2 id="public-content-notice-heading">公开资料使用说明</h2>
         <p>
-          页面只展示适合公开的机构资料，并尽量减少未成年人相关信息的展示。当前暂无可展示的活动或团队照片。
+          教师团队和校园活动照片由机构提供并确认可公开展示。涉及未成年人影像时，机构应按适用授权范围和隐私要求审核后展示。
         </p>
         <a className="text-link" href="#contact-intent">
           查看反馈入口

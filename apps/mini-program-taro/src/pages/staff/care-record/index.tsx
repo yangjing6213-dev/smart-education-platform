@@ -3,6 +3,7 @@ import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { navigateBackOrRedirect } from "../../../navigation";
 import {
   CARE_RECORD_FIELDS,
   careRecordValueLabel,
@@ -525,7 +526,14 @@ export default function StaffCareRecordPage() {
 
       <Button
         className="staff-care-button staff-care-button-secondary staff-care-back"
-        onClick={() => void Taro.navigateBack()}
+        onClick={() =>
+          navigateBackOrRedirect(
+            Taro.getCurrentPages().length,
+            "/pages/staff/workbench/index",
+            () => void Taro.navigateBack(),
+            (url) => void Taro.redirectTo({ url }),
+          )
+        }
       >
         返回工作台
       </Button>

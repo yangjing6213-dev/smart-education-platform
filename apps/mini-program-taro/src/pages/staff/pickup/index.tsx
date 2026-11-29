@@ -3,6 +3,7 @@ import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { navigateBackOrRedirect } from "../../../navigation";
 import {
   confirmStaffPickupCredential,
   previewStaffPickupCredential,
@@ -256,7 +257,12 @@ export default function StaffPickupPage() {
         className="staff-pickup-back-button"
         onClick={() => {
           leave();
-          void Taro.navigateBack();
+          navigateBackOrRedirect(
+            Taro.getCurrentPages().length,
+            "/pages/staff/workbench/index",
+            () => void Taro.navigateBack(),
+            (url) => void Taro.redirectTo({ url }),
+          );
         }}
       >
         ‹ 返回员工工作台

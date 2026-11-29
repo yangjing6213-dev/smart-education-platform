@@ -4,10 +4,11 @@ import "./admin-shell.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "机构管理工作台迁移预览",
+    default: "同芯学园机构管理工作台",
     template: "%s | 同芯学园管理端",
   },
-  description: "管理端 Next.js 导航壳层迁移预览，业务页面仍由现有管理端提供。",
+  description: "同芯学园机构运营与管理工作台。",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
