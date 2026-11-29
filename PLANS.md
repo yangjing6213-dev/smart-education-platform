@@ -1,6 +1,18 @@
-CURRENT_ACTIVE_BATCH=A1.641;STATUS=GITHUB_PUSH_PASS_TENCENT_DEPLOY_PENDING_CONTRACTED_HU_IDENTITY;BASE=7548fc598d09ab401d9733838505a8b0e9ee7e56;A1.640_WEBSITE=GITHUB_PUSH_AND_TENCENT_DEPLOY_PASS;A1.640_MINI=1.0.4_OWNER_REPORTED_REVIEWED_AND_FORMALLY_RELEASED;A1.640_AI_PROVIDER_CONFIGURATION=IMPLEMENTED_AND_DEPLOYED;LIVE_MODEL_CALL=NOT_CONFIGURED;WEBSITE_RELEASE_CADENCE=FEATURE_ACCEPTANCE_THEN_PUSH_DEPLOY_OWNER_2026-11-21
+CURRENT_ACTIVE_BATCH=A1.641;STATUS=GITHUB_PUSH_AND_TENCENT_WEBSITE_DEPLOY_PASS;BASE=7548fc598d09ab401d9733838505a8b0e9ee7e56;A1.640_WEBSITE=GITHUB_PUSH_AND_TENCENT_DEPLOY_PASS;A1.640_MINI=1.0.4_OWNER_REPORTED_REVIEWED_AND_FORMALLY_RELEASED;A1.640_AI_PROVIDER_CONFIGURATION=IMPLEMENTED_AND_DEPLOYED;LIVE_MODEL_CALL=NOT_CONFIGURED;WEBSITE_RELEASE_CADENCE=FEATURE_ACCEPTANCE_THEN_PUSH_DEPLOY_OWNER_2026-11-21
 
-## A1.641 网站导航与 Hallmark 界面修整（本地门禁通过、GitHub 推送完成；腾讯云部署待合同指定的 HU 执行会话，2026-11-29）
+### 2026-11-29 部署身份判断纠正与同批执行范围
+
+负责人再次要求网站推送部署，并明确执行环境没有变动。实际核对原传输模块：显式使用既有身份文件且 IdentityAgent=none，没有 Windows 用户名条件；该身份文件当前所有者和只读 ACL 均为 Administrator。沿用固定主机指纹与原 SSH 参数执行远端 true，退出 0、stderr 0。先前把 HU 目录旧 SID、没有 HU 用户、SSH Agent 停止当作部署阻塞是助手误判，不能据此推断环境变更。HALLMARK-2 原文件及 SHA 保留；其 HU 身份条款的错误事实前提在此纠正，继续负责人已有部署授权，不更换密钥、ACL、通道或服务器。
+
+- 本批发布辅助写集：CREATE `artifacts/rc-a1641/run/deploy-a1641/pack.py`、`site_cutover.py`、`test_cutover.py`、`deploy.mjs`、`release-spec.json`、`user.tar.gz`、`admin.tar.gz` 和该目录内脱敏 JSON/日志回执；MODIFY 本计划、活动计划与 `run/hallmark-result.json`。无产品源码改动，不重建已通过门禁的 Linux 包。
+- 固定产品提交 `830f5f4acd49547d10d0af01bc197d92a8f48160`，已推送分支头 `3925f9207d23391280cf9924e73f0aceb1440470` 包含该提交。仅使用 `run/hallmark-review/linux-build/packages/{user-web,admin-web}`；此前 deployment.packageIdentity 误记 Windows 包，此次以 linuxPackages 两份已验证 Linux manifest/tree 身份为准，重新逐文件校验。
+- 同一腾讯云目标 121.4.253.51：仅新增 `/opt/enhe-trial/releases/a1641-sites`、两个 web systemd 单元、`/etc/nginx/enhe-release-a1641-sites/website.conf`、`/var/lib/enhe-a1641-sites-state.json` 与发布锁；仅切换现有网站 Nginx 链接，保留 A1.640 双站回退。新增 web 仅绑定回环 18251/18252，原模板哈希、API 路由与服务必须保持。API/数据库/账号/模型凭据/小程序均不改。
+- 执行门禁：复用本批全部既有 PASS；重新核对 Linux 包身份、远端分支与源文件一致性；发布脚本本地回退/路径边界测试 PASS；原通道只读主机检查 PASS；依次 stage、private smoke、activate、公网检查。异常先查持久回执，禁止盲目重复切换；切换失败自动回到 A1.640 网站。
+- 实际 stage 已通过；首次 activate 的字体 HTTP 检查失败并自动 ROLLED_BACK。已回读持久状态，旧网站路由和 API 保持，重新私有探测全部字体/许可返回 200 且 hash 正确。补充同批辅助写集 `run/deploy-a1641/recovery.py`、`test_recovery.py`：只允许从该 seal 的 ROLLED_BACK 状态恢复，校验已传包/配置/服务身份不变，使用有界资源就绪等待并记录实际状态；仍使用原 sealed receiver，不重建、不重传、不迁移。
+
+## A1.641 网站导航与 Hallmark 界面修整（GitHub 推送和腾讯云部署完成，2026-11-29）
+
+- **当前结果：** 2026-11-29 网站发布完成：原 SSH 通道可用；本批部署脚本 11/11、本次就绪等待回归 2/2 PASS。相同 Linux 包 stage PASS；首次瞬时字体检查触发回退后，回读确认旧网站/API未变；恢复动作记录公网字体先 404、1秒后完整 bytes/SHA PASS，最终 ACTIVE_VERIFIED。用户站/管理站已切至 a1641-sites，公网12条页面/权限入口、双站 OPPO 字体 bytes/SHA、CSS及许可证 PASS；API和模型配置目录权限保持，旧网站保留供回退。实时浏览器连接超时，未将其记为线上浏览器验收；沿用原本地浏览器2/2与13/13门禁。本批未操作小程序。固定产品提交830f5f4acd49547d10d0af01bc197d92a8f48160；发布seal27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D。回执 artifacts/rc-a1641/run/deploy-a1641/。
 
 - 合同：`artifacts/rc-a1641/contract.md`，SHA-256 `15242F5ADA1EBEAC0649F2671571478A169BAA53FC412D0A3869647D62949CB2`；基线为已部署提交 `7548fc598d09ab401d9733838505a8b0e9ee7e56`。
 - 目标：修复用户登录页页头/页脚回绕；改善手机菜单 Escape 关闭、焦点返回和可访问名称。保留同芯绿色品牌、站点内容/路由，以及管理端左栏导航。

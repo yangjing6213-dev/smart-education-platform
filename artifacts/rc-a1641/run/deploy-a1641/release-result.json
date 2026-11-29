@@ -1,0 +1,61 @@
+{
+  "status": "PASS_ACTIVE_VERIFIED",
+  "deployedAt": "2026-11-29T02:06:24.666Z",
+  "productCommit": "830f5f4acd49547d10d0af01bc197d92a8f48160",
+  "releaseCommit": "3925f9207d23391280cf9924e73f0aceb1440470",
+  "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+  "remoteDeploymentAttempted": true,
+  "target": "https://www.enhe-tongxin.com",
+  "releaseDirectory": "/opt/enhe-trial/releases/a1641-sites",
+  "packageIdentity": [
+    {
+      "app": "user-web",
+      "platform": "linux",
+      "architecture": "x64",
+      "files": 2469,
+      "bytes": 82262222,
+      "manifestSha256": "d3aa6a45e88e76ddf4397b41551282d12e8a6e06f497f03d97f39193c2265ba8",
+      "treeSha256": "e5426204cf78576aae7d7541385730e6cfbbfa33a448900fb77e20c02a4601be"
+    },
+    {
+      "app": "admin-web",
+      "platform": "linux",
+      "architecture": "x64",
+      "files": 1991,
+      "bytes": 65284521,
+      "manifestSha256": "95c856b8cab0d5ded83701f0e46b7bf2d69e61f59fbdc09ae2d18e85c7eb860c",
+      "treeSha256": "693468b35593308dd8422b9c43302914143ef6748660a413f66272769ae41e0d"
+    }
+  ],
+  "connection": "Original pinned A1.640 transfer helper; original explicit key; current Administrator identity; no ACL, key or agent changes",
+  "earlierIdentityConclusion": "WITHDRAWN_INCORRECT_KEY_AND_IDENTITY_ASSUMPTION",
+  "firstActivation": "ROLLED_BACK_AFTER_IMMEDIATE_ASSET_PROBE",
+  "recovery": "PASS_SAME_PACKAGES_AFTER_BOUNDED_NGINX_RELOAD_ASSET_WAIT",
+  "evidence": "artifacts/rc-a1641/run/deploy-a1641/recover-success.json",
+  "publicHttp": "PASS_12_PAGE_OR_BOUNDARY_ROUTES_BOTH_FONT_HASHES_LICENSE_AND_CSS",
+  "publicEvidence": [
+    "artifacts/rc-a1641/run/deploy-a1641/public-http.json",
+    "artifacts/rc-a1641/run/deploy-a1641/public-assets-navigation.json"
+  ],
+  "apiUnchanged": true,
+  "providerDirectoryOwnerUnchanged": true,
+  "previousReleaseRetained": true,
+  "liveBrowserRecheck": "NOT_RUN_BROWSER_CONNECTION_TIMEOUT",
+  "priorLocalBrowserGates": "PASS_USER_2_OF_2_ADMIN_13_OF_13",
+  "localTests": {
+    "status": "PASS",
+    "testCount": 11,
+    "exitCode": 0,
+    "scriptSha256": "4DB765A647C257179411D283485453112E18D536306295AFFB61D443E807A78C",
+    "testSha256": "38CA8805B0ED28DD3C1BE9C32C561AC42BB87889D321819EA24CFDF2BC597192",
+    "logSha256": "64316F6B736029474164853A6E17A096C6E4F2DA51C661F9AC4A0B02838F983E",
+    "at": "2026-11-29T02:03:13.851Z"
+  },
+  "recoveryTests": {
+    "status": "PASS",
+    "exitCode": 0,
+    "testCount": 2,
+    "scriptSha256": "14C84177568B40198FAC866A0E6DB83190B4E308ED6891B1EDABADA0C3A32EA1",
+    "logSha256": "D21FA44D2E0104367FE8271C1A9E9C434B82772446A4BAE3AE18320CB90584AC"
+  }
+}

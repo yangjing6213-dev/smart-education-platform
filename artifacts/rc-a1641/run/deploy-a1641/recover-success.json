@@ -1,0 +1,46 @@
+{
+  "status": "ACTIVE_VERIFIED",
+  "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+  "time": 1795917984,
+  "phases": [
+    {
+      "phase": "private_assets",
+      "status": "PASS",
+      "attempt": 1
+    },
+    {
+      "status": "PRIVATE_PASS",
+      "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+      "time": 1795917982
+    },
+    {
+      "phase": "public_assets",
+      "attempt": 1,
+      "failures": [
+        {
+          "role": "user",
+          "url": "/_next/static/media/OPPO%20Sans%204.0.076836f0.ttf",
+          "http": 404,
+          "bytes": 9,
+          "hashMatches": false
+        }
+      ]
+    },
+    {
+      "phase": "public_assets",
+      "status": "PASS",
+      "attempt": 2
+    },
+    {
+      "status": "ACTIVE_VERIFIED",
+      "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+      "time": 1795917984
+    }
+  ],
+  "action": "recover",
+  "code": 0,
+  "signal": null,
+  "stderrBytes": 0,
+  "pipeFailure": false,
+  "at": "2026-11-29T02:06:24.666Z"
+}

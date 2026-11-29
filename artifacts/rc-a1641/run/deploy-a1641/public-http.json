@@ -1,0 +1,105 @@
+{
+  "status": "PASS_PUBLIC_HTTPS_PAGES_BOUNDARIES_FONT_CSS_AND_LICENSE",
+  "at": "2026-11-29T02:07:57.055Z",
+  "rows": [
+    {
+      "path": "/",
+      "status": 200,
+      "expected": 200,
+      "bytes": 5552,
+      "sha256": "02684AFDDDE9766F10B3173B625CC5354E59A98D40CE57565895EF2A3044DF71"
+    },
+    {
+      "path": "/visitor",
+      "status": 200,
+      "expected": 200,
+      "bytes": 16559,
+      "sha256": "63C7F54EC98AD15CF866C2CB7BA0D3CD1D8C93B28CE5A7991A028ED41F3CF475",
+      "links": [
+        "/assets/tongxin-logo.png",
+        "/assets/tongxin-logo.png",
+        "/visitor",
+        "/visitor",
+        "/web/visitor/institution",
+        "/web/parent/learning",
+        "/web/parent/home",
+        "/web/staff/workbench",
+        "/web/visitor/day-flow",
+        "/visitor#contact-intent",
+        "/web/login",
+        "/web/visitor/institution",
+        "/visitor",
+        "/fonts/OPPO Sans 4.0 License Notice.txt"
+      ],
+      "emptyContentError": false
+    },
+    {
+      "path": "/web/login",
+      "status": 200,
+      "expected": 200,
+      "bytes": 10588,
+      "sha256": "F4653CA6C906E765C6C8BA9252A6734CF7C2AEF2666D3391DE44098B4C04CA94"
+    },
+    {
+      "path": "/admin/login",
+      "status": 200,
+      "expected": 200,
+      "bytes": 9838,
+      "sha256": "1079D78DA4258B6760BAB8EE282AB5F64ABF77F27ED3C8B5A74F4D86AC23B627",
+      "links": [
+        "/icon.png?icon.41fk6ts00rip_.png",
+        "/fonts/OPPO Sans 4.0 License Notice.txt",
+        "/admin/institution"
+      ],
+      "emptyContentError": false
+    },
+    {
+      "path": "/admin/model-providers",
+      "status": 200,
+      "expected": 200,
+      "bytes": 12134,
+      "sha256": "67194374154A0525693CE3FC8C2D25981A65484950F1DFDD5079CAA9DC574272"
+    },
+    {
+      "path": "/api/admin/identity/account",
+      "status": 401,
+      "expected": 401,
+      "bytes": 64,
+      "sha256": "E5B1FEBE579435BD9713F5B5659D3287618105D13E485EBA957369FAF92CDE1A"
+    },
+    {
+      "path": "/api/admin/model-providers",
+      "status": 401,
+      "expected": 401,
+      "bytes": 48,
+      "sha256": "7F2C900CD6A207D82A69B342701835A9D52844B486F75864D126640996BA13F1"
+    },
+    {
+      "path": "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt",
+      "status": 200,
+      "expected": 200,
+      "bytes": 3304,
+      "sha256": "B013F80FA2FA6F6DB4A31B793676F787AF78263B568088A2D896E9D9B3E5FDE7"
+    }
+  ],
+  "css": [
+    {
+      "path": "/_next/static/css/f40a0d7ae59bc7d2.css",
+      "status": 200,
+      "oppoFont": true,
+      "fontFace": true
+    },
+    {
+      "path": "/admin-static/_next/static/chunks/1iub0b4jb0lvn.css",
+      "status": 200,
+      "oppoFont": true,
+      "fontFace": true
+    },
+    {
+      "path": "/admin-static/_next/static/chunks/3vhv2gyybderk.css",
+      "status": 200,
+      "oppoFont": false,
+      "fontFace": false
+    }
+  ]
+}

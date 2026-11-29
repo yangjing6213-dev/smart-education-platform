@@ -1,0 +1,11 @@
+{
+  "status": "STAGED",
+  "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+  "time": 1795917829,
+  "action": "stage",
+  "code": 0,
+  "signal": null,
+  "stderrBytes": 0,
+  "pipeFailure": false,
+  "at": "2026-11-29T02:03:49.594Z"
+}

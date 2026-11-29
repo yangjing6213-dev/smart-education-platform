@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "productCommit": "830f5f4acd49547d10d0af01bc197d92a8f48160",
+  "files": [
+    {
+      "path": "apps/admin-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "sha256": "b013f80fa2fa6f6db4a31b793676f787af78263b568088a2d896e9d9b3e5fde7"
+    },
+    {
+      "path": "apps/admin-web/src/app/admin-shell.css",
+      "sha256": "087367306c9ab1ccc4deca03db8697bb34cec0c1c57fc1fd69aba7c58487ec46"
+    },
+    {
+      "path": "apps/admin-web/src/app/admin-shell.tsx",
+      "sha256": "b0b7d0d8f12eaf6b70cb181a931bd434be77d1443c4db8ce40b960109de63275"
+    },
+    {
+      "path": "apps/admin-web/src/app/admin/login/login-panel.module.css",
+      "sha256": "72870303e009b255e40a7152ac45c5935921ece0db3620e4fc25e3e34be507ad"
+    },
+    {
+      "path": "apps/admin-web/src/app/admin/login/page.page.tsx",
+      "sha256": "cd82fbc32bcb1583a38c3fd7377320efc245c3dc5ac5e66f7db2e72167618545"
+    },
+    {
+      "path": "apps/admin-web/test/next-admin-shell-browser.mjs",
+      "sha256": "17162bc728593f7c6ca95dc30f8648cef7628346f56b030af3aa29dbe4f1a95d"
+    },
+    {
+      "path": "apps/user-web/public/fonts/OPPO Sans 4.0 License Notice.txt",
+      "sha256": "b013f80fa2fa6f6db4a31b793676f787af78263b568088a2d896e9d9b3e5fde7"
+    },
+    {
+      "path": "apps/user-web/src/app/web/visitor/site-header.tsx",
+      "sha256": "e2bc65319dee8bc13c866a9827ea909f9ccf84b805aa32ff60006d623665a1d2"
+    },
+    {
+      "path": "apps/user-web/src/styles/user-web.css",
+      "sha256": "d5f591ecb528ecd11baefbb244d17934b9cf0507b1c7596cef8ad3bc872cdde6"
+    },
+    {
+      "path": "apps/user-web/test/next-user-web-account-browser.mjs",
+      "sha256": "40107ef63df633d05e3d2220f967a5e86be984970f4d2a6160777b831960d24d"
+    },
+    {
+      "path": "packages/brand-assets/fonts/OPPO Sans 4.0 License Notice.txt",
+      "sha256": "b013f80fa2fa6f6db4a31b793676f787af78263b568088a2d896e9d9b3e5fde7"
+    },
+    {
+      "path": "packages/brand-assets/fonts/OPPO Sans 4.0.ttf",
+      "sha256": "6c7d5864c661516e1f400d9f21e4297f2e2a0719909691e29607cc4ef484a9f4"
+    }
+  ]
+}

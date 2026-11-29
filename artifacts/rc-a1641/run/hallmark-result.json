@@ -1,7 +1,7 @@
 {
   "batch": "A1.641",
   "amendment": "HALLMARK-1",
-  "status": "PUSH_PASS_TENCENT_DEPLOY_PENDING_CONTRACTED_HU_IDENTITY",
+  "status": "GITHUB_PUSH_AND_TENCENT_WEBSITE_DEPLOY_PASS",
   "approvalSha256": "18B94E0C59CB85F36D73DB5928D1EC2A7C9CCDC60E7BA9A2429660FF44F17097",
   "candidate": {
     "worktree": "artifacts/rc-a1641-site",
@@ -159,10 +159,10 @@
     "pushAttempted": true,
     "remoteHeadAfterFailedPush": "7548fc598d09ab401d9733838505a8b0e9ee7e56",
     "pushVerified": true,
-    "remoteHeadAfterVerified": "2708a6165ac66112a79953c1086ac8873761f978",
-    "verifiedPushedCommit": "2708a6165ac66112a79953c1086ac8873761f978",
+    "remoteHeadAfterVerified": "3925f9207d23391280cf9924e73f0aceb1440470",
+    "verifiedPushedCommit": "3925f9207d23391280cf9924e73f0aceb1440470",
     "productCommit": "830f5f4acd49547d10d0af01bc197d92a8f48160",
-    "pushVerification": "git ls-remote --heads origin feature/phase-1b-task-19-final-delivery-acceptance returned the verified ref above",
+    "pushVerification": "Connected GitHub branch API rechecked the release branch on 2026-11-29; original product commit is an ancestor.",
     "pushErrorFirstAttempt": "Could not connect to github.com:443; GitHub API confirms branch remains at base.",
     "pushHistory": [
       {
@@ -178,23 +178,49 @@
     ]
   },
   "deployment": {
-    "status": "PENDING_CONTRACTED_HU_WINDOWS_IDENTITY",
-    "reason": "No Tencent deployment command has been run in this turn. The HALLMARK-2 contract requires the existing deployment action to run from the HU Windows identity that owns the configured SSH key. Current shell identity is CHINAMI-BB0KGCT\\Administrator; no HU user session or SSH agent is available. Owner reports an authenticated Tencent Cloud console; the Edge console tab is minimized and the browser control connection cannot attach. Use the HU execution session or obtain a precise contract amendment before changing the deployment mechanism. No private key was read or copied.",
-    "aclRollbackStatus": "PASS",
-    "remoteDeploymentAttempted": false,
-    "ownerReportedTencentConsoleLogin": true,
+    "status": "PASS_ACTIVE_VERIFIED",
+    "deployedAt": "2026-11-29T02:06:24.666Z",
+    "productCommit": "830f5f4acd49547d10d0af01bc197d92a8f48160",
+    "releaseCommit": "3925f9207d23391280cf9924e73f0aceb1440470",
+    "seal": "27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D",
+    "remoteDeploymentAttempted": true,
+    "target": "https://www.enhe-tongxin.com",
+    "releaseDirectory": "/opt/enhe-trial/releases/a1641-sites",
     "packageIdentity": [
       {
         "app": "user-web",
-        "manifestSha256": "e9f37e9e1421d8d3e4caaddb462b06f5813f8f428f8641ad2f381e42dbb24daa",
-        "treeSha256": "dfe4327dfdab3fa5af0a97b7520c5e3e52a99cc1161162a89affbf98e6f2e5d5"
+        "platform": "linux",
+        "architecture": "x64",
+        "files": 2469,
+        "bytes": 82262222,
+        "manifestSha256": "d3aa6a45e88e76ddf4397b41551282d12e8a6e06f497f03d97f39193c2265ba8",
+        "treeSha256": "e5426204cf78576aae7d7541385730e6cfbbfa33a448900fb77e20c02a4601be"
       },
       {
         "app": "admin-web",
-        "manifestSha256": "d0517b2abbe05a295efe2ac1c6b637cb5ce9a403905df61ef2678d4749162421",
-        "treeSha256": "387fb79e06dc0ca3d21df8c221821926c185420e4063d7d20c99cfe53310a448"
+        "platform": "linux",
+        "architecture": "x64",
+        "files": 1991,
+        "bytes": 65284521,
+        "manifestSha256": "95c856b8cab0d5ded83701f0e46b7bf2d69e61f59fbdc09ae2d18e85c7eb860c",
+        "treeSha256": "693468b35593308dd8422b9c43302914143ef6748660a413f66272769ae41e0d"
       }
-    ]
+    ],
+    "connection": "Original pinned A1.640 transfer helper; original explicit key; current Administrator identity; no ACL, key or agent changes",
+    "earlierIdentityConclusion": "WITHDRAWN_INCORRECT_KEY_AND_IDENTITY_ASSUMPTION",
+    "firstActivation": "ROLLED_BACK_AFTER_IMMEDIATE_ASSET_PROBE",
+    "recovery": "PASS_SAME_PACKAGES_AFTER_BOUNDED_NGINX_RELOAD_ASSET_WAIT",
+    "evidence": "artifacts/rc-a1641/run/deploy-a1641/recover-success.json",
+    "publicHttp": "PASS_12_PAGE_OR_BOUNDARY_ROUTES_BOTH_FONT_HASHES_LICENSE_AND_CSS",
+    "publicEvidence": [
+      "artifacts/rc-a1641/run/deploy-a1641/public-http.json",
+      "artifacts/rc-a1641/run/deploy-a1641/public-assets-navigation.json"
+    ],
+    "apiUnchanged": true,
+    "providerDirectoryOwnerUnchanged": true,
+    "previousReleaseRetained": true,
+    "liveBrowserRecheck": "NOT_RUN_BROWSER_CONNECTION_TIMEOUT",
+    "priorLocalBrowserGates": "PASS_USER_2_OF_2_ADMIN_13_OF_13"
   },
   "miniProgram": {
     "version": "1.0.4",

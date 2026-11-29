@@ -1,0 +1,42 @@
+{
+  "code": 0,
+  "rows": [
+    {
+      "port": 18251,
+      "url": "/_next/static/media/OPPO%20Sans%204.0.076836f0.ttf",
+      "code": 200,
+      "bytes": 22741096,
+      "sha256": "6c7d5864c661516e1f400d9f21e4297f2e2a0719909691e29607cc4ef484a9f4"
+    },
+    {
+      "port": 18251,
+      "url": "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt",
+      "code": 200,
+      "bytes": 3304,
+      "sha256": "b013f80fa2fa6f6db4a31b793676f787af78263b568088a2d896e9d9b3e5fde7"
+    },
+    {
+      "port": 18252,
+      "url": "/_next/static/media/OPPO%20Sans%204.0.1wm9vx54iz05u.ttf",
+      "code": 200,
+      "bytes": 22741096,
+      "sha256": "6c7d5864c661516e1f400d9f21e4297f2e2a0719909691e29607cc4ef484a9f4"
+    },
+    {
+      "port": 18252,
+      "url": "/admin-static/_next/static/media/OPPO%20Sans%204.0.1wm9vx54iz05u.ttf",
+      "code": 200,
+      "bytes": 22741096,
+      "sha256": "6c7d5864c661516e1f400d9f21e4297f2e2a0719909691e29607cc4ef484a9f4"
+    },
+    {
+      "port": 18252,
+      "url": "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt",
+      "code": 200,
+      "bytes": 3304,
+      "sha256": "b013f80fa2fa6f6db4a31b793676f787af78263b568088a2d896e9d9b3e5fde7"
+    }
+  ],
+  "stderrBytes": 0,
+  "at": "2026-11-29T02:04:23.391Z"
+}

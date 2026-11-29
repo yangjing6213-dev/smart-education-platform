@@ -1,0 +1,40 @@
+{
+  "status": "PASS_PUBLIC_ROUTES_AND_BOTH_FONT_BYTES",
+  "at": "2026-11-29T02:08:39.169Z",
+  "rows": [
+    {
+      "path": "/web/visitor/institution",
+      "status": 200,
+      "hasBackOrHomeLink": true
+    },
+    {
+      "path": "/web/visitor/day-flow",
+      "status": 200,
+      "hasBackOrHomeLink": true
+    },
+    {
+      "path": "/web/parent/home",
+      "status": 200,
+      "hasBackOrHomeLink": true
+    },
+    {
+      "path": "/web/staff/workbench",
+      "status": 200,
+      "hasBackOrHomeLink": true
+    }
+  ],
+  "fonts": [
+    {
+      "path": "/_next/static/media/OPPO%20Sans%204.0.076836f0.ttf",
+      "status": 200,
+      "bytes": 22741096,
+      "sha256": "6C7D5864C661516E1F400D9F21E4297F2E2A0719909691E29607CC4EF484A9F4"
+    },
+    {
+      "path": "/admin-static/_next/static/media/OPPO%20Sans%204.0.1wm9vx54iz05u.ttf",
+      "status": 200,
+      "bytes": 22741096,
+      "sha256": "6C7D5864C661516E1F400D9F21E4297F2E2A0719909691E29607CC4EF484A9F4"
+    }
+  ]
+}
