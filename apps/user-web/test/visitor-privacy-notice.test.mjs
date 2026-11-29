@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("visitor privacy note matches displayed institution photos and demo feedback behavior", async () => {
-  const routeView = await readFile(
-    new URL("../src/app/web/visitor/route-view.tsx", import.meta.url),
-    "utf8",
-  );
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-  assert.match(routeView, /教师团队和校园活动照片由机构提供并确认可公开展示/u);
-  assert.match(routeView, /反馈入口仅为本机演示，反馈内容不会送达机构/u);
-  assert.doesNotMatch(routeView, /当前暂无可展示的活动或团队照片/u);
+test("visitor contact explains the purpose and keeps the requested homepage notes removed", async () => {
+  const [route, form] = await Promise.all([
+    read("../src/app/web/visitor/route-view.tsx"),
+    read("../src/app/web/visitor/contact-intent.tsx"),
+  ]);
+  assert.doesNotMatch(route, /公开资料使用说明|public-content-notice/u);
+  assert.doesNotMatch(form, /联系意向 · 模拟|提交模拟意向|不保存、不发送/u);
+  assert.match(form, /type="tel"/u);
+  assert.match(form, /授权管理员，用于本次咨询联系/u);
+  assert.match(form, /type="checkbox" value="yes" required/u);
 });

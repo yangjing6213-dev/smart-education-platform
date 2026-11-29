@@ -41,15 +41,15 @@ test("login navigation returns to the visitor home and mobile menu closes access
   });
   assert.equal(licenseResponse.result.value.ok, true, "User Web must serve the font license notice.");
   assert.match(licenseResponse.result.value.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
-  assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/visitor");
-  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/visitor");
-  assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/visitor");
+  assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/");
+  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/");
+  assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/");
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))"),
     ["/web/login"],
   );
   assert.equal(
-    await evaluate(page, "document.querySelector('#site-navigation a[href=\"/visitor\"]')?.textContent?.trim()"),
+    await evaluate(page, "document.querySelector('#site-navigation a[href=\"/\"]')?.textContent?.trim()"),
     "访客首页",
   );
   await mkdir(artifacts, { recursive: true });
@@ -204,7 +204,7 @@ test("account updates persist and desktop and mobile navigation return each user
   const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
   await capture(page, resolve(artifacts, "account-parent.png"), true);
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
-  const returnLink = "#site-navigation a[href='/']";
+  const returnLink = "#site-navigation a[href='/web/workspace']";
   assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "返回工作台");
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "家长从我的账号返回家长首页");

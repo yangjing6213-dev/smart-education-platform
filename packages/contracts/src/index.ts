@@ -42,3 +42,5 @@ export interface PublicContentProjection {
   readonly blocks: readonly PublicContentBlock[];
   readonly published_at: string;
 }
+
+export * from "./web-contact.js";

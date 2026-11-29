@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact";
 import {
   parseChildMonthlyRecord,
   parseChildMonthlyListing,
@@ -295,7 +296,7 @@ function allowed(method: string, path: readonly string[]): boolean {
     return (path[2] === "publish" || path[2] === "unpublish") && method === "POST";
   }
   if (joined === "/identity/login" || joined === "/identity/logout") return method === "POST";
-  if (joined === "/identity/account") return method === "GET";
+  if (joined === "/identity/account" || joined === "/contact-inbox") return method === "GET";
   if (joined === "/identity/managed-accounts") return method === "GET" || method === "POST";
   if (
     path.length === 4 &&
@@ -1848,6 +1849,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const target = new URL(
     ([
       "library",
+      "contact-inbox",
       "institution",
       "meals",
       "daily-reports",
@@ -1950,6 +1952,12 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (isLogout) {
     responseHeaders.append("set-cookie", clearCookie(request));
     return json(payload, upstream.status, responseHeaders);
+  }
+
+  if (path.join("/") === "contact-inbox") {
+    const messages = parseWebContactInbox(payload.data);
+    if (!messages) return error(502, "INVALID_API_RESPONSE", "管理服务返回了无效结果。");
+    return json({ data: { messages } }, upstream.status, responseHeaders);
   }
 
   if (path[0] === "learning-institution-setting") {

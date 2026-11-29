@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s | 同芯学园",
   },
   description: "同芯学园机构公开信息与服务介绍。",
-  icons: { icon: "/assets/tongxin-logo.png" },
+  icons: { icon: { url: "/icon.png", type: "image/png", sizes: "96x96" } },
   robots: { index: false, follow: false },
 };
 

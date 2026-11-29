@@ -5303,6 +5303,105 @@
         }
       }
     },
+    "/public/contact-requests": {
+      "post": {
+        "summary": "Submit a visitor contact request for the configured public campus",
+        "operationId": "submitWebContactRequest",
+        "security": [],
+        "parameters": [
+          {
+            "name": "public_ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "request_id",
+                  "contact_name",
+                  "phone",
+                  "topic",
+                  "consent"
+                ],
+                "properties": {
+                  "request_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "contact_name": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^1[3-9][0-9]{9}$"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "enum": [
+                      "care",
+                      "team",
+                      "routine"
+                    ],
+                    "nullable": true
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored or repeated with the same idempotency key"
+          },
+          "400": {
+            "description": "Invalid form or caller-supplied scope"
+          },
+          "403": {
+            "description": "Invalid public campus reference"
+          },
+          "409": {
+            "description": "Idempotency key already used for a different request"
+          },
+          "429": {
+            "description": "Contact submission limit reached"
+          }
+        }
+      }
+    },
+    "/admin/contact-inbox": {
+      "get": {
+        "summary": "List recent website contact messages from authorized campuses",
+        "operationId": "listWebContactInbox",
+        "responses": {
+          "200": {
+            "description": "Messages visible to the authenticated institution administrator"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "An active authorized institution administrator membership is required"
+          }
+        }
+      }
+    },
     "/parent/notices": {
       "get": {
         "operationId": "listParentNotices",

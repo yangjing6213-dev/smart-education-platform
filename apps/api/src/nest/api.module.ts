@@ -37,6 +37,7 @@ import { ParentLearningModule } from "./parent-learning.module.js";
 import { ParentLearningSessionModule } from "./parent-learning-session.module.js";
 import { LearningInstitutionSettingModule } from "./learning-institution-setting.module.js";
 import { FeesModule } from "./fees.module.js";
+import { WebContactModule } from "./web-contact.module.js";
 import { StudentTransfersModule } from "./student-transfers.module.js";
 
 @Module({})
@@ -98,6 +99,7 @@ export class ApiModule {
         PublicActivitiesModule.register(authOptions),
         PublicContentModule.register(authOptions),
         PublicMealsModule.register(authOptions),
+        ...(authOptions.webContactOperations ? [WebContactModule.register(authOptions)] : []),
         AdminMealsModule.register(authOptions),
         PublicTeachersModule.register(authOptions),
         StaffGuidesModule.register(authOptions),

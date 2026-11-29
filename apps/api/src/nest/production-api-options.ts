@@ -20,6 +20,7 @@ import { PrismaInstitutionService } from "../modules/institution/prisma-institut
 import type { ApiAppOptions } from "./api-tokens.js";
 import { PrismaInviteSessionStore } from "./prisma-invite-session.store.js";
 import { PrismaInviteAccountStore } from "./prisma-invite-account.store.js";
+import { PrismaWebContactOperations } from "./web-contact.module.js";
 import { resolvePublicCampusScope } from "./public-campus-scope.js";
 import { PrismaFeesService } from "../modules/fees/prisma-fees.service.js";
 import { PrismaStudentTransferService } from "../modules/student-transfers/prisma-student-transfer.service.js";
@@ -80,6 +81,7 @@ export function createProductionApiOptions(
     parentPickupOperations: new PrismaParentPickupService(prisma),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
+    webContactOperations: new PrismaWebContactOperations(prisma),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),
     mealPublicationAuditService: new PrismaMealPublicationAuditService(prisma),
     institutionService: new PrismaInstitutionService(prisma),

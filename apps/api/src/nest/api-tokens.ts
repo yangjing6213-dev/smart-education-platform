@@ -32,6 +32,7 @@ export const CONTENT_SERVICE = Symbol("CONTENT_SERVICE");
 export const ACTIVITY_SERVICE = Symbol("ACTIVITY_SERVICE");
 export const PUBLIC_ACTIVITY_SCOPE_PROVIDER = Symbol("PUBLIC_ACTIVITY_SCOPE_PROVIDER");
 export const MEAL_SERVICE = Symbol("MEAL_SERVICE");
+import type { WebContactOperations } from "./web-contact.module.js";
 export const PUBLIC_MEAL_SCOPE_PROVIDER = Symbol("PUBLIC_MEAL_SCOPE_PROVIDER");
 export const PUBLIC_TEACHER_SCOPE_PROVIDER = Symbol("PUBLIC_TEACHER_SCOPE_PROVIDER");
 export const TEACHER_PROFILE_SERVICE = Symbol("TEACHER_PROFILE_SERVICE");
@@ -668,6 +669,7 @@ export interface ApiAppOptions {
   readonly getPublicActivityScope?: PublicActivityScopeProvider;
   readonly mealService?: MealOperations;
   readonly getPublicMealScope?: PublicMealScopeProvider;
+  readonly webContactOperations?: WebContactOperations;
   readonly getPublicTeacherScope?: PublicTeacherScopeProvider;
   readonly teacherProfileService?: TeacherProfileService;
   readonly guideService?: GuideService;

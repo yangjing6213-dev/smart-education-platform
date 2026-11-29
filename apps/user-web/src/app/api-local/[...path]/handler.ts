@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { parseWebContactInput } from "@student-care/contracts";
 
 type RouteContext = {
   readonly params: Promise<{ readonly path: readonly string[] }>;
@@ -32,11 +33,11 @@ function isLoopbackHost(hostname: string): boolean {
   return ipv4Mapped !== null && Number.parseInt(ipv4Mapped[1] ?? "0", 16) >>> 8 === 127;
 }
 
-function apiOrigin(): URL | undefined {
+function apiOrigin(preferred?: string): URL | undefined {
   const production = process.env.NODE_ENV === "production";
   const localPreviewAllowed = !production || process.env.USER_WEB_LOCAL_PREVIEW === "true";
   const configured =
-    process.env.USER_WEB_NEST_API_BASE_URL ||
+    preferred || process.env.USER_WEB_NEST_API_BASE_URL ||
     (localPreviewAllowed ? process.env.USER_WEB_LOCAL_NEST_API : undefined);
   if (!configured) return undefined;
   try {
@@ -59,6 +60,7 @@ function apiOrigin(): URL | undefined {
 
 function allowed(method: string, segments: readonly string[]): boolean {
   const path = `/${segments.join("/")}`;
+  if (path === "/public/contact-requests") return method === "POST";
   if (path === "/identity/login" || path === "/identity/logout") return method === "POST";
   if (path === "/me") return method === "GET";
   if (path === "/identity/account") return method === "GET";
@@ -588,6 +590,38 @@ async function readJsonBody(
   }
 }
 
+
+async function forwardContactRequest(request: Request): Promise<Response> {
+  const api = apiOrigin(process.env.PUBLIC_API_BASE_URL);
+  const publicRef = process.env.PUBLIC_CAMPUS_REF;
+  if (!api || !publicRef || !/^[A-Za-z0-9._~-]{1,128}$/u.test(publicRef))
+    return error(503, "CONTACT_UNAVAILABLE");
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const contact = parseWebContactInput(body.value);
+  if (!contact) return error(400, "INVALID_CONTACT");
+  const target = new URL("/public/contact-requests", api);
+  target.searchParams.set("public_ref", publicRef);
+  try {
+    const result = await fetch(target, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(contact),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (result.status === 429) return error(429, "CONTACT_RATE_LIMITED");
+    if (result.status !== 201) return error(503, "CONTACT_UNAVAILABLE");
+    const value = await result.json();
+    return value?.data?.accepted === true
+      ? json({ data: { accepted: true } }, 201)
+      : error(502, "INVALID_API_RESPONSE");
+  } catch {
+    return error(503, "CONTACT_UNAVAILABLE");
+  }
+}
+
 async function handle(request: Request, context: RouteContext): Promise<Response> {
   const { path } = await context.params;
   if (!Array.isArray(path) || !path.length || path.some((part) => !part || part.includes("/"))) {
@@ -609,6 +643,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const requestUrl = new URL(request.url);
   if (requestUrl.search || requestUrl.hash) return error(400, "QUERY_NOT_ALLOWED");
   if (!trustedRequestOrigin(request, requestUrl)) return error(403, "ORIGIN_NOT_ALLOWED");
+  if (path.join("/") === "public/contact-requests") return forwardContactRequest(request);
   const isLogin = method === "POST" && path.join("/") === "identity/login";
   const isLogout = method === "POST" && path.join("/") === "identity/logout";
   const responseHeaders = new Headers();

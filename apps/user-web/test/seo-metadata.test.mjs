@@ -5,8 +5,9 @@ import test from "node:test";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("public visitor routes declare unique, canonical index metadata", async () => {
-  const [layout, visitor, institution, visitorHome, dayFlow, content] = await Promise.all([
+  const [layout, visitor, legacy, institution, visitorHome, dayFlow, content] = await Promise.all([
     read("../src/app/layout.page.tsx"),
+    read("../src/app/page.page.tsx"),
     read("../src/app/visitor/page.page.tsx"),
     read("../src/app/web/visitor/institution/page.page.tsx"),
     read("../src/app/web/visitor/home/page.page.tsx"),
@@ -18,7 +19,8 @@ test("public visitor routes declare unique, canonical index metadata", async () 
   assert.match(layout, /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/u);
   assert.match(visitor, /title:/u);
   assert.match(visitor, /description:/u);
-  assert.match(visitor, /canonical:\s*["']\/visitor["']/u);
+  assert.match(visitor, /canonical:\s*["']\/["']/u);
+  assert.match(legacy, /permanentRedirect\("\/"\)/u);
   assert.match(visitor, /index:\s*true/u);
   assert.match(visitor, /openGraph:/u);
   assert.match(visitor, /twitter:/u);
@@ -30,8 +32,7 @@ test("public visitor routes declare unique, canonical index metadata", async () 
   assert.match(institution, /openGraph:/u);
   assert.match(institution, /twitter:/u);
   assert.doesNotMatch(institution, /pageTitle\s*=\s*["']机构介绍\s*\|\s*同芯学园["']/u);
-  assert.match(visitorHome, /canonical:\s*["']\/visitor["']/u);
-  assert.match(visitorHome, /index:\s*false/u);
+  assert.match(visitorHome, /permanentRedirect\("\/"\)/u);
   assert.match(dayFlow, /index:\s*false/u);
   assert.match(content, /index:\s*false/u);
 });
@@ -48,7 +49,7 @@ test("robots and sitemap expose only indexable public pages", async () => {
 
   const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map((match) => match[1]);
   assert.deepEqual(locations, [
-    "https://www.enhe-tongxin.com/visitor",
+    "https://www.enhe-tongxin.com/",
     "https://www.enhe-tongxin.com/web/visitor/institution",
   ]);
   assert.doesNotMatch(sitemap, /\/admin|\/web\/parent|\/web\/staff|\/web\/login|day-flow|content\//u);

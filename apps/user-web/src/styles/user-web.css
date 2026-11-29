@@ -3457,3 +3457,30 @@ main [class*="login-panel_primary"] {
 main [class*="login-panel_primary"]:hover {
   background: var(--green);
 }
+
+.site-breadcrumb-wrap {
+  margin-inline: auto;
+  width: min(100% - 2rem, var(--page-width, 1500px));
+}
+
+.contact-intent-form .contact-intent-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.contact-intent-consent {
+  align-items: baseline;
+  display: flex;
+  gap: 0.5rem;
+  line-height: 1.6;
+}
+.contact-intent-consent input {
+  accent-color: var(--green-dark);
+  flex-shrink: 0;
+}
+
+.contact-intent-form .contact-intent-submit {
+  justify-self: start;
+  min-height: 2.75rem;
+  min-width: 4rem;
+  padding: 0.5rem 0.875rem;
+}

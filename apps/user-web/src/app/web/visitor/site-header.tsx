@@ -4,6 +4,8 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { DirectionIcon } from "../direction-icon";
+import { WebsiteBreadcrumb } from "../../../../../../packages/brand-assets/website-navigation";
+import { SiteUserInbox } from "../site-inbox";
 
 export type VisitorSection =
   | "login"
@@ -26,23 +28,20 @@ const visitorLinks: readonly {
   readonly href: string;
   readonly label: string;
 }[] = [
-  { href: "/visitor", label: "首页" },
+  { href: "/", label: "首页" },
   { href: "/web/visitor/institution", label: "机构介绍" },
-  { href: "/web/parent/learning", label: "学习摘要" },
-  { href: "/web/parent/home", label: "家长服务" },
-  { href: "/web/staff/workbench", label: "员工服务" },
   { href: "/web/visitor/day-flow", label: "服务方向" },
-  { href: "/visitor#contact-intent", label: "联系我们" },
+  { href: "/#contact-intent", label: "联系我们" },
   { href: "/web/login", label: "账号登录" },
 ];
 
 const loginLinks: typeof visitorLinks = [
-  { href: "/visitor", label: "访客首页" },
+  { href: "/", label: "访客首页" },
   { href: "/web/login", label: "账号登录" },
 ];
 
 const accountLinks: typeof visitorLinks = [
-  { href: "/", label: "返回工作台" },
+  { href: "/web/workspace", label: "返回工作台" },
   { href: "/web/account", label: "我的账号" },
 ];
 
@@ -69,10 +68,10 @@ const staffLinks: typeof visitorLinks = [
 
 function homeForPath(pathname: string | null) {
   if (pathname === "/web/login") {
-    return { href: "/visitor", ariaLabel: "同芯学园访客首页" };
+    return { href: "/", ariaLabel: "同芯学园访客首页" };
   }
   if (pathname === "/web/account") {
-    return { href: "/", ariaLabel: "同芯学园工作台" };
+    return { href: "/web/workspace", ariaLabel: "同芯学园工作台" };
   }
   if (pathname?.startsWith("/web/parent/")) {
     return { href: "/web/parent/home", ariaLabel: "同芯学园家长首页" };
@@ -80,26 +79,26 @@ function homeForPath(pathname: string | null) {
   if (pathname?.startsWith("/web/staff/")) {
     return { href: "/web/staff/workbench", ariaLabel: "同芯学园员工工作台" };
   }
-  return { href: "/visitor", ariaLabel: "同芯学园访客首页" };
+  return { href: "/", ariaLabel: "同芯学园访客首页" };
 }
 
 export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const currentHref = pathname === "/web/visitor/home" ? "/visitor" : pathname;
+  const currentHref = pathname;
   const isParent = active.startsWith("parent-");
   const isStaff = active.startsWith("staff-");
   const MenuIcon = open ? X : Menu;
   const roleHome =
     active === "account"
-      ? { href: "/", label: "返回工作台", ariaLabel: "返回同芯学园工作台" }
+      ? { href: "/web/workspace", label: "返回工作台", ariaLabel: "返回同芯学园工作台" }
       : isParent
         ? { href: "/web/parent/home", label: "家长首页", ariaLabel: "同芯学园家长首页" }
         : isStaff
           ? { href: "/web/staff/workbench", label: "员工工作台", ariaLabel: "同芯学园员工工作台" }
           : active === "login"
-            ? { href: "/visitor", label: "返回首页", ariaLabel: "同芯学园访客首页" }
+            ? { href: "/", label: "返回首页", ariaLabel: "同芯学园访客首页" }
             : undefined;
   const links =
     active === "account"
@@ -111,6 +110,18 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
           : active === "login"
             ? loginLinks
             : visitorLinks;
+
+  const staffPageLabels: Readonly<Record<string, string>> = {
+    "/web/staff/monthly": "班级月度总结",
+    "/web/staff/child-monthly": "孩子个人月报",
+    "/web/staff/pickup": "接送核验",
+    "/web/staff/resources": "教学资源",
+    "/web/staff/guides": "新员工指南",
+  };
+  const currentLabel = currentHref === "/" || currentHref === roleHome?.href ? undefined :
+    links.find((link) => link.href === currentHref)?.label ??
+    (currentHref?.startsWith("/visitor/content/") ? "校园动态" : staffPageLabels[currentHref ?? ""]);
+  const inboxRole = isParent ? "parent" : isStaff ? "staff" : active === "account" ? "account" : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -124,60 +135,69 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   }, [open]);
 
   return (
-    <header className="site-header">
-      <div className="site-header-inner">
-        <a
-          className="brand"
-          href={roleHome?.href ?? "/visitor"}
-          aria-label={roleHome?.ariaLabel ?? "同芯学园访客首页"}
-        >
-          <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
-        </a>
-        <button
-          className="menu-toggle"
-          type="button"
-          aria-label={open ? "关闭主导航" : "打开主导航"}
-          aria-expanded={open}
-          aria-controls="site-navigation"
-          onClick={() => setOpen((value) => !value)}
-          ref={menuToggleRef}
-        >
-          <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
-        </button>
-        <nav
-          id="site-navigation"
-          className="site-navigation"
-          aria-label="主导航"
-          data-open={open ? "" : undefined}
-        >
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              aria-current={link.href === currentHref ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <a
-          className="header-action"
-          href={
-            roleHome?.href ?? (active === "home" ? "#contact-intent" : "/visitor#contact-intent")
-          }
-        >
-          {roleHome?.label ?? "了解更多"}
-          <DirectionIcon direction={
-            roleHome && roleHome.href !== currentHref ? "left" : !roleHome && active === "home" ? "down" : "right"
-          } />
-        </a>
-      </div>
-    </header>
+    <>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <a
+            className="brand"
+            href={roleHome?.href ?? "/"}
+            aria-label={roleHome?.ariaLabel ?? "同芯学园访客首页"}
+          >
+            <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
+          </a>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label={open ? "关闭主导航" : "打开主导航"}
+            aria-expanded={open}
+            aria-controls="site-navigation"
+            onClick={() => setOpen((value) => !value)}
+            ref={menuToggleRef}
+          >
+            <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
+          </button>
+          <nav
+            id="site-navigation"
+            className="site-navigation"
+            aria-label="主导航"
+            data-open={open ? "" : undefined}
+          >
+            {links.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={link.href === currentHref ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <a
+            className="header-action"
+            href={
+              roleHome?.href ?? (currentHref === "/" ? "#contact-intent" : "/#contact-intent")
+            }
+          >
+            {roleHome?.label ?? "了解更多"}
+            <DirectionIcon direction={
+              roleHome && roleHome.href !== currentHref ? "left" : !roleHome && currentHref === "/" ? "down" : "right"
+            } />
+          </a>
+        </div>
+      </header>
+      {currentLabel ? (
+        <div className="site-breadcrumb-wrap">
+          <WebsiteBreadcrumb homeHref={roleHome?.href ?? "/"}
+            homeLabel={active === "login" ? "首页" : roleHome?.label ?? "首页"} current={currentLabel} />
+        </div>
+      ) : null}
+      {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
+    </>
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ showInstitutionNote = true }: { readonly showInstitutionNote?: boolean }) {
   const pathname = usePathname();
   const home = homeForPath(pathname);
   return (
@@ -187,9 +207,11 @@ export function SiteFooter() {
           <a className="brand brand-footer" href={home.href} aria-label={`返回${home.ariaLabel}`}>
             <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
           </a>
-          <p className="footer-description">
-            机构介绍与企业文化采用机构提供的正式资料；业务演示数据按页面说明展示。
-          </p>
+          {showInstitutionNote ? (
+            <p className="footer-description">
+              机构介绍与企业文化采用机构提供的正式资料；业务演示数据按页面说明展示。
+            </p>
+          ) : null}
           <p className="font-attribution">
             本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
             <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>

@@ -104,11 +104,11 @@ test("published public content works through Nest; drafts, private and other sco
     if (previousRef === undefined) delete process.env.PUBLIC_CAMPUS_REF;
     else process.env.PUBLIC_CAMPUS_REF = previousRef;
   }
-  const response = await fetch(runtime.baseUrl + "/visitor");
+  const response = await fetch(runtime.baseUrl + "/");
   assert.equal(response.status, 200);
   const home = await response.text();
   assert.match(home, /了解同芯学园的机构介绍、教育理念与公开服务信息/u);
-  assert.match(home, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
+  assert.doesNotMatch(home, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
   assert.doesNotMatch(home, /页面内容均为模拟数据/u);
   assert.match(
     home,
@@ -204,7 +204,7 @@ test("published public content works through Nest; drafts, private and other sco
   await capture(page, resolve(evidence, "institution-official-copy-mobile.png"));
   await navigate(
     page,
-    runtime.baseUrl + "/visitor",
+    runtime.baseUrl + "/",
     "document.querySelector('#visitor-home-heading')",
   );
   await clickParentControl(page, "a[href='/visitor/content/synthetic-public']");
@@ -237,7 +237,7 @@ test("published public content works through Nest; drafts, private and other sco
   });
   assert.equal(offlineInstitution.status, 200);
   assert.match(await offlineInstitution.text(), /做有温度的教育，温暖孩子成长路。/u);
-  const offlineHome = await fetch(runtime.baseUrl + "/visitor", {
+  const offlineHome = await fetch(runtime.baseUrl + "/", {
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineHome.status, 200);

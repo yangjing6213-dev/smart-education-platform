@@ -4,6 +4,8 @@ import { ClipboardCheck, Files, LayoutGrid, Menu, ShieldCheck, Triangle, X } fro
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
+import { WebsiteBreadcrumb } from "../../../../packages/brand-assets/website-navigation";
+import { AdminSiteInbox } from "./admin-site-inbox";
 
 const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
   ADMIN_ROUTES.map((route) => [route.href, route]),
@@ -22,6 +24,7 @@ export function AdminShell({
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const MenuIcon = isNavigationOpen ? X : Menu;
+  const currentRoute = adminRoutesByHref.get(currentPath);
 
   useEffect(() => {
     if (!isNavigationOpen) return;
@@ -120,7 +123,11 @@ export function AdminShell({
         </p>
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
+        {currentRoute && currentPath !== "/admin/institution" ? (
+          <WebsiteBreadcrumb homeHref="/admin/institution" homeLabel="管理工作台" current={currentRoute.label} />
+        ) : null}
         {children}
+        <AdminSiteInbox />
       </main>
     </div>
   );

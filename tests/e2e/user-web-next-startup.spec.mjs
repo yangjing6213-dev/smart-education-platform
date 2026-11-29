@@ -66,7 +66,7 @@ test("prebuilt API and Next start with isolated sessions, both clocks, and owned
       const page = await harness.connectPage((method) => {
         if (method === "Runtime.exceptionThrown") errors.push(method);
       });
-      await navigate(page, baseUrl + "/web/visitor/home", "document.querySelector('h1')");
+      await navigate(page, baseUrl + "/", "document.querySelector('h1')");
       assert.equal(
         await evaluate(
           page,

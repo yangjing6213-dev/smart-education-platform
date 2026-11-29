@@ -21,7 +21,8 @@ const receiptLabels = {
   ACKNOWLEDGED: "已确认知悉",
 } as const;
 
-export function ParentNoticesPanel() {
+export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boolean }) {
+  const sectionId = inInbox ? "inbox-parent-notices" : "parent-notices";
   const clientRef = useRef<{ client: ParentNoticesInviteClient; busy: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
 
@@ -66,15 +67,15 @@ export function ParentNoticesPanel() {
 
   return (
     <section
-      aria-labelledby="parent-notices-title"
+      aria-labelledby={sectionId + "-title"}
       aria-busy={busy}
       className={styles.panel}
       data-parent-notices-state={snapshot.status}
-      id="parent-notices"
+      id={sectionId}
       tabIndex={-1}
     >
       <div className={styles.sectionHeading}>
-        <h2 id="parent-notices-title">
+        <h2 id={sectionId + "-title"}>
           <Bell aria-hidden="true" focusable="false" size={21} />
           通知与确认
         </h2>

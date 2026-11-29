@@ -42,7 +42,7 @@ function unavailablePage(title: string, state: PublicInstitutionReadState): Reac
         <p className="visitor-section-kicker">同芯学园 · 访客公开信息</p>
         <h1 id="visitor-unavailable-heading">{title}</h1>
         <p className="public-vertical-lede">{unavailableMessage(state)}</p>
-        <a className="button button-dark" href="/visitor">
+        <a className="button button-dark" href="/">
           <DirectionIcon direction="left" />
           返回访客首页
         </a>
@@ -78,7 +78,7 @@ function publicContentPage(
             <p key={`${index}:${paragraph}`}>{paragraph}</p>
           ))}
         </div>
-        <a className="button button-secondary" href="/visitor" aria-label="返回访客首页">
+        <a className="button button-secondary" href="/" aria-label="返回访客首页">
           <DirectionIcon direction="left" />
           返回访客首页
         </a>
@@ -155,9 +155,6 @@ function publicHomePage(
         <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
         <h1 id="visitor-home-heading">做有温度的教育，温暖孩子成长路。</h1>
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
-        <p className="section-note" data-institution-copy-source="fixed">
-          本页机构介绍为网站固定文案，目前不由管理后台编辑。
-        </p>
         <div className="hero-actions">
           <a className="button button-dark" href="/web/visitor/institution">
             了解同芯学园
@@ -254,29 +251,11 @@ function publicHomePage(
       >
         <div className="visitor-section-heading">
           <div>
-            <p className="visitor-section-kicker">联系意向 · 模拟</p>
             <h2 id="contact-intent-heading">想进一步了解同芯？</h2>
           </div>
-          <p className="section-note">只展示本地确认流程，不接入真实联系服务。</p>
+          <p className="section-note">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
         </div>
-        <div id="contact-intent-body" data-contact-intent-body />
         <ContactIntent />
-      </section>
-      <section
-        id="public-content-notice"
-        className="public-vertical-section"
-        aria-labelledby="public-content-notice-heading"
-      >
-        <h2 id="public-content-notice-heading">公开资料使用说明</h2>
-        <p>
-          教师团队和校园活动照片由机构提供并确认可公开展示。涉及未成年人影像时，机构应按适用授权范围和隐私要求审核后展示。
-        </p>
-        <a className="text-link" href="#contact-intent">
-          查看反馈入口
-        </a>
-        <p className="section-note">
-          反馈入口仅为本机演示，反馈内容不会送达机构。
-        </p>
       </section>
     </main>
   );
@@ -290,12 +269,13 @@ export async function VisitorRouteView({
   readonly section: VisitorSection;
 }) {
   let content: ReactNode;
+  const isContentDetail = path.startsWith("/visitor/content/");
   const institutionClient = new PublicInstitutionClient({
     baseUrl: process.env.PUBLIC_API_BASE_URL,
     publicRef: process.env.PUBLIC_CAMPUS_REF,
   });
 
-  if (path.startsWith("/visitor/content/")) {
+  if (isContentDetail) {
     const slug = path.slice("/visitor/content/".length);
     const result = await institutionClient.read("home", slug);
     if (result.state === "EMPTY") notFound();
@@ -358,7 +338,7 @@ export async function VisitorRouteView({
         <section className="public-vertical-callout" aria-labelledby="day-flow-next-heading">
           <h2 id="day-flow-next-heading">每一天都留有余地</h2>
           <p>流程仅用于说明服务节奏，具体安排以经确认的校区信息为准。</p>
-          <a className="button button-dark" href="/visitor">
+          <a className="button button-dark" href="/">
             <DirectionIcon direction="left" />
             返回访客首页
           </a>
@@ -371,7 +351,7 @@ export async function VisitorRouteView({
     <>
       <SiteHeader active={section} />
       {content}
-      <SiteFooter />
+      <SiteFooter showInstitutionNote={section !== "home" || isContentDetail} />
     </>
   );
 }

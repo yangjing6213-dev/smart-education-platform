@@ -190,8 +190,18 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     ).ok,
     true,
   );
+  const contacts = [];
   const publicApi = await createApiApp({
     institutionService,
+    getPublicMealScope: (request) => publicCampusReference(request) === publicRef ? { tenantId, campusId } : undefined,
+    webContactOperations: {
+      submit: async (scope, input) => {
+        assert.deepEqual(scope, { tenantId, campusId });
+        contacts.push(input);
+        return "ACCEPTED";
+      },
+      list: async () => [],
+    },
     getPublicInstitutionScope: (request, kind) =>
       publicCampusReference(request) === publicRef
         ? kind === "INSTITUTION"
@@ -259,8 +269,9 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     patterns: [{ urlPattern: baseUrl + "/api/admin/me", requestStage: "Request" }],
   });
   const anonymousRoot = await fetch(baseUrl + "/", { redirect: "manual" });
-  assert.equal(anonymousRoot.status, 200, "根路由应先检查会话，再把匿名访客送到公开首页。");
-  await navigate(page, baseUrl + "/", "location.pathname === '/visitor'");
+  assert.equal(anonymousRoot.status, 200, "根路由应直接呈现公开首页。");
+  assert.match(await anonymousRoot.text(), /id="visitor-home-heading"/u);
+  await navigate(page, baseUrl + "/", "location.pathname === '/' && document.querySelector('#visitor-home-heading')");
   for (const [username, root] of [
     ["parent-a1582", "/web/parent/home"],
     ["staff-a1582", "/web/staff/workbench"],
@@ -279,7 +290,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       200,
       `合成${username.startsWith("parent") ? "家长" : "员工"}会话应能登录。`,
     );
-    await navigate(page, baseUrl + "/", `location.pathname === '${root}'`);
+    await navigate(page, baseUrl + "/web/workspace", `location.pathname === '${root}'`);
     assert.notEqual(await evaluate(page, "location.pathname"), "/visitor");
   }
   await evaluate(
@@ -291,18 +302,18 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   const loginMenu = loginHtml.match(/<button[^>]+class="menu-toggle"[\s\S]+?<\/button>/u)?.[0] ?? "";
   assert.match(loginMenu, /lucide-menu/u, "手机导航使用有明确菜单含义的图标。");
   assert.ok(
-    loginHtml.includes('class="brand" href="/visitor" aria-label="同芯学园访客首页"'),
+    loginHtml.includes('class="brand" href="/" aria-label="同芯学园访客首页"'),
     "登录页的品牌入口应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="header-action" href="/visitor"'),
+    loginHtml.includes('class="header-action" href="/"'),
     "登录页的返回首页按钮应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="brand brand-footer" href="/visitor"'),
+    loginHtml.includes('class="brand brand-footer" href="/"'),
     "登录页页脚的品牌入口应返回访客首页。",
   );
-  assert.match(loginNavigation, /href="\/visitor"/u, "登录页导航应提供访客首页。");
+  assert.match(loginNavigation, /href="\/"/u, "登录页导航应提供访客首页。");
   assert.match(loginNavigation, /href="\/web\/login"[^>]*aria-current="page"/u, "导航应标注当前登录页。");
   const roleRoutes = [
     ...["home", "learning", "binding", "fees", "monthly", "pickup", "leave"].map((page) => ({
@@ -358,9 +369,16 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       assert.doesNotMatch(body, /返回访客首页/u, `${route.path}: 工作台根页面不应返回访客首页。`);
     }
   }
-  const guestHome = await (await fetch(baseUrl + "/web/visitor/home")).text();
-  assert.match(guestHome, /class="brand" href="\/visitor" aria-label="同芯学园访客首页"/u);
+  const guestHome = await (await fetch(baseUrl + "/")).text();
+  assert.match(guestHome, /href="\/icon.png"/u);
+  assert.match(guestHome, /class="brand" href="\/" aria-label="同芯学园访客首页"/u);
+  for (const alias of ["/visitor", "/web/visitor/home"]) {
+    const response = await fetch(baseUrl + alias, { redirect: "manual" });
+    assert.equal(response.status, 308, alias);
+    assert.equal(new URL(response.headers.get("location"), baseUrl).pathname, "/");
+  }
   for (const path of [
+    "/",
     "/visitor",
     "/web/visitor/home",
     "/web/visitor/institution",
@@ -372,7 +390,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     assert.equal(response.status, 200, path + "\n" + runtime.nextOutput);
     assert.match(body, /同芯学园/u, path);
     assert.doesNotMatch(body, /A1\.300 private institution note|模拟草稿预览/u, path);
-    if (path === "/visitor" || path === "/web/visitor/home") {
+    if (["/", "/visitor", "/web/visitor/home"].includes(path)) {
       assert.match(body, /合成访客动态/u, path);
       assert.match(body, /contact-intent/u, path);
       assert.match(body, /教师团队/u, path);
@@ -387,11 +405,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       assert.match(body, /alt="同芯学园教师团队校区合影"/u, path);
       assert.doesNotMatch(body, /暂无可展示的活动照片|教师团队照片暂不可用/u, path);
       assert.doesNotMatch(body, /林老师|周老师|许老师/u, path);
-      assert.match(body, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u, path);
-      assert.match(body, /公开资料使用说明/u, path);
-      assert.match(body, /查看反馈入口/u, path);
-      assert.match(body, /反馈内容不会送达机构/u, path);
-      assert.match(body, /反馈入口仅为本机演示/u, path);
+      assert.doesNotMatch(body, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u, path);
+      assert.doesNotMatch(body, /公开资料使用说明|public-content-notice|查看反馈入口/u, path);
+      assert.doesNotMatch(body, /机构介绍与企业文化采用机构提供的正式资料；业务演示数据按页面说明展示/u, path);
+      assert.match(body, /字体许可说明/u, path);
+    } else {
+      assert.match(body, /机构介绍与企业文化采用机构提供的正式资料/u, path);
     }
   }
   const missing = await fetch(baseUrl + "/visitor/content/not-published");
@@ -466,7 +485,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   );
   assert.equal(
     await evaluate(page, "document.querySelector('.public-vertical-callout a')?.getAttribute('href')"),
-    "/visitor",
+    "/",
     "一日流程返回应指向可访问的访客首页。",
   );
   await navigate(
@@ -514,47 +533,49 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     await evaluate(page, "document.querySelector('.institution-team-section')?.innerText ?? ''"),
     /教师团队照片暂不可用/u,
   );
+
   await waitForExpression(
     page,
-    "document.querySelector('[data-contact-intent-ready=\"true\"]')",
-    "联系表单未完成初始化。",
+    "document.querySelector('[data-contact-intent-form] #contact-intent-phone')",
+    "联系表单未显示手机号码字段。",
   );
-  assert.match(
-    await evaluate(page, "document.querySelector('#contact-intent')?.innerText ?? ''"),
-    /本地确认流程，不接入真实联系服务/u,
-    "联系意向必须明确仅是本机模拟。",
-  );
-  assert.match(
-    await evaluate(page, "document.querySelector('#contact-intent-body')?.innerText ?? ''"),
-    /仅用于当前浏览器演示，不保存、不发送/u,
-    "联系意向必须告知不会保存或发送。",
-  );
+  const formText = await evaluate(page, "document.querySelector('#contact-intent')?.innerText ?? ''");
+  assert.match(formText, /填写联系方式，老师将会联系你/u);
+  assert.match(formText, /授权管理员，用于本次咨询联系/u);
+  assert.doesNotMatch(formText, /模拟|只展示本地确认流程|仅用于当前浏览器演示/u);
+  assert.equal(await evaluate(page, "document.querySelector('#contact-intent-submit').textContent.trim()"), "提交");
   const requestsBeforeSubmit = requests.length;
   await evaluate(page, "document.querySelector('#contact-intent-submit').click()");
   await waitForExpression(
     page,
-    "document.querySelector('[role=\"alert\"]')?.textContent.includes('请填写模拟称呼')",
+    "document.querySelector('#contact-intent [role=alert]')?.textContent.includes('手机号')",
     "空表单未显示校验提示。",
   );
+  assert.equal(requests.length, requestsBeforeSubmit);
   await evaluate(
     page,
-    "(() => { const input=document.querySelector('#contact-intent-name'); const select=document.querySelector('#contact-intent-topic'); const inputSet=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const selectSet=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; inputSet.call(input,'虚构家长'); input.dispatchEvent(new Event('input',{bubbles:true})); selectSet.call(select,'care'); select.dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#contact-intent-submit').click(); return true; })()",
+    `(() => {
+      const form = document.querySelector('[data-contact-intent-form]');
+      form.elements.contactName.value = '合成联系人';
+      form.elements.contactPhone.value = '19900000000';
+      form.elements.contactTopic.value = 'care';
+      form.elements.contactConsent.checked = true;
+      form.requestSubmit();
+      return true;
+    })()`,
   );
   await waitForExpression(
     page,
-    "document.body.innerText.includes('已收到你的模拟意向')",
-    "联系表单未显示本机确认。",
+    "document.querySelector('#contact-intent [role=status]')?.textContent.startsWith('已提交')",
+    "联系表单在服务端成功写入后应确认提交。",
   );
-  assert.equal(requests.length, requestsBeforeSubmit, "联系意向不得发出网络请求。");
+  assert.equal(contacts.length, 1);
+  assert.equal(contacts[0].contact_name, "合成联系人");
+  assert.equal(contacts[0].phone, "19900000000");
   assert.deepEqual(
-    JSON.parse(
-      await evaluate(
-        page,
-        "JSON.stringify({local:localStorage.length,session:sessionStorage.length})",
-      ),
-    ),
+    JSON.parse(await evaluate(page, "JSON.stringify({local:localStorage.length,session:sessionStorage.length})")),
     { local: 0, session: 0 },
-    "访客联系意向不能保存身份资料。",
+    "访客联系表单不能把联系方式保存到浏览器存储。",
   );
 
   await page.send("Emulation.setDeviceMetricsOverride", {
@@ -654,10 +675,10 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   publicApiClosed = true;
 
   adminSession = true;
-  await navigate(page, baseUrl + "/", "location.pathname !== '/' ");
+  await navigate(page, baseUrl + "/web/workspace", "location.pathname === '/admin/institution'");
   assert.equal(
     await evaluate(page, "location.pathname"),
     "/admin/institution",
-    "已登录管理员从网站根地址应进入管理端机构概览，不应落到访客空状态。",
+    "已登录管理员从工作区入口应进入管理端机构概览，不应落到访客空状态。",
   );
 });
