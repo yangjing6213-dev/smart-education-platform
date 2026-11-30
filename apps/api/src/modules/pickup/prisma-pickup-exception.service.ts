@@ -120,9 +120,17 @@ export class PrismaPickupExceptionService {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
+      const adapterConflict =
+        error instanceof Error &&
+        error.name === "DriverAdapterError" &&
+        typeof error.cause === "object" &&
+        error.cause !== null &&
+        "kind" in error.cause &&
+        error.cause.kind === "TransactionWriteConflict";
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        ["P2034", "P2002"].includes(error.code)
+        adapterConflict ||
+        (error instanceof Prisma.PrismaClientKnownRequestError &&
+          ["P2034", "P2002"].includes(error.code))
       )
         throw conflict();
       throw error;

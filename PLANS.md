@@ -4,6 +4,8 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ### A1.652 管理模块本地续作（封存候选之后，非新批次）
 
+并发补查定位到锁定 PrismaPg 7.10.0 驱动在事务提交阶段可直接抛 DriverAdapterError(TransactionWriteConflict)，已按该明确类别映射409；权限/缺表等其他错误保持失败。四路并发、审计回滚及原授权/离校保留的真实数据库检查2项通过，非同类错误单测也通过。两站及Mini产品输入未改，保留其2f59467333cc3b284abbd8c3ff52fa5c1c0e5cd6构建和原生检查，API重新编译；同版输入身份由清单逐字节核对。
+
 接送异常本地目标检查已通过：真实 Prisma 提交/跟进/结案、并发及版本冲突、审计失败回滚及原授权/离校保留；网页三角色、390px、跨校区和家长拒绝；Mini 254项和官方开发者工具5项内存合成界面检查。独立复测尚未执行，本分支不继承旧候选的十五项发布 PASS，也未发布；原 ebacfaab 发布候选继续封存等待现有批准。编译、同版预览与独立复测按本地证据继续。
 
 已封存发布候选 ebacfaab264d1ff84af64333efd41771a5ce4cda 保持不变，继续等待已发起的校区迁移批准。当前唯一活动开发仍为 A1.652，独立工作树 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-management/source、分支 codex/a1652-management-continuation。13 个未开通模块先按接送异常/物资、统计与文件、授权与公开管理依序补齐。本地实现及明显虚构的合成验证可以直接继续；线上数据、额外权限、新表迁移、付费服务及跨租户能力不包含在普通本地续作授权中。封存发布候选与新增开发真实状态分别记录，不把新开发混进旧构建。

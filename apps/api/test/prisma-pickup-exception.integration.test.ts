@@ -5,6 +5,34 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaPickupExceptionService } from "../src/modules/pickup/prisma-pickup-exception.service.js";
 
+test("driver serialization conflicts return 409 while other database errors remain errors", async () => {
+  const context = {
+    tenantId: "a1652000-0000-4000-8000-000000000001",
+    campusId: "a1652000-0000-4000-8000-000000000002",
+    actorId: "a1652000-0000-4000-8000-000000000003",
+    capabilities: ["attendance:write"],
+  };
+  for (const kind of ["TransactionWriteConflict", "TableDoesNotExist", "AuthenticationFailed"]) {
+    const error = Object.assign(new Error(kind), { name: "DriverAdapterError", cause: { kind } });
+    const db = {
+      $transaction: async () => {
+        throw error;
+      },
+    } as unknown as PrismaClient;
+    const service = new PrismaPickupExceptionService(
+      db,
+      () => new Date("2026-12-01T00:00:00.000Z"),
+    );
+    const result = service.report(context, {
+      studentId: context.actorId,
+      date: "2026-12-01",
+      category: "OVERDUE",
+    });
+    if (kind === "TransactionWriteConflict") await assert.rejects(result, { statusCode: 409 });
+    else await assert.rejects(result, (value) => value === error);
+  }
+});
+
 test(
   "pickup incidents persist scoped manual handling without changing departure evidence",
   { skip: !process.env.DATABASE_URL },
@@ -295,13 +323,25 @@ test(
         { action: "RESOLVED", version: 3 },
       ]);
       const reports = await Promise.allSettled(
-        [1, 2].map(() =>
+        [1, 2, 3, 4].map(() =>
           service.report(staff, { studentId: child, date: "2026-12-01", category: "OVERDUE" }),
         ),
       );
       assert.equal(reports.filter((row) => row.status === "fulfilled").length, 1);
-      const failed = reports.find((row) => row.status === "rejected");
-      assert.equal(failed?.status === "rejected" ? failed.reason.statusCode : undefined, 409);
+      for (const failed of reports) {
+        if (failed.status !== "rejected") continue;
+        const error = failed.reason;
+        assert.equal(
+          error.statusCode,
+          409,
+          JSON.stringify({
+            name: error.name,
+            code: error.code,
+            metaCode: error.meta?.code,
+            driverCode: error.meta?.driverAdapterError?.cause?.originalCode,
+          }),
+        );
+      }
       const count = await db.pickupException.count({ where: { tenantId } });
       await db.$executeRawUnsafe(
         "ALTER TABLE pickup_exception_events RENAME TO pickup_exception_events_unavailable",
