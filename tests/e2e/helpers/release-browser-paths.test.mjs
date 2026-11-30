@@ -325,3 +325,18 @@ test("invalid database diagnostics never echo supplied credentials", () => {
     (error) => error.message === "LOCAL_DATABASE_INVALID" && !String(error).includes(secret),
   );
 });
+
+test("final candidate paths are explicit and cannot select arbitrary outputs", () => {
+  const final = resolveReleaseBrowserPaths(root, {
+    ...env,
+    TASK20_BROWSER_API_MODE: "preflight-candidate",
+    TASK20_BROWSER_CANDIDATE_VARIANT: "final",
+  });
+  assert.equal(final.apiRuntimeRoot, join(root, "apps/api", ".dist-" + task + "-api-final", "src"));
+  assert.equal(final.userDistDirectory, ".next-" + task + "-user-web-final");
+  for (const variant of ["", "../escape", "other"])
+    assert.throws(
+      () => resolveReleaseBrowserPaths(root, { ...env, TASK20_BROWSER_CANDIDATE_VARIANT: variant }),
+      /CANDIDATE_VARIANT_INVALID/u,
+    );
+});

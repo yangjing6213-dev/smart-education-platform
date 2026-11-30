@@ -1,8 +1,18 @@
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
-import { websiteCampusHeaders,websiteCampusCookie } from "../../../../../../packages/contracts/src/website-campus.ts";
+import {
+  websiteCampusHeaders,
+  websiteCampusCookie,
+} from "../../../../../../packages/contracts/src/website-campus.ts";
 import { forwardWebsiteCommunity } from "../../../../../../packages/brand-assets/website-community-proxy.ts";
 import { isIP } from "node:net";
-import { parseWebContactInput, readWebsiteSession, websiteSessionCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies, resolveWebsiteIdentity } from "@student-care/contracts";
+import {
+  parseWebContactInput,
+  readWebsiteSession,
+  websiteSessionCookie,
+  clearWebsiteSessionCookies,
+  clearLegacyWebsiteSessionCookies,
+  resolveWebsiteIdentity,
+} from "@student-care/contracts";
 
 type RouteContext = {
   readonly params: Promise<{ readonly path: readonly string[] }>;
@@ -40,7 +50,8 @@ export function apiOrigin(preferred?: string): URL | undefined {
   const production = process.env.NODE_ENV === "production";
   const localPreviewAllowed = !production || process.env.USER_WEB_LOCAL_PREVIEW === "true";
   const configured =
-    preferred || process.env.USER_WEB_NEST_API_BASE_URL ||
+    preferred ||
+    process.env.USER_WEB_NEST_API_BASE_URL ||
     (localPreviewAllowed ? process.env.USER_WEB_LOCAL_NEST_API : undefined);
   if (!configured) return undefined;
   try {
@@ -59,6 +70,12 @@ export function apiOrigin(preferred?: string): URL | undefined {
   } catch {
     return undefined;
   }
+}
+
+function validArrivalDate(v: unknown): v is string {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(v)) return false;
+  const d = new Date(v + "T00:00:00.000Z");
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
 function allowed(method: string, segments: readonly string[]): boolean {
@@ -184,6 +201,15 @@ function allowed(method: string, segments: readonly string[]): boolean {
     return segments.length === 4 && segments[3] === "submit" && method === "POST";
   }
   if (path === "/staff/daily-reports") return method === "GET" || method === "POST";
+  if (path === "/staff/attendance-records") return method === "GET" || method === "POST";
+  if (
+    segments.length === 4 &&
+    segments[0] === "staff" &&
+    segments[1] === "attendance-records" &&
+    UUID.test(segments[2] ?? "") &&
+    segments[3] === "arrive"
+  )
+    return method === "POST";
   if (
     segments.length === 3 &&
     segments[0] === "staff" &&
@@ -586,7 +612,6 @@ async function readJsonBody(
   }
 }
 
-
 async function forwardContactRequest(request: Request): Promise<Response> {
   const api = apiOrigin(process.env.PUBLIC_API_BASE_URL);
   const publicRef = process.env.PUBLIC_CAMPUS_REF;
@@ -623,26 +648,47 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (!Array.isArray(path) || !path.length || path.some((part) => !part || part.includes("/"))) {
     return error(404, "NOT_FOUND");
   }
-  if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED");
-  const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),false);
-  if(campus)return campus;
-  const community = await forwardWebsiteCommunity(request,path,{ origin: apiOrigin()?.toString(), publicOrigin: process.env.PUBLIC_API_BASE_URL, publicRef: process.env.PUBLIC_CAMPUS_REF },false);
+  if (request.headers.has("x-campus-selection")) return error(400, "QUERY_NOT_ALLOWED");
+  const campus = await forwardWebsiteCampus(request, path, apiOrigin()?.toString(), false);
+  if (campus) return campus;
+  const community = await forwardWebsiteCommunity(
+    request,
+    path,
+    {
+      origin: apiOrigin()?.toString(),
+      publicOrigin: process.env.PUBLIC_API_BASE_URL,
+      publicRef: process.env.PUBLIC_CAMPUS_REF,
+    },
+    false,
+  );
   if (community) return community;
   const method = request.method.toUpperCase();
   if (!allowed(method, path)) return error(404, "NOT_FOUND");
   const isLibrary = path[0] === "staff" && path[1] === "library";
+  const isArrival = path[0] === "staff" && path[1] === "attendance-records";
   const isChildMonthly =
     (path[0] === "staff" && path[1] === "child-monthly-reports") ||
     (path[0] === "parent" && path[1] === "relationships" && path[3] === "monthly-reports");
   if (
-    (isChildMonthly || isLibrary) &&
+    (isChildMonthly || isLibrary || isArrival) &&
     ["x-tenant-id", "x-campus-id", "x-user-id", "x-member-id", "x-actor-id", "x-role"].some(
       (header) => request.headers.has(header),
     )
   )
     return error(400, "SCOPE_NOT_ALLOWED");
   const requestUrl = new URL(request.url);
-  if (requestUrl.search || requestUrl.hash) return error(400, "QUERY_NOT_ALLOWED");
+  if (requestUrl.hash) return error(400, "QUERY_NOT_ALLOWED");
+  if (
+    requestUrl.search &&
+    !(
+      isArrival &&
+      method === "GET" &&
+      path.length === 2 &&
+      requestUrl.searchParams.size === 1 &&
+      validArrivalDate(requestUrl.searchParams.get("service_date"))
+    )
+  )
+    return error(400, "QUERY_NOT_ALLOWED");
   if (!trustedRequestOrigin(request, requestUrl)) return error(403, "ORIGIN_NOT_ALLOWED");
   if (path.join("/") === "public/contact-requests") return forwardContactRequest(request);
   const isLogin = method === "POST" && path.join("/") === "identity/login";
@@ -665,31 +711,59 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const token = isLogin ? undefined : cookieToken(request);
   if (!isLogin && !token && !isLogout) return error(401, "UNAUTHENTICATED");
   if (isLogout && !token) return json({ data: { logged_out: true } }, 200, responseHeaders);
-  const requiredRole = path[0] === "staff" ? "staff" :
-    ["parent", "guardian-relationships", "guardian-binding"].includes(path[0] ?? "") ? "parent" : null;
+  const requiredRole =
+    path[0] === "staff"
+      ? "staff"
+      : ["parent", "guardian-relationships", "guardian-binding"].includes(path[0] ?? "")
+        ? "parent"
+        : null;
   if (requiredRole && token) {
     try {
       const check = await fetch(new URL("/me", upstream), {
-        headers: { authorization: "Bearer " + token, accept: "application/json",...websiteCampusHeaders(request.headers.get("cookie")) },
-        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+        headers: {
+          authorization: "Bearer " + token,
+          accept: "application/json",
+          ...websiteCampusHeaders(request.headers.get("cookie")),
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
       });
       if (check.status === 401) {
         clearWebsiteSessionCookies(responseHeaders, request.url);
-        return json({ error: { code: "UNAUTHENTICATED", message: "登录状态已失效，请重新登录。" } }, 401, responseHeaders);
+        return json(
+          { error: { code: "UNAUTHENTICATED", message: "登录状态已失效，请重新登录。" } },
+          401,
+          responseHeaders,
+        );
       }
       if (!check.ok) return error(503, "IDENTITY_UNAVAILABLE");
       const payload: unknown = await check.json();
       const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);
-      if (identity?.role !== requiredRole)
-        return error(403, "ROLE_NOT_ALLOWED");
+      if (identity?.role !== requiredRole) return error(403, "ROLE_NOT_ALLOWED");
     } catch {
       return error(503, "IDENTITY_UNAVAILABLE");
     }
   }
 
-
   const body = method === "GET" ? { ok: true as const } : await readJsonBody(request);
   if (!body.ok) return body.response;
+  if (isArrival && method === "POST") {
+    const v = body.value;
+    if (
+      !isRecord(v) ||
+      (path.length === 2
+        ? Object.keys(v).length !== 2 ||
+          typeof v.student_id !== "string" ||
+          !UUID.test(v.student_id) ||
+          !validArrivalDate(v.service_date)
+        : Object.keys(v).length !== 2 ||
+          !positiveVersion(v.version) ||
+          typeof v.time !== "string" ||
+          !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(v.time))
+    )
+      return error(400, "INVALID_ATTENDANCE_INPUT");
+  }
   if (isLibrary && method === "POST") {
     const value = body.value;
     const favorite = path[4] === "favorite";
@@ -709,8 +783,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const headers = new Headers({ accept: "application/json" });
   if (body.value !== undefined) headers.set("content-type", "application/json");
   if (token) headers.set("authorization", `Bearer ${token}`);
-  for(const [name,value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))headers.set(name,value);
+  for (const [name, value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))
+    headers.set(name, value);
   const target = new URL(`/${path.join("/")}`, upstream);
+  if (isArrival) target.search = requestUrl.search;
 
   try {
     const response = await fetch(target, {
@@ -722,9 +798,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       ...(body.value === undefined ? {} : { body: JSON.stringify(body.value) }),
     });
     const payload: unknown = await response.json().catch(() => undefined);
-    if (response.ok && path.length === 1 && path[0] === "me" &&
-        token && readWebsiteSession(request.headers.get("cookie"), COOKIE)?.legacy &&
-        resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined)) {
+    if (
+      response.ok &&
+      path.length === 1 &&
+      path[0] === "me" &&
+      token &&
+      readWebsiteSession(request.headers.get("cookie"), COOKIE)?.legacy &&
+      resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined)
+    ) {
       responseHeaders.append("set-cookie", websiteSessionCookie(token, undefined, request.url));
       clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
     }
@@ -864,7 +945,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       );
       if (!Number.isFinite(maxAge) || maxAge < 1) return error(502, "INVALID_LOCAL_API_RESPONSE");
       responseHeaders.set("set-cookie", cookieHeader(data.access_token as string, maxAge, request));
-      responseHeaders.append("set-cookie",websiteCampusCookie("",request.url));
+      responseHeaders.append("set-cookie", websiteCampusCookie("", request.url));
       clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
       const safeData = { ...data };
       delete safeData.access_token;

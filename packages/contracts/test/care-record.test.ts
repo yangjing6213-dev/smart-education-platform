@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { CARE_RECORD_ACTIONS } from "../src/care-record.js";
@@ -17,7 +18,7 @@ test("care record actions are limited to actions supported by the API", () => {
 
 test("OpenAPI exposes the scoped care-record, attendance, and leave workflows", async () => {
   const document = JSON.parse(
-    await readFile(new URL("../openapi/v1.json", import.meta.url), "utf8"),
+    await readFile(existsSync(new URL("../../openapi/v1.json", import.meta.url)) ? new URL("../../openapi/v1.json", import.meta.url) : new URL("../openapi/v1.json", import.meta.url), "utf8"),
   ) as { paths?: Record<string, unknown> };
   const paths = document.paths ?? {};
 

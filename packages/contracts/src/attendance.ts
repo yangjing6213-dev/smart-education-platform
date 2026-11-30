@@ -86,3 +86,38 @@ export interface AttendanceParentProjection {
   readonly corrected: boolean;
   readonly confirmed_leave: boolean;
 }
+
+export function parseAttendanceStaffList(
+  value: unknown,
+  serviceDate?: string,
+): readonly AttendanceStaffProjection[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const time = (v: unknown) =>
+    v === null || (typeof v === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v));
+  for (const row of value) {
+    if (
+      typeof row !== "object" ||
+      row === null ||
+      !["id", "student_id", "student_display_ref", "class_ref", "service_date"].every(
+        (key) => typeof row[key] === "string" && row[key].length > 0,
+      ) ||
+      (serviceDate !== undefined && row.service_date !== serviceDate) ||
+      !ATTENDANCE_STATUSES.includes(row.status) ||
+      !time(row.arrival_time) ||
+      !time(row.departure_time) ||
+      !Number.isSafeInteger(row.version) ||
+      row.version < 1 ||
+      typeof row.corrected !== "boolean" ||
+      (row.correction_status !== null &&
+        !ATTENDANCE_CORRECTION_STATUSES.includes(row.correction_status)) ||
+      !Array.isArray(row.actions) ||
+      !row.actions.every((action: AttendanceAction) => ATTENDANCE_ACTIONS.includes(action))
+    )
+      return undefined;
+    const key = row.student_id + ":" + row.service_date;
+    if (seen.has(key)) return undefined;
+    seen.add(key);
+  }
+  return value as readonly AttendanceStaffProjection[];
+}

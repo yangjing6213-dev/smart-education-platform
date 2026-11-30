@@ -200,7 +200,6 @@ export function HomeContentPanel({ heading }: Readonly<{ heading: string }>) {
         <p className="pickup-review-eyebrow">首页内容 · 当前负责校区</p>
         <h1 id="home-content-title">{heading}</h1>
         <p>编辑并保存校区首页内容。草稿不会公开；发布和下架需要对应权限。</p>
-        <span className="preview-badge">仅使用合成示例资料</span>
       </header>
 
       {mode === "CHECKING" ? (

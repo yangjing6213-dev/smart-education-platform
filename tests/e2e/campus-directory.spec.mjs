@@ -29,6 +29,9 @@ const { PrismaInviteAccountStore } = await import(
 const { PrismaCampusDirectory } = await import(
   browserApiModuleUrl(root, "modules/directory/prisma-campus-directory.js")
 );
+const { PrismaAttendanceService } = await import(
+  browserApiModuleUrl(root, "modules/attendance/prisma-attendance.service.js")
+);
 const { PrivateDirectory } = await import(
   browserApiModuleUrl(root, "modules/directory/private-directory.js")
 );
@@ -134,7 +137,11 @@ test(
     await ops.student(ctx, student, input);
     await ops.student({ ...ctx, campusId: west }, randomUUID(), { ...input, name: "虚构滨海学生" });
     await ops.student(ctx, randomUUID(), { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
-    const api = await createApiApp({ inviteAuthService: auth, campusDirectoryOperations: ops });
+    const api = await createApiApp({
+      inviteAuthService: auth,
+      campusDirectoryOperations: ops,
+      attendanceOperations: new PrismaAttendanceService(db),
+    });
     await api.listen(0, "127.0.0.1");
     t.after(() => api.close());
     const origin = await startRoleSites(
@@ -223,6 +230,30 @@ test(
     );
     const card = teacher.locator("[data-student-id='" + student + "']");
     await card.getByText(/00000000001/u).waitFor();
+    await card.getByRole("button", { name: "登记到校", exact: true }).click();
+    assert.equal(
+      await db.attendanceRecord.count({ where: { tenantId: tenant } }),
+      0,
+      "opening confirmation does not write",
+    );
+    await card.getByRole("button", { name: "确认到校", exact: true }).click();
+    await card.locator("[data-arrival-state=ARRIVED]").waitFor();
+    assert.equal(await card.getByRole("button", { name: "登记到校", exact: true }).count(), 0);
+    await teacher.reload();
+    await card.locator("[data-arrival-state=ARRIVED]").waitFor();
+    const attendance = await db.attendanceRecord.findMany({ where: { tenantId: tenant } });
+    assert.equal(attendance.length, 1);
+    assert.equal(attendance[0].studentId, student);
+    assert.equal(attendance[0].campusId, campus);
+    assert.equal(attendance[0].status, "ARRIVED");
+    assert.equal(
+      (
+        await parent.request.get(
+          origin + "/api-local/staff/attendance-records?service_date=2026-12-01",
+        )
+      ).status(),
+      403,
+    );
     await card.locator("summary").click();
     await card.getByLabel("学校", { exact: true }).fill("虚构更新学校");
     await card.getByRole("button", { name: "保存学生资料", exact: true }).click();
@@ -277,6 +308,7 @@ test(
           teacherAssignedClassOnly: true,
           parentOwnChildOnly: true,
           contactSynced: true,
+          teacherArrivalConfirmedAndPersistent: true,
           campusSwitchClearsPage: true,
           mobileWidths: [390, 1280],
           runtimeErrors: errors,

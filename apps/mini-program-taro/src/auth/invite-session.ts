@@ -263,7 +263,10 @@ export class InviteSession {
     data?: unknown,
     photoVersion?: number,
   ): Promise<unknown> {
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path)) throw new Error("接口路径无效。");
+    const day = method === "GET" ? /^\/staff\/attendance-records\?service_date=(\d{4}-\d{2}-\d{2})$/u.exec(path)?.[1] : undefined;
+    const date = day ? new Date(day + "T00:00:00.000Z") : undefined;
+    const dayQuery = date !== undefined && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;

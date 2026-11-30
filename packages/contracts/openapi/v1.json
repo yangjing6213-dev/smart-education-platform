@@ -3485,10 +3485,13 @@
       "get": {
         "operationId": "listStaffAttendanceRecords",
         "summary": "List attendance records in assigned classes",
-        "description": "Requires attendance:write or attendance:review. Scope is resolved from trusted identity and active class assignments.",
+        "description": "Requires attendance:write or attendance:review. Scope is resolved from trusted identity and active class assignments. Optionally pass one service_date calendar date to read only that day; duplicate or other query keys are rejected.",
         "x-auth-required": true,
         "x-scope-required": true,
-        "x-required-capability": ["attendance:write", "attendance:review"],
+        "x-required-capability": [
+          "attendance:write",
+          "attendance:review"
+        ],
         "responses": {
           "200": {
             "description": "Scoped attendance records.",
@@ -3505,8 +3508,23 @@
           },
           "403": {
             "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "service_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "One exact YYYY-MM-DD calendar date; other query keys are rejected."
+          }
+        ]
       },
       "post": {
         "operationId": "createStaffAttendanceRecord",

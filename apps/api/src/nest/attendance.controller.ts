@@ -247,13 +247,14 @@ export class AttendanceController {
     response: ApiHttpResponse,
     requestId: string,
     required: AttendanceCapability | readonly AttendanceCapability[],
+    queryKeys: readonly string[] = [],
   ): Promise<AttendanceContext | undefined> {
     const access = await this.authorize(request, required);
     if (!access.ok) {
       response.status(access.status).json(errorBody(access.code, access.message, requestId));
       return undefined;
     }
-    if (Object.keys(request.query).length > 0) {
+    if (Object.keys(request.query).some((key) => !queryKeys.includes(key))) {
       response.status(400).json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
       return undefined;
     }
@@ -280,13 +281,21 @@ export class AttendanceController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const context = await this.access(request, response, requestId, [
-      "attendance:write",
-      "attendance:review",
-    ]);
+    const context = await this.access(
+      request,
+      response,
+      requestId,
+      ["attendance:write", "attendance:review"],
+      ["service_date"],
+    );
     if (context === undefined) return;
+    const day = request.query.service_date;
+    if (day !== undefined && !isDate(day))
+      return response
+        .status(400)
+        .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     return response.status(200).json({
-      data: await this.service.listStaff(context),
+      data: await this.service.listStaff(context, day as string | undefined),
       request_id: requestId,
     });
   }

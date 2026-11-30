@@ -99,6 +99,9 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
   const apiPort = await listen(secure);
   t.after(() => close(secure));
   const api = "https://a1652-api.test:" + apiPort;
+  const variant = process.env.TASK20_BROWSER_CANDIDATE_VARIANT;
+  if (variant !== undefined && variant !== "final") throw new Error("CANDIDATE_VARIANT_INVALID");
+  const suffix = variant === "final" ? "-final" : "";
   const sites = {};
   for (const role of ["user", "admin"]) {
     const probe = httpServer();
@@ -129,7 +132,8 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
           PUBLIC_API_BASE_URL: publicRef ? api : "",
           PUBLIC_CAMPUS_REF: publicRef ?? "",
           NODE_EXTRA_CA_CERTS: resolve(run, "tls/local-test.crt"),
-          TASK20_NEXT_DIST_DIR: ".next-rc-a1652-" + role + "-web" + (legacy ? "-ui-dev" : ""),
+          TASK20_NEXT_DIST_DIR:
+            ".next-rc-a1652-" + role + "-web" + suffix + (legacy ? "-ui-dev" : ""),
           TASK20_NEXT_ADMIN_SERVICE_PORT: legacy ? "4319" : "",
           TASK20_NEXT_TSCONFIG: "../../artifacts/rc-a1652/run/admin-web.next.tsconfig.json",
           TASK20_ADMIN_NEXT_TSCONFIG: "../../artifacts/rc-a1652/run/admin-web.next.tsconfig.json",

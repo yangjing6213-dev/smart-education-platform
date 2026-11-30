@@ -388,6 +388,24 @@ test(
       const record = created.body.data as Record<string, unknown>;
       const recordId = record.id as string;
       assert.equal(typeof recordId, "string");
+      const dayRows = await requestJson(
+        api.baseUrl,
+        "/staff/attendance-records?service_date=" + serviceDate,
+        "writer",
+      );
+      assert.equal(dayRows.status, 200);
+      assert.deepEqual(
+        (dayRows.body.data as { id: string }[]).map((row) => row.id),
+        [recordId],
+      );
+      const emptyDay = await requestJson(
+        api.baseUrl,
+        "/staff/attendance-records?service_date=2099-01-01",
+        "writer",
+      );
+      assert.equal(emptyDay.status, 200);
+      assert.deepEqual(emptyDay.body.data, []);
+
       const invalidArrival = await requestJson(
         api.baseUrl,
         `/staff/attendance-records/${recordId}/arrive`,

@@ -47,7 +47,10 @@ export interface AttendanceOperations {
   listStaffStudents(
     context: AttendanceContext,
   ): Promise<readonly AttendanceStaffStudentProjection[]>;
-  listStaff(context: AttendanceContext): Promise<readonly AttendanceStaffProjection[]>;
+  listStaff(
+    context: AttendanceContext,
+    serviceDate?: string,
+  ): Promise<readonly AttendanceStaffProjection[]>;
   create(
     context: AttendanceContext,
     input: { readonly student_id: string; readonly service_date: string },
@@ -381,12 +384,16 @@ export class PrismaAttendanceService implements AttendanceOperations {
 
   public async listStaff(
     context: AttendanceContext,
+    serviceDate?: string,
   ): Promise<readonly AttendanceStaffProjection[]> {
     const scopes = await staffScopes(this.prisma, context);
     const where = staffWhere(scopes);
     if (where.length === 0) return [];
     const rows = await this.prisma.attendanceRecord.findMany({
-      where: { OR: where },
+      where: {
+        OR: where,
+        ...(serviceDate ? { serviceDate: new Date(serviceDate + "T00:00:00.000Z") } : {}),
+      },
       include: recordInclude,
       orderBy: [{ serviceDate: "desc" }, { updatedAt: "desc" }],
     });

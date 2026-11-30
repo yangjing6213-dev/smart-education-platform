@@ -50,6 +50,9 @@ export function resolveReleaseBrowserPaths(repositoryRoot, env = process.env) {
   if (!strictChild(artifacts, artifactRoot)) throw new Error("ARTIFACT_ROOT_OUTSIDE_TASK");
   const task = relative(artifacts, artifactRoot).split(sep)[0];
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/u.test(task)) throw new Error("TASK_DIRECTORY_INVALID");
+  const variant = env.TASK20_BROWSER_CANDIDATE_VARIANT;
+  if (variant !== undefined && variant !== "final") throw new Error("CANDIDATE_VARIANT_INVALID");
+  const suffix = variant === "final" ? "-final" : "";
   let apiRuntimeRoot = resolve(artifactRoot, "api-dist/runtime/src");
   if (env.TASK20_BROWSER_API_MODE !== undefined) {
     if (env.TASK20_BROWSER_API_MODE !== "preflight-candidate")
@@ -57,7 +60,7 @@ export function resolveReleaseBrowserPaths(repositoryRoot, env = process.env) {
     if (env.TASK20_API_RUNTIME !== undefined) throw new Error("API_RUNTIME_OVERRIDE_FORBIDDEN");
     if (artifactRoot !== join(artifacts, task, "run"))
       throw new Error("CANDIDATE_ARTIFACT_ROOT_INVALID");
-    apiRuntimeRoot = join(root, "apps", "api", `.dist-${task}-api`, "src");
+    apiRuntimeRoot = join(root, "apps", "api", `.dist-${task}-api${suffix}`, "src");
   } else if (env.TASK20_API_RUNTIME !== undefined) {
     if (!configured(env.TASK20_API_RUNTIME)) throw new Error("API_RUNTIME_INVALID");
     apiRuntimeRoot = resolve(root, env.TASK20_API_RUNTIME);
@@ -68,15 +71,16 @@ export function resolveReleaseBrowserPaths(repositoryRoot, env = process.env) {
   return {
     artifactRoot,
     apiRuntimeRoot,
-    userDistDirectory: `.next-${task}-user-web`,
-    adminDistDirectory: `.next-${task}-admin-web`,
+    userDistDirectory: `.next-${task}-user-web${suffix}`,
+    adminDistDirectory: `.next-${task}-admin-web${suffix}`,
   };
 }
 
 export function browserApiModuleUrl(repositoryRoot, file, env = process.env) {
-  const runtime = env.TASK20_BROWSER_API_MODE === undefined
-    ? resolve(repositoryRoot, "apps/api/dist/src")
-    : resolveReleaseBrowserPaths(repositoryRoot, env).apiRuntimeRoot;
+  const runtime =
+    env.TASK20_BROWSER_API_MODE === undefined
+      ? resolve(repositoryRoot, "apps/api/dist/src")
+      : resolveReleaseBrowserPaths(repositoryRoot, env).apiRuntimeRoot;
   const modulePath = resolve(runtime, file);
   if (!strictChild(runtime, modulePath)) throw new Error("API_MODULE_OUTSIDE_RUNTIME");
   return pathToFileURL(modulePath);

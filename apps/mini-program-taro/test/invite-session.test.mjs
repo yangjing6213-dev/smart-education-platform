@@ -1025,3 +1025,26 @@ test("concurrent denied restores clear stale authority for both components", asy
   assert.equal(storage.value,null);
   assert.equal(storage.clears,1);
 });
+
+test("teacher day attendance permits one valid date query only on GET", async () => {
+  let calls = 0;
+  const identity = { ...parentIdentity, memberships: [{ status: "ACTIVE", capabilities: ["care:write", "attendance:write"] }] };
+  const { session } = createHarness({ storedSession: { accessToken: token, expiresAt }, request: async (url) => {
+    if (new URL(url).pathname === "/me") return { statusCode: 200, data: { data: identity } };
+    calls++;
+    assert.equal(new URL(url).search, "?service_date=2026-12-01");
+    return { statusCode: 200, data: { data: [] } };
+  }});
+  await session.restore();
+  const path = "/staff/attendance-records?service_date=2026-12-01";
+  assert.deepEqual(await session.getAuthenticated(path), []);
+  for (const path of [
+    "/staff/attendance-records?service_date=2026-02-30",
+    "/staff/attendance-records?service_date=2026-12-01&service_date=2026-12-02",
+    "/staff/attendance-records?campus_id=forged",
+    "/parent/fees?service_date=2026-12-01",
+    "//external.invalid/path", "/staff/attendance-records?service_date=2026-12-01#fragment",
+  ]) await assert.rejects(session.getAuthenticated(path));
+  await assert.rejects(session.postAuthenticated(path, {}));
+  assert.equal(calls, 1);
+});

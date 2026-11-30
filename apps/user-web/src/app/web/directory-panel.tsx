@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  parseAttendanceStaffList,
+  type AttendanceStaffProjection,
   CARE_TYPES,
   GENDERS,
   WORK_STATUSES,
@@ -47,6 +49,10 @@ async function call(base: string, path = "", body?: unknown) {
   }
   return typeof v === "object" && v !== null && "data" in v ? v.data : undefined;
 }
+function attendanceClock() {
+  const local = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+  return { day: local.slice(0, 10), time: local.slice(11, 16) };
+}
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
   const [data, setData] = useState<DirectoryPayload>(),
     [busy, setBusy] = useState(false),
@@ -54,11 +60,50 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     [search, setSearch] = useState(""),
     [archived, setArchived] = useState(false),
     [tab, setTab] = useState<"students" | "staff">("students");
+  const [arrivals, setArrivals] = useState<readonly AttendanceStaffProjection[]>(),
+    [arrivalDay, setArrivalDay] = useState(""),
+    [arrivalMessage, setArrivalMessage] = useState(""),
+    [confirmArrival, setConfirmArrival] = useState<string>();
   const base = role === "admin" ? "/api/admin/directory" : "/api-local/" + role + "/directory";
   async function reload() {
     const next = parseDirectoryPayload(await call(base));
     if (!next) throw new Error("名单返回内容不正确，请重新读取。");
     setData(next);
+    setConfirmArrival(undefined);
+    setArrivals(undefined);
+    setArrivalMessage("");
+    if (role === "staff") {
+      try {
+        const me = await call("/api-local/me");
+        const canWrite =
+          typeof me === "object" &&
+          me !== null &&
+          "memberships" in me &&
+          Array.isArray(me.memberships) &&
+          me.memberships.some(
+            (m: unknown) =>
+              typeof m === "object" &&
+              m !== null &&
+              "status" in m &&
+              m.status === "ACTIVE" &&
+              "capabilities" in m &&
+              Array.isArray(m.capabilities) &&
+              m.capabilities.includes("attendance:write"),
+          );
+        if (canWrite) {
+          const { day } = attendanceClock();
+          const rows = parseAttendanceStaffList(
+            await call("/api-local/staff/attendance-records?service_date=" + day),
+            day,
+          );
+          if (!rows) throw new Error("考勤返回内容不正确。");
+          setArrivals(rows);
+          setArrivalDay(day);
+        }
+      } catch {
+        setArrivalMessage("今日到校状态暂时无法读取，请刷新名单后再试。");
+      }
+    }
     return next;
   }
   useEffect(() => {
@@ -92,6 +137,44 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "保存失败，请重试。");
       return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function markArrival(student: DirectoryStudent) {
+    if (busy || !arrivals || student.record_status !== "ACTIVE") return;
+    setBusy(true);
+    setConfirmArrival(undefined);
+    try {
+      const clock = attendanceClock();
+      if (clock.day !== arrivalDay) throw new Error("日期已更新，请刷新名单。");
+      let row = arrivals.find((v) => v.student_id === student.id);
+      if (!row) {
+        const created = await call("/api-local/staff/attendance-records", "", {
+          student_id: student.id,
+          service_date: clock.day,
+        });
+        row = parseAttendanceStaffList([created], clock.day)?.[0];
+      }
+      if (
+        !row ||
+        row.status !== "NOT_ARRIVED" ||
+        row.correction_status === "PENDING" ||
+        !row.actions.includes("arrive")
+      ) {
+        throw new Error("到校状态已变化，请刷新名单核对。");
+      }
+      await call("/api-local/staff/attendance-records/" + row.id + "/arrive", "", {
+        version: row.version,
+        time: clock.time,
+      });
+      await reload();
+      setMessage(student.name + "已登记到校。");
+    } catch {
+      await reload().catch(() => {
+        setArrivals(undefined);
+      });
+      setMessage("登记未完成或状态已变化，请核对最新状态后重试。");
     } finally {
       setBusy(false);
     }
@@ -136,6 +219,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       <p role="status" aria-live="polite">
         {message}
       </p>
+      {arrivalMessage ? <p role="status">{arrivalMessage}</p> : null}
       {!data ? null : (
         <>
           {role === "admin" ? (
@@ -261,6 +345,61 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                           : "未填写"}
                       </dd>
                     </dl>
+                    {role === "staff" && arrivals && s.record_status === "ACTIVE"
+                      ? (() => {
+                          const row = arrivals.find((v) => v.student_id === s.id);
+                          const eligible =
+                            !row ||
+                            (row.status === "NOT_ARRIVED" &&
+                              row.correction_status !== "PENDING" &&
+                              row.actions.includes("arrive"));
+                          return (
+                            <div
+                              className="directory-arrival"
+                              data-arrival-state={row?.status ?? "NOT_ARRIVED"}
+                            >
+                              <p>
+                                今日到校：
+                                {row?.status === "DEPARTED"
+                                  ? "已离校 " + row.departure_time
+                                  : row?.status === "ARRIVED"
+                                    ? "已到校 " + row.arrival_time
+                                    : "未登记"}
+                                {row?.correction_status === "PENDING" ? "（更正待审核）" : ""}
+                              </p>
+                              {eligible ? (
+                                confirmArrival === s.id ? (
+                                  <div className="directory-toolbar">
+                                    <p>请确认学生已实际到校，再完成登记。</p>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => void markArrival(s)}
+                                    >
+                                      确认到校
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => setConfirmArrival(undefined)}
+                                    >
+                                      取消
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => setConfirmArrival(s.id)}
+                                  >
+                                    登记到校
+                                  </button>
+                                )
+                              ) : null}
+                            </div>
+                          );
+                        })()
+                      : null}
                     {role !== "parent" ? (
                       <>
                         <details>

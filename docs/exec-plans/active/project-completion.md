@@ -435,6 +435,43 @@ WEB-08 补充同批回修：接送凭证生成缺少授权 ID/版本，需在既
 
 第三轮复测入口已封存：artifacts/rc-a1652/run/qa-handoff-round3.md，产品输入 5d905727d5ed2626dd319303b16bbe811dcc7f4b90b9697c4072334a4641556c，回环 http://127.0.0.1:61760。WEB-05/07/08 已完成对应数据库及真实 UI 回修验证，独立第三轮待回执；全量管理回归仍核对夹具，完整矩阵尚未闭合。13 项未接模块保持 NOT_ENABLED。数据库/权限确认待答，外部发布未执行。
 
+
+### A1.652 补齐到校登记入口及收尾文案
+
+原生实点定位到通用客户端禁止所有查询字符串；只补充 GET /staff/attendance-records?service_date=有效日期，其他查询、重复键、跨角色和写操作继续拒绝。全量契约测试另外揭示两项原有测试入口问题：编译后 OpenAPI 读取路径错误、已存在的公开咨询/管理员收件路径未列入精确清单。按实际接口补全测试清单及到校日期查询文档，保留精确断言。
+- MODIFY apps/mini-program-taro/src/auth/invite-session.ts
+- MODIFY apps/mini-program-taro/test/invite-session.test.mjs
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- MODIFY packages/contracts/test/care-record.test.ts
+
+
+Mini 首次构建证明新增统一考勤契约位于应用外，须在既有 Taro compile.include 精确追加 attendance.ts，沿用已有 TypeScript loader，不加依赖。发布 API 地址继续为既有 https://api.enhe-tongxin.com。
+- MODIFY apps/mini-program-taro/config/index.ts
+
+
+到校读回使用现有统一考勤契约增加列表校验，两端共用，避免无效响应误显示可登记状态。验证辅助脚本只接受空值或 final 候选后缀，原封存预览路径保持不变。
+- MODIFY packages/contracts/src/attendance.ts
+- MODIFY tests/e2e/helpers/release-browser-paths.mjs
+- MODIFY tests/e2e/helpers/release-browser-paths.test.mjs
+- CREATE packages/contracts/test/attendance-projection.test.ts
+
+
+第三轮接送核验前置暴露网站/小程序老师名单没有到校登记入口。按负责人“涉及角色联动的必要新增需求直接开发”的授权，复用既有 attendance:write，老师只可为当前校区负责班级的在读学生确认今天到校。名单显示当天到校/离校状态，操作需要再次确认；只有 NOT_ARRIVED 可变 ARRIVED，不覆盖既有离校、未决考勤或历史，错误/冲突后刷新状态。到校接口增加单一 service_date 日期过滤（严格日期/键校验），避免为名单读取全量历史；沿用租户/校区/班级、版本及审计。网站 BFF 和原生传输分别接入，同步 33 页 Mini 的现有名单页面，不新增路由、岗位能力、表/迁移或服务。
+
+同时移除首页内容编辑器不论记录状态都显示的“仅使用合成示例资料”测试徽标，保留真正的未保存草稿/示例内容状态。先做接口日期和网页代理拒绝测试、真实数据库名单到校验证，再实施；复跑相关后端/两站/小程序及发布矩阵。原独立 QA v2/v3 继续使用封存 a47fa756ab9cc7c1e10099a44be1db899b60b191 和旧构建，不覆盖运行目录；新验证输出使用 .dist-rc-a1652-api-final、.next-rc-a1652-*-final 与 run/mini-project-a1652-final-v2（保留先前产物与失败回执，新增客户端日期查询后重新构建同版验证），最终封存单独记录，不把旧预览冒充新产物。
+
+- MODIFY apps/api/src/nest/attendance.controller.ts
+- MODIFY apps/api/src/modules/attendance/prisma-attendance.service.ts
+- CREATE apps/api/test/attendance-day-filter.test.ts
+- MODIFY apps/api/test/prisma-attendance.integration.test.ts
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
+- CREATE apps/user-web/test/invite-attendance-proxy.test.mjs
+- MODIFY apps/user-web/src/app/web/directory-panel.tsx
+- MODIFY apps/mini-program-taro/src/directory/panel.tsx
+- MODIFY tests/e2e/campus-directory.spec.mjs
+- MODIFY apps/admin-web/src/app/admin/home-content/home-content-panel.tsx
+
 HISTORICAL_BATCH=A1.651;STATUS=DEPLOYED_AND_VERIFIED;BASE=c5c37f8382719f068ea6dad0818c480f12e660ec
 
 ## A1.651 网站导航、咨询与老师称谓（2026-11-30）
