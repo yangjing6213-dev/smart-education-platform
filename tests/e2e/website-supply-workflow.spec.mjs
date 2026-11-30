@@ -1,4 +1,4 @@
-/* global document, innerWidth */
+/* global document, innerWidth, getComputedStyle */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
@@ -309,6 +309,14 @@ test(
     ]) {
       await page.setViewportSize({ width: 390, height: 844 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if(name==="admin"){
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector(".admin-sidebar")).visibility==="hidden");
+        await page.getByRole("button",{name:"打开菜单",exact:true}).click();
+        assert.equal(await page.getByRole("button",{name:"关闭菜单",exact:true}).getAttribute("aria-expanded"),"true");
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(()=>getComputedStyle(document.querySelector(".admin-sidebar")).visibility==="hidden");
+        assert(await page.getByRole("button",{name:"打开菜单",exact:true}).evaluate(el=>el===document.activeElement));
+      }
       await page.screenshot({ path: resolve(out, name + "-390.png"), fullPage: true });
     }
     await writeFile(
