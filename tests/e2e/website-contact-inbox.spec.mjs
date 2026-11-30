@@ -13,7 +13,7 @@ const execute = promisify(execFile);
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
-const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"]]);
+const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"]]);
 const batch = testBatches.get(config.port);
 assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
 assert.equal(config.username, batch + "_web_e2e");
@@ -167,6 +167,9 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "LIMITED");
 
   const form = page.locator("[data-contact-intent-form]");
+  assert.deepEqual(await form.getByLabel("想了解的方向（选填）").locator("option").allTextContents(),
+    ["请选择", "课后托管", "教师团队", "一日流程", "费用咨询", "管理形式", "教育形式", "其他"]);
+
   await form.getByLabel("联系人", { exact: true }).fill("合成移动端联系");
   await form.getByLabel("手机号码").fill("19900000000");
   await form.getByLabel("想了解的方向（选填）").selectOption("care");
@@ -176,6 +179,20 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   assert.equal(await form.getByLabel("联系人", { exact: true }).inputValue(), "");
   assert.equal(await page.evaluate(() => sessionStorage.length + localStorage.length), 0);
 
+  for (const [index, topic] of ["fees", "manage", "educate", "other"].entries()) {
+    await form.getByLabel("联系人", { exact: true }).fill("合成新增方向" + index);
+    await form.getByLabel("手机号码").fill("1990000000" + (index + 1));
+    await form.getByLabel("想了解的方向（选填）").selectOption(topic);
+    await form.getByRole("checkbox").check();
+    const sent = page.waitForResponse(response =>
+      response.url().endsWith("/api-local/public/contact-requests") && response.request().method() === "POST");
+    await form.getByRole("button", { name: "提交", exact: true }).click();
+    assert.equal((await sent).status(), 201, topic);
+    await form.getByRole("status").filter({ hasText: "已提交。" }).waitFor();
+    const record = (await operations.list([scope])).find(message => message.contact_name === "合成新增方向" + index);
+    assert.equal(record?.topic, topic);
+  }
+
   const guestInbox = await context.request.get(adminBaseUrl + "/api/admin/contact-inbox");
   assert.equal(guestInbox.status(), 401);
   await context.addCookies([{ name: "student_care_admin_session", value: ownerToken, url: adminBaseUrl }]);
@@ -184,6 +201,12 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await trigger.click();
   const inbox = page.getByRole("dialog", { name: "站内信息" });
   await inbox.getByText("合成移动端联系", { exact: true }).waitFor();
+  for (const [index, label] of ["费用咨询", "管理形式", "教育形式", "其他"].entries()) {
+    const message = inbox.getByText("合成新增方向" + index, { exact: true }).locator("..");
+    await message.waitFor();
+    assert.match(await message.innerText(), new RegExp(label), "管理员应看到新增咨询方向");
+  }
+
   assert.equal(await inbox.getByRole("link", { name: "19900000000", exact: true }).getAttribute("href"),
     "tel:19900000000");
   assert.equal(await inbox.evaluate((dialog) => dialog.getBoundingClientRect().right <= innerWidth), true);

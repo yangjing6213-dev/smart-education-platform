@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { AddressInfo } from "node:net";
 import type { TrustedAuthResult } from "@student-care/auth";
-import { parseWebContactInbox } from "@student-care/contracts";
+import { parseWebContactInbox, parseWebContactInput, type WebContactInput } from "@student-care/contracts";
 import { createApiApp } from "../src/nest/api-app.js";
 import type { WebContactOperations } from "../src/nest/web-contact.module.js";
 
@@ -16,21 +16,22 @@ const input = {
   phone: "19900000000",
   topic: "care",
   consent: true,
-};
+} as const;
 
 test("public contact writes are scoped and private, and only authorized administrators receive them", async (t) => {
   let auth: TrustedAuthResult | undefined;
   let createCalls = 0;
+  let expectedInput: WebContactInput = input;
   const operations: WebContactOperations = {
     submit: async (scope, contact) => {
       assert.deepEqual(scope, { tenantId, campusId });
-      assert.deepEqual(contact, input);
+      assert.deepEqual(contact, expectedInput);
       createCalls += 1;
       return "ACCEPTED";
     },
     list: async (scopes) => {
       if (scopes.some((scope) => scope.tenantId === tenantId && scope.campusId === campusId)) {
-        return [{ id: input.request_id, contact_name: input.contact_name, phone: input.phone, topic: "care",
+        return [{ id: input.request_id, contact_name: input.contact_name, phone: input.phone, topic: expectedInput.topic,
           received_at: "2026-11-30T01:23:45.000Z" }];
       }
       return [];
@@ -63,6 +64,7 @@ test("public contact writes are scoped and private, and only authorized administ
   assert.equal((await send({ ...input, campus_id: otherCampusId })).status, 400);
   assert.equal((await send(input, publicRoute + "&campus_id=" + otherCampusId)).status, 400);
   assert.equal((await send(input, "/public/contact-requests?public_ref=unknown")).status, 403);
+  assert.equal((await send({ ...input, topic: "unknown" })).status, 400);
   assert.equal(createCalls, 0);
   const accepted = await send(input);
   assert.equal(accepted.status, 201);
@@ -85,4 +87,16 @@ test("public contact writes are scoped and private, and only authorized administ
   assert.ok(messages);
   assert.equal(messages[0]?.contact_name, input.contact_name);
   assert.equal(messages[0]?.phone, input.phone);
+
+  for (const topic of ["fees", "manage", "educate", "other"]) {
+    const contact = parseWebContactInput({ ...input, topic });
+    assert.ok(contact, "新增咨询方向应通过统一输入校验：" + topic);
+    expectedInput = contact;
+    assert.equal((await send(contact)).status, 201, topic);
+    const response = await fetch(base + inbox);
+    assert.equal(response.status, 200);
+    const parsed = parseWebContactInbox((await response.json() as { data: unknown }).data);
+    assert.equal(parsed?.[0]?.topic, topic, "收件列表应保留咨询方向");
+  }
+
 });

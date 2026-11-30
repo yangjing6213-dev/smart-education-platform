@@ -1,4 +1,14 @@
-CURRENT_ACTIVE_BATCH=A1.649;STATUS=WEBSITE_RESTORATION_AND_SEPARATE_WELCOME;BASE=4a4167bbf27b45939664fe89c15fbd7f4ee01ced
+CURRENT_ACTIVE_BATCH=A1.650;STATUS=CONTACT_TOPICS_EXPANSION;BASE=a005c0557d3142d06b3ecad0f3a726658ea1e9a7
+
+## A1.650 咨询方向补充（2026-11-30）
+
+负责人要求在“想了解的方向（选填）”中增加“费用咨询、管理形式、教育形式、其他”，保留原有三个选项。网页表单、管理员收件和 Nest 接口复用 packages/contracts/src/web-contact.ts 的统一选项表。新增短键 fees、manage、educate、other，兼容原先 varchar(7)。数据库当前校验只接受 care、team、routine，须新建追加迁移扩展该校验，保留已有消息、表、权限和校区范围。
+
+准确写集为 MODIFY packages/contracts/src/web-contact.ts、apps/api/test/web-contact-inbox.test.ts、tests/e2e/website-contact-inbox.spec.mjs、PLANS.md、docs/exec-plans/active/project-completion.md；CREATE apps/api/prisma/migrations/202611300002_web_contact_topics/migration.sql。仅沿用当前 C 盘隔离候选，临时脚本、编译、构建、合成数据库和收据归本副本 artifacts/rc-a1650/run、apps/api/.dist-rc-a1650-api 及 apps/{user-web,admin-web}/.next-rc-a1650-*。next-env.d.ts 核对原哈希后恢复。依赖和旧产物沿用，原 D 盘工作区保留。
+
+先用已有 API 测试复现新增方向被拒绝，再扩展统一选项和校验；本机临时 PostgreSQL 验证旧消息保留、新增四方向逐个成功提交并在授权管理员收件中显示、非法值被拒绝及角色/校区隔离。复核十五项发布矩阵，变化的共享包覆盖 API 和两站，Mini 相同产物依据输入影响复用之前通过的证据。两站构建及浏览器验证通过后执行既有原分支推送和网站部署。负责人本轮已明确批准这次迁移及配套接口更新、验证后上线。SQL SHA-256 为 899DC5EC464DA5850B83BCDAA75815A40BAB94879A3A7D762DBCDC2B6A530288；执行后移除一次性身份，现有接口仅更新对应编译清单并重启。迁移、回退及发布实际结果记录在本批回执。
+
+HISTORICAL_BATCH=A1.649;STATUS=WEBSITE_RESTORATION_AND_SEPARATE_WELCOME;BASE=4a4167bbf27b45939664fe89c15fbd7f4ee01ced
 
 ## A1.649 独立开场和原版网站（2026-11-30）
 

@@ -2,6 +2,10 @@ export const WEB_CONTACT_TOPICS = {
   care: "课后托管",
   team: "教师团队",
   routine: "一日流程",
+  fees: "费用咨询",
+  manage: "管理形式",
+  educate: "教育形式",
+  other: "其他",
 } as const;
 
 export type WebContactTopic = keyof typeof WEB_CONTACT_TOPICS;
