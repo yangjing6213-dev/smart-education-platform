@@ -11,6 +11,7 @@ import {
   type StaffPickupPreview,
 } from "../../../pickup/parent-pickup";
 import "./index.css";
+import { PickupExceptionPanel } from "./pickup-exception-panel";
 
 type PageStatus = "LOADING" | "READY" | "ERROR" | "LOGIN";
 
@@ -386,6 +387,7 @@ export default function StaffPickupPage() {
       <Text className="staff-pickup-footnote">
         只显示学生代号、班级代号和接送人代号；凭证不会保存到本机。
       </Text>
+      {ready ? <PickupExceptionPanel blocked={busy} /> : null}
     </View>
   );
 }

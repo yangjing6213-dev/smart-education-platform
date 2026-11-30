@@ -1,4 +1,5 @@
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
+import { forwardWebsitePickupException } from "../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
 import {
   websiteCampusHeaders,
   websiteCampusCookie,
@@ -651,6 +652,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (request.headers.has("x-campus-selection")) return error(400, "QUERY_NOT_ALLOWED");
   const campus = await forwardWebsiteCampus(request, path, apiOrigin()?.toString(), false);
   if (campus) return campus;
+  const pickupException = await forwardWebsitePickupException(request, path, apiOrigin()?.toString());
+  if (pickupException) return pickupException;
   const community = await forwardWebsiteCommunity(
     request,
     path,

@@ -1887,3 +1887,8 @@ a {
   margin-block-start: 48px;
   padding-block: 24px;
 }
+.pickup-exception-fields { display: grid; gap: 16px; min-width: 0; padding: 16px; border: 1px solid #dce7d3; border-radius: 12px; }
+.pickup-exception-fields label { display: grid; gap: 8px; min-width: 0; }
+.pickup-exception-fields label:has(input[type="checkbox"]) { display: flex; align-items: start; }
+.pickup-exception-fields select { box-sizing: border-box; width: 100%; min-width: 0; padding: 12px; border: 1px solid #c4d5b9; border-radius: 8px; color: #173b2d; background: white; font: inherit; }
+.pickup-exception-fields select:focus-visible, .pickup-exception-fields input:focus-visible { outline: 3px solid #62843d; outline-offset: 2px; }

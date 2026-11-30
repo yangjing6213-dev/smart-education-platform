@@ -40,6 +40,7 @@ import { resolvePublicCampusScope } from "./public-campus-scope.js";
 import { PrismaFeesService } from "../modules/fees/prisma-fees.service.js";
 import { PrismaStudentTransferService } from "../modules/student-transfers/prisma-student-transfer.service.js";
 import { PrismaParentPickupService } from "../modules/pickup/prisma-parent-pickup.service.js";
+import { PrismaPickupExceptionService } from "../modules/pickup/prisma-pickup-exception.service.js";
 
 export function createProductionApiOptions(
   prisma: PrismaClient,
@@ -95,6 +96,7 @@ export function createProductionApiOptions(
     feesOperations: new PrismaFeesService(prisma),
     studentTransferOperations: new PrismaStudentTransferService(prisma),
     parentPickupOperations: new PrismaParentPickupService(prisma),
+    pickupExceptionOperations: new PrismaPickupExceptionService(prisma),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),

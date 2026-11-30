@@ -1,6 +1,5 @@
 const localPrototypeTitles: Readonly<Record<string, string>> = {
   "/admin/supply-request-review": "物资申请审核",
-  "/admin/pickup-review": "接送异常处理",
   "/admin/statistics": "运营统计",
   "/admin/staff-credentials": "老师资格证照",
   "/admin/staff-operations": "老师支持与招聘",

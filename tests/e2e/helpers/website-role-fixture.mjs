@@ -56,7 +56,7 @@ export function fixtureFetch(role, handler) {
 }
 
 // Runs the exact production builds against a loopback HTTPS API with certificate validation.
-export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = false, publicRef }) {
+export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = false, publicRef, distDirs }) {
   const { createServer: httpServer, request } = await import("node:http");
   const { createServer: httpsServer } = await import("node:https");
   const { readFile } = await import("node:fs/promises");
@@ -109,6 +109,8 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
     await close(probe);
     const cwd = resolve(root, "apps", role + "-web");
     const legacy = legacyAdmin && role === "admin";
+    const distDir = distDirs?.[role] ?? ".next-rc-a1652-" + role + "-web" + suffix + (legacy ? "-ui-dev" : "");
+    if (!/^\.next-[A-Za-z0-9_-]+$/u.test(distDir)) throw new Error("CANDIDATE_BUILD_DIRECTORY_INVALID");
     const child = spawn(
       process.execPath,
       [
@@ -132,8 +134,7 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
           PUBLIC_API_BASE_URL: publicRef ? api : "",
           PUBLIC_CAMPUS_REF: publicRef ?? "",
           NODE_EXTRA_CA_CERTS: resolve(run, "tls/local-test.crt"),
-          TASK20_NEXT_DIST_DIR:
-            ".next-rc-a1652-" + role + "-web" + suffix + (legacy ? "-ui-dev" : ""),
+          TASK20_NEXT_DIST_DIR: distDir,
           TASK20_NEXT_ADMIN_SERVICE_PORT: legacy ? "4319" : "",
           TASK20_NEXT_TSCONFIG: "../../artifacts/rc-a1652/run/admin-web.next.tsconfig.json",
           TASK20_ADMIN_NEXT_TSCONFIG: "../../artifacts/rc-a1652/run/admin-web.next.tsconfig.json",

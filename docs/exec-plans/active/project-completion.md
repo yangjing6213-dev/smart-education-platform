@@ -1,6 +1,59 @@
-CURRENT_ACTIVE_BATCH=A1.652;STATUS=CAMPUS_DIRECTORY_ROLE_NAVIGATION_AND_COMMUNITY;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
+CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_RELEASE_PENDING;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
+
+### A1.652 管理模块本地续作（封存候选之后，非新批次）
+
+接送异常本地目标检查已通过：真实 Prisma 提交/跟进/结案、并发及版本冲突、审计失败回滚及原授权/离校保留；网页三角色、390px、跨校区和家长拒绝；Mini 254项和官方开发者工具5项内存合成界面检查。独立复测尚未执行，本分支不继承旧候选的十五项发布 PASS，也未发布；原 ebacfaab 发布候选继续封存等待现有批准。编译、同版预览与独立复测按本地证据继续。
+
+已封存发布候选 ebacfaab264d1ff84af64333efd41771a5ce4cda 保持不变，继续等待已发起的校区迁移批准。当前唯一活动开发仍为 A1.652，独立工作树 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-management/source、分支 codex/a1652-management-continuation。13 个未开通模块先按接送异常/物资、统计与文件、授权与公开管理依序补齐。本地实现及明显虚构的合成验证可以直接继续；线上数据、额外权限、新表迁移、付费服务及跨租户能力不包含在普通本地续作授权中。封存发布候选与新增开发真实状态分别记录，不把新开发混进旧构建。
+
+本段首个精确写集用于接送异常：复用既有 pickup_exceptions 表及会员/班级校验，不改旧表或角色模板；仅在本地新增 pickup_exception_events 追加审计表；老师使用既有 attendance:write 报告本人班级异常，管理员使用 attendance:review 在当前授权校区人工跟进/结案。旧接送授权、凭证、离校历史不被改动，异常处理不能替代离校核验。使用版本并发检查和现有操作审计；若审计存储不足，先补充准确写集再做本地迁移。两站同源 BFF 和网页、Mini 随后同步，保留原本机原型的历史测试。
+
+验证：契约非法字段/状态失败 → API 身份、班级和校区隔离 → 真实临时 Prisma 数据库报告/跟进/结案/重复版本拒绝与原离校不变 → 同源代理拒绝伪造 → 三角色独立预览/移动端 → 必要构建。首个可测批次预留未被开发自测消费的同校区不同状态和跨校区对照，不在凭据或短时接送凭证上落盘。物资实现另补精确路径与必要 SQL 后继续，不安装生产依赖，不改变锁文件。验证依赖复用封存候选的已安装包，临时链接仅在此新树，单独列清单且不进入 Git/包。 此新树两站 next-env.d.ts 基线均不存在，仅为类型检查/构建生成并排除于提交与部署输入；分别使用 .next-a1652-management-* 和 apps/api/.dist-a1652-management，不覆盖封存产物。
+
+- CREATE packages/brand-assets/website-pickup-exception-proxy.ts
+- CREATE apps/user-web/src/app/web/staff/pickup/pickup-exception-report.tsx
+- CREATE apps/mini-program-taro/src/pickup/pickup-exception.ts
+- CREATE apps/mini-program-taro/src/pages/staff/pickup/pickup-exception-panel.tsx
+- CREATE apps/mini-program-taro/test/pickup-exception.test.mjs
+- MODIFY apps/mini-program-taro/test/pickup-pages.test.mjs （只登记新增子组件依赖，原凭证流程断言保持）
+- MODIFY apps/mini-program-taro/config/index.ts
+- MODIFY apps/mini-program-taro/src/pages/staff/pickup/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/pickup/index.css
+- MODIFY tests/e2e/helpers/website-role-fixture.mjs
+- CREATE packages/contracts/src/pickup-exception.ts
+- CREATE packages/contracts/test/pickup-exception.test.ts
+- CREATE apps/api/src/modules/pickup/prisma-pickup-exception.service.ts
+- CREATE apps/api/src/nest/pickup-exception.controller.ts
+- CREATE apps/api/src/nest/pickup-exception.module.ts
+- CREATE apps/api/test/prisma-pickup-exception.integration.test.ts
+- CREATE apps/api/test/pickup-exception-http.test.ts
+- CREATE apps/api/prisma/migrations/202612010003_pickup_exception_audit/migration.sql
+- CREATE apps/user-web/src/app/web/staff/pickup/pickup-exception-client.ts
+- CREATE apps/admin-web/src/app/admin/pickup-review/pickup-exception-panel.tsx
+- CREATE apps/admin-web/test/pickup-exception-proxy.test.mjs
+- CREATE tests/e2e/website-pickup-exception.spec.mjs
+- MODIFY packages/contracts/src/index.ts
+- MODIFY .gitattributes （只固定新增接送异常 SQL 为 LF，不改历史 SQL）
+- MODIFY apps/api/package.json （只补测试命令，不改依赖或版本）
+- MODIFY packages/contracts/package.json （只补测试命令，不改依赖或版本）
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/admin-web/src/app/production-module-status.ts
+- MODIFY apps/admin-web/src/app/admin/pickup-review/page.page.tsx
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
+- MODIFY apps/user-web/src/app/web/staff/pickup/staff-pickup-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/pickup/staff-pickup.module.css
+- MODIFY apps/admin-web/src/app/admin-shell.css
+- MODIFY PLANS.md
+- MODIFY docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/management/** （本地链接、编译、合成验证和回执，不进入产品源码）
+
 
 本批校区持久化、最高管理员校区范围和加密配置待确认的准确补充见 artifacts/rc-a1652/run/release/campus-release-approval.md，SHA-256 C981B7FB9870C0CED9CE5FE44596700DE7386441BFD63EC1CAA06AED2DE844B3。五项本地目录数据库验证和四项迁移脚本准备检查已通过；外部迁移/权限/私有密钥配置均未执行，网站推送和部署仍等待全部门禁。
 

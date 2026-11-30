@@ -27,6 +27,7 @@ import { AttendanceModule } from "./attendance.module.js";
 import { LeaveModule } from "./leave.module.js";
 import { ParentGovernanceModule } from "./parent-governance.module.js";
 import { ParentPickupModule } from "./parent-pickup.module.js";
+import { PickupExceptionModule } from "./pickup-exception.module.js";
 import { StaffTaskWorkbenchModule } from "./staff-task-workbench.module.js";
 import { StaffLibraryModule } from "./staff-library.module.js";
 import { StaffHealthIncidentReviewModule } from "./staff-health-incident-review.module.js";
@@ -130,6 +131,7 @@ export class ApiModule {
           ? [ParentGovernanceModule.register(authOptions)]
           : []),
         ...(authOptions.parentPickupOperations ? [ParentPickupModule.register(authOptions)] : []),
+        ...(authOptions.pickupExceptionOperations ? [PickupExceptionModule.register(authOptions)] : []),
         ...(authOptions.parentLearningOperations
           ? [ParentLearningModule.register(authOptions)]
           : []),

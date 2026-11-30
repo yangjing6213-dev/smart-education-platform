@@ -25,3 +25,5 @@
 "apps/admin-web/public/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol
 "apps/user-web/public/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol
 "packages/brand-assets/fonts/OPPO Sans 4.0 License Notice.txt" -text -eol whitespace=-blank-at-eol
+
+/apps/api/prisma/migrations/202612010003_pickup_exception_audit/migration.sql text eol=lf

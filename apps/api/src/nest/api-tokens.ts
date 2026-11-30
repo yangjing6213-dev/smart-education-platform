@@ -1,4 +1,5 @@
 import type { GuardianLink } from "@student-care/contracts";
+import type { PickupExceptionOperations } from "../modules/pickup/prisma-pickup-exception.service.js";
 import type { CampusDirectoryOperations } from "./campus-directory.module.js";
 import type { TrustedAuthResult } from "@student-care/auth";
 import type { StaffLibraryOperations } from "../modules/staff-library/operations.js";
@@ -660,6 +661,7 @@ export interface ApiAppOptions {
   readonly getTrustedAuthResult?: TrustedAuthProvider;
   readonly parentGovernanceOperations?: ParentGovernanceOperations;
   readonly parentPickupOperations?: ParentPickupOperations;
+  readonly pickupExceptionOperations?: PickupExceptionOperations;
   readonly parentLearningOperations?: ParentLearningOperations;
   readonly feesOperations?: FeesOperations;
   readonly studentTransferOperations?: StudentTransferOperations;

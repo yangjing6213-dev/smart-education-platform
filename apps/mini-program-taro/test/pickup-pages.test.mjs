@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { URL } from "node:url";
 import test from "node:test";
 
 const read = async (path) => {
@@ -269,6 +270,8 @@ function mountPickup({
     "../../../pickup/parent-pickup": pickup,
     "../../../pickup/credential-qr": qr,
     "./index.css": {},
+    // Isolate this parent credential form; incident behavior is checked separately.
+    "./pickup-exception-panel": { PickupExceptionPanel: "PickupExceptionPanel" },
   };
   const module = { exports: {} };
   vm.runInNewContext(staff ? staffPage : compiledPage, {

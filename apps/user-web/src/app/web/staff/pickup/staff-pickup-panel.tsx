@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./staff-pickup.module.css";
+import { PickupExceptionReport } from "./pickup-exception-report";
 
 type Preview = {
   readonly studentLabel: string;
@@ -270,6 +271,7 @@ export function StaffPickupPanel() {
           </button>
         </div>
       ) : null}
+      <PickupExceptionReport />
     </section>
   );
 }

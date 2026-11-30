@@ -8019,6 +8019,207 @@
           }
         }
       }
+    },
+    "/staff/pickup-exceptions": {
+      "get": {
+        "operationId": "listStaffPickupExceptions",
+        "summary": "listStaffPickupExceptions",
+        "description": "Requires one selected trusted tenant/campus and an active persisted role. Teachers report/read their assigned active classes only; institution admins review only their authorized selected campus. Rejects client identity/scope claims and arbitrary queries. Manual fixed-category handling and a versioned append-only audit commit atomically. No pickup credential, contact data, authorization change, or departure confirmation is accepted. Duplicate open reports and stale/terminal transitions return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:write",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Minimal scoped incident projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupExceptionListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Record already pending, changed or terminal."
+          }
+        }
+      },
+      "post": {
+        "operationId": "reportStaffPickupException",
+        "summary": "reportStaffPickupException",
+        "description": "Requires one selected trusted tenant/campus and an active persisted role. Teachers report/read their assigned active classes only; institution admins review only their authorized selected campus. Rejects client identity/scope claims and arbitrary queries. Manual fixed-category handling and a versioned append-only audit commit atomically. No pickup credential, contact data, authorization change, or departure confirmation is accepted. Duplicate open reports and stale/terminal transitions return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:write",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Minimal scoped incident projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupExceptionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Record already pending, changed or terminal."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupExceptionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/pickup-exceptions": {
+      "get": {
+        "operationId": "listAdminPickupExceptions",
+        "summary": "listAdminPickupExceptions",
+        "description": "Requires one selected trusted tenant/campus and an active persisted role. Teachers report/read their assigned active classes only; institution admins review only their authorized selected campus. Rejects client identity/scope claims and arbitrary queries. Manual fixed-category handling and a versioned append-only audit commit atomically. No pickup credential, contact data, authorization change, or departure confirmation is accepted. Duplicate open reports and stale/terminal transitions return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:review",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Minimal scoped incident projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupExceptionListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Record already pending, changed or terminal."
+          }
+        }
+      }
+    },
+    "/admin/pickup-exceptions/{id}/review": {
+      "post": {
+        "operationId": "reviewPickupException",
+        "summary": "reviewPickupException",
+        "description": "Requires one selected trusted tenant/campus and an active persisted role. Teachers report/read their assigned active classes only; institution admins review only their authorized selected campus. Rejects client identity/scope claims and arbitrary queries. Manual fixed-category handling and a versioned append-only audit commit atomically. No pickup credential, contact data, authorization change, or departure confirmation is accepted. Duplicate open reports and stale/terminal transitions return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:review",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Minimal scoped incident projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupExceptionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Record already pending, changed or terminal."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupExceptionDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -14652,6 +14853,279 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/LibrarySummary"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PickupExceptionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "studentId",
+          "date",
+          "category"
+        ],
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "NO_AUTHORIZATION",
+              "INFORMATION_MISMATCH",
+              "INVALID_CREDENTIAL",
+              "OVERDUE"
+            ]
+          }
+        }
+      },
+      "PickupExceptionDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "action",
+          "outcome"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "FOLLOW",
+              "RESOLVE"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CONTACT_GUARDIAN",
+              "INFORMATION_RECHECKED",
+              "ARRANGEMENT_CONFIRMED"
+            ]
+          }
+        }
+      },
+      "PickupExceptionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "studentId",
+          "studentLabel",
+          "classRef",
+          "date",
+          "category",
+          "status",
+          "version",
+          "outcome",
+          "createdAt",
+          "reviewedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "NO_AUTHORIZATION",
+              "INFORMATION_MISMATCH",
+              "INVALID_CREDENTIAL",
+              "OVERDUE"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "FOLLOWING",
+              "RESOLVED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CONTACT_GUARDIAN",
+                  "INFORMATION_RECHECKED",
+                  "ARRANGEMENT_CONFIRMED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "properties": {
+                  "status": {
+                    "const": "OPEN"
+                  },
+                  "outcome": {
+                    "type": "null"
+                  },
+                  "reviewedAt": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "FOLLOWING",
+                      "RESOLVED"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "CONTACT_GUARDIAN",
+                      "INFORMATION_RECHECKED",
+                      "ARRANGEMENT_CONFIRMED"
+                    ]
+                  },
+                  "reviewedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "PickupExceptionProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "records",
+          "candidates",
+          "canReport",
+          "canReview"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PickupExceptionView"
+            }
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label",
+                "classRef"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "classRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              }
+            }
+          },
+          "canReport": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PickupExceptionEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PickupExceptionView"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PickupExceptionListEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PickupExceptionProjection"
           },
           "request_id": {
             "type": "string",

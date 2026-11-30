@@ -869,6 +869,8 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/monthly-feedback",
     "/admin/monthly-feedback/{id}/publish",
     "/admin/monthly-feedback/{id}/review",
+    "/admin/pickup-exceptions",
+    "/admin/pickup-exceptions/{id}/review",
     "/admin/student-transfers",
     "/admin/student-transfers/{id}/review",
     "/admin/tasks",
@@ -974,6 +976,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/notices/{noticeId}/submit",
     "/staff/partner-cloud-links",
     "/staff/partner-cloud-links/{linkId}/entry-check",
+    "/staff/pickup-exceptions",
     "/staff/pickup/credentials/confirm",
     "/staff/pickup/credentials/preview",
     "/staff/resources",
@@ -2645,4 +2648,24 @@ test("OpenAPI keeps pickup credential issuance and staff verification scoped", (
     for (const status of ["400", "401", "403", "404", "409"])
       assert.ok(operation.responses[status], `POST ${path} needs ${status}`);
   }
+});
+
+
+test("OpenAPI documents manual pickup incidents with scoped roles and fixed audited decisions", () => {
+  const document = JSON.parse(readFileSync(openApiDocumentUrl, "utf8"));
+  for (const [path, method, capability] of [
+    ["/staff/pickup-exceptions", "get", "attendance:write"],
+    ["/staff/pickup-exceptions", "post", "attendance:write"],
+    ["/admin/pickup-exceptions", "get", "attendance:review"],
+    ["/admin/pickup-exceptions/{id}/review", "post", "attendance:review"],
+  ] as const) {
+    const operation = document.paths[path][method];
+    assert.equal(operation["x-required-capability"], capability);
+    assert.equal(operation["x-scope-required"], true);
+    assert.deepEqual(operation.security, [{ bearerAuth: [] }]);
+  }
+  const decision = document.components.schemas.PickupExceptionDecision;
+  assert.equal(decision.additionalProperties, false);
+  assert.deepEqual(decision.required, ["version", "action", "outcome"]);
+  assert(!("credential" in document.components.schemas.PickupExceptionInput.properties));
 });

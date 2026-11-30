@@ -52,3 +52,4 @@ export * from "./website-community.js";
 export * from "./campus-directory.js";
 
 export * from "./website-campus.js";
+export * from "./pickup-exception.js";
