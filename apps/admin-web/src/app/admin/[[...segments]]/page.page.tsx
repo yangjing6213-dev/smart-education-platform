@@ -25,11 +25,11 @@ export default async function AdminRoutePage({ params }: AdminRoutePageProps) {
     <AdminShell currentPath={currentPath}>
       <section aria-labelledby="page-title" className="migration-notice">
         <p className="eyebrow">管理端迁移预览</p>
-        <h1 id="page-title">{route.label}</h1>
+        <header data-page-hero><h1 id="page-title">{route.label}</h1></header>
         <p>
           本批已迁移工作台导航与页面布局。此业务页面尚未迁移，请继续使用现有管理端处理日常工作。
         </p>
-        <span>仅用于本机架构验证 · 合成数据</span>
+        <span>按账号授权范围提供服务</span>
       </section>
     </AdminShell>
   );

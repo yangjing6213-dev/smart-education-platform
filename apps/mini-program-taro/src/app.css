@@ -9,3 +9,22 @@ view,
 text {
   box-sizing: border-box;
 }
+
+.community-mini { padding: 28px; display:flex; flex-direction:column; gap:24px; }
+.mini-page-hero { min-height:250px; background:#f5f8ec; display:flex; flex-direction:column; justify-content:center; padding:32px; gap:16px; }
+.mini-page-banner { width:100%; min-height:200px; background:#faf9ed; }
+.mini-title { font-size:42px; font-weight:600; }
+.mini-section-title { font-size:32px; font-weight:600; display:block; margin-bottom:12px; }
+.mini-field { box-sizing:border-box; display:block; width:100%; min-height:88px; padding:18px 22px; border:1px solid #cbd8c0; border-radius:12px; background:white; color:#244b32; font-size:30px; }
+.mini-textarea { min-height:240px; box-sizing:border-box; }
+.mini-switch { display:flex; align-items:flex-start; gap:18px; line-height:1.7; }
+.mini-switch switch { flex-shrink:0; }
+.community-mini button { width:100%; min-height:88px; font-size:30px; margin:0; border-radius:12px; color:#244b32; }
+.community-mini button.mini-primary { background:#1c7039; color:white; }
+.mini-community-row { display:flex; flex-direction:column; gap:16px; padding:28px 0; border-top:1px solid #d2ddc9; line-height:1.7; }
+.mini-community-row text { display:block; overflow-wrap:anywhere; }
+.mini-actions { display:flex; gap:16px; }
+.mini-teacher-photo { width:360px; height:480px; }
+.mini-status { display:block; line-height:1.7; }
+
+.mini-directory .mini-community-row{display:flex;flex-direction:column;gap:16rpx}.mini-campus-selector{margin:20rpx 0}.mini-directory .mini-field{width:100%;box-sizing:border-box}

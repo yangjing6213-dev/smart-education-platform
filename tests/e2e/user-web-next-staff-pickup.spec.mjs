@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdir } from "node:fs/promises";
@@ -174,13 +175,14 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     `${runtime.baseUrl}/web/login?next=${encodeURIComponent("/web/staff/workbench")}`,
     "document.querySelector('[data-invite-state]')?.dataset.inviteState==='IDLE'",
   );
-  assert.deepEqual(preLoginFailures, [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }]);
+  assert.deepEqual(preLoginFailures, [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }, { url: `${runtime.baseUrl}/api/admin/me`, status: 404 }]);
   await evaluate(
     page,
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','${authorizedAccount.username}');set('[name=password]','${authorizedAccount.password}');})()`,
   );
   loggedIn = true;
   await clickParentControl(page, "[data-invite-submit]");
+  await enterInvitedWorkspace(page, "/web/staff/workbench");
   try {
     await waitForExpression(
       page,

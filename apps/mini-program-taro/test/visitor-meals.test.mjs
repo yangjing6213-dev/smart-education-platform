@@ -152,7 +152,9 @@ test("Taro visitor meal page is registered, date-filtered, read-only, and has cl
   assert.match(page, /暂无已发布餐单/u);
   assert.match(page, /暂时无法读取/u);
   assert.match(page, /返回访客首页/u);
-  assert.match(home, /餐食安排/u);
+  const flow = await readFile(new URL("../src/pages/visitor/day-flow/index.tsx", import.meta.url), "utf8");
+  assert.match(flow, /餐食安排/u);
+  assert.doesNotMatch(home, /餐食安排/u);
   assert.doesNotMatch(pageSource, /tenant_id|campus_id|student_id|Authorization|Bearer/u);
   assert.doesNotMatch(pageSource, /模拟数据|示例餐单|虚构菜单/u);
 });

@@ -219,7 +219,7 @@ export function ParentLearningPanel() {
                     </button>
                   </form>
                   <div className={styles.contactRow}>
-                    <p>联系意向仅保存在本机，不会自动发送消息。</p>
+                    <p>联系意向已记录；请通过机构联系方式与老师确认。</p>
                     <button
                       className={styles.secondaryButton}
                       data-parent-contact

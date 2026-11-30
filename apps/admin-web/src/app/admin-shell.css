@@ -1879,7 +1879,10 @@ a {
 
 .admin-page-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 32px;
   inline-size: 100%;
   margin-block-start: 48px;
   padding-block: 24px;

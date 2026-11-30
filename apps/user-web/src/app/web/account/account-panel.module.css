@@ -30,7 +30,7 @@
 .card input,
 .card select { width: 100%; min-height: 46px; box-sizing: border-box; border: 1px solid #d4e1c9; border-radius: 12px; padding: .65rem .8rem; background: #fbfcf8; color: #183c28; font: inherit; }
 .buttonPrimary,
-.buttonSecondary { min-height: 44px; border-radius: 12px; padding: .65rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer; }
+.buttonSecondary { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; min-height: 44px; border-radius: 12px; padding: .65rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer; }
 .buttonPrimary { border: 1px solid #78a832; background: #78a832; color: white; }
 .buttonSecondary { border: 1px solid #d5e2ca; background: #f6f9f1; color: #31533a; }
 .buttonPrimary:disabled,

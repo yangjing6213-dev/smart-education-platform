@@ -230,7 +230,7 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   }
 
   const cookies = await page.send("Network.getAllCookies");
-  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_local_session");
+  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(session?.httpOnly);
   assert.equal(await evaluate(page, "document.cookie"), "");
   assert.equal(await evaluate(page, "localStorage.length + sessionStorage.length"), 0);

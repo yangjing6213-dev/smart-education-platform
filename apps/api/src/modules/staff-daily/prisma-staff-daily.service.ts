@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import type { StaffDailyAuditEvent } from "@student-care/contracts";
 import { careSourcesFresh } from "../care-records/care-record-sources.js";
@@ -22,6 +23,7 @@ type StaffScope = {
   readonly access: StaffDailyScopeAccess;
   readonly membershipId: string;
   readonly classRefs: readonly string[];
+  readonly allClasses: boolean;
 };
 type Source = { readonly id: string; readonly version: number; readonly valid: boolean };
 type Sources = {
@@ -198,27 +200,13 @@ async function resolveStaff(
   for (const access of requiredAccess(context, capability)) {
     const { actorId, tenantId, campusId } = access.scope;
     if (campusId === undefined) continue;
-    const memberships = await database.membershipCampus.findMany({
-      where: {
-        tenantId,
-        campusId,
-        membership: {
-          userId: actorId,
-          status: "ACTIVE",
-          user: { status: "ACTIVE" },
-          tenant: { status: "ACTIVE" },
-        },
-        campus: { status: "ACTIVE" },
-      },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-    });
-    if (memberships.length !== 1) continue;
-    const membership = memberships[0];
-    if (membership === undefined) continue;
+    const membership = await resolveCampusClassAccess(database, { tenantId, campusId, actorId: access.scope.actorId });
+    if (!membership) continue;
     scopes.push({
       access,
       membershipId: membership.membershipId,
-      classRefs: membership.classAssignments.map(({ classRef }) => classRef),
+      classRefs: membership.classRefs,
+      allClasses: membership.allClasses,
     });
   }
   return scopes;
@@ -297,11 +285,11 @@ function reviewWhere(staff: StaffScope) {
 
 function scopeWhere(staff: StaffScope) {
   const { tenantId, campusId } = staff.access.scope;
-  if (campusId === undefined || staff.classRefs.length === 0) return undefined;
+  if (campusId === undefined || (!staff.allClasses && staff.classRefs.length === 0)) return undefined;
   return {
     tenantId,
     campusId,
-    classRef: { in: [...staff.classRefs] },
+    ...campusClassWhere(staff),
   };
 }
 
@@ -591,7 +579,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               (member) =>
                 member.access.scope.tenantId === record.tenantId &&
                 member.access.scope.campusId === record.campusId &&
-                member.classRefs.includes(record.classRef) &&
+                matchesCampusClass(member, record.classRef) &&
                 member.membershipId !== record.createdByMembershipId,
             );
             if (reviewer)
@@ -638,7 +626,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             (member) =>
               member.access.scope.tenantId === report.tenantId &&
               member.access.scope.campusId === report.campusId &&
-              member.classRefs.includes(report.classRef) &&
+              matchesCampusClass(member, report.classRef) &&
               member.membershipId !== report.createdByMembershipId,
           );
           if (!reviewer) throw notFound();
@@ -717,7 +705,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             (member) =>
               member.access.scope.tenantId === record.tenantId &&
               member.access.scope.campusId === record.campusId &&
-              member.classRefs.includes(record.classRef) &&
+              matchesCampusClass(member, record.classRef) &&
               member.membershipId !== record.createdByMembershipId,
           );
           if (!reviewer) throw notFound();

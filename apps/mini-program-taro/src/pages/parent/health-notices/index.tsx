@@ -221,7 +221,7 @@ export default function ParentHealthNoticesPage() {
       </View>
 
       <Text className="parent-health-footnote">
-        健康消息仅包含已审核发布的简要内容；页面不展示员工内部审核信息。
+        健康消息仅包含已审核发布的简要内容；页面不展示老师内部审核信息。
       </Text>
     </View>
   );

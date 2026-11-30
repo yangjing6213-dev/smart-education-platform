@@ -104,12 +104,12 @@ export function StatisticsPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
 
   return (
     <section aria-labelledby="statistics-title" className={`${styles.panel} statistics-panel`}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <div>
-          <p className={styles.eyebrow}>机构管理 · 本机合成数据</p>
+
           <h1 id="statistics-title">运营统计</h1>
           <p className={styles.description}>按授权范围查看任务、考勤、接送和健康异常的汇总。</p>
-          <span className={styles.syntheticBadge}>模拟数据 · 仅本机展示</span>
+          <span className={styles.syntheticBadge}>当前统计范围</span>
         </div>
         <label className={styles.profileField}>
           管理身份
@@ -294,7 +294,7 @@ export function StatisticsPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
           <p className={styles.eyebrow}>平台视图 · 匿名汇总</p>
           <h2 id="statistics-anonymous-title">匿名运营总量</h2>
           <p className={styles.description}>
-            只显示本机模拟样本的分类数量，不包含校区、班级、日期、状态或来源明细。
+            只显示分类数量，不包含校区、班级、日期、状态或来源明细。
           </p>
           <dl aria-label="匿名统计总量" className={styles.totals}>
             <div>
@@ -323,7 +323,7 @@ export function StatisticsPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
 
       {snapshot.status === "READY" ? (
         <p className={styles.footnote}>
-          页面仅用于本机开发测试；统计数据为合成样本，不代表真实运营情况或学习效果。
+          统计数量不能单独作为运营效果或学习效果的依据。
         </p>
       ) : null}
     </section>

@@ -1,0 +1,289 @@
+/* global document,innerWidth */
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
+import { startRoleSites } from "./helpers/website-role-fixture.mjs";
+const root = fileURLToPath(new URL("../..", import.meta.url)),
+  run = resolve(root, "artifacts/rc-a1652/run"),
+  config = resolveLocalTestDatabase();
+assert.equal(config.port, "56452");
+assert.equal(config.username, "a1652_web_e2e");
+const { PrismaPg } = createRequire(resolve(root, "apps/api/package.json"))("@prisma/adapter-pg");
+const { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
+const { PrismaClient } = await import(browserApiModuleUrl(root, "generated/prisma/client.js"));
+const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
+const { InviteAuthService, createInvitePasswordHash } = await import(
+  browserApiModuleUrl(root, "nest/invite-auth.service.js")
+);
+const { managedAccountCapabilities } = await import(
+  browserApiModuleUrl(root, "nest/invite-account.store.js")
+);
+const { PrismaInviteAccountStore } = await import(
+  browserApiModuleUrl(root, "nest/prisma-invite-account.store.js")
+);
+const { PrismaCampusDirectory } = await import(
+  browserApiModuleUrl(root, "modules/directory/prisma-campus-directory.js")
+);
+const { PrivateDirectory } = await import(
+  browserApiModuleUrl(root, "modules/directory/private-directory.js")
+);
+test(
+  "three real browser roles create linked accounts, edit assigned rosters and switch isolated campuses",
+  { timeout: 240000 },
+  async (t) => {
+    const out = resolve(run, "directory-browser");
+    await mkdir(out, { recursive: true });
+    const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: config.href }) });
+    t.after(() => db.$disconnect());
+    const tenant = randomUUID(),
+      campus = randomUUID(),
+      west = randomUUID(),
+      adminId = randomUUID(),
+      teacherId = randomUUID(),
+      adminMember = randomUUID(),
+      teacherMember = randomUUID();
+    await db.tenant.create({
+      data: {
+        id: tenant,
+        slug: "directory-browser-" + tenant,
+        name: "虚构浏览器名单机构",
+        status: "ACTIVE",
+      },
+    });
+    await db.campus.createMany({
+      data: [
+        { id: campus, tenantId: tenant, name: "四小校区", status: "ACTIVE" },
+        { id: west, tenantId: tenant, name: "滨海校区", status: "ACTIVE" },
+      ],
+    });
+    await db.user.createMany({
+      data: [adminId, teacherId].map((id) => ({ id, status: "ACTIVE" })),
+    });
+    await db.membership.createMany({
+      data: [
+        {
+          tenantId: tenant,
+          id: adminMember,
+          userId: adminId,
+          status: "ACTIVE",
+          role: "INSTITUTION_ADMIN",
+        },
+        { tenantId: tenant, id: teacherMember, userId: teacherId, status: "ACTIVE", role: "STAFF" },
+      ],
+    });
+    await db.membershipCampus.createMany({
+      data: [
+        { tenantId: tenant, membershipId: adminMember, campusId: campus },
+        { tenantId: tenant, membershipId: adminMember, campusId: west },
+        { tenantId: tenant, membershipId: teacherMember, campusId: campus },
+      ],
+    });
+    await db.membershipClass.create({
+      data: {
+        tenantId: tenant,
+        membershipId: teacherMember,
+        campusId: campus,
+        classRef: "虚构一班",
+      },
+    });
+    const codec = new PrivateDirectory(randomBytes(32)),
+      ops = new PrismaCampusDirectory(db, codec),
+      store = new PrismaInviteAccountStore(db, codec),
+      password = "Synthetic2026",
+      hash = await createInvitePasswordHash(password);
+    const accounts = [
+      { key: "admin", id: adminId, role: "INSTITUTION_ADMIN", campuses: [campus, west] },
+      { key: "teacher", id: teacherId, role: "STAFF", campuses: [campus] },
+    ].map((a) => ({
+      username: "directory." + a.key,
+      password_hash: hash,
+      identity: { actor_id: a.id, display_name: "虚构" + a.key },
+      memberships: [
+        {
+          tenant_id: tenant,
+          campus_ids: a.campuses,
+          status: "ACTIVE",
+          capabilities: managedAccountCapabilities(a.role),
+        },
+      ],
+    }));
+    const auth = new InviteAuthService(accounts, undefined, undefined, store);
+    const ctx = { tenantId: tenant, campusId: campus, actorId: adminId, role: "admin" };
+    await ops.createClass(ctx, "虚构一班");
+    await ops.createClass(ctx, "虚构二班");
+    await ops.createClass({ ...ctx, campusId: west }, "虚构一班");
+    const input = {
+      name: "虚构同名学生",
+      age: 9,
+      gender: "UNDISCLOSED",
+      school: "虚构学校",
+      grade: "三年级",
+      class_ref: "虚构一班",
+      care_type: "LUNCH",
+      contacts: [],
+      emergency_contact: { name: "", phone: "" },
+      record_status: "ACTIVE",
+      version: 0,
+    };
+    const student = randomUUID();
+    await ops.student(ctx, student, input);
+    await ops.student({ ...ctx, campusId: west }, randomUUID(), { ...input, name: "虚构滨海学生" });
+    await ops.student(ctx, randomUUID(), { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
+    const api = await createApiApp({ inviteAuthService: auth, campusDirectoryOperations: ops });
+    await api.listen(0, "127.0.0.1");
+    t.after(() => api.close());
+    const origin = await startRoleSites(
+      t,
+      "http://127.0.0.1:" + api.getHttpServer().address().port,
+      { root, run },
+    );
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath: process.env.USER_WEB_BROWSER,
+    });
+    t.after(() => browser.close());
+    const contexts = await Promise.all([1, 2, 3].map(() => browser.newContext()));
+    t.after(() => Promise.all(contexts.map((c) => c.close())));
+    const [admin, teacher, parent] = await Promise.all(contexts.map((c) => c.newPage())),
+      errors = [];
+    for (const p of [admin, teacher, parent]) {
+      p.setDefaultTimeout(12000);
+      p.on("pageerror", (e) => errors.push(e.message));
+    }
+    const login = async (p, username) => {
+      await p.goto(origin + "/web/login");
+      await p.getByLabel("受邀账号", { exact: true }).fill(username);
+      await p.getByLabel("密码", { exact: true }).fill(password);
+      await p.locator("[data-invite-submit]").click();
+      await p.locator("[data-invite-state=READY]").waitFor();
+    };
+    await login(admin, "directory.admin");
+    await admin.goto(origin + "/admin/campus-people");
+    await admin.locator("[data-directory-state=READY]").waitFor();
+    const current = admin.getByLabel("当前校区", { exact: true });
+    if ((await current.inputValue()) !== campus) {
+      await current.selectOption(campus);
+      await admin.waitForLoadState("domcontentloaded");
+      await admin.locator("[data-directory-state=READY]").waitFor();
+    }
+    await admin.getByRole("heading", { name: "四小校区", exact: true }).waitFor();
+    assert.equal(await admin.getByText("虚构滨海学生", { exact: true }).count(), 0);
+    await current.selectOption(west);
+    await admin.waitForLoadState("domcontentloaded");
+    await admin.getByRole("heading", { name: "滨海校区", exact: true }).waitFor();
+    await admin.getByRole("heading", { name: "虚构滨海学生", exact: true }).waitFor();
+    assert.equal(
+      await admin.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      0,
+    );
+    await admin.getByLabel("当前校区", { exact: true }).selectOption(campus);
+    await admin.waitForLoadState("domcontentloaded");
+    await admin.getByRole("heading", { name: "四小校区", exact: true }).waitFor();
+    await admin.goto(origin + "/admin/accounts");
+    await admin.getByRole("heading", { name: "创建账号", exact: true }).waitFor();
+    await admin.getByLabel("所属校区", { exact: true }).selectOption(campus);
+    await admin.getByLabel("登录用户名", { exact: true }).fill("directory.parent");
+    await admin.getByLabel("显示姓名", { exact: true }).fill("虚构测试家长");
+    await admin.getByLabel("初始密码", { exact: true }).fill(password);
+    await admin.getByLabel("绑定学生", { exact: true }).selectOption(student);
+    await admin.getByLabel("与学生的关系（可自定义）", { exact: true }).fill("母亲");
+    await admin.getByLabel("家长联系电话", { exact: true }).fill("00000000000");
+    await admin.getByLabel("我已核对学生与监护人关系，并已取得所需授权。", { exact: true }).check();
+    const created = admin.waitForResponse(
+      (r) => r.url().includes("/identity/managed-accounts?") && r.request().method() === "POST",
+    );
+    await admin.getByRole("button", { name: "创建账号", exact: true }).click();
+    const result = await created;
+    assert.equal(result.status(), 201, JSON.stringify(await result.json()));
+    await login(parent, "directory.parent");
+    await parent.goto(origin + "/web/parent/home");
+    await parent.locator("[data-directory-state=READY]").waitFor();
+    await parent.getByRole("heading", { name: "虚构同名学生", exact: true }).waitFor();
+    assert.equal(
+      await parent.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      0,
+    );
+    const contact = parent
+      .getByRole("heading", { name: "我的联系电话", exact: true })
+      .locator("..");
+    await contact.getByLabel("联系电话", { exact: true }).fill("00000000001");
+    await contact.getByRole("button", { name: "保存联系电话", exact: true }).click();
+    await parent.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
+    await login(teacher, "directory.teacher");
+    await teacher.goto(origin + "/web/staff/students");
+    await teacher.locator("[data-directory-state=READY]").waitFor();
+    assert.equal(
+      await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      0,
+    );
+    const card = teacher.locator("[data-student-id='" + student + "']");
+    await card.getByText(/00000000001/u).waitFor();
+    await card.locator("summary").click();
+    await card.getByLabel("学校", { exact: true }).fill("虚构更新学校");
+    await card.getByRole("button", { name: "保存学生资料", exact: true }).click();
+    await teacher.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
+    await parent.reload();
+    await parent.getByText("虚构更新学校 / 三年级", { exact: true }).waitFor();
+    for (const [path, status] of [
+      ["/api/admin/directory", 403],
+      ["/api-local/parent/directory", 403],
+    ])
+      assert.equal((await teacher.request.get(origin + path)).status(), status);
+    assert.equal((await parent.request.get(origin + "/api-local/staff/directory")).status(), 403);
+    await admin.goto(origin + "/admin/campus-people");
+    await admin.locator("[data-directory-state=READY]").waitFor();
+    await admin.getByRole("button", { name: "老师名单", exact: true }).click();
+    const staffCard = admin.locator("[data-directory-staff='" + teacherId + "']");
+    await staffCard.getByLabel("虚构二班", { exact: true }).check();
+    await staffCard.getByRole("button", { name: "保存老师资料", exact: true }).click();
+    await admin.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
+    await teacher.reload();
+    await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).waitFor();
+    await staffCard.getByLabel("虚构二班", { exact: true }).uncheck();
+    await staffCard.getByRole("button", { name: "保存老师资料", exact: true }).click();
+    await admin.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
+    await teacher.reload();
+    await teacher.locator("[data-directory-state=READY]").waitFor();
+    assert.equal(
+      await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      0,
+    );
+    const before = await contexts[0].cookies();
+    assert.equal(before.find((c) => c.name === "student_care_campus").httpOnly, true);
+    for (const width of [390, 1280]) {
+      await admin.setViewportSize({ width, height: 900 });
+      await admin.goto(origin + "/admin/campus-people");
+      await admin.locator("[data-directory-state=READY]").waitFor();
+      assert.equal(
+        await admin.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+        false,
+      );
+      await admin.screenshot({ path: resolve(out, "admin-" + width + ".png"), fullPage: true });
+    }
+    assert.deepEqual(errors, []);
+    await writeFile(
+      resolve(out, "result.json"),
+      JSON.stringify(
+        {
+          status: "PASS",
+          roles: 3,
+          campuses: 2,
+          linkedAccount: true,
+          teacherAssignedClassOnly: true,
+          parentOwnChildOnly: true,
+          contactSynced: true,
+          campusSwitchClearsPage: true,
+          mobileWidths: [390, 1280],
+          runtimeErrors: errors,
+        },
+        null,
+        2,
+      ),
+    );
+  },
+);

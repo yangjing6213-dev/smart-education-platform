@@ -1,3 +1,4 @@
+import { DirectoryPanel } from "../../../directory/panel";
 import { Button, Picker, Switch, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -200,7 +201,7 @@ function LearningControls({
         修改后请保存。联系操作仅记录联系意向，不发送通知，也不提交未保存的设置。
       </Text>
       <View className="parent-control-actions">
-        <Button
+      <Button
           className="parent-button"
           disabled={disabled || pending !== null}
           loading={pending === "save"}
@@ -409,11 +410,13 @@ export default function ParentHomePage() {
       <View className="parent-intro">
         <Text className="parent-eyebrow">家长服务 · 学习成长</Text>
         <Text className="parent-title">孩子学习摘要</Text>
-        <Text className="parent-copy">{displayName ? `${displayName}，你好。` : "你好。"}</Text>
+        <Text className="parent-copy">{displayName ? `${displayName.endsWith("家长")?displayName:displayName+"家长"}，你好！` : "你好。"}</Text>
         <Text className="parent-copy">
           查看学习时长、练习完成情况和知识点摘要；需关注内容经过教师复核后显示。
         </Text>
       </View>
+      <Button className="parent-action" onClick={() => void Taro.navigateTo({ url: "/pages/parent/reviews/index" })}>我的评价</Button>
+      {displayName ? <DirectoryPanel role="parent" verified /> : null}
 
       {status === "LOADING" ? (
         <View className="parent-state-card">

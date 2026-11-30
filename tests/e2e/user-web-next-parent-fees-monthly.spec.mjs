@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 /* global fetch */
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
@@ -370,6 +371,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   loginSubmitted = true;
   navigationPhase = "login submit then home";
   await clickParentControl(page, 'button[type="submit"]');
+  await enterInvitedWorkspace(page, "/web/parent/home");
   await waitForExpression(
     page,
     "location.pathname === '/web/parent/home'",
@@ -486,11 +488,11 @@ test("Next parent fees and monthly feedback use shared local data and current pe
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   const { cookies } = await page.send("Network.getCookies", { urls: [baseUrl + "/api-local/me"] });
-  const invitedCookie = cookies.find((cookie) => cookie.name === "student_care_local_session");
+  const invitedCookie = cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(invitedCookie?.httpOnly, "邀请登录凭证必须保存在脚本不可读Cookie中。");
-  assert.equal(invitedCookie.path, "/api-local");
+  assert.equal(invitedCookie.path, "/");
   assert.equal(
-    await evaluate(page, "document.cookie.includes('student_care_local_session')"),
+    await evaluate(page, "document.cookie.includes('student_care_session')"),
     false,
   );
   const inviteProxy = (path, method = "GET", body) =>
@@ -1111,7 +1113,8 @@ test("Next parent fees and monthly feedback use shared local data and current pe
     failedResponses.filter(
       (row) =>
         !(row.status === 503 && injectedFailures.get(row.requestId) === row.url) &&
-        !initialUnauthenticatedChecks.has(row.requestId),
+        !initialUnauthenticatedChecks.has(row.requestId) &&
+        !(row.status === 404 && row.url === baseUrl + "/api/admin/me"),
     ),
     [],
     "不能隐藏任何其他网络错误。",

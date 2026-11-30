@@ -118,12 +118,12 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
 
   return (
     <section aria-labelledby="resources-title" className={styles.panel}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <div>
           <p className={styles.eyebrow}>机构管理 · 按授权校区查看</p>
           <h1 id="resources-title">资源管理</h1>
           <p>维护已发布资源的适用范围、有效期限和学习资料来源审核。</p>
-          <span className={styles.syntheticBadge}>本机合成数据</span>
+          <span className={styles.syntheticBadge}></span>
         </div>
         <label className={styles.profileField}>
           管理身份
@@ -223,7 +223,7 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
 
                     {resource.learningSourceGovernance ? (
                       <div className={styles.reviewStatus}>
-                        <span>合成资料集 · 来源审核</span>
+                        <span>资料集 · 来源审核</span>
                         <strong>{sourceReviewLabel(resource)}</strong>
                         {sourceStatus === "PENDING_REVIEW" ? (
                           <div className={styles.actions}>

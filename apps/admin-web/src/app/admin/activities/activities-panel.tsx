@@ -6,8 +6,8 @@ const ACTIVITIES = [
 export function ActivitiesPanel() {
   return (
     <section aria-labelledby="activities-title" className="activities-panel">
-      <header className="activities-header">
-        <p className="activities-eyebrow">活动内容 · 模拟东校区</p>
+      <header className="activities-header" data-page-hero>
+        <p className="activities-eyebrow">活动内容</p>
         <h1 id="activities-title">活动</h1>
         <p>查看当前校区允许公开展示的活动说明。</p>
       </header>
@@ -16,7 +16,7 @@ export function ActivitiesPanel() {
         {ACTIVITIES.map((activity) => (
           <li className="activity-card" key={activity.title}>
             <p className="activities-eyebrow">
-              模拟活动 · {activity.version} · {activity.status}
+              活动 · {activity.version} · {activity.status}
             </p>
             <div className="activity-card-heading">
               <h2>{activity.title}</h2>
@@ -30,9 +30,7 @@ export function ActivitiesPanel() {
         ))}
       </ul>
 
-      <p className="activities-note">
-        仅展示固定合成活动；本机演示不连接报名或外部服务，也不会发布真实内容。
-      </p>
+
     </section>
   );
 }

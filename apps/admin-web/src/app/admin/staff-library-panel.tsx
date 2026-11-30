@@ -206,7 +206,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
   const rows = catalog?.items.filter((row) => row.kind === kind) ?? [];
   return (
     <section className={styles.panel} aria-busy={busy}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <h1>{label}</h1>
         <button
           className={styles.secondaryButton}

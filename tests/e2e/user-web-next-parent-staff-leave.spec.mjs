@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -281,24 +282,12 @@ async function waitReady(page, role, status = "READY") {
 }
 
 async function login(page, role, name) {
-  const selector = role === "parent" ? parentSelector : staffSelector;
-  await waitForExpression(
-    page,
-    `location.pathname === ${JSON.stringify(`/web/${role}/leave`)} &&
-      document.querySelector(${JSON.stringify(selector)})?.dataset.leaveState === 'IDLE' &&
-      document.querySelector(${JSON.stringify(`${selector} [role=status]`)})?.textContent?.trim() === '请先使用受邀账号登录。' &&
-      Boolean(document.querySelector(${JSON.stringify(`${selector} [data-leave-login-link]`)}))`,
-    `${role}请假页应完成会话恢复后显示对应登录入口。`,
-  );
-  await click(page, `${selector} [data-leave-login-link]`);
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-invite-state]')?.dataset.inviteState==='IDLE'",
-    "统一登录入口应可输入账号。",
-  );
+  const origin = await evaluate(page, "location.origin");
+  await navigate(page, origin + "/web/login", "document.querySelector('[data-invite-state=IDLE]')");
   await setValue(page, "[data-invite-login] input[name='username']", name);
   await setValue(page, "[data-invite-login] input[name='password']", "local-only-password");
   await click(page, "[data-invite-submit]");
+  await enterInvitedWorkspace(page, "/web/" + role + "/leave");
   await waitReady(page, role);
 }
 
@@ -421,7 +410,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await navigate(
     page,
     runtime.baseUrl + "/web/parent/home",
-    "document.querySelector('main h1')?.innerText==='家长首页'",
+    "document.querySelector('[data-invite-state=IDLE]')",
   );
   assert.equal(
     await evaluate(page, "document.querySelector('a[href=\"/web/staff/leave\"]')===null"),
@@ -494,24 +483,19 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
       page,
       "Array.from(document.querySelectorAll('[data-invite-service]')).map(link=>new URL(link.href).pathname)",
     ),
-    [
-      "/web/parent/learning",
-      "/web/parent/monthly",
-      "/web/parent/fees",
-      "/web/parent/leave",
-    ],
+    ["/web/parent/home"],
   );
   assert.equal(
     api.requests.filter((request) => request.path === "/staff/leave-requests").length,
     0,
     "未获老师权限前不能请求审核列表。",
   );
-  await click(page, "[data-invite-service][href='/web/parent/leave']");
+  await enterInvitedWorkspace(page, "/web/parent/leave");
   await waitReady(page, "parent");
   assert.equal(
     await evaluate(
       page,
-      "document.body.innerText.includes('机构邀请的家长账号') && !document.body.innerText.includes('固定示例家长')",
+      "document.body.innerText.includes('在这里提交请假申请') && !document.body.innerText.includes('固定示例家长')",
     ),
     true,
     "家长请假页说明必须与当前邀请账号身份一致。",
@@ -536,7 +520,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
 
   const cookies = await page.send("Network.getAllCookies");
   const sessionCookie = cookies.cookies.find(
-    (cookie) => cookie.name === "student_care_local_session",
+    (cookie) => cookie.name === "student_care_session",
   );
   assert.ok(sessionCookie, "登录凭证应由网页服务保存为 Cookie。");
   assert.equal(sessionCookie.httpOnly, true);
@@ -566,13 +550,13 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await navigate(
     page,
     runtime.baseUrl + "/web/staff/leave",
-    "Boolean(document.querySelector('[data-leave-login-link]'))",
+    "Boolean(document.querySelector('[data-invite-state=IDLE]'))",
   );
   await login(page, "staff", "synthetic-staff");
   assert.equal(
     await evaluate(
       page,
-      "document.body.innerText.includes('机构邀请的老师账号') && document.body.innerText.includes('授权校区') && !document.body.innerText.includes('固定示例教师')",
+      "document.body.innerText.includes('负责班级') && !document.body.innerText.includes('固定示例教师')",
     ),
     true,
     "老师审核页说明必须与邀请身份和服务端校区权限一致。",
@@ -580,7 +564,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   assert.equal(
     await evaluate(
       page,
-      "Array.from(document.querySelectorAll('main a')).find(link=>link.innerText.trim()==='返回老师工作台')?.getAttribute('href')",
+      "document.querySelector('main .website-breadcrumb a')?.getAttribute('href')",
     ),
     "/web/staff/workbench",
     "老师审核页的返回入口应回到老师工作台。",
@@ -598,7 +582,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await navigate(
     page,
     runtime.baseUrl + "/web/parent/leave",
-    "Boolean(document.querySelector('[data-leave-login-link]'))",
+    "Boolean(document.querySelector('[data-invite-state=IDLE]'))",
   );
   await login(page, "parent", "synthetic-parent");
   await click(page, `${parentSelector} [data-leave-action='acknowledge']`);
@@ -621,7 +605,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await navigate(
     page,
     runtime.baseUrl + "/web/staff/leave",
-    "Boolean(document.querySelector('[data-leave-login-link]'))",
+    "Boolean(document.querySelector('[data-invite-state=IDLE]'))",
   );
   await login(page, "staff", "synthetic-staff");
   await click(page, `${staffSelector} [data-leave-action='confirm']`);
@@ -635,7 +619,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await navigate(
     page,
     runtime.baseUrl + "/web/parent/leave",
-    "Boolean(document.querySelector('[data-leave-login-link]'))",
+    "Boolean(document.querySelector('[data-invite-state=IDLE]'))",
   );
   await login(page, "parent", "synthetic-parent");
   await click(page, `${parentSelector} [data-leave-action='acknowledge']`);
@@ -692,6 +676,9 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
         request.path.startsWith("/identity/") ||
         [
           "/me",
+          "/staff/tasks",
+          "/parent/notices",
+          "/parent/health-incidents",
           "/guardian-relationships",
           "/parent/leave-requests",
           "/staff/leave-requests",
@@ -704,7 +691,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   assert.deepEqual(
     unexpectedApiRequests,
     [],
-    "请假流程只应调用既有请假接口；实际额外请求：" + JSON.stringify(unexpectedApiRequests),
+    "请假与角色工作台只应调用该角色获准的既有接口；实际额外请求：" + JSON.stringify(unexpectedApiRequests),
   );
   t.diagnostic(
     "受邀登录、家长申请、老师退回、家长确认与重提、老师确认、家长回执和撤回，以及桌面/窄屏布局均通过本机合成服务验证。",

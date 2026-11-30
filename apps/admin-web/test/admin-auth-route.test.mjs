@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Headers, Request, Response, URL, process */
 
 import assert from "node:assert/strict";
@@ -129,14 +130,14 @@ test("invite session stays in HttpOnly cookie while scoped binding calls use the
         if (url.endsWith("/me"))
           return Response.json({
             data: {
-              actor_id: "synthetic-reviewer",
+              actor_id: "00000000-0000-4000-8000-000000000041",
               display_name: "模拟审核员",
               memberships: [
                 {
                   tenant_id: "synthetic-tenant",
                   campus_ids: ["synthetic-campus"],
                   status: "ACTIVE",
-                  capabilities: ["identity:read", "binding:review"],
+                  capabilities: ["identity:read", "memberships:manage", "binding:review"],
                 },
               ],
             },
@@ -183,7 +184,7 @@ test("invite session stays in HttpOnly cookie while scoped binding calls use the
         const cookie = login.headers.get("set-cookie") ?? "";
         assert.match(cookie, /HttpOnly/iu);
         assert.match(cookie, /SameSite=Lax/iu);
-        assert.match(cookie, /Path=\/api\/admin/iu);
+        assert.match(cookie, /(?:^|;)\s*Path=\/(?:;|$)/iu);
         assert.doesNotMatch(await login.text(), /access_token|(?:a){43}/u);
 
         const browserCookie = cookie.split(";")[0];
@@ -191,7 +192,8 @@ test("invite session stays in HttpOnly cookie while scoped binding calls use the
         assert.equal(session.status, 200);
         const sessionBody = await session.json();
         assert.equal(sessionBody.data.display_name, "模拟审核员");
-        assert.doesNotMatch(JSON.stringify(sessionBody), /actor_id|tenant_id|campus_ids/u);
+        assert.equal(sessionBody.data.actor_id, "00000000-0000-4000-8000-000000000041");
+        assert.doesNotMatch(JSON.stringify(sessionBody), /tenant_id|campus_ids/u);
 
         const queue = await GET(
           request(["staff", "guardian-binding", "applications"], { cookie: browserCookie }),
@@ -228,7 +230,9 @@ test("invite session stays in HttpOnly cookie while scoped binding calls use the
           [
             "/identity/login",
             "/me",
+            "/me",
             "/staff/guardian-binding/applications",
+            "/me",
             "/staff/guardian-binding/applications/" + APPLICATION_ID + "/review",
             "/identity/logout",
           ],
@@ -471,7 +475,7 @@ test("invite proxy permits only scoped care-record review and returns a minimal 
     async () => {
       const originalFetch = globalThis.fetch;
       const calls = [];
-      globalThis.fetch = async (input, init) => {
+      globalThis.fetch = fixtureFetch("admin", async (input, init) => {
         calls.push({
           url: String(input),
           method: init?.method,
@@ -557,7 +561,7 @@ test("invite proxy permits only scoped care-record review and returns a minimal 
           { error: { code: "NOT_FOUND", message: "not found" } },
           { status: 404 },
         );
-      };
+      });
       try {
         const response = await routeModule.POST(
           request(["staff", "care-records", APPLICATION_ID, "review"], {
@@ -676,10 +680,10 @@ test("invite proxy permits only scoped health review calls and strips internal h
         actorId: "internal-actor",
         freeText: "must never reach the browser",
       };
-      globalThis.fetch = async (input, init = {}) => {
+      globalThis.fetch = fixtureFetch("admin", async (input, init = {}) => {
         calls.push({ url: String(input), init });
         return Response.json({ data: String(input).endsWith("/health-incidents") ? [record] : record });
-      };
+      });
       try {
         const { GET, POST } = routeModule;
         const queue = await GET(
@@ -766,7 +770,7 @@ test("notice invite proxy exposes only the review queue and safe fixed-template 
         synthetic: true,
       };
       let currentNotice = notice;
-      globalThis.fetch = async (input, init = {}) => {
+      globalThis.fetch = fixtureFetch("admin", async (input, init = {}) => {
         calls.push({ url: String(input), init });
         const path = new URL(String(input)).pathname;
         const method = init.method ?? "GET";
@@ -782,7 +786,7 @@ test("notice invite proxy exposes only the review queue and safe fixed-template 
           currentNotice = { ...currentNotice, status: "REVOKED", published: false, version: 5 };
         const payload = method === "GET" ? [currentNotice] : { ...currentNotice, request_id: "must-not-reach-browser" };
         return Response.json({ data: payload, request_id: "must-not-reach-browser" });
-      };
+      });
       try {
         const { GET, POST } = routeModule;
         const cookie = "student_care_admin_session=" + TOKEN;
@@ -910,10 +914,10 @@ test("institution home-content proxy scopes draft methods and strips internal re
         updated_by: "must-not-reach-browser",
         updated_at: "2026-11-03T08:00:00.000Z",
       };
-      globalThis.fetch = async (input, init = {}) => {
+      globalThis.fetch = fixtureFetch("admin", async (input, init = {}) => {
         calls.push({ url: String(input), init });
         return Response.json({ data: row, request_id: "must-not-reach-browser" });
-      };
+      });
       try {
         const { GET, POST } = routeModule;
         const path = ["institution", "home", contentKey, "draft"];

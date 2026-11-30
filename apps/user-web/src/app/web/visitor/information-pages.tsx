@@ -1,13 +1,14 @@
+import { SiteBreadcrumb } from "./site-header";
 import { ContactIntent } from "./contact-intent";
-import { DirectionIcon } from "../direction-icon";
 import { questions } from "./visitor-editorial";
 
 export function ContactInformationPage() {
   return (
     <main id="main-content" className="visitor-main public-vertical-main visitor-contact-main" aria-labelledby="contact-page-heading">
-      <section className="public-vertical-hero" aria-labelledby="contact-page-heading">
-        <h1 id="contact-page-heading">想进一步了解同芯？</h1>
-        <p className="public-vertical-lede">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
+      <SiteBreadcrumb current="联系我们" />
+      <section className="public-vertical-hero banner-hero banner-contact" aria-labelledby="contact-page-heading">
+        <h1 id="contact-page-heading" className="visually-hidden">想进一步了解同芯？</h1>
+        <p className="visually-hidden">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
       </section>
       <section id="contact-intent" className="public-vertical-section" aria-labelledby="contact-intent-heading">
         <h2 id="contact-intent-heading">预约咨询</h2>
@@ -18,8 +19,8 @@ export function ContactInformationPage() {
         <h2 id="contact-faq-heading">常见问题</h2>
         <div className="contact-faq-list">
           {questions.map(([question, answer]) => (
-            <details key={question} className="contact-faq-item">
-              <summary><span>{question}</span><DirectionIcon direction="down" /></summary>
+            <details key={question} className="contact-faq-item" open>
+              <summary><span>{question}</span></summary>
               <p>{answer}</p>
             </details>
           ))}
@@ -32,6 +33,7 @@ export function ContactInformationPage() {
 export function TermsInformationPage() {
   return (
     <main id="main-content" className="visitor-main public-vertical-main" aria-labelledby="terms-heading">
+      <SiteBreadcrumb current="合规条款" />
       <section className="public-vertical-hero" aria-labelledby="terms-heading">
         <h1 id="terms-heading">合规条款</h1>
       </section>

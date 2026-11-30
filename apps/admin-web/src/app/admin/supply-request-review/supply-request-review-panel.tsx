@@ -69,7 +69,7 @@ function createLocalSupplyTransport(baseUrl: string): typeof fetch {
       url.hash ||
       (!fixedPaths.has(url.pathname) && !commandPath.test(url.pathname))
     )
-      return Promise.reject(new Error("已阻止访问本机演示服务范围以外的地址。"));
+      return Promise.reject(new Error("已阻止访问允许服务范围以外的地址。"));
     return fetch(url, init);
   };
 }
@@ -195,8 +195,8 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
       aria-labelledby="supply-review-title"
       className="supply-review"
     >
-      <header className="supply-review-header">
-        <p className="supply-review-eyebrow">物资协作 · 本机合成数据</p>
+      <header className="supply-review-header" data-page-hero>
+
         <h1 id="supply-review-title">物资申请审核</h1>
         <p>负责人核对固定物资目录和用途，确认后可登记领取；不会产生真实采购。</p>
         <label className="supply-review-role">
@@ -241,7 +241,7 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
             onChange={(event) => setConfirmed(event.currentTarget.checked)}
             type="checkbox"
           />
-          我已确认：本次操作只修改本机合成数据，不会发起真实采购。
+          我已确认：本次操作只修改，不会发起真实采购。
         </label>
       ) : null}
       <section aria-labelledby="supply-review-counts-title" className="supply-review-section">
@@ -279,7 +279,7 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
                 {snapshot.status === "CONNECTING"
                   ? "正在读取当前校区申请…"
                   : snapshot.status === "ERROR"
-                    ? "当前物资申请不可用，请检查本机服务后刷新。"
+                    ? "当前物资申请不可用，请稍后刷新。"
                     : "当前授权范围没有待处理的物资申请。"}
               </p>
             )}
@@ -299,7 +299,7 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
           </section>
         </>
       )}
-      <p className="supply-review-footnote">仅本机合成数据，不代表真实采购、付款或外部通知。</p>
+
     </section>
   );
 }

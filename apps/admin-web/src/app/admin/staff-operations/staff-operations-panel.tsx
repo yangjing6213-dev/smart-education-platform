@@ -13,7 +13,7 @@ import styles from "./staff-operations.module.css";
 export function StaffOperationsPanel() {
   const [store] = useState(() => createStaffOperationsStore());
   const [snapshot, setSnapshot] = useState<StaffOperationsSnapshot>(() => store.snapshot);
-  const [feedback, setFeedback] = useState("仅使用固定选项维护本校区的模拟资料。");
+  const [feedback, setFeedback] = useState("使用固定选项维护本校区资料。");
 
   function applyResult<T>(result: OperationResult<T>, successMessage: string) {
     if (!result.ok) {

@@ -13,7 +13,7 @@ const execute = promisify(execFile);
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
-const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"], ["56451", "a1651"]]);
+const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"], ["56451", "a1651"], ["56452", "a1652"]]);
 const batch = testBatches.get(config.port);
 assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
 assert.equal(config.username, batch + "_web_e2e");

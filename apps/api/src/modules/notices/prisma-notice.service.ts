@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import { Prisma, type Notice, type PrismaClient } from "../../generated/prisma/client.js";
 import type {
   ParentNoticeContext,
@@ -13,6 +14,7 @@ type NoticeScope = {
   readonly campusId: string;
   readonly membershipId: string;
   readonly classRefs: readonly string[];
+  readonly allClasses: boolean;
 };
 type ParentScope = {
   readonly tenantId: string;
@@ -140,27 +142,15 @@ async function resolveStaff(
   )
     throw forbidden();
 
-  const memberships = await database.membership.findMany({
-    where: { tenantId: context.tenantId, userId: context.actorId, status: "ACTIVE" },
-    select: {
-      id: true,
-      campuses: {
-        select: {
-          campusId: true,
-          classAssignments: { select: { classRef: true } },
-        },
-      },
-    },
-  });
-  if (memberships.length !== 1 || memberships[0]?.campuses.length !== 1) throw forbidden();
-  const membership = memberships[0]!;
-  const campus = membership.campuses[0]!;
-  if (campus.campusId !== context.campusId) throw forbidden();
+  const membership = await resolveCampusClassAccess(database, context);
+  if (!membership) throw forbidden();
+
   return {
     tenantId: context.tenantId,
     campusId: context.campusId,
-    membershipId: membership.id,
-    classRefs: campus.classAssignments.map(({ classRef }) => classRef),
+    membershipId: membership.membershipId,
+    classRefs: membership.classRefs,
+    allClasses: membership.allClasses,
   };
 }
 
@@ -197,7 +187,7 @@ async function resolveParent(
 
 function staffScopeWhere(scope: NoticeScope): Prisma.NoticeWhereInput {
   return {
-    OR: [{ target: "INSTITUTION" }, { target: "CLASS", classRef: { in: [...scope.classRefs] } }],
+    OR: [{ target: "INSTITUTION" }, { target: "CLASS", ...campusClassWhere(scope) }],
   };
 }
 
@@ -333,7 +323,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
     const input = createBody(value);
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:create");
-      if (input.classRef !== null && !scope.classRefs.includes(input.classRef)) throw notFound();
+      if (input.classRef !== null && !matchesCampusClass(scope, input.classRef)) throw notFound();
       const target = TEMPLATES[input.templateCode].target;
       const notice = await transaction.notice.create({
         data: {

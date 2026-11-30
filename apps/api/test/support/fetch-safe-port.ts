@@ -4,12 +4,13 @@ const FETCH_SAFE_PORT_COUNT = LAST_FETCH_SAFE_PORT - FIRST_FETCH_SAFE_PORT + 1;
 
 let nextCandidatePort = FIRST_FETCH_SAFE_PORT + (process.pid % FETCH_SAFE_PORT_COUNT);
 
-function isAddressInUse(error: unknown): boolean {
+function isUnavailablePort(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
     "code" in error &&
-    (error as { readonly code?: unknown }).code === "EADDRINUSE"
+    ((error as { readonly code?: unknown }).code === "EADDRINUSE" ||
+      (process.platform === "win32" && (error as { readonly code?: unknown }).code === "EACCES"))
   );
 }
 
@@ -24,7 +25,7 @@ export async function listenOnFetchSafePort(
       await listen(port);
       return port;
     } catch (error) {
-      if (!isAddressInUse(error)) {
+      if (!isUnavailablePort(error)) {
         throw error;
       }
     }

@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 /* global console, fetch, process, URL */
 
 import assert from "node:assert/strict";
@@ -260,7 +261,7 @@ test(
     };
 
     const teacherPage = await harness.connectPage(observe("teacher"));
-    const managerPage = await harness.createPage(observe("manager"));
+    const managerPage = await harness.createIsolatedPage(observe("manager"));
     for (const [page, origin, loginPath, nextPath, username, userSelector, passwordSelector] of [
       [
         teacherPage,
@@ -312,6 +313,7 @@ test(
         "密码必须在提交前填入合成账号。",
       );
       await click(page, 'button[type="submit"]');
+      if (page === teacherPage) await enterInvitedWorkspace(page, nextPath);
       try {
         await waitForExpression(
           page,
@@ -345,11 +347,11 @@ test(
     const cookies = (
       await managerPage.send("Network.getCookies", { urls: [adminBaseUrl + "/api/admin/me"] })
     ).cookies;
-    const managerCookie = cookies.find((cookie) => cookie.name === "student_care_admin_session");
+    const managerCookie = cookies.find((cookie) => cookie.name === "student_care_session");
     assert.ok(managerCookie?.httpOnly);
-    assert.equal(managerCookie.path, "/api/admin");
+    assert.equal(managerCookie.path, "/");
     assert.equal(
-      await evaluate(managerPage, "document.cookie.includes('student_care_admin_session')"),
+      await evaluate(managerPage, "document.cookie.includes('student_care_session')"),
       false,
     );
     await navigate(
@@ -757,6 +759,7 @@ test(
       httpFailures,
       [
         { role: "teacher", path: "/api-local/me", status: 401 },
+        { role: "teacher", path: "/api/admin/me", status: 404 },
         { role: "manager", path: `/api/admin/daily-reports/${submitted.id}/withdraw`, status: 409 },
         { role: "manager", path: "/api/admin/daily-reports", status: 503 },
       ],

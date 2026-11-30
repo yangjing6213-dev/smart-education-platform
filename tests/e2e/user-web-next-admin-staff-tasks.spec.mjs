@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 /* global fetch, process, URL, Buffer, AbortSignal */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -91,6 +92,12 @@ async function waitState(view, state = "READY") {
   );
 }
 async function cleared(view) {
+  const state = await evaluate(view.page, "document.querySelector(" + JSON.stringify(view.panel) + ")?.getAttribute(" + JSON.stringify(view.stateAttribute) + ")");
+  if (state === "BUSY" && view.role === "staff") {
+    assert.equal(await evaluate(view.page, "Array.from(document.querySelectorAll(" + JSON.stringify(view.rows + " button") + ")).every(button => button.disabled)"), true,
+      "老师任务处理期间保留行高并禁用操作，避免连续点击时页面跳动。");
+    return;
+  }
   assert.equal(
     await evaluate(
       view.page,
@@ -99,7 +106,7 @@ async function cleared(view) {
         ").length",
     ),
     0,
-    "忙碌和错误时必须清空旧任务与旧分派表单。",
+    "错误或权限失效时必须清空旧任务与旧分派表单；管理端忙碌时不显示旧分派表单。",
   );
 }
 async function select(view, selector, label) {
@@ -295,7 +302,7 @@ async function screenshots(view, name) {
       "(() => {const panel=document.querySelector(" +
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
-        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师服务]") +
+        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师任务]") +
         ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navRight:nav.right,navBottom:nav.bottom,panelLeft:panel.left,panelTop:panel.top};})()",
     );
     assert.equal(layout.overflow, false, view.role + "在" + width + "px不能横向溢出。");
@@ -756,7 +763,7 @@ test(
               .catch(() => pageErrors.push({ role, text: "未能放行非目标请求" }));
         }
       };
-      view.page = initial ? await harness.connectPage(onEvent) : await harness.createPage(onEvent);
+      view.page = initial ? await harness.connectPage(onEvent) : await harness.createIsolatedPage(onEvent);
       views.push(view);
       if (isAdmin) await view.page.send("Fetch.enable", { patterns: [institutionSettingPattern] });
       await view.page.send("Emulation.setDeviceMetricsOverride", {
@@ -884,6 +891,7 @@ test(
       const loginRouteStart = requests.length;
       const loginTimeOrigin = await evaluate(view.page, "performance.timeOrigin");
       await click(view, 'button[type="submit"]');
+      if (view.role !== "admin") await enterInvitedWorkspace(view.page, next);
       await waitForExpression(
         view.page,
         `location.pathname===${JSON.stringify(next)}`,
@@ -894,8 +902,8 @@ test(
         await waitRouteTransfer(loginRouteStart, next, false, loginTimeOrigin);
     }
     for (const [view, origin, name, path] of [
-      [admin, adminBaseUrl, "student_care_admin_session", "/api/admin"],
-      [staff, baseUrl, "student_care_local_session", "/api-local"],
+      [admin, adminBaseUrl, "student_care_session", "/"],
+      [staff, baseUrl, "student_care_session", "/"],
     ]) {
       const cookies = (
         await view.page.send("Network.getCookies", { urls: [origin + path + "/me"] })
@@ -1588,8 +1596,11 @@ test(
     for (const row of iconRequests) assert.ok(finished.has(key(row.role, row.requestId)));
     assert.equal(authFailures.length, 1, "首次登录前只允许一次明确的/me401。");
     assert.equal(injectedFailures.size, 4, "只精确注入管理GET/POST和老师GET/POST各一次503。");
+    const optionalAdminProbe=failedResponses.filter(row=>row.role==="staff"&&row.status===404&&row.url===baseUrl+"/api/admin/me");
+    assert.equal(optionalAdminProbe.length,1,"用户站登录前只允许精确的旧管理会话探测404。");
+    const businessFailures=failedResponses.filter(row=>!optionalAdminProbe.includes(row));
     assert.equal(
-      failedResponses.length,
+      businessFailures.length,
       4,
       "除四个明确503之外不能有其他HTTP失败。安全路径诊断：" +
         JSON.stringify(
@@ -1600,7 +1611,7 @@ test(
           })),
         ),
     );
-    for (const failure of failedResponses) {
+    for (const failure of businessFailures) {
       const injected = injectedFailures.get(key(failure.role, failure.requestId));
       assert.ok(injected);
       assert.equal(failure.status, 503);

@@ -1,3 +1,6 @@
+import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
+import { CampusSelector } from "../../../components/campus-selector";
+import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -30,8 +33,11 @@ function submittedAt(value: string): string {
 }
 
 export default function StaffWorkbenchPage() {
+  const [canReportHealth,setCanReportHealth]=useState(false);
+  const [services,setServices]=useState<string[]>([]);
+  const servicesRef=useRef<string[]>([]);
   const [status, setStatus] = useState<PageStatus>("LOADING");
-  const [message, setMessage] = useState("正在读取当前校区待审核关系申请…");
+  const [message, setMessage] = useState("正在读取老师任务…");
   const [queue, setQueue] = useState<StaffBindingQueueItem[]>([]);
   const [busyId, setBusyId] = useState("");
   const mounted = useRef(false);
@@ -60,8 +66,13 @@ export default function StaffWorkbenchPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
-    await refreshQueue();
-    initialLoadDone.current = true;
+    try{
+      const me=await inviteSession.getAuthenticated("/me"),identity=resolveWebsiteIdentity(me);
+      if(identity?.role!=="staff")throw new Error();
+      servicesRef.current=identity.services.map(s=>s.href);setServices(servicesRef.current);
+      setCanReportHealth(directoryObject(me)&&Array.isArray(me.memberships)&&me.memberships.some(m=>directoryObject(m)&&m.status==="ACTIVE"&&Array.isArray(m.capabilities)&&m.capabilities.includes("health:create")));
+      await refreshQueue();initialLoadDone.current = true;
+    }catch{setQueue([]);setStatus("ERROR");setMessage("老师任务暂时无法读取，请重试。");}
   }
 
   async function refreshQueue(resultMessage?: string) {
@@ -70,6 +81,7 @@ export default function StaffWorkbenchPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    if(!servicesRef.current.includes("/web/staff/binding")){setQueue([]);setStatus("READY");setMessage("请选择下方已开通的老师任务。");return;}
     queueRefreshInFlight.current = true;
     setStatus("LOADING");
     try {
@@ -133,6 +145,7 @@ export default function StaffWorkbenchPage() {
 
   return (
     <View className="staff-workbench-page">
+      <CampusSelector/>
       <View className="staff-brand">
         <View className="staff-brand-mark">心</View>
         <View>
@@ -142,16 +155,16 @@ export default function StaffWorkbenchPage() {
       </View>
 
       <View className="staff-intro">
-        <Text className="staff-eyebrow">员工端 · 关系审核</Text>
-        <Text className="staff-title">待审核申请</Text>
+        <Text className="staff-eyebrow">同芯学园 · 老师任务</Text>
+        <Text className="staff-title">老师工作台</Text>
         <Text className="staff-copy">
-          申请按员工账号已授权的校区范围显示。审核决定由机构服务保存。
+          查看当前校区、负责班级和已开通的工作任务。
         </Text>
       </View>
 
       <View className="staff-section-heading">
         <View>
-          <Text className="staff-section-title">家长关系申请</Text>
+          <Text className="staff-section-title">{services.includes("/web/staff/binding")?"家长关系申请":"我的工作任务"}</Text>
           <Text className="staff-message">{message}</Text>
         </View>
         <Button
@@ -174,20 +187,20 @@ export default function StaffWorkbenchPage() {
         <View className="staff-state-card">
           <Text className="staff-state-title">暂时无法读取</Text>
           <Text className="staff-copy">{message}</Text>
-          <Button className="staff-primary-button" onClick={() => void refreshQueue()}>
+          <Button className="staff-primary-button" onClick={() => void loadInitial()}>
             重新读取
           </Button>
         </View>
       ) : null}
 
-      {status === "READY" && queue.length === 0 ? (
+      {status === "READY" && services.includes("/web/staff/binding") && queue.length === 0 ? (
         <View className="staff-state-card">
           <Text className="staff-state-title">暂无待审核申请</Text>
           <Text className="staff-copy">家长提交申请后，会显示在这里。无需切换到其他页面查找。</Text>
         </View>
       ) : null}
 
-      {status === "READY"
+      {status === "READY" && services.includes("/web/staff/binding")
         ? queue.map((item) => (
             <View className="staff-application-card" key={item.id}>
               <Text className="staff-application-eyebrow">关系申请 · 待审核</Text>
@@ -218,71 +231,24 @@ export default function StaffWorkbenchPage() {
           ))
         : null}
 
+
       <View className="staff-footer-actions">
-        <Button
-          className="staff-primary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/staff/daily-report/index" })}
-        >
-          工作日报
-        </Button>
-        {inviteSession.snapshot.canReadMonthlyFeedback ? (
-          <>
-            <Button
-              className="staff-primary-button"
-              onClick={() => void Taro.navigateTo({ url: "/pages/staff/monthly/index" })}
-            >
-              班级月度总结
-            </Button>
-            <Button
-              className="staff-primary-button"
-              onClick={() => void Taro.navigateTo({ url: "/pages/staff/child-monthly/index" })}
-            >
-              孩子月度报告
-            </Button>
-          </>
-        ) : null}
-        <Button
-          className="staff-primary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/staff/care-record/index" })}
-        >
-          成长记录
-        </Button>
-        <Button
-          className="staff-primary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/staff/pickup/index" })}
-        >
-          接送核验
-        </Button>
-        <Button
-          className="staff-secondary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/staff/health-report/index" })}
-        >
-          健康事项上报
-        </Button>
-        <Button
-          className="staff-secondary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/staff/leave/index" })}
-        >
-          请假审核
-        </Button>
-        <Button className="staff-secondary-button" onClick={() => void switchAccount()}>
-          切换账号
-        </Button>
-        <Button
-          className="staff-secondary-button"
-          onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
-        >
-          返回访客首页
-        </Button>
-        <Button
-          className="staff-secondary-button"
-          onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}
-        >
-          我的账号
-        </Button>
+       {[
+        ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
+        ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
+        ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
+        ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
+        ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
+        ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
+        ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
+       ].filter(([service])=>services.includes(service!)).map(([,url,label])=><Button className="staff-primary-button" key={url} onClick={()=>void Taro.navigateTo({url:url!})}>{label}</Button>)}
+       {canReportHealth?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/health-report/index"})}>健康事项上报</Button>:null}
+       <Button className="staff-secondary-button" onClick={()=>void switchAccount()}>退出登录</Button>
+       <Button className="staff-secondary-button" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>首页</Button>
+       <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
       </View>
       <Text className="staff-footnote">
-        本页只展示机构服务返回的待审申请；无服务连接时不会生成模拟审核结果。
+        所有操作按当前校区和负责班级确认范围。
       </Text>
     </View>
   );

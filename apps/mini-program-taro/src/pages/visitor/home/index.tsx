@@ -1,134 +1,37 @@
-import Taro from "@tarojs/taro";
-import { Button, Image, Text, View } from "@tarojs/components";
+import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
+import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
+import { useEffect, useState } from "react";
 import institutionActivityPhoto from "../../../assets/institution-activity-visit.jpg";
 import teacherTeamCampus from "../../../assets/teacher-team-campus.jpg";
 import teacherTeamOutdoor from "../../../assets/teacher-team-outdoor.jpg";
 import { INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
+import { loadPublicCommunity } from "../../../community/client";
+import type { PublicCommunity } from "../../../../../../packages/contracts/src/website-community";
 import "./index.css";
-
-export default function VisitorHome() {
-  return (
-    <View className="page">
-      <View className="brand">
-        <View className="brand-mark">心</View>
-        <View>
-          <Text className="brand-name">同芯学园</Text>
-          <Text className="brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
-      </View>
-
-      <View className="hero-card">
-        <Text className="headline">做有温度的教育，</Text>
-        <Text className="headline headline-accent">温暖孩子成长路。</Text>
-        <Text className="description">{INSTITUTION_INTRODUCTION}</Text>
-        <Image
-          className="institution-activity-photo"
-          src={institutionActivityPhoto}
-          mode="aspectFill"
-          ariaLabel="同芯学园校园活动现场"
-        />
-      </View>
-
-      <Button
-        className="visitor-institution-button"
-        onClick={() => void Taro.navigateTo({ url: "/pages/visitor/institution/index" })}
-      >
-        了解同芯学园
-      </Button>
-
-      <Button
-        className="visitor-login-button"
-        onClick={() => void Taro.navigateTo({ url: "/pages/auth/login/index" })}
-      >
-        家长与员工登录
-      </Button>
-
-      <View className="section-heading">
-        <Text className="section-mark">芽</Text>
-        <View>
-          <Text className="section-title">我的成长</Text>
-          <Text className="section-subtitle">陪伴每一次进步</Text>
-        </View>
-      </View>
-
-      <View className="service-list">
-        <View className="service-card">
-          <Text className="service-title">课后托管</Text>
-          <Text className="service-copy">安全看护 · 作业辅导</Text>
-        </View>
-        <View className="service-card service-card-warm">
-          <Text className="service-title">兴趣课程</Text>
-          <Text className="service-copy">多元探索 · 发现潜能</Text>
-        </View>
-        <Button
-          aria-label="打开家校共育"
-          className="service-card service-card-link"
-          onClick={() => void Taro.navigateTo({ url: "/pages/visitor/home-school/index" })}
-        >
-          <Text className="service-title">家校沟通</Text>
-          <Text className="service-copy">成长反馈 · 携手共育</Text>
-        </Button>
-      </View>
-
-      <View className="section-heading teacher-team-heading">
-        <Text className="section-mark">师</Text>
-        <View>
-          <Text className="section-title">教师团队</Text>
-          <Text className="section-subtitle">用心陪伴每一次成长</Text>
-        </View>
-      </View>
-
-      <View className="teacher-team-list">
-        <View className="teacher-team-card">
-          <Image
-            className="teacher-team-photo"
-            src={teacherTeamOutdoor}
-            mode="aspectFill"
-            ariaLabel="同芯学园教师团队户外合影"
-          />
-          <Text className="teacher-team-caption">教师团队户外合影</Text>
-        </View>
-        <View className="teacher-team-card">
-          <Image
-            className="teacher-team-photo"
-            src={teacherTeamCampus}
-            mode="aspectFill"
-            ariaLabel="同芯学园教师团队校区合影"
-          />
-          <Text className="teacher-team-caption">教师团队校区合影</Text>
-        </View>
-      </View>
-
-      <View className="section-heading news-heading">
-        <Text className="section-mark section-mark-sun">☀</Text>
-        <View>
-          <Text className="section-title">校园动态</Text>
-          <Text className="section-subtitle">记录温暖的日常</Text>
-        </View>
-      </View>
-
-      <View
-        className="news-card"
-        onClick={() => void Taro.navigateTo({ url: "/pages/visitor/activities/index" })}
-      >
-        <Text className="news-title">活动分享</Text>
-        <Text className="news-copy">精彩瞬间 · 共同见证</Text>
-      </View>
-      <View
-        className="news-card news-card-warm"
-        onClick={() => void Taro.navigateTo({ url: "/pages/visitor/day-flow/index" })}
-      >
-        <Text className="news-title">一日流程</Text>
-        <Text className="news-copy">科学安排 · 充实每一天</Text>
-      </View>
-
-      <Button
-        className="visitor-meals-button"
-        aria-label="查看餐食安排"
-        onClick={() => void Taro.navigateTo({ url: "/pages/visitor/meals/index" })}
-      >
-        餐食安排
-      </Button>
-    </View>
-  );
+const slides=[[institutionActivityPhoto,"书香伴我行研学活动"],[teacherTeamOutdoor,"教师团队户外合影"],[teacherTeamCampus,"教师团队校区合影"]];
+const go=(url:string)=>void Taro.navigateTo({url});
+export default function VisitorHome(){
+  const [community,setCommunity]=useState<PublicCommunity|null>(null),[error,setError]=useState(""),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[current,setCurrent]=useState(0);
+  async function load(){try{setCommunity(await loadPublicCommunity());setError("");}catch{setError("家长评价暂时无法读取，请稍后重试。");}}
+  useEffect(()=>{void load();},[]);useDidHide(()=>setVisible(false));useDidShow(()=>setVisible(true));
+  return <View className="page community-mini-home">
+    <View className="brand" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Text className="brand-name">同芯学园</Text><Text className="brand-subtitle">TONG XIN XUE YUAN</Text></View>
+    <View className="mini-home-hero"><Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-home.png" mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
+      <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button></View>
+    <View className="mini-home-nav"><Button onClick={()=>go("/pages/visitor/institution/index")}>学园介绍</Button><Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务方向</Button><Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button><Button onClick={()=>go("/pages/auth/login/index")}>账号登录</Button></View>
+    <Text className="mini-section-title">同芯学园动态</Text>
+    <Swiper ariaLabel="校园活动与教师团队照片" className="mini-campus-swiper" current={current} indicatorDots circular autoplay={!paused&&visible} interval={6000} duration={400} onChange={e=>setCurrent(e.detail.current)}>
+      {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
+    </Swiper>
+    <View className="mini-home-nav"><Button ariaLabel="上一张照片" onClick={()=>{setCurrent((current+slides.length-1)%slides.length);setPaused(true);}}>◀</Button>
+      <Button ariaLabel={paused?"播放照片":"暂停照片"} onClick={()=>setPaused(!paused)}>{paused?"播放":"暂停"}</Button><Text>{current+1} / {slides.length}</Text>
+      <Button ariaLabel="下一张照片" onClick={()=>{setCurrent((current+1)%slides.length);setPaused(true);}}>▶</Button></View>
+    <Text className="mini-section-title">用心陪伴孩子成长</Text>
+    <View className="teacher-team-list">{[teacherTeamOutdoor,teacherTeamCampus].map((src,index)=><Image key={src} className="teacher-team-photo" src={src} mode="aspectFill" ariaLabel={index===0?"教师团队户外合影":"教师团队校区合影"}/>)}</View>
+    <Button onClick={()=>go("/pages/visitor/teachers/index")}>了解教师团队</Button>
+    <Text className="mini-section-title">家长评价</Text>
+    {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
+    {error?<><Text aria-live="polite">{error}</Text><Button onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}
+    <Button onClick={()=>go("/pages/visitor/contact/index")}>预约咨询</Button>
+  </View>;
 }

@@ -21,13 +21,11 @@ export default async function PlatformOperationsPage({ searchParams }: PageProps
   return (
     <AdminShell currentPath="/admin/platform-operations">
       <div className={styles.page}>
-        <header className={styles.header}>
-          <p className={styles.eyebrow}>平台管理 · 本机合成汇总</p>
+        <header className={styles.header} data-page-hero>
+
           <h1>平台运营</h1>
-          <p>查看匿名运营数量，维护模拟租户套餐与支持事项。</p>
-          <p className={styles.notice}>
-            仅用于本机演示，不连接真实机构服务；页面中的修改只保留在当前页面，刷新后恢复示例资料。
-          </p>
+          <p>查看匿名运营数量，维护租户套餐与支持事项。</p>
+
         </header>
         <PlatformOperationsPanel mode={resolveMode(query.mode)} servicePort={servicePort} />
       </div>

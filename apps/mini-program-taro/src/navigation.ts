@@ -15,6 +15,7 @@ export function navigateBackOrRedirect(
 }
 
 export function accountHomeForRoles(roles: readonly string[]): string {
+  if (roles.includes("ADMIN")) return "/pages/admin/community/index";
   if (roles.includes("STAFF")) return "/pages/staff/workbench/index";
   if (roles.includes("PARENT")) return "/pages/parent/home/index";
   return "/pages/visitor/home/index";

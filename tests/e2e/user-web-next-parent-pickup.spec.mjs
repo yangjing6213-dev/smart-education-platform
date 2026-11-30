@@ -244,6 +244,8 @@ test("invited parent reads approved pickup data, creates an authorization and hi
   await setField(page, '[name="username"]', "parent-demo");
   await setField(page, '[name="password"]', "local-only-password");
   await clickParentControl(page, "[data-invite-submit]");
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后显示工作台入口。");
+  await navigate(page, runtime.baseUrl + "/web/parent/pickup", "document.querySelector('main h1')");
   try {
     await waitForExpression(
       page,
@@ -315,7 +317,7 @@ test("invited parent reads approved pickup data, creates an authorization and hi
   );
 
   const cookies = await page.send("Network.getAllCookies");
-  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_local_session");
+  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(session?.httpOnly);
   assert.equal(await evaluate(page, "document.cookie"), "");
   assert.equal(await evaluate(page, "localStorage.length + sessionStorage.length"), 0);

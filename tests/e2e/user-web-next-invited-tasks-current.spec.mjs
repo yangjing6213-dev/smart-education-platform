@@ -1,7 +1,7 @@
 /* global fetch, process, URL */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, relative, isAbsolute } from "node:path";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import { fileURLToPath } from "node:url";
@@ -180,6 +180,8 @@ test(
     await clickParentControl(page, 'input[name="password"]');
     await page.send("Input.insertText", { text: password });
     await clickParentControl(page, 'button[type="submit"]');
+    await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后显示工作台入口。");
+    await navigate(page, browser.baseUrl + "/web/staff/workbench", "document.querySelector('main h1')");
     await waitForExpression(
       page,
       "location.pathname==='/web/staff/workbench' && document.querySelector('[data-staff-workbench-state=READY]')",
@@ -204,7 +206,13 @@ test(
         ...point,
       });
     releaseClaim();
-    await state("CLAIMED");
+    try { await state("CLAIMED"); } catch(error) {
+      await writeFile(resolve(artifacts,"claim-diagnosis.json"),JSON.stringify({
+        failures,requests:requests.slice(-15),errors,
+        state:await evaluate(page,"document.querySelector('[data-staff-workbench-state]')?.innerText")
+      },null,2)+"\n");
+      throw error;
+    }
     assert.equal(
       requests.filter((row) => row.method === "POST" && row.path.endsWith("/claim")).length,
       1,
@@ -310,6 +318,7 @@ test(
     );
     assert.deepEqual(failures, [
       { path: "/api-local/me", status: 401 },
+      { path: "/api/admin/me", status: 404 },
       { path: "/api-local/staff/tasks", status: 503 },
     ]);
     assert.deepEqual(

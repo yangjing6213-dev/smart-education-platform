@@ -181,7 +181,7 @@ export default function StaffChildMonthlyPage() {
         return;
       }
       if (!allowed(session)) {
-        denied("请使用已开通孩子月报权限的员工账号登录。");
+        denied("请使用已开通孩子月报权限的老师账号登录。");
         void Taro.redirectTo({ url: "/pages/auth/login/index" });
         return;
       }
@@ -316,7 +316,7 @@ export default function StaffChildMonthlyPage() {
     <View className="child-monthly-page" data-child-monthly-state={view.status}>
       <View className="child-monthly-topbar">
         <Button className="child-monthly-back" onClick={back}>‹ 返回工作台</Button>
-        <Text className="child-monthly-role">员工端</Text>
+        <Text className="child-monthly-role">老师端</Text>
       </View>
       <View className="child-monthly-card">
         <Text className="child-monthly-eyebrow">同芯学园 · 孩子成长</Text>
@@ -414,7 +414,7 @@ export default function StaffChildMonthlyPage() {
       {view.status === "READY" && view.students.length === 0 ? (
         <View className="child-monthly-card">
           <Text className="child-monthly-heading">暂无可填写的孩子</Text>
-          <Text className="child-monthly-copy">请确认当前员工账号已获授权访问相应校区和班级。</Text>
+          <Text className="child-monthly-copy">请确认当前老师账号已获授权访问相应校区和班级。</Text>
         </View>
       ) : null}
       {view.status === "READY" && view.records.length === 0 ? (
@@ -451,7 +451,7 @@ export default function StaffChildMonthlyPage() {
             </View>
           ))
         : null}
-      <Text className="child-monthly-footnote">员工只填写并提交；审核、退回和发布由负责人在管理网页处理。</Text>
+      <Text className="child-monthly-footnote">老师只填写并提交；审核、退回和发布由负责人在管理网页处理。</Text>
     </View>
   );
 }

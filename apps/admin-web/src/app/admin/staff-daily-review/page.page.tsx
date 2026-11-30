@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdminShell } from "../../admin-shell";
 import { StaffDailyReviewPanel } from "./staff-daily-review-panel";
 import styles from "./staff-daily-review.module.css";
@@ -10,11 +9,9 @@ export default function StaffDailyReviewPage() {
   return (
     <AdminShell currentPath="/admin/staff-daily-review">
       <div className={styles.page}>
-        <Link className={styles.backLink} href="/admin/institution" prefetch={false}>
-          返回机构概览
-        </Link>
-        <header className={styles.header}>
-          <p className={styles.eyebrow}>老师内部工作记录 · 本机合成数据</p>
+
+        <header className={styles.header} data-page-hero>
+
           <h1>老师工作日报</h1>
           <p>负责人只查看授权校区与班级的待审核日报，可确认或退回修改。</p>
           <p className={styles.notice}>

@@ -194,7 +194,7 @@ test("invited employee opens daily report, changes a fixed option, saves a draft
     "({path:location.pathname,cookie:document.cookie,local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage),width:innerWidth,scrollWidth:document.documentElement.scrollWidth})",
   );
   assert.equal(state.path, "/web/staff/daily");
-  assert.doesNotMatch(state.cookie, /student_care_local_session=/u);
+  assert.doesNotMatch(state.cookie, /student_care_session=/u);
   assert.doesNotMatch(`${state.local} ${state.session}`, /access_token|Bearer\s+[A-Za-z0-9_-]{40,}/iu);
 
   const externalRequests = requests.filter((request) => {

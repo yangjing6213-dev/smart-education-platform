@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<MediaAssetRow["status"], string> = {
   EXPIRED: "已过期",
   ARCHIVED: "已归档",
   REVOKED: "已撤回",
-  DELETED: "本机软删除",
+  DELETED: "已软删除",
 };
 
 const TYPE_LABEL: Record<MediaAssetRow["type"], string> = {
@@ -50,14 +50,14 @@ function summaryItems(snapshot: MediaAssetsAdminSnapshot) {
     ["已过期", snapshot.summary.expired],
     ["已归档", snapshot.summary.archived],
     ["已撤回", snapshot.summary.revoked],
-    ["本机软删除", snapshot.summary.deleted],
+    ["已软删除", snapshot.summary.deleted],
   ] as const;
 }
 
 function profileLabel(profile: string): string {
   return (
     MEDIA_ASSET_PROFILE_OPTIONS.find(([value]) => value === profile)?.[1] ??
-    "本机身份"
+    "当前账号"
   );
 }
 
@@ -132,7 +132,7 @@ export function FilesPanel({
     >
       <div className={styles.toolbar}>
         <label className={styles.profileField}>
-          <span>本机演示身份</span>
+          <span>当前账号</span>
           <select
             value={selectedProfile}
             onChange={(event) => {
@@ -164,9 +164,7 @@ export function FilesPanel({
       <p className={styles.status} role="status" aria-live="polite">
         {snapshot.message}
       </p>
-      <p className={styles.scopeNote}>
-        负责人只看到当前校区的资料，并且范围限定在当前租户；平台管理员只看匿名汇总。所有操作只改本机合成记录。
-      </p>
+
       {readOnly ? (
         <p className={styles.readOnlyNote}>
           当前为只读查看，所有操作按钮已关闭。
@@ -184,9 +182,7 @@ export function FilesPanel({
           <div className={styles.sectionHeading}>
             <div>
               <h2 id="media-summary-heading">匿名汇总</h2>
-              <p>
-                平台管理员只查看本机合成素材数量，不显示文件名称、校区、引用位置或个人资料。
-              </p>
+
             </div>
           </div>
           <div className={styles.summaryGrid}>
@@ -400,8 +396,8 @@ export function FilesPanel({
           ) : (
             <p className={styles.empty}>当前授权校区暂无合成素材。</p>
           )}
-          <section className={styles.events} aria-label="本机文件操作记录">
-            <h2>本机操作记录</h2>
+          <section className={styles.events} aria-label="文件操作记录">
+            <h2>操作记录</h2>
             <p>只记录合成代号、动作、结果和时间，不保存文件内容或地址。</p>
             {snapshot.events.length ? (
               <ul>
@@ -416,7 +412,7 @@ export function FilesPanel({
                 ))}
               </ul>
             ) : (
-              <p>暂无本机操作记录。</p>
+              <p>暂无操作记录。</p>
             )}
           </section>
         </>

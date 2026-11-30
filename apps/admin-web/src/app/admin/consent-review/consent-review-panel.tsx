@@ -13,9 +13,9 @@ type PanelProps = Readonly<{ baseUrl: string }>;
 const STATUS: Readonly<
   Record<ConsentReviewSnapshot["records"][number]["retentionStatus"], string>
 > = {
-  WITHIN_PERIOD: "演示期限内",
+  WITHIN_PERIOD: "授权期限内",
   REVIEW_DUE: "等待负责人复核",
-  REQUIRED_HOLD: "已标记为演示保留",
+  REQUIRED_HOLD: "已标记为保留",
   SIMULATED_EXPIRED: "已完成到期演练",
 };
 
@@ -34,7 +34,7 @@ function createConsentReviewTransport(baseUrl: string): typeof fetch {
     base.search ||
     base.hash
   )
-    throw new Error("数据授权复核只允许连接本机合成服务。");
+    throw new Error("数据授权复核只允许连接服务。");
 
   const fixedPaths = new Set(["/local/sessions", "/local/session", "/local/consents"]);
   const reviewPath =
@@ -99,11 +99,11 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
 
   return (
     <section aria-labelledby="consent-review-title" className="pickup-review consent-review">
-      <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">数据授权 · 期限复核 · 本机合成资料</p>
+      <header className="pickup-review-header" data-page-hero>
+
         <h1 id="consent-review-title">数据授权与期限复核</h1>
         <p>
-          仅显示当前模拟负责人校区的必要摘要。这里的复核只更新演示状态，不会删除或改变真实资料。
+          仅显示当前负责校区的必要摘要。复核只更新处理状态，资料处理结果需另行核实。
         </p>
       </header>
 
@@ -116,8 +116,8 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
             onChange={(event) => setProfile(event.currentTarget.value as ConsentReviewerProfile)}
             value={profile}
           >
-            <option value="owner-east">东校区负责人（模拟）</option>
-            <option value="owner-west">西校区负责人（模拟）</option>
+            <option value="owner-east">东校区负责人</option>
+            <option value="owner-west">西校区负责人</option>
           </select>
         </label>
         <button
@@ -167,9 +167,9 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                     </div>
                     <p>告知版本：{record.noticeVersion}</p>
                     <p>{record.necessity}</p>
-                    <p>示例资料类别：{record.dataClasses.join("、")}</p>
+                    <p>资料类别：{record.dataClasses.join("、")}</p>
                     <p>
-                      演示期限 {record.retentionDays} 天，日期 {record.retainUntil.slice(0, 10)}
+                      授权期限 {record.retentionDays} 天，日期 {record.retainUntil.slice(0, 10)}
                     </p>
                     {record.retentionOutcomeNotice ? (
                       <p className="consent-review-result">{record.retentionOutcomeNotice}</p>
@@ -178,7 +178,7 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                       <>
                         <label className="pickup-review-confirm">
                           <input
-                            aria-label="确认已核对该模拟授权记录"
+                            aria-label="确认已核对该授权记录"
                             checked={confirmed[index] === true}
                             disabled={working}
                             onChange={(event) => {
@@ -187,7 +187,7 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                             }}
                             type="checkbox"
                           />
-                          <span>我已核对这条模拟记录，确认只更新本机演练状态。</span>
+                          <span>我已核对这条记录，确认更新审核状态。</span>
                         </label>
                         <div className="consent-review-actions">
                           <button
@@ -204,13 +204,13 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                             onClick={() => void review(index, "SIMULATE_EXPIRY")}
                             type="button"
                           >
-                            期限到期演练
+                            标记期限到期
                           </button>
                         </div>
                       </>
                     ) : null}
                     <p className="consent-review-data-state">
-                      本机模拟状态；没有删除或改变真实资料，dataChanged=false。
+                      此操作只更新审核状态，不执行资料删除。
                     </p>
                   </article>
                 );

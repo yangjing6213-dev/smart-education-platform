@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -32,7 +33,7 @@ test("monthly staff proxy handles non-JSON expiry and strips nested unknown outp
     let response = await GET(request(path), ctx(path));
     assert.equal(response.status, 401);
     assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/iu);
-    globalThis.fetch = async () =>
+    globalThis.fetch = fixtureFetch("staff", async () =>
       Response.json({
         data: {
           records: [
@@ -44,7 +45,7 @@ test("monthly staff proxy handles non-JSON expiry and strips nested unknown outp
           ],
           canCreate: true,
         },
-      });
+      }));
     response = await GET(request(path), ctx(path));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { data: { records: [row], canCreate: true } });
@@ -86,7 +87,7 @@ async function environment(run) {
 test("monthly staff proxy forwards four exact operations with cookie identity and a safe projection", async () =>
   environment(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("staff", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({
         data:
@@ -99,7 +100,7 @@ test("monthly staff proxy forwards four exact operations with cookie identity an
             : { ...row, sources: ["private"] },
         token: "private",
       });
-    };
+    });
     for (const [method, path, body] of [
       ["GET", ["staff", "monthly-feedback"]],
       ["POST", ["staff", "monthly-feedback"], { month: row.month, supplements }],
@@ -126,10 +127,10 @@ test("monthly staff proxy forwards four exact operations with cookie identity an
 test("monthly staff proxy blocks forged body scope, unknown actions, malformed options, query and cross-origin writes", async () =>
   environment(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("staff", async () => {
       calls++;
       return Response.json({ data: row });
-    };
+    });
     for (const body of [
       { month: row.month, supplements, tenantId: "forged" },
       { month: "2026-13", supplements },
@@ -193,7 +194,7 @@ test("monthly staff proxy clears expired sessions, preserves status without leak
   environment(async () => {
     const path = ["staff", "monthly-feedback"];
     for (const status of [401, 403, 404, 409]) {
-      globalThis.fetch = async () =>
+      globalThis.fetch = fixtureFetch("staff", async () =>
         Response.json(
           {
             error: {
@@ -202,7 +203,7 @@ test("monthly staff proxy clears expired sessions, preserves status without leak
             },
           },
           { status },
-        );
+        ));
       const response = await GET(request(path), ctx(path));
       assert.equal(response.status, status);
       assert.doesNotMatch(JSON.stringify(await response.json()), /private details/u);
@@ -216,14 +217,14 @@ test("monthly staff proxy clears expired sessions, preserves status without leak
         canCreate: true,
       },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch("staff", async () => Response.json({ data }));
       assert.equal((await GET(request(path), ctx(path))).status, 502);
     }
     const records = Array.from({ length: 501 }, (_, i) => ({
       ...row,
       id: `11111111-1111-4111-8111-${i.toString(16).padStart(12, "0")}`,
     }));
-    globalThis.fetch = async () => Response.json({ data: { records, canCreate: true } });
+    globalThis.fetch = fixtureFetch("staff", async () => Response.json({ data: { records, canCreate: true } }));
     const response = await GET(request(path), ctx(path));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).data.records.length, 501);

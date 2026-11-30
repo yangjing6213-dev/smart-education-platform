@@ -37,15 +37,6 @@ export function LoginPanel() {
     };
   }, []);
 
-  useEffect(() => {
-    if (snapshot.status !== "READY") return;
-    const target = nextPath
-      ? snapshot.services.find((service) => service.href === nextPath)
-      : snapshot.services.length === 1
-        ? snapshot.services[0]
-        : undefined;
-    if (target) window.location.replace(target.href);
-  }, [snapshot, nextPath]);
 
   const perform = async (action: (client: InviteSessionClient) => Promise<void>) => {
     const client = clientRef.current;
@@ -96,17 +87,9 @@ export function LoginPanel() {
             <p className={styles.notice}>当前账号无权打开刚才的页面，请选择下面已授权的服务。</p>
           ) : null}
           <div className={styles.services}>
-            {snapshot.services.map((service) => (
-              <a
-                key={service.href}
-                href={service.href}
-                className={styles.primary}
-                data-invite-service
-              >
-                {service.label}
-                <DirectionIcon />
-              </a>
-            ))}
+            <a href={snapshot.workbenchHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
+              进入工作台<DirectionIcon />
+            </a>
           </div>
           <button
             type="button"
@@ -114,7 +97,7 @@ export function LoginPanel() {
             data-invite-logout
             onClick={() => void perform((client) => client.logout())}
           >
-            退出并切换账号
+            退出登录
           </button>
         </>
       ) : snapshot.status === "LOGOUT_FAILED" ? (

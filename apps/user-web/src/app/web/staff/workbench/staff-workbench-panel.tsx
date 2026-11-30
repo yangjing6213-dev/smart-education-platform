@@ -101,7 +101,7 @@ export function StaffWorkbenchPanel() {
         clientRef.current = current;
       }
       current.busy = true;
-      setSnapshot({ ...initialSnapshot, status: "BUSY", message: "正在更新工作任务…" });
+      setSnapshot(previous => ({ ...previous, status: "BUSY", message: "正在更新工作任务…" }));
       await action(current.client);
       if (clientRef.current === current) setSnapshot(visibleSnapshot(current.client));
     } catch {
@@ -137,6 +137,7 @@ export function StaffWorkbenchPanel() {
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}
         </p>
+        {services.includes("/web/staff/students") ? <a className={sharedStyles.secondaryButton} href="/web/staff/students">班级学生名单</a> : null}
         {services.includes("/web/staff/binding") ? (
           <a
             className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
@@ -241,7 +242,7 @@ export function StaffWorkbenchPanel() {
             </a>
           ) : null}
         </div>
-      ) : snapshot.status !== "READY" ? (
+      ) : snapshot.status !== "READY" && !(snapshot.status === "BUSY" && snapshot.tasks.length > 0) ? (
         <p className={styles.stateCard}>正在读取分配给你的工作任务…</p>
       ) : snapshot.tasks.length === 0 ? (
         <p className={styles.stateCard}>当前没有分配给你的任务。</p>

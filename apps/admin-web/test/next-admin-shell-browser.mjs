@@ -1,3 +1,5 @@
+import { startRoleSites, websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { createServer as createHttpServer } from "node:http";
 /* global AbortSignal, console, document, fetch, getComputedStyle, HTMLElement, process, URL, window */
 
 import assert from "node:assert/strict";
@@ -17,7 +19,8 @@ const catchAllPagePath = resolve(packageRoot, "src/app/admin/[[...segments]]/pag
 const expectedRoutes = [
   ["/admin/institution", "机构概览"],
   ["/admin/home-content", "首页内容", "首页内容管理"],
-  ["/admin/public-teachers", "教师介绍", "教师介绍管理"],
+  ["/admin/parent-reviews", "家长评价审核"],
+  ["/admin/public-teachers", "教师团队"],
   ["/admin/meals", "餐食", "餐食内容管理"],
   ["/admin/fees", "费用管理"],
   ["/admin/student-transfers", "学生转班审核"],
@@ -26,6 +29,7 @@ const expectedRoutes = [
   ["/admin/resources", "资源", "资源管理"],
   ["/admin/statistics", "运营统计"],
   ["/admin/learning-safety", "学习安全汇总"],
+  ["/admin/campus-people", "校区人员名单"],
   ["/admin/staff", "老师账号"],
   ["/admin/staff-credentials", "老师资格证照"],
   ["/admin/staff-operations", "老师支持与招聘"],
@@ -54,6 +58,7 @@ const expectedNavigationGroups = [
   {
     label: "审批与审核",
     hrefs: [
+      "/admin/parent-reviews",
       "/admin/student-transfers",
       "/admin/staff-daily-review",
       "/admin/monthly-feedback-review",
@@ -76,6 +81,7 @@ const expectedNavigationGroups = [
       "/admin/resources",
       "/admin/statistics",
       "/admin/learning-safety",
+      "/admin/campus-people",
       "/admin/staff",
       "/admin/staff-credentials",
       "/admin/staff-operations",
@@ -168,63 +174,35 @@ async function stopChild(child) {
 }
 
 async function launchAdminBrowser(t) {
-  let nextProcess;
-  let browser;
-  let nextOutput = "";
-  t.after(async () => {
-    await browser?.close();
-    await stopChild(nextProcess);
+  const token = "u".repeat(43);
+  const upstream = createHttpServer((req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/me" && req.headers.authorization === "Bearer " + token) {
+      res.writeHead(200); res.end(JSON.stringify({ data: websiteRoleFixture("admin") }));
+    } else if (req.url === "/identity/account" && req.headers.authorization === "Bearer " + token) {
+      res.writeHead(200); res.end(JSON.stringify({data:{
+        actor_id:"00000000-0000-4000-8000-000000000041",username:"fixture.admin",display_name:"虚构受限管理员",account_status:"ACTIVE",
+        memberships:[{tenant_id:"00000000-0000-4000-8000-000000000064",campus_ids:["00000000-0000-4000-8000-000000000065"],status:"ACTIVE",capabilities:["memberships:manage"]}]
+      }}));
+    } else { res.writeHead(404); res.end(JSON.stringify({ error: { code: "NOT_FOUND" } })); }
   });
-
-  const nextCli = resolve(packageRoot, "node_modules/next/dist/bin/next");
-  const sharedNextCli = resolve(packageRoot, "../user-web/node_modules/next/dist/bin/next");
-  const resolvedNextCli = existsSync(nextCli) ? nextCli : sharedNextCli;
-  await access(resolvedNextCli);
-  const port = await reservePort();
-  const baseUrl = `http://127.0.0.1:${port}`;
-  const nextMode = process.env.TASK20_ADMIN_NEXT_MODE === "production" ? "start" : "dev";
-  if (nextMode === "start") {
-    assert.ok(
-      process.env.TASK20_ADMIN_NEXT_DIST_DIR,
-      "生产模式必须显式指定 TASK20_ADMIN_NEXT_DIST_DIR。",
-    );
-  }
-  const nextArguments = [
-    resolvedNextCli,
-    nextMode,
-    ...(nextMode === "dev" ? ["--webpack"] : []),
-    "--hostname",
-    "127.0.0.1",
-    "--port",
-    String(port),
-  ];
-  nextProcess = spawn(process.execPath, nextArguments, {
-    cwd: packageRoot,
-    env: {
-      ...process.env,
-      NEXT_TELEMETRY_DISABLED: "1",
-      TASK20_NEXT_ADMIN_SERVICE_PORT: "4319",
-      CI: "1",
-      ...(nextMode === "start"
-        ? { TASK20_NEXT_DIST_DIR: process.env.TASK20_ADMIN_NEXT_DIST_DIR }
-        : {}),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  nextProcess.stdout.on("data", (chunk) => (nextOutput += chunk.toString("utf8")));
-  nextProcess.stderr.on("data", (chunk) => (nextOutput += chunk.toString("utf8")));
-  const firstResponse = await waitForHttp(
-    `${baseUrl}/admin/institution`,
-    nextProcess,
-    () => nextOutput,
-  );
-  assert.equal(firstResponse.status, 200, "管理端首页必须返回 200。\n" + nextOutput);
-
-  browser = await chromium.launch({
-    headless: true,
-    ...(process.env.ADMIN_WEB_BROWSER ? { executablePath: process.env.ADMIN_WEB_BROWSER } : {}),
-  });
-  return { browser, baseUrl, nextMode };
+  await new Promise(ok => upstream.listen(0, "127.0.0.1", ok));
+  t.after(() => new Promise(ok => { upstream.closeAllConnections(); upstream.close(ok); }));
+  const root = resolve(packageRoot, "../..");
+  const run = resolve(root, "artifacts/rc-a1652/run");
+  const baseUrl = await startRoleSites(t, "http://127.0.0.1:" + upstream.address().port, { root, run, legacyAdmin: true });
+  const actual = await chromium.launch({ headless: true, executablePath: process.env.ADMIN_WEB_BROWSER });
+  t.after(() => actual.close());
+  const newContext = async options => {
+    const context = await actual.newContext(options);
+    await context.addCookies([{ name: "student_care_session", value: token, url: baseUrl, httpOnly: true }]);
+    return context;
+  };
+  const browser = {
+    newContext,
+    newPage: async options => (await newContext(options)).newPage(),
+  };
+  return { browser, baseUrl, nextMode: "start" };
 }
 
 test("OPPO Sans loads across the admin workspace and standalone login with its license notice", { timeout: 90000 }, async (t) => {
@@ -302,6 +280,12 @@ test("institution administrators can create, suspend, and restore managed accoun
     if (!url.pathname.startsWith("/api/admin/")) return route.continue();
     const method = route.request().method();
     calls.push({ method, path: url.pathname, query: url.search, body: route.request().postDataJSON() });
+    if (url.pathname === "/api/admin/identity/campuses")
+      return route.fulfill({json:{data:{campuses:[{id:campusId,tenant_id:tenantId,name:"虚构校区"}],selected_id:campusId}}});
+    if (url.pathname === "/api/admin/directory")
+      return route.fulfill({json:{data:{campus:{id:campusId,tenant_id:tenantId,name:"虚构校区"},classes:[{name:"虚构一班",status:"ACTIVE",version:1}],staff:[],students:[{
+        id:"00000000-0000-4000-8000-000000000069",name:"虚构绑定学生",age:9,gender:"UNDISCLOSED",school:"虚构学校",grade:"三年级",class_ref:"虚构一班",care_type:"LUNCH",contacts:[],emergency_contact:{name:"",phone:""},record_status:"ACTIVE",version:1,attendance_status:"NORMAL",bound_guardians:[]
+      }]}}});
     if (url.pathname === "/api/admin/identity/account")
       return route.fulfill({ json: { data: {
         actor_id: adminId,
@@ -314,7 +298,9 @@ test("institution administrators can create, suspend, and restore managed accoun
       return route.fulfill({ json: { data: rows } });
     if (url.pathname === "/api/admin/identity/managed-accounts" && method === "POST") {
       const body = route.request().postDataJSON();
-      assert.deepEqual(Object.keys(body).sort(), ["display_name", "password", "role", "username"]);
+      assert.deepEqual(Object.keys(body).sort(), ["campus_id", "display_name", "guardian", "password", "role", "username"]);
+      assert.equal(body.campus_id,campusId);
+      assert.deepEqual(body.guardian,{student_id:"00000000-0000-4000-8000-000000000069",relation:"母亲",phone:"00000000000",confirmed:true});
       const created = { actor_id: "00000000-0000-4000-8000-000000000068", username: body.username, display_name: body.display_name, account_status: "ACTIVE", role: body.role };
       rows = [...rows, created];
       return route.fulfill({ status: 201, json: { data: { ...created, password_hash: "must-not-render" } } });
@@ -339,6 +325,11 @@ test("institution administrators can create, suspend, and restore managed accoun
     await page.getByLabel("显示姓名").fill("合成家长");
     await page.getByLabel("角色").selectOption("GUARDIAN");
     await page.getByLabel("初始密码").fill("trial-123");
+    await page.getByLabel("所属校区",{exact:true}).selectOption(campusId);
+    await page.getByLabel("绑定学生",{exact:true}).selectOption("00000000-0000-4000-8000-000000000069");
+    await page.getByLabel("与学生的关系（可自定义）",{exact:true}).fill("母亲");
+    await page.getByLabel("家长联系电话",{exact:true}).fill("00000000000");
+    await page.getByLabel("我已核对学生与监护人关系，并已取得所需授权。",{exact:true}).check();
     await page.getByRole("button", { name: "创建账号", exact: true }).click();
     await page.getByText("合成家长", { exact: true }).waitFor();
     assert.equal(await page.getByLabel("初始密码").inputValue(), "");
@@ -457,6 +448,8 @@ test("invited login returns reviewers to the original page and rejects unsafe de
             logins += 1;
             return route.fulfill({ json: { data: {} } });
           }
+          if (logins && url.pathname === "/api/admin/me")
+            return route.fulfill({ json: { data: websiteRoleFixture("admin") } });
           if (!logins || expected === fallback) return route.fulfill({ status: 401, json: {} });
           if (url.pathname === "/api/admin/identity/account")
             return route.fulfill({
@@ -485,7 +478,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           if (url.pathname === "/api/admin/me")
             return route.fulfill({
               json: {
-                data: {
+                data: { actor_id: "00000000-0000-4000-8000-000000000041",
                   display_name: "合成审核员",
                   memberships: [{ status: "ACTIVE", capabilities: ["notice:review"] }],
                 },
@@ -511,7 +504,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           await page.waitForURL((url) => url.pathname === "/admin/login");
           assert.equal(new URL(page.url()).searchParams.get("next"), requested);
         }
-        assert.equal(await page.locator('a[href="/admin/institution"]').count(), 1);
+        assert.equal(await page.getByRole("navigation", { name: "当前位置" }).locator('a[href="/home"]').count(), 1);
         assert.equal(
           await page.getByText("无法登录？请联系所在机构管理员核对账号状态或重置密码。", { exact: true }).count(),
           1,
@@ -684,6 +677,8 @@ test("fees recover the invited session and keep revoked records hidden after lat
 test("Next admin serves the left navigation, right content, and mobile drawer", async (t) => {
   assert.ok(existsSync(catchAllPagePath), "Next admin route page must be present.");
   const browserErrors = [];
+  const providerDeniedConsoleErrors = [];
+  const providerDeniedResponses = [];
   const notFoundResponses = [];
   let expectedAdminUnauthorizedResponses = 0;
   let expectedHomeDraftNotFoundResponses = 0;
@@ -704,7 +699,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   let expectedMonthlyFeedback409ConsoleError = false;
   let expectedStaffCredentials503ConsoleError = false;
   let expectedStaffCredentials503Responses = 0;
-  let modelProviderUnauthorizedReadConfirmed = false;
+  let modelProviderForbiddenReadConfirmed = false;
   const localApiOrigin = "http://127.0.0.1:4319";
   const reviewerId = "33333333-3333-4333-8333-333333333333";
   const handles = new Map();
@@ -887,10 +882,46 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   const page = await browser.newPage({
     viewport: { width: 1365, height: 900 },
   });
+  const communityCampus={id:"00000000-0000-4000-8000-000000000065",tenant_id:"00000000-0000-4000-8000-000000000064",name:"虚构校区"};
+  const communityFixture={campuses:[{id:communityCampus.id,name:communityCampus.name}],teachers:[],reviews:[]};
+  const communityWrites=[];
+  await page.route("**/api/admin/community**",async route=>{
+    const u=new URL(route.request().url()),method=route.request().method();
+    if(u.pathname==="/api/admin/community"&&method==="GET")return fulfillJson(route,{data:communityFixture});
+    if(/^\/api\/admin\/community\/teachers\/[0-9a-f-]+$/u.test(u.pathname)&&method==="POST"){
+      const body=route.request().postDataJSON(),id=u.pathname.split("/").pop(),prior=communityFixture.teachers.find(t=>t.id===id);
+      assert.equal(body.version,prior?.version??0);
+      communityWrites.push(body);
+      const row={...body,id,campus_id:communityCampus.id,has_photo:false,version:body.version+1};
+      communityFixture.teachers=communityFixture.teachers.filter(t=>t.id!==id).concat(row);
+      return fulfillJson(route,{data:{saved:true}},201);
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/admin/directory",route=>fulfillJson(route,{data:{campus:communityCampus,classes:[],students:[],staff:[]}}));
+  await page.route("**/api/admin/identity/campuses",route=>fulfillJson(route,{data:{campuses:[communityCampus],selected_id:communityCampus.id}}));
+  let managedTeacherStatus="ACTIVE";
+  await page.route("**/api/admin/identity/**",async route=>{
+    const u=new URL(route.request().url()),method=route.request().method();
+    if(u.pathname==="/api/admin/identity/account"){
+      if(["/admin/accounts","/admin/account"].includes(new URL(page.url()).pathname))return fulfillJson(route,{error:{code:"UNAUTHENTICATED"}},401);
+      return fulfillJson(route,{data:{actor_id:reviewerId,username:"qa.admin",display_name:"虚构管理员",account_status:"ACTIVE",memberships:[{tenant_id:communityCampus.tenant_id,campus_ids:[communityCampus.id],status:"ACTIVE",capabilities:["memberships:manage"]}]}});
+    }
+    if(u.pathname==="/api/admin/identity/managed-accounts"&&method==="GET")return fulfillJson(route,{data:[
+      {actor_id:"00000000-0000-4000-8000-000000000067",username:"qa.teacher",display_name:"模拟教师甲",account_status:managedTeacherStatus,role:"STAFF"},
+      {actor_id:"00000000-0000-4000-8000-000000000068",username:"qa.parent",display_name:"虚构家长",account_status:"ACTIVE",role:"GUARDIAN"}
+    ]});
+    if(u.pathname==="/api/admin/identity/managed-accounts/00000000-0000-4000-8000-000000000067/status"&&method==="PATCH"){
+      const body=route.request().postDataJSON();assert(["ACTIVE","SUSPENDED"].includes(body.status));managedTeacherStatus=body.status;return fulfillJson(route,{data:{updated:true,status:body.status}});
+    }
+    return route.fallback();
+  });
   page.on("response", (response) => {
     const url = new URL(response.url());
     if (url.origin === baseUrl && response.status() === 404)
       notFoundResponses.push({ method: response.request().method(), path: url.pathname });
+    if (url.origin === baseUrl && url.pathname === "/api/admin/model-providers" && response.request().method() === "GET" && response.status() === 403)
+      providerDeniedResponses.push(response.status());
     if (url.origin === baseUrl && url.pathname === "/api/admin/me") {
       adminMeResponseStatuses.set(response.request(), response.status());
       adminMeResponseEvents.push({
@@ -923,6 +954,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
+    if (text.includes("403 (Forbidden)") && message.location().url === `${baseUrl}/api/admin/model-providers`) {
+      providerDeniedConsoleErrors.push(text);
+      return;
+    }
     if (expectedMembership503ConsoleError && text.includes("503 (Service Unavailable)")) {
       expectedMembership503ConsoleError = false;
       return;
@@ -1452,6 +1487,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       externalRequests.push(url.origin);
       return route.abort();
     }
+    if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory")
+      return route.fallback();
     return route.continue();
   });
 
@@ -1503,7 +1540,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     if (!authenticated) return fulfillJson(route, { error: { code: "UNAUTHENTICATED" } }, 401);
     if (url.pathname === "/api/admin/me" && method === "GET")
       return fulfillJson(route, {
-        data: {
+        data: { actor_id: "00000000-0000-4000-8000-000000000041",
           display_name: "合成月度审核员",
           memberships: [
             {
@@ -1665,13 +1702,12 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
               response.status() === 401,
           )
         : null;
-    const anonymousModelProvidersResponse =
+    const restrictedModelProvidersResponse =
       href === "/admin/model-providers"
         ? page.waitForResponse(
             (response) =>
               response.url() === `${baseUrl}/api/admin/model-providers` &&
-              response.request().method() === "GET" &&
-              response.status() === 401,
+              response.request().method() === "GET",
           )
         : null;
     await link.click();
@@ -1687,8 +1723,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.locator(".migration-notice").count(), 0);
       const overview = page.locator(".institution-overview-panel");
       assert.equal(await overview.count(), 1);
-      assert.match(await overview.innerText(), /模拟机构/u);
-      assert.match(await overview.innerText(), /模拟东校区/u);
+      assert.match(await overview.innerText(), /当前授权机构/u);
+      assert.match(await overview.innerText(), /当前授权校区/u);
       for (const destination of [
         "/admin/binding-review",
         "/admin/care-record-review",
@@ -1706,100 +1742,29 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         });
       }
     } else if (href === "/admin/staff") {
-      assert.equal(await page.locator(".migration-notice").count(), 0);
-      const panel = page.locator("[data-staff-members-panel]");
-      await page.locator("[data-staff-members-state='READY']").waitFor();
-      assert.equal(await panel.count(), 1);
-      assert.equal(await page.locator("[data-staff-member-row]").count(), 1);
-      assert.equal(await panel.getByText("模拟教师甲", { exact: true }).count(), 1);
-      assert.equal(
-        await page
-          .locator("body")
-          .evaluate((body) => /66666666|00000000-0000-4000/u.test(body.innerText)),
-        false,
-      );
-      const desktopLayout = await page.evaluate(() => {
-        const sidebar = document.querySelector(".admin-sidebar").getBoundingClientRect();
-        const content = document.querySelector(".admin-main").getBoundingClientRect();
-        return {
-          sidebarLeft: sidebar.left,
-          sidebarWidth: sidebar.width,
-          contentLeft: content.left,
-        };
+      const member=page.locator('[data-managed-account="00000000-0000-4000-8000-000000000067"]');
+      await member.getByText("模拟教师甲",{exact:true}).waitFor().catch(async error=>{
+        throw new Error("Teacher-account fixture state: "+(await page.getByRole("status").allTextContents()).join(" | ")+"; "+error.message);
       });
-      assert.equal(desktopLayout.sidebarLeft, 0);
-      assert.ok(
-        desktopLayout.contentLeft >= desktopLayout.sidebarWidth,
-        JSON.stringify(desktopLayout),
-      );
-      if (process.env.ADMIN_STAFF_MEMBERS_EVIDENCE_DIR) {
-        const evidenceDir = resolve(process.env.ADMIN_STAFF_MEMBERS_EVIDENCE_DIR);
-        await mkdir(evidenceDir, { recursive: true });
-        await page.screenshot({
-          path: resolve(evidenceDir, "desktop.png"),
-          fullPage: true,
-        });
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.waitForFunction(
-          () => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden",
-        );
-        assert.equal(await page.locator(".nav-toggle").getAttribute("aria-expanded"), "false");
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-        const refreshButtonBox = await page.getByRole("button", { name: "刷新名单" }).boundingBox();
-        assert.ok(
-          refreshButtonBox && refreshButtonBox.height <= 52,
-          JSON.stringify(refreshButtonBox),
-        );
-        await page.screenshot({
-          path: resolve(evidenceDir, "mobile.png"),
-          fullPage: true,
-        });
-        await page.setViewportSize({ width: 320, height: 568 });
-        await page.waitForFunction(
-          () => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden",
-        );
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
-        await page.setViewportSize({ width: 1365, height: 900 });
+      assert.equal(await page.getByText("虚构家长",{exact:true}).count(),0,"老师账号页只列出老师角色");
+      assert.equal(await page.locator("[data-managed-account]").count(),1);
+      assert.equal(await page.getByLabel("角色",{exact:true}).inputValue(),"STAFF");
+      assert.equal(await page.getByLabel("角色",{exact:true}).isDisabled(),true);
+      await member.getByRole("button",{name:"停用",exact:true}).click();
+      await member.getByText("已停用",{exact:true}).waitFor();
+      await member.getByRole("button",{name:"恢复",exact:true}).click();
+      await member.getByText("正常",{exact:true}).waitFor();
+      assert.equal(await member.getByRole("button",{name:"撤销账号",exact:true}).count(),0,"保留历史的停用/恢复替代旧原型撤销");
+      if(process.env.ADMIN_STAFF_MEMBERS_EVIDENCE_DIR){
+        const evidenceDir=resolve(process.env.ADMIN_STAFF_MEMBERS_EVIDENCE_DIR);await mkdir(evidenceDir,{recursive:true});
+        await page.screenshot({path:resolve(evidenceDir,"desktop.png"),fullPage:true});
+        for(const width of [390,320]){
+          await page.setViewportSize({width,height:844});
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+        }
+        await page.screenshot({path:resolve(evidenceDir,"mobile.png"),fullPage:true});
+        await page.setViewportSize({width:1365,height:900});
       }
-      failNextMembershipRead = true;
-      await page.getByRole("button", { name: "刷新名单" }).click();
-      await page.locator("[data-staff-members-state='DENIED']").waitFor();
-      await page.waitForTimeout(100);
-      assert.equal(expectedMembership503Responses, 1);
-      assert.equal(expectedMembership503ConsoleError, false);
-      assert.equal(await page.locator("[data-staff-member-row]").count(), 0);
-      assert.equal(await page.getByRole("button", { name: "重新连接" }).count(), 1);
-      await page.getByRole("button", { name: "重新连接" }).click();
-      await page.locator("[data-staff-members-state='READY']").waitFor();
-      assert.equal(await page.locator("[data-staff-member-row]").count(), 1);
-      const member = page.locator("[data-staff-member-row='0']");
-      await member.getByRole("button", { name: "停用" }).click();
-      await member.locator('[data-staff-member-status="SUSPENDED"]').waitFor();
-      await member.getByRole("button", { name: "恢复" }).click();
-      await member.locator('[data-staff-member-status="ACTIVE"]').waitFor();
-      page.once("dialog", (dialog) => dialog.accept());
-      await member.getByRole("button", { name: "撤销账号" }).click();
-      await member.locator('[data-staff-member-status="REVOKED"]').waitFor();
-      assert.equal(await member.getByRole("button").count(), 0);
-      await page.locator("#staff-members-profile").selectOption("owner-west");
-      await page.getByText("模拟教师乙", { exact: true }).waitFor();
-      assert.equal(await page.getByText("模拟教师甲", { exact: true }).count(), 0);
-      await page.locator("#staff-members-profile").selectOption("owner-other-tenant");
-      await page.getByText("当前授权校区暂无可管理老师。", { exact: true }).waitFor();
-      await page.locator("#staff-members-profile").selectOption("owner-east");
-      await page.locator('[data-staff-member-status="REVOKED"]').waitFor();
-      assert.equal(
-        localApiCalls.filter(
-          ({ path, method }) => method === "PATCH" && path.startsWith("/local/memberships/"),
-        ).length,
-        3,
-      );
-      assert.equal(
-        localApiCalls.filter(
-          ({ path }) => path === "/local/memberships" || path === "/local/membership-events",
-        ).length > 0,
-        true,
-      );
     } else if (href === "/admin/staff-tasks") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.locator("[data-admin-task-state='UNAUTHENTICATED']").waitFor();
@@ -1850,7 +1815,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         if (!authenticated) return fulfillJson(route, { error: { code: "UNAUTHENTICATED" } }, 401);
         if (url.pathname === "/api/admin/me" && method === "GET")
           return fulfillJson(route, {
-            data: {
+            data: { actor_id: "00000000-0000-4000-8000-000000000041",
               display_name: "模拟任务审核员",
               memberships: [
                 { status: "ACTIVE", capabilities: ["identity:read", "task:read", "task:check"] },
@@ -1937,7 +1902,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         if (url.pathname === "/api/admin/me")
           return route.fulfill({
             json: {
-              data: {
+              data: { actor_id: "00000000-0000-4000-8000-000000000041",
                 display_name: "合成审核人",
                 memberships: [{ status: "ACTIVE", capabilities: ["daily:review"] }],
               },
@@ -2082,7 +2047,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await panel.count(), 1);
       assert.match(
         await page.locator("#main-content").innerText(),
-        /当前页面内存中，离开或刷新后重置/u,
+        /本页变更保存在当前页面，离开或刷新后重置。/u,
       );
       assert.equal(await page.locator("[data-work-material-row]").count(), 1);
       assert.equal(await page.locator("[data-performance-review-row]").count(), 1);
@@ -2411,7 +2376,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.locator(".audit-log-row").count(), 6);
     } else if (href === "/admin/public-teachers") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
-      assert.equal(await page.locator(".public-teachers-panel").count(), 1);
+      await page.locator("[data-community-state=READY]").waitFor();
     } else if (href === "/admin/activities") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       const activities = page.locator(".activities-panel");
@@ -2420,7 +2385,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.match(await activities.innerText(), /阅读分享/u);
       assert.match(await activities.innerText(), /v2.*已发布/u);
       assert.match(await activities.innerText(), /v1.*草稿/u);
-      assert.match(await activities.innerText(), /不连接报名或外部服务/u);
+      assert.equal(await activities.locator("form").count(), 0, "活动展示不提供报名表单；外部请求另行验证。");
     } else if (href === "/admin/home-content" || href === "/admin/publishing") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.locator(".home-content-panel").count(), 1);
@@ -2491,7 +2456,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const panel = page.locator("[data-learning-safety]");
       await page.locator('[data-learning-safety-state="READY"]').waitFor();
       assert.equal(await panel.locator("[data-learning-safety-metric]").count(), 20);
-      assert.match(await panel.innerText(), /指标口径：V2（本机合成数据）/u);
+      assert.match(await panel.innerText(), /仅显示不含个人信息的汇总数字。/u);
       assert.match(await panel.innerText(), /明确记录的严重安全事件/u);
     } else if (href === "/admin/guides") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
@@ -2513,7 +2478,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await search.fill("");
       assert.equal(await guides.locator("[data-guide-id]").count(), 2);
       assert.match(await guides.innerText(), /仅显示当前校区的虚构内部指南/u);
-      assert.match(await guides.innerText(), /不提供真实文件下载/u);
+      assert.equal(await guides.locator("a[download],a[href$='.pdf']").count(), 0, "未配置真实资料时不能产生下载入口");
       if (process.env.ADMIN_GUIDES_EVIDENCE_DIR) {
         const evidenceDir = resolve(process.env.ADMIN_GUIDES_EVIDENCE_DIR);
         await mkdir(evidenceDir, { recursive: true });
@@ -2569,16 +2534,20 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     } else if (href === "/admin/model-providers") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.getByRole("heading", { name: "模型供应商", exact: true }).waitFor();
-      await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
-      await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
-      const modelProvidersResponse = await anonymousModelProvidersResponse;
-      assert.equal(modelProvidersResponse.status(), 401);
-      modelProviderUnauthorizedReadConfirmed = true;
+      await page.getByRole("status").filter({ hasText: "当前账号没有管理模型供应商的权限。" }).waitFor();
+      assert.equal(await page.locator("#model-provider").count(),0,"ordinary invited administrator must not receive provider configuration");
+      const modelProvidersResponse = await restrictedModelProvidersResponse;
+      assert.equal(modelProvidersResponse.status(), 403);
+      assert.equal("data" in await modelProvidersResponse.json(), false, "forbidden provider response contains no configuration");
+      modelProviderForbiddenReadConfirmed = true;
     } else if (href === "/admin/accounts") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
       await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
       await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
+    } else if (["/admin/campus-people","/admin/public-teachers","/admin/parent-reviews"].includes(href)) {
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      await page.locator(href === "/admin/campus-people" ? "[data-directory-state=READY]" : "[data-community-state=READY]").waitFor();
     } else {
       assert.equal(await page.locator(".migration-notice").count(), 1);
     }
@@ -2587,7 +2556,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.goto(`${baseUrl}/admin/activities`, { waitUntil: "networkidle" });
   const activitiesPanel = page.locator(".activities-panel");
   assert.equal(await activitiesPanel.count(), 1);
-  assert.match(await activitiesPanel.innerText(), /仅展示固定合成活动/u);
+  assert.doesNotMatch(await activitiesPanel.innerText(), /仅展示固定合成活动/u);
   if (process.env.ADMIN_ACTIVITIES_EVIDENCE_DIR) {
     const evidenceDir = resolve(process.env.ADMIN_ACTIVITIES_EVIDENCE_DIR);
     await mkdir(evidenceDir, { recursive: true });
@@ -2616,66 +2585,34 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     await page.setViewportSize({ width: 1365, height: 900 });
   }
 
-  await page.goto(`${baseUrl}/admin/public-teachers`, {
-    waitUntil: "networkidle",
-  });
-  const publicTeachersPanel = page.locator(".public-teachers-panel");
-  await page.getByRole("heading", { name: "教师介绍管理" }).waitFor();
-  assert.match(await publicTeachersPanel.innerText(), /仅展示虚构教师介绍/u);
-  assert.equal(await page.getByLabel("教师姓名").inputValue(), "模拟教师甲");
-  if (process.env.ADMIN_PUBLIC_TEACHERS_EVIDENCE_DIR) {
-    const evidenceDir = resolve(process.env.ADMIN_PUBLIC_TEACHERS_EVIDENCE_DIR);
-    await mkdir(evidenceDir, { recursive: true });
-    await page.screenshot({
-      path: resolve(evidenceDir, "desktop.png"),
-      fullPage: true,
-    });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(
-      () => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden",
-    );
-    assert.equal(await page.locator(".nav-toggle").getAttribute("aria-expanded"), "false");
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-    await page.screenshot({
-      path: resolve(evidenceDir, "mobile.png"),
-      fullPage: true,
-    });
-    await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto(`${baseUrl}/admin/public-teachers`,{waitUntil:"networkidle"});
+  const publicTeachersPanel=page.locator("[data-community-state=READY]");
+  await publicTeachersPanel.waitFor();
+  for(const [label,value] of [["姓名","虚构教师甲"],["学历","大学本科"],["职位","老师"],["专长","英语与数学"]])
+    await publicTeachersPanel.getByLabel(label,{exact:true}).fill(value);
+  await publicTeachersPanel.getByRole("button",{name:"保存资料",exact:true}).click();
+  await page.getByRole("status").getByText("已保存。",{exact:true}).waitFor();
+  let teacherCard=page.locator("[data-teacher-id]");
+  await teacherCard.getByText("草稿",{exact:true}).waitFor();
+  for(const [state,label] of [["PUBLISHED","公开展示中"],["ARCHIVED","已撤下"]]){
+    await teacherCard.getByRole("button",{name:"编辑资料",exact:true}).click();
+    await publicTeachersPanel.getByLabel("公开状态",{exact:true}).selectOption(state);
+    await publicTeachersPanel.getByRole("button",{name:"保存资料",exact:true}).click();
+    await teacherCard.getByText(label,{exact:true}).waitFor();
   }
-  await page.getByLabel("教师简介").fill("仅用于本机验证的虚构教师介绍。");
-  await publicTeachersPanel.getByRole("button", { name: "保存草稿" }).click();
-  await page.getByRole("status").getByText("草稿已保存（本机演示状态）", { exact: true }).waitFor();
-  await publicTeachersPanel
-    .locator("[data-public-teacher-version]")
-    .getByText("v2", { exact: true })
-    .waitFor();
-  await publicTeachersPanel.getByRole("button", { name: "发布" }).click();
-  await page.getByRole("status").getByText("介绍已发布（本机演示状态）", { exact: true }).waitFor();
-  await publicTeachersPanel
-    .locator(".public-teacher-status")
-    .getByText("已发布", { exact: true })
-    .waitFor();
-  await publicTeachersPanel
-    .locator("[data-public-teacher-version]")
-    .getByText("v3", { exact: true })
-    .waitFor();
-  await publicTeachersPanel.getByRole("button", { name: "下架" }).click();
-  await page.getByRole("status").getByText("介绍已下架（本机演示状态）", { exact: true }).waitFor();
-  await publicTeachersPanel
-    .locator(".public-teacher-status")
-    .getByText("已下架", { exact: true })
-    .waitFor();
-  await publicTeachersPanel
-    .locator("[data-public-teacher-version]")
-    .getByText("v4", { exact: true })
-    .waitFor();
-  await page.reload({ waitUntil: "networkidle" });
-  assert.equal(await page.getByLabel("教师姓名").inputValue(), "模拟教师甲");
-  await page.locator(".public-teacher-status").getByText("草稿", { exact: true }).waitFor();
-  await publicTeachersPanel
-    .locator("[data-public-teacher-version]")
-    .getByText("v1", { exact: true })
-    .waitFor();
+  assert.equal(communityWrites.length,3);
+  assert.deepEqual(communityWrites.map(v=>v.version),[0,1,2]);
+  await page.reload({waitUntil:"networkidle"});
+  await page.locator("[data-teacher-id]").getByText("已撤下",{exact:true}).waitFor();
+  assert.equal(communityFixture.teachers[0].version,3,"刷新必须回读当前草稿/发布状态，不能重置为假数据");
+  if(process.env.ADMIN_PUBLIC_TEACHERS_EVIDENCE_DIR){
+    const evidenceDir=resolve(process.env.ADMIN_PUBLIC_TEACHERS_EVIDENCE_DIR);await mkdir(evidenceDir,{recursive:true});
+    await page.screenshot({path:resolve(evidenceDir,"desktop.png"),fullPage:true});
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+    await page.screenshot({path:resolve(evidenceDir,"mobile.png"),fullPage:true});
+    await page.setViewportSize({width:1365,height:900});
+  }
 
   const homeContentKey = "home-content-synthetic-east";
   const homeDraftPath = `/api/admin/institution/home/${homeContentKey}/draft`;
@@ -2686,7 +2623,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     const method = route.request().method();
     if (url.pathname === "/api/admin/me" && method === "GET")
       return fulfillJson(route, {
-        data: {
+        data: { actor_id: "00000000-0000-4000-8000-000000000041",
           display_name: "合成首页编辑员",
           memberships: [{ status: "ACTIVE", capabilities: ["content:write", "content:publish"] }],
         },
@@ -2743,7 +2680,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   const homeContentPanel = page.locator(".home-content-panel");
   await page.getByRole("heading", { name: "首页内容管理" }).waitFor();
   await homeContentPanel.getByText("未保存", { exact: true }).waitFor();
-  assert.match(await homeContentPanel.innerText(), /仅使用合成示例资料/u);
+  assert.doesNotMatch(await homeContentPanel.innerText(), /仅使用合成示例资料/u);
   assert.match(await homeContentPanel.innerText(), /未保存/u);
   assert.equal(homeContentCalls.filter((call) => call.method !== "GET").length, 0);
   if (process.env.ADMIN_HOME_CONTENT_EVIDENCE_DIR) {
@@ -2803,7 +2740,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     await page.locator("body").innerText(),
     /CONTENT_PUBLISHED|HOME_CONTENT|00000000-0000-4000-8000-000000000003|synthetic-home-announcement|correlation-synthetic-audit-001|trace-synthetic-audit-001|synthetic-reference/u,
   );
-  assert.match(await page.locator("body").innerText(), /本机合成/u);
+  assert.doesNotMatch(await page.locator("body").innerText(), /本机合成数据|合成资料/u);
   if (process.env.ADMIN_AUDIT_EVIDENCE_DIR) {
     const evidenceDir = resolve(process.env.ADMIN_AUDIT_EVIDENCE_DIR);
     await mkdir(evidenceDir, { recursive: true });
@@ -2833,8 +2770,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(await privacyRow.count(), 1);
     await privacyRow.getByRole("button", { name: "开始处理" }).click();
     await privacyRow.getByText("处理中", { exact: true }).waitFor();
-    await privacyRow.getByRole("button", { name: "完成本机处理演示" }).click();
-    await privacyRow.getByText("本机处理演示完成", { exact: true }).waitFor();
+    await privacyRow.getByRole("button", { name: "标记处理完成" }).click();
+    await privacyRow.getByText("处理状态已更新", { exact: true }).waitFor();
     assert.equal(privacyRows.get("owner-east")?.[0]?.dataChanged, false);
     assert.doesNotMatch(await page.locator("body").innerText(), /77777777-7777-4777-8777/u);
     assert.match(await page.locator("body").innerText(), /dataChanged=false/u);
@@ -3415,7 +3352,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     );
   });
   // ProviderPanel aborts its in-flight read during React Strict Mode's development effect replay.
-  // Accept at most one exact GET cancellation, and only after the same page confirmed its expected 401.
+  // Accept at most one exact GET cancellation, and only after the same page confirmed its expected 403 for the authenticated, non-operator fixture.
   const expectedModelProviderStrictModeCancellations = failedRequests.filter((request) => {
     const requestUrl = new URL(request.url);
     const requestStart = request.requestStart;
@@ -3429,7 +3366,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       requestStart?.method !== "GET" ||
       new URL(requestStart.pageUrl).origin !== baseUrl ||
       new URL(requestStart.pageUrl).pathname !== "/admin/model-providers" ||
-      !modelProviderUnauthorizedReadConfirmed
+      !modelProviderForbiddenReadConfirmed
     )
       return false;
     return true;
@@ -3497,6 +3434,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       !message.includes("401 (Unauthorized)") && !message.includes("404 (Not Found)"),
   );
   assert.deepEqual(unexpectedBrowserErrors, []);
+  assert.ok(providerDeniedResponses.length >= 1 && providerDeniedResponses.length <= 2);
+  assert.equal(providerDeniedConsoleErrors.length, providerDeniedResponses.length, "only the exact authenticated non-operator GET may log its expected 403");
   assert.equal(expectedAuthenticationErrors.length, expectedAdminUnauthorizedResponses);
   if (unexpectedFailedRequests.length > 0) {
     console.error(

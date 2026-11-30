@@ -1,4 +1,441 @@
-CURRENT_ACTIVE_BATCH=A1.651;STATUS=NAVIGATION_CONTACT_FAQ_AND_TEACHER_COPY;BASE=c5c37f8382719f068ea6dad0818c480f12e660ec
+CURRENT_ACTIVE_BATCH=A1.652;STATUS=CAMPUS_DIRECTORY_ROLE_NAVIGATION_AND_COMMUNITY;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
+
+## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
+
+本批校区持久化、最高管理员校区范围和加密配置待确认的准确补充见 artifacts/rc-a1652/run/release/campus-release-approval.md，SHA-256 C981B7FB9870C0CED9CE5FE44596700DE7386441BFD63EC1CAA06AED2DE844B3。五项本地目录数据库验证和四项迁移脚本准备检查已通过；外部迁移/权限/私有密钥配置均未执行，网站推送和部署仍等待全部门禁。
+
+
+A1.651 已推送并部署，十四个公网响应及五档真实浏览器窗口通过，回执 artifacts/rc-a1651/run/release/deployment.json。本批承接负责人追加的十三项角色/导航要求、页尾徽章替换、FAQ 默认展开和登录页新文案，保持既有主题与 OPPO Sans 4.0。
+
+1. 先用最小测试复现共用 care:read 导致家长入口出现在老师登录页、旧管理会话优先造成工作台串位、两个 BFF 会话路径不一致及 403 被显示为登录提示。统一可信身份的网页角色与入口策略；登录成功只显示“进入工作台”和“退出登录”。使用现有后端令牌与安全 Cookie，使两网站按当前所选账号使用同一身份；清理旧路径会话 Cookie，保留 HttpOnly、同源防护、服务端租户/校区/班级校验。各角色页面和对应网页代理同时实施拒绝跨角色访问，禁止仅隐藏按钮代替权限检查。未知或撤销身份关闭访问。老师发布成长记录与家长查看分开，不删除既有核心流程。
+
+负责人明确选择“老师审核自己负责班级的请假”。本批为既有 STAFF 角色补齐 leave:review；同时闭环实测发现 GUARDIAN 缺少 care:read、leave:read，以及 STAFF、INSTITUTION_ADMIN 缺少 feedback:read，与既有已实现页面职责不一致，按负责人“举一反三检查角色及其他界面并处理”要求补齐这些读取项。读取仍分别限定已批准的孩子绑定和负责班级；沿用机构、校区过滤和审计，不修改账号、密码、班级分派或数据库，不增加审核、发布或管理权限。以负责班级成功、同校区其他班级及跨校区/机构拒绝的 API 与网页证据验证。权限是服务端现有角色模板的改正，配套代码验证通过后更新既有 API 模块并检查运行状态，保留逐字节回退。不新增认证服务，不连接生产数据库或真实儿童资料。
+
+2. 所有 LOGO 到 /home；移除右上角黑色按钮及重复返回按钮，把面包屑放在页面内容原返回入口位置，按当前角色指向正确工作台。“我的账号”排列最后。所有按钮文字取消下划线并修正账号页登录按钮居中。删除面向用户的测试/本机/合成资料备注，保留必要的错误提示、授权用途说明和真实服务状态；不改业务记录内容。“老师服务/员工服务”统一为“老师任务”。页尾用负责人徽章原文件，网页中放大显示，不改图片内容。五项常见问题默认展开并移除两种三角标识。登录说明精确替换为“同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。”。
+
+3. 对统一角色和 Cookie、页级及网页代理拒绝、三种真实本机合成账号跨端登录、角色切换、请假闭环及隔离、正确工作台、面包屑/LOGO/最后账号入口、徽章与 FAQ、五档窗口执行对应测试。完成两站类型检查、Lint、构建、网站回归和十五项发布矩阵；本批 API 角色变更执行相关 API 及全套后端回归。准备同一提交的 Linux 网站包及 API 模块身份，沿用已有 GitHub 分支、腾讯云及发布授权，全部门禁通过后一起推送和部署。Mini 同步本批角色、名单、校区、教师资料与评价流程；同一候选通过本地构建、隔离回归及微信开发者工具复核后，按既有授权上传并提交审核，平台审核通过后发布。
+
+仍使用 C 盘当前隔离候选 codex/a1652-role-navigation；D 盘现场保留。依赖、工具和既有匿名系统代理沿用，不安装新依赖、不改锁文件。新增两个纯网页身份投影/会话约定工具位于现有 contracts 包，复用已有依赖，补充 index 导出，不改已有业务类型、验证或依赖锁。两个网站的角色判断和 Cookie 约定共用这些纯函数。临时配置、脚本、编译、截图、数据库及发布证据归此副本 artifacts/rc-a1652/run、apps/api/.dist-rc-a1652-api、apps/{user-web,admin-web}/.next-rc-a1652-*、apps/user-web/.dist-rc-a1652-legacy 与 C 盘本批新建合成数据库。两个 next-env.d.ts 保存原字节并于验证后恢复。新任务范围内问题直接修复，准确写集如下；补充实际必要路径时先更新这两份同一活动计划，不新增并行治理或重复请求普通实施审批。
+
+- CREATE packages/contracts/src/website-role.ts
+- CREATE packages/contracts/src/website-session.ts
+- CREATE packages/contracts/test/website-access.test.ts
+- CREATE apps/user-web/src/app/website-session.ts
+- CREATE apps/user-web/src/app/web/website-session-context.tsx
+- CREATE apps/user-web/src/app/web/parent/layout.page.tsx
+- CREATE apps/user-web/src/app/web/staff/layout.page.tsx
+- CREATE apps/admin-web/src/app/website-session.ts
+- CREATE apps/admin-web/src/app/admin-shell-frame.tsx
+- CREATE apps/user-web/public/assets/footer-badge.png
+- CREATE apps/admin-web/public/assets/footer-badge.png
+- CREATE tests/e2e/website-role-navigation.spec.mjs
+- MODIFY PLANS.md
+- MODIFY apps/admin-web/src/app/admin-shell.css
+- MODIFY apps/admin-web/src/app/admin-shell.tsx
+- MODIFY apps/admin-web/src/app/admin/[[...segments]]/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/activities/activities-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/audit-logs/audit-logs-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/binding-review/binding-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/care-record-review/care-record-client.ts
+- MODIFY apps/admin-web/src/app/admin/child-monthly-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/consent-review/consent-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/consent-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/fees/fees-client.ts
+- MODIFY apps/admin-web/src/app/admin/fees/fees-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/files/files-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/files/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/guides/guides-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/health-incident-review/health-incident-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/home-content/home-content-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/institution/institution-overview-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/learning-safety/learning-safety-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/learning-safety/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/leave-review/leave-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/login/login-panel.module.css
+- MODIFY apps/admin-web/src/app/admin/login/login-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/login/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/meals/meals-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/model-providers/provider-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/monthly-feedback-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/notice-review/notice-invite-client.ts
+- MODIFY apps/admin-web/src/app/admin/notice-review/notice-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/pickup-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/pickup-review/pickup-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/platform-operations/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/platform-operations/platform-operations-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/privacy-requests/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/privacy-requests/privacy-requests-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/public-teachers/public-teachers-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/resources/resources-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-credentials/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-credentials/staff-credentials-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-daily-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-daily-review/staff-daily-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-operations/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-operations/staff-operations-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-tasks/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff/staff-members-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/statistics/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/statistics/statistics-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/student-transfers/student-transfers-client.ts
+- MODIFY apps/admin-web/src/app/admin/supply-request-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/supply-request-review/supply-request-review-panel.tsx
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/admin-web/test/admin-auth-route.test.mjs
+- MODIFY apps/admin-web/test/admin-leave-review-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/admin-meals-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/binding-review-proxy.test.mjs
+- MODIFY apps/admin-web/test/child-monthly-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/fees-api-proxy.test.mjs
+- MODIFY apps/admin-web/test/fees-proxy.test.mjs
+- MODIFY apps/admin-web/test/identity-account-proxy.test.mjs
+- MODIFY apps/admin-web/test/learning-institution-setting-proxy.test.mjs
+- MODIFY apps/admin-web/test/monthly-feedback-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/next-admin-audit-logs-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-care-record-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-consent-review-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-file-lifecycle-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-health-incident-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-learning-safety-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-leave-review-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-leave-review-invite-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-meals-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-notice-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-pickup-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-platform-operations-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-resources-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-shared-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-shell-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-statistics-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-supply-request-browser.mjs
+- MODIFY apps/admin-web/test/staff-daily-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/staff-tasks-invite-proxy.test.mjs
+- MODIFY apps/admin-web/test/task-proxy.test.mjs
+- MODIFY apps/api/src/modules/leave/prisma-leave.service.ts
+- MODIFY apps/api/src/nest/invite-account.store.ts
+- MODIFY apps/api/test/invite-credential-policy.test.ts
+- MODIFY apps/api/test/invited-trial-startup.test.ts
+- MODIFY apps/api/test/local-synthetic-invite-auth.test.ts
+- MODIFY apps/api/test/local-synthetic-invite-revocation.integration.test.ts
+- MODIFY apps/api/test/local-synthetic-prisma-invite-auth-session.test.ts
+- MODIFY apps/api/test/prisma-invite-account.store.test.ts
+- MODIFY apps/api/test/prisma-leave.integration.test.ts
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
+- MODIFY apps/user-web/src/app/web/account/account-panel.module.css
+- MODIFY apps/user-web/src/app/web/account/account-panel.tsx
+- MODIFY apps/user-web/src/app/web/account/page.page.tsx
+- MODIFY apps/user-web/src/app/web/login/login-panel.tsx
+- MODIFY apps/user-web/src/app/web/login/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/binding/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/fees/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/fees/parent-fees-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/home/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/home/parent-notices-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/learning/learning-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/learning/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/leave/leave-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/leave/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/monthly/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/pickup/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/binding/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/care-review/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/care/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/child-monthly/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/daily/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/leave/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/library-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/monthly/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/pickup/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/staff-navigation.tsx
+- MODIFY apps/user-web/src/app/web/staff/workbench/page.page.tsx
+- MODIFY apps/user-web/src/app/web/visitor/information-pages.tsx
+- MODIFY apps/user-web/src/app/web/visitor/public-meals-panel.tsx
+- MODIFY apps/user-web/src/app/web/visitor/route-view.tsx
+- MODIFY apps/user-web/src/app/web/visitor/site-header.tsx
+- MODIFY apps/user-web/src/app/web/workspace/page.page.tsx
+- MODIFY apps/user-web/src/local-synthetic/invite-session.test.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-session.ts
+- MODIFY apps/user-web/src/local-synthetic/leave-client.test.ts
+- MODIFY apps/user-web/src/local-synthetic/leave-client.ts
+- MODIFY apps/user-web/src/styles/user-web.css
+- MODIFY apps/user-web/test/api-local-proxy.test.mjs
+- MODIFY apps/user-web/test/child-monthly-invite-proxy.test.mjs
+- MODIFY apps/user-web/test/next-user-web-account-browser.mjs
+- MODIFY apps/user-web/test/next-user-web-build-command.test.mjs
+- MODIFY apps/user-web/test/next-user-web-parent-care-browser.mjs
+- MODIFY apps/user-web/test/staff-monthly-invite-proxy.test.mjs
+- MODIFY docs/exec-plans/active/project-completion.md
+- MODIFY packages/brand-assets/web-interface.css
+- MODIFY packages/brand-assets/website-navigation.tsx
+- MODIFY tests/e2e/user-web-next-admin-staff-tasks.spec.mjs
+- MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
+- MODIFY tests/e2e/user-web-next-invited-tasks-current.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-binding-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-fees-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-fees-monthly.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-learning.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-monthly-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-pickup.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-staff-leave.spec.mjs
+- MODIFY tests/e2e/user-web-next-public-institution.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-care-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-care.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-daily-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-daily.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-library.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-monthly-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-pickup.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-workbench.spec.mjs
+- MODIFY tests/e2e/user-web-next-startup.spec.mjs
+- MODIFY tests/e2e/user-web-next-visitor-public.spec.mjs
+- MODIFY tests/e2e/user-web-next-visitor.spec.mjs
+- MODIFY tests/e2e/website-contact-inbox.spec.mjs
+- MODIFY packages/contracts/src/index.ts
+- MODIFY apps/user-web/src/app/web/login/login-panel.module.css
+- CREATE tests/e2e/helpers/website-role-fixture.mjs
+- MODIFY apps/api/test/support/fetch-safe-port.ts
+- CREATE apps/api/test/fetch-safe-port.test.ts
+
+Windows 保留端口与既有测试端口选择冲突：只修正 test/support/fetch-safe-port.ts，对 Windows EACCES 和占用端口选择下一个候选端口；保留其他错误失败与重试上限，补回归，不修改系统保留范围或产品网络设置。
+- MODIFY tests/e2e/helpers/user-web-next-browser.mjs
+
+验证分开记录：现有管理端广泛 UI 样例走原有开发/4319 面板分支，独立 .next-rc-a1652-admin-web-ui-dev 输出；不把它称为正式接口验收。新增网站角色闭环使用两站正式构建、验证证书的本机 HTTPS API、真实邀请认证和独立 Prisma 合成数据库，覆盖跨角色拒绝、切换会话、真实请假与校区/班级隔离。二者都必须通过，不能用旧面板样例替代正式接口证据。
+
+
+### 负责人追加：统一顶部卡片、教师团队及家长评价（2026-12-01）
+
+与前面未完项目同批整合后一起推送和部署，不提前发布半成品；小程序按后续负责人追加的同步范围和条件式上传授权执行。负责人授权在需要普通方案选择时采用推荐方案继续执行。保持主题色、OPPO Sans 4.0 和三角形方向图标。
+1. 先完成既有角色/会话回归，使用统一自适应顶部标题卡片，四个公开页面使用本轮四张横幅原图；首页移除可见叠加文案但保留可访问标题和原按钮，按钮改用 LOGO 绿色。导航“机构介绍”更名为“学园介绍”，教师团队从首页及学园介绍进入，保留既有五项顶部主导航。
+2. 用统一 PostgreSQL 后端实现教师资料与家长评价。教师姓名、学历、职位、专长及照片由机构管理员编辑，可发布、撤下。只初始化负责人明确提供的成人资料“杨老师 / 大学本科 / 校区管理员 / 英语、数学”及照片，来源仅本轮附件，不能补造其他人员。照片按二进制在后端保存，限制格式、体积及尺寸，仅已发布名片可公开读取。
+   家长使用自己的账号提交文字评价、评分、匿名公开署名和明确的公开同意；默认匿名，不采集孩子信息或联系方式。管理员审核、退回，并可单独决定首页展示。未审核、撤回及不同机构/校区的内容不得公开。作者修改后重新审核，版本冲突拒绝覆盖，保留审核操作记录。管理员不能冒充家长生成评价。无真实评价时显示整理中。
+3. 本地新建三张隔离表（教师资料、评价、操作记录）并完成真实 Prisma/邀请认证及浏览器闭环、越权与版本冲突测试；覆盖照片上传、撤下、家长提交、管理员审核及首页选择。SQL 只新增表与索引，不改旧数据、账号、密码或班级。线上执行迁移前，先形成准确 SQL、哈希、必要表级运行权限与一次性身份回收方案，按既有数据库规则记录并取得对应执行授权；不把普通设计选择授权擅自扩大为未核准的数据库特权变更。其余实现与检查持续推进。
+四张插画为负责人指定公开素材，直接使用原文件；成人照片为本轮明确允许创建公开教师名片的输入，不进入代码仓库和测试数据，只作为部署初始化输入；无真实儿童资料。本批照片及输入/种子回执仅在 artifacts/rc-a1652/run/seed 下，临时证书私钥、数据库和凭据均不进入提交、截图或发布包。
+
+准确补充写集：
+- CREATE packages/contracts/src/website-community.ts
+- CREATE apps/api/src/nest/website-community.module.ts
+- CREATE apps/api/prisma/migrations/202612010001_website_community/migration.sql
+- CREATE apps/api/test/website-community.test.ts
+- CREATE apps/api/test/website-community.integration.test.ts
+- CREATE apps/user-web/src/app/web/visitor/public-community.ts
+- CREATE apps/user-web/src/app/web/visitor/institution/teachers/page.page.tsx
+- CREATE apps/user-web/src/app/web/parent/reviews/page.page.tsx
+- CREATE apps/user-web/src/app/web/parent/reviews/review-panel.tsx
+- CREATE apps/admin-web/src/app/admin/public-teachers/team-editor.tsx
+- CREATE apps/admin-web/src/app/admin/parent-reviews/page.page.tsx
+- CREATE apps/admin-web/src/app/admin/parent-reviews/reviews-panel.tsx
+- CREATE tests/e2e/website-community.spec.mjs
+- CREATE apps/user-web/public/assets/banner-home.png
+- CREATE apps/user-web/public/assets/banner-institution.png
+- CREATE apps/user-web/public/assets/banner-day-flow.png
+- CREATE apps/user-web/public/assets/banner-contact.png
+- MODIFY packages/contracts/src/website-role.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- MODIFY apps/admin-web/src/app/admin/public-teachers/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin-routes.ts
+
+
+### 移动端和小程序同步及后续设计样板
+
+负责人追加小程序和移动网页同步。覆盖已授权教师团队、评价提交审核、角色入口、学园介绍称呼、校园动态轮播和窄屏顶部图片；同一后端和审批状态，不机械复制桌面导航。不增加微信能力、外部服务或依赖。已有条件式 Mini 上传审核授权继续适用，必须先同一候选构建、微信开发者工具实测、核对既有应用标识；不把网站部署等同小程序已发布。当前所有远端写入保持关闭。
+
+先完成现有功能、必要验证和获授权的发布动作，再用 Impeccable、Emil Design Engineering 及经许可核对的 React Bits 资料制作三个可交互教育 UI 样板供负责人选择。主题色及 OPPO Sans 保留，新视觉在选择前不替换正式页面；全站方案包含桌面、移动与小程序的适配示例。动效尊重减少动态偏好、前后台可见性，轮播可手动切换和暂停、不编造活动照片。
+
+准确补充写集：
+- CREATE packages/contracts/test/website-community.test.ts
+- CREATE packages/brand-assets/website-community-proxy.ts
+- CREATE apps/user-web/src/app/web/visitor/campus-carousel.tsx
+- CREATE apps/user-web/test/website-community-proxy.test.mjs
+- CREATE apps/mini-program-taro/src/community/client.ts
+- CREATE apps/mini-program-taro/src/community/panel.tsx
+- CREATE apps/mini-program-taro/src/pages/visitor/teachers/index.tsx
+- CREATE apps/mini-program-taro/src/pages/visitor/teachers/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/visitor/contact/index.tsx
+- CREATE apps/mini-program-taro/src/pages/visitor/contact/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/parent/reviews/index.tsx
+- CREATE apps/mini-program-taro/src/pages/parent/reviews/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/community/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/community/index.config.ts
+- MODIFY apps/mini-program-taro/src/app.config.ts
+- MODIFY apps/mini-program-taro/src/app.css
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/index.css
+- MODIFY apps/mini-program-taro/src/pages/visitor/institution/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/parent/home/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/auth/login/index.tsx
+- MODIFY apps/mini-program-taro/src/auth/role-gate.ts
+
+- CREATE apps/user-web/src/app/web/community-panel.tsx
+
+- MODIFY apps/user-web/next.tsconfig.json
+
+React 表单复用现有 user-web 应用内模块，由两站薄封装调用；两应用锁定同一 React 19.3.0，避免建立额外包或依赖。用户站 Next 无输出类型配置同步启用 allowImportingTsExtensions，与管理站既有配置一致，支持原生 Node 代理回归。
+
+
+数据库执行授权：负责人已明确“允许这次迁移及新表必要权限”，批准 SQL SHA-256 4D440CC788131273BAED001FDBDD89C3370C81BD2B6130210415A593DDD4AEA8。仅全批验证后执行，保留一次性身份撤销回执。
+- MODIFY apps/mini-program-taro/src/auth/invite-session.ts
+- MODIFY apps/mini-program-taro/test/invite-session.test.mjs
+- MODIFY apps/mini-program-taro/test/role-gate.test.mjs
+- MODIFY apps/mini-program-taro/tsconfig.json
+- MODIFY apps/mini-program-taro/src/pages/account/index.tsx
+- MODIFY apps/mini-program-taro/src/navigation.ts
+
+
+顶部尺寸使用一个响应式高度变量，所有标题卡片同高、充满本页内容区；保留管理侧栏空间与视频开场的全屏设计。图片按完整画面适配，不裁掉原图文案；小屏首页按钮移至横幅紧下方以免遮住图中文字。标题和有意义文字保留可访问语义。
+- MODIFY apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/account/account-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/care-record-review/care-record-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-library-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx
+
+
+Mini 临时依赖：仅在当前隔离候选 apps/mini-program-taro/node_modules 创建 Junction，目标为已存在 D:\Users\HU\Documents\student-care-saas-platform\apps\mini-program-taro\node_modules；已核对 Taro 4.3.0、React 18.3.1，与候选锁定一致。记录包元数据哈希；不安装依赖或修改目标、清单、锁。类型/本地测试/构建和同产物开发者工具验证后，仅移除链接并复核原目标。依赖链接沿用负责人已批准的隔离候选临时补依赖授权。
+
+
+共享资料校验使用 ES2017 可用的自有属性检查，避免 Mini JavaScript 引擎缺少 Object.hasOwn/fromEntries。字段规则与旧联系方式接口行为保持一致。Mini 页面仅把显示用员工称呼改为老师，技术枚举 STAFF 不变。
+- MODIFY packages/contracts/src/web-contact.ts
+- MODIFY apps/mini-program-taro/src/pages/parent/binding/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/parent/care-record/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/parent/health-notices/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/parent/leave/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/parent/pickup/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/care-record/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/daily-report/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/health-report/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/leave/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/monthly/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/pickup/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.tsx
+
+
+原 Mini 回归适配：字段保护/会话隔离断言不变；只更新老师称呼、学园介绍、明确新增路由清单和轮播/新服务入口位置，食谱功能保留于服务方向，不再要求首页显示。静态源码断言补充同产物开发者工具真实点击证据，不能仅靠源码字符串宣称可用。
+- MODIFY apps/mini-program-taro/test/parent-binding-page.test.mjs
+- MODIFY apps/mini-program-taro/test/pickup-pages.test.mjs
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- MODIFY apps/mini-program-taro/test/visitor-activities.test.mjs
+- MODIFY apps/mini-program-taro/test/visitor-day-flow.test.mjs
+- MODIFY apps/mini-program-taro/test/visitor-home-images.test.mjs
+- MODIFY apps/mini-program-taro/test/visitor-meals.test.mjs
+- MODIFY apps/mini-program-taro/test/visitor-public-info.test.mjs
+- MODIFY apps/mini-program-taro/test/navigation.test.mjs
+- MODIFY apps/mini-program-taro/src/pages/visitor/institution/index.config.ts
+
+
+任务领取交互复现：真实双击时，BUSY 分支清空任务列表导致页面高度骤减，浏览器滚动锚定使第二次点击落到 LOGO，跳至首页；claim-diagnosis.json 记录了首页导航资源、无接口错误和已消失的工作台状态。按 PRODUCT_ISSUE 修正为同一身份请求期间保留任务行和控件位置、禁用操作，成功后刷新；错误/身份失效仍清除不可见数据。保留原双击只发一次领取及完整状态链 E2E 断言，不改变业务状态机。
+- MODIFY apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx
+
+
+Mini 构建修正：Taro 4.3.0 默认仅转译应用目录，新增共享三份纯 TypeScript 资料/角色校验文件因此解析失败。核对本机锁定 MiniWebpackModule 后，在 mini.compile.include 中仅补充 website-role.ts、website-community.ts、web-contact.ts 的三个精确绝对文件路径（按官方 monorepo include 方式，不使用校验器拒绝的 RegExp）；不增加包、升级编译器或扩大到整个仓库。继续同产物类型/测试/构建及开发者工具验证。
+- MODIFY apps/mini-program-taro/config/index.ts
+
+
+### 三角色报告 WEB-01～WEB-06 纳入本批
+
+首轮报告 SHA-256 E4F9B2BD01F520DA8924ADE58554552D86D6C9DE586A06C343F6D097CDCB798E；报告使用 a005c055.../A1.644 历史候选，当前已部署回执为 A1.651/533e3adf...，证据分开。WEB-01/02 按本批角色、会话和请假/成长读取修复复测；WEB-04 使用专用本地合成三角色/班级/孩子/待审记录，不注入真实资料，不据此宣称线上真实家庭闭环。WEB-05 区分反馈读取缺项与最高权限账号独占模型配置的预期拒绝。
+
+WEB-03/06 模块交付核对：教师团队本批改为新增持久化接口；老师账号页在线上复用已交付的真实账号创建、停用和恢复接口，仅列老师角色。其余早期纯本地原型，生产页面显示清楚的“功能尚未开通”，不能加载虚构角色选择或访问访客电脑回环地址；开发样例分支保留既有回归。本次只关闭误连本机和正式/原型混淆，不把尚缺持久化后端的原型模块记作开发完成，也不自动扩大到新的业务表或权限。后续实施范围仍在这份计划的未完事项中逐项记录，不启动第二个活动任务。验收需全新生产构建浏览器逐页证明无本机请求，并回执剩余功能，不以演示通过冒充正式闭环。
+
+准确补充写集：
+- CREATE apps/admin-web/src/app/production-module-status.ts
+- CREATE apps/admin-web/test/production-module-status.test.mjs
+
+
+### 负责人追加：五校区隔离、人员名单及账号联动（2026-12-01）
+负责人明确将新增需求与前面未完任务一同完成后再推送部署，故本批不提前远端写入。保持唯一活动 A1.652，不建立第二个活动任务；UI 新样板继续排在本批发布之后。
+1. 校区元数据统一为“四小校区、滨海校区、八小校区、五小校区、后港校区”。创建任何角色账号明确选择校区；老师还需分配负责班级，家长选择同校区学生。最高管理员可以切换其获授权校区，其他账号只可访问已分配范围。服务器在每个请求按可信成员关系验证校区选择，选中值本身不授予权限；列表、读写、审批、收件、文件、学习、统计等都使用单一已授权校区，退出或切换账号清除旧选择，切换校区清除页面缓存和待处理界面。保留跨校区拒绝，不信任前端 tenant_id/campus_id 作为授权。
+2. 老师班级学生名单和管理员校区人员名册共用后端。学生包括姓名、年龄、性别、学校、年级、家庭联系人（关系自定义、姓名、电话）、住宿/午托/午晚托、紧急联系人等；绑定家长姓名/电话从已批准账号关系及资料回读，不能由老师冒填。家长只读已批准绑定孩子的基本资料及自己的联系方式，不读取其他家庭账号信息。老师仅能增加或编辑自己负责班级；班级变更沿用既有转班审批，不能通过普通编辑绕过；移出名单/恢复保留成长、费用等历史，请假/正常从已批准请假记录按日期计算，不另设矛盾手工状态。
+   管理员维护老师姓名、学历、联系方式、紧急联系人、正常/休假等岗位状态；岗位状态与账号停用操作明确区分。公开教师介绍保持独立的发布确认，私人联系方式不能进入公开接口或发布图片。需要时从老师档案生成公开介绍草稿，发布仍由管理员确认。
+3. 新增班级、学生档案、老师档案、家长联系方式及操作审计五张表；原账号、学生、班级归属、监护关系通过同一事务联动。新增家长账号的绑定由管理员明确确认监护关系后生效，留审核记录，不自动开启 AI 或代替监护人作敏感决定。电话/私人联系人字段服务端加密保存，专用密钥在服务器私有目录生成，不显示或进入 Git/日志；本地仅使用随机临时测试密钥和明显虚构的资料，不收集实际儿童资料。新迁移不得修改已批准的 202612010001_website_community SQL 和哈希。新增 SQL、五校区初始化、仅最高管理员的校区范围扩展、私有密钥及必要的新表权限在本地验证后形成一次具体执行确认，并撤销一次性迁移身份。
+   网页窄屏和小程序同步老师名单、管理员人员管理、创建家长绑定及校区选择。采用最小必要字段，不增加身份证、家庭住址、头像采集、批量导出或外部服务。覆盖重复姓名的两个校区、老师跨班、家长跨孩子、切换账号/校区、版本冲突、归档/恢复、联系方式投影和加密记录。
+
+准确补充写集：
+- CREATE packages/contracts/src/campus-directory.ts
+- CREATE packages/contracts/test/campus-directory.test.ts
+- CREATE packages/contracts/src/website-campus.ts
+- CREATE packages/contracts/test/website-campus.test.ts
+- CREATE packages/brand-assets/website-campus-proxy.ts
+- CREATE apps/api/src/nest/campus-scope.ts
+- CREATE apps/api/src/nest/campus-directory.module.ts
+- CREATE apps/api/src/modules/directory/private-directory.ts
+- CREATE apps/api/src/modules/directory/prisma-campus-directory.ts
+- CREATE apps/api/prisma/migrations/202612010002_campus_directory/migration.sql
+- CREATE apps/api/test/campus-scope.test.ts
+- CREATE apps/api/test/campus-directory.test.ts
+- CREATE apps/api/test/campus-directory.integration.test.ts
+- CREATE apps/user-web/src/app/web/campus-selector.tsx
+- CREATE apps/user-web/src/app/web/directory-panel.tsx
+- CREATE apps/user-web/src/app/web/staff/students/page.page.tsx
+- CREATE apps/user-web/src/app/web/staff/students/students-panel.tsx
+- CREATE apps/admin-web/src/app/admin/campus-people/page.page.tsx
+- CREATE apps/admin-web/src/app/admin/campus-people/people-panel.tsx
+- CREATE apps/user-web/src/app/web/parent/home/child-profiles-panel.tsx
+- CREATE apps/mini-program-taro/src/campus/current-campus.ts
+- CREATE apps/mini-program-taro/src/components/campus-selector.tsx
+- CREATE apps/mini-program-taro/src/directory/panel.tsx
+- CREATE apps/mini-program-taro/src/pages/staff/students/index.tsx
+- CREATE apps/mini-program-taro/src/pages/staff/students/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/campus-people/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/campus-people/index.config.ts
+- CREATE tests/e2e/campus-directory.spec.mjs
+- MODIFY apps/api/src/nest/identity.controller.ts
+- MODIFY apps/api/src/nest/invite-auth.service.ts
+- MODIFY apps/api/src/nest/prisma-invite-account.store.ts
+- MODIFY apps/user-web/src/app/web/visitor/visitor-editorial.tsx
+- MODIFY apps/mini-program-taro/src/auth/runtime-session.ts
+- MODIFY apps/mini-program-taro/src/public/institution-profile.ts
+
+- CREATE apps/user-web/test/campus-directory-proxy.test.mjs
+
+- MODIFY apps/mini-program-taro/test/staff-workbench-pages.test.mjs
+
+A1.652 校区名单联动补充：机构管理员可在老师名单调整同校区负责班级，供既有老师账号补分派。变更仅修改当前校区的 MembershipClass 关联，不更改账号角色或其他校区；老师重新读取后即按新分派范围访问。目录审计记录变更前后班级名称，不记录电话等私密字段。新迁移的目录审计表增加受限 JSON 对象 details；新迁移尚未请求远端执行。执行批准时明确包含既有 membership_classes 的最小 INSERT/DELETE 权限，不能把它算作旧三表迁移的授权。
+
+- MODIFY apps/api/src/nest/identity.module.ts
+
+- MODIFY apps/mini-program-taro/test/child-monthly-pages.test.mjs
+
+- CREATE scripts/bootstrap-tongxin-campuses.sql
+
+- CREATE scripts/grant-tongxin-community-directory.sql
+
+
+### A1.652 第二轮 WEB-05 / WEB-07 范围修正
+
+独立合成预览复现：五校区机构管理员没有老师班级分派，旧月报/成长/日报/派发服务按班级过滤而漏掉其校区审核数据；健康/通知还把多校区成员整体拒绝。按负责人已要求的管理员选择校区、全角色业务联动，在现有 API 内统一从数据库有效成员角色和当前授权校区确定班级范围：明确 INSTITUTION_ADMIN 可审核所选校区全部班级，STAFF/旧未标角色仍限定实际班级分派，能力检查、自审禁止、租户/校区边界和状态冲突不放宽。不补造管理员教师班级分派，不改持久账号/权限或迁移 SQL。任务可派发人改为实时读取当前校区有效老师账号和班级，不仅依赖启动时静态配置。先新增能复现这六类缺陷及跨校区/外班拒绝的数据库/API 测试，再修复、重跑 API 和相关网站回归，重建并封存 API 后提供同版预览；旧源码封存不再当作当前候选。
+
+- CREATE apps/api/src/modules/access/campus-class-access.ts
+- CREATE apps/api/test/campus-business-scope.integration.test.ts
+- MODIFY apps/api/src/modules/monthly-feedback/prisma-monthly-feedback.service.ts
+- MODIFY apps/api/src/modules/monthly-feedback/prisma-child-monthly.service.ts
+- MODIFY apps/api/src/modules/health-incidents/prisma-health-incident-review.service.ts
+- MODIFY apps/api/src/modules/notices/prisma-notice.service.ts
+- MODIFY apps/api/src/modules/staff-daily/prisma-staff-daily.service.ts
+- MODIFY apps/api/src/modules/care-records/prisma-care-record.service.ts
+- MODIFY apps/api/src/modules/tasks/prisma-staff-task-workbench.service.ts
+
+
+WEB-08 补充同批回修：接送凭证生成缺少授权 ID/版本，需在既有真实 Prisma 生成接口返回当前授权 ID 与版本，使既有共享网页契约可校对；凭证仍只在内存响应、不进入日志/磁盘，保持过期、换发失效、一次性消费、负责班级核验。先扩充既有真实数据库测试断言精确 ID/版本，再跑家长生成到老师核验、确认离校、重复拒绝与家长读回；不改数据库、权限或收件范围。
+- MODIFY apps/api/src/modules/pickup/prisma-parent-pickup.service.ts
+- MODIFY apps/api/test/prisma-parent-pickup.integration.test.ts
+
+
+- MODIFY apps/api/test/prisma-staff-task-production-wiring.test.ts — 既有单元夹具补齐数据库现在实际选择的 membership.role=null，保留所有查询范围、顺序和动作断言。
+
+
+老师账号页面复核：原页面在开发模式仍显示早期成员原型，生产模式换成真实账号面板但 H1 仍为泛化“账号管理”。本批统一两种运行模式为现有真实账号管理（STAFF 固定筛选），标题为“老师账号”，保留真实后端权限和停用/恢复行为，旧原型模块不删除。由现有账号浏览器用例和生产预览验证。
+- MODIFY apps/admin-web/src/app/admin/staff/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx
+
+
+第三轮复测入口已封存：artifacts/rc-a1652/run/qa-handoff-round3.md，产品输入 5d905727d5ed2626dd319303b16bbe811dcc7f4b90b9697c4072334a4641556c，回环 http://127.0.0.1:61760。WEB-05/07/08 已完成对应数据库及真实 UI 回修验证，独立第三轮待回执；全量管理回归仍核对夹具，完整矩阵尚未闭合。13 项未接模块保持 NOT_ENABLED。数据库/权限确认待答，外部发布未执行。
+
+HISTORICAL_BATCH=A1.651;STATUS=DEPLOYED_AND_VERIFIED;BASE=c5c37f8382719f068ea6dad0818c480f12e660ec
 
 ## A1.651 网站导航、咨询与老师称谓（2026-11-30）
 

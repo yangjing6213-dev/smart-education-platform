@@ -79,7 +79,7 @@ export default function ParentCareRecordPage() {
       const next = await loadParentCareRecords((path) => inviteSession.getAuthenticated(path));
       if (!mounted.current) return;
       setRecords(next);
-      setMessage(next.length ? "以下内容已由员工审核并单独发布。" : "暂无已发布的成长记录。");
+      setMessage(next.length ? "以下内容已由老师审核并单独发布。" : "暂无已发布的成长记录。");
       setStatus("READY");
     } catch (error) {
       if (!mounted.current) return;
@@ -157,7 +157,7 @@ export default function ParentCareRecordPage() {
       <View className="parent-care-intro">
         <Text className="parent-care-eyebrow">家长服务 · 成长记录</Text>
         <Text className="parent-care-title">孩子的每日成长</Text>
-        <Text className="parent-care-copy">这里只显示员工审核并发布的内容。请先打开记录查看，再按需确认知悉。</Text>
+        <Text className="parent-care-copy">这里只显示老师审核并发布的内容。请先打开记录查看，再按需确认知悉。</Text>
       </View>
 
       <View className="parent-care-heading">
@@ -186,7 +186,7 @@ export default function ParentCareRecordPage() {
       {status === "READY" && records.length === 0 ? (
         <View className="parent-care-state">
           <Text className="parent-care-state-title">暂无已发布记录</Text>
-          <Text className="parent-care-copy">员工完成审核并发布后，成长记录会显示在这里。</Text>
+          <Text className="parent-care-copy">老师完成审核并发布后，成长记录会显示在这里。</Text>
         </View>
       ) : null}
       {status === "READY" ? records.map((record) => (

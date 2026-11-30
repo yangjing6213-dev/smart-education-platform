@@ -1,0 +1,659 @@
+"use client";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  CARE_TYPES,
+  GENDERS,
+  WORK_STATUSES,
+  parseDirectoryPayload,
+  type DirectoryPayload,
+  type DirectoryStudentInput,
+  type DirectoryStudent,
+  type DirectoryStaff,
+} from "@student-care/contracts";
+const blankContact = { name: "", phone: "" };
+const fresh = (cls: string): DirectoryStudentInput => ({
+  name: "",
+  age: null,
+  gender: "UNDISCLOSED",
+  school: "",
+  grade: "",
+  class_ref: cls,
+  care_type: "LUNCH",
+  contacts: [],
+  emergency_contact: { ...blankContact },
+  record_status: "ACTIVE",
+  version: 0,
+});
+async function call(base: string, path = "", body?: unknown) {
+  const r = await fetch(base + path, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "content-type": "application/json" } : {},
+    cache: "no-store",
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const v: unknown = await r.json().catch(() => null);
+  if (!r.ok) {
+    const message =
+      typeof v === "object" &&
+      v !== null &&
+      "error" in v &&
+      typeof v.error === "object" &&
+      v.error !== null &&
+      "message" in v.error &&
+      typeof v.error.message === "string"
+        ? v.error.message
+        : "名单暂时无法读取，请重试。";
+    throw new Error(message);
+  }
+  return typeof v === "object" && v !== null && "data" in v ? v.data : undefined;
+}
+export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
+  const [data, setData] = useState<DirectoryPayload>(),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("正在读取名单…"),
+    [search, setSearch] = useState(""),
+    [archived, setArchived] = useState(false),
+    [tab, setTab] = useState<"students" | "staff">("students");
+  const base = role === "admin" ? "/api/admin/directory" : "/api-local/" + role + "/directory";
+  async function reload() {
+    const next = parseDirectoryPayload(await call(base));
+    if (!next) throw new Error("名单返回内容不正确，请重新读取。");
+    setData(next);
+    return next;
+  }
+  useEffect(() => {
+    let alive = true;
+    setBusy(true);
+    void reload()
+      .then((next) => {
+        if (alive) setMessage(next.students.length ? "名单已更新。" : "当前范围暂无学生。");
+      })
+      .catch((e) => {
+        if (alive) {
+          setData(undefined);
+          setMessage(e instanceof Error ? e.message : "名单读取失败。");
+        }
+      })
+      .finally(() => {
+        if (alive) setBusy(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [base]);
+  async function save(path: string, input: unknown) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await call(base, path, input);
+      await reload();
+      setMessage("已保存，相关名单已同步。");
+      return true;
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "保存失败，请重试。");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  const q = search.trim().toLowerCase(),
+    students = (data?.students ?? []).filter(
+      (s) =>
+        (archived || s.record_status === "ACTIVE") &&
+        (!q ||
+          [s.name, s.class_ref, s.school, s.grade, ...s.bound_guardians.map((g) => g.name)].some(
+            (v) => v.toLowerCase().includes(q),
+          )),
+    );
+  return (
+    <section
+      className="directory-panel"
+      data-directory-state={data ? "READY" : busy ? "LOADING" : "ERROR"}
+      aria-busy={busy}
+    >
+      <div className="directory-toolbar">
+        <h2>
+          {data?.campus.name ?? "当前校区"}
+          {role === "parent" ? " · 孩子资料" : ""}
+        </h2>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void reload()
+              .then(() => setMessage("名单已更新。"))
+              .catch((e) => {
+                setData(undefined);
+                setMessage(e.message);
+              })
+              .finally(() => setBusy(false));
+          }}
+        >
+          刷新名单
+        </button>
+      </div>
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
+      {!data ? null : (
+        <>
+          {role === "admin" ? (
+            <>
+              <div className="directory-tabs" aria-label="名单类型">
+                <button
+                  type="button"
+                  aria-pressed={tab === "students"}
+                  onClick={() => setTab("students")}
+                >
+                  学生名单
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={tab === "staff"}
+                  onClick={() => setTab("staff")}
+                >
+                  老师名单
+                </button>
+              </div>
+              <form
+                className="directory-class-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = e.currentTarget;
+                  const name = String(new FormData(f).get("class_name") ?? "").trim();
+                  void save("/classes", { name }).then((ok) => {
+                    if (ok) f.reset();
+                  });
+                }}
+              >
+                <label>
+                  新增班级 <input name="class_name" required maxLength={80} disabled={busy} />
+                </label>
+                <button type="submit" disabled={busy}>
+                  创建班级
+                </button>
+              </form>
+              <p>老师由账号管理页面创建并分配负责班级；老师名单与账号姓名同步。</p>
+            </>
+          ) : null}
+          {tab === "students" || role !== "admin" ? (
+            <>
+              {role !== "parent" ? (
+                <div className="directory-toolbar">
+                  <label>
+                    查找学生{" "}
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.currentTarget.value)}
+                      placeholder="姓名、班级、学校或绑定家长"
+                    />
+                  </label>
+                  <label className="directory-check">
+                    <input
+                      type="checkbox"
+                      checked={archived}
+                      onChange={(e) => setArchived(e.currentTarget.checked)}
+                    />
+                    显示已移出学生
+                  </label>
+                </div>
+              ) : null}
+              <div className="directory-grid">
+                {students.map((s) => (
+                  <article className="directory-person" key={s.id} data-student-id={s.id}>
+                    <header>
+                      <h3>{s.name}</h3>
+                      <span>
+                        {s.record_status === "ARCHIVED"
+                          ? "已移出"
+                          : s.attendance_status === "LEAVE"
+                            ? "请假"
+                            : "正常"}
+                      </span>
+                    </header>
+                    <dl>
+                      <dt>班级</dt>
+                      <dd>{s.class_ref}</dd>
+                      <dt>年龄 / 性别</dt>
+                      <dd>
+                        {s.age === null ? "未填写" : s.age + " 岁"} / {GENDERS[s.gender]}
+                      </dd>
+                      <dt>学校 / 年级</dt>
+                      <dd>
+                        {s.school || "未填写"} / {s.grade || "未填写"}
+                      </dd>
+                      <dt>托管类型</dt>
+                      <dd>{CARE_TYPES[s.care_type]}</dd>
+                      {role !== "parent" ? (
+                        <>
+                          <dt>家长及联系人</dt>
+                          <dd>
+                            {s.contacts.length
+                              ? s.contacts.map((c, i) => (
+                                  <p key={i}>
+                                    {c.relation} · {c.name} ·{" "}
+                                    <a href={"tel:" + c.phone}>{c.phone}</a>
+                                  </p>
+                                ))
+                              : "未填写"}
+                          </dd>
+                        </>
+                      ) : null}
+                      <dt>已绑定家长</dt>
+                      <dd>
+                        {s.bound_guardians.length
+                          ? s.bound_guardians.map((g) => (
+                              <p key={g.actor_id}>
+                                {g.relation ? g.relation + " · " : ""}
+                                {g.name}
+                                {g.phone ? " · " + g.phone : " · 尚未填写电话"}
+                                {g.account_status !== "ACTIVE" ? "（账号已停用）" : ""}
+                              </p>
+                            ))
+                          : "尚未绑定账号"}
+                      </dd>
+                      <dt>紧急联系人</dt>
+                      <dd>
+                        {s.emergency_contact.name
+                          ? s.emergency_contact.name + " · " + s.emergency_contact.phone
+                          : "未填写"}
+                      </dd>
+                    </dl>
+                    {role !== "parent" ? (
+                      <>
+                        <details>
+                          <summary>编辑资料</summary>
+                          <StudentForm
+                            key={s.version}
+                            initial={s}
+                            classes={data.classes.map((c) => c.name)}
+                            busy={busy}
+                            onSave={(v) => save("/students/" + s.id, v)}
+                          />
+                        </details>
+                        <button
+                          type="button"
+                          className="directory-secondary"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                s.record_status === "ACTIVE"
+                                  ? "将这名学生移出当前名单？已有记录和家长绑定会保留，可以恢复。"
+                                  : "恢复这名学生到当前班级？",
+                              )
+                            )
+                              void save(
+                                "/students/" + s.id,
+                                studentInput(
+                                  s,
+                                  s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
+                                ),
+                              );
+                          }}
+                        >
+                          {s.record_status === "ACTIVE" ? "移出名单" : "恢复学生"}
+                        </button>
+                      </>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+              {!students.length ? (
+                <p className="directory-empty">
+                  {q
+                    ? "没有找到符合条件的学生。"
+                    : role === "parent"
+                      ? "当前账号尚未绑定学生，请联系校区管理员核对。"
+                      : "当前范围暂无学生。"}
+                </p>
+              ) : null}
+              {role !== "parent" ? (
+                <section className="directory-person" data-student-create>
+                  <h2>增加学生</h2>
+                  {data.classes.length ? (
+                    <StudentForm
+                      key={data.classes.map((c) => c.name).join("|")}
+                      initial={fresh(data.classes[0]!.name)}
+                      classes={data.classes.map((c) => c.name)}
+                      busy={busy}
+                      onSave={(v) => save("/students/" + crypto.randomUUID(), v)}
+                    />
+                  ) : (
+                    <p>
+                      {role === "admin"
+                        ? "请先创建班级，再增加学生。"
+                        : "当前账号尚未分配班级，请联系校区管理员。"}
+                    </p>
+                  )}
+                </section>
+              ) : null}
+              {role === "parent" && data.guardian_contact ? (
+                <form
+                  className="directory-person directory-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void save("/contact", {
+                      phone: String(new FormData(e.currentTarget).get("phone") ?? "").trim(),
+                      version: data.guardian_contact!.version,
+                    });
+                  }}
+                >
+                  <h2>我的联系电话</h2>
+                  <p>修改后将同步到已绑定孩子的班级名单。</p>
+                  <label>
+                    联系电话
+                    <input
+                      name="phone"
+                      type="tel"
+                      defaultValue={data.guardian_contact.phone}
+                      required
+                      maxLength={30}
+                      disabled={busy}
+                    />
+                  </label>
+                  <button type="submit" disabled={busy}>
+                    保存联系电话
+                  </button>
+                </form>
+              ) : null}
+            </>
+          ) : (
+            <div className="directory-grid">
+              {data.staff.map((s) => (
+                <StaffCard
+                  key={s.actor_id + "-" + s.version}
+                  staff={s}
+                  classes={data.classes.map((c) => c.name)}
+                  busy={busy}
+                  save={(v) => save("/staff/" + s.actor_id, v)}
+                />
+              ))}
+              {!data.staff.length ? <p>当前校区暂无老师账号，请前往账号管理创建。</p> : null}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function studentInput(s: DirectoryStudent, record_status = s.record_status): DirectoryStudentInput {
+  return {
+    name: s.name,
+    age: s.age,
+    gender: s.gender,
+    school: s.school,
+    grade: s.grade,
+    class_ref: s.class_ref,
+    care_type: s.care_type,
+    contacts: s.contacts,
+    emergency_contact: s.emergency_contact,
+    record_status,
+    version: s.version,
+  };
+}
+function StudentForm({
+  initial,
+  classes,
+  busy,
+  onSave,
+}: {
+  initial: DirectoryStudentInput;
+  classes: string[];
+  busy: boolean;
+  onSave: (v: DirectoryStudentInput) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<DirectoryStudentInput>(
+    "id" in initial ? studentInput(initial as DirectoryStudent) : initial,
+  );
+  const set = <K extends keyof DirectoryStudentInput>(key: K, value: DirectoryStudentInput[K]) =>
+    setDraft((v) => ({ ...v, [key]: value }));
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (await onSave(draft)) {
+      if (!("id" in initial)) setDraft(fresh(draft.class_ref));
+    }
+  }
+  return (
+    <form className="directory-form" onSubmit={(e) => void submit(e)}>
+      <fieldset disabled={busy}>
+        <label>
+          姓名
+          <input
+            value={draft.name}
+            onChange={(e) => set("name", e.currentTarget.value)}
+            required
+            maxLength={80}
+          />
+        </label>
+        <label>
+          年龄
+          <input
+            type="number"
+            min={0}
+            max={120}
+            value={draft.age ?? ""}
+            onChange={(e) =>
+              set("age", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))
+            }
+          />
+        </label>
+        <label>
+          性别
+          <select
+            value={draft.gender}
+            onChange={(e) =>
+              set("gender", e.currentTarget.value as DirectoryStudentInput["gender"])
+            }
+          >
+            {Object.entries(GENDERS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          学校
+          <input
+            value={draft.school}
+            onChange={(e) => set("school", e.currentTarget.value)}
+            maxLength={120}
+          />
+        </label>
+        <label>
+          年级
+          <input
+            value={draft.grade}
+            onChange={(e) => set("grade", e.currentTarget.value)}
+            maxLength={40}
+          />
+        </label>
+        <label>
+          班级
+          <select
+            value={draft.class_ref}
+            disabled={"id" in initial}
+            onChange={(e) => set("class_ref", e.currentTarget.value)}
+          >
+            {classes.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          托管类型
+          <select
+            value={draft.care_type}
+            onChange={(e) =>
+              set("care_type", e.currentTarget.value as DirectoryStudentInput["care_type"])
+            }
+          >
+            {Object.entries(CARE_TYPES).map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="directory-contact-fields">
+          <h3>家长及联系人</h3>
+          {draft.contacts.map((c, i) => (
+            <div className="directory-contact-row" key={i}>
+              {(["relation", "name", "phone"] as const).map((key, j) => (
+                <label key={key}>
+                  {["关系（可自定义）", "联系人姓名", "联系人电话"][j]}
+                  <input
+                    type={key === "phone" ? "tel" : "text"}
+                    required
+                    maxLength={key === "phone" ? 30 : 40}
+                    value={c[key]}
+                    onChange={(e) =>
+                      set(
+                        "contacts",
+                        draft.contacts.map((v, n) =>
+                          n === i ? { ...v, [key]: e.currentTarget.value } : v,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  set(
+                    "contacts",
+                    draft.contacts.filter((_, n) => n !== i),
+                  )
+                }
+              >
+                移除此联系人
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            disabled={draft.contacts.length >= 6}
+            onClick={() =>
+              set("contacts", [...draft.contacts, { relation: "", name: "", phone: "" }])
+            }
+          >
+            增加联系人
+          </button>
+        </div>
+        <label>
+          紧急联系人姓名
+          <input
+            value={draft.emergency_contact.name}
+            onChange={(e) =>
+              set("emergency_contact", { ...draft.emergency_contact, name: e.currentTarget.value })
+            }
+            maxLength={80}
+          />
+        </label>
+        <label>
+          紧急联系电话
+          <input
+            type="tel"
+            value={draft.emergency_contact.phone}
+            onChange={(e) =>
+              set("emergency_contact", { ...draft.emergency_contact, phone: e.currentTarget.value })
+            }
+            maxLength={30}
+          />
+        </label>
+        <button type="submit">{"id" in initial ? "保存学生资料" : "增加学生"}</button>
+      </fieldset>
+    </form>
+  );
+}
+function StaffCard({
+  staff: s,
+  classes,
+  busy,
+  save,
+}: {
+  staff: DirectoryStaff;
+  classes: string[];
+  busy: boolean;
+  save: (v: unknown) => Promise<boolean>;
+}) {
+  return (
+    <article className="directory-person" data-directory-staff={s.actor_id}>
+      <h3>{s.name}</h3>
+      <p>
+        负责班级：{s.classes.join("、") || "尚未分配"} · {WORK_STATUSES[s.work_status]}
+      </p>
+      <form
+        className="directory-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          void save({
+            education: String(f.get("education") ?? "").trim(),
+            phone: String(f.get("phone") ?? "").trim(),
+            emergency_contact: {
+              name: String(f.get("emergency_name") ?? "").trim(),
+              phone: String(f.get("emergency_phone") ?? "").trim(),
+            },
+            work_status: f.get("work_status"),
+            classes: f.getAll("classes").map(String),
+            version: s.version,
+          });
+        }}
+      >
+        <fieldset disabled={busy}>
+          <div className="directory-contact-fields">
+            <h4>负责班级</h4>
+            {classes.map((cls) => (
+              <label className="directory-check" key={cls}>
+                <input
+                  type="checkbox"
+                  name="classes"
+                  value={cls}
+                  defaultChecked={s.classes.includes(cls)}
+                />
+                {cls}
+              </label>
+            ))}
+          </div>
+          <label>
+            学历
+            <input name="education" defaultValue={s.education} maxLength={80} />
+          </label>
+          <label>
+            联系方式
+            <input name="phone" type="tel" defaultValue={s.phone} maxLength={30} />
+          </label>
+          <label>
+            紧急联系人姓名
+            <input name="emergency_name" defaultValue={s.emergency_contact.name} maxLength={80} />
+          </label>
+          <label>
+            紧急联系电话
+            <input
+              name="emergency_phone"
+              type="tel"
+              defaultValue={s.emergency_contact.phone}
+              maxLength={30}
+            />
+          </label>
+          <label>
+            状态
+            <select name="work_status" defaultValue={s.work_status}>
+              {Object.entries(WORK_STATUSES).map(([k, v]) => (
+                <option value={k} key={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">保存老师资料</button>
+        </fieldset>
+      </form>
+    </article>
+  );
+}

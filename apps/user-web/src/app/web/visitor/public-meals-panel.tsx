@@ -95,7 +95,7 @@ export function PublicMealsPanel() {
             {meal.notes && <p>{meal.notes}</p>}
           </article>
         ))}
-      <p className="section-note">模拟数据 · 仅显示已发布餐食。</p>
+
     </section>
   );
 }

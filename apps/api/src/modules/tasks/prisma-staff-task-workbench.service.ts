@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import {
   STAFF_TASK_TITLES,
   STAFF_TASK_ACTIVITY_LABELS,
@@ -22,9 +23,10 @@ type Directory = readonly Pick<InviteAccountConfiguration, "identity" | "members
 type Staff = StaffTaskWorkbenchContext & {
   readonly membershipId: string;
   readonly classRefs: readonly string[];
+  readonly allClasses: boolean;
 };
 const memberInclude = {
-  membership: { select: { userId: true, status: true, user: { select: { status: true } } } },
+  membership: { select: { userId: true, status: true, user: { select: { status: true, inviteAuthAccount: { select: { displayName: true } } } } } },
   classAssignments: { select: { classRef: true } },
 } as const;
 const taskInclude = {
@@ -68,7 +70,7 @@ function scopeWhere(staff: Staff) {
   return {
     tenantId: staff.tenantId,
     campusId: staff.campusId,
-    classRef: { in: [...staff.classRefs] },
+    ...campusClassWhere(staff),
   };
 }
 function activeAssignment(row: Task): boolean {
@@ -93,25 +95,14 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
     required: readonly string[],
   ): Promise<Staff> {
     if (!required.every((cap) => context.capabilities.includes(cap))) throw forbidden();
-    const members = await database.membershipCampus.findMany({
-      where: {
-        tenantId: context.tenantId,
-        campusId: context.campusId,
-        campus: { status: "ACTIVE" },
-        membership: {
-          userId: context.actorId,
-          status: "ACTIVE",
-          user: { status: "ACTIVE" },
-          tenant: { status: "ACTIVE" },
-        },
-      },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-    });
-    if (members.length !== 1) throw forbidden();
+    const member = await resolveCampusClassAccess(database, context);
+    if (!member) throw forbidden();
+
     return {
       ...context,
-      membershipId: members[0]!.membershipId,
-      classRefs: members[0]!.classAssignments.map((item) => item.classRef),
+      membershipId: member.membershipId,
+      classRefs: member.classRefs,
+      allClasses: member.allClasses,
     };
   }
 
@@ -238,7 +229,10 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
         membership: {
           status: "ACTIVE",
           user: { status: "ACTIVE" },
-          userId: { in: eligible.map((account) => account.identity.actor_id) },
+          OR: [
+            { role: "STAFF", user: { inviteAuthAccount: { isNot: null } } },
+            { role: null, userId: { in: eligible.map(account => account.identity.actor_id) } },
+          ],
         },
       },
       include: memberInclude,
@@ -248,7 +242,7 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
         tenantId: staff.tenantId,
         campusId: staff.campusId,
         status: "ACTIVE",
-        classRef: { in: [...staff.classRefs] },
+        ...campusClassWhere(staff),
       },
       select: { id: true, classRef: true, displayRef: true },
     });
@@ -259,10 +253,10 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
         return [];
       const base = {
         assigneeRef: member.membershipId,
-        assigneeLabel: this.label(member.membership.userId, "执行员工"),
+        assigneeLabel: member.membership.user.inviteAuthAccount?.displayName ?? this.label(member.membership.userId, "执行老师"),
       };
       return member.classAssignments
-        .filter((item) => staff.classRefs.includes(item.classRef))
+        .filter((item) => matchesCampusClass(staff, item.classRef))
         .flatMap(({ classRef }) => [
           {
             ...base,

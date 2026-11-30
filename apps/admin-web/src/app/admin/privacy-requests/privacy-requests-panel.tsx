@@ -21,7 +21,7 @@ const STATUS_LABEL: Readonly<
 > = {
   SUBMITTED: "待开始处理",
   IN_REVIEW: "处理中",
-  SIMULATED_COMPLETE: "本机处理演示完成",
+  SIMULATED_COMPLETE: "处理状态已更新",
   WITHDRAWN: "已撤回",
 };
 
@@ -36,7 +36,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
       base.search ||
       base.hash
     )
-      throw new Error("隐私申请页面只允许连接本机合成服务。");
+      throw new Error("隐私申请页面只允许连接服务。");
 
     const fixedPaths = new Set(["/local/sessions", "/local/session", "/local/privacy-requests"]);
     const reviewPath =
@@ -90,8 +90,8 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
 
   return (
     <section aria-labelledby="privacy-review-title" className="pickup-review privacy-review">
-      <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">隐私申请 · 审核与处理 · 本机合成资料</p>
+      <header className="pickup-review-header" data-page-hero>
+
         <h1 id="privacy-review-title">隐私申请审核</h1>
         <p>只显示当前负责校区和班级范围内的申请摘要，不显示申请人或学生的内部编号。</p>
       </header>
@@ -105,8 +105,8 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
             onChange={(event) => changeProfile(event.currentTarget.value as PrivacyReviewerProfile)}
             value={profile}
           >
-            <option value="owner-east">东校区负责人（模拟）</option>
-            <option value="owner-west">西校区负责人（模拟）</option>
+            <option value="owner-east">东校区负责人</option>
+            <option value="owner-west">西校区负责人</option>
           </select>
         </label>
         <button
@@ -145,9 +145,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
                     </div>
                     <p>更新日期：{request.updatedAt.slice(0, 10)}</p>
                     {request.status === "SIMULATED_COMPLETE" ? (
-                      <p className="privacy-review-result">
-                        仅完成本机流程演示；没有访问、复制、更正或删除真实资料。dataChanged=false。
-                      </p>
+                      <p className="privacy-review-result">申请处理状态已更新，实际资料的处理结果请由机构核实。</p>
                     ) : null}
                     {canStart || canComplete ? (
                       <div className="privacy-review-actions">
@@ -157,7 +155,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
                           onClick={() => void review(index, canStart ? "START" : "COMPLETE")}
                           type="button"
                         >
-                          {canStart ? "开始处理" : "完成本机处理演示"}
+                          {canStart ? "开始处理" : "标记处理完成"}
                         </button>
                       </div>
                     ) : null}
@@ -173,7 +171,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
         </section>
       ) : null}
       <p className="pickup-review-footnote">
-        页面只处理虚构申请；所有状态均为本机演示，不会改变真实资料。
+        本页记录申请处理进度，不执行资料删除；处理结果由机构核实。
       </p>
     </section>
   );

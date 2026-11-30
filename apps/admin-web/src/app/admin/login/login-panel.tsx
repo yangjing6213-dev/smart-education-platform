@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./login-panel.module.css";
+import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -43,6 +44,16 @@ export function AdminLoginPanel() {
       }
       await response.json();
       setPassword("");
+      const current = await fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store", redirect: "error" });
+      if (!current.ok) throw new Error("Identity unavailable");
+      const payload: unknown = await current.json();
+      const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);
+      if (!identity) throw new Error("Identity unavailable");
+      if (identity.role !== "admin") {
+        window.location.replace(identity.workbenchHref);
+        return;
+      }
+
       const requested = new URLSearchParams(window.location.search).get("next");
       const nextPath =
         requested === "/admin/account" ||

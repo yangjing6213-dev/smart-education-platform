@@ -158,7 +158,7 @@ export function AccountPanel() {
 
   return (
     <section className={styles.page} aria-labelledby="account-title" aria-busy={busy}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <p className={styles.eyebrow}>机构管理 · 账号安全</p>
         <h1 id="account-title">我的账号</h1>
         <p role="status" aria-live="polite">{message}</p>

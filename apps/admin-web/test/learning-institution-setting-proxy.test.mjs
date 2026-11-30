@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global AbortSignal, AbortController, setTimeout, Request, Response, Headers */
 import assert from "node:assert/strict";
 import process from "node:process";
@@ -68,12 +69,12 @@ test("institution proxy bounds a hung upstream and returns a retryable safe erro
 test("institution proxy uses server session only, scopes endpoint and strips private response fields", async () =>
   environment(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({
         data: { enabled: true, version: 1, tenantId: "private", updatedBy: "private" },
       });
-    };
+    });
     for (const method of ["GET", "POST"]) {
       const response = await proxy[method](
         request(method, method === "POST" ? { enabled: true, expectedVersion: 0 } : undefined, {
@@ -96,10 +97,10 @@ test("institution proxy uses server session only, scopes endpoint and strips pri
 test("institution proxy rejects unauthenticated cross-origin extra-field query and wrong-method writes before forwarding", async () =>
   environment(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("admin", async () => {
       calls++;
       throw new Error("unexpected upstream");
-    };
+    });
     assert.equal((await proxy.GET(request("GET", undefined, { cookie: "" }), context)).status, 401);
     assert.equal(
       (
@@ -131,8 +132,8 @@ test("institution proxy rejects unauthenticated cross-origin extra-field query a
   }));
 test("institution proxy preserves conflict and rejects malformed success without leaking payload", async () =>
   environment(async () => {
-    globalThis.fetch = async () =>
-      Response.json({ error: { code: "CONFLICT_STATE", message: "private" } }, { status: 409 });
+    globalThis.fetch = fixtureFetch("admin", async () =>
+      Response.json({ error: { code: "CONFLICT_STATE", message: "private" } }, { status: 409 }));
     const conflict = await proxy.POST(
       request("POST", { enabled: true, expectedVersion: 0 }),
       context,
@@ -144,7 +145,7 @@ test("institution proxy preserves conflict and rejects malformed success without
       { enabled: false, version: -1 },
       { enabled: false, version: 1.5 },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data }));
       assert.equal((await proxy.GET(request(), context)).status, 502);
     }
   }));

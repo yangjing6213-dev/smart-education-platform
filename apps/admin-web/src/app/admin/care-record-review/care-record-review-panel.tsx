@@ -79,7 +79,7 @@ export function CareRecordReviewPanel() {
       className="care-record-review"
       data-care-review-state={snapshot.status}
     >
-      <header className="care-record-review-header">
+      <header className="care-record-review-header" data-page-hero>
         <p className="care-record-review-eyebrow">机构管理 · 成长记录</p>
         <h1 id="care-record-review-title">成长记录审核与发布</h1>
         <p>

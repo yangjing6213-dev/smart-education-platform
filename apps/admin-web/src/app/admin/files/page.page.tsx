@@ -18,8 +18,8 @@ export default async function FilesPage({ searchParams }: PageProps) {
   return (
     <AdminShell currentPath="/admin/files">
       <div className={styles.page}>
-        <header className={styles.header}>
-          <p className={styles.eyebrow}>素材管理 · 本机合成数据</p>
+        <header className={styles.header} data-page-hero>
+
           <h1>文件与引用管理</h1>
           <p>
             查看本校区素材的用途和状态，安全更换引用、归档或撤回。当前不上传、不下载，也不操作真实文件。
@@ -32,7 +32,7 @@ export default async function FilesPage({ searchParams }: PageProps) {
           />
         ) : (
           <section className={styles.stateCard} role="status">
-            本机文件服务暂不可用；未显示任何素材记录。
+            文件服务暂不可用；未显示任何素材记录。
           </section>
         )}
       </div>

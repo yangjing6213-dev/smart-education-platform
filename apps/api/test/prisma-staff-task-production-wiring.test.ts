@@ -72,7 +72,7 @@ test("staff list reads related records sequentially within its scope and keeps t
               tenant: { status: "ACTIVE" },
             },
           });
-          return read("scope", [{ membershipId: "staff", classAssignments: [{ classRef: "A" }] }]);
+          return read("scope", [{ membershipId: "staff", membership: { role: null }, classAssignments: [{ classRef: "A" }] }]);
         }
         assert.deepEqual(args.where, {
           ...scope,

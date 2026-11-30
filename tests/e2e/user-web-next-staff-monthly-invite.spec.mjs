@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -227,6 +228,7 @@ function monitor(origin, initialPhase) {
       ({ phase, path, status, method }) =>
         !(
           (phase === "login" && status === 401 && method === "GET" && path === "/api-local/me") ||
+          (phase === "login" && status === 404 && method === "GET" && path === "/api/admin/me") ||
           (phase === "source-conflict" &&
             status === 409 &&
             method === "POST" &&
@@ -489,6 +491,7 @@ test(
           await click(userPage, 'input[name="password"]');
           await userPage.send("Input.insertText", { text: password });
           await click(userPage, '[data-invite-login] button[type="submit"]');
+          await enterInvitedWorkspace(userPage, "/web/staff/workbench");
           await waitForExpression(
             userPage,
             "location.pathname === '/web/staff/workbench' && document.querySelector('[data-staff-monthly-entry]')",
@@ -768,7 +771,7 @@ test(
           );
           const userCookies = (await userPage.send("Network.getCookies")).cookies;
           assert.equal(
-            userCookies.some((cookie) => cookie.name === "student_care_local_session"),
+            userCookies.some((cookie) => cookie.name === "student_care_session"),
             false,
             "过期后代理必须清除会话 Cookie。",
           );

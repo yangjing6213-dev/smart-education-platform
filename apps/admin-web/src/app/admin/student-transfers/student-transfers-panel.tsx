@@ -181,7 +181,7 @@ export function StudentTransfersPanel() {
       data-student-transfers-state={state}
       aria-busy={busy || state === "LOADING"}
     >
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <div>
           <p className={styles.eyebrow}>当前校区 · 学生管理</p>
           <h1>学生转班审核</h1>

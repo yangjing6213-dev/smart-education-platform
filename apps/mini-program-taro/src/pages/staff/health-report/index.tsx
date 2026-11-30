@@ -159,7 +159,7 @@ export default function StaffHealthReportPage() {
         });
         if (!mounted.current) return;
         setDraft(saved);
-        setMessage("草稿已保存。确认内容后，可提交员工审核。");
+        setMessage("草稿已保存。确认内容后，可提交老师审核。");
       } catch (error) {
         if (mounted.current) setMessage(errorMessage(error));
       } finally {
@@ -196,7 +196,7 @@ export default function StaffHealthReportPage() {
       </View>
 
       <View className="health-report-card">
-        <Text className="health-report-eyebrow">同芯学园 · 员工服务</Text>
+        <Text className="health-report-eyebrow">同芯学园 · 老师任务</Text>
         <Text className="health-report-title">健康事项上报</Text>
         <Text className="health-report-copy">
           选择当前负责班级的学生，按固定选项记录并提交审核。

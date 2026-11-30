@@ -1,3 +1,6 @@
+import { resolveAuthContext } from "@student-care/auth";
+import { CampusDirectoryModule } from "./campus-directory.module.js";
+import { restrictCampusAuth } from "./campus-scope.js";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { AuditService } from "../modules/audit/audit.service.js";
 import { HealthModule } from "./health.module.js";
@@ -37,6 +40,7 @@ import { ParentLearningModule } from "./parent-learning.module.js";
 import { ParentLearningSessionModule } from "./parent-learning-session.module.js";
 import { LearningInstitutionSettingModule } from "./learning-institution-setting.module.js";
 import { FeesModule } from "./fees.module.js";
+import { WebsiteCommunityModule } from "./website-community.module.js";
 import { WebContactModule } from "./web-contact.module.js";
 import { StudentTransfersModule } from "./student-transfers.module.js";
 
@@ -58,14 +62,20 @@ export class ApiModule {
       options.parentLearningOperations !== undefined
     )
       throw new Error("Parent learning routes must have one operations provider.");
-    const authOptions: ApiAppOptions =
-      options.getTrustedAuthResult !== undefined || options.inviteAuthService === undefined
-        ? options
-        : {
-            ...options,
-            getTrustedAuthResult: (request) =>
-              options.inviteAuthService?.getTrustedAuthResult(request),
-          };
+    const rawTrusted: NonNullable<ApiAppOptions["getTrustedAuthResult"]> = options.getTrustedAuthResult ??
+      ((request) => options.inviteAuthService?.getTrustedAuthResult(request));
+    const authOptions: ApiAppOptions = { ...options, getTrustedAuthResult: options.campusDirectoryOperations
+      ? async request => {
+          const raw=await rawTrusted(request),auth=resolveAuthContext(raw);
+          if(!auth.ok)return undefined;
+          let selection:unknown=request.headers["x-campus-selection"];
+          if(selection===undefined){
+            const scopes=auth.context.memberships.filter(m=>m.status==="ACTIVE").flatMap(m=>m.campus_ids.map(campusId=>({tenantId:m.tenant_id,campusId})));
+            selection=(await options.campusDirectoryOperations!.campuses(scopes))[0]?.id??"UNAVAILABLE";
+          }
+          return restrictCampusAuth(raw,selection);
+        }
+      : rawTrusted };
     const auditService = options.auditService ?? new AuditService();
     const auditOptions = { ...authOptions, auditService };
     const institutionOptions =
@@ -86,6 +96,7 @@ export class ApiModule {
       imports: [
         HealthModule,
         IdentityModule.register(authOptions),
+        ...(authOptions.campusDirectoryOperations ? [CampusDirectoryModule.register(authOptions,rawTrusted)] : []),
         ...(authOptions.learningInstitutionSettingOperations
           ? [LearningInstitutionSettingModule.register(authOptions)]
           : []),
@@ -99,6 +110,7 @@ export class ApiModule {
         PublicActivitiesModule.register(authOptions),
         PublicContentModule.register(authOptions),
         PublicMealsModule.register(authOptions),
+        ...(authOptions.websiteCommunityOperations ? [WebsiteCommunityModule.register(authOptions)] : []),
         ...(authOptions.webContactOperations ? [WebContactModule.register(authOptions)] : []),
         AdminMealsModule.register(authOptions),
         PublicTeachersModule.register(authOptions),

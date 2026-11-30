@@ -289,7 +289,7 @@ test(
           actor: typeof context,
           authorizationId: string,
           value: unknown,
-        ): Promise<{ credential: string; expiresAt: string }>;
+        ): Promise<{ authorizationId: string; authorizationVersion: number; credential: string; expiresAt: string }>;
         previewCredential(
           actor: { tenantId: string; campusId: string; actorId: string; capabilities: string[] },
           value: unknown,
@@ -310,6 +310,8 @@ test(
         statusCode: 409,
       });
       const first = await credentials.issueCredential(context, draft.id, { version: 2 });
+      assert.equal(first.authorizationId, draft.id);
+      assert.equal(first.authorizationVersion, 2);
       assert.equal(first.credential.length, 43);
       assert.equal(first.expiresAt, "2026-10-25T01:05:00.000Z");
       await assert.rejects(credentials.previewCredential(staffContext, { credential: "invalid" }), {

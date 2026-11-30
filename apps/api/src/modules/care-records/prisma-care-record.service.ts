@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import type { IdentityCapability } from "@student-care/contracts";
 import {
   CARE_ACTIVITIES,
@@ -115,6 +116,7 @@ type StaffScope = {
   readonly access: CareRecordScopeAccess;
   readonly membershipId: string;
   readonly classRefs: readonly string[];
+  readonly allClasses: boolean;
 };
 
 class CareRecordFailure extends Error {
@@ -312,21 +314,13 @@ async function staffScopes(
   for (const access of accesses) {
     const { tenantId, campusId } = access.scope;
     if (campusId === undefined) continue;
-    const memberships = await database.membershipCampus.findMany({
-      where: {
-        tenantId,
-        campusId,
-        membership: { userId: access.scope.actorId, status: "ACTIVE" },
-      },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-    });
-    if (memberships.length !== 1) continue;
-    const membership = memberships[0];
-    if (membership === undefined) continue;
+    const membership = await resolveCampusClassAccess(database, { tenantId, campusId, actorId: access.scope.actorId });
+    if (!membership) continue;
     scopes.push({
       access,
       membershipId: membership.membershipId,
-      classRefs: membership.classAssignments.map((assignment) => assignment.classRef),
+      classRefs: membership.classRefs,
+      allClasses: membership.allClasses,
     });
   }
   return scopes;
@@ -337,7 +331,7 @@ function staffWhere(
   capability?: "care:write" | "care:review" | "care:publish",
 ) {
   return scopes.flatMap((staff) => {
-    if (staff.access.scope.campusId === undefined || staff.classRefs.length === 0) return [];
+    if (staff.access.scope.campusId === undefined || (!staff.allClasses && staff.classRefs.length === 0)) return [];
     const hasSharedRead =
       staff.access.capabilities.includes("care:review") ||
       staff.access.capabilities.includes("care:publish");
@@ -347,7 +341,7 @@ function staffWhere(
         {
           tenantId: staff.access.scope.tenantId,
           campusId: staff.access.scope.campusId,
-          classRef: { in: [...staff.classRefs] },
+          ...campusClassWhere(staff),
         },
       ];
     }
@@ -355,7 +349,7 @@ function staffWhere(
       {
         tenantId: staff.access.scope.tenantId,
         campusId: staff.access.scope.campusId,
-        classRef: { in: [...staff.classRefs] },
+        ...campusClassWhere(staff),
         createdByMembershipId: staff.membershipId,
       },
     ];
@@ -365,7 +359,7 @@ function staffWhere(
 function publishedHistoryWhere(scopes: readonly StaffScope[]) {
   return scopes.flatMap((staff) =>
     staff.access.scope.campusId === undefined ||
-    staff.classRefs.length === 0 ||
+    (!staff.allClasses && staff.classRefs.length === 0) ||
     !["care:write", "care:review", "care:publish"].some((capability) =>
       staff.access.capabilities.includes(capability as CareRecordCapability),
     )
@@ -379,7 +373,7 @@ function publishedHistoryWhere(scopes: readonly StaffScope[]) {
             publicationVersion: { gt: 0 },
             student: {
               status: "ACTIVE" as const,
-              classRef: { in: [...staff.classRefs] },
+              ...campusClassWhere(staff),
             },
           },
         ],
@@ -409,7 +403,7 @@ function historicalReadAccess(
   return scopes.find(
     (staff) =>
       isInScope(staff.access, row) &&
-      staff.classRefs.includes(row.student.classRef) &&
+      matchesCampusClass(staff, row.student.classRef) &&
       ["care:write", "care:review", "care:publish"].some((capability) =>
         staff.access.capabilities.includes(capability as CareRecordCapability),
       ),
@@ -434,7 +428,7 @@ async function staffRecord(
   const access = scopes.find(
     (staff) =>
       isInScope(staff.access, row) &&
-      staff.classRefs.includes(row.classRef) &&
+      matchesCampusClass(staff, row.classRef) &&
       row.student.status === "ACTIVE" &&
       row.student.classRef === row.classRef &&
       (capability !== undefined ||
@@ -464,7 +458,7 @@ function staffActions(
 ): readonly CareRecordAction[] {
   const actions = new Set<CareRecordAction>();
   for (const staff of scopes) {
-    if (!isInScope(staff.access, row) || !staff.classRefs.includes(row.classRef)) continue;
+    if (!isInScope(staff.access, row) || !matchesCampusClass(staff, row.classRef)) continue;
     const ownsRecord = row.createdByMembershipId === staff.membershipId;
     const canWrite = staff.access.capabilities.includes("care:write");
     if (ownsRecord && canWrite && !row.published) {
@@ -602,13 +596,13 @@ export class PrismaCareRecordService implements CareRecordOperations {
   ): Promise<readonly CareRecordStudentProjection[]> {
     const scopes = await staffScopes(this.prisma, context, "care:write");
     const where = scopes.flatMap((staff) =>
-      staff.access.scope.campusId === undefined || staff.classRefs.length === 0
+      staff.access.scope.campusId === undefined || (!staff.allClasses && staff.classRefs.length === 0)
         ? []
         : [
             {
               tenantId: staff.access.scope.tenantId,
               campusId: staff.access.scope.campusId,
-              classRef: { in: [...staff.classRefs] },
+              ...campusClassWhere(staff),
             },
           ],
     );
@@ -644,7 +638,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
           isInScope(staff.access, row) &&
           row.student.status === "ACTIVE" &&
           row.student.classRef === row.classRef &&
-          staff.classRefs.includes(row.classRef) &&
+          matchesCampusClass(staff, row.classRef) &&
           (staff.access.capabilities.includes("care:review") ||
             staff.access.capabilities.includes("care:publish") ||
             row.createdByMembershipId === staff.membershipId),
@@ -676,13 +670,13 @@ export class PrismaCareRecordService implements CareRecordOperations {
         await this.prisma.$transaction(async (transaction) => {
           const scopes = await staffScopes(transaction, context, "care:write");
           const studentWhere = scopes.flatMap((staff) =>
-            staff.access.scope.campusId === undefined || !staff.classRefs.length
+            staff.access.scope.campusId === undefined || (!staff.allClasses && !staff.classRefs.length)
               ? []
               : [
                   {
                     tenantId: staff.access.scope.tenantId,
                     campusId: staff.access.scope.campusId,
-                    classRef: { in: [...staff.classRefs] },
+                    ...campusClassWhere(staff),
                   },
                 ],
           );
@@ -693,7 +687,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
           if (student === null) throw notFound();
           const creator = scopes.find(
             (staff) =>
-              isInScope(staff.access, student) && staff.classRefs.includes(student.classRef),
+              isInScope(staff.access, student) && matchesCampusClass(staff, student.classRef),
           );
           if (creator === undefined) throw notFound();
           const now = this.now();

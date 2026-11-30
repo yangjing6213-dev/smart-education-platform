@@ -179,11 +179,11 @@ export default function StaffMonthlyPage() {
         return;
       }
       if (!allowed(session)) {
-        deny("请使用具有班级月度总结权限的员工账号登录。");
+        deny("请使用具有班级月度总结权限的老师账号登录。");
         return;
       }
       if (!sameSession()) return;
-      let message = "仅供员工内部使用，负责人审核和内部发布请在管理网页处理。";
+      let message = "仅供老师内部使用，负责人审核和内部发布请在管理网页处理。";
       if (operation) {
         try {
           if (operation.action === "create") {
@@ -307,7 +307,7 @@ export default function StaffMonthlyPage() {
         <Button className="staff-monthly-back" onClick={back}>
           ‹ 返回工作台
         </Button>
-        <Text className="staff-monthly-role">员工端</Text>
+        <Text className="staff-monthly-role">老师端</Text>
       </View>
       <View className="staff-monthly-card">
         <Text className="staff-monthly-eyebrow">同芯学园 · 内部协作</Text>

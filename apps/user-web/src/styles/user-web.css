@@ -3528,6 +3528,11 @@ main [class*="login-panel_primary"]:hover {
   display: none;
 }
 
+[data-tongxin-web] .contact-faq-item > summary::after {
+  content: none;
+  display: none;
+}
+
 .contact-faq-item summary svg {
   flex: 0 0 auto;
   color: var(--green-dark);
@@ -3569,3 +3574,39 @@ main [class*="login-panel_primary"]:hover {
   font-size: 20px;
   line-height: 1.6;
 }
+
+.public-vertical-hero.banner-hero {
+  position: relative; min-block-size: var(--page-hero-height); background-color: #faf9ed;
+  background-repeat: no-repeat; background-position: center; background-size: contain;
+  justify-content: flex-end;
+}
+.banner-home { background-image: url("/assets/banner-home.png"); }
+.banner-institution { background-image: url("/assets/banner-institution.png"); }
+.banner-day-flow { background-image: url("/assets/banner-day-flow.png"); }
+.banner-contact { background-image: url("/assets/banner-contact.png"); }
+.banner-home .hero-actions { margin: 0; }
+.banner-home .banner-home-button { background: #a4d43e; color: #173d2b; border-color: #a4d43e; min-block-size: 44px; }
+.banner-home .banner-home-button:hover { background: #b6df61; }
+.campus-carousel { position: relative; }
+.campus-carousel-viewport { display: grid; overflow: hidden; border-radius: 8px; background: #f5f8ec; }
+.campus-carousel-slide { grid-area: 1/1; opacity: 0; visibility: hidden; transition: opacity 400ms ease-out, visibility 400ms; }
+.campus-carousel-slide[data-active=true] { opacity: 1; visibility: visible; }
+.campus-carousel-slide .visitor-home-activity-photo { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16/9; object-fit: cover; margin: 0; }
+.campus-carousel-controls { display: flex; justify-content: center; align-items: center; gap: 10px; padding-block-start: 16px; color: #245a34; }
+.campus-carousel-controls button { display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: #f2f6ea; color: inherit; cursor: pointer; }
+.campus-carousel-controls button:hover { background: #e2efc6; }
+.campus-carousel-controls button:focus-visible { outline: 3px solid #227639; outline-offset: 3px; }
+.campus-carousel-dots { display: flex; }
+.campus-carousel-dots button { background: transparent; inline-size: 32px; }
+.campus-carousel-dots span { inline-size: 7px; block-size: 7px; border-radius: 50%; background: #b8c6ae; }
+.campus-carousel-dots [aria-pressed=true] span { background: #246b35; inline-size: 20px; border-radius: 6px; }
+.triangle-previous { transform: rotate(-90deg); }
+.triangle-next { transform: rotate(90deg); }
+.campus-carousel-count { font-variant-numeric: tabular-nums; min-inline-size: 3em; font-size: 14px; }
+@media(max-width:600px) {
+  .banner-home { padding: 12px; }
+  .banner-home .hero-actions { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-start: 0; }
+  .banner-home { margin-block-end: 60px; }
+  .campus-carousel-slide .visitor-home-activity-photo { aspect-ratio: 4/3; }
+}
+@media(prefers-reduced-motion:reduce) { .campus-carousel-slide { transition: none; } }

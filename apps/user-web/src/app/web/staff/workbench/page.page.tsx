@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Info } from "lucide-react";
+
 import { SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import layoutStyles from "../../parent/leave/leave-panel.module.css";
@@ -18,15 +18,12 @@ export default function StaffWorkbenchPage() {
       <SiteHeader active="staff-workbench" />
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
-          <header className={workbenchStyles.heading}>
+          <header className={workbenchStyles.heading} data-page-hero>
             <div>
               <h1>老师工作台</h1>
               <p>查看所属校区的工作任务，进入日报、成长记录和审核。</p>
             </div>
-            <p className={workbenchStyles.demoNote}>
-              <Info aria-hidden="true" focusable="false" size={18} />
-              本机合成数据，仅用于模拟体验。
-            </p>
+
           </header>
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="workbench" />

@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import { isDeepStrictEqual } from "node:util";
 import type { ScopeContext } from "@student-care/tenant";
 import type {
@@ -28,6 +29,7 @@ type Staff = {
   actorId: string;
   membershipId: string;
   classRefs: string[];
+  allClasses: boolean;
   capabilities: readonly MonthlyFeedbackCapability[];
 };
 const include = {
@@ -93,7 +95,7 @@ const key = (r: Report) => ({ tenantId: r.tenantId, campusId: r.campusId, id: r.
 const scoped = (s: Staff) => ({
   tenantId: s.tenantId,
   campusId: s.campusId,
-  classRef: { in: s.classRefs },
+  ...campusClassWhere(s),
 });
 
 async function staffAccess(
@@ -108,30 +110,17 @@ async function staffAccess(
     const { tenantId, campusId, actorId } = scope;
     if (!uuid(tenantId) || !uuid(campusId) || !uuid(actorId) || !capabilities.includes(capability))
       continue;
-    const members = await db.membershipCampus.findMany({
-      where: {
-        tenantId,
-        campusId,
-        campus: { status: "ACTIVE" },
-        membership: {
-          userId: actorId,
-          status: "ACTIVE",
-          user: { status: "ACTIVE" },
-          tenant: { status: "ACTIVE" },
-        },
-      },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-      take: 2,
-    });
-    if (members.length !== 1 || !members[0]!.classAssignments.length) continue;
-    if (actors.some((s) => s.tenantId === tenantId && s.campusId === campusId))
+    const member = await resolveCampusClassAccess(db, { tenantId, campusId, actorId });
+    if (!member || (!member.allClasses && !member.classRefs.length)) continue;
+    if (actors.some(s => s.tenantId === tenantId && s.campusId === campusId))
       return fail("FORBIDDEN_SCOPE");
     actors.push({
       tenantId,
       campusId,
       actorId,
-      membershipId: members[0]!.membershipId,
-      classRefs: members[0]!.classAssignments.map((c) => c.classRef),
+      membershipId: member.membershipId,
+      classRefs: member.classRefs,
+      allClasses: member.allClasses,
       capabilities,
     });
   }
@@ -247,7 +236,7 @@ const matchesHistoricalActor = (actor: Staff, report: Report) =>
   actor.campusId === report.campusId &&
   report.student.status === "ACTIVE" &&
   report.student.classRef !== report.classRef &&
-  actor.classRefs.includes(report.student.classRef) &&
+  matchesCampusClass(actor, report.student.classRef) &&
   publishedSnapshot(report);
 const staffView = (
   report: Report,
@@ -311,7 +300,7 @@ async function refresh(db: Database, report: Report, actorUserId: string) {
 const matchesActor = (actor: Staff, report: Report) =>
   actor.tenantId === report.tenantId &&
   actor.campusId === report.campusId &&
-  actor.classRefs.includes(report.classRef) &&
+  matchesCampusClass(actor, report.classRef) &&
   report.student.status === "ACTIVE" &&
   report.student.classRef === report.classRef;
 const matchesListedActor = (actor: Staff, report: Report) =>
@@ -347,21 +336,17 @@ export class PrismaChildMonthlyService {
           OR: actors.map((actor) => ({
             tenantId: actor.tenantId,
             campusId: actor.campusId,
-            student: { status: "ACTIVE", classRef: { in: actor.classRefs } },
-            OR: [
-              {
-                classRef: { in: actor.classRefs },
-                ...(actor.capabilities.includes("feedback:review") ||
-                actor.capabilities.includes("feedback:publish")
-                  ? {}
-                  : { createdByMembershipId: actor.membershipId }),
-              },
-              {
-                status: "PUBLISHED",
-                publicationVersion: { gt: 0 },
-                reviewedByMembershipId: { not: null },
-              },
-            ],
+            student: { status: "ACTIVE", ...campusClassWhere(actor) },
+            ...(actor.allClasses && (actor.capabilities.includes("feedback:review") || actor.capabilities.includes("feedback:publish")) ? {} : {
+              OR: [
+                {
+                  ...campusClassWhere(actor),
+                  ...(actor.capabilities.includes("feedback:review") || actor.capabilities.includes("feedback:publish")
+                    ? {} : { createdByMembershipId: actor.membershipId }),
+                },
+                { status: "PUBLISHED", publicationVersion: { gt: 0 }, reviewedByMembershipId: { not: null } },
+              ],
+            }),
           })),
         },
         include,
@@ -408,7 +393,7 @@ export class PrismaChildMonthlyService {
         (a) =>
           a.tenantId === student.tenantId &&
           a.campusId === student.campusId &&
-          a.classRefs.includes(student.classRef),
+          matchesCampusClass(a, student.classRef),
       )!;
       const scope = {
         tenantId: student.tenantId,
@@ -474,7 +459,7 @@ export class PrismaChildMonthlyService {
           id,
           OR: actors.map((actor) => ({
             ...scoped(actor),
-            student: { status: "ACTIVE", classRef: { in: actor.classRefs } },
+            student: { status: "ACTIVE", ...campusClassWhere(actor) },
             ...(reviewer
               ? { createdBy: { membership: { userId: { not: actor.actorId } } } }
               : { createdByMembershipId: actor.membershipId }),

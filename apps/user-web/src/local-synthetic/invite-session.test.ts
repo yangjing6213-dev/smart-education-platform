@@ -60,7 +60,7 @@ test("expired-cookie restore consumes its unauthorized response and stays anonym
   await client.restore();
   assert.equal(client.snapshot.status, "IDLE");
   assert.deepEqual(client.snapshot.services, []);
-  assert.deepEqual(paths, ["/api-local/me"]);
+  assert.deepEqual(paths, ["/api-local/me", "/api/admin/me"]);
   assert.equal(response.bodyUsed, true);
 });
 
@@ -147,10 +147,10 @@ test("an active binding:read membership receives the parent fees invitation dest
   assert.equal(inviteNextPath("/web/parent/fees" as never), "/web/parent/fees");
 });
 
-test("only an active care:read membership receives the parent growth-record destination", async () => {
+test("a parent identity with active care:read receives the parent growth-record destination", async () => {
   const client = new InviteSessionClient({
     baseUrl: "http://127.0.0.1:3000",
-    fetcher: async () => success(identity([{ status: "ACTIVE", capabilities: ["care:read"] }])),
+    fetcher: async () => success(identity([{ status: "ACTIVE", capabilities: ["binding:apply", "care:read"] }])),
   });
 
   await client.restore();
@@ -263,7 +263,7 @@ test("staff care destination requires an active care:write membership and an exa
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/care", label: "成长记录" }],
+      expected: [{ href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
@@ -293,7 +293,7 @@ test("staff care review destination requires an active care:review membership", 
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/care", label: "成长记录" }],
+      expected: [{ href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["care:review"] }],
@@ -534,4 +534,27 @@ test("login presentation derives the role from active trusted capabilities", () 
   for (const item of cases) {
     assert.equal(projectIdentity(identity(item.memberships)).roleLabel, item.expected);
   }
+});
+
+test("a teacher with shared record-reading capability never receives parent destinations", () => {
+  const result = projectIdentity(identity([{ status: "ACTIVE", capabilities: ["identity:read", "care:read", "care:write", "task:read", "library:read"] }]));
+  assert.equal(result.roleLabel, "老师");
+  assert.equal(result.services.some((service) => service.href.startsWith("/web/parent/")), false);
+  assert.equal(result.services.some((service) => service.href === "/web/staff/workbench"), true);
+});
+
+test("a parent cannot gain teacher navigation from an unrelated shared read capability", () => {
+  const result = projectIdentity(identity([{ status: "ACTIVE", capabilities: ["binding:apply", "binding:read", "care:read"] }]));
+  assert.equal(result.roleLabel, "家长");
+  assert.equal(result.services.some((service) => service.href.startsWith("/web/staff/")), false);
+});
+
+test("a standalone user site remains anonymous when its optional legacy admin endpoint is absent", async () => {
+  const client = new InviteSessionClient({
+    baseUrl: "http://127.0.0.1:3000",
+    fetcher: async input => new Response(null, { status: new URL(String(input)).pathname === "/api-local/me" ? 401 : 404 }),
+  });
+  await client.restore();
+  assert.equal(client.snapshot.status, "IDLE");
+  assert.deepEqual(client.snapshot.services, []);
 });

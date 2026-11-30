@@ -1,9 +1,10 @@
 "use client";
+import { CampusSelector } from "../campus-selector";
 
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { DirectionIcon } from "../direction-icon";
+import { useWebsiteIdentity } from "../website-session-context";
 import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
 import { SiteUserInbox } from "../site-inbox";
 
@@ -31,53 +32,34 @@ const visitorLinks: readonly {
   readonly label: string;
 }[] = [
   { href: "/home", label: "首页" },
-  { href: "/web/visitor/institution", label: "机构介绍" },
+  { href: "/web/visitor/institution", label: "学园介绍" },
   { href: "/web/visitor/day-flow", label: "服务方向" },
   { href: "/web/visitor/contact", label: "联系我们" },
   { href: "/web/login", label: "账号登录" },
 ];
 
-const accountLinks: typeof visitorLinks = [
-  { href: "/web/workspace", label: "返回工作台" },
-  { href: "/web/account", label: "我的账号" },
-];
-
 const parentLinks: typeof visitorLinks = [
   { href: "/web/parent/home", label: "家长首页" },
-  { href: "/web/account", label: "我的账号" },
   { href: "/web/parent/learning", label: "学习摘要" },
   { href: "/web/parent/binding", label: "关系绑定" },
   { href: "/web/parent/fees", label: "费用资料" },
   { href: "/web/parent/monthly", label: "月度反馈" },
   { href: "/web/parent/pickup", label: "接送安排" },
   { href: "/web/parent/leave", label: "请假申请" },
+  { href: "/web/parent/reviews", label: "我的评价" },
+  { href: "/web/account", label: "我的账号" },
 ];
 
 const staffLinks: typeof visitorLinks = [
   { href: "/web/staff/workbench", label: "老师工作台" },
-  { href: "/web/account", label: "我的账号" },
+  { href: "/web/staff/students", label: "班级学生名单" },
   { href: "/web/staff/binding", label: "关系审核" },
   { href: "/web/staff/daily", label: "工作日报" },
-  { href: "/web/staff/care", label: "成长记录" },
+  { href: "/web/staff/care", label: "发布成长记录" },
   { href: "/web/staff/care-review", label: "成长记录审核" },
   { href: "/web/staff/leave", label: "请假审核" },
+  { href: "/web/account", label: "我的账号" },
 ];
-
-function homeForPath(pathname: string | null) {
-  if (pathname === "/web/login") {
-    return { href: "/home", ariaLabel: "同芯学园访客首页" };
-  }
-  if (pathname === "/web/account") {
-    return { href: "/web/workspace", ariaLabel: "同芯学园工作台" };
-  }
-  if (pathname?.startsWith("/web/parent/")) {
-    return { href: "/web/parent/home", ariaLabel: "同芯学园家长首页" };
-  }
-  if (pathname?.startsWith("/web/staff/")) {
-    return { href: "/web/staff/workbench", ariaLabel: "同芯学园老师工作台" };
-  }
-  return { href: "/home", ariaLabel: "同芯学园访客首页" };
-}
 
 export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
@@ -87,35 +69,18 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const isParent = active.startsWith("parent-");
   const isStaff = active.startsWith("staff-");
   const MenuIcon = open ? X : Menu;
-  const roleHome =
-    active === "account"
-      ? { href: "/web/workspace", label: "返回工作台", ariaLabel: "返回同芯学园工作台" }
-      : isParent
-        ? { href: "/web/parent/home", label: "家长首页", ariaLabel: "同芯学园家长首页" }
-        : isStaff
-          ? { href: "/web/staff/workbench", label: "老师工作台", ariaLabel: "同芯学园老师工作台" }
-          : undefined;
-  const links =
-    active === "account"
-      ? accountLinks
-      : isParent
-        ? parentLinks
-        : isStaff
-          ? staffLinks
-          : visitorLinks;
-
-  const staffPageLabels: Readonly<Record<string, string>> = {
-    "/web/staff/monthly": "班级月度总结",
-    "/web/staff/child-monthly": "孩子个人月报",
-    "/web/staff/pickup": "接送核验",
-    "/web/staff/resources": "教学资源",
-    "/web/staff/guides": "新老师指南",
-    "/web/visitor/terms": "合规条款",
-  };
-  const currentLabel = currentHref === "/home" || currentHref === roleHome?.href ? undefined :
-    links.find((link) => link.href === currentHref)?.label ??
-    (currentHref?.startsWith("/visitor/content/") ? "校园动态" : staffPageLabels[currentHref ?? ""]);
-  const inboxRole = isParent ? "parent" : isStaff ? "staff" : active === "account" ? "account" : undefined;
+  const identity = useWebsiteIdentity();
+  const roleHomeLabel = identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台";
+  const roleLinks = active === "account" ? [
+    { href: identity?.workbenchHref ?? "/web/workspace", label: roleHomeLabel },
+    { href: "/web/account", label: "我的账号" },
+  ] : isParent ? parentLinks : isStaff ? staffLinks : visitorLinks;
+  const links = active === "account" || (!isParent && !isStaff) ? roleLinks : roleLinks.filter(link =>
+    link.href === "/web/account" || link.href === identity?.workbenchHref ||
+    identity?.services.some(service => service.href === link.href));
+  const inboxRole = isParent ? "parent" : isStaff ? "staff" :
+    active === "account" && identity?.role === "parent" ? "parent" :
+    active === "account" && identity?.role === "staff" ? "staff" : undefined;
 
   useEffect(() => {
     function followPreviousContactLink() {
@@ -145,8 +110,8 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         <div className="site-header-inner">
           <a
             className="brand"
-            href={roleHome?.href ?? "/home"}
-            aria-label={roleHome?.ariaLabel ?? "同芯学园访客首页"}
+            href="/home"
+            aria-label="同芯学园首页"
           >
             <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
           </a>
@@ -178,37 +143,35 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
               </a>
             ))}
           </nav>
-          {roleHome ? (
-            <a className="header-action" href={roleHome.href}>
-              {roleHome.label}<DirectionIcon />
-            </a>
-          ) : null}
         </div>
       </header>
-      {currentLabel ? (
-        <div className="site-breadcrumb-wrap">
-          <WebsiteBreadcrumb homeHref={roleHome?.href ?? "/home"}
-            homeLabel={active === "login" ? "首页" : roleHome?.label ?? "首页"} current={currentLabel} />
-        </div>
-      ) : null}
+      {identity?.campusDirectory && (isParent || isStaff || active==="account") ? <CampusSelector /> : null}
       {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
     </>
   );
 }
 
 export function SiteFooter() {
-  const pathname = usePathname();
-  const home = homeForPath(pathname);
   return (
     <footer id="site-footer" className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-brand">
-          <a className="brand brand-footer" href={home.href} aria-label={"返回" + home.ariaLabel}>
-            <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
+          <a className="brand brand-footer" href="/home" aria-label="同芯学园首页">
+            <img className="footer-badge" src="/assets/footer-badge.png" alt="同芯学园" />
           </a>
         </div>
         <WebsiteFooterLinks />
       </div>
     </footer>
   );
+}
+
+export function SiteBreadcrumb({ current }: { readonly current: string }) {
+  const identity = useWebsiteIdentity();
+  const pathname = usePathname();
+  const rolePage = pathname?.startsWith("/web/parent/") || pathname?.startsWith("/web/staff/") || pathname === "/web/account";
+  const homeHref = rolePage ? identity?.workbenchHref ?? "/web/workspace" : "/home";
+  const homeLabel = rolePage ? identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台" : "首页";
+  if (pathname === homeHref) return null;
+  return <div className="site-page-breadcrumb"><WebsiteBreadcrumb homeHref={homeHref} homeLabel={homeLabel} current={current} /></div>;
 }

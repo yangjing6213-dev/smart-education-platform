@@ -143,7 +143,7 @@ export function NoticeReviewPanel() {
       className="notice-review"
       data-notice-review-state={snapshot.status}
     >
-      <header className="notice-review-header">
+      <header className="notice-review-header" data-page-hero>
         <p className="notice-review-eyebrow">机构管理 · 通知协作</p>
         <h1 id="notice-review-title">通知审核与发布</h1>
         <p>
@@ -218,7 +218,7 @@ export function NoticeReviewPanel() {
       </section>
 
       <p className="notice-review-footnote">
-        仅使用开发测试资料；通知记录保存在当前本地演示服务中，不连接外部消息服务。
+        通知记录在本系统中查看，不通过外部短信或消息服务发送。
       </p>
     </section>
   );

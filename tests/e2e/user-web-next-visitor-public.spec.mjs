@@ -134,7 +134,7 @@ async function assertHomepagePhotoLayout(page) {
       const { x, right, width, height } = image.getBoundingClientRect();
       return { x, right, width, height };
     });
-    const photo = document.querySelector('[data-institution-activity-photo]');
+    const photo = document.querySelector('.campus-carousel-slide[data-active=true] img');
     const { x, right, width, height } = photo.getBoundingClientRect();
     return { team, wide: { x, right, width, height }, naturalRatio: photo.naturalHeight / photo.naturalWidth };
   })()`);
@@ -143,7 +143,8 @@ async function assertHomepagePhotoLayout(page) {
   assert.ok(near(outdoor.width, campus.width) && near(outdoor.height, campus.height), '两张教师照片尺寸应一致。');
   assert.ok(near(campus.height, (campus.width * 804) / 1210), '教师照片应使用固定的校区合影比例。');
   assert.ok(near(layout.wide.x, Math.min(outdoor.x, campus.x)) && near(layout.wide.right, Math.max(outdoor.right, campus.right)), '活动照片应与教师照片网格对齐。');
-  assert.ok(near(layout.wide.height, layout.wide.width * layout.naturalRatio), '活动照片应保持原比例并占满宽度。');
+  const expectedRatio = await evaluate(page, 'innerWidth <= 600 ? 3/4 : 9/16');
+  assert.ok(near(layout.wide.height, layout.wide.width * expectedRatio), '轮播照片应保持统一响应式比例并占满宽度，换照片时不能跳动。');
 }
 
 test("visitor home layout, contact intent, and public meals API", async (t) => {
@@ -304,11 +305,11 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   const loginMenu = loginHtml.match(/<button[^>]+class="menu-toggle"[\s\S]+?<\/button>/u)?.[0] ?? "";
   assert.match(loginMenu, /lucide-menu/u, "手机导航使用有明确菜单含义的图标。");
   assert.ok(
-    loginHtml.includes('class="brand" href="/home" aria-label="同芯学园访客首页"'),
+    loginHtml.includes('class="brand" href="/home" aria-label="同芯学园首页"'),
     "登录页的品牌入口应返回访客首页。",
   );
   assert.doesNotMatch(loginHtml, /class="header-action"|返回访客首页|当前仅使用本机合成资料体验/u);
-  assert.match(loginNavigation, /机构介绍/u);
+  assert.match(loginNavigation, /学园介绍/u);
   assert.match(loginNavigation, /服务方向/u);
   assert.match(loginNavigation, /联系我们/u);
   assert.ok(
@@ -339,42 +340,15 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     })),
   ];
   for (const route of roleRoutes) {
-    const response = await fetch(baseUrl + route.path);
-    const body = await response.text();
-    assert.equal(response.status, 200, route.path + "\n" + runtime.nextOutput);
-    assert.ok(
-      body.includes(
-        `class="brand" href="${route.root}" aria-label="同芯学园${route.role}${route.role === "家长" ? "首页" : "工作台"}"`,
-      ),
-      `${route.path}: 品牌 Logo 应返回${route.role}工作区。`,
-    );
-    assert.ok(
-      body.includes(`class="header-action" href="${route.root}"`),
-      `${route.path}: 页头主按钮应留在${route.role}工作区。`,
-    );
-    assert.ok(body.includes(`href="${route.root}"`), `${route.path}: 导航应提供角色首页入口。`);
-    assert.ok(
-      body.includes(`class="brand brand-footer" href="${route.root}"`),
-      `${route.path}: 页脚 Logo 应返回${route.role}工作区。`,
-    );
-    assert.doesNotMatch(
-      body,
-      /href="(?:\/visitor(?:\/|#|")|\/web\/visitor\/home)/u,
-      `${route.path}: 已登录角色页面不应把导航指向访客首页。`,
-    );
-    if (route.role === "老师") {
-      assert.doesNotMatch(body, /href="\/web\/parent\//u, "老师导航不得跨到家长页面。");
-    } else {
-      assert.doesNotMatch(body, /href="\/web\/staff\//u, "家长导航不得跨到老师页面。");
-    }
-    if (route.path === "/web/parent/home" || route.path === "/web/staff/workbench") {
-      assert.doesNotMatch(body, /返回访客首页/u, `${route.path}: 工作台根页面不应返回访客首页。`);
-    }
+    const response = await fetch(baseUrl + route.path, { redirect: "manual" });
+    assert.equal(response.status, 307, route.path + ": 未登录时必须先登录。");
+    assert.equal(new URL(response.headers.get("location"), baseUrl).pathname, "/web/login");
+    assert.doesNotMatch(await response.text(), /data-(?:staff|parent)-.*state=/u, "拒绝时不输出业务页面。");
   }
   const guestHome = await (await fetch(baseUrl + "/home")).text();
   assert.doesNotMatch(guestHome, /<video\b|id="welcome-title"/u);
   assert.match(guestHome, /href="\/icon.png"/u);
-  assert.match(guestHome, /class="brand" href="\/home" aria-label="同芯学园访客首页"/u);
+  assert.match(guestHome, /class="brand" href="\/home" aria-label="同芯学园首页"/u);
   for (const alias of ["/visitor", "/web/visitor/home"]) {
     const response = await fetch(baseUrl + alias, { redirect: "manual" });
     assert.equal(response.status, 308, alias);
@@ -403,7 +377,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       assert.match(body, /src="\/assets\/institution-activity-visit\.jpg"/u, path);
       assert.match(body, /src="\/assets\/teacher-team-outdoor\.jpg"/u, path);
       assert.match(body, /src="\/assets\/teacher-team-campus\.jpg"/u, path);
-      assert.match(body, /alt="同芯学园校园活动现场"/u, path);
+      assert.match(body, /alt="同芯学园书香伴我行研学活动"/u, path);
       assert.match(body, /alt="同芯学园教师团队户外合影"/u, path);
       assert.match(body, /alt="同芯学园教师团队校区合影"/u, path);
       assert.doesNotMatch(body, /暂无可展示的活动照片|教师团队照片暂不可用/u, path);
@@ -428,21 +402,17 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   await evaluate(page, "document.querySelector('.site-header .brand').click()");
   await waitForExpression(
     page,
-    "location.pathname === '/web/parent/home'",
+    "location.pathname === '/home'",
     "家长页头品牌点击后没有返回家长首页。",
   );
-  await navigate(page, baseUrl + "/web/staff/leave", "document.querySelector('.header-action')");
-  await evaluate(page, "document.querySelector('.header-action').click()");
-  await waitForExpression(
-    page,
-    "location.pathname === '/web/staff/workbench'",
-    "老师页头主按钮点击后没有返回工作台。",
-  );
+  await navigate(page, baseUrl + "/web/visitor/institution", "document.querySelector('.website-breadcrumb')");
+  await evaluate(page, "document.querySelector('.website-breadcrumb a').click()");
+  await waitForExpression(page, "location.pathname === '/home'", "内容区面包屑返回首页。");
   await navigate(page, baseUrl + "/web/parent/leave", "document.querySelector('.brand-footer')");
   await evaluate(page, "document.querySelector('.brand-footer').click()");
   await waitForExpression(
     page,
-    "location.pathname === '/web/parent/home'",
+    "location.pathname === '/home'",
     "家长页脚品牌点击后没有返回家长首页。",
   );
   await navigate(
@@ -498,15 +468,15 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   );
   await evaluate(
     page,
-    "document.querySelector('[data-institution-activity-photo]')?.scrollIntoView({ block: 'center' })",
+    "document.querySelector('.campus-carousel-slide[data-active=true] img')?.scrollIntoView({ block: 'center' })",
   );
   await waitForExpression(
     page,
-    "document.querySelector('[data-institution-activity-photo]')?.complete && document.querySelector('[data-institution-activity-photo]')?.naturalWidth > 0",
+    "document.querySelector('.campus-carousel-slide[data-active=true] img')?.complete && document.querySelector('.campus-carousel-slide[data-active=true] img')?.naturalWidth > 0",
     "校园活动照片没有成功加载。",
   );
   assert.equal(
-    await evaluate(page, "document.querySelector('[data-institution-activity-photo]')?.getAttribute('src')"),
+    await evaluate(page, "document.querySelector('.campus-carousel-slide[data-active=true] img')?.getAttribute('src')"),
     "/assets/institution-activity-visit.jpg",
   );
   assert.doesNotMatch(
@@ -544,7 +514,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "联系表单未显示手机号码字段。",
   );
   const formText = await evaluate(page, "document.querySelector('main')?.innerText ?? ''");
-  assert.match(formText, /填写联系方式，老师将会联系你/u);
+  assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /填写联系方式，老师将会联系你/u);
   assert.match(formText, /授权管理员，用于本次咨询联系/u);
   assert.doesNotMatch(formText, /模拟|只展示本地确认流程|仅用于当前浏览器演示/u);
   assert.equal(await evaluate(page, "document.querySelector('#contact-intent-submit').textContent.trim()"), "提交");
@@ -597,7 +567,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   await mkdir(resolve(evidenceRoot, "screenshots"), { recursive: true });
   await evaluate(
     page,
-    "document.querySelector('[data-institution-activity-photo]')?.scrollIntoView({ block: 'center' })",
+    "document.querySelector('.campus-carousel-slide[data-active=true] img')?.scrollIntoView({ block: 'center' })",
   );
   await capture(page, resolve(evidenceRoot, "screenshots/visitor-activity-desktop.png"));
   await evaluate(
@@ -683,10 +653,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   publicApiClosed = true;
 
   adminSession = true;
-  await navigate(page, baseUrl + "/web/workspace", "location.pathname === '/admin/institution'");
+  await navigate(page, baseUrl + "/web/workspace", "location.pathname === '/web/login' && document.querySelector('input[name=username]')");
+  assert.notEqual(await evaluate(page, "document.querySelector('[data-invite-state]')?.dataset.inviteState"), "READY");
+  assert.equal(await evaluate(page, "document.querySelectorAll('a[data-enter-workspace]').length"), 0);
   assert.equal(
     await evaluate(page, "location.pathname"),
-    "/admin/institution",
-    "已登录管理员从工作区入口应进入管理端机构概览，不应落到访客空状态。",
+    "/web/login",
+    "没有有效会话 Cookie 时，客户端伪造的管理员响应不能进入受保护工作区。",
   );
 });

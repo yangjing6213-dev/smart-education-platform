@@ -1,5 +1,6 @@
 /* global AbortSignal, Buffer, fetch, process, URL */
 
+import { websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 import assert from "node:assert/strict";
 import { createServer as createHttpServer } from "node:http";
 import { spawn } from "node:child_process";
@@ -73,6 +74,11 @@ test(
       for await (const chunk of request) chunks.push(chunk);
       const rawBody = Buffer.concat(chunks).toString("utf8");
       const body = rawBody ? JSON.parse(rawBody) : undefined;
+      if (request.method === "GET" && request.url === "/me") {
+        response.setHeader("content-type", "application/json");
+        response.end(JSON.stringify({ data: websiteRoleFixture("admin") }));
+        return;
+      }
       upstreamRequests.push({
         method: request.method,
         url: request.url,

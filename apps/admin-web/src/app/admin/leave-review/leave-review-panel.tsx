@@ -281,7 +281,7 @@ export function LeaveReviewPanel() {
       aria-labelledby="leave-review-title"
       className="pickup-review leave-review"
     >
-      <header className="pickup-review-header">
+      <header className="pickup-review-header" data-page-hero>
         <p className="pickup-review-eyebrow">请假申请 · 老师审核 · 家长查看</p>
         <h1 id="leave-review-title">请假审核</h1>
         <p>只显示当前登录账号有权限处理的待审核申请，审核后家长可在页面查看结果。</p>
@@ -396,9 +396,7 @@ export function LeaveReviewPanel() {
         </dl>
       ) : null}
 
-      <p className="pickup-review-footnote">
-        页面只显示必要申请摘要；审核记录使用本地合成资料，不发送真实通知。
-      </p>
+
     </section>
   );
 }

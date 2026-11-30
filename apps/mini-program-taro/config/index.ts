@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { resolve } from "node:path";
 const environment =
   (
     globalThis as typeof globalThis & {
@@ -27,6 +29,7 @@ const config = {
     enable: false,
   },
   mini: {
+    compile: { include: ["website-role.ts","website-community.ts","web-contact.ts","campus-directory.ts"].map(file => resolve(__dirname,"../../../packages/contracts/src",file)) },
     postcss: {
       autoprefixer: {
         enable: true,

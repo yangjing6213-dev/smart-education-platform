@@ -81,7 +81,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
       const next = current.client.snapshot;
       setSnapshot(
         next.status === "IDLE" || next.status === "CONNECTING"
-          ? { ...initialSnapshot, status: "ERROR", message: "本机请假服务暂不可用，请稍后重试。" }
+          ? { ...initialSnapshot, status: "ERROR", message: "请假服务暂不可用，请稍后重试。" }
           : next,
       );
     } finally {
@@ -148,7 +148,12 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
         ) : null}
       </div>
 
-      {snapshot.role === null ? (
+      {snapshot.status === "DENIED" ? (
+        <div className={styles.stateCard} role="alert">
+          <h3>当前账号未获此项操作权限</h3>
+          <p>登录状态有效时无需重复登录。请联系机构管理员核对角色、校区和负责班级。</p>
+        </div>
+      ) : snapshot.role === null ? (
         <div className={styles.stateCard}>
           <h3>{busy ? "正在核对账号" : "使用受邀账号进入服务"}</h3>
           <p>登录后，系统会核对当前账号的权限，再显示可以查看的请假记录。</p>
@@ -162,7 +167,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
             </a>
           ) : null}
         </div>
-      ) : snapshot.status === "ERROR" || snapshot.status === "DENIED" ? (
+      ) : snapshot.status === "ERROR" ? (
         <div className={styles.stateCard} role="alert">
           <h3>暂时无法查看请假记录</h3>
           <p>已清除当前显示的申请和处理结果，请重新登录后核对当前状态。</p>

@@ -48,11 +48,9 @@ test("visitor home and activity pages register list, date filtering, detail, and
 
   assert.match(appConfig, /pages\/visitor\/activities\/index/u);
   assert.match(appConfig, /pages\/visitor\/activity-detail\/index/u);
-  assert.match(home, /活动分享/u);
-  assert.match(
-    home,
-    /navigateTo\(\{\s*url:\s*["']\/pages\/visitor\/activities\/index/u,
-  );
+  assert.match(home, /同芯学园动态/u);
+  assert.match(home, /SwiperItem/u);
+  assert.ok(home.includes('go("/pages/visitor/activities/index")'));
   assert.match(list, /mode="date"/u);
   assert.match(list, /filterVisitorActivities/u);
   assert.match(list, /清除筛选/u);

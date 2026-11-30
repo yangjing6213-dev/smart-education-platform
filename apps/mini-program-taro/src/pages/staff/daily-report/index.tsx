@@ -111,7 +111,7 @@ export default function StaffDailyReportPage() {
       setCanCreate(listing.canCreate);
       setMessage(
         listing.records.length
-          ? "仅显示当前员工账号有权处理的日报。"
+          ? "仅显示当前老师账号有权处理的日报。"
           : "还没有工作日报，可以从下方新建。 ",
       );
       setStatus("READY");
@@ -236,7 +236,7 @@ export default function StaffDailyReportPage() {
   return (
     <View className="staff-daily-page">
       <View className="daily-intro">
-        <Text className="daily-eyebrow">员工端 · 日常工作</Text>
+        <Text className="daily-eyebrow">老师端 · 日常工作</Text>
         <Text className="daily-title">工作日报</Text>
         <Text className="daily-copy">
           用固定选项快速记录当天情况。提交后由机构审核，日报只按账号授权范围读取。
@@ -382,7 +382,7 @@ export default function StaffDailyReportPage() {
         : null}
 
       <Text className="daily-footnote">
-        工作日报按员工账号和机构授权范围管理，不包含学生姓名或联系方式。
+        工作日报按老师账号和机构授权范围管理，不包含学生姓名或联系方式。
       </Text>
     </View>
   );

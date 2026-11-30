@@ -692,7 +692,7 @@ test("old staff modals cannot complete a handoff after reauthentication, hiding,
     check(p);
     p.click("确认离校");
     if (exit === "switch") await p.switchAccount();
-    else if (exit === "back") p.click("‹ 返回员工工作台");
+    else if (exit === "back") p.click("‹ 返回老师工作台");
     else p.events[exit]?.();
     p.render();
     p.modals[0].resolve({ confirm: true });

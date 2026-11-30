@@ -1,6 +1,6 @@
 import Taro from "@tarojs/taro";
 import { useState } from "react";
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
 import "./index.css";
 
 const DAY_FLOW_STEPS = [
@@ -32,16 +32,12 @@ export default function VisitorDayFlow() {
           void Taro.redirectTo({ url: "/pages/visitor/home/index" })
         }
       >
-        ‹ 返回访客首页
+        首页
       </Button>
 
-      <View className="day-flow-hero">
-        <Text className="day-flow-eyebrow">同芯学园 · 访客公开信息</Text>
-        <Text className="day-flow-title">一日流程</Text>
-        <Text className="day-flow-intro">
-          看看放学后的时光如何安排，选择一个时段了解更多。
-        </Text>
-      </View>
+      <Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-day-flow.png" mode="widthFix" ariaLabel="同芯学园的一日陪伴" />
+      <Text>每一步都有老师的呵护陪伴</Text>
+      <Text>每个校区具体安排时间可能存在差异，以每个校区实际信息为准。</Text>
 
       <View className="day-flow-list">
         {DAY_FLOW_STEPS.map((step, index) => (
@@ -67,11 +63,12 @@ export default function VisitorDayFlow() {
       </View>
 
       <View className="day-flow-note">
-        <Text className="day-flow-note-title">模拟数据</Text>
+        <Text className="day-flow-note-title">每一步都有老师的呵护陪伴</Text>
         <Text className="day-flow-note-copy">
-          以上内容仅为示例，不代表任何真实校区排班。
+          每个校区具体安排时间可能存在差异，以每个校区实际信息为准。
         </Text>
       </View>
+      <Button onClick={() => void Taro.navigateTo({ url: "/pages/visitor/meals/index" })}>餐食安排</Button>
     </View>
   );
 }

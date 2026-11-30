@@ -64,7 +64,7 @@ function createLocalPickupTransport(baseUrl: string): typeof fetch {
       url.hash ||
       (!fixedPaths.has(url.pathname) && !reviewPath.test(url.pathname))
     )
-      return Promise.reject(new Error("已阻止访问接送演示服务范围以外的地址。"));
+      return Promise.reject(new Error("已阻止访问接送服务范围以外的地址。"));
     return fetch(url, init);
   };
 }
@@ -133,8 +133,8 @@ export function PickupReviewPanel({ baseUrl }: PanelProps) {
 
   return (
     <section className="pickup-review" aria-labelledby="pickup-review-title">
-      <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">接送协作 · 本机合成数据</p>
+      <header className="pickup-review-header" data-page-hero>
+
         <h1 id="pickup-review-title">接送异常处理</h1>
         <p>负责人可记录异常跟进结果。页面记录不代表已经现场核验或完成交接。</p>
       </header>
@@ -201,9 +201,7 @@ export function PickupReviewPanel({ baseUrl }: PanelProps) {
                 <dd>{summary.counts.resolvedExceptions}</dd>
               </div>
             </dl>
-            <p className="pickup-review-footnote">
-              本机模拟数据汇总，不显示学生、校区、日期或单条接送信息。
-            </p>
+
           </section>
         ) : null
       ) : ready ? (

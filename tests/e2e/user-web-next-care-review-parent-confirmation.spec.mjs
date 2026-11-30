@@ -47,7 +47,7 @@ const accounts = [
     username: "parent.care.flow",
     actorId: "00000000-0000-4000-8000-000000000001",
     displayName: "模拟监护人",
-    capabilities: ["identity:read", "memberships:read", "care:read"],
+    capabilities: ["identity:read", "memberships:read", "binding:read", "care:read"],
   },
 ];
 
@@ -78,6 +78,9 @@ async function signIn(page, browser, account, path, expectedPath) {
   await clickParentControl(page, 'input[name="password"]');
   await page.send("Input.insertText", { text: password });
   await clickParentControl(page, 'button[type="submit"]');
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后显示工作台入口。");
+  await navigate(page, browser.baseUrl + expectedPath, "document.querySelector('main h1')");
+
   await waitForExpression(
     page,
     `location.pathname === '${expectedPath}'`,
@@ -324,7 +327,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await evaluate(page, "window.scrollTo(0,0); document.fonts.ready.then(() => true)");
   await capture(page, join(artifactRoot, "browser", "parent-home-desktop.png"));
   const headerHasTriangle = await evaluate(page,
-    `Boolean(document.querySelector('a.header-action[href="/web/parent/home"] svg.lucide-triangle'))`);
+    `document.querySelectorAll(".header-action").length === 0 && document.querySelector(".brand").getAttribute("href") === "/home"`);
   assert.equal(headerHasTriangle, true, "桌面页头主按钮保留家长首页链接并使用三角图标。");
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 390,
@@ -356,6 +359,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     "/web/parent/leave",
     "/web/parent/monthly",
     "/web/parent/pickup",
+    "/web/parent/reviews",
   ]);
   const directionIcons = await evaluate(page, `[
     'nav[aria-label="本页内容"]',
@@ -364,7 +368,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     document.querySelectorAll(selector + ' a svg.lucide-triangle[aria-hidden="true"][fill="currentColor"]'),
     (icon) => getComputedStyle(icon).rotate,
   ))`);
-  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(6).fill("90deg")]);
+  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(7).fill("90deg")]);
   const menuToggle = 'button[aria-controls="site-navigation"]';
   assert.equal(await evaluate(page, `Boolean(document.querySelector(
     ${JSON.stringify(menuToggle + ' svg[aria-hidden="true"]')},
@@ -430,7 +434,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     "({path:location.pathname,cookie:document.cookie,local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage)})",
   );
   assert.equal(browserState.path, "/web/parent/home");
-  assert.doesNotMatch(browserState.cookie, /student_care_local_session=/u);
+  assert.doesNotMatch(browserState.cookie, /student_care_session=/u);
   assert.doesNotMatch(`${browserState.local} ${browserState.session}`, /access_token|Bearer\s+[A-Za-z0-9_-]{40,}/iu);
 
   const externalRequests = requests.filter((request) => {
@@ -439,19 +443,9 @@ test("employee submission, owner review and publication, and parent acknowledgme
   });
   assert.deepEqual(externalRequests, []);
   assert.equal(requests.some((request) => request.hasAuthorization), false);
-  const knownUnavailableOptionalServices = new Set([
-    "/api-local/parent/notices",
-    "/api-local/parent/health-incidents",
-  ]);
-  const unexpectedFailures = postLoginFailures.filter(({ url, status }) => {
-    const path = new URL(url).pathname;
-    return status !== 404 || !knownUnavailableOptionalServices.has(path);
-  });
-  assert.deepEqual(unexpectedFailures, []);
-  assert.deepEqual(
-    [...new Set(postLoginFailures.map(({ url }) => new URL(url).pathname))].sort(),
-    [...knownUnavailableOptionalServices].sort(),
-  );
+  assert.deepEqual(postLoginFailures, [], "未授权的可选服务不应产生浏览器失败请求");
+  assert.equal(requests.some(request => ["/api-local/parent/notices","/api-local/parent/health-incidents"].includes(new URL(request.url).pathname)),
+    true, "家长 binding:read 权限允许读取自己已绑定孩子的通知与健康摘要");
   assert.deepEqual(pageErrors, []);
 
   for (const width of [320, 390, 1365]) {

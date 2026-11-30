@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SiteFooter, SiteHeader } from "../visitor/site-header";
+import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../visitor/site-header";
 import shared from "../parent/binding/parent-binding-panel.module.css";
 import layout from "../parent/leave/leave-panel.module.css";
 import { StaffNavigation } from "./staff-navigation";
@@ -159,10 +159,8 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       <SiteHeader active="staff-workbench" />
       <main id="main-content" className={shared.main}>
         <div className={shared.container + " " + layout.staffContainer}>
-          <a href="/web/staff/workbench" className={shared.backLink}>
-            返回老师工作台
-          </a>
-          <h1>{title}</h1>
+          <SiteBreadcrumb current={title} />
+          <header data-page-hero><h1>{title}</h1></header>
           <div className={layout.staffLayout}>
             <aside aria-label="老师资料导航">
               <StaffNavigation active={collection} />
@@ -280,13 +278,10 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                     <article className={shared.itemCard}>
                       <h2>{detail.title}</h2>
                       <p style={{ whiteSpace: "pre-wrap" }}>{detail.body}</p>
-                      <button
-                        type="button"
-                        className={shared.secondaryButton}
-                        onClick={() => setDetail(null)}
-                      >
-                        返回列表
-                      </button>
+                      <nav className="website-breadcrumb" aria-label="资料位置">
+                        <ol><li><button type="button" onClick={() => setDetail(null)}>{title}</button></li>
+                          <li aria-current="page"><span className="website-breadcrumb-separator" aria-hidden="true" />资料详情</li></ol>
+                      </nav>
                     </article>
                   ) : (
                     <div className={shared.section}>

@@ -1,3 +1,4 @@
+import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 /* global AbortSignal, Buffer, clearTimeout, fetch, process, setTimeout, URL, WebSocket */
 
 import assert from "node:assert/strict";
@@ -551,6 +552,7 @@ async function enterCredentials(page, account) {
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]',${JSON.stringify(account.username)});set('[name=password]',${JSON.stringify(account.password)});})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
+  await enterInvitedWorkspace(page);
 }
 
 async function logout(page, baseUrl) {
@@ -714,17 +716,9 @@ test("invited parent and staff complete relationship review and task lifecycle i
       );
     }
   }
-  assert.ok(
-    api.requests.some((request) => request.path === "/staff/tasks" && request.role === "parent"),
-    "应实际验证家长读取老师任务被拒绝。",
-  );
-  assert.ok(
-    api.requests.some(
-      (request) =>
-        request.path === "/staff/guardian-binding/applications" && request.role === "parent",
-    ),
-    "应实际验证家长读取老师审核队列被拒绝。",
-  );
+  assert.equal(api.requests.some(request => request.role === "parent" &&
+    ["/staff/tasks","/staff/guardian-binding/applications"].includes(request.path)), false,
+    "网站代理必须先拒绝家长读取老师接口，不能把请求转发到业务服务。");
   assert.ok(
     api.requests.some((request) => request.path === "/staff/tasks" && request.role === "staff"),
     "老师工作台应从受邀账号读取任务。",

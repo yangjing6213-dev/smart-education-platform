@@ -1,3 +1,4 @@
+import { selectedCampus,clearSelectedCampus } from "../campus/current-campus";
 import Taro from "@tarojs/taro";
 import { InviteSession } from "./invite-session";
 
@@ -10,7 +11,7 @@ export const inviteSession = new InviteSession({
     const response = await Taro.request({
       url,
       method: options.method,
-      header: { ...options.headers },
+      header: { ...options.headers,...(options.headers.Authorization&&selectedCampus()?{"x-campus-selection":selectedCampus()!}:{}) },
       ...(options.data === undefined ? {} : { data: options.data }),
       timeout: 8000,
     });
@@ -18,7 +19,7 @@ export const inviteSession = new InviteSession({
   },
   sessionStore: {
     load: () => Taro.getStorageSync(SESSION_STORAGE_KEY),
-    save: (session) => Taro.setStorageSync(SESSION_STORAGE_KEY, session),
-    clear: () => Taro.removeStorageSync(SESSION_STORAGE_KEY),
+    save: (session) => { Taro.setStorageSync(SESSION_STORAGE_KEY, session);clearSelectedCampus(); },
+    clear: () => { Taro.removeStorageSync(SESSION_STORAGE_KEY);clearSelectedCampus(); },
   },
 });

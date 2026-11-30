@@ -90,7 +90,7 @@ export function ProviderPanel() {
     setMessage(errorMessage(error));
   }
   return <section className={styles.page}>
-    <header className={styles.header}>
+    <header className={styles.header} data-page-hero>
       <h1>模型供应商</h1>
       <p>为本机构配置对话和图片模型。保存后可使用供应商额度测试连接。</p>
     </header>

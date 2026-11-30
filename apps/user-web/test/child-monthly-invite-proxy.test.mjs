@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -45,7 +46,7 @@ function req(path, method = "GET", body, headers = {}, query = "") {
     method,
     headers: {
       origin: "http://127.0.0.1:3000",
-      cookie: "student_care_local_session=" + token,
+      cookie: "student_care_local_session=" + (["parent", "guardian-relationships"].includes(path[0]) ? "p".repeat(43) : token),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...headers,
     },
@@ -110,19 +111,19 @@ test("child monthly proxy forwards six exact operations using only the invite co
   env(async () => {
     for (const [path, method, body, data] of operations) {
       let call;
-      globalThis.fetch = async (url, init) => {
+      globalThis.fetch = fixtureFetch("mixed", async (url, init) => {
         call = { url: String(url), init };
         return Response.json(
           { data, internalNote: "private" },
           { status: method === "POST" && path.length === 2 ? 201 : 200 },
         );
-      };
+      });
       const result = await handler[method](req(path, method, body), ctx(path));
       assert.equal(result.status, method === "POST" && path.length === 2 ? 201 : 200);
       assert.deepEqual(await result.json(), { data });
       assert.equal(call.url, "http://127.0.0.1:4321/" + path.join("/"));
       const headers = new Headers(call.init.headers);
-      assert.equal(headers.get("authorization"), "Bearer " + token);
+      assert.equal(headers.get("authorization"), "Bearer " + (["parent", "guardian-relationships"].includes(path[0]) ? "p".repeat(43) : token));
       assert.equal(headers.get("cookie"), null);
       assert.equal(call.init.cache, "no-store");
       assert.equal(call.init.redirect, "error");
@@ -133,10 +134,10 @@ test("child monthly proxy forwards six exact operations using only the invite co
 test("child monthly proxy rejects scope injection, extra fields, bad versions and cross-origin writes before upstream", async () =>
   env(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("mixed", async () => {
       calls++;
       return Response.json({ data: row });
-    };
+    });
     for (const [path, method, body] of operations) {
       assert.equal(
         (await handler[method](req(path, method, body, {}, "?tenantId=forged"), ctx(path))).status,
@@ -194,8 +195,8 @@ test("child monthly proxy clears expired cookies and preserves safe errors witho
   env(async () => {
     for (const status of [400, 401, 403, 404, 409, 500])
       for (const path of [staff, parent]) {
-        globalThis.fetch = async () =>
-          new Response("private stack and internal identifiers", { status });
+        globalThis.fetch = fixtureFetch("mixed", async () =>
+          new Response("private stack and internal identifiers", { status }));
         const result = await GET(req(path), ctx(path));
         assert.equal(result.status, status);
         assert.doesNotMatch(JSON.stringify(await result.json()), /private|stack|internal/u);
@@ -204,7 +205,7 @@ test("child monthly proxy clears expired cookies and preserves safe errors witho
   }));
 test("child monthly proxy removes internal fields and rejects invalid success payloads", async () =>
   env(async () => {
-    globalThis.fetch = async () =>
+    globalThis.fetch = fixtureFetch("mixed", async () =>
       Response.json({
         data: {
           records: [
@@ -219,7 +220,7 @@ test("child monthly proxy removes internal fields and rejects invalid success pa
           ],
           secret: "hidden",
         },
-      });
+      }));
     assert.deepEqual(await (await GET(req(parent), ctx(parent))).json(), {
       data: { records: [parentRow] },
     });
@@ -229,13 +230,13 @@ test("child monthly proxy removes internal fields and rejects invalid success pa
       { records: [parentRow, parentRow] },
       { records: [{ ...parentRow, supplements: { ...supplements, dailyHabits: "UNKNOWN" } }] },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch("mixed", async () => Response.json({ data }));
       assert.equal((await GET(req(parent), ctx(parent))).status, 502);
     }
-    globalThis.fetch = async () =>
-      Response.json({ data: { records: [{ ...row, sourceVersion: 0 }], students: [] } });
+    globalThis.fetch = fixtureFetch("mixed", async () =>
+      Response.json({ data: { records: [{ ...row, sourceVersion: 0 }], students: [] } }));
     assert.equal((await GET(req(staff), ctx(staff))).status, 502);
-    globalThis.fetch = async () => Response.json({ data: { acknowledged: false } });
+    globalThis.fetch = fixtureFetch("mixed", async () => Response.json({ data: { acknowledged: false } }));
     assert.equal(
       (
         await POST(
@@ -252,13 +253,13 @@ test("child monthly proxy keeps valid rows beyond five hundred and fails closed 
       ...parentRow,
       id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
     }));
-    globalThis.fetch = async () => Response.json({ data: { records } });
+    globalThis.fetch = fixtureFetch("mixed", async () => Response.json({ data: { records } }));
     const result = await GET(req(parent), ctx(parent));
     assert.equal(result.status, 200);
     assert.equal((await result.json()).data.records.length, 501);
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("mixed", async () => {
       throw new Error("private transport detail");
-    };
+    });
     const failed = await GET(req(parent), ctx(parent));
     assert.equal(failed.status, 503);
     assert.doesNotMatch(JSON.stringify(await failed.json()), /private transport/u);

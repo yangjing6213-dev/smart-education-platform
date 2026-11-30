@@ -1,5 +1,11 @@
+import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
+import { forwardWebsiteCampus } from "../../../../../../../packages/brand-assets/website-campus-proxy.ts";
+import { websiteCampusHeaders,websiteCampusCookie } from "../../../../../../../packages/contracts/src/website-campus.ts";
+import { forwardWebsiteCommunity } from "../../../../../../../packages/brand-assets/website-community-proxy.ts";
+import { resolveWebsiteIdentity } from "../../../../../../../packages/contracts/src/website-role.ts";
+import { readWebsiteSession, websiteSessionCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies } from "../../../../../../../packages/contracts/src/website-session.ts";
 import { isIP } from "node:net";
-import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact";
+import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact.ts";
 import {
   parseChildMonthlyRecord,
   parseChildMonthlyListing,
@@ -104,7 +110,7 @@ function isLoopbackHost(hostname: string): boolean {
   return mapped !== null && Number.parseInt(mapped[1] ?? "0", 16) >>> 8 === 127;
 }
 
-function apiOrigin(): URL | undefined {
+export function apiOrigin(): URL | undefined {
   const production = process.env.NODE_ENV === "production";
   const configured = production
     ? process.env.ADMIN_WEB_NEST_API_BASE_URL
@@ -404,13 +410,7 @@ function sameOrigin(request: Request): boolean {
 }
 
 function cookieToken(request: Request): string | undefined {
-  const entry = request.headers
-    .get("cookie")
-    ?.split(";")
-    .map((item) => item.trim())
-    .find((item) => item.startsWith(SESSION_COOKIE + "="));
-  const value = entry?.slice(SESSION_COOKIE.length + 1);
-  return value && TOKEN.test(value) ? value : undefined;
+  return readWebsiteSession(request.headers.get("cookie"), SESSION_COOKIE)?.token;
 }
 
 function setCookie(token: string, expiresAt: string, request: Request): string | undefined {
@@ -418,20 +418,7 @@ function setCookie(token: string, expiresAt: string, request: Request): string |
   if (!Number.isFinite(expiry) || expiry <= Date.now()) return undefined;
   const seconds = Math.min(MAX_SESSION_SECONDS, Math.floor((expiry - Date.now()) / 1000));
   if (seconds < 1) return undefined;
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  return (
-    SESSION_COOKIE +
-    "=" +
-    token +
-    "; Path=/api/admin; HttpOnly; SameSite=Lax; Max-Age=" +
-    seconds +
-    secure
-  );
-}
-
-function clearCookie(request: Request): string {
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  return SESSION_COOKIE + "=; Path=/api/admin; HttpOnly; SameSite=Lax; Max-Age=0" + secure;
+  return websiteSessionCookie(token, seconds, request.url);
 }
 
 async function readJsonBody(request: Request): Promise<JsonBody> {
@@ -626,7 +613,10 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
   if (joined === "/identity/logout") return keys.length === 0;
   if (joined === "/identity/managed-accounts" && method === "POST")
     return (
-      keys.length === 4 &&
+      keys.every(k=>["username","display_name","role","password","campus_id","class_refs","guardian"].includes(k)) &&
+      (value.campus_id===undefined||directoryUuid(value.campus_id)) &&
+      (value.class_refs===undefined||Array.isArray(value.class_refs)&&value.class_refs.length<=30&&value.class_refs.every(c=>typeof c==="string"&&c.length>0&&c.length<=80)) &&
+      (value.guardian===undefined||Boolean(parseGuardianLink(value.guardian))) &&
       typeof value.username === "string" &&
       Array.from(value.username.trim()).length >= 6 &&
       typeof value.display_name === "string" &&
@@ -839,6 +829,7 @@ function apiMessage(status: number, login: boolean): string {
 function safeSession(payload: unknown): unknown | undefined {
   if (!isRecord(payload) || !isRecord(payload.data)) return undefined;
   const data = payload.data;
+  if (typeof data.actor_id !== "string" || !UUID.test(data.actor_id)) return undefined;
   if (typeof data.display_name !== "string" || data.display_name.length === 0) return undefined;
   if (!Array.isArray(data.memberships)) return undefined;
   const memberships = data.memberships.map((membership) => {
@@ -852,8 +843,10 @@ function safeSession(payload: unknown): unknown | undefined {
   if (memberships.some((membership) => membership === undefined)) return undefined;
   return {
     data: {
+      actor_id: data.actor_id,
       display_name: data.display_name,
       memberships,
+      ...(isRecord(data.features)&&data.features.campus_directory===true?{features:{campus_directory:true}}:{}),
     },
   };
 }
@@ -1810,6 +1803,11 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   )
     return error(404, "NOT_FOUND", "未找到该服务。");
 
+  if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);
+  if(campus)return campus;
+  const community = await forwardWebsiteCommunity(request,path,{ origin: apiOrigin()?.toString(), publicOrigin: process.env.PUBLIC_API_BASE_URL, publicRef: process.env.PUBLIC_CAMPUS_REF },true);
+  if (community) return community;
   const method = request.method.toUpperCase();
   if (!allowed(method, path)) return error(404, "NOT_FOUND", "未找到该服务。");
   const requestUrl = new URL(request.url);
@@ -1824,7 +1822,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const responseHeaders = new Headers();
   if (!isLogin && !token && !isLogout) return error(401, "UNAUTHENTICATED", "请先登录。");
   if (isLogout && !token) {
-    responseHeaders.append("set-cookie", clearCookie(request));
+    clearWebsiteSessionCookies(responseHeaders, request.url);
     return json({ data: { logged_out: true } }, 200, responseHeaders);
   }
 
@@ -1835,7 +1833,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
 
   const origin = apiOrigin();
   if (!origin) {
-    if (isLogout) responseHeaders.append("set-cookie", clearCookie(request));
+    if (isLogout) clearWebsiteSessionCookies(responseHeaders, request.url);
     return json(
       { error: { code: "API_UNAVAILABLE", message: "管理服务尚未配置。" } },
       503,
@@ -1843,9 +1841,30 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     );
   }
 
+  const sharedAccountRoute = path[0] === "identity" && path[1] === "account";
+  if (!isLogin && !isLogout && path.join("/") !== "me" && !sharedAccountRoute && token) {
+    try {
+      const check = await fetch(new URL("/me", origin), {
+        headers: { authorization: "Bearer " + token, accept: "application/json",...websiteCampusHeaders(request.headers.get("cookie")) },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+      });
+      if (check.status === 401) {
+        clearWebsiteSessionCookies(responseHeaders, request.url);
+        return json({ error: { code: "UNAUTHENTICATED", message: "登录状态已失效，请重新登录。" } }, 401, responseHeaders);
+      }
+      if (!check.ok) return error(503, "IDENTITY_UNAVAILABLE", "暂时无法核对账号身份。");
+      const payload: unknown = await check.json();
+      const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);
+      if (identity?.role !== "admin") return error(403, "ROLE_NOT_ALLOWED", "此账号不能访问机构管理服务。");
+    } catch {
+      return error(503, "IDENTITY_UNAVAILABLE", "暂时无法核对账号身份。");
+    }
+  }
+
   const headers = new Headers({ accept: "application/json" });
   if (method !== "GET") headers.set("content-type", "application/json");
   if (token) headers.set("authorization", "Bearer " + token);
+  for(const [name,value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))headers.set(name,value);
   const target = new URL(
     ([
       "library",
@@ -1885,7 +1904,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       ...(method === "GET" || !("value" in body) ? {} : { body: JSON.stringify(body.value) }),
     });
   } catch {
-    if (isLogout) responseHeaders.append("set-cookie", clearCookie(request));
+    if (isLogout) clearWebsiteSessionCookies(responseHeaders, request.url);
     return json(
       { error: { code: "API_UNAVAILABLE", message: "管理服务暂时无法连接。" } },
       503,
@@ -1901,7 +1920,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     // A cloned fetch body can keep cancellation pending after the status is already known.
     void upstream.body?.cancel().catch(() => {});
     if (upstream.status === 401 && !isLogin && token)
-      responseHeaders.append("set-cookie", clearCookie(request));
+      clearWebsiteSessionCookies(responseHeaders, request.url);
     return json(
       {
         error: {
@@ -1915,7 +1934,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   }
   const payload: unknown = await upstream.json().catch(() => undefined);
   if (!isRecord(payload)) {
-    if (isLogout) responseHeaders.append("set-cookie", clearCookie(request));
+    if (isLogout) clearWebsiteSessionCookies(responseHeaders, request.url);
     return json(
       { error: { code: "INVALID_API_RESPONSE", message: "管理服务暂时无法使用。" } },
       502,
@@ -1930,7 +1949,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       (["monthly-feedback", "child-monthly-reports"].includes(path[0] ?? "") &&
         upstream.status === 401)
     )
-      responseHeaders.append("set-cookie", clearCookie(request));
+      clearWebsiteSessionCookies(responseHeaders, request.url);
     const status = upstream.status >= 400 && upstream.status <= 599 ? upstream.status : 502;
     const code =
       !["monthly-feedback", "child-monthly-reports"].includes(path[0] ?? "") &&
@@ -1941,16 +1960,25 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return json({ error: { code, message: apiMessage(status, isLogin) } }, status, responseHeaders);
   }
 
+  if (upstream.ok && path.length === 1 && path[0] === "me" &&
+      token && readWebsiteSession(request.headers.get("cookie"), SESSION_COOKIE)?.legacy &&
+      resolveWebsiteIdentity(payload.data)) {
+    responseHeaders.append("set-cookie", websiteSessionCookie(token, undefined, request.url));
+    clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
+  }
+
   if (isLogin) {
     const login = safeLogin(payload);
     const cookie = login ? setCookie(login.token, login.expiresAt, request) : undefined;
     if (!login || !cookie) return error(502, "INVALID_API_RESPONSE", "登录服务返回了无效结果。");
     responseHeaders.append("set-cookie", cookie);
+    responseHeaders.append("set-cookie",websiteCampusCookie("",request.url));
+    clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
     return json({ data: { expires_at: login.expiresAt } }, upstream.status, responseHeaders);
   }
 
   if (isLogout) {
-    responseHeaders.append("set-cookie", clearCookie(request));
+    clearWebsiteSessionCookies(responseHeaders, request.url);
     return json(payload, upstream.status, responseHeaders);
   }
 
@@ -2079,7 +2107,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     path[1] === "account" &&
     ["username", "password", "logout-all"].includes(path[2] ?? "")
   )
-    responseHeaders.append("set-cookie", clearCookie(request));
+    clearWebsiteSessionCookies(responseHeaders, request.url);
   return json(safePayload, upstream.status, responseHeaders);
 }
 

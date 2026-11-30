@@ -1,3 +1,6 @@
+import { readPublicCommunity } from "./public-community";
+import { CampusCarousel } from "./campus-carousel";
+import type { ParentReviewCard } from "../../../../../../packages/contracts/src/website-community";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation.js";
 import {
@@ -14,7 +17,7 @@ import { campuses, services, steps } from "./visitor-editorial";
 import { ContactInformationPage, TermsInformationPage } from "./information-pages";
 import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
-import { SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
+import { SiteBreadcrumb, SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
 
 const publicVerticals = createSyntheticPublicVerticalResponse();
 const officialInstitution = {
@@ -44,10 +47,7 @@ function unavailablePage(title: string, state: PublicInstitutionReadState): Reac
         <p className="visitor-section-kicker">同芯学园 · 访客公开信息</p>
         <h1 id="visitor-unavailable-heading">{title}</h1>
         <p className="public-vertical-lede">{unavailableMessage(state)}</p>
-        <a className="button button-dark" href="/home">
-          <DirectionIcon direction="left" />
-          返回访客首页
-        </a>
+        <SiteBreadcrumb current="公开信息" />
       </section>
     </main>
   );
@@ -73,17 +73,14 @@ function publicContentPage(
         <p className="status-message" role="status" aria-live="polite">
           当前显示已发布且可公开的内容。
         </p>
-        <h1 id="visitor-content-heading">{title}</h1>
+        <header data-page-hero><h1 id="visitor-content-heading">{title}</h1></header>
         {summary.length > 0 ? <p className="public-vertical-lede">{summary}</p> : null}
         <div className="content-body">
           {paragraphs.map((paragraph, index) => (
             <p key={`${index}:${paragraph}`}>{paragraph}</p>
           ))}
         </div>
-        <a className="button button-secondary" href="/home" aria-label="返回访客首页">
-          <DirectionIcon direction="left" />
-          返回访客首页
-        </a>
+        <SiteBreadcrumb current="公开信息" />
       </article>
     </main>
   );
@@ -97,9 +94,11 @@ function officialInstitutionPage(): ReactNode {
       aria-labelledby="official-institution-heading"
       data-official-institution-profile
     >
-      <section className="public-vertical-hero" aria-labelledby="official-institution-heading">
-        <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
-        <h1 id="official-institution-heading">机构介绍</h1>
+      <SiteBreadcrumb current="学园介绍" />
+      <section className="public-vertical-hero banner-hero banner-institution" aria-labelledby="official-institution-heading">
+        <h1 id="official-institution-heading" className="visually-hidden">学园介绍</h1>
+      </section>
+      <section className="public-vertical-section" aria-label="学园简介">
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
       </section>
       <section
@@ -133,6 +132,7 @@ function officialInstitutionPage(): ReactNode {
         </div>
       </section>
       <section className="public-vertical-section" aria-labelledby="campuses-heading">
+        <a className="text-link" href="/web/visitor/institution/teachers">认识教师团队<DirectionIcon /></a>
         <h2 id="campuses-heading">校区分布</h2>
         <p className="public-vertical-lede">{campuses.join("、")}，共 {campuses.length} 个校区。</p>
       </section>
@@ -143,6 +143,8 @@ function officialInstitutionPage(): ReactNode {
 function publicHomePage(
   items: readonly PublicInstitutionVisitorItem[],
   dynamicState: PublicInstitutionReadState,
+  reviews: ParentReviewCard[],
+  reviewError: boolean,
 ): ReactNode {
   return (
     <main
@@ -151,15 +153,13 @@ function publicHomePage(
       aria-labelledby="visitor-home-heading"
     >
       <section
-        className="public-vertical-hero visitor-home-intro"
+        className="public-vertical-hero visitor-home-intro banner-hero banner-home"
         aria-labelledby="visitor-home-heading"
         data-official-institution-profile
       >
-        <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
-        <h1 id="visitor-home-heading">做有温度的教育 温暖孩子成长路</h1>
-        <p className="public-vertical-lede">{officialInstitution.introduction}</p>
+        <h1 id="visitor-home-heading" className="visually-hidden">做有温度的教育 温暖孩子成长路</h1>
         <div className="hero-actions">
-          <a className="button button-dark" href="/web/visitor/institution">
+          <a className="button banner-home-button" href="/web/visitor/institution">
             了解同芯学园
             <DirectionIcon />
           </a>
@@ -186,7 +186,7 @@ function publicHomePage(
           <div className="visitor-update-grid">
             {items.map((item) => (
               <article className="content-card" data-synthetic="true" key={item.slug}>
-                <p className="eyebrow">公开内容 · 模拟数据</p>
+
                 <h3>{item.title}</h3>
                 <p className="content-card-summary">{item.summary}</p>
                 <a className="text-link" href={`/visitor/content/${encodeURIComponent(item.slug)}`}>
@@ -208,16 +208,7 @@ function publicHomePage(
           <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
           <p className="section-note">书香伴我行研学活动。</p>
         </div>
-        <img
-          data-institution-activity-photo
-          className="visitor-home-activity-photo"
-          src="/assets/institution-activity-visit.jpg"
-          alt="同芯学园校园活动现场"
-          width={1600}
-          height={977}
-          loading="lazy"
-          decoding="async"
-        />
+        <CampusCarousel />
       </section>
       <section
         id="visitor-teacher-team"
@@ -227,7 +218,7 @@ function publicHomePage(
       >
         <div className="visitor-section-heading">
           <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
-          <p className="section-note">教师团队合影，记录日常协作与陪伴。</p>
+          <a className="text-link" href="/web/visitor/institution/teachers">了解教师团队<DirectionIcon /></a>
         </div>
         <div className="institution-team-grid">
           <img
@@ -250,10 +241,9 @@ function publicHomePage(
         <div className="visitor-section-heading">
           <h2 id="parent-reviews-heading">家长评价</h2>
         </div>
-        <div className="parent-review-card" role="status">
-          <Quote aria-hidden="true" size={30} />
-          <p>家长评价整理中</p>
-        </div>
+        {reviews.length ? <div className="public-parent-reviews">{reviews.map(review => <figure className="parent-review-card" key={review.id}>
+          <Quote aria-hidden="true" size={30} /><blockquote>{review.body}</blockquote><figcaption>{review.alias} · {review.rating} 分</figcaption>
+        </figure>)}</div> : <div className="parent-review-card" role="status"><Quote aria-hidden="true" size={30} /><p>{reviewError ? "家长评价暂时无法读取，请稍后重试。" : "家长评价整理中"}</p></div>}
       </section>
     </main>
   );
@@ -282,8 +272,8 @@ export async function VisitorRouteView({
         ? publicContentPage(result.item.title, result.item.summary, result.item.body)
         : unavailablePage("访客内容暂不可用", result.state);
   } else if (section === "home") {
-    const result = await institutionClient.list("home");
-    content = publicHomePage(result.state === "READY" ? result.items : [], result.state);
+    const [result,community] = await Promise.all([institutionClient.list("home"),readPublicCommunity()]);
+    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR");
   } else if (section === "contact") {
     content = <ContactInformationPage />;
   } else if (section === "terms") {
@@ -300,9 +290,9 @@ export async function VisitorRouteView({
         aria-labelledby="day-flow-heading"
         data-synthetic="true"
       >
-        <section className="public-vertical-hero" aria-labelledby="day-flow-heading">
-          <h1 id="day-flow-heading">同芯学园的一日陪伴</h1>
-          <p className="public-vertical-lede">每一步都有老师的呵护陪伴</p>
+        <SiteBreadcrumb current="服务方向" />
+        <section className="public-vertical-hero banner-hero banner-day-flow" aria-labelledby="day-flow-heading">
+          <h1 id="day-flow-heading" className="visually-hidden">同芯学园的一日陪伴</h1>
         </section>
         <section className="public-vertical-section" aria-labelledby="day-flow-steps-heading">
           <div className="visitor-section-heading">

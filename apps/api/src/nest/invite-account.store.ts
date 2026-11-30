@@ -4,6 +4,7 @@ import type {
   AccountCenterRecord,
   AccountUpdateResult,
   ManagedAccountAccessScope,
+  ManagedAccountAssignment,
   ManagedAccountRecord,
   ManagedAccountRole,
   ProfileChangeRecord,
@@ -28,6 +29,9 @@ export interface InviteAccountStore {
     readonly normalized_username: string;
     readonly display_name: string;
     readonly password_hash: string;
+    readonly campus_id?: string | undefined;
+    readonly class_refs?: ManagedAccountAssignment["class_refs"];
+    readonly guardian?: ManagedAccountAssignment["guardian"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -55,10 +59,11 @@ export interface InviteAccountStore {
     displayName: string,
     now: Date,
   ): Promise<{ readonly result: AccountUpdateResult; readonly request?: ProfileChangeRecord }>;
-  listProfileChangeRequests(tenantId: string): Promise<readonly ProfileChangeRecord[]>;
+  listProfileChangeRequests(tenantId: string,campusIds?: readonly string[]): Promise<readonly ProfileChangeRecord[]>;
   reviewProfileChangeRequest(input: {
     readonly requestId: string;
     readonly tenantId: string;
+    readonly campusIds?: readonly string[];
     readonly reviewerId: string;
     readonly expectedVersion: number;
     readonly approved: boolean;
@@ -143,9 +148,9 @@ function canRequestOrganizationNameChange(
 }
 
 const ROLE_CAPABILITIES: Readonly<Record<ManagedAccountRole, readonly IdentityCapability[]>> = {
-  GUARDIAN: ["identity:read", "memberships:read", "binding:apply", "binding:read", "leave:apply", "attendance:read", "learning:summary"],
-  STAFF: ["identity:read", "memberships:read", "care:read", "care:write", "daily:read", "daily:create", "daily:submit", "attendance:write", "leave:read", "feedback:create", "feedback:submit", "task:read", "task:claim", "task:start", "task:complete", "library:read"],
-  INSTITUTION_ADMIN: ["identity:read", "memberships:read", "memberships:manage", "content:write", "content:publish", "binding:review", "care:review", "care:publish", "daily:read", "daily:review", "feedback:review", "feedback:publish", "fees:manage", "learning:institution-setting", "library:manage", "notice:review", "notice:publish", "attendance:review", "leave:review", "students:transfer:review", "task:read", "task:assign", "task:check"],
+  GUARDIAN: ["identity:read", "memberships:read", "binding:apply", "binding:read", "care:read", "leave:read", "leave:apply", "attendance:read", "learning:summary"],
+  STAFF: ["identity:read", "memberships:read", "care:read", "care:write", "daily:read", "daily:create", "daily:submit", "attendance:write", "leave:read", "leave:review", "feedback:read", "feedback:create", "feedback:submit", "task:read", "task:claim", "task:start", "task:complete", "library:read"],
+  INSTITUTION_ADMIN: ["identity:read", "memberships:read", "memberships:manage", "content:write", "content:publish", "binding:review", "care:review", "care:publish", "daily:read", "daily:review", "feedback:read", "feedback:review", "feedback:publish", "fees:manage", "learning:institution-setting", "library:manage", "notice:review", "notice:publish", "attendance:review", "leave:review", "students:transfer:review", "task:read", "task:assign", "task:check"],
 };
 
 export function managedAccountCapabilities(role: ManagedAccountRole): readonly IdentityCapability[] {
@@ -259,6 +264,9 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     readonly normalized_username: string;
     readonly display_name: string;
     readonly password_hash: string;
+    readonly campus_id?: string | undefined;
+    readonly class_refs?: ManagedAccountAssignment["class_refs"];
+    readonly guardian?: ManagedAccountAssignment["guardian"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -268,7 +276,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     if (this.actorIdByUsername.has(input.normalized_username)) return { result: { ok: false, reason: "USERNAME_TAKEN" } };
     const membership: TrustedMembership = {
       tenant_id: input.scope.tenant_id,
-      campus_ids: [...input.scope.campus_ids],
+      campus_ids: input.campus_id ? [input.campus_id] : [...input.scope.campus_ids],
       status: "ACTIVE",
       capabilities: managedAccountCapabilities(input.role),
     };
@@ -434,9 +442,9 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     return { result: { ok: true }, request: profileRecord(request) };
   }
 
-  public async listProfileChangeRequests(tenantId: string): Promise<readonly ProfileChangeRecord[]> {
+  public async listProfileChangeRequests(tenantId: string,campusIds?: readonly string[]): Promise<readonly ProfileChangeRecord[]> {
     return [...this.profileChanges.values()]
-      .filter((request) => request.tenant_id === tenantId && request.status === "PENDING")
+      .filter((request) => request.tenant_id === tenantId && request.status === "PENDING" && (campusIds===undefined || Boolean(this.accountsByActorId.get(request.actorId)?.memberships.some(m=>m.tenant_id===tenantId&&m.status==="ACTIVE"&&m.campus_ids.some(id=>campusIds.includes(id))))))
       .sort((left, right) => left.created.getTime() - right.created.getTime())
       .map(profileRecord);
   }
@@ -444,6 +452,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
   public async reviewProfileChangeRequest(input: {
     readonly requestId: string;
     readonly tenantId: string;
+    readonly campusIds?: readonly string[];
     readonly reviewerId: string;
     readonly expectedVersion: number;
     readonly approved: boolean;
@@ -454,7 +463,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
       return { ok: false, reason: "FORBIDDEN_SCOPE" };
     }
     const request = this.profileChanges.get(input.requestId);
-    if (!request || request.tenant_id !== input.tenantId) {
+    if (!request || request.tenant_id !== input.tenantId || (input.campusIds!==undefined && !this.accountsByActorId.get(request.actorId)?.memberships.some(m=>m.tenant_id===input.tenantId&&m.status==="ACTIVE"&&m.campus_ids.some(id=>input.campusIds!.includes(id))))) {
       return { ok: false, reason: "PROFILE_CHANGE_NOT_FOUND" };
     }
     if (request.status !== "PENDING" || request.version !== input.expectedVersion) {

@@ -12,7 +12,7 @@ import styles from "./parent-home.module.css";
 const initialSnapshot: ParentNoticesInviteSnapshot = {
   status: "CONNECTING",
   notices: [],
-  message: "正在连接本机通知服务…",
+  message: "正在连接通知服务…",
 };
 
 const receiptLabels = {
@@ -55,7 +55,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
       setSnapshot({
         ...initialSnapshot,
         status: "ERROR",
-        message: "本机通知服务暂不可用，请重新连接。",
+        message: "通知服务暂不可用，请重新连接。",
       });
     } finally {
       if (clientRef.current === current) current.busy = false;
@@ -106,7 +106,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
           <p>
             {snapshot.status === "DENIED"
               ? "当前关系或权限不允许查看，页面已清除之前显示的通知。"
-              : "请确认本机服务正在运行，再重新连接读取通知。"}
+              : "请稍后重新连接读取通知。"}
           </p>
         </div>
       ) : snapshot.status !== "READY" ? (

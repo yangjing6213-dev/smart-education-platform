@@ -172,7 +172,7 @@ export function StaffDailyReviewPanel() {
               </p>
               {row.learningSummary ? (
                 <p className={styles.note}>
-                  固定题学习摘要（本机合成）：2 人及以上完成练习；
+                  固定题学习摘要（）：2 人及以上完成练习；
                   {row.learningSummary.usedGuidance ? "使用过分步提示" : "未使用分步提示"}；
                   {row.learningSummary.needsTeacherFollowUp ? "有教师跟进提示" : "暂无教师跟进提示"}
                   。

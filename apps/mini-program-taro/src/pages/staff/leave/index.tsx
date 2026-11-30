@@ -134,7 +134,7 @@ export default function StaffLeavePage() {
       </View>
 
       <View className="staff-leave-card">
-        <Text className="staff-leave-eyebrow">员工端 · 请假服务</Text>
+        <Text className="staff-leave-eyebrow">老师端 · 请假服务</Text>
         <Text className="staff-leave-title">请假审核</Text>
         <Text className={`staff-leave-message${status === "ERROR" ? " staff-leave-error" : ""}`}>{message}</Text>
         <Button
@@ -162,7 +162,7 @@ export default function StaffLeavePage() {
       {status === "READY" && requests.length === 0 ? (
         <View className="staff-leave-card">
           <Text className="staff-leave-section-title">暂无待审核申请</Text>
-          <Text className="staff-leave-empty">家长提交申请后，会按当前员工账号的校区和班级范围显示在这里。</Text>
+          <Text className="staff-leave-empty">家长提交申请后，会按当前老师账号的校区和班级范围显示在这里。</Text>
         </View>
       ) : null}
 
@@ -206,7 +206,7 @@ export default function StaffLeavePage() {
       >
         返回工作台
       </Button>
-      <Text className="staff-leave-footnote">审核范围由机构服务根据当前员工账号确定。</Text>
+      <Text className="staff-leave-footnote">审核范围由机构服务根据当前老师账号确定。</Text>
     </View>
   );
 }

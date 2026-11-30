@@ -1,0 +1,831 @@
+import Taro from "@tarojs/taro";
+import {
+  Button,
+  Checkbox,
+  CheckboxGroup,
+  Input,
+  Label,
+  Picker,
+  Switch,
+  Text,
+  View,
+} from "@tarojs/components";
+import { useEffect, useRef, useState } from "react";
+import { inviteSession } from "../auth/runtime-session";
+import { hasRoleAccess } from "../auth/role-gate";
+import { communityId } from "../community/client";
+import { CampusSelector } from "../components/campus-selector";
+import {
+  parseDirectoryPayload,
+  parseDirectoryStudentInput,
+  parseDirectoryStaffInput,
+  CARE_TYPES,
+  GENDERS,
+  WORK_STATUSES,
+  type DirectoryPayload,
+  type GuardianLink,
+  type DirectoryStudentInput,
+  type DirectoryStudent,
+  type DirectoryStaff,
+} from "../../../../packages/contracts/src/campus-directory";
+const empty = { name: "", phone: "" };
+const fresh = (class_ref: string): DirectoryStudentInput => ({
+  name: "",
+  age: null,
+  gender: "UNDISCLOSED",
+  school: "",
+  grade: "",
+  class_ref,
+  care_type: "LUNCH",
+  contacts: [],
+  emergency_contact: { ...empty },
+  record_status: "ACTIVE",
+  version: 0,
+});
+function studentInput(s: DirectoryStudent): DirectoryStudentInput {
+  return {
+    name: s.name,
+    age: s.age,
+    gender: s.gender,
+    school: s.school,
+    grade: s.grade,
+    class_ref: s.class_ref,
+    care_type: s.care_type,
+    contacts: s.contacts,
+    emergency_contact: s.emergency_contact,
+    record_status: s.record_status,
+    version: s.version,
+  };
+}
+export function DirectoryPanel({ role, verified = false }: { role: "admin" | "staff" | "parent"; verified?: boolean }) {
+  const [data, setData] = useState<DirectoryPayload>(),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("正在读取名单…"),
+    [tab, setTab] = useState("students"),
+    [showArchived, setShowArchived] = useState(false),
+    [query, setQuery] = useState(""),
+    [editing, setEditing] = useState<DirectoryStudent>(),
+    [phone, setPhone] = useState("");
+  const mounted = useRef(false),
+    base = "/" + role + "/directory";
+  async function load() {
+    const next = parseDirectoryPayload(await inviteSession.getAuthenticated(base));
+    if (!next) throw new Error("名单返回内容不正确。");
+    if (mounted.current) {
+      setData(next);
+      setPhone(next.guardian_contact?.phone ?? "");
+    }
+    return next;
+  }
+  useEffect(() => {
+    mounted.current = true;
+    void (async () => {
+      try {
+        const session = verified ? inviteSession.snapshot : await inviteSession.restore();
+        if (
+          !hasRoleAccess(
+            session,
+            role === "admin" ? "ADMIN" : role === "staff" ? "STAFF" : "PARENT",
+          )
+        ) {
+          void Taro.redirectTo({ url: "/pages/auth/login/index" });
+          return;
+        }
+        await load();
+        if (mounted.current) setMessage("");
+      } catch {
+        if (mounted.current) {
+          setData(undefined);
+          setMessage("名单暂时无法读取，请重试。");
+        }
+      }
+    })();
+    return () => {
+      mounted.current = false;
+    };
+  }, [base]);
+  async function save(path: string, value: unknown) {
+    if (busy) return false;
+    setBusy(true);
+    setMessage("");
+    try {
+      await inviteSession.postAuthenticated(base + path, value);
+      await load();
+      if (mounted.current) setMessage("已保存，相关名单已同步。");
+      return true;
+    } catch (e) {
+      if (mounted.current)
+        setMessage(
+          typeof e === "object" && e !== null && "statusCode" in e && e.statusCode === 409
+            ? "资料已经更新，请刷新后再试。"
+            : "操作未完成，请核对权限和填写内容。",
+        );
+      return false;
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  const q = query.trim(),
+    students =
+      data?.students.filter(
+        (s) =>
+          (showArchived || s.record_status === "ACTIVE") &&
+          (!q || [s.name, s.class_ref, s.school, s.grade].some((v) => v.includes(q))),
+      ) ?? [];
+  return (
+    <View className="community-mini mini-directory">
+      {role !== "parent" ? (
+        <View className="mini-page-hero">
+          <Text className="mini-title">{role === "admin" ? "校区人员名单" : "班级学生名单"}</Text>
+          <Text>
+            {role === "admin" ? "管理当前校区的学生、老师和班级。" : "仅显示你负责班级的学生。"}
+          </Text>
+        </View>
+      ) : (
+        <Text className="mini-section-title">孩子资料</Text>
+      )}
+      {data ? <CampusSelector /> : null}
+      <Text className="mini-status">{message}</Text>
+      <Button
+        disabled={busy}
+        onClick={() =>
+          void load()
+            .then(() => setMessage("名单已更新。"))
+            .catch(() => {
+              setData(undefined);
+              setMessage("读取失败，请重试。");
+            })
+        }
+      >
+        刷新名单
+      </Button>
+      {!data ? null : (
+        <>
+          {role === "admin" ? (
+            <>
+              <View className="mini-actions">
+                <Button onClick={() => setTab("students")}>学生名单</Button>
+                <Button onClick={() => setTab("staff")}>老师名单</Button>
+              </View>
+              <NewClass busy={busy} save={(name) => save("/classes", { name })} />
+              <NewAccount data={data} busy={busy} save={(value) => save("/accounts", value)} />
+            </>
+          ) : null}
+          {tab === "students" || role !== "admin" ? (
+            <>
+              {role !== "parent" ? (
+                <>
+                  <Input
+                    className="mini-field"
+                    ariaLabel="查找学生"
+                    value={query}
+                    onInput={(e) => setQuery(e.detail.value)}
+                    placeholder="姓名、班级或学校"
+                  />
+                  <View className="mini-switch">
+                    <Switch
+                      checked={showArchived}
+                      onChange={(e) => setShowArchived(e.detail.value)}
+                      color="#1c7039"
+                    />
+                    <Text>显示已移出学生</Text>
+                  </View>
+                </>
+              ) : null}
+              {students.map((s) => (
+                <View className="mini-community-row" key={s.id}>
+                  <Text className="mini-section-title">
+                    {s.name} ·{" "}
+                    {s.record_status === "ARCHIVED"
+                      ? "已移出"
+                      : s.attendance_status === "LEAVE"
+                        ? "请假"
+                        : "正常"}
+                  </Text>
+                  <Text>班级：{s.class_ref}</Text>
+                  <Text>
+                    年龄：{s.age ?? "未填写"}　性别：{GENDERS[s.gender]}
+                  </Text>
+                  <Text>
+                    学校：{s.school || "未填写"}　年级：{s.grade || "未填写"}
+                  </Text>
+                  <Text>类型：{CARE_TYPES[s.care_type]}</Text>
+                  {s.contacts.map((c, i) => (
+                    <Text key={i}>
+                      {c.relation}：{c.name} · {c.phone}
+                    </Text>
+                  ))}
+                  <Text>
+                    绑定家长：
+                    {s.bound_guardians
+                      .map(
+                        (g) =>
+                          g.name +
+                          (g.relation ? "（" + g.relation + "）" : "") +
+                          (g.phone ? " · " + g.phone : ""),
+                      )
+                      .join("；") || "尚未绑定账号"}
+                  </Text>
+                  <Text>
+                    紧急联系人：
+                    {s.emergency_contact.name
+                      ? s.emergency_contact.name + " · " + s.emergency_contact.phone
+                      : "未填写"}
+                  </Text>
+                  {role !== "parent" ? (
+                    <>
+                      <Button disabled={busy} onClick={() => setEditing(s)}>
+                        编辑资料
+                      </Button>
+                      <Button
+                        disabled={busy}
+                        onClick={() =>
+                          void (async () => {
+                            const result = await Taro.showModal({
+                              title: s.record_status === "ACTIVE" ? "移出学生名单" : "恢复学生",
+                              content: "已有业务记录和家长绑定将保留。",
+                              confirmText: "确认",
+                              cancelText: "取消",
+                            });
+                            if (result.confirm)
+                              await save("/students/" + s.id, {
+                                ...studentInput(s),
+                                record_status: s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
+                              });
+                          })()
+                        }
+                      >
+                        {s.record_status === "ACTIVE" ? "移出名单" : "恢复学生"}
+                      </Button>
+                    </>
+                  ) : null}
+                </View>
+              ))}
+              {!students.length ? <Text>当前范围暂无符合条件的学生。</Text> : null}
+              {role !== "parent" ? (
+                <>
+                  <Text className="mini-section-title">
+                    {editing ? "编辑学生资料" : "增加学生"}
+                  </Text>
+                  {data.classes.length ? (
+                    <StudentForm
+                      key={
+                        (editing?.id ?? "new") +
+                        "-" +
+                        (editing?.version ?? 0) +
+                        "-" +
+                        data.classes.length
+                      }
+                      initial={editing ? studentInput(editing) : fresh(data.classes[0]!.name)}
+                      existing={!!editing}
+                      classes={data.classes.map((c) => c.name)}
+                      busy={busy}
+                      save={async (value) => {
+                        const ok = await save(
+                          "/students/" + (editing?.id ?? (await communityId())),
+                          value,
+                        );
+                        if (ok) setEditing(undefined);
+                        return ok;
+                      }}
+                    />
+                  ) : (
+                    <Text>
+                      {role === "admin" ? "请先创建班级。" : "请联系管理员为账号分配班级。"}
+                    </Text>
+                  )}
+                  {editing ? (
+                    <Button disabled={busy} onClick={() => setEditing(undefined)}>
+                      取消编辑
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+              {role === "parent" && data.guardian_contact ? (
+                <View className="mini-community-row">
+                  <Text className="mini-section-title">我的联系电话</Text>
+                  <Text>保存后将同步到孩子的班级名单。</Text>
+                  <Input
+                    className="mini-field"
+                    ariaLabel="我的联系电话"
+                    value={phone}
+                    maxlength={30}
+                    onInput={(e) => setPhone(e.detail.value)}
+                  />
+                  <Button
+                    disabled={busy || !phone.trim()}
+                    onClick={() =>
+                      void save("/contact", {
+                        phone: phone.trim(),
+                        version: data.guardian_contact!.version,
+                      })
+                    }
+                  >
+                    保存联系电话
+                  </Button>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {data.staff.map((s) => (
+                <StaffForm
+                  key={s.actor_id + "-" + s.version}
+                  staff={s}
+                  classes={data.classes.map((c) => c.name)}
+                  busy={busy}
+                  save={(v) => save("/staff/" + s.actor_id, v)}
+                />
+              ))}
+              {!data.staff.length ? <Text>当前校区尚未创建老师账号。</Text> : null}
+            </>
+          )}
+        </>
+      )}
+      {role !== "parent" ? (
+        <View className="mini-actions">
+          <Button
+            onClick={() =>
+              void Taro.redirectTo({
+                url:
+                  role === "admin"
+                    ? "/pages/admin/community/index"
+                    : "/pages/staff/workbench/index",
+              })
+            }
+          >
+            {role === "admin" ? "机构管理工作台" : "老师工作台"}
+          </Button>
+          <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+            首页
+          </Button>
+          <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
+            我的账号
+          </Button>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+function NewClass({ busy, save }: { busy: boolean; save: (name: string) => Promise<boolean> }) {
+  const [name, setName] = useState("");
+  return (
+    <View className="mini-community-row">
+      <Text className="mini-section-title">新增班级</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="班级名称"
+        value={name}
+        maxlength={80}
+        onInput={(e) => setName(e.detail.value)}
+      />
+      <Button
+        disabled={busy || !name.trim()}
+        onClick={() =>
+          void save(name.trim()).then((ok) => {
+            if (ok) setName("");
+          })
+        }
+      >
+        创建班级
+      </Button>
+    </View>
+  );
+}
+function StudentForm({
+  initial,
+  existing,
+  classes,
+  busy,
+  save,
+}: {
+  initial: DirectoryStudentInput;
+  existing: boolean;
+  classes: string[];
+  busy: boolean;
+  save: (v: DirectoryStudentInput) => Promise<boolean>;
+}) {
+  const [v, setV] = useState(initial),
+    [message, setMessage] = useState("");
+  const set = <K extends keyof DirectoryStudentInput>(key: K, value: DirectoryStudentInput[K]) =>
+    setV((s) => ({ ...s, [key]: value }));
+  async function submit() {
+    const input = parseDirectoryStudentInput(v);
+    if (!input) {
+      setMessage("请核对姓名、年龄和完整的联系人资料。");
+      return;
+    }
+    if (await save(input)) {
+      setMessage("");
+      if (!existing) setV(fresh(v.class_ref));
+    }
+  }
+  return (
+    <View className="mini-community-row">
+      <Text>{message}</Text>
+      <Text>姓名</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="学生姓名"
+        value={v.name}
+        maxlength={80}
+        disabled={busy}
+        onInput={(e) => set("name", e.detail.value)}
+      />
+      <Text>年龄</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="年龄"
+        type="number"
+        value={v.age === null ? "" : String(v.age)}
+        disabled={busy}
+        onInput={(e) => set("age", e.detail.value === "" ? null : Number(e.detail.value))}
+      />
+      <Picker
+        range={Object.values(GENDERS)}
+        value={Object.keys(GENDERS).indexOf(v.gender)}
+        disabled={busy}
+        onChange={(e) =>
+          set(
+            "gender",
+            Object.keys(GENDERS)[Number(e.detail.value)] as DirectoryStudentInput["gender"],
+          )
+        }
+      >
+        <View className="mini-field">性别：{GENDERS[v.gender]} ▼</View>
+      </Picker>
+      <Text>学校</Text>
+      <Input
+        className="mini-field"
+        value={v.school}
+        ariaLabel="学校"
+        maxlength={120}
+        disabled={busy}
+        onInput={(e) => set("school", e.detail.value)}
+      />
+      <Text>年级</Text>
+      <Input
+        className="mini-field"
+        value={v.grade}
+        ariaLabel="年级"
+        maxlength={40}
+        disabled={busy}
+        onInput={(e) => set("grade", e.detail.value)}
+      />
+      <Picker
+        range={classes}
+        value={Math.max(0, classes.indexOf(v.class_ref))}
+        disabled={busy || existing}
+        onChange={(e) => set("class_ref", classes[Number(e.detail.value)]!)}
+      >
+        <View className="mini-field">
+          班级：{v.class_ref} {existing ? "" : "▼"}
+        </View>
+      </Picker>
+      <Picker
+        range={Object.values(CARE_TYPES)}
+        value={Object.keys(CARE_TYPES).indexOf(v.care_type)}
+        disabled={busy}
+        onChange={(e) =>
+          set(
+            "care_type",
+            Object.keys(CARE_TYPES)[Number(e.detail.value)] as DirectoryStudentInput["care_type"],
+          )
+        }
+      >
+        <View className="mini-field">类型：{CARE_TYPES[v.care_type]} ▼</View>
+      </Picker>
+      <Text className="mini-section-title">家长及联系人</Text>
+      {v.contacts.map((c, i) => (
+        <View key={i}>
+          {(["relation", "name", "phone"] as const).map((key, n) => (
+            <View key={key}>
+              <Text>{["关系（可自定义）", "联系人姓名", "联系电话"][n]}</Text>
+              <Input
+                className="mini-field"
+                ariaLabel={["关系", "联系人姓名", "联系人电话"][n]}
+                value={c[key]}
+                maxlength={key === "phone" ? 30 : 40}
+                disabled={busy}
+                onInput={(e) =>
+                  set(
+                    "contacts",
+                    v.contacts.map((item, index) =>
+                      index === i ? { ...item, [key]: e.detail.value } : item,
+                    ),
+                  )
+                }
+              />
+            </View>
+          ))}
+          <Button
+            disabled={busy}
+            onClick={() =>
+              set(
+                "contacts",
+                v.contacts.filter((_, n) => n !== i),
+              )
+            }
+          >
+            移除此联系人
+          </Button>
+        </View>
+      ))}
+      <Button
+        disabled={busy || v.contacts.length >= 6}
+        onClick={() => set("contacts", [...v.contacts, { relation: "", name: "", phone: "" }])}
+      >
+        增加联系人
+      </Button>
+      <Text>紧急联系人姓名</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="紧急联系人姓名"
+        value={v.emergency_contact.name}
+        maxlength={80}
+        disabled={busy}
+        onInput={(e) => set("emergency_contact", { ...v.emergency_contact, name: e.detail.value })}
+      />
+      <Text>紧急联系电话</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="紧急联系电话"
+        value={v.emergency_contact.phone}
+        maxlength={30}
+        disabled={busy}
+        onInput={(e) => set("emergency_contact", { ...v.emergency_contact, phone: e.detail.value })}
+      />
+      <Button className="mini-primary" disabled={busy} onClick={() => void submit()}>
+        {existing ? "保存学生资料" : "增加学生"}
+      </Button>
+    </View>
+  );
+}
+function StaffForm({
+  staff: s,
+  classes,
+  busy,
+  save,
+}: {
+  staff: DirectoryStaff;
+  classes: string[];
+  busy: boolean;
+  save: (v: unknown) => Promise<boolean>;
+}) {
+  const [assigned, setAssigned] = useState(s.classes);
+  const [education, setEducation] = useState(s.education),
+    [phone, setPhone] = useState(s.phone),
+    [emergency, setEmergency] = useState(s.emergency_contact),
+    [status, setStatus] = useState(s.work_status),
+    [message, setMessage] = useState("");
+  async function submit() {
+    const input = parseDirectoryStaffInput({
+      education,
+      phone,
+      emergency_contact: emergency,
+      work_status: status,
+      classes: assigned,
+      version: s.version,
+    });
+    if (!input) {
+      setMessage("请核对完整的联系人资料。");
+      return;
+    }
+    await save(input);
+  }
+  return (
+    <View className="mini-community-row">
+      <Text className="mini-section-title">{s.name}</Text>
+      <Text>负责班级：{s.classes.join("、") || "尚未分配"}</Text>
+      <Text>{message}</Text>
+      <Text>负责班级（可多选）</Text>
+      <CheckboxGroup onChange={(e) => setAssigned(e.detail.value)}>
+        {classes.map((cls) => (
+          <Label key={cls}>
+            <Checkbox value={cls} checked={assigned.includes(cls)} disabled={busy} />
+            <Text>{cls}</Text>
+          </Label>
+        ))}
+      </CheckboxGroup>
+      <Text>学历</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="老师学历"
+        value={education}
+        disabled={busy}
+        maxlength={80}
+        onInput={(e) => setEducation(e.detail.value)}
+      />
+      <Text>联系方式</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="老师联系电话"
+        value={phone}
+        disabled={busy}
+        maxlength={30}
+        onInput={(e) => setPhone(e.detail.value)}
+      />
+      <Text>紧急联系人</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="老师紧急联系人"
+        value={emergency.name}
+        disabled={busy}
+        maxlength={80}
+        onInput={(e) => setEmergency((v) => ({ ...v, name: e.detail.value }))}
+      />
+      <Text>紧急联系电话</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="老师紧急联系电话"
+        value={emergency.phone}
+        disabled={busy}
+        maxlength={30}
+        onInput={(e) => setEmergency((v) => ({ ...v, phone: e.detail.value }))}
+      />
+      <Picker
+        range={Object.values(WORK_STATUSES)}
+        value={Object.keys(WORK_STATUSES).indexOf(status)}
+        disabled={busy}
+        onChange={(e) =>
+          setStatus(Object.keys(WORK_STATUSES)[Number(e.detail.value)] as typeof status)
+        }
+      >
+        <View className="mini-field">状态：{WORK_STATUSES[status]} ▼</View>
+      </Picker>
+      <Button disabled={busy} onClick={() => void submit()}>
+        保存老师资料
+      </Button>
+    </View>
+  );
+}
+
+function NewAccount({
+  data,
+  busy,
+  save,
+}: {
+  data: DirectoryPayload;
+  busy: boolean;
+  save: (value: unknown) => Promise<boolean>;
+}) {
+  const [role, setRole] = useState<"GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN">("GUARDIAN"),
+    [username, setUsername] = useState(""),
+    [name, setName] = useState(""),
+    [password, setPassword] = useState(""),
+    [campusChosen, setCampusChosen] = useState(false),
+    [cls, setCls] = useState(""),
+    [student, setStudent] = useState(""),
+    [relation, setRelation] = useState(""),
+    [phone, setPhone] = useState(""),
+    [confirmed, setConfirmed] = useState(false),
+    [message, setMessage] = useState("");
+  const students = data.students.filter((s) => s.record_status === "ACTIVE"),
+    roles = ["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"] as const,
+    labels = ["家长", "老师", "机构管理员"];
+  async function submit() {
+    if (
+      username.trim().length < 6 ||
+      !/[A-Za-z]/u.test(password) ||
+      !/[0-9]/u.test(password) ||
+      !name.trim() ||
+      !campusChosen
+    ) {
+      setMessage("请选择校区，填写姓名、至少六位的账号和包含英文与数字的密码。");
+      return;
+    }
+    if (
+      (role === "STAFF" && !cls) ||
+      (role === "GUARDIAN" && (!student || !relation.trim() || !phone.trim() || !confirmed))
+    ) {
+      setMessage("请补齐负责班级或学生绑定资料。");
+      return;
+    }
+    const guardian: GuardianLink | undefined =
+      role === "GUARDIAN"
+        ? { student_id: student, relation: relation.trim(), phone: phone.trim(), confirmed: true }
+        : undefined;
+    if (
+      await save({
+        username: username.trim(),
+        display_name: name.trim(),
+        password,
+        role,
+        campus_id: data.campus.id,
+        ...(role === "STAFF" ? { class_refs: [cls] } : {}),
+        ...(guardian ? { guardian } : {}),
+      })
+    ) {
+      setUsername("");
+      setName("");
+      setPassword("");
+      setRelation("");
+      setPhone("");
+      setConfirmed(false);
+      setStudent("");
+      setMessage("账号已创建。请通过可靠方式把初始密码交给本人。");
+    }
+  }
+  return (
+    <View className="mini-community-row">
+      <Text className="mini-section-title">创建账号</Text>
+      <Text>{message}</Text>
+      <Picker
+        range={["请选择所属校区", data.campus.name]}
+        value={campusChosen ? 1 : 0}
+        disabled={busy}
+        onChange={(e) => setCampusChosen(Number(e.detail.value) === 1)}
+      >
+        <View className="mini-field">所属校区：{campusChosen ? data.campus.name : "请选择"} ▼</View>
+      </Picker>
+      <Text>登录用户名</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="新账号用户名"
+        value={username}
+        disabled={busy}
+        maxlength={1000}
+        onInput={(e) => setUsername(e.detail.value)}
+      />
+      <Text>姓名</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="新账号姓名"
+        value={name}
+        disabled={busy}
+        maxlength={80}
+        onInput={(e) => setName(e.detail.value)}
+      />
+      <Text>初始密码</Text>
+      <Input
+        className="mini-field"
+        ariaLabel="新账号初始密码"
+        value={password}
+        password
+        disabled={busy}
+        maxlength={1000}
+        onInput={(e) => setPassword(e.detail.value)}
+      />
+      <Picker
+        range={labels}
+        value={roles.indexOf(role)}
+        disabled={busy}
+        onChange={(e) => setRole(roles[Number(e.detail.value)]!)}
+      >
+        <View className="mini-field">角色：{labels[roles.indexOf(role)]} ▼</View>
+      </Picker>
+      {role === "STAFF" ? (
+        <Picker
+          range={data.classes.map((c) => c.name)}
+          disabled={busy || !data.classes.length}
+          onChange={(e) => setCls(data.classes[Number(e.detail.value)]?.name ?? "")}
+        >
+          <View className="mini-field">负责班级：{cls || "请选择"} ▼</View>
+        </Picker>
+      ) : null}
+      {role === "GUARDIAN" ? (
+        <>
+          <Picker
+            range={students.map((s) => s.name + " · " + s.class_ref)}
+            disabled={busy || !students.length}
+            onChange={(e) => setStudent(students[Number(e.detail.value)]?.id ?? "")}
+          >
+            <View className="mini-field">
+              绑定学生：{students.find((s) => s.id === student)?.name ?? "请选择"} ▼
+            </View>
+          </Picker>
+          <Text>与学生的关系（可自定义）</Text>
+          <Input
+            className="mini-field"
+            ariaLabel="家长与学生关系"
+            value={relation}
+            maxlength={40}
+            disabled={busy}
+            onInput={(e) => setRelation(e.detail.value)}
+          />
+          <Text>家长联系电话</Text>
+          <Input
+            className="mini-field"
+            ariaLabel="新家长联系电话"
+            value={phone}
+            maxlength={30}
+            disabled={busy}
+            onInput={(e) => setPhone(e.detail.value)}
+          />
+          <View className="mini-switch">
+            <Switch
+              checked={confirmed}
+              disabled={busy}
+              color="#1c7039"
+              onChange={(e) => setConfirmed(e.detail.value)}
+            />
+            <Text>我已核对学生与监护人关系，并已取得所需授权。</Text>
+          </View>
+        </>
+      ) : null}
+      <Button className="mini-primary" disabled={busy} onClick={() => void submit()}>
+        创建账号
+      </Button>
+    </View>
+  );
+}

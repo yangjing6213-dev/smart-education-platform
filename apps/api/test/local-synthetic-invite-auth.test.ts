@@ -11,6 +11,23 @@ import {
 } from "../src/nest/invite-auth.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
 import { buildLocalSyntheticServer } from "../src/local-synthetic/server.js";
+import { managedAccountCapabilities } from "../src/nest/invite-account.store.js";
+
+test("managed teachers receive scoped leave review without account administration", () => {
+  assert.equal(managedAccountCapabilities("STAFF").includes("leave:review"), true);
+  assert.equal(managedAccountCapabilities("GUARDIAN").includes("leave:review"), false);
+  assert.equal(managedAccountCapabilities("STAFF").includes("memberships:manage"), false);
+});
+
+test("managed role reads match existing responsibilities without review or management escalation", () => {
+  assert.ok(managedAccountCapabilities("GUARDIAN").includes("care:read"));
+  assert.ok(managedAccountCapabilities("GUARDIAN").includes("leave:read"));
+  assert.ok(managedAccountCapabilities("STAFF").includes("feedback:read"));
+  assert.ok(managedAccountCapabilities("INSTITUTION_ADMIN").includes("feedback:read"));
+  assert.equal(managedAccountCapabilities("GUARDIAN").includes("care:write"), false);
+  assert.equal(managedAccountCapabilities("STAFF").includes("feedback:review"), false);
+  assert.equal(managedAccountCapabilities("STAFF").includes("feedback:publish"), false);
+});
 
 const TENANT_ID = "00000000-0000-4000-8000-000000000064";
 const CAMPUS_ID = "00000000-0000-4000-8000-000000000065";

@@ -54,7 +54,7 @@ test("library proxy accepts only explicit routes and never forwards client scope
       headers: {
         "content-type": "application/json",
         origin,
-        cookie: "student_care_local_session=" + "s".repeat(43),
+        cookie: "student_care_session=" + "s".repeat(43),
       },
       body: JSON.stringify({ version: 1, favorite: true, scope: "CLASS" }),
     };

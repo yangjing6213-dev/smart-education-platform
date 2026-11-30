@@ -1,13 +1,5 @@
-import {
-  BookOpen,
-  CalendarDays,
-  ClipboardList,
-  Info,
-  Link2,
-  ReceiptText,
-  ScanLine,
-  Triangle,
-} from "lucide-react";
+import { ChildProfilesPanel } from "./child-profiles-panel";
+import { BookOpen, CalendarDays, ClipboardList, Link2, ReceiptText, ScanLine, Triangle } from "lucide-react";
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../binding/parent-binding-panel.module.css";
@@ -18,7 +10,7 @@ import styles from "./parent-home.module.css";
 
 export const metadata: Metadata = {
   title: "家长首页",
-  description: "查看本机合成成长记录、通知与健康跟进摘要，进入关系授权和孩子学习摘要。",
+  description: "查看成长记录、通知与健康跟进摘要，进入关系授权和孩子学习摘要。",
 };
 
 const quickLinks = [
@@ -28,6 +20,7 @@ const quickLinks = [
 ] as const;
 
 const services = [
+  { href: "/web/parent/reviews", title: "我的评价", description: "分享体验并查看审核和公开状态", icon: ClipboardList },
   { href: "/web/parent/pickup", title: "接送安排", description: "管理接送授权与现场凭证", icon: ScanLine },
   { href: "/web/parent/leave", title: "请假申请", description: "提交请假并查看审核结果", icon: CalendarDays },
   { href: "/web/parent/learning", title: "孩子学习摘要", description: "查看练习完成情况与知识点", icon: BookOpen },
@@ -42,15 +35,12 @@ export default function ParentHomePage() {
       <SiteHeader active="parent-home" />
       <main className={`${sharedStyles.main} ${styles.homeMain}`} id="main-content">
         <div className={`${sharedStyles.container} ${styles.homeContainer}`}>
-          <header className={styles.homeHeading}>
+          <header className={styles.homeHeading} data-page-hero>
             <div>
               <h1>家长首页</h1>
               <p className={styles.homeIntro}>查看成长记录与机构通知，办理接送和请假。</p>
             </div>
-            <p className={styles.sampleNotice}>
-              <Info aria-hidden="true" focusable="false" size={18} />
-              <span>本机合成数据，仅用于模拟体验。</span>
-            </p>
+
             <nav aria-label="本页内容" className={styles.quickLinks}>
               {quickLinks.map(({ href, label }) => (
                 <a href={href} key={href}>
@@ -83,6 +73,7 @@ export default function ParentHomePage() {
             </ul>
           </nav>
 
+          <ChildProfilesPanel />
           <div className={styles.services}>
             <ParentHomePanel />
             <div className={styles.secondaryServices}>

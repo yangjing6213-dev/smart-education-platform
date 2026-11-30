@@ -631,7 +631,7 @@ test("same-session business 401 clears identity and credentials for GET, POST an
     });
     await session.restore();
     await assert.rejects(
-      session[method]("/staff/monthly-feedback", {}),
+      session[method]("/parent/notices", {}),
       (error) => error.statusCode === 401,
     );
     assert.equal(session.snapshot.status, "SIGNED_OUT", method);
@@ -639,7 +639,7 @@ test("same-session business 401 clears identity and credentials for GET, POST an
     assert.deepEqual(session.snapshot.roles, [], method);
     assert.equal(session.snapshot.canReadMonthlyFeedback, false, method);
     assert.equal(storage.value, null, method);
-    await assert.rejects(session.getAuthenticated("/staff/monthly-feedback"), /登录/u);
+    await assert.rejects(session.getAuthenticated("/parent/notices"), /登录/u);
     assert.equal(calls, 2, method);
   }
 });
@@ -677,13 +677,13 @@ test("business 403 keeps other authorized services while an old 401 cannot erase
   await session.restore();
   denying = true;
   await assert.rejects(
-    session.getAuthenticated("/staff/monthly-feedback"),
+    session.getAuthenticated("/parent/notices"),
     (error) => error.statusCode === 403,
   );
   assert.equal(session.snapshot.status, "READY");
   assert.notEqual(storage.value, null);
   denying = false;
-  const pending = session.getAuthenticated("/staff/monthly-feedback");
+  const pending = session.getAuthenticated("/parent/notices");
   const rejected = assert.rejects(pending, (error) => error.statusCode === 401);
   await session.login("synthetic-second-account", "synthetic-only-password");
   assert.equal(session.snapshot.displayName, nextIdentity.display_name);
@@ -961,4 +961,67 @@ test("a server logout failure still reports verified local removal and leaves no
   assert.match(ended.message, /本机登录已清除.*服务器会话可能保留/u);
   assert.equal(storage.value, null);
   assert.equal((await session.restore()).status, "SIGNED_OUT");
+});
+
+test("teacher read grants never produce a parent entry and administrator has a distinct workspace", async () => {
+  for (const [capabilities,expected] of [
+    [["care:read","care:write","leave:review"],["STAFF"]],
+    [["care:read","binding:read","binding:apply"],["PARENT"]],
+    [["memberships:manage","content:publish","care:read","care:write"],["ADMIN"]],
+  ]) {
+    const { session } = createHarness({ storedSession:{ accessToken:token,expiresAt },request:async()=>({
+      statusCode:200,data:{data:{...parentIdentity,memberships:[{status:"ACTIVE",capabilities}]}}
+    }) });
+    await session.restore(); assert.deepEqual(session.snapshot.roles,expected);
+    assert.equal(JSON.stringify(session.snapshot).includes(token),false);
+  }
+});
+
+test("image uploads keep bearer private, enforce admin role, safe path and size",async()=>{
+  let uploads=0;
+  const identity={...parentIdentity,memberships:[{status:"ACTIVE",capabilities:["memberships:manage","content:publish"]}]};
+  const {session}=createHarness({storedSession:{accessToken:token,expiresAt},request:async(url,options)=>{
+    if(new URL(url).pathname==="/me")return{statusCode:200,data:{data:identity}};
+    uploads++;assert.equal(options.headers["Content-Type"],"image/png");assert.equal(options.headers["X-Record-Version"],"2");
+    assert.equal(options.data.byteLength,33);return{statusCode:201,data:{data:{saved:true}}};
+  }});
+  await session.restore();
+  const path="/admin/community/teachers/00000000-0000-4000-8000-000000000001/photo";
+  assert.deepEqual(await session.postPhotoAuthenticated(path,new ArrayBuffer(33),2),{saved:true});
+  await assert.rejects(session.postPhotoAuthenticated(path,new ArrayBuffer(3145729),2));
+  await assert.rejects(session.postPhotoAuthenticated("/identity/login",new ArrayBuffer(33),2));
+  assert.equal(uploads,1);
+  const parent=createHarness({storedSession:{accessToken:token,expiresAt},request:async()=>({statusCode:200,data:{data:parentIdentity}})}).session;
+  await parent.restore();
+  await assert.rejects(parent.postPhotoAuthenticated(path,new ArrayBuffer(33),2),e=>e.statusCode===403);
+});
+
+
+test("concurrent page components share one verified restore result", async () => {
+  let release, reads=0;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const {session}=createHarness({storedSession:{accessToken:token,expiresAt},request:async()=>{
+    reads++;await pending;return {statusCode:200,data:{data:parentIdentity}};
+  }});
+  const first=session.restore(),second=session.restore();
+  assert.equal(reads,1);
+  release();
+  const results=await Promise.all([first,second]);
+  assert.equal(results[0].status,"READY");
+  assert.equal(results[1].status,"READY","a sibling must not observe CHECKING as a completed identity");
+  assert.equal(results[0],results[1]);
+  assert.deepEqual(results[1].roles,["PARENT"]);
+});
+test("concurrent denied restores clear stale authority for both components", async () => {
+  let release,reads=0;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const {session,storage}=createHarness({storedSession:{accessToken:token,expiresAt},request:async()=>{
+    reads++;await pending;return {statusCode:401,data:{}};
+  }});
+  const first=session.restore(),second=session.restore();release();
+  const results=await Promise.all([first,second]);
+  assert.equal(reads,1);
+  assert.deepEqual(results.map(s=>s.status),["SIGNED_OUT","SIGNED_OUT"]);
+  assert.equal(storage.value,null);
+  assert.equal(storage.clears,1);
 });

@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, campusClassWhere } from "../access/campus-class-access.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import type {
   ParentHealthIncidentContext,
@@ -21,6 +22,7 @@ type StaffScope = {
   readonly campusId: string;
   readonly membershipId: string;
   readonly classRefs: readonly string[];
+  readonly allClasses: boolean;
 };
 type ParentScope = {
   readonly tenantId: string;
@@ -158,34 +160,15 @@ async function resolveStaff(
   )
     throw forbidden();
 
-  const memberships = await database.membership.findMany({
-    where: {
-      tenantId: context.tenantId,
-      userId: context.actorId,
-      status: "ACTIVE",
-    },
-    select: {
-      id: true,
-      campuses: {
-        select: {
-          campusId: true,
-          classAssignments: { select: { classRef: true } },
-        },
-      },
-    },
-  });
-  if (memberships.length !== 1) throw forbidden();
-  const membership = memberships[0];
-  if (!membership || membership.campuses.length !== 1) throw forbidden();
-  const campus = membership.campuses[0];
-  if (!campus || campus.campusId !== context.campusId || campus.classAssignments.length === 0)
-    throw forbidden();
+  const membership = await resolveCampusClassAccess(database, context);
+  if (!membership || (!membership.allClasses && !membership.classRefs.length)) throw forbidden();
 
   return {
     tenantId: context.tenantId,
     campusId: context.campusId,
-    membershipId: membership.id,
-    classRefs: campus.classAssignments.map(({ classRef }) => classRef),
+    membershipId: membership.membershipId,
+    classRefs: membership.classRefs,
+    allClasses: membership.allClasses,
   };
 }
 
@@ -236,7 +219,7 @@ function scopedWhere(staff: StaffScope, incidentId?: string) {
     tenantId: staff.tenantId,
     campusId: staff.campusId,
     ...(incidentId === undefined ? {} : { id: incidentId }),
-    student: { is: { classRef: { in: [...staff.classRefs] } } },
+    student: { is: { ...campusClassWhere(staff) } },
   };
 }
 
@@ -391,7 +374,7 @@ export class PrismaHealthIncidentReviewService
           tenantId: staff.tenantId,
           campusId: staff.campusId,
           status: "ACTIVE",
-          classRef: { in: [...staff.classRefs] },
+          ...campusClassWhere(staff),
           guardianRelationships: { some: eligibleRelationship },
         },
         select: {
@@ -421,7 +404,7 @@ export class PrismaHealthIncidentReviewService
           campusId: staff.campusId,
           createdByMembershipId: staff.membershipId,
           status: "DRAFT",
-          student: { is: { status: "ACTIVE", classRef: { in: [...staff.classRefs] } } },
+          student: { is: { status: "ACTIVE", ...campusClassWhere(staff) } },
         },
         select: {
           id: true,
@@ -475,7 +458,7 @@ export class PrismaHealthIncidentReviewService
           campusId: staff.campusId,
           id: input.studentId,
           status: "ACTIVE",
-          classRef: { in: [...staff.classRefs] },
+          ...campusClassWhere(staff),
         },
         select: { id: true },
       });
@@ -542,7 +525,7 @@ export class PrismaHealthIncidentReviewService
               student: {
                 is: {
                   status: "ACTIVE",
-                  classRef: { in: [...staff.classRefs] },
+                  ...campusClassWhere(staff),
                   guardianRelationships: {
                     none: { ...eligible, id: { not: record.guardianRelationshipId } },
                   },

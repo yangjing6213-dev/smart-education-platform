@@ -13,7 +13,14 @@
     "resolveJsonModule": true,
     "sourceMap": true,
     "outDir": "lib",
-    "types": ["webpack-env"]
+    "types": [
+      "webpack-env"
+    ],
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "config", "types"]
+  "include": [
+    "src",
+    "config",
+    "types"
+  ]
 }

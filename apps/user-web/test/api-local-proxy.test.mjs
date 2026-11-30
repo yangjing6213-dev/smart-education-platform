@@ -1,3 +1,4 @@
+import { fixtureRoleResponse, websiteRoleFixture, isIdentityRead } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global process, Request, Response */
 
 import assert from "node:assert/strict";
@@ -12,7 +13,7 @@ test("writes require a single browser origin that matches the public host and sc
   const cookie = "student_care_local_session=" + "s".repeat(43);
   const path = ["parent", "pickup", "authorizations"];
   const ctx = { params: Promise.resolve({ path }) };
-  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ data: {} }));
+  const upstream = t.mock.method(globalThis, "fetch", async (input) => isIdentityRead(input) ? fixtureRoleResponse("parent") : Response.json({ data: {} }));
   const old = process.env.USER_WEB_NEST_API_BASE_URL;
   process.env.USER_WEB_NEST_API_BASE_URL = "https://api.example.test";
   try {
@@ -50,7 +51,7 @@ test("writes require a single browser origin that matches the public host and sc
       ctx,
     );
     assert.equal(response.status, 200);
-    assert.equal(upstream.mock.callCount(), 1);
+    assert.equal(upstream.mock.callCount(), 2);
     const cross = await POST(
       new Request(site + "/api-local/" + path.join("/"), {
         method: "POST",
@@ -64,14 +65,14 @@ test("writes require a single browser origin that matches the public host and sc
       ctx,
     );
     assert.equal(cross.status, 403);
-    assert.equal(upstream.mock.callCount(), 1);
+    assert.equal(upstream.mock.callCount(), 2);
   } finally {
     if (old === undefined) delete process.env.USER_WEB_NEST_API_BASE_URL;
     else process.env.USER_WEB_NEST_API_BASE_URL = old;
   }
 });
 
-test("HTTPS sets and removes only the family cookie, bounded by the verified session expiry", async (t) => {
+test("HTTPS sets a shared HttpOnly session and clears both legacy paths within the verified expiry", async (t) => {
   const site = "https://trial.example.test";
   const token = "f".repeat(43);
   const old = process.env.USER_WEB_NEST_API_BASE_URL;
@@ -106,9 +107,12 @@ test("HTTPS sets and removes only the family cookie, bounded by the verified ses
     });
     const login = await call("POST", ["identity", "login"]);
     assert.equal(login.status, 200);
-    const header = login.headers.get("set-cookie") ?? "";
-    assert.match(header, /^student_care_local_session=/u);
-    for (const property of ["Path=/api-local", "HttpOnly", "SameSite=Lax", "Secure"])
+    const cookies = login.headers.getSetCookie();
+    assert.equal(cookies.length, 4);
+    const header = cookies[0];
+    assert.ok(cookies.slice(1).every(value => /Max-Age=0/u.test(value)));
+    assert.match(header, /^student_care_session=/u);
+    for (const property of ["Path=/", "HttpOnly", "SameSite=Lax", "Secure"])
       assert.ok(header.split("; ").includes(property));
     const lifetime = Number(header.match(/Max-Age=(\d+)/u)?.[1]);
     assert.ok(lifetime >= 1 && lifetime <= 60);
@@ -120,10 +124,13 @@ test("HTTPS sets and removes only the family cookie, bounded by the verified ses
     ]) {
       response = new Response(body, { status });
       const result = await call(method, path);
-      const clear = result.headers.get("set-cookie") ?? "";
+      const all = result.headers.getSetCookie();
+      assert.equal(all.length, 4);
+      assert.ok(all.every(value => /Max-Age=0/u.test(value)));
+      const clear = all[0];
       assert.equal(result.status, status);
-      assert.match(clear, /^student_care_local_session=;/u);
-      for (const property of ["Path=/api-local", "HttpOnly", "SameSite=Lax", "Max-Age=0", "Secure"])
+      assert.match(clear, /^student_care_session=;/u);
+      for (const property of ["Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0", "Secure"])
         assert.ok(clear.split("; ").includes(property));
     }
   } finally {
@@ -137,6 +144,12 @@ test("parent binding routes are authenticated and the proxy forwards only the co
   const previousPreview = process.env.USER_WEB_LOCAL_PREVIEW;
   const forwarded = {};
   const upstream = createServer((request, response) => {
+    if (request.url === "/me") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: websiteRoleFixture("parent") }));
+      return;
+    }
+
     forwarded.path = request.url;
     forwarded.method = request.method;
     forwarded.authorization = request.headers.authorization;
@@ -426,6 +439,12 @@ test("staff task and relationship review proxy allowlist accepts exact cookie-au
   const previousPreview = process.env.USER_WEB_LOCAL_PREVIEW;
   const forwarded = [];
   const upstream = createServer((request, response) => {
+    if (request.url === "/me") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: websiteRoleFixture("staff") }));
+      return;
+    }
+
     forwarded.push({
       path: request.url,
       method: request.method,
@@ -530,6 +549,12 @@ test("parent notice proxy permits only same-origin notice read and receipt route
   const previousPreview = process.env.USER_WEB_LOCAL_PREVIEW;
   const forwarded = [];
   const upstream = createServer((request, response) => {
+    if (request.url === "/me") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: websiteRoleFixture("parent") }));
+      return;
+    }
+
     forwarded.push({
       path: request.url,
       method: request.method,
@@ -608,6 +633,12 @@ test("parent pickup proxy permits only the invite-bound pickup workflow routes",
   const previousPreview = process.env.USER_WEB_LOCAL_PREVIEW;
   const forwarded = [];
   const upstream = createServer((request, response) => {
+    if (request.url === "/me") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: websiteRoleFixture("parent") }));
+      return;
+    }
+
     forwarded.push({
       path: request.url,
       method: request.method,

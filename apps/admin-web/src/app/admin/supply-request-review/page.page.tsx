@@ -17,10 +17,10 @@ export default async function SupplyRequestReviewPage({ searchParams }: PageProp
         <SupplyRequestReviewPanel baseUrl={baseUrl} />
       ) : (
         <section aria-labelledby="supply-review-unavailable" className="supply-review">
-          <header className="supply-review-header">
-            <p className="supply-review-eyebrow">物资协作 · 本机合成数据</p>
+          <header className="supply-review-header" data-page-hero>
+
             <h1 id="supply-review-unavailable">无法连接物资审核服务</h1>
-            <p>服务地址不在允许的本机范围内。请从本机工作台重新打开此页面。</p>
+            <p>服务地址不在允许范围内，请从工作台重新打开此页面。</p>
           </header>
         </section>
       )}

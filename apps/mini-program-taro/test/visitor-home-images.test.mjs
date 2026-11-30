@@ -30,11 +30,12 @@ test("Taro visitor home shows owner-provided activity and teacher photos accessi
 
   assert.match(page, /教师团队/u);
   assert.match(page, /institution-activity-visit\.jpg/u);
-  assert.match(page, /institution-activity-photo/u);
-  assert.match(page, /ariaLabel="同芯学园校园活动现场"/u);
+  assert.match(page, /mini-campus-slide/u);
+  assert.match(page, /书香伴我行研学活动/u);
+  assert.match(page, /ariaLabel=\{alt\}/u);
   assert.match(page, /teacher-team-outdoor\.jpg/u);
   assert.match(page, /teacher-team-campus\.jpg/u);
-  assert.match(page, /ariaLabel="同芯学园教师团队/u);
+  assert.match(page, /ariaLabel=\{index===0\?"教师团队户外合影":"教师团队校区合影"\}/u);
   assert.match(page, /mode="aspectFill"/u);
   assert.match(style, /\.teacher-team-photo\s*\{/u);
   assert.match(style, /\.institution-activity-photo\s*\{/u);

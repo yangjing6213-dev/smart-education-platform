@@ -1,72 +1,16 @@
-export type InviteService = {
-  readonly href:
-    | "/web/parent/home"
-    | "/web/parent/learning"
-    | "/web/parent/monthly"
-    | "/web/parent/fees"
-    | "/web/parent/leave"
-    | "/web/parent/binding"
-    | "/web/parent/pickup"
-    | "/web/staff/leave"
-    | "/web/staff/workbench"
-    | "/web/staff/binding"
-    | "/web/staff/care"
-    | "/web/staff/care-review"
-    | "/web/staff/daily"
-    | "/web/staff/monthly"
-    | "/web/staff/child-monthly"
-    | "/web/staff/resources"
-    | "/web/staff/guides"
-    | "/web/staff/pickup";
-  readonly label: string;
-};
+import { WEBSITE_SERVICES, resolveWebsiteIdentity, type WebsiteService, type WebsiteRole, type WebsiteIdentity } from "@student-care/contracts";
+
+export type InviteService = WebsiteService;
 export type InviteSessionSnapshot = {
   readonly status: "IDLE" | "CHECKING" | "BUSY" | "READY" | "DENIED" | "ERROR" | "LOGOUT_FAILED";
   readonly displayName: string;
   readonly roleLabel?: "老师" | "家长" | "管理员";
+  readonly role?: WebsiteRole;
+  readonly workbenchHref?: WebsiteIdentity["workbenchHref"];
   readonly services: readonly InviteService[];
   readonly message: string;
 };
-const destinations = [
-  { href: "/web/parent/home", label: "成长记录", capabilities: ["care:read"] },
-  { href: "/web/parent/learning", label: "学习摘要", capabilities: ["binding:read"] },
-  { href: "/web/parent/monthly", label: "月度反馈", capabilities: ["binding:read"] },
-  { href: "/web/parent/fees", label: "费用与流水", capabilities: ["binding:read"] },
-  {
-    href: "/web/parent/leave",
-    label: "请假申请",
-    capabilities: ["binding:read", "leave:apply", "leave:read"],
-  },
-  {
-    href: "/web/parent/binding",
-    label: "关系绑定与授权",
-    capabilities: ["binding:apply", "binding:read"],
-  },
-  {
-    href: "/web/parent/pickup",
-    label: "接送授权",
-    capabilities: ["binding:apply", "binding:read"],
-  },
-  { href: "/web/staff/leave", label: "请假审核", capabilities: ["leave:review"] },
-  { href: "/web/staff/workbench", label: "老师工作台", capabilities: ["task:read"] },
-  { href: "/web/staff/resources", label: "教学资源", capabilities: ["library:read"] },
-  { href: "/web/staff/guides", label: "新老师指南", capabilities: ["library:read"] },
-  { href: "/web/staff/binding", label: "关系审核", capabilities: ["binding:review"] },
-  { href: "/web/staff/care", label: "成长记录", capabilities: ["care:write"] },
-  { href: "/web/staff/care-review", label: "成长记录审核", capabilities: ["care:review"] },
-  {
-    href: "/web/staff/daily",
-    label: "工作日报",
-    capabilities: ["daily:read", "daily:create", "daily:submit"],
-  },
-  { href: "/web/staff/monthly", label: "班级月度总结", capabilities: ["feedback:read"] },
-  { href: "/web/staff/child-monthly", label: "孩子个人月报", capabilities: ["feedback:read"] },
-  {
-    href: "/web/staff/pickup",
-    label: "接送核验",
-    capabilities: ["attendance:write"],
-  },
-] as const;
+const destinations = WEBSITE_SERVICES;
 const empty: InviteSessionSnapshot = {
   status: "IDLE",
   displayName: "",
@@ -101,7 +45,7 @@ function webOrigin(value: string): string {
 
 export function projectIdentity(
   value: unknown,
-): Pick<InviteSessionSnapshot, "displayName" | "services" | "roleLabel"> {
+): Pick<InviteSessionSnapshot, "displayName" | "services" | "roleLabel" | "role" | "workbenchHref"> {
   if (
     !object(value) ||
     typeof value.actor_id !== "string" ||
@@ -113,29 +57,9 @@ export function projectIdentity(
     !Array.isArray(value.memberships)
   )
     throw failure(502);
-  const memberships = value.memberships;
-  const services = destinations
-    .filter((destination) =>
-      memberships.some((membership: unknown) => {
-        if (
-          !object(membership) ||
-          membership.status !== "ACTIVE" ||
-          !Array.isArray(membership.capabilities)
-        )
-          return false;
-        const capabilities = membership.capabilities;
-        return destination.capabilities.every((capability) => capabilities.includes(capability));
-      }),
-    )
-    .map(({ href, label }) => ({ href, label }));
-  if (!services.length) throw failure(403);
-  const isAdministrator = memberships.some((membership: unknown) =>
-    object(membership) && membership.status === "ACTIVE" &&
-    Array.isArray(membership.capabilities) && membership.capabilities.includes("memberships:manage"),
-  );
-  const roleLabel = isAdministrator ? "管理员" :
-    services.some((service) => service.href.startsWith("/web/staff/")) ? "老师" : "家长";
-  return { displayName: value.display_name, services, roleLabel };
+  const result = resolveWebsiteIdentity(value);
+  if (!result || !result.services.length) throw failure(403);
+  return result;
 }
 
 export class InviteSessionClient {
@@ -166,7 +90,19 @@ export class InviteSessionClient {
     this.busy = true;
     this.value = { ...empty, status: "CHECKING", message: "正在核对登录状态…" };
     try {
-      const identity = await this.request("/api-local/me");
+      let identity: unknown;
+      try {
+        identity = await this.request("/api-local/me");
+      } catch (cause) {
+        if (!object(cause) || cause.status !== 401) throw cause;
+        try {
+          identity = await this.request("/api/admin/me");
+        } catch (legacyCause) {
+          // A separately served user site may not expose the optional old admin route.
+          if (object(legacyCause) && (legacyCause.status === 401 || legacyCause.status === 404)) throw cause;
+          throw legacyCause;
+        }
+      }
       if (generation !== this.generation) return;
       this.value = {
         ...projectIdentity(identity),
@@ -251,7 +187,7 @@ export class InviteSessionClient {
   }
 
   private async request(
-    path: "/api-local/me" | "/api-local/identity/login" | "/api-local/identity/logout",
+    path: "/api-local/me" | "/api/admin/me" | "/api-local/identity/login" | "/api-local/identity/logout",
     body?: object,
   ): Promise<unknown> {
     const response = await this.fetcher(new URL(path, this.base).href, {

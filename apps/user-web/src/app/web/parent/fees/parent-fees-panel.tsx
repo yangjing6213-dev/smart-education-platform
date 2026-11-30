@@ -99,7 +99,7 @@ export function ParentFeesPanel() {
         </p>
         {snapshot.status === "SIGNED_OUT" ? (
           <a className={sharedStyles.backLink} href="/web/login?next=/web/parent/fees">
-            登录并返回费用资料
+            前往账号登录
           </a>
         ) : (
           <button

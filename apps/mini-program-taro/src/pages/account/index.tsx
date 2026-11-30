@@ -1,3 +1,4 @@
+import { CampusSelector } from "../../components/campus-selector";
 import { Button, Input, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useMemo, useState } from "react";
@@ -61,7 +62,7 @@ export default function AccountPage() {
     void (async () => {
       const session = await inviteSession.restore();
       if (!mounted) return;
-      if (!hasRoleAccess(session, "PARENT") && !hasRoleAccess(session, "STAFF")) {
+      if (!hasRoleAccess(session, "PARENT") && !hasRoleAccess(session, "STAFF") && !hasRoleAccess(session, "ADMIN")) {
         void Taro.redirectTo({ url: "/pages/auth/login/index" });
         return;
       }
@@ -144,7 +145,7 @@ export default function AccountPage() {
   }
 
   return (
-    <View className="account-page" aria-busy={busy}>
+    <View className="account-page" aria-busy={busy}><CampusSelector/>
       <View className="account-brand"><Text className="account-brand-name">同芯学园</Text><Text className="account-brand-subtitle">TONG XIN XUE YUAN</Text></View>
       <View className="account-card account-heading">
         <Text className="account-eyebrow">账号安全 · 个人资料</Text>
@@ -157,7 +158,7 @@ export default function AccountPage() {
           <View className="account-detail"><Text>登录用户名</Text><Text>{account.username}</Text></View>
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>
           <View className="account-detail"><Text>账号状态</Text><Text>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</Text></View>
-          <View className="account-detail"><Text>当前角色</Text><Text>{roles.map((role) => role === "PARENT" ? "家长" : "员工").join(" · ")}</Text></View>
+          <View className="account-detail"><Text>当前角色</Text><Text>{roles.map((role) => role === "PARENT" ? "家长" : role === "ADMIN" ? "管理员" : "老师").join(" · ")}</Text></View>
           <View className="account-detail"><Text>机构范围</Text><Text>{memberships.length} 个有效范围，只读</Text></View>
         </View>
         <View className="account-card">

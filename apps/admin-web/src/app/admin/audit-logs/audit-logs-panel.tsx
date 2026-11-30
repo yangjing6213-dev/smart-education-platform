@@ -172,14 +172,14 @@ export function AuditLogsPanel() {
       aria-labelledby="audit-logs-title"
       className={`pickup-review audit-logs ${styles.panel}`}
     >
-      <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">只读审计 · 本机合成样例</p>
+      <header className="pickup-review-header" data-page-hero>
+
         <h1 id="audit-logs-title">审计日志</h1>
-        <p>仅查看模拟东校区的示例记录。这里不连接正式审计服务，也不展示操作人或对象编号。</p>
+        <p>查看当前校区的操作记录；不展示操作人或对象编号。</p>
       </header>
 
       <div className={styles.summary} data-audit-log-summary role="status">
-        <span>当前范围：模拟东校区</span>
+        <span>当前范围：已授权校区</span>
         <strong>
           {view.summary.total} 条事件 · {view.summary.synthetic} 条合成记录
         </strong>
@@ -268,7 +268,7 @@ export function AuditLogsPanel() {
       )}
 
       <p className="pickup-review-footnote">
-        记录只用于本机界面演示，刷新页面后恢复初始样例；不作为真实审计凭据。
+        当前列表刷新后恢复初始内容，不能替代机构正式审计凭据。
       </p>
     </section>
   );

@@ -25,7 +25,7 @@ const REASON_CATEGORIES: readonly LeaveReasonCategory[] = [DEFAULT_REASON_CATEGO
 const REASON_LABELS: readonly string[] = ["家庭安排", "临时事项"];
 
 const STATUS_LABEL: Record<ParentLeaveRequest["status"], string> = {
-  SUBMITTED: "等待员工审核",
+  SUBMITTED: "等待老师审核",
   RETURNED: "需要补充后重提",
   CONFIRMED: "已确认",
   WITHDRAWN: "已撤回",
@@ -207,7 +207,7 @@ export default function ParentLeavePage() {
     const actionName = action === "withdraw" ? "撤回" : "确认已查看";
     const confirmation = await Taro.showModal({
       title: `确认${actionName}`,
-      content: action === "withdraw" ? "撤回后，员工将不再审核这条申请。" : "确认已查看本次请假申请结果。",
+      content: action === "withdraw" ? "撤回后，老师将不再审核这条申请。" : "确认已查看本次请假申请结果。",
       confirmText: actionName,
       cancelText: "再看看",
     });

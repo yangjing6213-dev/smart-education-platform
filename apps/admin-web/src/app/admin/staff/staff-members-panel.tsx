@@ -15,7 +15,7 @@ type Snapshot = MembershipManagementClient["snapshot"];
 
 const initialSnapshot: Snapshot = {
   status: "IDLE",
-  message: "正在连接本机成员服务…",
+  message: "正在读取成员资料…",
   profile: "owner-east",
   label: "",
   actorId: "",
@@ -27,9 +27,9 @@ const initialSnapshot: Snapshot = {
 };
 
 const profileOptions: readonly (readonly [MembershipProfile, string])[] = [
-  ["owner-east", "模拟东校区负责人"],
-  ["owner-west", "模拟西校区负责人"],
-  ["owner-other-tenant", "模拟另一机构负责人"],
+  ["owner-east", "东校区负责人"],
+  ["owner-west", "西校区负责人"],
+  ["owner-other-tenant", "另一机构负责人"],
 ];
 
 const statusLabels: Readonly<Record<MembershipStatus, string>> = {
@@ -114,7 +114,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
         <div>
           <p className={styles.eyebrow}>成员管理 · 仅限当前身份的校区</p>
           <h2 id="staff-members-title">本校区老师</h2>
-          <p>岗位与班级范围只供查看；状态变更会记录在本机示例服务中。</p>
+          <p>岗位与班级范围只供查看；状态变更会记录在服务中。</p>
         </div>
         <button
           className={styles.secondaryButton}
@@ -188,7 +188,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
             >
               <div className={styles.memberHeading}>
                 <div>
-                  <p className={styles.eyebrow}>本机合成成员</p>
+
                   <h3>{member.label}</h3>
                 </div>
                 <span className={styles.badge} data-staff-member-status={member.status}>
@@ -273,7 +273,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
           )}
         </section>
       ) : null}
-      <p className={styles.footnote}>老师状态只影响本机合成数据，不会创建真实账号或发送通知。</p>
+
     </section>
   );
 }

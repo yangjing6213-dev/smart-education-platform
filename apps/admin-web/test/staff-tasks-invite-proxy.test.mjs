@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process, URL */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -74,7 +75,7 @@ async function env(run) {
 test("task proxy uses invited server cookie and projects canonical task and choice fields", async () =>
   env(async () => {
     let requested;
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       requested = { url: String(url), init };
       return Response.json({
         data: {
@@ -84,7 +85,7 @@ test("task proxy uses invited server cookie and projects canonical task and choi
           actorId: "private",
         },
       });
-    };
+    });
     const path = ["tasks"],
       response = await proxy.GET(
         req(path, "GET", undefined, { authorization: "Bearer forged", "x-tenant-id": "forged" }),
@@ -102,10 +103,10 @@ test("task proxy uses invited server cookie and projects canonical task and choi
 test("task proxy admits only exact create/check/cancel inputs with valid references and versions", async () =>
   env(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       calls.push({ url: String(url), body: JSON.parse(init.body) });
       return Response.json({ data: task });
-    };
+    });
     for (const [path, body] of [
       [["tasks"], input],
       [["tasks", id, "check"], { version: 1, action: "RETURN" }],
@@ -131,10 +132,10 @@ test("task proxy admits only exact create/check/cancel inputs with valid referen
 test("task proxy rejects anonymous, foreign origin, query and invalid path before upstream", async () =>
   env(async () => {
     let count = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("admin", async () => {
       count++;
       return Response.json({ data: task });
-    };
+    });
     assert.equal(
       (await proxy.GET(req(["tasks"], "GET", undefined, { cookie: "" }), ctx(["tasks"]))).status,
       401,
@@ -174,15 +175,15 @@ test("task proxy rejects corrupt status, duplicate rows/choices and preserves la
       { tasks: [], choices: [{ ...choice, targetRef: " ".repeat(1) }], canAssign: true },
       { tasks: [], choices: [choice], canAssign: false },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data }));
       assert.equal((await proxy.GET(req(path), ctx(path))).status, 502);
     }
     const tasks = Array.from({ length: 501 }, (_, i) => ({
       ...task,
       id: `11111111-1111-4111-8111-${i.toString(16).padStart(12, "0")}`,
     }));
-    globalThis.fetch = async () =>
-      Response.json({ data: { tasks, choices: [choice], canAssign: true } });
+    globalThis.fetch = fixtureFetch("admin", async () =>
+      Response.json({ data: { tasks, choices: [choice], canAssign: true } }));
     const r = await proxy.GET(req(path), ctx(path));
     assert.equal(r.status, 200);
     assert.equal((await r.json()).data.tasks.length, 501);

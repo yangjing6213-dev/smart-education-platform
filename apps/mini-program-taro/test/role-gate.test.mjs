@@ -14,11 +14,11 @@ test("a single-role session may enter only its server-approved role", () => {
   assert.equal(roleGate.hasRoleAccess(parent, "STAFF"), false);
 });
 
-test("a dual-role session may enter either role returned by the server", () => {
+test("ambiguous stored role hints choose one verified operating workspace", () => {
   assert.ok(roleGate?.hasRoleAccess, "Taro needs a verified role gate");
   const dualRole = { status: "READY", roles: ["PARENT", "STAFF"] };
 
-  assert.equal(roleGate.hasRoleAccess(dualRole, "PARENT"), true);
+  assert.equal(roleGate.hasRoleAccess(dualRole, "PARENT"), false);
   assert.equal(roleGate.hasRoleAccess(dualRole, "STAFF"), true);
 });
 

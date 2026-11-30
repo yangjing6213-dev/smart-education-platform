@@ -28,7 +28,7 @@ function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
     const statusCode = Number(error.statusCode);
     if (statusCode === 401) return "登录已过期，请重新登录。";
-    if (statusCode === 403) return "当前员工账号没有接送核验权限。";
+    if (statusCode === 403) return "当前老师账号没有接送核验权限。";
     if (statusCode === 404) return "凭证无效或已过期，请家长重新生成。";
     if (statusCode === 409) return "凭证已使用或授权状态变化，请刷新后重新核对。";
     if (statusCode === 503) return "机构服务暂未连接，请稍后重试。";
@@ -59,7 +59,7 @@ function emptyForm(session: StaffSession | null = null, credential = ""): Pickup
 
 export default function StaffPickupPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
-  const [message, setMessage] = useState("正在确认员工服务权限…");
+  const [message, setMessage] = useState("正在确认老师任务权限…");
   const [form, setForm] = useState<PickupForm>(emptyForm);
   const live = useRef(form);
   const active = useRef(false);
@@ -83,7 +83,7 @@ export default function StaffPickupPage() {
   }
   function leave() {
     active.current = false;
-    clear("LOADING", "正在确认员工服务权限…");
+    clear("LOADING", "正在确认老师任务权限…");
   }
 
   useDidShow(() => {
@@ -95,7 +95,7 @@ export default function StaffPickupPage() {
 
   async function loadInitial() {
     if (!active.current) return;
-    clear("LOADING", "正在确认员工服务权限…");
+    clear("LOADING", "正在确认老师任务权限…");
     const visit = live.current;
     try {
       if (restoring.current) {
@@ -111,10 +111,10 @@ export default function StaffPickupPage() {
         if (restoring.current === pending) restoring.current = null;
       }
       if (live.current !== visit) return;
-      if (session.status === "SIGNED_OUT") clear("LOGIN", "请登录员工账号后核验接送。");
+      if (session.status === "SIGNED_OUT") clear("LOGIN", "请登录老师账号后核验接送。");
       else if (session !== inviteSession.snapshot || session.status !== "READY")
         clear("ERROR", "账号状态暂时无法确认，请重试。");
-      else if (!hasRoleAccess(session, "STAFF")) clear("ERROR", "当前账号没有员工接送核验权限。");
+      else if (!hasRoleAccess(session, "STAFF")) clear("ERROR", "当前账号没有老师接送核验权限。");
       else {
         display(emptyForm(session));
         setMessage("扫码读取家长出示的接送凭证；相机不可用时可手动输入。仅显示现场核验所需信息。");
@@ -131,7 +131,7 @@ export default function StaffPickupPage() {
     const session = inviteSession.snapshot;
     if (session.status === "SIGNED_OUT") clear("LOGIN", "登录已过期，请重新登录。");
     else if (!expected.session || expected.session !== session || !hasRoleAccess(session, "STAFF"))
-      clear("ERROR", "账号信息已变化，请重新确认员工账号。");
+      clear("ERROR", "账号信息已变化，请重新确认老师账号。");
     else return true;
     return false;
   }
@@ -265,11 +265,11 @@ export default function StaffPickupPage() {
           );
         }}
       >
-        ‹ 返回员工工作台
+        ‹ 返回老师工作台
       </Button>
 
       <View className="staff-pickup-intro">
-        <Text className="staff-pickup-eyebrow">同芯学园 · 员工服务</Text>
+        <Text className="staff-pickup-eyebrow">同芯学园 · 老师任务</Text>
         <Text className="staff-pickup-title">接送核验</Text>
         <Text className="staff-pickup-copy">
           请在现场核对学生和接送人。核验结果将由机构服务记录。
@@ -279,7 +279,7 @@ export default function StaffPickupPage() {
       <View className="staff-pickup-card">
         <Text className="staff-pickup-card-title">读取家长凭证</Text>
         <Text className="staff-pickup-message">
-          {accountChanged ? "账号信息已变化，请重新确认员工账号。" : message}
+          {accountChanged ? "账号信息已变化，请重新确认老师账号。" : message}
         </Text>
         <View className="staff-pickup-scan-row">
           <Button

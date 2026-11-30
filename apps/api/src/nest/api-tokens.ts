@@ -1,3 +1,5 @@
+import type { GuardianLink } from "@student-care/contracts";
+import type { CampusDirectoryOperations } from "./campus-directory.module.js";
 import type { TrustedAuthResult } from "@student-care/auth";
 import type { StaffLibraryOperations } from "../modules/staff-library/operations.js";
 import type { StudentTransferOperations } from "../modules/student-transfers/student-transfer.service.js";
@@ -32,6 +34,7 @@ export const CONTENT_SERVICE = Symbol("CONTENT_SERVICE");
 export const ACTIVITY_SERVICE = Symbol("ACTIVITY_SERVICE");
 export const PUBLIC_ACTIVITY_SCOPE_PROVIDER = Symbol("PUBLIC_ACTIVITY_SCOPE_PROVIDER");
 export const MEAL_SERVICE = Symbol("MEAL_SERVICE");
+import type { WebsiteCommunityOperations } from "./website-community.module.js";
 import type { WebContactOperations } from "./web-contact.module.js";
 export const PUBLIC_MEAL_SCOPE_PROVIDER = Symbol("PUBLIC_MEAL_SCOPE_PROVIDER");
 export const PUBLIC_TEACHER_SCOPE_PROVIDER = Symbol("PUBLIC_TEACHER_SCOPE_PROVIDER");
@@ -124,7 +127,12 @@ export interface ManagedAccountRecord extends AccountCenterRecord {
   readonly role: ManagedAccountRole;
 }
 
-export interface ManagedAccountCreateInput {
+export interface ManagedAccountAssignment {
+  readonly campus_id?: string | undefined;
+  readonly class_refs?: readonly string[] | undefined;
+  readonly guardian?: GuardianLink | undefined;
+}
+export interface ManagedAccountCreateInput extends ManagedAccountAssignment {
   readonly scope: ManagedAccountAccessScope;
   readonly username: string;
   readonly display_name: string;
@@ -179,16 +187,18 @@ export interface InviteAuthOperations {
     tenantId: string,
     displayName: string,
   ): Promise<{ readonly result: AccountUpdateResult; readonly request?: ProfileChangeRecord }>;
-  listProfileChangeRequests(tenantId: string): Promise<readonly ProfileChangeRecord[]>;
+  listProfileChangeRequests(tenantId: string,campusIds?: readonly string[]): Promise<readonly ProfileChangeRecord[]>;
   reviewProfileChangeRequest(input: {
     readonly requestId: string;
     readonly tenantId: string;
+    readonly campusIds?: readonly string[];
     readonly reviewerId: string;
     readonly expectedVersion: number;
     readonly approved: boolean;
   }): Promise<AccountUpdateResult>;
 }
 
+export const CAMPUS_DIRECTORY_AVAILABLE = Symbol("CAMPUS_DIRECTORY_AVAILABLE");
 export const INVITE_AUTH_SERVICE = Symbol("INVITE_AUTH_SERVICE");
 
 export type TrustedAuthProvider = (
@@ -642,6 +652,8 @@ export const STAFF_NOTICE_OPERATIONS = Symbol("STAFF_NOTICE_OPERATIONS");
 export const PARENT_NOTICE_OPERATIONS = Symbol("PARENT_NOTICE_OPERATIONS");
 
 export interface ApiAppOptions {
+  readonly campusDirectoryOperations?: CampusDirectoryOperations;
+
   readonly learningInstitutionSettingOperations?: LearningInstitutionSettingOperations;
   readonly parentLearningSessionOperations?: ParentLearningSessionOperations;
   readonly inviteAuthService?: InviteAuthOperations;
@@ -670,6 +682,7 @@ export interface ApiAppOptions {
   readonly mealService?: MealOperations;
   readonly getPublicMealScope?: PublicMealScopeProvider;
   readonly webContactOperations?: WebContactOperations;
+  readonly websiteCommunityOperations?: WebsiteCommunityOperations;
   readonly getPublicTeacherScope?: PublicTeacherScopeProvider;
   readonly teacherProfileService?: TeacherProfileService;
   readonly guideService?: GuideService;

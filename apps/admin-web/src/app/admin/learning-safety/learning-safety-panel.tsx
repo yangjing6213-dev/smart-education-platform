@@ -101,7 +101,7 @@ export function LearningSafetyPanel({
       </p>
       {summary ? (
         <>
-          <p className={styles.version}>指标口径：V2（本机合成数据）</p>
+
           <div className={styles.grid} aria-label="匿名学习评测指标">
             {metrics(summary).map(([label, value]) => (
               <article
@@ -117,7 +117,7 @@ export function LearningSafetyPanel({
         </>
       ) : null}
       <p className={styles.note}>
-        比率按分子和分母展示；分母为零时显示“暂无样本”。这些数据只反映本机固定题库演示，不证明真实学习效果或生产环境安全性。
+        比率按分子和分母展示；分母为零时显示“暂无样本”。这些数据只反映当前题库的使用情况，不能单独证明学习效果或安全性。
       </p>
     </section>
   );

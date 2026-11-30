@@ -435,7 +435,12 @@ export class PrismaParentPickupService implements ParentPickupOperations {
           expiresAt,
         },
       });
-      return { credential, expiresAt: expiresAt.toISOString() };
+      return {
+        authorizationId: authorization.id,
+        authorizationVersion: authorization.version,
+        credential,
+        expiresAt: expiresAt.toISOString(),
+      };
     });
   }
 

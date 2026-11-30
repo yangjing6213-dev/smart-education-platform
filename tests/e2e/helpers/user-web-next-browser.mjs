@@ -536,3 +536,18 @@ export async function startNextBrowser(
     },
   };
 }
+
+// Existing workflow checks now explicitly use the approved two-action login card.
+export async function enterInvitedWorkspace(page, target) {
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后须显示工作台入口。");
+  const origin = await evaluate(page, "location.origin");
+  const requested = target ?? await evaluate(page, "new URLSearchParams(location.search).get('next')");
+  await clickParentControl(page, "[data-invite-service]");
+  await waitForExpression(page, "location.pathname !== '/web/login'", "进入当前角色工作台。");
+  if (requested) {
+    const url = new URL(requested, origin);
+    assert.equal(url.origin, origin);
+    assert.match(url.pathname, /^\/(?:web\/(?:parent|staff)\/|admin\/)/u);
+    await navigate(page, url.href, "document.querySelector('main h1')");
+  }
+}

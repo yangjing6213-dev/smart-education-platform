@@ -1,6 +1,7 @@
 import { Module, type DynamicModule } from "@nestjs/common";
 import {
   INVITE_AUTH_SERVICE,
+  CAMPUS_DIRECTORY_AVAILABLE,
   TRUSTED_AUTH_PROVIDER,
   type ApiAppOptions,
 } from "./api-tokens.js";
@@ -14,6 +15,7 @@ export class IdentityModule {
       module: IdentityModule,
       controllers: [IdentityController],
       providers: [
+        { provide:CAMPUS_DIRECTORY_AVAILABLE,useValue:Boolean(options.campusDirectoryOperations) },
         {
           provide: INVITE_AUTH_SERVICE,
           useValue: options.inviteAuthService ?? new InviteAuthService([]),

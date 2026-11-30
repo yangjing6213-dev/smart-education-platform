@@ -125,7 +125,7 @@ async function connectPlatformFees(
     servicePort < 1 ||
     servicePort > 65535
   ) {
-    throw new Error("本机汇总服务不可用。");
+    throw new Error("汇总服务不可用。");
   }
   const origin = `http://127.0.0.1:${servicePort}`;
   const allowedPaths = new Set([
@@ -137,7 +137,7 @@ async function connectPlatformFees(
   async function request(path: string, handle?: string, body?: object): Promise<unknown> {
     const url = new URL(path, origin);
     if (url.origin !== origin || !allowedPaths.has(url.pathname)) {
-      throw new Error("费用汇总只允许访问本机合成服务。");
+      throw new Error("费用汇总只允许访问服务。");
     }
     const headers = new Headers({ Accept: "application/json" });
     if (body) headers.set("Content-Type", "application/json");
@@ -154,9 +154,9 @@ async function connectPlatformFees(
     try {
       result = await response.json();
     } catch {
-      throw new Error("本机汇总服务返回内容无效。");
+      throw new Error("汇总服务返回内容无效。");
     }
-    if (!response.ok) throw new Error("本机汇总服务暂不可用。");
+    if (!response.ok) throw new Error("汇总服务暂不可用。");
     return result;
   }
 
@@ -166,7 +166,7 @@ async function connectPlatformFees(
     typeof created.handle !== "string" ||
     !/^[A-Za-z0-9_-]{43}$/u.test(created.handle)
   ) {
-    throw new Error("本机演示身份无效。");
+    throw new Error("当前账号无效。");
   }
   const handle = created.handle;
   const session = await request("/local/session", handle);
@@ -181,7 +181,7 @@ async function connectPlatformFees(
     !Array.isArray(session.actions) ||
     !session.actions.every((action) => typeof action === "string")
   ) {
-    throw new Error("本机演示身份没有对应的匿名汇总权限。");
+    throw new Error("当前账号没有对应的匿名汇总权限。");
   }
   const [summaryValue, ledgerValue] = await Promise.all([
     request("/local/fee-summary", handle),
@@ -222,7 +222,7 @@ export function PlatformOperationsPanel({
   const [staffOperations] = useState(() => createStaffOperationsStore().snapshot);
   const [credentials] = useState(() => createStaffCredentialStore().list());
   const [fees, setFees] = useState<PlatformFeesSnapshot>(EMPTY_FEES);
-  const [message, setMessage] = useState("可在本机模拟环境中调整固定选项。");
+  const [message, setMessage] = useState("可在授权范围内调整选项。");
 
   useEffect(() => {
     if (mode === "DENIED") return;
@@ -232,7 +232,7 @@ export function PlatformOperationsPanel({
       ...EMPTY_FEES,
       status: "CONNECTING",
       profile: "platform-admin",
-      message: "正在连接本机合成服务…",
+      message: "正在连接服务…",
     });
     void connectPlatformFees(servicePort, controller.signal)
       .then((snapshot) => {
@@ -244,7 +244,7 @@ export function PlatformOperationsPanel({
             ...EMPTY_FEES,
             status: "ERROR",
             profile: "platform-admin",
-            message: "本机费用汇总暂不可用，已隐藏数据。",
+            message: "费用汇总暂不可用，已隐藏数据。",
           });
         }
       });
@@ -303,16 +303,16 @@ export function PlatformOperationsPanel({
           className={styles.stateCard}
           role="alert"
         >
-          <h2 id="platform-denied-heading">当前演示身份没有查看权限</h2>
-          <p>运营资料已隐藏。切换为有权限的本机演示身份后再查看。</p>
+          <h2 id="platform-denied-heading">当前账号没有查看权限</h2>
+          <p>运营资料已隐藏。切换为有权限的当前账号后再查看。</p>
         </section>
       ) : (
         <>
           {mode !== "AUTHORIZED" ? (
             <p className={styles.modeNotice}>
               {mode === "READ_ONLY"
-                ? "当前为只读演示，无法修改资料。"
-                : "当前为冲突演示，修改已关闭。"}
+                ? "当前为只读状态，无法修改资料。"
+                : "当前存在状态冲突，修改已关闭。"}
             </p>
           ) : null}
 
@@ -322,7 +322,7 @@ export function PlatformOperationsPanel({
                 <p className={styles.eyebrow}>只显示汇总，不包含个人明细</p>
                 <h2 id="anonymous-summary-heading">匿名运营汇总</h2>
               </div>
-              <span>合成资料</span>
+              <span>资料</span>
             </header>
             <div className={styles.summaryGrid}>
               <article className={styles.summaryCard}>
@@ -360,7 +360,7 @@ export function PlatformOperationsPanel({
                 </>
               ) : (
                 <article className={styles.businessCard}>
-                  费用汇总暂不可用；其他本机匿名示例仍可查看。
+                  费用汇总暂不可用；其他匿名汇总仍可查看。
                 </article>
               )}
               <article className={styles.businessCard}>
@@ -396,7 +396,7 @@ export function PlatformOperationsPanel({
                 <p className={styles.eyebrow}>固定套餐 · 自动配额</p>
                 <h2 id="tenants-heading">租户套餐与配额</h2>
               </div>
-              <span>{platform.tenants.length} 个模拟机构</span>
+              <span>{platform.tenants.length} 个机构</span>
             </header>
             <div className={styles.recordGrid}>
               {platform.tenants.map((tenant, index) => (
@@ -453,7 +453,7 @@ export function PlatformOperationsPanel({
                 <p className={styles.eyebrow}>固定类别 · 手动更新阶段</p>
                 <h2 id="support-heading">支持事项</h2>
               </div>
-              <span>{platform.supportCases.length} 条模拟事项</span>
+              <span>{platform.supportCases.length} 条事项</span>
             </header>
             <div className={styles.recordGrid}>
               {platform.supportCases.map((supportCase, index) => {

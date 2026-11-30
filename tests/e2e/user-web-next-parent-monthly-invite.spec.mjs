@@ -262,7 +262,7 @@ test("invited parent opens the monthly summary and acknowledges a published row"
   }
 
   const cookies = await page.send("Network.getAllCookies");
-  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_local_session");
+  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(session?.httpOnly);
   assert.equal(await evaluate(page, "document.cookie"), "");
   assert.equal(await evaluate(page, "localStorage.length + sessionStorage.length"), 0);

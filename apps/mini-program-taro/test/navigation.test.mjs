@@ -22,6 +22,8 @@ test("single-page entry redirects to its safe fallback while a real history stac
 test("account fallback follows the active role, with visitor home for an unavailable role", async () => {
   const { accountHomeForRoles } = await import("../src/navigation.ts");
 
+  assert.equal(accountHomeForRoles(["ADMIN"]), "/pages/admin/community/index");
+  assert.equal(accountHomeForRoles(["ADMIN","STAFF","PARENT"]), "/pages/admin/community/index");
   assert.equal(accountHomeForRoles(["PARENT"]), "/pages/parent/home/index");
   assert.equal(accountHomeForRoles(["STAFF"]), "/pages/staff/workbench/index");
   assert.equal(accountHomeForRoles([]), "/pages/visitor/home/index");

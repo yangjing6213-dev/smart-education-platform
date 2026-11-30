@@ -17,10 +17,10 @@ export default async function PickupReviewPage({ searchParams }: PageProps) {
         <PickupReviewPanel baseUrl={baseUrl} />
       ) : (
         <section aria-labelledby="pickup-review-unavailable" className="pickup-review">
-          <header className="pickup-review-header">
-            <p className="pickup-review-eyebrow">接送协作 · 本机合成数据</p>
+          <header className="pickup-review-header" data-page-hero>
+
             <h1 id="pickup-review-unavailable">无法连接接送处理服务</h1>
-            <p>服务地址不在允许的本机范围内。请从本机管理工作台重新打开此页面。</p>
+            <p>服务地址不在允许范围内，请从管理工作台重新打开此页面。</p>
           </header>
         </section>
       )}

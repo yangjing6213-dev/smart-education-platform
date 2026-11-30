@@ -1,3 +1,4 @@
+import { directoryUuid,parseGuardianLink } from "@student-care/contracts";
 import { activeMemberships, resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import type { InviteLoginRequest, InviteLoginResponse, InviteLogoutResponse } from "@student-care/contracts";
 import { resolveScope } from "@student-care/tenant";
@@ -7,6 +8,7 @@ import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.j
 import {
   TRUSTED_AUTH_PROVIDER,
   INVITE_AUTH_SERVICE,
+  CAMPUS_DIRECTORY_AVAILABLE,
   type ApiHttpRequest,
   type ApiHttpResponse,
   type InviteAuthOperations,
@@ -209,6 +211,7 @@ export class IdentityController {
   public constructor(
     @Inject(TRUSTED_AUTH_PROVIDER) private readonly getTrustedAuthResult: TrustedAuthProvider,
     @Inject(INVITE_AUTH_SERVICE) private readonly inviteAuthService: InviteAuthOperations,
+    @Inject(CAMPUS_DIRECTORY_AVAILABLE) private readonly directoryAvailable = false,
   ) {}
 
   @Post("identity/login")
@@ -286,6 +289,7 @@ export class IdentityController {
         actor_id: access.auth.context.identity.actor_id,
         display_name: access.auth.context.identity.display_name,
         memberships: activeMemberships(access.auth),
+        ...(this.directoryAvailable?{features:{campus_directory:true}}:{}),
       },
       request_id: requestId,
     });
@@ -333,13 +337,16 @@ export class IdentityController {
     const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
     if (!access.ok) return sendError(response, requestId, access);
     const scope = managedAccountScope(access.auth, request);
-    const input = exactObject(body, ["username", "display_name", "role", "password"]);
+    const input = exactObject(body, ["username", "display_name", "role", "password", "campus_id", "class_refs", "guardian"]);
     if (
       !scope || !input ||
       typeof input.username !== "string" ||
       typeof input.display_name !== "string" || input.display_name.length > 80 ||
       typeof input.password !== "string" ||
-      !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role))
+      !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role)) ||
+      (input.campus_id !== undefined && (!directoryUuid(input.campus_id) || !scope.campus_ids.includes(input.campus_id))) ||
+      (input.class_refs !== undefined && (!Array.isArray(input.class_refs) || input.class_refs.length>30 || !input.class_refs.every(c=>typeof c==="string"&&c.trim()===c&&c.length>0&&c.length<=80))) ||
+      (input.guardian !== undefined && !parseGuardianLink(input.guardian))
     ) {
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "账号资料、角色或密码不符合要求。" },
@@ -352,6 +359,9 @@ export class IdentityController {
       display_name: input.display_name,
       role: input.role as "GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN",
       password: input.password,
+      campus_id: typeof input.campus_id==="string"?input.campus_id:undefined,
+      class_refs: Array.isArray(input.class_refs)?input.class_refs as string[]:undefined,
+      guardian: input.guardian===undefined?undefined:parseGuardianLink(input.guardian),
     });
     if (!created.result.ok) return sendAccountFailure(response, requestId, created.result.reason);
     return response.status(201).json({ data: created.account, request_id: requestId });
@@ -538,7 +548,7 @@ export class IdentityController {
       });
     }
     return response.status(200).json({
-      data: await this.inviteAuthService.listProfileChangeRequests(tenantId),
+      data: await this.inviteAuthService.listProfileChangeRequests(tenantId,managedAccountScope(access.auth,request)?.campus_ids??[]),
       request_id: requestId,
     });
   }
@@ -590,6 +600,7 @@ export class IdentityController {
     const result = await this.inviteAuthService.reviewProfileChangeRequest({
       requestId: changeId,
       tenantId,
+      campusIds: managedAccountScope(access.auth,request)?.campus_ids??[],
       reviewerId: access.auth.context.identity.actor_id,
       expectedVersion: input.expected_version,
       approved,

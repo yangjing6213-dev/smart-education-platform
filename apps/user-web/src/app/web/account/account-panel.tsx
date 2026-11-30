@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
+import { SiteBreadcrumb } from "../visitor/site-header";
 
 type Membership = {
   readonly tenant_id: string;
@@ -204,7 +205,8 @@ export function AccountPanel() {
 
   return (
     <section className={styles.account} aria-labelledby="account-title" aria-busy={busy}>
-      <header className={styles.header}>
+      <SiteBreadcrumb current="我的账号" />
+      <header className={styles.header} data-page-hero>
         <p className={styles.eyebrow}>同芯学园 · 账号安全</p>
         <h1 id="account-title">我的账号</h1>
         <p role="status" aria-live="polite">{message}</p>

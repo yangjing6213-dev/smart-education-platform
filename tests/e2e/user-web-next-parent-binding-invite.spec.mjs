@@ -396,23 +396,16 @@ test("Next parent binding uses invitation login and completes the synthetic pare
       pageErrors.push(params.exceptionDetails?.text ?? "网页脚本异常");
   });
 
-  await navigate(
-    page,
-    `${runtime.baseUrl}/web/parent/binding`,
-    "document.querySelector('[data-parent-binding-state=ERROR]')",
-  );
-  assert.ok(await evaluate(page, "Boolean(document.querySelector('[data-parent-binding-login]'))"));
-  await clickParentControl(page, "[data-parent-binding-login]");
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-invite-state]')?.dataset.inviteState==='IDLE'",
-    "登录页必须可用。",
-  );
+  await navigate(page, runtime.baseUrl + "/web/parent/binding", "document.querySelector('[data-invite-state=IDLE]')");
+  assert.equal(await evaluate(page, "location.pathname"), "/web/login");
   await evaluate(
     page,
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','parent-demo');set('[name=password]','local-only-password');})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后保留进入工作台与退出登录两个操作。");
+  await navigate(page, runtime.baseUrl + "/web/parent/binding", "document.querySelector('[data-parent-binding-state=READY]')");
+
   await waitForExpression(
     page,
     "document.querySelector('[data-parent-binding-state=READY]')",
@@ -461,7 +454,7 @@ test("Next parent binding uses invitation login and completes the synthetic pare
   );
 
   const cookies = await page.send("Network.getAllCookies");
-  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_local_session");
+  const session = cookies.cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(session?.httpOnly);
   assert.equal(await evaluate(page, "document.cookie"), "");
   assert.equal(await evaluate(page, "localStorage.length + sessionStorage.length"), 0);

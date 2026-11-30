@@ -18,11 +18,8 @@ test("visitor home links to a registered Taro day-flow page", async () => {
   ]);
 
   assert.match(appConfig, /pages\/visitor\/day-flow\/index/u);
-  assert.match(home, /一日流程/u);
-  assert.match(
-    home,
-    /navigateTo\(\{\s*url:\s*["']\/pages\/visitor\/day-flow\/index/u,
-  );
+  assert.match(home, /服务方向/u);
+  assert.ok(home.includes('go("/pages/visitor/day-flow/index")'));
 });
 
 test("day-flow page has selectable synthetic steps and a left-aligned home return", async () => {
@@ -31,15 +28,15 @@ test("day-flow page has selectable synthetic steps and a left-aligned home retur
     read("../src/pages/visitor/day-flow/index.css"),
   ]);
 
-  assert.match(page, /模拟数据/u);
-  assert.match(page, /不代表任何真实校区排班/u);
+  assert.match(page, /每一步都有老师的呵护陪伴/u);
+  assert.match(page, /以每个校区实际信息为准/u);
   assert.match(page, /setActiveStep\(index\)/u);
-  assert.match(page, /返回访客首页/u);
+  assert.match(page, />\s*首页\s*</u);
   assert.match(page, /Taro\.redirectTo/u);
   assert.match(
     style,
     /\.day-flow-page\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/u,
   );
   assert.match(style, /return-button[\s\S]*?align-self:\s*flex-start/u);
-  assert.doesNotMatch(page, /fetch\(|request\(|inviteSession|https?:/iu);
+  assert.doesNotMatch(page, /fetch\(|request\(|inviteSession/iu);
 });

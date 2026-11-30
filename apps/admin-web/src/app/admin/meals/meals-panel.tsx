@@ -237,11 +237,11 @@ export function MealsPanel() {
 
   return (
     <section aria-labelledby="meals-title" className={styles.panel}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <p className={styles.eyebrow}>餐食管理 · 当前负责校区</p>
         <h1 id="meals-title">餐食内容管理</h1>
         <p>维护当前校区的每日菜单。已发布的菜单需先下架，再修改内容。</p>
-        <span className={styles.syntheticBadge}>本机合成数据</span>
+        <span className={styles.syntheticBadge}></span>
       </header>
 
       <div className={styles.workspace}>
@@ -426,9 +426,7 @@ export function MealsPanel() {
         </section>
       </div>
 
-      <p className={styles.footnote}>
-        本页仅处理当前账号负责校区的餐食。本次验证使用合成资料，不包含真实学生信息。
-      </p>
+
     </section>
   );
 }

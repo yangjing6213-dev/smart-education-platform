@@ -1,4 +1,5 @@
-export type InviteRole = "PARENT" | "STAFF";
+import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
+export type InviteRole = "PARENT" | "STAFF" | "ADMIN";
 export type InviteSessionStatus = "SIGNED_OUT" | "CHECKING" | "BUSY" | "READY" | "ERROR";
 
 export type InviteSessionSnapshot = {
@@ -63,17 +64,6 @@ const TOKEN = /^[A-Za-z0-9_-]{40,160}$/u;
 // Shared only for this process. Never use an uncleared logout credential for authorization again.
 const unclearedLogouts = new Set<string>();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-const PARENT_CAPABILITIES = ["binding:apply", "care:read", "leave:apply", "leave:read"];
-const STAFF_CAPABILITIES = [
-  "task:read",
-  "care:write",
-  "care:review",
-  "binding:review",
-  "leave:review",
-  "daily:read",
-  "feedback:read",
-];
-
 const signedOut = (message = "使用机构邀请的账号登录。"): InviteSessionSnapshot => ({
   status: "SIGNED_OUT",
   displayName: "",
@@ -146,25 +136,9 @@ function identity(value: unknown): Identity {
       membership.status === "ACTIVE" &&
       Array.isArray(membership.capabilities),
   );
-  const roles: InviteRole[] = [];
-  if (
-    memberships.some((membership) =>
-      PARENT_CAPABILITIES.some((capability) =>
-        (membership.capabilities as unknown[]).includes(capability),
-      ),
-    )
-  )
-    roles.push("PARENT");
-  if (
-    memberships.some((membership) =>
-      STAFF_CAPABILITIES.some((capability) =>
-        (membership.capabilities as unknown[]).includes(capability),
-      ),
-    )
-  )
-    roles.push("STAFF");
-  if (!roles.length)
-    throw Object.assign(new Error("当前账号尚未开通可用服务。"), { statusCode: 403 });
+  const projected = resolveWebsiteIdentity(value);
+  if (!projected) throw Object.assign(new Error("当前账号尚未开通可用服务。"), { statusCode: 403 });
+  const roles: InviteRole[] = [projected.role === "admin" ? "ADMIN" : projected.role === "staff" ? "STAFF" : "PARENT"];
   return {
     displayName: value.display_name,
     roles,
@@ -191,6 +165,7 @@ export class InviteSession {
   private credential: StoredInviteSession | null = null;
   private current: InviteSessionSnapshot = signedOut();
   private busy = false;
+  private restoring: Promise<InviteSessionSnapshot> | null = null;
 
   public constructor(options: InviteSessionOptions) {
     this.baseUrl = origin(options.baseUrl, options.allowLocalHttp);
@@ -256,12 +231,14 @@ export class InviteSession {
       readonly method: "GET" | "POST" | "PATCH";
       readonly data?: unknown;
       readonly accessToken?: string;
+      readonly photoVersion?: number;
     },
   ): Promise<unknown> {
     if (!this.baseUrl)
       throw Object.assign(new Error("账号服务地址尚未配置。"), { statusCode: 503 });
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (options.data !== undefined) headers["Content-Type"] = "application/json";
+    if (options.data !== undefined) headers["Content-Type"] = options.photoVersion ? "image/png" : "application/json";
+    if (options.photoVersion) headers["X-Record-Version"] = String(options.photoVersion);
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
     const response = await this.request(new URL(path, this.baseUrl).toString(), {
       method: options.method,
@@ -284,13 +261,18 @@ export class InviteSession {
     path: string,
     method: InviteRequestOptions["method"],
     data?: unknown,
+    photoVersion?: number,
   ): Promise<unknown> {
     if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path)) throw new Error("接口路径无效。");
     const before = this.snapshot;
+    const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
+      path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;
     const credential = this.credential;
     if (before.status !== "READY" || !credential) throw new Error("请先登录后再使用此服务。");
+    if (required && !before.roles.includes(required)) throw Object.assign(new Error("当前账号不能进入此角色的服务。"), { statusCode: 403 });
+
     try {
-      const result = await this.send(path, { method, data, accessToken: credential.accessToken });
+      const result = await this.send(path, { method, data, accessToken: credential.accessToken, ...(photoVersion ? { photoVersion } : {}) });
       if (this.snapshot !== before) throw new Error("登录状态已变化，请重新读取。");
       return result;
     } catch (cause) {
@@ -318,6 +300,14 @@ export class InviteSession {
 
   public patchAuthenticated(path: string, data: unknown): Promise<unknown> {
     return this.authenticated(path, "PATCH", data);
+  }
+
+  public postPhotoAuthenticated(path: string, bytes: ArrayBuffer, version: number): Promise<unknown> {
+    if (!/^\/admin\/community\/teachers\/[0-9a-f-]{36}\/photo$/iu.test(path) ||
+        !Number.isSafeInteger(version) || version < 1 || !(bytes instanceof ArrayBuffer) ||
+        bytes.byteLength < 33 || bytes.byteLength > 3145728)
+      return Promise.reject(new Error("请选择不超过 3 MB 的 PNG 照片。"));
+    return this.authenticated(path, "POST", bytes, version);
   }
 
   private async readIdentity(accessToken: string): Promise<Identity> {
@@ -385,7 +375,17 @@ export class InviteSession {
     return this.current;
   }
 
-  public async restore(): Promise<InviteSessionSnapshot> {
+  public restore(): Promise<InviteSessionSnapshot> {
+    if (this.restoring) return this.restoring;
+    const pending = (async () => {
+      try { return await this.restoreIdentity(); }
+      finally { this.restoring = null; }
+    })();
+    this.restoring = pending;
+    return pending;
+  }
+
+  private async restoreIdentity(): Promise<InviteSessionSnapshot> {
     if (this.busy) return this.current;
     let stored: unknown;
     try {

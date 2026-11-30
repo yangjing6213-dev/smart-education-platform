@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "../../visitor/site-header";
+import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../../visitor/site-header";
 import { ParentBindingPanel } from "./parent-binding-panel";
 import styles from "./parent-binding-panel.module.css";
 
@@ -14,11 +14,9 @@ export default function ParentBindingPage() {
       <SiteHeader active="parent-binding" />
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
-          <a className={styles.backLink} href="/web/parent/home">
-            返回家长首页
-          </a>
+          <SiteBreadcrumb current="家长服务" />
           <p className={styles.eyebrow}>家长服务 · 合成数据</p>
-          <h1>家长关系绑定</h1>
+          <header data-page-hero><h1>家长关系绑定</h1></header>
           <p className={styles.intro}>
             选择受邀学生并提交关系申请，老师审核通过后可查看已发布的成长记录。
           </p>

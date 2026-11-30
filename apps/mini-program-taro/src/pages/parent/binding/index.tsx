@@ -138,7 +138,7 @@ export default function ParentBindingPage() {
           reviewedAt: null,
         },
       ]);
-      setMessage("申请已提交，等待员工审核。审核完成后可在家长首页查看结果。");
+      setMessage("申请已提交，等待老师审核。审核完成后可在家长首页查看结果。");
     } catch (error) {
       if (!mounted.current) return;
       setMessage(errorMessage(error));
@@ -159,7 +159,7 @@ export default function ParentBindingPage() {
     try {
       const confirmation = await Taro.showModal({
         title: "解除监护关系",
-        content: "解除后可重新提交关系申请，新申请需要再次经过员工审核。确认继续吗？",
+        content: "解除后可重新提交关系申请，新申请需要再次经过老师审核。确认继续吗？",
         confirmText: "确认解除",
         confirmColor: "#82B435",
         cancelText: "再想一想",
@@ -210,7 +210,7 @@ export default function ParentBindingPage() {
     selectedApplication?.status === "APPROVED" &&
     selectedRelationship?.status === "RELEASED";
   const applicationStatus: Record<ParentBindingApplication["status"], string> = {
-    PENDING: "等待员工审核",
+    PENDING: "等待老师审核",
     APPROVED: "审核已通过",
     REJECTED: "审核未通过",
   };
@@ -236,7 +236,7 @@ export default function ParentBindingPage() {
         <Text className="binding-eyebrow">家长服务 · 关系申请</Text>
         <Text className="binding-title">申请关联学生</Text>
         <Text className="binding-copy">
-          学生选项由机构账号权限提供。提交后由员工审核，审核结果会显示在家长服务中。
+          学生选项由机构账号权限提供。提交后由老师审核，审核结果会显示在家长服务中。
         </Text>
       </View>
 
@@ -335,7 +335,7 @@ export default function ParentBindingPage() {
         {receipt ? (
           <View className="binding-receipt">
             <Text className="binding-receipt-title">申请已提交</Text>
-            <Text className="binding-message">审核状态：等待员工审核</Text>
+            <Text className="binding-message">审核状态：等待老师审核</Text>
             <Text className="binding-message">
               提交时间：{new Date(receipt.submittedAt).toLocaleString("zh-CN")}
             </Text>

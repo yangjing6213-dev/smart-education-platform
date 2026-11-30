@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process */
 import assert from "node:assert/strict";
 import { ReadableStream } from "node:stream/web";
@@ -35,7 +36,7 @@ for (const cancellation of ["pending", "rejected"]) {
       ]) {
         let finish;
         let cancelled = false;
-        globalThis.fetch = async () =>
+        globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () =>
           new Response(
             new ReadableStream({
               cancel() {
@@ -48,7 +49,7 @@ for (const cancellation of ["pending", "rejected"]) {
               },
             }),
             { status },
-          );
+          ));
         try {
           const pending = GET(request(path), ctx(path));
           const response = await Promise.race([pending, nextTurn().then(() => null)]);
@@ -77,7 +78,9 @@ test("monthly review startup and queue clear expired cookies even for non-JSON u
       assert.doesNotMatch(JSON.stringify(await response.json()), /Unauthorized/u);
     }
   }));
+let currentFixturePath;
 function request(path, method = "GET", body, headers = {}, query = "") {
+  currentFixturePath = path.join("/");
   return new Request("http://127.0.0.1:3000/api/admin/" + path.join("/") + query, {
     method,
     headers: {
@@ -115,7 +118,7 @@ async function environment(run) {
 test("monthly admin proxy maps three operations, forwards only cookie auth and strips private fields", async () =>
   environment(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({
         data:
@@ -124,7 +127,7 @@ test("monthly admin proxy maps three operations, forwards only cookie auth and s
             : { ...row, tenantId: "private" },
         access_token: "private",
       });
-    };
+    });
     for (const [path, body] of [
       [["monthly-feedback"]],
       [["monthly-feedback", id, "review"], { version: 1, action: "CONFIRM" }],
@@ -150,10 +153,10 @@ test("monthly admin proxy maps three operations, forwards only cookie auth and s
 test("monthly admin proxy rejects invalid inputs, forbidden operations, query and cross-site writes before forwarding", async () =>
   environment(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => {
       calls++;
       return Response.json({ data: row });
-    };
+    });
     for (const body of [
       { version: 0, action: "CONFIRM" },
       { version: 1, action: ["CONFIRM"] },
@@ -200,11 +203,11 @@ test("monthly admin proxy clears expired cookie, preserves error status and fail
   environment(async () => {
     const path = ["monthly-feedback"];
     for (const status of [401, 403, 404, 409]) {
-      globalThis.fetch = async () =>
+      globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () =>
         Response.json(
           { error: { code: "UNAUTHENTICATED", message: "private details" } },
           { status },
-        );
+        ));
       const response = await GET(request(path), ctx(path));
       assert.equal(response.status, status);
       assert.doesNotMatch(JSON.stringify(await response.json()), /private details/u);
@@ -215,14 +218,14 @@ test("monthly admin proxy clears expired cookie, preserves error status and fail
       { records: [{ ...row, audience: "PARENT" }], canCreate: false },
       { records: [{ ...row, actions: ["confirm", ["return"]] }], canCreate: false },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => Response.json({ data }));
       assert.equal((await GET(request(path), ctx(path))).status, 502);
     }
     const records = Array.from({ length: 501 }, (_, i) => ({
       ...row,
       id: `11111111-1111-4111-8111-${i.toString(16).padStart(12, "0")}`,
     }));
-    globalThis.fetch = async () => Response.json({ data: { records, canCreate: false } });
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => Response.json({ data: { records, canCreate: false } }));
     const response = await GET(request(path), ctx(path));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).data.records.length, 501);

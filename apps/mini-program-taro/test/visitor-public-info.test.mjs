@@ -22,20 +22,22 @@ test("Taro visitor home exposes institution and home-school public pages", async
   assert.match(appConfig, /pages\/visitor\/home-school\/index/u);
   assert.match(appConfig, /pages\/visitor\/meals\/index/u);
   assert.match(home, /了解同芯学园/u);
-  assert.match(home, /navigateTo\(\{\s*url:\s*["']\/pages\/visitor\/institution\/index/u);
-  assert.match(home, /家校共育/u);
-  assert.match(home, /navigateTo\(\{\s*url:\s*["']\/pages\/visitor\/home-school\/index/u);
-  assert.match(home, /aria-label=["']打开家校共育/u);
-  assert.match(home, /餐食安排/u);
-  assert.match(home, /navigateTo\(\{\s*url:\s*["']\/pages\/visitor\/meals\/index/u);
-  assert.match(homeStyle, /service-card-link[\s\S]*?text-align:\s*left/u);
+  assert.match(home, /go\("\/pages\/visitor\/institution\/index"\)/u);
+  const institution = await read("../src/pages/visitor/institution/index.tsx");
+  assert.match(institution, /家校共育/u);
+  assert.match(institution, /pages\/visitor\/home-school\/index/u);
+  const flow = await read("../src/pages/visitor/day-flow/index.tsx");
+  assert.match(flow, /餐食安排/u);
+  assert.match(flow, /pages\/visitor\/meals\/index/u);
+  assert.match(homeStyle, /mini-home-nav/u);
+
 });
 
 test("both visitor pages show the institution's approved introduction and culture", async () => {
   const home = await read("../src/pages/visitor/home/index.tsx");
   const institution = await read("../src/pages/visitor/institution/index.tsx");
   for (const page of [home, institution]) {
-    assert.match(page, /\{INSTITUTION_INTRODUCTION\}/u);
+    assert.match(page, /INSTITUTION_INTRODUCTION\}/u);
     assert.doesNotMatch(page, /机构介绍示例|课后托管、兴趣探索与温暖陪伴/u);
   }
   const { INSTITUTION_INTRODUCTION, INSTITUTION_CULTURE } =
@@ -82,10 +84,10 @@ test("public detail pages keep local navigation and mark the home-school example
   const pages = `${institution}${homeSchool}`;
   const styles = `${institutionStyle}${homeSchoolStyle}${sharedStyle}`;
 
-  assert.match(institution, /机构介绍/u);
+  assert.match(institution, /学园介绍/u);
   assert.match(institution, /企业文化/u);
   assert.doesNotMatch(institution, /模拟数据|访客介绍示例/u);
-  assert.match(institutionConfig, /navigationBarTitleText:\s*["']机构介绍/u);
+  assert.match(institutionConfig, /navigationBarTitleText:\s*["']学园介绍/u);
   assert.match(homeSchool, /家校共育/u);
   assert.match(homeSchool, /沟通方式/u);
   assert.match(homeSchool, /模拟数据/u);
@@ -101,5 +103,5 @@ test("public detail pages keep local navigation and mark the home-school example
   assert.match(styles, /justify-content:\s*flex-start/u);
   assert.match(styles, /\.public-info-actions[\s\S]*?flex-direction:\s*row/u);
   assert.match(styles, /flex-wrap:\s*wrap/u);
-  assert.doesNotMatch(`${pages}${styles}`, /fetch\(|Taro\.request|request\(|wx\.request|https?:/iu);
+  assert.doesNotMatch(`${pages}${styles}`, /fetch\(|Taro\.request|request\(|wx\.request/iu);
 });

@@ -17,13 +17,13 @@ const QUICK_LINKS = [
   {
     href: "/admin/home-content",
     title: "首页内容管理",
-    description: "编辑本机展示内容并查看发布状态。",
+    description: "编辑展示内容并查看发布状态。",
     icon: Files,
   },
   {
     href: "/admin/public-teachers",
     title: "教师介绍管理",
-    description: "维护模拟教师介绍的本机展示状态。",
+    description: "维护教师介绍的展示状态。",
     icon: UsersRound,
   },
 ] as const;
@@ -31,19 +31,19 @@ const QUICK_LINKS = [
 export function InstitutionOverviewPanel() {
   return (
     <section aria-labelledby="institution-overview-title" className="institution-overview-panel">
-      <header className="institution-overview-header">
+      <header className="institution-overview-header" data-page-hero>
         <h1 id="institution-overview-title">机构概览</h1>
-        <p>查看当前模拟范围，并直接进入常用管理工作。</p>
+        <p>按当前账号授权范围进入常用管理工作。</p>
       </header>
 
-      <dl aria-label="当前合成范围" className="institution-overview-scope">
+      <dl aria-label="当前服务范围" className="institution-overview-scope">
         <div>
           <dt>机构</dt>
-          <dd>模拟机构</dd>
+          <dd>当前授权机构</dd>
         </div>
         <div>
           <dt>校区</dt>
-          <dd>模拟东校区</dd>
+          <dd>当前授权校区</dd>
         </div>
       </dl>
 
@@ -72,7 +72,7 @@ export function InstitutionOverviewPanel() {
       </section>
 
       <p className="institution-overview-note">
-        本页只展示本机模拟资料；链接不会连接真实机构服务，也不会执行真实审核或发布。
+
       </p>
     </section>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "../../visitor/site-header";
+import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import { LeavePanel } from "../../parent/leave/leave-panel";
 import styles from "../../parent/leave/leave-panel.module.css";
@@ -16,17 +16,13 @@ export default function StaffLeavePage() {
       <SiteHeader active="staff-leave" />
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${styles.staffContainer}`}>
-          <a className={sharedStyles.backLink} href="/web/staff/workbench">
-            返回老师工作台
-          </a>
-          <p className={sharedStyles.eyebrow}>老师服务 · 本机合成数据</p>
-          <h1>请假审核</h1>
+          <SiteBreadcrumb current="请假审核" />
+          <p className={sharedStyles.eyebrow}>老师任务</p>
+          <header data-page-hero><h1>请假审核</h1></header>
           <p className={sharedStyles.intro}>
             使用机构邀请的老师账号登录后，查看服务端按授权校区和班级筛选的申请，再逐项确认或退回。
           </p>
-          <p className={sharedStyles.notice}>
-            页面使用虚构的模拟数据，仅供本机体验。可见范围由服务端按邀请账号权限确认；不会改变真实考勤或发送真实通知。
-          </p>
+
           <div className={styles.staffLayout}>
             <StaffNavigation active="leave" />
             <LeavePanel key="staff" role="staff" />

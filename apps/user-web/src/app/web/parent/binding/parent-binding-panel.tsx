@@ -37,7 +37,7 @@ const requestTypes: readonly {
 const requestStatusLabels = {
   SUBMITTED: "等待负责人查看",
   IN_REVIEW: "负责人处理中",
-  SIMULATED_COMPLETE: "本机处理流程已完成",
+  SIMULATED_COMPLETE: "申请处理状态已更新",
   WITHDRAWN: "已撤回",
 } as const;
 
@@ -297,7 +297,7 @@ export function ParentBindingPanel() {
                                 }}
                                 type="checkbox"
                               />
-                              <span>我确认撤回本机演示授权</span>
+                              <span>我确认撤回授权</span>
                             </label>
                             <button
                               className={styles.secondaryButton}
@@ -323,7 +323,7 @@ export function ParentBindingPanel() {
                                 }}
                                 type="checkbox"
                               />
-                              <span>我已阅读并确认用途与本机演示期限</span>
+                              <span>我已阅读并确认用途与授权期限</span>
                             </label>
                             <button
                               className={styles.primaryButton}
@@ -347,12 +347,12 @@ export function ParentBindingPanel() {
               <section aria-labelledby="parent-privacy-title" className={styles.section}>
                 <div className={styles.sectionHeading}>
                   <div>
-                    <p className={styles.kicker}>仅记录合成申请</p>
+                    <p className={styles.kicker}>申请与处理进度</p>
                     <h2 id="parent-privacy-title">个人信息申请</h2>
                   </div>
                 </div>
                 <p className={styles.muted}>
-                  申请仅进入本机审核队列。不会查阅、复制、更正或删除真实资料，dataChanged=false。
+                  提交后由机构审核；申请状态不代表资料已完成处理，请核对机构反馈。
                 </p>
                 <div className={styles.requestList}>
                   {requestTypes.map(({ key, label }) => {
@@ -412,7 +412,7 @@ export function ParentBindingPanel() {
                   })}
                 </div>
                 <p className={styles.footnote}>
-                  本页面仅用于本机流程验证，不会处理真实账号或真实个人资料。
+
                 </p>
               </section>
             </>

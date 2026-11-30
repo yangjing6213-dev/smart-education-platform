@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -35,7 +36,9 @@ test("child monthly review startup and queue clear expired cookies even for non-
       assert.doesNotMatch(JSON.stringify(await response.json()), /Unauthorized/u);
     }
   }));
+let currentFixturePath;
 function request(path, method = "GET", body, headers = {}, query = "") {
+  currentFixturePath = path.join("/");
   return new Request("http://127.0.0.1:3000/api/admin/" + path.join("/") + query, {
     method,
     headers: {
@@ -73,7 +76,7 @@ async function environment(run) {
 test("child monthly admin proxy maps three operations, forwards only cookie auth and strips private fields", async () =>
   environment(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({
         data:
@@ -82,7 +85,7 @@ test("child monthly admin proxy maps three operations, forwards only cookie auth
             : { ...row, tenantId: "private" },
         access_token: "private",
       });
-    };
+    });
     for (const [path, body] of [
       [["child-monthly-reports"]],
       [["child-monthly-reports", id, "review"], { version: 1, action: "CONFIRM" }],
@@ -112,10 +115,10 @@ test("child monthly admin proxy maps three operations, forwards only cookie auth
 test("child monthly admin proxy rejects invalid inputs, forbidden operations, query and cross-site writes before forwarding", async () =>
   environment(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => {
       calls++;
       return Response.json({ data: row });
-    };
+    });
     for (const body of [
       { version: 0, action: "CONFIRM" },
       { version: 1, action: ["CONFIRM"] },
@@ -163,11 +166,11 @@ test("child monthly admin proxy clears expired cookie, preserves error status an
   environment(async () => {
     const path = ["child-monthly-reports"];
     for (const status of [401, 403, 404, 409]) {
-      globalThis.fetch = async () =>
+      globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () =>
         Response.json(
           { error: { code: "UNAUTHENTICATED", message: "private details" } },
           { status },
-        );
+        ));
       const response = await GET(request(path), ctx(path));
       assert.equal(response.status, status);
       assert.doesNotMatch(JSON.stringify(await response.json()), /private details/u);
@@ -178,14 +181,14 @@ test("child monthly admin proxy clears expired cookie, preserves error status an
       { records: [{ ...row, studentId: "invalid" }], students: [] },
       { records: [{ ...row, actions: ["confirm", ["return"]] }], students: [] },
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => Response.json({ data }));
       assert.equal((await GET(request(path), ctx(path))).status, 502);
     }
     const records = Array.from({ length: 501 }, (_, i) => ({
       ...row,
       id: `11111111-1111-4111-8111-${i.toString(16).padStart(12, "0")}`,
     }));
-    globalThis.fetch = async () => Response.json({ data: { records, students: [] } });
+    globalThis.fetch = fixtureFetch(() => currentFixturePath === "me" ? null : "admin", async () => Response.json({ data: { records, students: [] } }));
     const response = await GET(request(path), ctx(path));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).data.records.length, 501);

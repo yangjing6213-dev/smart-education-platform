@@ -51,7 +51,7 @@ export function GuidesPanel() {
 
   return (
     <section aria-labelledby="guides-title" className={`guides-panel ${styles.panel}`}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <div>
           <p className={styles.eyebrow}>内部内容 · 模拟东校区</p>
           <h1 id="guides-title">内部指南</h1>
@@ -125,7 +125,7 @@ export function GuidesPanel() {
                   <dd>{selectedGuide.reference}</dd>
                 </div>
               </dl>
-              <p className={styles.note}>仅展示本机合成资料，不提供真实文件下载。</p>
+
             </>
           ) : (
             <p className={styles.empty} role="status">

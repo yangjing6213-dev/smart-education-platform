@@ -1,9 +1,13 @@
+import { directoryUuid,parseGuardianLink } from "@student-care/contracts";
+import { PrivateDirectory } from "../modules/directory/private-directory.js";
+import { bindCreatedGuardian } from "../modules/directory/prisma-campus-directory.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { randomUUID } from "node:crypto";
 import type { TrustedMembership } from "@student-care/auth";
 import type {
   AccountUpdateResult,
   ManagedAccountAccessScope,
+  ManagedAccountAssignment,
   ManagedAccountRecord,
   ManagedAccountRole,
   ProfileChangeRecord,
@@ -115,7 +119,7 @@ function profileChangeRecord(value: {
 export class PrismaInviteAccountStore implements InviteAccountStore {
   private readonly configuredMembershipsByActorId = new Map<string, readonly TrustedMembership[]>();
 
-  public constructor(private readonly prisma: PrismaClient) {}
+  public constructor(private readonly prisma: PrismaClient,private readonly directory?:PrivateDirectory) {}
 
   public async initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void> {
     try {
@@ -191,7 +195,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         include: { campuses: { select: { campusId: true } } },
       });
       if (!scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
-        sameCampusScope(row.campuses.map((campus) => campus.campusId), scope.campus_ids))) return [];
+        (sameCampusScope(row.campuses.map((campus) => campus.campusId), scope.campus_ids) || Boolean(this.directory && scope.campus_ids.length && scope.campus_ids.every(id=>row.campuses.some(c=>c.campusId===id)))))) return [];
       const rows = await tx.inviteAuthAccount.findMany({
         where: { user: { memberships: { some: { tenantId: scope.tenant_id, status: "ACTIVE" } } } },
         include: { user: { select: { status: true, memberships: { where: { tenantId: scope.tenant_id, status: "ACTIVE" }, include: { campuses: { select: { campusId: true } } } } } } },
@@ -217,6 +221,9 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
     readonly normalized_username: string;
     readonly display_name: string;
     readonly password_hash: string;
+    readonly campus_id?: string | undefined;
+    readonly class_refs?: ManagedAccountAssignment["class_refs"];
+    readonly guardian?: ManagedAccountAssignment["guardian"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -228,8 +235,21 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           include: { campuses: { select: { campusId: true } } },
         });
         if (!input.scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
-          sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+          (sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids) || Boolean(this.directory && input.scope.campus_ids.length && input.scope.campus_ids.every(id=>row.campuses.some(c=>c.campusId===id)))))) {
           return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+        }
+        if(this.directory){
+          if(!directoryUuid(input.campus_id)||!input.scope.campus_ids.includes(input.campus_id))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          const campus=await tx.campus.findUnique({where:{tenantId_id:{tenantId:input.scope.tenant_id,id:input.campus_id}}});
+          if(!campus||campus.status!=="ACTIVE")return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          if(input.role==="STAFF"){
+            if(!input.class_refs?.length||new Set(input.class_refs).size!==input.class_refs.length)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+            const classes=await tx.$queryRaw<{class_ref:string}[]>`SELECT class_ref FROM campus_classes WHERE tenant_id=${input.scope.tenant_id}::uuid AND campus_id=${input.campus_id}::uuid AND status='ACTIVE'`;
+            const existing=await tx.student.findMany({where:{tenantId:input.scope.tenant_id,campusId:input.campus_id},select:{classRef:true},distinct:["classRef"]});
+            if(input.class_refs.some(c=>!classes.some(r=>r.class_ref===c)&&!existing.some(s=>s.classRef===c)))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          } else if(input.class_refs?.length)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          if(input.role==="GUARDIAN"&&!parseGuardianLink(input.guardian))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          if(input.role!=="GUARDIAN"&&input.guardian)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
         }
         await tx.user.create({ data: { id: input.actor_id, status: "ACTIVE" } });
         await tx.inviteAuthAccount.create({ data: {
@@ -247,12 +267,20 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           status: "ACTIVE",
           role: input.role,
         } });
-        if (input.scope.campus_ids.length) {
-          await tx.membershipCampus.createMany({ data: input.scope.campus_ids.map((campusId) => ({
+        const campusIds=input.campus_id?[input.campus_id]:input.scope.campus_ids;
+        if (campusIds.length) {
+          await tx.membershipCampus.createMany({ data: campusIds.map((campusId) => ({
             tenantId: input.scope.tenant_id,
             membershipId,
             campusId,
           })) });
+        }
+        if(this.directory&&input.campus_id){
+          if(input.role==="STAFF")await tx.membershipClass.createMany({data:(input.class_refs??[]).map(classRef=>({tenantId:input.scope.tenant_id,campusId:input.campus_id!,membershipId,classRef}))});
+          if(input.role==="GUARDIAN"&&input.guardian){
+            const reviewer=managerRows.find(r=>r.campuses.some(c=>c.campusId===input.campus_id))!;
+            await bindCreatedGuardian(tx,this.directory,{tenantId:input.scope.tenant_id,campusId:input.campus_id,actorId:input.scope.actor_id,role:"admin"},input.actor_id,reviewer.id,input.guardian);
+          }
         }
         await tx.managedAccountAuditEvent.create({ data: {
           tenantId: input.scope.tenant_id,
@@ -291,7 +319,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         include: { campuses: { select: { campusId: true } } },
       });
       if (!input.scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
-        sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
+        (sameCampusScope(row.campuses.map((campus) => campus.campusId), input.scope.campus_ids) || Boolean(this.directory && input.scope.campus_ids.length && input.scope.campus_ids.every(id=>row.campuses.some(c=>c.campusId===id)))))) {
         return { ok: false, reason: "FORBIDDEN_SCOPE" };
       }
       const target = await tx.inviteAuthAccount.findUnique({
@@ -478,9 +506,10 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
 
   public async listProfileChangeRequests(
     tenantId: string,
+    campusIds?: readonly string[],
   ): Promise<readonly ProfileChangeRecord[]> {
     const values = await this.prisma.userProfileChangeRequest.findMany({
-      where: { tenantId, status: "PENDING" },
+      where: { tenantId, status: "PENDING",...(campusIds===undefined?{}:{user:{memberships:{some:{tenantId,status:"ACTIVE",campuses:{some:{campusId:{in:[...campusIds]}}}}}}}) },
       orderBy: { createdAt: "asc" },
     });
     return values.map(profileChangeRecord);
@@ -489,6 +518,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
   public async reviewProfileChangeRequest(input: {
     readonly requestId: string;
     readonly tenantId: string;
+    readonly campusIds?: readonly string[];
     readonly reviewerId: string;
     readonly expectedVersion: number;
     readonly approved: boolean;
@@ -497,12 +527,12 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
     return this.prisma.$transaction(
       async (tx) => {
         const reviewerMembership = await tx.membership.findFirst({
-          where: { userId: input.reviewerId, tenantId: input.tenantId, status: "ACTIVE" },
+          where: { userId: input.reviewerId, tenantId: input.tenantId, status: "ACTIVE",...(input.campusIds===undefined?{}:{campuses:{some:{campusId:{in:[...input.campusIds]}}}}) },
           select: { id: true },
         });
         if (!reviewerMembership) return { ok: false, reason: "FORBIDDEN_SCOPE" };
         const request = await tx.userProfileChangeRequest.findFirst({
-          where: { id: input.requestId, tenantId: input.tenantId },
+          where: { id: input.requestId, tenantId: input.tenantId,...(input.campusIds===undefined?{}:{user:{memberships:{some:{tenantId:input.tenantId,status:"ACTIVE",campuses:{some:{campusId:{in:[...input.campusIds]}}}}}}}) },
         });
         if (!request) return { ok: false, reason: "PROFILE_CHANGE_NOT_FOUND" };
         if (request.status !== "PENDING" || request.version !== input.expectedVersion) {

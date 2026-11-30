@@ -110,10 +110,8 @@ test("published public content works through Nest; drafts, private and other sco
   assert.match(home, /了解同芯学园的机构介绍、教育理念与公开服务信息/u);
   assert.doesNotMatch(home, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
   assert.doesNotMatch(home, /页面内容均为模拟数据/u);
-  assert.match(
-    home,
-    /一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。/u,
-  );
+  assert.match(home, /class="[^"]*banner-home[^"]*"/u);
+  assert.match(home, /id="visitor-home-heading" class="visually-hidden">做有温度的教育 温暖孩子成长路/u);
   assert.match(home, /合成公开活动/);
   assert.doesNotMatch(
     home,
@@ -183,7 +181,7 @@ test("published public content works through Nest; drafts, private and other sco
     page,
     "document.querySelector('main')?.innerText ?? ''",
   );
-  assert.match(visibleInstitution, /机构介绍/u);
+  assert.match(visibleInstitution, /学园介绍/u);
   assert.match(visibleInstitution, /做家长最信任的托育平台/u);
   assert.match(visibleInstitution, /创新协作，修己达人/u);
   assert.doesNotMatch(visibleInstitution, /1[3-9]\d{9}/u);
@@ -241,7 +239,7 @@ test("published public content works through Nest; drafts, private and other sco
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineHome.status, 200);
-  assert.match(await offlineHome.text(), /崇尚个性化的学习中心/u);
+  assert.match(await offlineHome.text(), /id="visitor-home-heading" class="visually-hidden">做有温度的教育 温暖孩子成长路/u);
   const unavailable = await fetch(runtime.baseUrl + "/visitor/content/synthetic-public", {
     signal: AbortSignal.timeout(5000),
   });

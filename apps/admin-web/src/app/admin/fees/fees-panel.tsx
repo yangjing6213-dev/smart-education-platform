@@ -30,7 +30,7 @@ export function FeesPanel() {
     setMessage(error.message);
   }
 
-  const reload = async (messageOnSuccess = "费用资料只用于本机合成演示，不会收款或发送通知。") => {
+  const reload = async (messageOnSuccess = "费用资料已读取。此页不提供线上收款或通知发送。") => {
     const current = client.current;
     if (!current) return;
     const request = ++generation.current;
@@ -45,7 +45,7 @@ export function FeesPanel() {
       if (error instanceof FeeAccessError) return clearAccess(error);
       setSnapshot(EMPTY);
       setState("ERROR");
-      setMessage("费用资料暂时无法读取，请检查本机服务后重试。");
+      setMessage("费用资料暂时无法读取，请稍后重试。");
     }
   };
 
@@ -125,9 +125,9 @@ export function FeesPanel() {
 
   return (
     <section className={styles.page} aria-labelledby="fees-title" data-fees-state={state}>
-      <header className={styles.header}>
+      <header className={styles.header} data-page-hero>
         <div>
-          <p className={styles.eyebrow}>同芯学园 · 本机合成数据</p>
+
           <h1 id="fees-title">费用管理</h1>
           <p>录入校区费用资料，已审核关系的家长可在网页中查看。</p>
         </div>
@@ -142,7 +142,7 @@ export function FeesPanel() {
         <>
           <section className={styles.card} aria-labelledby="fee-create-title">
             <h2 id="fee-create-title">新增费用资料</h2>
-            <p>这里只保存演示记录，不会发起真实收款、退款或通知。</p>
+            <p>这里只记录费用资料，不会发起线上收款、退款或通知。</p>
             <form className={styles.form} onSubmit={(event) => void submit(event)}>
               <label>
                 学生

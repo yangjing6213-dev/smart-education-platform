@@ -1,5 +1,8 @@
+import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
+import { websiteCampusHeaders,websiteCampusCookie } from "../../../../../../packages/contracts/src/website-campus.ts";
+import { forwardWebsiteCommunity } from "../../../../../../packages/brand-assets/website-community-proxy.ts";
 import { isIP } from "node:net";
-import { parseWebContactInput } from "@student-care/contracts";
+import { parseWebContactInput, readWebsiteSession, websiteSessionCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies, resolveWebsiteIdentity } from "@student-care/contracts";
 
 type RouteContext = {
   readonly params: Promise<{ readonly path: readonly string[] }>;
@@ -17,7 +20,7 @@ function json(body: unknown, status = 200, headers = new Headers()): Response {
 }
 
 function error(status: number, code: string, headers?: Headers): Response {
-  return json({ error: { code, message: "本机演示服务暂不可用。" } }, status, headers);
+  return json({ error: { code, message: "服务暂不可用，请稍后重试。" } }, status, headers);
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -33,7 +36,7 @@ function isLoopbackHost(hostname: string): boolean {
   return ipv4Mapped !== null && Number.parseInt(ipv4Mapped[1] ?? "0", 16) >>> 8 === 127;
 }
 
-function apiOrigin(preferred?: string): URL | undefined {
+export function apiOrigin(preferred?: string): URL | undefined {
   const production = process.env.NODE_ENV === "production";
   const localPreviewAllowed = !production || process.env.USER_WEB_LOCAL_PREVIEW === "true";
   const configured =
@@ -531,18 +534,11 @@ function childMonthlyPayload(value: unknown, parent: boolean, listing: boolean) 
 }
 
 function cookieToken(request: Request): string | undefined {
-  const entry = request.headers
-    .get("cookie")
-    ?.split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${COOKIE}=`));
-  const value = entry?.slice(COOKIE.length + 1);
-  return value && TOKEN.test(value) ? value : undefined;
+  return readWebsiteSession(request.headers.get("cookie"), COOKIE)?.token;
 }
 
 function cookieHeader(value: string, maxAge: number, request: Request): string {
-  const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  return `${COOKIE}=${value}; Path=/api-local; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+  return websiteSessionCookie(value, maxAge, request.url);
 }
 
 function trustedRequestOrigin(request: Request, url: URL): boolean {
@@ -627,6 +623,11 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (!Array.isArray(path) || !path.length || path.some((part) => !part || part.includes("/"))) {
     return error(404, "NOT_FOUND");
   }
+  if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED");
+  const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),false);
+  if(campus)return campus;
+  const community = await forwardWebsiteCommunity(request,path,{ origin: apiOrigin()?.toString(), publicOrigin: process.env.PUBLIC_API_BASE_URL, publicRef: process.env.PUBLIC_CAMPUS_REF },false);
+  if (community) return community;
   const method = request.method.toUpperCase();
   if (!allowed(method, path)) return error(404, "NOT_FOUND");
   const isLibrary = path[0] === "staff" && path[1] === "library";
@@ -647,14 +648,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const isLogin = method === "POST" && path.join("/") === "identity/login";
   const isLogout = method === "POST" && path.join("/") === "identity/logout";
   const responseHeaders = new Headers();
-  if (isLogout) responseHeaders.set("set-cookie", cookieHeader("", 0, request));
+  if (isLogout) clearWebsiteSessionCookies(responseHeaders, request.url);
   const upstream = apiOrigin();
   if (!upstream)
     return json(
       {
         error: {
           code: "LOCAL_API_UNAVAILABLE",
-          message: "本机成长记录服务未配置。",
+          message: "成长记录服务尚未配置。",
         },
       },
       503,
@@ -663,6 +664,29 @@ async function handle(request: Request, context: RouteContext): Promise<Response
 
   const token = isLogin ? undefined : cookieToken(request);
   if (!isLogin && !token && !isLogout) return error(401, "UNAUTHENTICATED");
+  if (isLogout && !token) return json({ data: { logged_out: true } }, 200, responseHeaders);
+  const requiredRole = path[0] === "staff" ? "staff" :
+    ["parent", "guardian-relationships", "guardian-binding"].includes(path[0] ?? "") ? "parent" : null;
+  if (requiredRole && token) {
+    try {
+      const check = await fetch(new URL("/me", upstream), {
+        headers: { authorization: "Bearer " + token, accept: "application/json",...websiteCampusHeaders(request.headers.get("cookie")) },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+      });
+      if (check.status === 401) {
+        clearWebsiteSessionCookies(responseHeaders, request.url);
+        return json({ error: { code: "UNAUTHENTICATED", message: "登录状态已失效，请重新登录。" } }, 401, responseHeaders);
+      }
+      if (!check.ok) return error(503, "IDENTITY_UNAVAILABLE");
+      const payload: unknown = await check.json();
+      const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);
+      if (identity?.role !== requiredRole)
+        return error(403, "ROLE_NOT_ALLOWED");
+    } catch {
+      return error(503, "IDENTITY_UNAVAILABLE");
+    }
+  }
+
 
   const body = method === "GET" ? { ok: true as const } : await readJsonBody(request);
   if (!body.ok) return body.response;
@@ -685,6 +709,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const headers = new Headers({ accept: "application/json" });
   if (body.value !== undefined) headers.set("content-type", "application/json");
   if (token) headers.set("authorization", `Bearer ${token}`);
+  for(const [name,value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))headers.set(name,value);
   const target = new URL(`/${path.join("/")}`, upstream);
 
   try {
@@ -697,8 +722,15 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       ...(body.value === undefined ? {} : { body: JSON.stringify(body.value) }),
     });
     const payload: unknown = await response.json().catch(() => undefined);
+    if (response.ok && path.length === 1 && path[0] === "me" &&
+        token && readWebsiteSession(request.headers.get("cookie"), COOKIE)?.legacy &&
+        resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined)) {
+      responseHeaders.append("set-cookie", websiteSessionCookie(token, undefined, request.url));
+      clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
+    }
+
     if (!isLogin && response.status === 401) {
-      responseHeaders.set("set-cookie", cookieHeader("", 0, request));
+      clearWebsiteSessionCookies(responseHeaders, request.url);
       return json(
         { error: { code: "UNAUTHENTICATED", message: "请重新登录。" } },
         401,
@@ -832,6 +864,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       );
       if (!Number.isFinite(maxAge) || maxAge < 1) return error(502, "INVALID_LOCAL_API_RESPONSE");
       responseHeaders.set("set-cookie", cookieHeader(data.access_token as string, maxAge, request));
+      responseHeaders.append("set-cookie",websiteCampusCookie("",request.url));
+      clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
       const safeData = { ...data };
       delete safeData.access_token;
       const safePayload = {
@@ -846,7 +880,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       path[1] === "account" &&
       ["username", "password", "logout-all"].includes(path[2] ?? "")
     ) {
-      responseHeaders.set("set-cookie", cookieHeader("", 0, request));
+      clearWebsiteSessionCookies(responseHeaders, request.url);
     }
     return json(payload, response.status, responseHeaders);
   } catch {
@@ -854,7 +888,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       {
         error: {
           code: "LOCAL_API_UNAVAILABLE",
-          message: "本机成长记录服务暂不可用。",
+          message: "成长记录服务暂不可用。",
         },
       },
       503,

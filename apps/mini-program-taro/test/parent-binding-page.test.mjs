@@ -72,7 +72,7 @@ async function setup(t, initialApplications = []) {
   function assertApproved() {
     assert.match(page.text(), /审核已通过/u);
     assert.match(page.text(), /监护关系已建立/u);
-    assert.doesNotMatch(page.text(), /审核状态：等待员工审核/u);
+    assert.doesNotMatch(page.text(), /审核状态：等待老师审核/u);
     assert.equal(page.byClass("binding-receipt").length, 0,
       "the old local PENDING receipt must not override server-approved state");
   }
@@ -84,7 +84,7 @@ test("page host executes the real scoped readers and submits only confirmed synt
   assert.deepEqual(flow.getCalls().map(([, path]) => path).sort(), [...paths].sort());
   assert.match(flow.page.text(), /合成学生甲/u);
   await flow.submit();
-  assert.match(flow.page.text(), /审核状态：等待员工审核/u);
+  assert.match(flow.page.text(), /审核状态：等待老师审核/u);
 });
 
 test("returning to the binding page refreshes a pending application approved on another client", async (t) => {
@@ -119,7 +119,7 @@ test("failed refresh preserves the successful submission receipt and a successfu
   await flow.page.settle();
   assert.equal(flow.page.byClass("binding-receipt").length, 1,
     "a failed read must not discard a known successful submission receipt");
-  assert.match(flow.page.text(), /审核状态：等待员工审核/u);
+  assert.match(flow.page.text(), /审核状态：等待老师审核/u);
   assert.doesNotMatch(flow.page.text(), /审核已通过/u);
   assert.ok(flow.page.button("重新读取"), "failed state offers an explicit read retry");
   flow.server.failReads = false;

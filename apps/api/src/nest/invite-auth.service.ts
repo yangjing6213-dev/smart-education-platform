@@ -419,6 +419,9 @@ export class InviteAuthService implements InviteAuthOperations {
       display_name: displayName,
       password_hash: passwordHash,
       role: input.role,
+      campus_id: input.campus_id,
+      class_refs: input.class_refs,
+      guardian: input.guardian,
       scope: input.scope,
       now: this.now(),
     });
@@ -445,14 +448,15 @@ export class InviteAuthService implements InviteAuthOperations {
     return this.accountStore.createProfileChangeRequest(actorId, tenantId, cleaned, this.now());
   }
 
-  public async listProfileChangeRequests(tenantId: string): Promise<readonly ProfileChangeRecord[]> {
+  public async listProfileChangeRequests(tenantId: string,campusIds?: readonly string[]): Promise<readonly ProfileChangeRecord[]> {
     await this.ensureInitialized();
-    return this.accountStore.listProfileChangeRequests(tenantId);
+    return this.accountStore.listProfileChangeRequests(tenantId,campusIds);
   }
 
   public async reviewProfileChangeRequest(input: {
     readonly requestId: string;
     readonly tenantId: string;
+    readonly campusIds?: readonly string[];
     readonly reviewerId: string;
     readonly expectedVersion: number;
     readonly approved: boolean;

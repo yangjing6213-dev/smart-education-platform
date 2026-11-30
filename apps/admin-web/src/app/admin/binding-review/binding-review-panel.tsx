@@ -185,7 +185,7 @@ export function AdminBindingReviewPanel() {
       className="binding-review-panel"
       data-binding-review-state={state}
     >
-      <header className="binding-review-header">
+      <header className="binding-review-header" data-page-hero>
         <p className="binding-review-eyebrow">机构管理 · 家长关系</p>
         <h1 id="binding-review-title">家长关系审核</h1>
         <p>审核范围由当前账号的校区权限决定，不显示学生内部编号或其他校区申请。</p>

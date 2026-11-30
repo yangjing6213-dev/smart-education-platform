@@ -8,10 +8,12 @@ import "./index.css";
 
 const roleNames: Record<InviteRole, string> = {
   PARENT: "家长",
-  STAFF: "员工",
+  STAFF: "老师",
+  ADMIN: "管理员",
 };
 
 const rolePages: Record<InviteRole, string> = {
+  ADMIN: "/pages/admin/community/index",
   PARENT: "/pages/parent/home/index",
   STAFF: "/pages/staff/workbench/index",
 };
@@ -65,11 +67,11 @@ export default function InviteLoginPage() {
       <View className="auth-card">
         <Text className="auth-eyebrow">机构邀请账号</Text>
         <Text className="auth-title">欢迎回来</Text>
-        <Text className="auth-description">使用机构提供的账号和密码登录。</Text>
+        <Text className="auth-description">同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。</Text>
 
         {snapshot.status === "READY" ? (
           <View className="auth-ready">
-            <Text className="auth-ready-name">{snapshot.displayName}</Text>
+            <Text className="auth-ready-name">{snapshot.displayName.endsWith(roleNames[snapshot.roles[0]!]) ? snapshot.displayName : snapshot.displayName + roleNames[snapshot.roles[0]!]}，你好！</Text>
             <Text className="auth-ready-role">
               {snapshot.roles.map((role) => roleNames[role]).join(" · ")}
             </Text>
@@ -83,7 +85,7 @@ export default function InviteLoginPage() {
                   className="auth-role-button"
                   onClick={() => enterRole(role)}
                 >
-                  进入{roleNames[role]}
+                  进入工作台
                 </Button>
               ))}
             </View>

@@ -398,7 +398,7 @@ export default function ParentPickupPage() {
         <Text className="pickup-eyebrow">同芯学园 · 家长服务</Text>
         <Text className="pickup-title">接送授权</Text>
         <Text className="pickup-copy">
-          为已审核关联的孩子安排接送人。到校交接时，由员工核对二维码和现场信息。
+          为已审核关联的孩子安排接送人。到校交接时，由老师核对二维码和现场信息。
         </Text>
       </View>
 
@@ -616,7 +616,7 @@ export default function ParentPickupPage() {
                       className="pickup-qr-canvas"
                     />
                     <Text className="pickup-qr-caption">
-                      请由员工在现场扫描　·　{showExpiry(issuedCredential.expiresAt)} 前有效
+                      请由老师在现场扫描　·　{showExpiry(issuedCredential.expiresAt)} 前有效
                     </Text>
                     <Text className="pickup-qr-caption">
                       请勿转发或截图留存；撤销授权后二维码立即失效。
@@ -652,7 +652,7 @@ export default function ParentPickupPage() {
       ) : null}
 
       <Text className="pickup-footnote">
-        接送凭证仅在本机临时显示；实际离校由员工现场核验后确认。
+        接送凭证仅在本机临时显示；实际离校由老师现场核验后确认。
       </Text>
     </View>
   );

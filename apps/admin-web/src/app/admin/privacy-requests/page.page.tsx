@@ -14,10 +14,10 @@ export default function PrivacyRequestsPage() {
         <PrivacyRequestsPanel baseUrl={baseUrl} />
       ) : (
         <section aria-labelledby="privacy-review-unavailable" className="pickup-review">
-          <header className="pickup-review-header">
-            <p className="pickup-review-eyebrow">隐私申请 · 本机合成资料</p>
+          <header className="pickup-review-header" data-page-hero>
+
             <h1 id="privacy-review-unavailable">隐私申请审核暂不可用</h1>
-            <p>当前地址不在允许的本机范围内，请从本机管理工作台重新打开此页面。</p>
+            <p>当前服务地址不在允许范围内，请从管理工作台重新打开此页面。</p>
           </header>
         </section>
       )}

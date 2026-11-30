@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Headers, Request, Response, URL, process */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -61,7 +62,7 @@ async function environment(run) {
 test("same-origin meals proxy forwards only server-held identity and strips internal fields", async () => {
   await environment(async () => {
     const calls = [];
-    globalThis.fetch = async (input, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (input, init) => {
       calls.push({ input: String(input), init });
       return Response.json({
         data: [
@@ -74,7 +75,7 @@ test("same-origin meals proxy forwards only server-held identity and strips inte
           },
         ],
       });
-    };
+    });
     const response = await proxy.GET(request(["meals"]), context(["meals"]));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { data: [row] });
@@ -88,10 +89,10 @@ test("same-origin meals proxy forwards only server-held identity and strips inte
 test("same-origin meals proxy supports exact versioned create update publish and withdrawal", async () => {
   await environment(async () => {
     const calls = [];
-    globalThis.fetch = async (input, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (input, init) => {
       calls.push({ input: String(input), init });
       return Response.json({ data: row });
-    };
+    });
     const cases = [
       ["POST", "draft", { payload, expected_version: null }],
       ["PUT", "draft", { payload, expected_version: 1 }],
@@ -115,10 +116,10 @@ test("same-origin meals proxy supports exact versioned create update publish and
 test("meal proxy denies missing sessions, foreign origins, scope injection and unsafe methods before forwarding", async () => {
   await environment(async () => {
     let calls = 0;
-    globalThis.fetch = async () => {
+    globalThis.fetch = fixtureFetch("admin", async () => {
       calls++;
       return Response.json({ data: row });
-    };
+    });
     const draft = ["meals", ID, "draft"];
     assert.equal(
       (await proxy.GET(request(["meals"], "GET", undefined, { cookie: "" }), context(["meals"])))
@@ -163,7 +164,7 @@ test("meal proxy rejects malformed duplicate and contradictory upstream menus", 
       [{ ...row, actions: ["destroy"] }],
       [{ ...row, status: { toString: "DRAFT" } }],
     ]) {
-      globalThis.fetch = async () => Response.json({ data });
+      globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data }));
       assert.equal((await proxy.GET(request(["meals"]), context(["meals"]))).status, 502);
     }
   });

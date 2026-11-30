@@ -102,7 +102,7 @@ test("account updates persist and desktop and mobile navigation return each user
         ...account,
         username: "staff.account",
         identity: { actor_id: "00000000-0000-4000-8000-000000000002", display_name: "模拟老师" },
-        memberships: [{ ...account.memberships[0], capabilities: ["task:read", "identity:read", "memberships:read"] }],
+        memberships: [{ ...account.memberships[0], capabilities: ["task:read", "care:review", "identity:read", "memberships:read"] }],
       };
       const service = new InviteAuthService([account, staff]);
       const api = await createApiApp({ inviteAuthService: service });
@@ -206,8 +206,8 @@ test("account updates persist and desktop and mobile navigation return each user
   const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
   await capture(page, resolve(artifacts, "account-parent.png"), true);
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
-  const returnLink = "#site-navigation a[href='/web/workspace']";
-  assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "返回工作台");
+  let returnLink = "#site-navigation a[href='/web/parent/home']";
+  assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "家长首页");
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "家长从我的账号返回家长首页");
   const staffLogin = await evaluate(page, `(async () => {
@@ -220,6 +220,7 @@ test("account updates persist and desktop and mobile navigation return each user
   assert.equal(staffLogin, 200);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
+  returnLink = "#site-navigation a[href='/web/staff/workbench']";
   await clickParentControl(page, ".menu-toggle");
   await waitForExpression(page, "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true'", "手机菜单可展开");
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));

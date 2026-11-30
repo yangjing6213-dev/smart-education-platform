@@ -18,7 +18,7 @@ import styles from "./staff-credentials.module.css";
 
 const EMPTY: StaffCredentialSnapshot = {
   status: "IDLE",
-  message: "请选择模拟负责人查看授权校区的资格材料。",
+  message: "请选择负责人查看授权校区的资格材料。",
   profile: "owner-east",
   label: "",
   actorId: "",
@@ -50,7 +50,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
   const [profile, setProfile] = useState<StaffCredentialProfile>("owner-east");
   const [selectedStaffKey, setSelectedStaffKey] = useState("staff-0");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState("正在连接本机资格材料服务…");
+  const [feedback, setFeedback] = useState("正在读取资格材料…");
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -96,7 +96,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
     event.preventDefault();
     const staff = employeeByKey.get(selectedStaffKey);
     if (!staff) {
-      setFeedback("当前校区没有可添加资格材料的在职模拟老师。");
+      setFeedback("当前校区没有可添加资格材料的在职老师。");
       return;
     }
     const data = new FormData(event.currentTarget);

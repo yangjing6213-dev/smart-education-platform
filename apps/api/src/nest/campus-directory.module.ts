@@ -1,0 +1,289 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpException,
+  Inject,
+  Module,
+  Param,
+  Post,
+  Req,
+  type DynamicModule,
+} from "@nestjs/common";
+import { resolveAuthContext } from "@student-care/auth";
+import {
+  directoryObject,
+  directoryUuid,
+  parseDirectoryStudentInput,
+  parseDirectoryStaffInput,
+  directoryPhone,
+  parseGuardianLink,
+  resolveWebsiteIdentity,
+  type CampusChoice,
+  type DirectoryPayload,
+  type DirectoryStudentInput,
+  type DirectoryStaffInput,
+} from "@student-care/contracts";
+import {
+  TRUSTED_AUTH_PROVIDER,
+  INVITE_AUTH_SERVICE,
+  type InviteAuthOperations,
+  type ApiAppOptions,
+  type ApiHttpRequest,
+  type TrustedAuthProvider,
+} from "./api-tokens.js";
+export interface DirectoryScope {
+  tenantId: string;
+  campusId: string;
+}
+export interface DirectoryContext extends DirectoryScope {
+  actorId: string;
+  role: "admin" | "staff" | "parent";
+}
+export interface CampusDirectoryOperations {
+  campuses(scopes: DirectoryScope[]): Promise<CampusChoice[]>;
+  list(ctx: DirectoryContext): Promise<DirectoryPayload>;
+  createClass(ctx: DirectoryContext, name: string): Promise<void>;
+  student(ctx: DirectoryContext, id: string, input: DirectoryStudentInput): Promise<void>;
+  staff(ctx: DirectoryContext, id: string, input: DirectoryStaffInput): Promise<void>;
+  contact(ctx: DirectoryContext, phone: string, version: number): Promise<void>;
+}
+const OPS = Symbol("CAMPUS_DIRECTORY"),
+  RAW = Symbol("CAMPUS_RAW_AUTH");
+export function directoryReject(status: number, code: string): never {
+  throw new HttpException(
+    {
+      error: {
+        code,
+        message:
+          status === 409
+            ? "资料已变化，请刷新后重试。"
+            : status === 403
+              ? "当前账号无权访问此校区或班级。"
+              : status === 404
+                ? "资料不存在或不在当前范围内。"
+                : "请求未完成，请核对填写内容。",
+      },
+    },
+    status,
+  );
+}
+@Controller()
+class CampusDirectoryController {
+  constructor(
+    @Inject(OPS) private readonly ops: CampusDirectoryOperations,
+    @Inject(TRUSTED_AUTH_PROVIDER) private readonly auth: TrustedAuthProvider,
+    @Inject(RAW) private readonly raw: TrustedAuthProvider,
+    @Inject(INVITE_AUTH_SERVICE) private readonly accounts: InviteAuthOperations | undefined,
+  ) {}
+  private clean(r: ApiHttpRequest) {
+    if (
+      Object.keys(r.query).length ||
+      ["x-tenant-id", "x-campus-id", "x-user-id", "x-member-id", "x-actor-id", "x-role"].some(
+        (h) => r.headers[h] !== undefined,
+      )
+    )
+      directoryReject(400, "INVALID_SCOPE");
+  }
+  private async context(r: ApiHttpRequest, role: string): Promise<DirectoryContext> {
+    this.clean(r);
+    const auth = resolveAuthContext(await this.auth(r));
+    if (!auth.ok) directoryReject(401, "UNAUTHENTICATED");
+    const identity = resolveWebsiteIdentity({
+      ...auth.context.identity,
+      memberships: auth.context.memberships,
+    });
+    if (identity?.role !== role) directoryReject(403, "FORBIDDEN_ROLE");
+    const required =
+      role === "admin" ? "memberships:manage" : role === "staff" ? "care:write" : "binding:read";
+    const m = auth.context.memberships.find(
+      (m) =>
+        m.status === "ACTIVE" && m.campus_ids.length === 1 && m.capabilities.includes(required),
+    );
+    if (!m) directoryReject(403, "FORBIDDEN_SCOPE");
+    return {
+      tenantId: m.tenant_id,
+      campusId: m.campus_ids[0]!,
+      actorId: auth.context.identity.actor_id,
+      role: identity.role,
+    };
+  }
+  private async run<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof HttpException) throw e;
+      if (directoryObject(e) && e.code === "P2034") directoryReject(409, "VERSION_CONFLICT");
+      directoryReject(503, "DIRECTORY_UNAVAILABLE");
+    }
+  }
+  @Get("identity/campuses")
+  @Header("Cache-Control", "private, no-store")
+  async campuses(@Req() r: ApiHttpRequest) {
+    this.clean(r);
+    const auth = resolveAuthContext(await this.raw(r));
+    if (!auth.ok) directoryReject(401, "UNAUTHENTICATED");
+    const scopes = auth.context.memberships
+      .filter((m) => m.status === "ACTIVE")
+      .flatMap((m) => m.campus_ids.map((campusId) => ({ tenantId: m.tenant_id, campusId })));
+    const choices = await this.run(() => this.ops.campuses(scopes));
+    const requested = r.headers["x-campus-selection"],
+      selected = requested === undefined ? choices[0]?.id : requested;
+    if (typeof selected !== "string" || !choices.some((c) => c.id === selected))
+      directoryReject(403, "FORBIDDEN_SCOPE");
+    return { data: { campuses: choices, selected_id: selected } };
+  }
+  @Get("admin/directory")
+  @Header("Cache-Control", "private, no-store")
+  async admin(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "admin");
+    return { data: await this.run(() => this.ops.list(c)) };
+  }
+  @Get("staff/directory")
+  @Header("Cache-Control", "private, no-store")
+  async teacher(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "staff");
+    return { data: await this.run(() => this.ops.list(c)) };
+  }
+  @Get("parent/directory")
+  @Header("Cache-Control", "private, no-store")
+  async parent(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "parent");
+    return { data: await this.run(() => this.ops.list(c)) };
+  }
+
+  @Post("admin/directory/accounts")
+  @Header("Cache-Control", "private, no-store")
+  async createAccount(@Req() r: ApiHttpRequest, @Body() v: unknown) {
+    const c = await this.context(r, "admin");
+    if (!this.accounts) directoryReject(503, "ACCOUNT_UNAVAILABLE");
+    if (
+      !directoryObject(v) ||
+      Object.keys(v).some(
+        (k) =>
+          ![
+            "username",
+            "display_name",
+            "password",
+            "role",
+            "campus_id",
+            "class_refs",
+            "guardian",
+          ].includes(k),
+      ) ||
+      typeof v.username !== "string" ||
+      typeof v.display_name !== "string" ||
+      typeof v.password !== "string" ||
+      !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(v.role)) ||
+      v.campus_id !== c.campusId ||
+      (v.class_refs !== undefined &&
+        (!Array.isArray(v.class_refs) ||
+          v.class_refs.length > 30 ||
+          !v.class_refs.every(
+            (s) => typeof s === "string" && s.trim() === s && s.length > 0 && s.length <= 80,
+          ))) ||
+      (v.guardian !== undefined && !parseGuardianLink(v.guardian))
+    )
+      directoryReject(400, "INVALID_INPUT");
+    const result = await this.accounts.createManagedAccount({
+      scope: {
+        actor_id: c.actorId,
+        tenant_id: c.tenantId,
+        campus_ids: [c.campusId],
+        capabilities: ["memberships:manage"],
+      },
+      username: v.username as string,
+      display_name: v.display_name as string,
+      password: v.password as string,
+      role: v.role as "GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN",
+      campus_id: c.campusId,
+      class_refs: Array.isArray(v.class_refs) ? (v.class_refs as string[]) : undefined,
+      guardian: v.guardian === undefined ? undefined : parseGuardianLink(v.guardian),
+    });
+    if (!result.result.ok)
+      directoryReject(
+        result.result.reason === "USERNAME_TAKEN"
+          ? 409
+          : result.result.reason === "FORBIDDEN_SCOPE"
+            ? 403
+            : 400,
+        "ACCOUNT_CREATE_FAILED",
+      );
+    return { data: { saved: true } };
+  }
+  @Post("admin/directory/classes")
+  @Header("Cache-Control", "private, no-store")
+  async createClass(@Req() r: ApiHttpRequest, @Body() v: unknown) {
+    const c = await this.context(r, "admin");
+    if (
+      !directoryObject(v) ||
+      Object.keys(v).length !== 1 ||
+      typeof v.name !== "string" ||
+      v.name !== v.name.trim() ||
+      !v.name ||
+      v.name.length > 80 ||
+      [...v.name].some(c=>c.charCodeAt(0)<32||c==="<"||c===">")
+    )
+      directoryReject(400, "INVALID_INPUT");
+    await this.run(() => this.ops.createClass(c, v.name as string));
+    return { data: { saved: true } };
+  }
+  @Post("admin/directory/students/:id")
+  @Header("Cache-Control", "private, no-store")
+  async adminStudent(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.saveStudent(r, id, v, "admin");
+  }
+  @Post("staff/directory/students/:id")
+  @Header("Cache-Control", "private, no-store")
+  async teacherStudent(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.saveStudent(r, id, v, "staff");
+  }
+  private async saveStudent(r: ApiHttpRequest, id: string, v: unknown, role: string) {
+    const c = await this.context(r, role),
+      input = parseDirectoryStudentInput(v);
+    if (!directoryUuid(id) || !input) directoryReject(400, "INVALID_INPUT");
+    await this.run(() => this.ops.student(c, id, input));
+    return { data: { saved: true } };
+  }
+  @Post("admin/directory/staff/:id")
+  @Header("Cache-Control", "private, no-store")
+  async staff(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    const c = await this.context(r, "admin"),
+      input = parseDirectoryStaffInput(v);
+    if (!directoryUuid(id) || !input) directoryReject(400, "INVALID_INPUT");
+    await this.run(() => this.ops.staff(c, id, input));
+    return { data: { saved: true } };
+  }
+  @Post("parent/directory/contact")
+  @Header("Cache-Control", "private, no-store")
+  async contact(@Req() r: ApiHttpRequest, @Body() v: unknown) {
+    const c = await this.context(r, "parent");
+    if (
+      !directoryObject(v) ||
+      Object.keys(v).sort().join(",") !== "phone,version" ||
+      !directoryPhone(v.phone) ||
+      !v.phone ||
+      !Number.isSafeInteger(v.version) ||
+      Number(v.version) < 0
+    )
+      directoryReject(400, "INVALID_INPUT");
+    await this.run(() => this.ops.contact(c, v.phone as string, v.version as number));
+    return { data: { saved: true } };
+  }
+}
+@Module({})
+export class CampusDirectoryModule {
+  static register(options: ApiAppOptions, raw: TrustedAuthProvider): DynamicModule {
+    return {
+      module: CampusDirectoryModule,
+      controllers: [CampusDirectoryController],
+      providers: [
+        { provide: OPS, useValue: options.campusDirectoryOperations },
+        { provide: INVITE_AUTH_SERVICE, useValue: options.inviteAuthService },
+        { provide: TRUSTED_AUTH_PROVIDER, useValue: options.getTrustedAuthResult },
+        { provide: RAW, useValue: raw },
+      ],
+    };
+  }
+}

@@ -60,7 +60,7 @@ function today(): string {
 
 export default function StaffCareRecordPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
-  const [message, setMessage] = useState("正在读取当前员工有权处理的成长记录…");
+  const [message, setMessage] = useState("正在读取当前老师有权处理的成长记录…");
   const [records, setRecords] = useState<StaffCareRecord[]>([]);
   const [students, setStudents] = useState<CareRecordStudent[]>([]);
   const [studentId, setStudentId] = useState("");
@@ -107,7 +107,7 @@ export default function StaffCareRecordPage() {
       setStudentId((current) => current || result.students[0]?.id || "");
       setMessage(
         resultMessage ??
-          (result.records.length ? "仅显示当前员工有权处理的记录。" : "当前范围内暂无成长记录。"),
+          (result.records.length ? "仅显示当前老师有权处理的记录。" : "当前范围内暂无成长记录。"),
       );
       setStatus("READY");
     } catch (error) {
@@ -179,7 +179,7 @@ export default function StaffCareRecordPage() {
             ? `撤回后将取消${record.student_display_ref}的这条成长记录，家长无法查看。`
             : action === "resubmit"
               ? `将${record.student_display_ref}修改后的成长记录重新提交审核。`
-              : `将${record.student_display_ref}的成长记录提交给其他员工审核。`;
+              : `将${record.student_display_ref}的成长记录提交给其他老师审核。`;
     inFlight.current = true;
     setBusyId(record.id);
     try {
@@ -208,7 +208,7 @@ export default function StaffCareRecordPage() {
               ? "发布已撤销，家长暂时无法查看。"
               : action === "submit" || action === "resubmit"
                 ? "成长记录已提交审核。"
-                : "审核结果已保存。请由授权员工单独发布。",
+                : "审核结果已保存。请由授权老师单独发布。",
       );
       if (action === "resubmit") setResubmitId("");
     } catch (error) {
@@ -246,8 +246,8 @@ export default function StaffCareRecordPage() {
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage(
         decision === "confirm"
-          ? "审核已通过；发布还需由授权员工单独完成。"
-          : "已退回修改，填写员工可以更新后重新提交。",
+          ? "审核已通过；发布还需由授权老师单独完成。"
+          : "已退回修改，填写老师可以更新后重新提交。",
       );
     } catch (error) {
       if (mounted.current) setMessage(errorMessage(error));
@@ -267,10 +267,10 @@ export default function StaffCareRecordPage() {
   return (
     <View className="staff-care-page">
       <View className="staff-care-intro">
-        <Text className="staff-care-eyebrow">员工端 · 成长记录</Text>
+        <Text className="staff-care-eyebrow">老师端 · 成长记录</Text>
         <Text className="staff-care-title">填写与审核</Text>
         <Text className="staff-care-copy">
-          记录使用固定选项；提交后由其他授权员工审核，通过后再单独发布给家长。
+          记录使用固定选项；提交后由其他授权老师审核，通过后再单独发布给家长。
         </Text>
       </View>
 

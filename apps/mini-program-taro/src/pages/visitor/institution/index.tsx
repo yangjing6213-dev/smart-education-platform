@@ -1,5 +1,5 @@
 import Taro from "@tarojs/taro";
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
 import { INSTITUTION_CULTURE, INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import "../public-info.css";
 
@@ -13,11 +13,9 @@ export default function VisitorInstitution() {
         ‹ 返回访客首页
       </Button>
 
-      <View className="public-info-hero">
-        <Text className="public-info-eyebrow">同芯学园</Text>
-        <Text className="public-info-title">机构介绍</Text>
-        <Text className="public-info-summary">{INSTITUTION_INTRODUCTION}</Text>
-      </View>
+      <Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-institution.png" mode="widthFix" ariaLabel="学园介绍" />
+      <View className="public-info-section"><Text className="public-info-summary">{INSTITUTION_INTRODUCTION}</Text></View>
+      <Button onClick={() => void Taro.navigateTo({ url: "/pages/visitor/teachers/index" })}>认识教师团队</Button>
 
       <View className="public-info-section">
         <Text className="public-info-section-title">企业文化</Text>
@@ -36,7 +34,7 @@ export default function VisitorInstitution() {
           className="public-info-action public-info-action-primary"
           onClick={() => void Taro.navigateTo({ url: "/pages/visitor/day-flow/index" })}
         >
-          查看一日流程
+          查看一日陪伴
         </Button>
         <Button
           className="public-info-action"

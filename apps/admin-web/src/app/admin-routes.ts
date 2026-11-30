@@ -1,7 +1,8 @@
 export const ADMIN_ROUTES = [
   { href: "/admin/institution", label: "机构概览" },
   { href: "/admin/home-content", label: "首页内容" },
-  { href: "/admin/public-teachers", label: "教师介绍" },
+  { href: "/admin/parent-reviews", label: "家长评价审核" },
+  { href: "/admin/public-teachers", label: "教师团队" },
   { href: "/admin/meals", label: "餐食" },
   { href: "/admin/fees", label: "费用管理" },
   { href: "/admin/student-transfers", label: "学生转班审核" },
@@ -10,6 +11,7 @@ export const ADMIN_ROUTES = [
   { href: "/admin/resources", label: "资源" },
   { href: "/admin/statistics", label: "运营统计" },
   { href: "/admin/learning-safety", label: "学习安全汇总" },
+  { href: "/admin/campus-people", label: "校区人员名单" },
   { href: "/admin/staff", label: "老师账号" },
   { href: "/admin/staff-credentials", label: "老师资格证照" },
   { href: "/admin/staff-operations", label: "老师支持与招聘" },
@@ -40,6 +42,7 @@ export const ADMIN_NAV_GROUPS = [
     id: "approvals",
     label: "审批与审核",
     hrefs: [
+      "/admin/parent-reviews",
       "/admin/student-transfers",
       "/admin/staff-daily-review",
       "/admin/monthly-feedback-review",
@@ -63,6 +66,7 @@ export const ADMIN_NAV_GROUPS = [
       "/admin/resources",
       "/admin/statistics",
       "/admin/learning-safety",
+      "/admin/campus-people",
       "/admin/staff",
       "/admin/staff-credentials",
       "/admin/staff-operations",

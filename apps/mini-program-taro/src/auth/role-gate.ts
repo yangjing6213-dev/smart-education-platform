@@ -1,12 +1,13 @@
 import type { InviteRole, InviteSessionSnapshot } from "./invite-session";
 
-const supportedRoles: readonly InviteRole[] = ["PARENT", "STAFF"];
+const supportedRoles: readonly InviteRole[] = ["ADMIN", "STAFF", "PARENT"];
 
 export function authorizedRoles(
   snapshot: Pick<InviteSessionSnapshot, "status" | "roles">,
 ): InviteRole[] {
   if (snapshot.status !== "READY") return [];
-  return supportedRoles.filter((role) => snapshot.roles.includes(role));
+  const role = supportedRoles.find((role) => snapshot.roles.includes(role));
+  return role ? [role] : [];
 }
 
 export function hasRoleAccess(

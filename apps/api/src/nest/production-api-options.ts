@@ -1,3 +1,17 @@
+import { readFileSync,lstatSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { PrivateDirectory } from "../modules/directory/private-directory.js";
+import { PrismaCampusDirectory } from "../modules/directory/prisma-campus-directory.js";
+function configuredDirectory():PrivateDirectory|undefined {
+  const file=process.env.DIRECTORY_PRIVATE_KEY_FILE;
+  if(!file)return;
+  try {
+    if(!isAbsolute(file)||!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())throw new Error();
+    const encoded=readFileSync(file,"utf8").trim(),key=Buffer.from(encoded,"base64");
+    if(key.length!==32||key.toString("base64")!==encoded)throw new Error();
+    return new PrivateDirectory(key);
+  } catch {throw new Error("Directory encryption configuration is unavailable.");}
+}
 import { InviteAuthService, parseInviteAccountsJson, type PersistedAccountOwner } from "./invite-auth.service.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaAttendanceService } from "../modules/attendance/prisma-attendance.service.js";
@@ -20,6 +34,7 @@ import { PrismaInstitutionService } from "../modules/institution/prisma-institut
 import type { ApiAppOptions } from "./api-tokens.js";
 import { PrismaInviteSessionStore } from "./prisma-invite-session.store.js";
 import { PrismaInviteAccountStore } from "./prisma-invite-account.store.js";
+import { PrismaWebsiteCommunityOperations } from "./website-community.module.js";
 import { PrismaWebContactOperations } from "./web-contact.module.js";
 import { resolvePublicCampusScope } from "./public-campus-scope.js";
 import { PrismaFeesService } from "../modules/fees/prisma-fees.service.js";
@@ -31,6 +46,7 @@ export function createProductionApiOptions(
   inviteAccounts: ReturnType<typeof parseInviteAccountsJson>,
   owner?: PersistedAccountOwner,
 ): ApiAppOptions {
+  const directory = configuredDirectory();
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
   return {
@@ -38,7 +54,7 @@ export function createProductionApiOptions(
       inviteAccounts,
       undefined,
       new PrismaInviteSessionStore(prisma),
-      new PrismaInviteAccountStore(prisma),
+      new PrismaInviteAccountStore(prisma,directory),
       owner,
     ),
     guardianBindingOperations: new PrismaGuardianBindingService(
@@ -82,6 +98,8 @@ export function createProductionApiOptions(
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),
+    websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma),
+    ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory) } : {}),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),
     mealPublicationAuditService: new PrismaMealPublicationAuditService(prisma),
     institutionService: new PrismaInstitutionService(prisma),

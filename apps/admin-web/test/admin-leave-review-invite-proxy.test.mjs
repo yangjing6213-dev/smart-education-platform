@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Headers, Request, Response, URL, process */
 
 import assert from "node:assert/strict";
@@ -64,10 +65,10 @@ test("invite proxy exposes a minimal leave-review projection and sends the serve
       guardian_id: "must-not-reach-browser",
       requester_user_id: "must-not-reach-browser",
     };
-    globalThis.fetch = async (input, init = {}) => {
+    globalThis.fetch = fixtureFetch("admin", async (input, init = {}) => {
       calls.push({ url: String(input), init });
       return Response.json({ data: [upstreamRow] });
-    };
+    });
     try {
       const response = await routeModule.GET(
         request(["staff", "leave-requests"]),
@@ -102,7 +103,7 @@ test("invite proxy accepts only versioned leave decisions and the exact review r
   await withEnvironment(async () => {
     const originalFetch = globalThis.fetch;
     const calls = [];
-    globalThis.fetch = async (input, init = {}) => {
+    globalThis.fetch = fixtureFetch("admin", async (input, init = {}) => {
       calls.push({ url: String(input), init });
       return Response.json({
         data: {
@@ -121,7 +122,7 @@ test("invite proxy accepts only versioned leave decisions and the exact review r
           campus_id: "must-not-reach-browser",
         },
       });
-    };
+    });
     try {
       const path = ["staff", "leave-requests", REQUEST_ID, "review"];
       const response = await routeModule.POST(

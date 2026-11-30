@@ -43,7 +43,7 @@ function contactDetails(value: Record<string, unknown>) {
   const phone = normalizeWebContactPhone(value.phone);
   if (!name || name.length > 40 || /[\p{C}\p{Zl}\p{Zp}]/u.test(name) || !phonePattern.test(phone)) return;
   const { topic } = value;
-  if (topic !== null && (typeof topic !== "string" || !Object.hasOwn(WEB_CONTACT_TOPICS, topic))) return;
+  if (topic !== null && (typeof topic !== "string" || !Object.prototype.hasOwnProperty.call(WEB_CONTACT_TOPICS, topic))) return;
   return { contact_name: name, phone, topic: topic as WebContactTopic | null };
 }
 

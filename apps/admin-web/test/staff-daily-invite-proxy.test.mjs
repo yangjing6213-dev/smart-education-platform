@@ -1,3 +1,4 @@
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 /* global Request, Response, Headers, process, URL */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -65,7 +66,7 @@ test("daily proxy retains all 501 valid pending and historical records", async (
       status: index % 2 ? "RETURNED" : "SUBMITTED",
       actions: index % 2 ? [] : ["confirm", "return"],
     }));
-    globalThis.fetch = async () => Response.json({ data: { records } });
+    globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data: { records } }));
     const response = await proxy.GET(request(["daily-reports"]), context(["daily-reports"]));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { data: { records } });
@@ -83,10 +84,10 @@ test("daily audit proxy accepts only scoped read routes and returns its safe eve
         occurredAt: "2026-10-30T08:00:00.000Z",
       },
     ];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({ data: { events } });
-    };
+    });
     const path = ["daily-reports", id, "audit-events"];
     const response = await proxy.GET(request(path), context(path));
     assert.equal(response.status, 200);
@@ -108,14 +109,14 @@ test("daily proxy uses server-held identity, strips private fields and never cac
   environment(async () => {
     const calls = [];
     const path = ["daily-reports"];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       calls.push({ url: String(url), init });
       return Response.json({
         data: {
           records: [{ ...row, tenantId: "private", createdBy: "private", sourceRefs: ["private"] }],
         },
       });
-    };
+    });
     const response = await proxy.GET(
       request(path, "GET", undefined, { authorization: "Bearer forged", "x-tenant-id": "forged" }),
       context(path),
@@ -132,10 +133,10 @@ test("daily proxy uses server-held identity, strips private fields and never cac
 test("daily proxy accepts only exact versioned review and withdrawal requests", async () =>
   environment(async () => {
     const calls = [];
-    globalThis.fetch = async (url, init) => {
+    globalThis.fetch = fixtureFetch("admin", async (url, init) => {
       calls.push({ url: String(url), body: JSON.parse(init.body) });
       return Response.json({ data: { ...row, status: "RETURNED", actions: [] } });
-    };
+    });
     for (const [action, body] of [
       ["review", { version: 3, action: "CONFIRM" }],
       ["review", { version: 3, action: "RETURN" }],
@@ -203,14 +204,14 @@ test("daily proxy rejects malformed upstream records and preserves failure statu
         },
       },
     ]) {
-      globalThis.fetch = async () => Response.json({ data: { records: [bad] } });
+      globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data: { records: [bad] } }));
       assert.equal((await proxy.GET(request(path), context(path))).status, 502);
     }
-    globalThis.fetch = async () => Response.json({ data: { records: [row, row] } });
+    globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data: { records: [row, row] } }));
     assert.equal((await proxy.GET(request(path), context(path))).status, 502);
     for (const status of [401, 403, 409, 503]) {
-      globalThis.fetch = async () =>
-        Response.json({ error: { message: "private internal details" } }, { status });
+      globalThis.fetch = fixtureFetch("admin", async () =>
+        Response.json({ error: { message: "private internal details" } }, { status }));
       const response = await proxy.GET(request(path), context(path));
       assert.equal(response.status, status);
       assert.doesNotMatch(await response.text(), /private internal/);

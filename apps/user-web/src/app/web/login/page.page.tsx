@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { DirectionIcon } from "../direction-icon";
-import { SiteFooter, SiteHeader } from "../visitor/site-header";
+import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../visitor/site-header";
 import { LoginPanel } from "./login-panel";
 import styles from "./login-panel.module.css";
 
@@ -14,16 +13,16 @@ export default function LoginPage() {
     <>
       <SiteHeader active="login" />
       <main id="main-content" className={styles.main}>
+        <div className={styles.breadcrumb}><SiteBreadcrumb current="账号登录" /></div>
         <div className={styles.layout}>
-          <section className={styles.welcome} aria-labelledby="login-welcome">
-            <p className={styles.eyebrow}>同芯学园 · 用心陪伴</p>
+          <section className={styles.welcome} aria-labelledby="login-welcome" data-page-hero>
             <h1 id="login-welcome">
               每一步成长，
               <br />
               都值得看见。
             </h1>
-            <p>一个受邀账号，连接家长与机构。登录后，只显示你可以使用的服务。</p>
-            <a href="/admin/login" className={styles.back}>机构管理员登录 <DirectionIcon /></a>
+            <p>同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。</p>
+
 
           </section>
           <LoginPanel />

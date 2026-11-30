@@ -41,7 +41,7 @@ test("两个月报页面已注册，员工工作台与家长首页提供入口",
   assert.match(appConfig, /pages\/staff\/child-monthly\/index/u);
   assert.match(appConfig, /pages\/parent\/child-monthly\/index/u);
   assert.match(staffWorkbench, /pages\/staff\/child-monthly\/index/u);
-  assert.match(staffWorkbench, /孩子月度报告/u);
+  assert.match(staffWorkbench, /孩子个人月报/u);
   assert.match(parentHome, /pages\/parent\/child-monthly\/index/u);
   assert.match(parentHome, /孩子月报/u);
 });

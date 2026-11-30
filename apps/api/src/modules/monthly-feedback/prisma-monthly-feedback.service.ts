@@ -1,3 +1,4 @@
+import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import { isDeepStrictEqual } from "node:util";
 import type { ScopeContext } from "@student-care/tenant";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -32,6 +33,7 @@ type Staff = {
   actorId: string;
   membershipId: string;
   classRefs: string[];
+  allClasses: boolean;
   capabilities: readonly MonthlyFeedbackCapability[];
 };
 const include = { createdBy: { select: { membership: { select: { userId: true } } } } } as const;
@@ -111,31 +113,17 @@ async function staffAccess(
   for (const { scope, capabilities } of context.scopes) {
     const { tenantId, campusId, actorId } = scope;
     if (!campusId || !capabilities.includes(capability)) continue;
-    const memberships = await db.membershipCampus.findMany({
-      where: {
-        tenantId,
-        campusId,
-        campus: { status: "ACTIVE" },
-        membership: {
-          userId: actorId,
-          status: "ACTIVE",
-          user: { status: "ACTIVE" },
-          tenant: { status: "ACTIVE" },
-        },
-      },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-    });
-    if (memberships.length !== 1) continue;
-    const member = memberships[0]!;
-    if (!member.classAssignments.length) continue;
-    if (staff.some((s) => s.tenantId === tenantId && s.campusId === campusId))
+    const member = await resolveCampusClassAccess(db, { tenantId, campusId, actorId });
+    if (!member || (!member.allClasses && !member.classRefs.length)) continue;
+    if (staff.some(s => s.tenantId === tenantId && s.campusId === campusId))
       return fail("FORBIDDEN_SCOPE");
     staff.push({
       tenantId,
       campusId,
       actorId,
       membershipId: member.membershipId,
-      classRefs: member.classAssignments.map((c) => c.classRef),
+      classRefs: member.classRefs,
+      allClasses: member.allClasses,
       capabilities,
     });
   }
@@ -145,7 +133,7 @@ async function staffAccess(
 const scoped = (s: Staff) => ({
   tenantId: s.tenantId,
   campusId: s.campusId,
-  classRef: { in: s.classRefs },
+  ...campusClassWhere(s),
 });
 const key = (r: Report) => ({ tenantId: r.tenantId, campusId: r.campusId, id: r.id });
 
@@ -304,7 +292,7 @@ export class PrismaMonthlyFeedbackService {
           (s) =>
             s.tenantId === record.tenantId &&
             s.campusId === record.campusId &&
-            s.classRefs.includes(record.classRef),
+            matchesCampusClass(s, record.classRef),
         )!;
         views.push(projection(await refresh(db, record, actor), actor));
       }
@@ -410,7 +398,7 @@ export class PrismaMonthlyFeedbackService {
         (s) =>
           s.tenantId === record.tenantId &&
           s.campusId === record.campusId &&
-          s.classRefs.includes(record.classRef),
+          matchesCampusClass(s, record.classRef),
       )!;
       if (version !== record.version) throw conflict();
       const fresh = await refresh(db, record, actor);

@@ -40,7 +40,7 @@ export function PublicTeachersPanel() {
       status: "DRAFT",
       version: current.version + 1,
     }));
-    setNotice("草稿已保存（本机演示状态）");
+    setNotice("草稿展示状态已保存");
   }
 
   function publish() {
@@ -50,7 +50,7 @@ export function PublicTeachersPanel() {
       status: "PUBLISHED",
       version: current.version + 1,
     }));
-    setNotice("介绍已发布（本机演示状态）");
+    setNotice("介绍展示状态已发布");
   }
 
   function unpublish() {
@@ -60,7 +60,7 @@ export function PublicTeachersPanel() {
       status: "UNPUBLISHED",
       version: current.version + 1,
     }));
-    setNotice("介绍已下架（本机演示状态）");
+    setNotice("介绍展示状态已下架");
   }
 
   return (
@@ -68,8 +68,8 @@ export function PublicTeachersPanel() {
       aria-labelledby="public-teachers-title"
       className="public-teachers-panel home-content-panel"
     >
-      <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">教师介绍 · 本机合成资料</p>
+      <header className="pickup-review-header" data-page-hero>
+
         <h1 id="public-teachers-title">教师介绍管理</h1>
         <p>仅展示虚构教师介绍。草稿、发布和下架状态只在当前页面有效，不会对外发布。</p>
       </header>

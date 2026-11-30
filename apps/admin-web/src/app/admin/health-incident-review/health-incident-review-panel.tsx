@@ -276,7 +276,7 @@ export function HealthIncidentReviewPanel() {
       className="health-incident-review pickup-review"
       aria-labelledby="health-incident-title"
     >
-      <header className="pickup-review-header">
+      <header className="pickup-review-header" data-page-hero>
         <p className="pickup-review-eyebrow">老师上报 · 校区审核 · 家长查看</p>
         <h1 id="health-incident-title">健康异常审核与发布</h1>
         <p>
@@ -336,7 +336,7 @@ export function HealthIncidentReviewPanel() {
             disabled={busy}
             onChange={(event) => setConfirmed(event.currentTarget.checked)}
           />
-          我已核对当前仅为本机合成记录，处理结果不会自动发送给家长。
+          我已核对当前仅为记录，处理结果不会自动发送给家长。
         </label>
       ) : null}
 
@@ -521,9 +521,7 @@ export function HealthIncidentReviewPanel() {
           </p>
         )}
       </section>
-      <p className="pickup-review-footnote">
-        健康记录只用于本机合成流程验证；不代替专业判断，不发送真实通知。家长只能查看已审核并单独发布的固定摘要。
-      </p>
+
     </section>
   );
 }
