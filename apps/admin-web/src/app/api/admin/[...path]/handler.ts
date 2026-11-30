@@ -1,5 +1,6 @@
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
 import { forwardWebsiteCampus } from "../../../../../../../packages/brand-assets/website-campus-proxy.ts";
+import { forwardWebsiteSupply } from "../../../../../../../packages/brand-assets/website-supply-proxy.ts";
 import { forwardWebsitePickupException } from "../../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
 import { websiteCampusHeaders,websiteCampusCookie } from "../../../../../../../packages/contracts/src/website-campus.ts";
 import { forwardWebsiteCommunity } from "../../../../../../../packages/brand-assets/website-community-proxy.ts";
@@ -1807,6 +1808,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
   const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);
   if(campus)return campus;
+  const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString(),true);
+  if (supply) return supply;
   const pickupException = await forwardWebsitePickupException(request,path,apiOrigin()?.toString(),true);
   if(pickupException)return pickupException;
   const community = await forwardWebsiteCommunity(request,path,{ origin: apiOrigin()?.toString(), publicOrigin: process.env.PUBLIC_API_BASE_URL, publicRef: process.env.PUBLIC_CAMPUS_REF },true);

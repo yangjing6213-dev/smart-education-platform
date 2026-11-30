@@ -13,6 +13,15 @@ const identity = (capabilities: readonly string[]) => ({
   memberships: [{ status: "ACTIVE", capabilities }],
 });
 
+test("supply navigation requires the teacher role and all workflow capabilities",()=>{
+ const caps=["supply:read","supply:create","supply:submit","supply:claim"];
+ const has=(values:readonly string[])=>resolveWebsiteIdentity(identity(values))?.services.some(s=>s.href==="/web/staff/supplies")??false;
+ assert.equal(has(["care:write",...caps]),true);
+ for(const omitted of caps)assert.equal(has(["care:write",...caps.filter(c=>c!==omitted)]),false);
+ assert.equal(has(["binding:read",...caps]),false);
+ assert.equal(has(["memberships:manage",...caps]),false);
+});
+
 test("shared record reads never make a teacher a parent", () => {
   const result = resolveWebsiteIdentity(
     identity(["care:read", "care:write", "task:read", "leave:review"]),

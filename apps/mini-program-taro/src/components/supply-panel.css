@@ -1,0 +1,53 @@
+.mini-supply-page {
+  padding: 24px;
+  background: #f5f8ec;
+  min-height: 100vh;
+  color: #234b36;
+  box-sizing: border-box;
+}
+.mini-supply-heading,
+.mini-supply-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  margin-bottom: 24px;
+  border: 1px solid #d8e4ca;
+  border-radius: 20px;
+  background: #fff;
+}
+.mini-supply-title {
+  font-size: 38px;
+  font-weight: 700;
+}
+.mini-supply-subtitle {
+  font-size: 30px;
+  font-weight: 700;
+}
+.mini-supply-message {
+  display: block;
+  margin: 16px 0;
+  line-height: 1.7;
+}
+.mini-supply-card button,
+.mini-supply-footer button {
+  width: 100%;
+}
+.mini-supply-card {
+  margin-top: 24px;
+}
+.mini-supply-card .mini-field {
+  padding: 18px;
+  border: 1px solid #b5c9a4;
+  border-radius: 10px;
+  background: white;
+}
+.mini-supply-card .mini-supply-primary {
+  background: #1d6f3f;
+  color: white;
+}
+.mini-supply-footer {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}

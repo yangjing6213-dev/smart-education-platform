@@ -47,6 +47,17 @@ const openApiDocumentUrl = existsSync(sourceOpenApiDocumentUrl)
   ? sourceOpenApiDocumentUrl
   : colocatedOpenApiDocumentUrl;
 
+test("OpenAPI supply workflow uses fixed quantities, trusted roles and manual versioned actions",()=>{
+ const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8"));
+ for(const [path,method,capability,role] of [["/staff/supply-requests","get","supply:read","STAFF"],["/staff/supply-requests","post","supply:create","STAFF"],["/staff/supply-requests/{id}/edit","post","supply:create","STAFF"],["/staff/supply-requests/{id}/command","post","supply:read","STAFF"],["/admin/supply-requests","get","supply:review","INSTITUTION_ADMIN"],["/admin/supply-requests/{id}/review","post","supply:review","INSTITUTION_ADMIN"]]){
+  const op=d.paths[path!]?.[method!];assert.ok(op);assert.equal(op["x-required-capability"],capability);assert.equal(op["x-required-role"],role);assert.deepEqual(op.security,[{bearerAuth:[]}]);assert.ok(op.responses["409"]);
+ }
+ const schemas=d.components.schemas;assert.equal(schemas.SupplyDraft.additionalProperties,false);assert.equal(schemas.SupplyDraft.properties.quantity.minimum,1);assert.equal(schemas.SupplyDraft.properties.quantity.maximum,20);
+ assert.deepEqual(schemas.SupplyStaffCommand.properties.action.enum,["SUBMIT","CANCEL","CLAIM"]);assert.deepEqual(schemas.SupplyReviewCommand.properties.action.enum,["CONFIRM","RETURN","OUT_OF_STOCK"]);
+ assert.equal(schemas.SupplyReviewCommand.properties.version.minimum,1);
+ assert.deepEqual(Object.keys(schemas.SupplyProjection.properties),["records","classes","canCreate","canReview"]);
+});
+
 test("OpenAPI exposes scoped student transfer creation and independent review", () => {
   const document = JSON.parse(readFileSync(openApiDocumentUrl, "utf8"));
   for (const [path, method, operationId] of [
@@ -873,6 +884,8 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/pickup-exceptions/{id}/review",
     "/admin/student-transfers",
     "/admin/student-transfers/{id}/review",
+    "/admin/supply-requests",
+    "/admin/supply-requests/{id}/review",
     "/admin/tasks",
     "/admin/tasks/{taskId}/cancel",
     "/admin/tasks/{taskId}/check",
@@ -981,6 +994,9 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/pickup/credentials/preview",
     "/staff/resources",
     "/staff/resources/{resourceId}",
+    "/staff/supply-requests",
+    "/staff/supply-requests/{id}/command",
+    "/staff/supply-requests/{id}/edit",
     "/staff/tasks",
     "/staff/tasks/{taskId}/claim",
     "/staff/tasks/{taskId}/complete",

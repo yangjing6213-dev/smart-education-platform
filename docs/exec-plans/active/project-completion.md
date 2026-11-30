@@ -2,6 +2,74 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
+### A1.652 物资持久化续作（接送异常独立预览已保留）
+
+物资本地阶段记录：真实数据库两项（生命周期、归属/班级/校区隔离、四路并发、审计失败回滚）通过，HTTP与同源代理拒绝分支已通过，全部契约65项通过。小程序老师和管理员使用分别授权的独立入口；正式网页构建与官方工具复核仍待执行。默认Turbopack不编译工作区外临时依赖链接，首次构建失败日志保留，改用既有Webpack验证流程；临时Next类型配置仅关闭Junction路径保留以统一同一React类型的真实文件身份，类型标准不变，不改产品tsconfig/依赖。
+
+接送异常 e90c9e6ab7ad7774fad0889309a7432abda3bccb 的独立回环预览 http://127.0.0.1:63156 保留运行，源码及数据不改。当前仍唯一活动批次 A1.652，接送异常第五轮独立复测已PASS，旧预览和数据继续保留。物资本地实现使用新隔离树 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-supply/source，codex/a1652-supply-persistence；原核心发布审批和顺序保持。
+
+复用既有四类物资、三类用途和1至20份规则，不安装依赖、不改锁文件。新增持久化申请及追加审计两表，仅在独立回环合成数据库执行。老师只能在分派且有效班级创建、编辑草稿/退回、提交、取消本人申请；管理员在当前授权校区人工确认为可领取、退回或缺货；仅原申请老师可领取一次。无自动审批、采购付款、库存或外部服务。串行事务、版本条件、活动重复约束、审计同事务和状态检查阻止重放；读写按可信租户/校区、持久角色/班级及归属校验。
+
+为明确物资职责，仅本地增加 supply:read/create/submit/claim 给老师，supply:read/review 给机构管理员；家长和平台无权。远端启用新表和这些角色能力须另列准确SQL及权限影响后获得批准，不能并入现有 C981 校区迁移确认。网页同源代理、真实API、手机宽度和Mini一致验证；老师与管理员使用独立Mini入口，共35页需同一产物官方工具复核。本地能力不继承原十五门禁PASS。
+
+验证顺序：契约拒绝非法字段/数量/状态与不匹配回执的失败用例；真实数据库草稿至领取、退回重提/缺货/取消、四路并发和审计失败回滚、跨机构/校区/班级/用户拒绝；HTTP/BFF角色/同源/范围拒绝；三角色独立浏览器刷新读回及390px；Mini客户端和官方开发工具；相关类型/Lint/构建。复测预览另建数据，不复用开发自测记录。
+
+精确写集（仅此子范围；已有接送异常产品输入保持）：
+- CREATE packages/contracts/src/supply-workflow.ts
+- CREATE packages/contracts/test/supply-workflow.test.ts
+- MODIFY packages/contracts/src/index.ts
+- MODIFY packages/contracts/src/identity.ts
+- MODIFY packages/contracts/src/website-role.ts
+- MODIFY packages/contracts/test/website-access.test.ts
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- MODIFY packages/contracts/test/identity.test.ts （追加新物资能力，保留原完整枚举断言）
+- MODIFY packages/contracts/package.json
+- CREATE apps/api/src/modules/supplies/prisma-supply-request.service.ts
+- CREATE apps/api/src/nest/supply-request.controller.ts
+- CREATE apps/api/src/nest/supply-request.module.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- MODIFY apps/api/src/nest/invite-account.store.ts
+- CREATE apps/api/test/prisma-supply-request.integration.test.ts
+- CREATE apps/api/test/supply-request-http.test.ts
+- CREATE apps/api/prisma/migrations/202612010004_supply_requests/migration.sql
+- MODIFY apps/api/package.json
+- MODIFY .gitattributes
+- CREATE packages/brand-assets/website-supply-proxy.ts
+- CREATE packages/brand-assets/website-supply-panel.tsx
+- CREATE packages/brand-assets/website-supply.module.css
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
+- MODIFY apps/admin-web/src/app/production-module-status.ts
+- MODIFY apps/admin-web/src/app/admin/supply-request-review/page.page.tsx
+- CREATE apps/user-web/src/app/web/staff/supplies/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/staff-navigation.tsx
+- CREATE apps/admin-web/test/supply-proxy.test.mjs
+- CREATE tests/e2e/website-supply-workflow.spec.mjs
+- CREATE apps/mini-program-taro/src/supplies/supply-workflow.ts
+- CREATE apps/mini-program-taro/src/pages/staff/supplies/index.tsx
+- CREATE apps/mini-program-taro/src/pages/staff/supplies/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/supplies/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/supplies/index.config.ts
+- CREATE apps/mini-program-taro/src/components/supply-panel.tsx
+- CREATE apps/mini-program-taro/src/components/supply-panel.css
+- MODIFY apps/mini-program-taro/src/community/panel.tsx
+- MODIFY apps/mini-program-taro/src/app.config.ts
+- MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.tsx
+- MODIFY apps/mini-program-taro/config/index.ts
+- CREATE apps/mini-program-taro/test/supply-workflow.test.mjs
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs （保留所有原路由断言，仅加入两个新物资路由）
+- MODIFY PLANS.md
+- MODIFY docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/supplies/** （本地脚本、依赖链接清单、编译配置、日志和回执）
+- CREATE artifacts/rc-a1652/run/supplies-private/** （受限本地合成数据库/凭据，排除Git与包）
+- TEMP apps/{user-web,admin-web}/next-env.d.ts （基线不存在，仅本地类型/构建生成，排除提交/包）
+- TEMP .dist-a1652-supplies/** （首次失败编译因工作目录参数产生的隔离输出，保留且排除，不复用）
+- TEMP apps/api/.dist-a1652-supplies/**、apps/{user-web,admin-web}/.next-a1652-supplies-*/**、artifacts/rc-a1652/run/supplies/mini-project/** （隔离产物，不覆盖旧树）
+
+
 ### A1.652 管理模块本地续作（封存候选之后，非新批次）
 
 并发补查定位到锁定 PrismaPg 7.10.0 驱动在事务提交阶段可直接抛 DriverAdapterError(TransactionWriteConflict)，已按该明确类别映射409；权限/缺表等其他错误保持失败。四路并发、审计回滚及原授权/离校保留的真实数据库检查2项通过，非同类错误单测也通过。两站及Mini产品输入未改，保留其2f59467333cc3b284abbd8c3ff52fa5c1c0e5cd6构建和原生检查，API重新编译；同版输入身份由清单逐字节核对。

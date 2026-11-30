@@ -1,0 +1,159 @@
+export const SUPPLY_CATALOG_LABELS = {
+  STATIONERY_SET: "日常文具包",
+  ART_ACTIVITY_SET: "美术活动包",
+  CLEANING_SET: "清洁用品包",
+  FIRST_AID_SET: "基础急救包",
+} as const;
+export const SUPPLY_PURPOSE_LABELS = {
+  CLASS_ACTIVITY: "班级活动",
+  DAILY_OPERATION: "日常运营",
+  EMERGENCY_STOCK: "应急储备",
+} as const;
+export const SUPPLY_STATUS_LABELS = {
+  DRAFT: "草稿",
+  SUBMITTED: "待审核",
+  RETURNED: "已退回",
+  READY: "可领取",
+  OUT_OF_STOCK: "缺货",
+  CANCELLED: "已取消",
+  CLAIMED: "已领取",
+} as const;
+export const SUPPLY_ACTION_LABELS = {
+  SUBMIT: "提交审核",
+  CANCEL: "取消申请",
+  CLAIM: "确认领取",
+  CONFIRM: "确认为可领取",
+  RETURN: "退回修改",
+  OUT_OF_STOCK: "标记缺货",
+} as const;
+export type SupplyAction = keyof typeof SUPPLY_ACTION_LABELS;
+export type SupplyDraft = {
+  classRef: string;
+  catalog: keyof typeof SUPPLY_CATALOG_LABELS;
+  quantity: number;
+  purpose: keyof typeof SUPPLY_PURPOSE_LABELS;
+};
+export type SupplyEdit = Omit<SupplyDraft, "classRef"> & { version: number };
+export type SupplyCommand = { version: number; action: SupplyAction };
+export type SupplyView = SupplyDraft & {
+  id: string;
+  version: number;
+  status: keyof typeof SUPPLY_STATUS_LABELS;
+  authorLabel: string;
+  reviewerLabel: string | null;
+  claimerLabel: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type SupplyProjection = {
+  records: SupplyView[];
+  classes: string[];
+  canCreate: boolean;
+  canReview: boolean;
+};
+const object = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const own = (v: object, key: unknown) =>
+  typeof key === "string" && Object.prototype.hasOwnProperty.call(v, key);
+const exact = (v: unknown, keys: readonly string[]): v is Record<string, unknown> =>
+  object(v) && Object.keys(v).length === keys.length && keys.every((k) => own(v, k));
+const text = (v: unknown): v is string =>
+  typeof v === "string" &&
+  v.trim() === v &&
+  v.length > 0 &&
+  v.length <= 120 &&
+  Array.from(v).every((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127);
+const version = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
+const quantity = (v: unknown): v is number =>
+  Number.isSafeInteger(v) && (v as number) >= 1 && (v as number) <= 20;
+const uuid = (v: unknown): v is string =>
+  typeof v === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(v);
+const time = (v: unknown): v is string =>
+  typeof v === "string" &&
+  /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u.test(v) &&
+  Number.isFinite(Date.parse(v)) &&
+  new Date(v).toISOString() === v;
+function fields(v: Record<string, unknown>) {
+  return (
+    own(SUPPLY_CATALOG_LABELS, v.catalog) &&
+    own(SUPPLY_PURPOSE_LABELS, v.purpose) &&
+    quantity(v.quantity)
+  );
+}
+export function parseSupplyDraft(v: unknown): SupplyDraft | null {
+  return exact(v, ["classRef", "catalog", "quantity", "purpose"]) &&
+    text(v.classRef) &&
+    v.classRef.length <= 80 &&
+    fields(v)
+    ? (v as SupplyDraft)
+    : null;
+}
+export function parseSupplyEdit(v: unknown): SupplyEdit | null {
+  return exact(v, ["version", "catalog", "quantity", "purpose"]) && version(v.version) && fields(v)
+    ? (v as SupplyEdit)
+    : null;
+}
+export function parseSupplyCommand(v: unknown): SupplyCommand | null {
+  return exact(v, ["version", "action"]) &&
+    version(v.version) &&
+    own(SUPPLY_ACTION_LABELS, v.action)
+    ? (v as SupplyCommand)
+    : null;
+}
+export function parseSupplyProjection(v: unknown): SupplyProjection | null {
+  if (
+    !exact(v, ["records", "classes", "canCreate", "canReview"]) ||
+    typeof v.canCreate !== "boolean" ||
+    typeof v.canReview !== "boolean" ||
+    v.canCreate === v.canReview ||
+    !Array.isArray(v.classes) ||
+    v.classes.length > 1000 ||
+    !v.classes.every(text) ||
+    new Set(v.classes).size !== v.classes.length ||
+    !Array.isArray(v.records) ||
+    v.records.length > 5000 ||
+    (v.canReview && v.classes.length > 0)
+  )
+    return null;
+  const seen = new Set<string>();
+  for (const row of v.records) {
+    if (
+      !exact(row, [
+        "id",
+        "version",
+        "classRef",
+        "catalog",
+        "quantity",
+        "purpose",
+        "status",
+        "authorLabel",
+        "reviewerLabel",
+        "claimerLabel",
+        "createdAt",
+        "updatedAt",
+      ]) ||
+      !uuid(row.id) ||
+      seen.has(row.id) ||
+      !version(row.version) ||
+      !text(row.classRef) ||
+      !fields(row) ||
+      !own(SUPPLY_STATUS_LABELS, row.status) ||
+      !text(row.authorLabel) ||
+      !(row.reviewerLabel === null || text(row.reviewerLabel)) ||
+      !(row.claimerLabel === null || text(row.claimerLabel)) ||
+      !time(row.createdAt) ||
+      !time(row.updatedAt) ||
+      row.updatedAt < row.createdAt
+    )
+      return null;
+    if (
+      ["READY", "RETURNED", "OUT_OF_STOCK", "CLAIMED"].includes(row.status as string) &&
+      row.reviewerLabel === null
+    )
+      return null;
+    if ((row.status === "CLAIMED") !== (row.claimerLabel !== null)) return null;
+    seen.add(row.id);
+  }
+  return v as SupplyProjection;
+}

@@ -8220,6 +8220,335 @@
           }
         ]
       }
+    },
+    "/staff/supply-requests": {
+      "get": {
+        "operationId": "listStaffSupplyRequests",
+        "summary": "listStaffSupplyRequests",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:read",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffSupplyRequest",
+        "summary": "createStaffSupplyRequest",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:create",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyDraft"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/supply-requests/{id}/edit": {
+      "post": {
+        "operationId": "editStaffSupplyRequest",
+        "summary": "editStaffSupplyRequest",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:create",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyEdit"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/staff/supply-requests/{id}/command": {
+      "post": {
+        "operationId": "commandStaffSupplyRequest",
+        "summary": "commandStaffSupplyRequest",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:read",
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyStaffCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/supply-requests": {
+      "get": {
+        "operationId": "listAdminSupplyRequests",
+        "summary": "listAdminSupplyRequests",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:review",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        }
+      }
+    },
+    "/admin/supply-requests/{id}/review": {
+      "post": {
+        "operationId": "reviewAdminSupplyRequest",
+        "summary": "reviewAdminSupplyRequest",
+        "description": "Uses one trusted selected tenant/campus and active persisted role. Teachers access only their own assigned active classes and requests; institution administrators manually review their selected authorized campus. Client identity and scope fields or query parameters are rejected. Fixed catalog, quantity 1-20, versioned transitions and append-only audit are atomic. Only the applicant can claim a READY request once. No automated approval, payment or procurement. Duplicate active applications, stale versions and terminal replay return 409.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "supply:review",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped supply projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "description": "No visible scoped record."
+          },
+          "409": {
+            "description": "Duplicate active request, stale version or terminal state."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyReviewCommand"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10118,6 +10447,11 @@
           "leave:read",
           "students:transfer:request",
           "students:transfer:review",
+          "supply:read",
+          "supply:create",
+          "supply:submit",
+          "supply:claim",
+          "supply:review",
           "task:read",
           "library:read",
           "library:manage",
@@ -15130,6 +15464,290 @@
           "request_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "SupplyDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "classRef",
+          "catalog",
+          "quantity",
+          "purpose"
+        ],
+        "properties": {
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "catalog": {
+            "type": "string",
+            "enum": [
+              "STATIONERY_SET",
+              "ART_ACTIVITY_SET",
+              "CLEANING_SET",
+              "FIRST_AID_SET"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CLASS_ACTIVITY",
+              "DAILY_OPERATION",
+              "EMERGENCY_STOCK"
+            ]
+          }
+        }
+      },
+      "SupplyEdit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "catalog",
+          "quantity",
+          "purpose"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "catalog": {
+            "type": "string",
+            "enum": [
+              "STATIONERY_SET",
+              "ART_ACTIVITY_SET",
+              "CLEANING_SET",
+              "FIRST_AID_SET"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CLASS_ACTIVITY",
+              "DAILY_OPERATION",
+              "EMERGENCY_STOCK"
+            ]
+          }
+        }
+      },
+      "SupplyStaffCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "action"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SUBMIT",
+              "CANCEL",
+              "CLAIM"
+            ]
+          }
+        }
+      },
+      "SupplyReviewCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "action"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "RETURN",
+              "OUT_OF_STOCK"
+            ]
+          }
+        }
+      },
+      "SupplyRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "classRef",
+          "catalog",
+          "quantity",
+          "purpose",
+          "status",
+          "authorLabel",
+          "reviewerLabel",
+          "claimerLabel",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "catalog": {
+            "type": "string",
+            "enum": [
+              "STATIONERY_SET",
+              "ART_ACTIVITY_SET",
+              "CLEANING_SET",
+              "FIRST_AID_SET"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CLASS_ACTIVITY",
+              "DAILY_OPERATION",
+              "EMERGENCY_STOCK"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "RETURNED",
+              "READY",
+              "OUT_OF_STOCK",
+              "CANCELLED",
+              "CLAIMED"
+            ]
+          },
+          "authorLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "reviewerLabel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "claimerLabel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SupplyProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "records",
+          "classes",
+          "canCreate",
+          "canReview"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/SupplyRecord"
+            }
+          },
+          "classes": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "canCreate": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SupplyEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SupplyRecord"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "SupplyListEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SupplyProjection"
+          },
+          "request_id": {
+            "type": "string"
           }
         }
       }

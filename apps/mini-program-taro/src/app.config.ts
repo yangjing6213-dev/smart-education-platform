@@ -26,6 +26,8 @@ export default defineAppConfig({
     "pages/parent/leave/index",
     "pages/parent/health-notices/index",
     "pages/staff/workbench/index",
+    "pages/staff/supplies/index",
+    "pages/admin/supplies/index",
     "pages/staff/pickup/index",
     "pages/staff/care-record/index",
     "pages/staff/daily-report/index",

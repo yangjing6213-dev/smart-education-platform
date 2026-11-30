@@ -18,6 +18,7 @@ import styles from "../parent/leave/leave-panel.module.css";
 
 const staffLinks = [
   { page: "workbench", href: "/web/staff/workbench", label: "老师工作台", icon: LayoutDashboard },
+  { page: "supplies", href: "/web/staff/supplies", label: "物资申请", icon: ClipboardList },
   { page: "students", href: "/web/staff/students", label: "班级学生名单", icon: UserRoundCheck },
   { page: "binding", href: "/web/staff/binding", label: "关系审核", icon: UserRoundCheck },
   { page: "daily", href: "/web/staff/daily", label: "工作日报", icon: FileText },

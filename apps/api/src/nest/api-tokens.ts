@@ -1,3 +1,4 @@
+import type { SupplyOperations } from "../modules/supplies/prisma-supply-request.service.js";
 import type { GuardianLink } from "@student-care/contracts";
 import type { PickupExceptionOperations } from "../modules/pickup/prisma-pickup-exception.service.js";
 import type { CampusDirectoryOperations } from "./campus-directory.module.js";
@@ -662,6 +663,7 @@ export interface ApiAppOptions {
   readonly parentGovernanceOperations?: ParentGovernanceOperations;
   readonly parentPickupOperations?: ParentPickupOperations;
   readonly pickupExceptionOperations?: PickupExceptionOperations;
+  readonly supplyOperations?: SupplyOperations;
   readonly parentLearningOperations?: ParentLearningOperations;
   readonly feesOperations?: FeesOperations;
   readonly studentTransferOperations?: StudentTransferOperations;

@@ -149,8 +149,8 @@ function canRequestOrganizationNameChange(
 
 const ROLE_CAPABILITIES: Readonly<Record<ManagedAccountRole, readonly IdentityCapability[]>> = {
   GUARDIAN: ["identity:read", "memberships:read", "binding:apply", "binding:read", "care:read", "leave:read", "leave:apply", "attendance:read", "learning:summary"],
-  STAFF: ["identity:read", "memberships:read", "care:read", "care:write", "daily:read", "daily:create", "daily:submit", "attendance:write", "leave:read", "leave:review", "feedback:read", "feedback:create", "feedback:submit", "task:read", "task:claim", "task:start", "task:complete", "library:read"],
-  INSTITUTION_ADMIN: ["identity:read", "memberships:read", "memberships:manage", "content:write", "content:publish", "binding:review", "care:review", "care:publish", "daily:read", "daily:review", "feedback:read", "feedback:review", "feedback:publish", "fees:manage", "learning:institution-setting", "library:manage", "notice:review", "notice:publish", "attendance:review", "leave:review", "students:transfer:review", "task:read", "task:assign", "task:check"],
+  STAFF: ["supply:read", "supply:create", "supply:submit", "supply:claim", "identity:read", "memberships:read", "care:read", "care:write", "daily:read", "daily:create", "daily:submit", "attendance:write", "leave:read", "leave:review", "feedback:read", "feedback:create", "feedback:submit", "task:read", "task:claim", "task:start", "task:complete", "library:read"],
+  INSTITUTION_ADMIN: ["supply:read", "supply:review", "identity:read", "memberships:read", "memberships:manage", "content:write", "content:publish", "binding:review", "care:review", "care:publish", "daily:read", "daily:review", "feedback:read", "feedback:review", "feedback:publish", "fees:manage", "learning:institution-setting", "library:manage", "notice:review", "notice:publish", "attendance:review", "leave:review", "students:transfer:review", "task:read", "task:assign", "task:check"],
 };
 
 export function managedAccountCapabilities(role: ManagedAccountRole): readonly IdentityCapability[] {
