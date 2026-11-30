@@ -207,8 +207,13 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
 
   const setCredential = async (value) =>
     (async () => {
-      await evaluate(page, "document.querySelector('[data-staff-pickup-credential]').focus()");
+      await page.send("Page.bringToFront");
+      await clickParentControl(page, "[data-staff-pickup-credential]");
+      await waitForExpression(page, "document.activeElement === document.querySelector('[data-staff-pickup-credential]')", "凭证输入框应获得焦点。");
       await page.send("Input.insertText", { text: value });
+      const input = await evaluate(page, "({focused:document.hasFocus(),active:document.activeElement?.id,length:document.querySelector('[data-staff-pickup-credential]')?.value.length,disabled:document.querySelector('[data-staff-pickup-preview]')?.disabled})");
+      t.diagnostic("凭证输入控件诊断（不含凭证）：" + JSON.stringify(input));
+      assert.equal(input.length, 43, "真实键入必须进入当前凭证输入框。");
     })();
   await setCredential(invalidCredential);
   await waitForExpression(

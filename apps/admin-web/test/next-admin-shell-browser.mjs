@@ -202,7 +202,7 @@ async function launchAdminBrowser(t) {
     newContext,
     newPage: async options => (await newContext(options)).newPage(),
   };
-  return { browser, baseUrl, nextMode: "start" };
+  return { browser, baseUrl, nextMode: "dev" };
 }
 
 test("OPPO Sans loads across the admin workspace and standalone login with its license notice", { timeout: 90000 }, async (t) => {
@@ -916,8 +916,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     }
     return route.fallback();
   });
+  const communityRequestStarts = new Map(), communityResponseStatuses = new Map(), communityFinished = [];
   page.on("response", (response) => {
     const url = new URL(response.url());
+    if (url.origin === baseUrl && url.pathname === "/api/admin/community") communityResponseStatuses.set(response.request(), response.status());
     if (url.origin === baseUrl && response.status() === 404)
       notFoundResponses.push({ method: response.request().method(), path: url.pathname });
     if (url.origin === baseUrl && url.pathname === "/api/admin/model-providers" && response.request().method() === "GET" && response.status() === 403)
@@ -941,6 +943,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   });
   page.on("requestfinished", (request) => {
     const url = new URL(request.url());
+    if (url.origin === baseUrl && url.pathname === "/api/admin/community") communityFinished.push({
+      sequence: ++diagnosticSequence, status: communityResponseStatuses.get(request), start: communityRequestStarts.get(request),
+    });
     if (url.origin !== baseUrl || url.pathname !== "/api/admin/me") return;
     adminMeFinishedEvents.push({
       sequence: ++diagnosticSequence,
@@ -992,6 +997,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         pageUrl: page.url(),
       });
     }
+    if (requestUrl.origin === baseUrl && requestUrl.pathname === "/api/admin/community") communityRequestStarts.set(request, {
+      sequence: ++diagnosticSequence, method: request.method(), pageUrl: page.url(),
+      navigationSequence: mainFrameNavigations.at(-1)?.sequence ?? 0,
+    });
     if (new URL(request.url()).pathname !== "/api/admin/me") return;
     let frameUrl = "unavailable";
     try {
@@ -1035,7 +1044,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       isNavigationRequest: request.isNavigationRequest(),
       pageUrl: page.url(),
       requestStart:
-        adminMeRequestStarts.get(request) ?? modelProviderRequestStarts.get(request) ?? null,
+        adminMeRequestStarts.get(request) ?? modelProviderRequestStarts.get(request) ?? communityRequestStarts.get(request) ?? null,
       failureSequence: ++diagnosticSequence,
       failedAt: Date.now(),
     });
@@ -1713,6 +1722,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     await link.click();
     await page.waitForURL(`**${href}`);
     await page.waitForLoadState("networkidle");
+    if (["/admin/public-teachers", "/admin/parent-reviews"].includes(href))
+      await page.locator("[data-community-state=READY]").waitFor();
     assert.equal(await page.locator("h1").innerText(), pageTitle);
     await page.waitForFunction(
       (expectedTitle) => document.title === expectedTitle,
@@ -2873,7 +2884,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         contentType: "application/json",
         body: JSON.stringify({
           data: {
-            actor_id: reviewer ? "synthetic-reviewer" : "synthetic-parent",
+            actor_id: reviewer ? "00000000-0000-4000-8000-000000000104" : "00000000-0000-4000-8000-000000000105",
             display_name: reviewer ? "模拟审核员" : "模拟家长",
             memberships: [
               {
@@ -2881,7 +2892,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
                 campus_ids: ["synthetic-campus"],
                 status: "ACTIVE",
                 capabilities: reviewer
-                  ? ["identity:read", "binding:review"]
+                  ? ["identity:read", "memberships:manage", "binding:review"]
                   : ["identity:read", "binding:apply"],
               },
             ],
@@ -3007,13 +3018,25 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.waitForURL((url) => url.pathname === "/admin/login");
   assert.equal(new URL(page.url()).searchParams.get("next"), "/admin/binding-review");
 
+  // This legacy single-app fixture tests the destination only; real cross-app
+  // parent rendering and API denial are covered by website-role-navigation.spec.
+  await page.route(baseUrl + "/web/parent/home", (route) => route.fulfill({
+    status: 200, contentType: "text/html",
+    body: "<main data-parent-redirect-target>Parent redirect fixture</main>",
+  }));
   await page.locator("#admin-login-username").fill("parent-demo");
   await page.locator("#admin-login-password").fill("synthetic-only-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.waitForURL("**/admin/binding-review");
-  await page.locator("[data-binding-review-state='FORBIDDEN']").waitFor();
+  await page.waitForURL("**/web/parent/home");
+  await page.locator("[data-parent-redirect-target]").waitFor();
   assert.equal(await page.locator(".binding-review-row").count(), 0);
   assert.equal(parentQueueAttempts, 0);
+  await page.goto(baseUrl + "/admin/login?next=" + encodeURIComponent("/admin/binding-review"));
+  await page.locator("#admin-login-username").fill("reviewer-demo");
+  await page.locator("#admin-login-password").fill("synthetic-only-password");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page.waitForURL("**/admin/binding-review");
+  await page.locator("[data-binding-review-state='READY']").waitFor();
   assert.ok(
     bindingApiRequests.some(({ method, path }) => method === "POST" && path === "/identity/login"),
   );
@@ -3375,12 +3398,30 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     expectedModelProviderStrictModeCancellations.length <= 1,
     `模型供应商页 Strict Mode 取消次数超出预期：${JSON.stringify(expectedModelProviderStrictModeCancellations)}`,
   );
+  // React Strict Mode replays this read effect in the dev-only legacy fixture.
+  // A cancellation is accepted only with a completed successful read in the
+  // same page visit; writes, production mode and arbitrary aborts remain errors.
+  const communityCancellationVisits = new Set();
+  const expectedCommunityReplayCancellations = failedRequests.filter((request) => {
+    const url = new URL(request.url), begin = request.requestStart;
+    if (nextMode !== "dev" || request.error !== "net::ERR_ABORTED" || request.isNavigationRequest ||
+        request.resourceType !== "fetch" || url.origin !== baseUrl || url.pathname !== "/api/admin/community" ||
+        begin?.method !== "GET" || !["/admin/public-teachers", "/admin/parent-reviews"].includes(new URL(begin.pageUrl).pathname)) return false;
+    const key = begin.pageUrl + ":" + begin.navigationSequence;
+    if (communityCancellationVisits.has(key) || !communityFinished.some((row) => row.status === 200 &&
+        row.start?.pageUrl === begin.pageUrl && row.start.navigationSequence === begin.navigationSequence &&
+        row.start.sequence > begin.sequence && row.sequence > request.failureSequence)) return false;
+    communityCancellationVisits.add(key);
+    return true;
+  });
+  assert.ok(expectedCommunityReplayCancellations.length <= 4, "only one replay for each of the four community page visits");
   const unexpectedFailedRequests = failedRequests.filter(
     (request) =>
       !cancelledNavigationRequests.includes(request) &&
       !expectedLocalConnectionCancellations.includes(request) &&
       !expectedAdminMeNavigationCancellations.includes(request) &&
-      !expectedModelProviderStrictModeCancellations.includes(request),
+      !expectedModelProviderStrictModeCancellations.includes(request) &&
+      !expectedCommunityReplayCancellations.includes(request),
   );
 
   const adminMeFailedRequests = failedRequests
