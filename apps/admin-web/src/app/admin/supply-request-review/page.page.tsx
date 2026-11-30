@@ -1,4 +1,4 @@
-import { WebsiteSupplyPanel } from "../../../../../../packages/brand-assets/website-supply-panel";
+import { WebsiteSupplyPanel } from "../../../../../user-web/src/app/web/staff/supplies/supply-panel";
 import type { Metadata } from "next";
 import { AdminShell } from "../../admin-shell";
 import { SupplyRequestReviewPanel } from "./supply-request-review-panel";

@@ -4,7 +4,7 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ### A1.652 物资持久化续作（接送异常独立预览已保留）
 
-物资本地阶段记录：真实数据库两项（生命周期、归属/班级/校区隔离、四路并发、审计失败回滚）通过，HTTP与同源代理拒绝分支已通过，全部契约65项通过。小程序老师和管理员使用分别授权的独立入口；正式网页构建与官方工具复核仍待执行。默认Turbopack不编译工作区外临时依赖链接，首次构建失败日志保留，改用既有Webpack验证流程；临时Next类型配置仅关闭Junction路径保留以统一同一React类型的真实文件身份，类型标准不变，不改产品tsconfig/依赖。
+物资本地阶段记录：真实数据库两项（生命周期、归属/班级/校区隔离、四路并发、审计失败回滚）通过，HTTP与同源代理拒绝分支已通过，全部契约65项通过。小程序老师和管理员使用分别授权的独立入口；正式网页构建与官方工具复核仍待执行。默认Turbopack不编译工作区外临时依赖链接，首次构建失败日志保留，改用既有Webpack验证流程；网页组件在网页应用目录内共享，保留网站原有Junction类型解析，不让Next的物理依赖路径引入Mini的React18类型；类型标准不变，不改产品tsconfig/依赖。
 
 接送异常 e90c9e6ab7ad7774fad0889309a7432abda3bccb 的独立回环预览 http://127.0.0.1:63156 保留运行，源码及数据不改。当前仍唯一活动批次 A1.652，接送异常第五轮独立复测已PASS，旧预览和数据继续保留。物资本地实现使用新隔离树 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-supply/source，codex/a1652-supply-persistence；原核心发布审批和顺序保持。
 
@@ -38,8 +38,10 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 - MODIFY apps/api/package.json
 - MODIFY .gitattributes
 - CREATE packages/brand-assets/website-supply-proxy.ts
-- CREATE packages/brand-assets/website-supply-panel.tsx
-- CREATE packages/brand-assets/website-supply.module.css
+- CREATE apps/user-web/src/app/web/staff/supplies/supply-panel.tsx
+- DELETE packages/brand-assets/website-supply-panel.tsx （仅本续作新建后撤去，组件回到网页应用内）
+- CREATE apps/user-web/src/app/web/staff/supplies/supply-panel.module.css
+- DELETE packages/brand-assets/website-supply.module.css （仅本续作新建后撤去，组件回到网页应用内）
 - MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
 - MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
 - MODIFY apps/admin-web/src/app/production-module-status.ts

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WebsiteSupplyPanel } from "../../../../../../../packages/brand-assets/website-supply-panel";
+import { WebsiteSupplyPanel } from "./supply-panel";
 import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../../visitor/site-header";
 import shared from "../../parent/binding/parent-binding-panel.module.css";
 import layout from "../../parent/leave/leave-panel.module.css";

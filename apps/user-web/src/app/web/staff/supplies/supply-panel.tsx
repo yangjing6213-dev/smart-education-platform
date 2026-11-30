@@ -10,8 +10,8 @@ import {
   type SupplyDraft,
   type SupplyProjection,
   type SupplyView,
-} from "../contracts/src/supply-workflow";
-import styles from "./website-supply.module.css";
+} from "../../../../../../../packages/contracts/src/supply-workflow";
+import styles from "./supply-panel.module.css";
 
 const blank: SupplyDraft = {
   classRef: "",
