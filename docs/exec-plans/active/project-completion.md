@@ -1,4 +1,15 @@
-CURRENT_ACTIVE_BATCH=A1.648;STATUS=OWNER_PREVIEW_ACCEPTED_WEB_IMPLEMENTATION;BASE=e453ac6249171682164c836c6909c640a9a4a1fe
+CURRENT_ACTIVE_BATCH=A1.649;STATUS=WEBSITE_RESTORATION_AND_SEPARATE_WELCOME;BASE=4a4167bbf27b45939664fe89c15fbd7f4ee01ced
+
+## A1.649 独立开场和原版网站（2026-11-30）
+
+负责人要求开场和首页分成两个页面，播放控件只显示图标，两个等大入口并排，恢复 A1.648 之前的网站界面。正式参照为已上线的 A1.646 提交 e453ac6249171682164c836c6909c640a9a4a1fe。根路径展示视频，新的 /home 承载原版首页，避免旧 308 被浏览器缓存造成导航循环。咨询直接进入 /home#contact-intent。保留现有表单、管理员收件、权限隔离及原有账号功能。本批仅涉及两个网站。修订样片按负责人的既有要求先交付预览，记录网站实际验收和发布状态。
+- 新建 apps/user-web/src/app/home/page.page.tsx、apps/user-web/src/app/web/visitor/welcome-film.module.css、apps/user-web/public/assets/welcome-logo.png。
+- 修改 apps/user-web/src/app/page.page.tsx、layout.page.tsx、visitor/page.page.tsx、web/visitor/home/page.page.tsx、web/visitor/welcome-film.tsx、web/visitor/route-view.tsx、web/visitor/site-header.tsx、web/login/page.page.tsx、web/workspace/page.page.tsx、web/login/login-panel.module.css、web/account/account-panel.module.css、web/parent/binding/parent-binding-panel.module.css、web/parent/home/parent-home.module.css、web/parent/leave/leave-panel.module.css、web/staff/workbench/staff-workbench.module.css，以及 apps/user-web/public/assets/tongxin-logo.png、apps/user-web/public/sitemap.xml、apps/user-web/src/styles/user-web.css（仅保留关闭 JavaScript 时的表单提示）。修改 apps/user-web/src/app/web/visitor/visitor-editorial.tsx，以原版组件展示五个校区、服务及家长常问。移除上版专用 apps/user-web/src/styles/approved-site.css，并从 scripts/stage-website-media.mjs 移除已停用的封面图打包项。
+- 修改 apps/admin-web/src/app/admin-shell.tsx、admin-shell.css、admin/login/page.page.tsx、admin/login/login-panel.module.css。删除上批新增且恢复后无引用的 apps/admin-web/public/assets/tongxin-logo.png。恢复原排版，同时保留管理员入口及键盘焦点。
+- 测试和记录为 apps/user-web/test/seo-metadata.test.mjs、apps/user-web/test/next-user-web-account-browser.mjs、tests/e2e/user-web-next-startup.spec.mjs、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/user-web-next-public-institution.spec.mjs、tests/e2e/website-contact-inbox.spec.mjs、PLANS.md、docs/exec-plans/active/project-completion.md。核对真实跳转、旧入口、手机与桌面按钮几何、仅图标与读屏名称、浏览器返回、外观参照及咨询收件。测试仅在隔离候选及本机合成库执行。
+- 该副本的 artifacts/rc-a1649/run 内放本地构建配置、预览图与验证回执。两个 Next 构建目录使用 .next-rc-a1649-user-web 和 .next-rc-a1649-admin-web，本地测试用 apps/api/.dist-rc-a1649-api、.next-rc-a1649-admin-web-contact-dev 和本次新建的回环临时数据库。临时 next-env.d.ts 核对后恢复。网站发布仍以已授权目标、同一候选的十五项矩阵与素材身份为准。
+
+HISTORICAL_BATCH=A1.648;STATUS=OWNER_PREVIEW_ACCEPTED_WEB_IMPLEMENTATION;BASE=e453ac6249171682164c836c6909c640a9a4a1fe
 
 ## A1.648 已确认样片转正式网站（2026-11-30）
 

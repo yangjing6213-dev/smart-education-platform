@@ -3484,3 +3484,7 @@ main [class*="login-panel_primary"]:hover {
   min-width: 4rem;
   padding: 0.5rem 0.875rem;
 }
+
+@media (scripting: none) {
+  #contact-intent .contact-intent-form { display: none; }
+}

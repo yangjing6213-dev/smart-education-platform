@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import "../styles/user-web.css";
 import "../../../../packages/brand-assets/web-interface.css";
-import "../styles/approved-site.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.enhe-tongxin.com"),

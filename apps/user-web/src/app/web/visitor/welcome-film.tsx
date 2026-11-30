@@ -1,15 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import styles from "./welcome-film.module.css";
 import { DirectionIcon } from "../direction-icon";
 
 const filmUrl = "/assets/field.mp4";
+
+// Browsers do not send fragments to the server. Preserve bookmarks shared before the route split.
+const previousSections: Record<string, string> = {
+  "#visitor-home": "/home",
+  "#contact-intent": "/home#contact-intent",
+  "#visitor-campus-activity": "/home#visitor-campus-activity",
+  "#visitor-teacher-team": "/home#visitor-teacher-team",
+  "#day": "/web/visitor/day-flow#day",
+  "#faq": "/web/visitor/day-flow#faq",
+};
 
 export function WelcomeFilm() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const manualChoice = useRef<"play" | "pause" | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    function followPreviousBookmark() {
+      const destination = previousSections[window.location.hash];
+      if (destination) window.location.replace(destination);
+    }
+    followPreviousBookmark();
+    window.addEventListener("hashchange", followPreviousBookmark);
+    return () => window.removeEventListener("hashchange", followPreviousBookmark);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -63,26 +84,29 @@ export function WelcomeFilm() {
   }
 
   return (
-    <section className="tx-film" id="welcome" aria-labelledby="welcome-title">
+    <main id="main-content" className={styles.film} aria-labelledby="welcome-title">
       <video ref={videoRef} muted loop playsInline preload="none" poster="/assets/field-poster.jpg"
         aria-hidden="true" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onError={() => { setFailed(true); setPlaying(false); }} />
-      <div className="tx-film-bar">
-        <a href="#visitor-home" aria-label="同芯学园首页">
-          <img src="/assets/tongxin-logo.png" width={766} height={226} alt="同芯学园" />
+      <div className={styles.brand}>
+        <a href="/home" aria-label="同芯学园首页">
+          <img src="/assets/welcome-logo.png" width={766} height={226} alt="同芯学园" />
         </a>
-        <a className="tx-film-contact" href="#contact-intent">预约咨询<DirectionIcon /></a>
       </div>
-      <div className="tx-film-copy">
-        <p id="welcome-title"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></p>
+      <div className={styles.copy}>
+        <h1 id="welcome-title"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <p lang="en">Education with heart. Warmth at every step as children grow.</p>
-        <a className="tx-action tx-light" href="#visitor-home">进入同芯学园<DirectionIcon /></a>
+        <div className={styles.actions}>
+          <a className={styles.enter} href="/home">进入同芯学园<DirectionIcon /></a>
+          <a className={styles.consult} href="/home#contact-intent">预约咨询<DirectionIcon /></a>
+        </div>
       </div>
-      {!failed && <button className="tx-film-control" type="button" onClick={togglePlayback}
-        aria-label={playing ? "暂停背景影片" : "播放背景影片"}>
-        {playing ? <span className="tx-pause" aria-hidden="true" /> : <DirectionIcon />}
-        {playing ? "暂停影片" : "播放影片"}
-      </button>}
-    </section>
+      {!failed && (
+        <button className={styles.control} type="button" onClick={togglePlayback}
+          aria-label={playing ? "暂停背景影片" : "播放背景影片"}>
+          {playing ? <span className={styles.pause} aria-hidden="true" /> : <DirectionIcon />}
+        </button>
+      )}
+    </main>
   );
 }

@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 const media = [
   ["field.mp4", 13664854, "a40b4e5f5f7ecf3d5def1aa3dbeef561684931ff169a94d1ae9d563e4bb9845b"],
   ["field-poster.jpg", 127074, "7311f9780626aa6622baf94b5d40d124c4255cc76d66fdc01c9a1d8a2b9b6b00"],
-  ["cover-team.webp", 402470, "ec08f95a07e63c0d06e48717fe718bbb1b5c28a4a3988d69961ced6e3264b461"],
 ];
 const target = fileURLToPath(new URL("../apps/user-web/public/assets/", import.meta.url));
 const arg = process.argv[2];

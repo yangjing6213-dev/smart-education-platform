@@ -9,7 +9,7 @@
 }
 
 .homeMain .homeContainer {
-  width: 100%;
+  width: min(100%, 1120px);
 }
 
 .homeHeading {
@@ -17,9 +17,10 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 20px 24px;
-  padding: clamp(1.25rem,3vi,3rem) 0 1.25rem;
-  border-bottom: 1px solid var(--home-border);
-  background: var(--tx-paper);
+  padding: 26px 28px 18px;
+  border: 1px solid var(--home-border);
+  border-radius: 16px;
+  background: #f5f8ef;
 }
 
 .homeMain .homeHeading h1 {

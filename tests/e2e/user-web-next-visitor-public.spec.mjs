@@ -269,9 +269,11 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     patterns: [{ urlPattern: baseUrl + "/api/admin/me", requestStage: "Request" }],
   });
   const anonymousRoot = await fetch(baseUrl + "/", { redirect: "manual" });
-  assert.equal(anonymousRoot.status, 200, "根路由应直接呈现公开首页。");
-  assert.match(await anonymousRoot.text(), /id="visitor-home-heading"/u);
-  await navigate(page, baseUrl + "/", "location.pathname === '/' && document.querySelector('#visitor-home-heading')");
+  assert.equal(anonymousRoot.status, 200, "根路由应直接呈现视频开场。");
+  const opening = await anonymousRoot.text();
+  assert.match(opening, /id="welcome-title"/u);
+  assert.doesNotMatch(opening, /id="visitor-home-heading"/u);
+  await navigate(page, baseUrl + "/home", "location.pathname === '/home' && document.querySelector('#visitor-home-heading')");
   for (const [username, root] of [
     ["parent-a1582", "/web/parent/home"],
     ["staff-a1582", "/web/staff/workbench"],
@@ -302,18 +304,18 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   const loginMenu = loginHtml.match(/<button[^>]+class="menu-toggle"[\s\S]+?<\/button>/u)?.[0] ?? "";
   assert.match(loginMenu, /lucide-menu/u, "手机导航使用有明确菜单含义的图标。");
   assert.ok(
-    loginHtml.includes('class="brand" href="/#visitor-home" aria-label="同芯学园访客首页"'),
+    loginHtml.includes('class="brand" href="/home" aria-label="同芯学园访客首页"'),
     "登录页的品牌入口应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="header-action" href="/#visitor-home"'),
+    loginHtml.includes('class="header-action" href="/home"'),
     "登录页的返回首页按钮应返回访客首页。",
   );
   assert.ok(
-    loginHtml.includes('class="brand brand-footer" href="/#visitor-home"'),
+    loginHtml.includes('class="brand brand-footer" href="/home"'),
     "登录页页脚的品牌入口应返回访客首页。",
   );
-  assert.match(loginNavigation, /href="\/#visitor-home"/u, "登录页导航应提供访客首页。");
+  assert.match(loginNavigation, /href="\/home"/u, "登录页导航应提供访客首页。");
   assert.match(loginNavigation, /href="\/web\/login"[^>]*aria-current="page"/u, "导航应标注当前登录页。");
   const roleRoutes = [
     ...["home", "learning", "binding", "fees", "monthly", "pickup", "leave"].map((page) => ({
@@ -369,16 +371,17 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       assert.doesNotMatch(body, /返回访客首页/u, `${route.path}: 工作台根页面不应返回访客首页。`);
     }
   }
-  const guestHome = await (await fetch(baseUrl + "/")).text();
+  const guestHome = await (await fetch(baseUrl + "/home")).text();
+  assert.doesNotMatch(guestHome, /<video\b|id="welcome-title"/u);
   assert.match(guestHome, /href="\/icon.png"/u);
-  assert.match(guestHome, /class="brand" href="\/#visitor-home" aria-label="同芯学园访客首页"/u);
+  assert.match(guestHome, /class="brand" href="\/home" aria-label="同芯学园访客首页"/u);
   for (const alias of ["/visitor", "/web/visitor/home"]) {
     const response = await fetch(baseUrl + alias, { redirect: "manual" });
     assert.equal(response.status, 308, alias);
-    assert.equal(new URL(response.headers.get("location"), baseUrl).pathname, "/");
+    assert.equal(new URL(response.headers.get("location"), baseUrl).pathname, "/home");
   }
   for (const path of [
-    "/",
+    "/home",
     "/visitor",
     "/web/visitor/home",
     "/web/visitor/institution",
@@ -390,7 +393,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     assert.equal(response.status, 200, path + "\n" + runtime.nextOutput);
     assert.match(body, /同芯学园/u, path);
     assert.doesNotMatch(body, /A1\.300 private institution note|模拟草稿预览/u, path);
-    if (["/", "/visitor", "/web/visitor/home"].includes(path)) {
+    if (["/home", "/visitor", "/web/visitor/home"].includes(path)) {
       assert.match(body, /合成访客动态/u, path);
       assert.match(body, /contact-intent/u, path);
       assert.match(body, /教师团队/u, path);
@@ -454,7 +457,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "访客首页分区的直达链接仍应有效。",
   );
   assert.equal(
-    await evaluate(page, `[...document.querySelectorAll('.tx-hero a')].filter(link => ['校园活动','教师团队','联系意向'].includes(link.textContent.trim())).length`),
+    await evaluate(page, `[...document.querySelectorAll('.visitor-home-intro a')].filter(link => ['校园活动','教师团队','联系意向'].includes(link.textContent.trim())).length`),
     0,
     "首页首屏应移除三个区内快捷入口。",
   );
@@ -485,7 +488,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   );
   assert.equal(
     await evaluate(page, "document.querySelector('.public-vertical-callout a')?.getAttribute('href')"),
-    "/#visitor-home",
+    "/home",
     "一日流程返回应指向可访问的访客首页。",
   );
   await navigate(

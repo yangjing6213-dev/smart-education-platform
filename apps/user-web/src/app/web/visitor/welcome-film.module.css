@@ -1,0 +1,96 @@
+.film {
+  --edge: clamp(1.1rem, 4.5vi, 5.5rem);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: max(24rem, 100vh);
+  min-height: max(24rem, 100svh);
+  color: white;
+  background: var(--text-green-strong);
+}
+.film::after,
+.film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.film video { z-index: -2; object-fit: cover; object-position: 51% 52%; }
+.film::after {
+  z-index: -1;
+  content: "";
+  background: linear-gradient(to top, rgb(15 29 19 / .74), rgb(17 29 19 / .24) 46%, transparent 67%, rgb(18 28 21 / .63)),
+              linear-gradient(90deg, rgb(17 29 19 / .24), transparent 65%);
+}
+.brand { padding: clamp(1.15rem, 2.3vi, 2.7rem) var(--edge); }
+.brand a { display: inline-block; }
+.brand img { display: block; width: clamp(8.5rem, 14vi, 13rem); height: auto; }
+.copy { margin-block: auto clamp(3.4rem, 8vh, 8rem); padding-inline: var(--edge); }
+.copy h1 {
+  margin: 0;
+  max-inline-size: none;
+  color: inherit;
+  font: 520 clamp(2.7rem, 5.4vi, 6.6rem)/1.17 var(--font-body);
+  text-shadow: 0 2px 14px rgb(14 31 19 / .55);
+}
+.copy h1 span { display: block; }
+.copy p { max-width: 36em; margin-block: 1.1rem 1.8rem; font-size: clamp(1rem, 1.4vi, 1.35rem); line-height: 1.4; }
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.45rem, 1vi, .8rem);
+  inline-size: min(100%, 21.5rem);
+}
+.actions a, .control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 2rem;
+}
+.actions a {
+  gap: .55rem;
+  min-block-size: 50px;
+  padding: .6rem .45rem;
+  border: 1px solid transparent;
+  font-weight: 540;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.enter { color: var(--text-green-strong); background: var(--soft-green); }
+.enter:hover { color: var(--text-green-strong); background: white; }
+.actions .consult, .control {
+  border: 1px solid rgb(255 255 255 / .65);
+  color: white;
+  background: rgb(14 31 19 / .72);
+}
+.actions .consult:hover, .control:hover { color: white; background: rgb(15 29 19 / .9); }
+.control {
+  position: absolute;
+  right: var(--edge);
+  bottom: max(1.15rem, env(safe-area-inset-bottom));
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  cursor: pointer;
+}
+.control svg { width: 16px; height: 16px; }
+.pause { width: 12px; height: 15px; border-inline: 4px solid currentColor; }
+.film :focus-visible { outline: 3px solid white; outline-offset: 4px; }
+@media (min-width: 1700px) { .film { --edge: clamp(7.55rem, 6.4vi, 9rem); } }
+@media (max-width: 680px) {
+  .copy { margin-block-end: max(6rem, 13svh); }
+  .copy h1 { font-size: clamp(2rem, 8.25vi, 3.4rem); }
+  .copy p { max-width: 23em; }
+}
+@media (max-height: 520px) and (min-width: 681px) {
+  .film { min-height: max(20rem, 100svh); }
+  .copy { margin-block-end: 1.4rem; }
+  .copy h1 { font-size: 2.8rem; }
+  .copy p { margin-block: .35rem .65rem; }
+}
+@media (scripting: none) { .control { display: none; } }

@@ -113,7 +113,7 @@ export default function HomePage() {
             <a className="button button-secondary" href="/admin/login">
               管理端登录
             </a>
-            <a className="button button-light" href="/">
+            <a className="button button-light" href="/home">
               以访客身份浏览
             </a>
           </div>

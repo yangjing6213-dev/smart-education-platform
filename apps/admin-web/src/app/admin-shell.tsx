@@ -78,10 +78,8 @@ export function AdminShell({
       ) : null}
       <aside className="admin-sidebar">
         <header className="admin-brand">
-          <Link href="/admin/institution" prefetch={false} aria-label="返回机构管理工作台">
-            <img src="/assets/tongxin-logo.png" width={766} height={226} alt="同芯学园" />
-          </Link>
-          <strong>机构管理工作台</strong>
+          <strong><Link href="/admin/institution" prefetch={false}>机构管理工作台</Link></strong>
+          <span>同芯学园 · 管理端</span>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">
           {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => {

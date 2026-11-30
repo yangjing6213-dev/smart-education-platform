@@ -13,7 +13,7 @@
   font-family: var(--font-body);
   font-synthesis: none;
   color: #173b2d;
-  background: #fdfefb;
+  background: #f4f7ed;
 }
 
 * {
@@ -28,7 +28,7 @@ body {
 
 body {
   min-width: 320px;
-  background: #fdfefb;
+  background: #f4f7ed;
 }
 
 button,
@@ -80,12 +80,13 @@ a {
   border-bottom: 1px solid #d9e4d2;
 }
 
-.admin-brand img { display: block; width: 145px; height: auto; margin-bottom: .55rem; }
-
 .admin-brand strong {
   color: #1d6040;
   font-size: 18px;
 }
+
+.admin-brand strong a { color: inherit; text-decoration: none; }
+.admin-brand strong a:hover { text-decoration: underline; }
 
 .admin-brand span {
   color: #64786a;
@@ -192,15 +193,16 @@ a {
 .institution-overview-panel {
   display: grid;
   gap: 28px;
-  width: 100%;
+  width: min(100%, 1120px);
 }
 
 .institution-overview-header {
   display: grid;
   gap: 10px;
-  padding: clamp(1.2rem,3vw,2.6rem) 0;
-  border-bottom: 1px solid #d9e2d4;
-  background: #fdfefb;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid #dce8d4;
+  border-radius: 16px;
+  background: #eaf3dd;
 }
 
 .institution-overview-header h1,
@@ -333,7 +335,7 @@ a {
 .activities-panel {
   display: grid;
   gap: 24px;
-  width: 100%;
+  width: min(100%, 1120px);
 }
 
 .activities-header {
@@ -461,7 +463,7 @@ a {
 }
 
 .binding-review-panel {
-  width: 100%;
+  width: min(100%, 980px);
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -743,7 +745,7 @@ a {
 }
 
 .care-record-review {
-  width: 100%;
+  width: min(100%, 980px);
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -944,7 +946,7 @@ a {
 .notice-review {
   display: grid;
   gap: 18px;
-  width: 100%;
+  width: min(100%, 980px);
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -1125,7 +1127,7 @@ a {
 .supply-review {
   display: grid;
   gap: 18px;
-  width: 100%;
+  width: min(100%, 980px);
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -1308,7 +1310,7 @@ a {
 .pickup-review {
   display: grid;
   gap: 18px;
-  width: 100%;
+  width: min(100%, 980px);
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;

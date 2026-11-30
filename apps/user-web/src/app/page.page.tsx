@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { WelcomeFilm } from "./web/visitor/welcome-film";
-import { VisitorRouteView } from "./web/visitor/route-view";
 
-export const dynamic = "force-dynamic";
-
-const pageTitle = "同芯学园访客首页";
-const pageDescription = "了解同芯学园的机构介绍、教育理念与公开服务信息。";
+const pageTitle = "欢迎来到同芯学园";
+const pageDescription = "做有温度的教育 温暖孩子成长路。进入同芯学园，了解课后托管服务或预约咨询。";
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -46,7 +43,6 @@ export default function VisitorPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(institutionJsonLd) }}
       />
       <WelcomeFilm />
-      <VisitorRouteView path="/" section="home" />
     </>
   );
 }

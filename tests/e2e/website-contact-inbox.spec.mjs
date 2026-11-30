@@ -13,7 +13,7 @@ const execute = promisify(execFile);
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
-const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"]]);
+const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"]]);
 const batch = testBatches.get(config.port);
 assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
 assert.equal(config.username, batch + "_web_e2e");
@@ -138,10 +138,10 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const page = await context.newPage();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(baseUrl + "/visitor");
+  await page.goto(baseUrl + "/");
   assert.equal(new URL(page.url()).pathname, "/");
   await page.getByRole("link", { name: "进入同芯学园" }).click();
-  await page.waitForURL(baseUrl + "/#visitor-home");
+  await page.waitForURL(baseUrl + "/home");
   const home = page.getByRole("main");
   await home.getByRole("heading", { name: "同芯学园动态", exact: true }).waitFor();
   await page.getByRole("button", { name: "打开主导航" }).click();
@@ -151,7 +151,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const breadcrumb = page.getByRole("navigation", { name: "当前位置" });
   assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "机构介绍");
   await breadcrumb.getByRole("link", { name: "首页" }).click();
-  await page.waitForURL(baseUrl + "/#visitor-home");
+  await page.waitForURL(baseUrl + "/home");
   const icon = await context.request.get(baseUrl + "/icon.png");
   assert.equal(icon.status(), 200);
   assert.equal(icon.headers()["content-type"], "image/png");

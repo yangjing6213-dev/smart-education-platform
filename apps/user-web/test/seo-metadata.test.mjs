@@ -20,7 +20,7 @@ test("public visitor routes declare unique, canonical index metadata", async () 
   assert.match(visitor, /title:/u);
   assert.match(visitor, /description:/u);
   assert.match(visitor, /canonical:\s*["']\/["']/u);
-  assert.match(legacy, /permanentRedirect\("\/"\)/u);
+  assert.match(legacy, /permanentRedirect\("\/home"\)/u);
   assert.match(visitor, /index:\s*true/u);
   assert.match(visitor, /openGraph:/u);
   assert.match(visitor, /twitter:/u);
@@ -32,7 +32,7 @@ test("public visitor routes declare unique, canonical index metadata", async () 
   assert.match(institution, /openGraph:/u);
   assert.match(institution, /twitter:/u);
   assert.doesNotMatch(institution, /pageTitle\s*=\s*["']机构介绍\s*\|\s*同芯学园["']/u);
-  assert.match(visitorHome, /permanentRedirect\("\/"\)/u);
+  assert.match(visitorHome, /permanentRedirect\("\/home"\)/u);
   assert.match(dayFlow, /index:\s*false/u);
   assert.match(content, /index:\s*false/u);
 });
@@ -50,7 +50,17 @@ test("robots and sitemap expose only indexable public pages", async () => {
   const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map((match) => match[1]);
   assert.deepEqual(locations, [
     "https://www.enhe-tongxin.com/",
+    "https://www.enhe-tongxin.com/home",
     "https://www.enhe-tongxin.com/web/visitor/institution",
   ]);
   assert.doesNotMatch(sitemap, /\/admin|\/web\/parent|\/web\/staff|\/web\/login|day-flow|content\//u);
+});
+
+test("the opening and the visitor homepage have separate canonical documents", async () => {
+  const opening = await read("../src/app/page.page.tsx");
+  assert.doesNotMatch(opening, /VisitorRouteView/u);
+  const home = await read("../src/app/home/page.page.tsx");
+  assert.match(home, /canonical:\s*"\/home"/u);
+  assert.match(home, /section="home"/u);
+  assert.doesNotMatch(home, /WelcomeFilm/u);
 });

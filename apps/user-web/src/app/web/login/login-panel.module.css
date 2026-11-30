@@ -1,21 +1,18 @@
 .main {
-  padding: clamp(36px, 7vw, 88px) var(--tx-edge) 40px;
-  background: var(--tx-tint);
+  padding: clamp(36px, 7vw, 88px) 20px 40px;
+  background: linear-gradient(130deg, #f4f8e8, #fbfcf7 60%, #fff8d8);
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
   gap: clamp(32px, 7vw, 100px);
   align-items: center;
-  width: 100%;
+  width: min(100%, 1080px);
   margin: auto;
 }
 .welcome {
   min-width: 0;
 }
-.entries { display: grid; max-width: 32rem; margin-block: 1.4rem; border-top: 1px solid var(--tx-rule); }
-.entries a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-bottom: 1px solid var(--tx-rule); color: var(--green-dark); text-decoration: none; }
-.entries a:hover { text-decoration: underline; }
 .eyebrow {
   margin: 0 0 14px;
   color: #557d35;
@@ -45,13 +42,14 @@
   font-weight: 650;
   text-decoration: none;
 }
+.back + .back { margin-inline-start: 1.25rem; }
 .card {
   min-width: 0;
   padding: clamp(24px, 4vw, 38px);
   border: 1px solid #e1e9d8;
-  border-radius: .65rem;
+  border-radius: 26px;
   background: rgba(255, 255, 255, 0.88);
-  box-shadow: none;
+  box-shadow: 0 18px 56px rgb(54 78 33 / 7%);
 }
 .card h2 {
   margin: 0 0 10px;
@@ -165,7 +163,7 @@
 @media (max-width: 720px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    max-width: none;
+    max-width: 440px;
     gap: 24px;
   }
   .welcome h1 {

@@ -66,16 +66,12 @@ test("prebuilt API and Next start with isolated sessions, both clocks, and owned
       const page = await harness.connectPage((method) => {
         if (method === "Runtime.exceptionThrown") errors.push(method);
       });
-      await navigate(page, baseUrl + "/", "document.querySelector('h1')");
+      await navigate(page, baseUrl + "/home", "document.querySelector('h1')");
       assert.equal(
         await evaluate(
           page,
           "document.querySelector('[data-official-institution-profile] h1').textContent.trim()",
         ),
-        "放学以后，来同芯学园。",
-      );
-      assert.equal(
-        await evaluate(page, "document.querySelector('#welcome-title').textContent"),
         "做有温度的教育 温暖孩子成长路",
       );
       assert.equal(

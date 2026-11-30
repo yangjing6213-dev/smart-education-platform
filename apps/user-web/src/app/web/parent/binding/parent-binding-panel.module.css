@@ -1,9 +1,9 @@
 .main {
-  padding: 28px var(--tx-edge) 88px;
+  padding: 28px 24px 88px;
 }
 
 .container {
-  width: 100%;
+  width: min(100%, 960px);
   margin: 0 auto;
 }
 

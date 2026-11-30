@@ -1,7 +1,7 @@
 .account {
   display: grid;
   gap: 1.25rem;
-  width: 100%;
+  max-width: 980px;
   margin: 0 auto;
   padding: clamp(1.25rem, 4vw, 3rem) 0;
   color: #183c28;
@@ -10,9 +10,9 @@
 .header,
 .card {
   border: 1px solid #dce8d2;
-  border-radius: .65rem;
+  border-radius: 22px;
   background: #fff;
-  box-shadow: none;
+  box-shadow: 0 12px 30px rgb(39 77 46 / 7%);
 }
 
 .header { padding: clamp(1.5rem, 4vw, 2.5rem); }

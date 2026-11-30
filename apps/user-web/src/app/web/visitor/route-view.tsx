@@ -10,7 +10,7 @@ import {
   type PublicInstitutionReadState,
   type PublicInstitutionVisitorItem,
 } from "./public-institution";
-import { CampusBand, CampusDay, CampusStory, FamilyQuestions, ServiceDirectory, TeacherTeam } from "./visitor-editorial";
+import { campuses, questions, services, steps } from "./visitor-editorial";
 import { ContactIntent } from "./contact-intent";
 import { DirectionIcon } from "../direction-icon";
 import { SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
@@ -43,7 +43,7 @@ function unavailablePage(title: string, state: PublicInstitutionReadState): Reac
         <p className="visitor-section-kicker">同芯学园 · 访客公开信息</p>
         <h1 id="visitor-unavailable-heading">{title}</h1>
         <p className="public-vertical-lede">{unavailableMessage(state)}</p>
-        <a className="button button-dark" href="/#visitor-home">
+        <a className="button button-dark" href="/home">
           <DirectionIcon direction="left" />
           返回访客首页
         </a>
@@ -79,7 +79,7 @@ function publicContentPage(
             <p key={`${index}:${paragraph}`}>{paragraph}</p>
           ))}
         </div>
-        <a className="button button-secondary" href="/#visitor-home" aria-label="返回访客首页">
+        <a className="button button-secondary" href="/home" aria-label="返回访客首页">
           <DirectionIcon direction="left" />
           返回访客首页
         </a>
@@ -90,22 +90,54 @@ function publicContentPage(
 
 function officialInstitutionPage(): ReactNode {
   return (
-    <main id="main-content" className="tx-public" aria-labelledby="official-institution-heading" data-official-institution-profile>
-      <section className="tx-subhead">
-        <h1 id="official-institution-heading">认识同芯学园</h1><p>{officialInstitution.introduction}</p>
+    <main
+      id="main-content"
+      className="visitor-main public-vertical-main"
+      aria-labelledby="official-institution-heading"
+      data-official-institution-profile
+    >
+      <section className="public-vertical-hero" aria-labelledby="official-institution-heading">
+        <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
+        <h1 id="official-institution-heading">机构介绍</h1>
+        <p className="public-vertical-lede">{officialInstitution.introduction}</p>
+        <p className="section-note" data-institution-copy-source="fixed">
+          本页机构介绍为网站固定文案，目前不由管理后台编辑。
+        </p>
       </section>
-      <section id="institution-culture" className="tx-section tx-split" aria-labelledby="official-culture-heading">
-        <div><h2 id="official-culture-heading">我们重视什么</h2></div>
-        <div className="tx-list">
-          <details open><summary>孩子的学习能力、习惯与兴趣</summary><p>我们希望孩子拥有自己的学习方法，也愿意在老师的陪伴下继续尝试。</p></details>
-          <details><summary>同芯的理念</summary><p>{officialInstitution.idea}</p></details>
-          <details><summary>愿景与使命</summary><p>{officialInstitution.vision}</p><p>{officialInstitution.mission}</p></details>
-          <details><summary>老师共同坚持的价值观</summary><p>{officialInstitution.values}</p></details>
-          <small data-institution-copy-source="fixed">本页机构介绍为网站固定文案，目前不由管理后台编辑。</small>
+      <section
+        id="institution-culture"
+        className="public-vertical-section"
+        aria-labelledby="official-culture-heading"
+      >
+        <div className="visitor-section-heading">
+          <div>
+            <p className="visitor-section-kicker">同芯学园 · 企业文化</p>
+            <h2 id="official-culture-heading">做有温度的教育</h2>
+          </div>
+        </div>
+        <div className="public-vertical-grid">
+          <article className="public-vertical-card">
+            <p className="visitor-section-kicker">愿景</p>
+            <p>{officialInstitution.vision}</p>
+          </article>
+          <article className="public-vertical-card">
+            <p className="visitor-section-kicker">理念</p>
+            <p>{officialInstitution.idea}</p>
+          </article>
+          <article className="public-vertical-card">
+            <p className="visitor-section-kicker">使命</p>
+            <p>{officialInstitution.mission}</p>
+          </article>
+          <article className="public-vertical-card">
+            <p className="visitor-section-kicker">价值观</p>
+            <p>{officialInstitution.values}</p>
+          </article>
         </div>
       </section>
-      <CampusBand /><TeacherTeam /><CampusStory />
-      <section className="tx-end"><p>想了解适合孩子的托管安排？</p><a className="tx-action" href="/#contact-intent">预约咨询</a></section>
+      <section className="public-vertical-section" aria-labelledby="campuses-heading">
+        <h2 id="campuses-heading">校区分布</h2>
+        <p className="public-vertical-lede">{campuses.join("、")}，共 {campuses.length} 个校区。</p>
+      </section>
     </main>
   );
 }
@@ -117,24 +149,24 @@ function publicHomePage(
   return (
     <main
       id="main-content"
-      className="tx-public"
+      className="visitor-main public-vertical-main"
       aria-labelledby="visitor-home-heading"
     >
-      <section className="tx-hero" aria-labelledby="visitor-home-heading" data-official-institution-profile>
-        <div className="tx-hero-copy">
-          <h1 id="visitor-home-heading"><span>放学以后，</span><span>来同芯学园。</span></h1>
-          <p>为小学生提供课后托管、学习陪伴和家校沟通。</p>
-          <div className="tx-actions"><a className="tx-action" href="#contact-intent">预约咨询</a>
-            <a className="tx-link" href="/web/visitor/day-flow#day">看看托管的一天<DirectionIcon /></a></div>
+      <section
+        className="public-vertical-hero visitor-home-intro"
+        aria-labelledby="visitor-home-heading"
+        data-official-institution-profile
+      >
+        <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
+        <h1 id="visitor-home-heading">做有温度的教育 温暖孩子成长路</h1>
+        <p className="public-vertical-lede">{officialInstitution.introduction}</p>
+        <div className="hero-actions">
+          <a className="button button-dark" href="/web/visitor/institution">
+            了解同芯学园
+            <DirectionIcon />
+          </a>
         </div>
-        <figure><img src="/assets/cover-team.webp" width={1600} height={1200}
-          alt="同芯学园老师们在户外活动中合影" loading="lazy" decoding="async" /></figure>
       </section>
-      <CampusBand />
-      <ServiceDirectory />
-      <CampusDay />
-      <CampusStory />
-      <TeacherTeam />
       {dynamicState === "ERROR" ? (
         <p className="status-message" role="status" aria-live="polite">
           校园动态暂时无法读取，机构介绍仍可浏览。
@@ -142,7 +174,7 @@ function publicHomePage(
       ) : null}
       {items.length > 0 ? (
         <section
-          className="tx-section"
+          className="public-vertical-section"
           aria-labelledby="visitor-public-content-heading"
           data-synthetic="true"
         >
@@ -168,10 +200,66 @@ function publicHomePage(
           </div>
         </section>
       ) : null}
-      <FamilyQuestions />
-      <section id="contact-intent" className="tx-section tx-split tx-consult" aria-labelledby="contact-intent-heading" tabIndex={-1}>
-        <div><h2 id="contact-intent-heading">预约咨询</h2>
-          <p className="tx-lead">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p></div>
+      <section
+        id="visitor-campus-activity"
+        className="public-vertical-section visitor-home-activity-section"
+        aria-labelledby="visitor-home-activity-heading"
+        tabIndex={-1}
+      >
+        <div className="visitor-section-heading">
+          <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
+          <p className="section-note">书香伴我行研学活动。</p>
+        </div>
+        <img
+          data-institution-activity-photo
+          className="visitor-home-activity-photo"
+          src="/assets/institution-activity-visit.jpg"
+          alt="同芯学园校园活动现场"
+          width={1600}
+          height={977}
+          loading="lazy"
+          decoding="async"
+        />
+      </section>
+      <section
+        id="visitor-teacher-team"
+        className="public-vertical-section institution-team-section"
+        aria-labelledby="institution-team-heading"
+        tabIndex={-1}
+      >
+        <div className="visitor-section-heading">
+          <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
+          <p className="section-note">教师团队合影，记录日常协作与陪伴。</p>
+        </div>
+        <div className="institution-team-grid">
+          <img
+            className="institution-team-photo"
+            src="/assets/teacher-team-outdoor.jpg"
+            alt="同芯学园教师团队户外合影"
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            className="institution-team-photo"
+            src="/assets/teacher-team-campus.jpg"
+            alt="同芯学园教师团队校区合影"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </section>
+      <section
+        id="contact-intent"
+        className="public-vertical-section visitor-contact-intent"
+        aria-labelledby="contact-intent-heading"
+        tabIndex={-1}
+      >
+        <div className="visitor-section-heading">
+          <div>
+            <h2 id="contact-intent-heading">想进一步了解同芯？</h2>
+          </div>
+          <p className="section-note">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
+        </div>
         <noscript>请启用浏览器的 JavaScript 后提交预约咨询。</noscript>
         <ContactIntent />
       </section>
@@ -212,25 +300,20 @@ export async function VisitorRouteView({
     content = (
       <main
         id="main-content"
-        className="tx-public tx-service-page"
+        className="visitor-main public-vertical-main"
         aria-labelledby="day-flow-heading"
         data-synthetic="true"
       >
-        <section className="tx-subhead" aria-labelledby="day-flow-heading">
-          <h1 id="day-flow-heading">服务方向</h1><p>从接送到学习陪伴，先看看校区如何安排放学后的这一段时间。</p>
-        </section>
-        <ServiceDirectory expanded />
-        <CampusDay />
-        <details className="tx-sample-flow"><summary>查看一日流程示例</summary>
-        <section className="tx-section">
-          <h2>{flow?.title ?? "一日流程"}</h2>
+        <section className="public-vertical-hero" aria-labelledby="day-flow-heading">
+          <p className="visitor-section-kicker">一日流程 · 访客公开信息 · 模拟数据</p>
+          <h1 id="day-flow-heading">{flow?.title ?? "一日流程"}</h1>
           <p className="public-vertical-lede">{flow?.summary ?? "暂无可公开的一日流程。"}</p>
           <p className="status-message" role="status" aria-live="polite">
             已加载合成的一日流程示例。
           </p>
           <span className="public-vertical-chip">仅作演示 · 不代表真实校区安排</span>
         </section>
-        <section className="tx-section" aria-labelledby="day-flow-steps-heading">
+        <section className="public-vertical-section" aria-labelledby="day-flow-steps-heading">
           <div className="visitor-section-heading">
             <div>
               <p className="visitor-section-kicker">一段放学后时光</p>
@@ -258,12 +341,38 @@ export async function VisitorRouteView({
             ))}
           </div>
         </section>
-        </details>
-        <FamilyQuestions />
-        <section className="public-vertical-callout tx-end" aria-labelledby="day-flow-next-heading">
+        <section id="day" className="public-vertical-section" aria-labelledby="care-day-heading">
+          <h2 id="care-day-heading">托管的一天</h2>
+          <div className="public-vertical-grid">
+            {steps.map(([title, body]) => (
+              <article key={title} className="public-vertical-card"><h3>{title}</h3><p>{body}</p></article>
+            ))}
+          </div>
+        </section>
+        <section className="public-vertical-section" aria-labelledby="services-heading">
+          <h2 id="services-heading">托管服务</h2>
+          <div className="public-vertical-timeline">
+            {services.map(({ id, title, summary, detail }) => (
+              <details id={id} key={id} className="public-vertical-timeline-step">
+                <summary><strong>{title}</strong></summary><p>{summary} {detail}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section id="faq" className="public-vertical-section" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">家长常问</h2>
+          <div className="public-vertical-timeline">
+            {questions.map(([question, answer]) => (
+              <details key={question} className="public-vertical-timeline-step">
+                <summary><strong>{question}</strong></summary><p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section className="public-vertical-callout" aria-labelledby="day-flow-next-heading">
           <h2 id="day-flow-next-heading">每一天都留有余地</h2>
           <p>流程仅用于说明服务节奏，具体安排以经确认的校区信息为准。</p>
-          <a className="button button-dark" href="/#visitor-home">
+          <a className="button button-dark" href="/home">
             <DirectionIcon direction="left" />
             返回访客首页
           </a>

@@ -41,15 +41,15 @@ test("login navigation returns to the visitor home and mobile menu closes access
   });
   assert.equal(licenseResponse.result.value.ok, true, "User Web must serve the font license notice.");
   assert.match(licenseResponse.result.value.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
-  assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/#visitor-home");
-  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/#visitor-home");
-  assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/#visitor-home");
+  assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/home");
+  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/home");
+  assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/home");
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))"),
     ["/web/login"],
   );
   assert.equal(
-    await evaluate(page, "document.querySelector('#site-navigation a[href=\"/#visitor-home\"]')?.textContent?.trim()"),
+    await evaluate(page, "document.querySelector('#site-navigation a[href=\"/home\"]')?.textContent?.trim()"),
     "访客首页",
   );
   await mkdir(artifacts, { recursive: true });
@@ -75,7 +75,7 @@ test("login navigation returns to the visitor home and mobile menu closes access
   );
   assert.equal(await evaluate(page, "document.querySelector('.menu-toggle').getAttribute('aria-label')"), "打开主导航");
   await clickParentControl(page, ".brand");
-  await waitForExpression(page, "location.pathname === '/' && location.hash === '#visitor-home' && !!document.getElementById('visitor-home')", "访客导航应直接返回首页内容");
+  await waitForExpression(page, "location.pathname === '/home' && !!document.getElementById('visitor-home-heading')", "访客导航应直接返回首页内容");
   assert.deepEqual(errors, []);
 });
 
