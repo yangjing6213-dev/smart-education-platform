@@ -43,7 +43,7 @@ const accounts = new Map([
     {
       token: "s".repeat(43),
       actorId: "00000000-0000-4000-8000-000000000402",
-      name: "合成员工",
+      name: "合成老师",
       capabilities: ["leave:review"],
     },
   ],
@@ -276,7 +276,7 @@ async function waitReady(page, role, status = "READY") {
   await waitForExpression(
     page,
     `document.querySelector('[data-leave-role="${role}"]')?.dataset.leaveState==='${status}'`,
-    `${role === "parent" ? "家长" : "员工"}请假页应进入 ${status} 状态。`,
+    `${role === "parent" ? "家长" : "老师"}请假页应进入 ${status} 状态。`,
   );
 }
 
@@ -348,7 +348,7 @@ async function checkWidths(page, role) {
   }
 }
 
-test("网页受邀家长与员工走通请假申请、审核、回执和撤回，并保护会话与页面资料", async (t) => {
+test("网页受邀家长与老师走通请假申请、审核、回执和撤回，并保护会话与页面资料", async (t) => {
   await mkdir(artifactsRoot, { recursive: true });
   const api = await createSyntheticNestApi();
   const previousTarget = process.env.USER_WEB_LOCAL_NEST_API;
@@ -426,7 +426,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   assert.equal(
     await evaluate(page, "document.querySelector('a[href=\"/web/staff/leave\"]')===null"),
     true,
-    "家长首页不得把员工审核作为家长服务入口。",
+    "家长首页不得把老师审核作为家长服务入口。",
   );
   await navigate(
     page,
@@ -487,7 +487,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   await waitForExpression(
     page,
     "document.querySelector('[data-invite-state]')?.dataset.inviteState==='READY'",
-    "家长账号不能跳入员工审核页。",
+    "家长账号不能跳入老师审核页。",
   );
   assert.deepEqual(
     await evaluate(
@@ -504,7 +504,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   assert.equal(
     api.requests.filter((request) => request.path === "/staff/leave-requests").length,
     0,
-    "未获员工权限前不能请求审核列表。",
+    "未获老师权限前不能请求审核列表。",
   );
   await click(page, "[data-invite-service][href='/web/parent/leave']");
   await waitReady(page, "parent");
@@ -519,7 +519,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   assert.equal(
     await evaluate(page, "document.querySelector('a[href=\"/web/staff/leave\"]')===null"),
     true,
-    "家长请假页不得直接提供员工审核入口。",
+    "家长请假页不得直接提供老师审核入口。",
   );
   const loginRequests = api.requests.filter((request) => request.path === "/identity/login").length;
   await navigate(
@@ -572,25 +572,25 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   assert.equal(
     await evaluate(
       page,
-      "document.body.innerText.includes('机构邀请的员工账号') && document.body.innerText.includes('授权校区') && !document.body.innerText.includes('固定示例教师')",
+      "document.body.innerText.includes('机构邀请的老师账号') && document.body.innerText.includes('授权校区') && !document.body.innerText.includes('固定示例教师')",
     ),
     true,
-    "员工审核页说明必须与邀请身份和服务端校区权限一致。",
+    "老师审核页说明必须与邀请身份和服务端校区权限一致。",
   );
   assert.equal(
     await evaluate(
       page,
-      "Array.from(document.querySelectorAll('main a')).find(link=>link.innerText.trim()==='返回员工工作台')?.getAttribute('href')",
+      "Array.from(document.querySelectorAll('main a')).find(link=>link.innerText.trim()==='返回老师工作台')?.getAttribute('href')",
     ),
     "/web/staff/workbench",
-    "员工审核页的返回入口应回到员工工作台。",
+    "老师审核页的返回入口应回到老师工作台。",
   );
   await checkWidths(page, "staff");
   await click(page, `${staffSelector} [data-leave-action='return']`);
   await waitForExpression(
     page,
     `${query(`${staffSelector} ${rowSelector}`)}?.dataset.leaveStatus==='RETURNED'`,
-    "员工退回应进入待修改状态。",
+    "老师退回应进入待修改状态。",
   );
   assert.equal((await assertNoInternalIds(page, "staff")).length, 1);
 
@@ -628,7 +628,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
   await waitForExpression(
     page,
     `${query(`${staffSelector} ${rowSelector}`)}?.dataset.leaveStatus==='CONFIRMED'`,
-    "员工确认后应显示审核通过状态。",
+    "老师确认后应显示审核通过状态。",
   );
 
   await logout(page, "staff");
@@ -674,7 +674,7 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
     !browserRequests.some((value) => /\/(?:local|staff-local)\//u.test(value)),
     "邀请流程不得回退到旧演示身份服务。",
   );
-  assert.deepEqual(pageErrors, [], "家长与员工请假页面不得出现脚本错误。");
+  assert.deepEqual(pageErrors, [], "家长与老师请假页面不得出现脚本错误。");
   assert.equal(api.rows[0]?.status, "CONFIRMED");
   assert.equal(api.rows[0]?.acknowledged, true);
   assert.equal(api.rows[1]?.status, "WITHDRAWN");
@@ -707,6 +707,6 @@ test("网页受邀家长与员工走通请假申请、审核、回执和撤回�
     "请假流程只应调用既有请假接口；实际额外请求：" + JSON.stringify(unexpectedApiRequests),
   );
   t.diagnostic(
-    "受邀登录、家长申请、员工退回、家长确认与重提、员工确认、家长回执和撤回，以及桌面/窄屏布局均通过本机合成服务验证。",
+    "受邀登录、家长申请、老师退回、家长确认与重提、老师确认、家长回执和撤回，以及桌面/窄屏布局均通过本机合成服务验证。",
   );
 });

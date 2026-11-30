@@ -44,7 +44,7 @@ export const STAFF_OPERATION_OPTIONS = {
     ["ADMIN", "行政"],
   ],
   source: [
-    ["EMPLOYEE_REFERRAL", "员工推荐"],
+    ["EMPLOYEE_REFERRAL", "老师推荐"],
     ["PUBLIC_INQUIRY", "公开咨询"],
     ["CAREER_EVENT", "招聘活动"],
   ],

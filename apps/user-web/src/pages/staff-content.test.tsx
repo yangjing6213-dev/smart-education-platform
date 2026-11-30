@@ -15,7 +15,7 @@ test("staff guides project only bounded synthetic list and fail closed to empty 
   assert.equal(view.state, "LIST");
   assert.equal(view.items.length, 1);
   assert.equal(view.items[0]?.status, "PUBLISHED");
-  assert.match(view.html, /新员工指南/);
+  assert.match(view.html, /新老师指南/);
   assert.match(view.html, /打开指南/);
   assert.match(view.html, /class="internal-main"/);
   assert.match(view.html, /class="staff-content-grid"/);

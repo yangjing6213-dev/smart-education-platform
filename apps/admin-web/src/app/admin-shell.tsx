@@ -4,7 +4,7 @@ import { ClipboardCheck, Files, LayoutGrid, Menu, ShieldCheck, Triangle, X } fro
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
-import { WebsiteBreadcrumb } from "../../../../packages/brand-assets/website-navigation";
+import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../packages/brand-assets/website-navigation";
 import { AdminSiteInbox } from "./admin-site-inbox";
 
 const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
@@ -117,10 +117,7 @@ export function AdminShell({
             </section>;
           })}
         </nav>
-        <p className="admin-font-attribution">
-          本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
-          <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
-        </p>
+
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
         {currentRoute && currentPath !== "/admin/institution" ? (
@@ -128,6 +125,7 @@ export function AdminShell({
         ) : null}
         {children}
         <AdminSiteInbox />
+        <footer className="admin-page-footer"><WebsiteFooterLinks /></footer>
       </main>
     </div>
   );

@@ -391,7 +391,7 @@ export function renderStaffDailyPanel(snapshot: StaffDailySnapshot): string {
     ? `<form class="staff-daily-form" data-staff-daily-form="create"><h3>填写今日工作日报</h3><label>日期<input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required></label><div class="staff-daily-fields">${fieldsHtml}</div><button type="submit"${busy ? " disabled" : ""}>保存日报草稿</button></form>`
     : "";
   const rows = snapshot.rows.map((row) => rowHtml(row, busy)).join("");
-  return `<section class="staff-daily-panel" data-staff-daily-panel><div class="staff-daily-heading"><div><p>员工内部流程</p><h2>工作日报</h2><span>${session ? `当前身份：${escape(session.label)} · 本校区、本班级范围` : "固定示例员工 · 本机共享资料"}</span></div><button type="button" data-staff-daily-refresh${busy ? " disabled" : ""}>刷新</button></div><p class="staff-daily-status" role="status">${escape(snapshot.error ?? snapshot.message)}</p>${form}<section><h3>我的日报</h3>${rows || '<p class="staff-daily-empty">当前没有工作日报。</p>'}</section><p class="staff-daily-footnote">仅供员工与负责人内部查看；不会发送给家长或写入真实机构。</p></section>`;
+  return `<section class="staff-daily-panel" data-staff-daily-panel><div class="staff-daily-heading"><div><p>老师内部流程</p><h2>工作日报</h2><span>${session ? `当前身份：${escape(session.label)} · 本校区、本班级范围` : "固定示例老师 · 本机共享资料"}</span></div><button type="button" data-staff-daily-refresh${busy ? " disabled" : ""}>刷新</button></div><p class="staff-daily-status" role="status">${escape(snapshot.error ?? snapshot.message)}</p>${form}<section><h3>我的日报</h3>${rows || '<p class="staff-daily-empty">当前没有工作日报。</p>'}</section><p class="staff-daily-footnote">仅供老师与负责人内部查看；不会发送给家长或写入真实机构。</p></section>`;
 }
 
 export function staffDailyFormValues(

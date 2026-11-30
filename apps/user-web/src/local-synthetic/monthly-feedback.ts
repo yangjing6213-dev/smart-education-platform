@@ -325,7 +325,7 @@ export function renderMonthlyFeedbackPanel(snapshot: MonthlyFeedbackSnapshot): s
   const rows = [...(snapshot.monthlyFeedbackOwned ?? []), ...(snapshot.monthlyFeedbackReview ?? [])]
     .filter((row): row is MonthlyFeedbackStaffRow => row.kind === "staff")
     .filter((row, index, all) => all.findIndex((item) => item.id === row.id) === index);
-  return `<section class="shared-monthly-feedback" data-monthly-feedback-panel><div class="heading-row"><div><p class="section-kicker">员工内部流程</p><h2>月度成长反馈</h2><p>当前身份：${escape(session.label)} · 仅限当前机构、校区和班级。</p></div><span class="status" data-shared-status>${escape(snapshot.message)}</span><button type="button" data-monthly-feedback-refresh${busy ? " disabled" : ""}>刷新</button></div>${form}<section class="panel"><h3>反馈记录与审核队列</h3>${rows.length ? rows.map((row) => staffCard(row, session, busy)).join("") : '<p class="notice">当前没有月度反馈记录。</p>'}</section></section>`;
+  return `<section class="shared-monthly-feedback" data-monthly-feedback-panel><div class="heading-row"><div><p class="section-kicker">老师内部流程</p><h2>月度成长反馈</h2><p>当前身份：${escape(session.label)} · 仅限当前机构、校区和班级。</p></div><span class="status" data-shared-status>${escape(snapshot.message)}</span><button type="button" data-monthly-feedback-refresh${busy ? " disabled" : ""}>刷新</button></div>${form}<section class="panel"><h3>反馈记录与审核队列</h3>${rows.length ? rows.map((row) => staffCard(row, session, busy)).join("") : '<p class="notice">当前没有月度反馈记录。</p>'}</section></section>`;
 }
 
 export function monthlyFeedbackFormValues(form: HTMLFormElement): Record<string, string> {

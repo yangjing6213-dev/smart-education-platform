@@ -27,8 +27,8 @@ const errorSnapshot: AdminTaskSnapshot = {
   message: "任务服务暂不可用，请重新连接。",
 };
 const statusLabels = {
-  ASSIGNED: "待员工领取",
-  CLAIMED: "员工已领取",
+  ASSIGNED: "待老师领取",
+  CLAIMED: "老师已领取",
   IN_PROGRESS: "处理中",
   COMPLETED: "待负责人检查",
   CHECKED: "已验收",
@@ -200,7 +200,7 @@ export function StaffTasksPanel() {
           {snapshot.canAssign ? (
             <form className={styles.form} data-admin-task-form onSubmit={submitForm}>
               <h2>分派新任务</h2>
-              <p>选择经办员工和任务对象。分派后，员工可以在工作台领取并处理。</p>
+              <p>选择经办老师和任务对象。分派后，老师可以在工作台领取并处理。</p>
               <div className={styles.fields}>
                 <label htmlFor="admin-task-code">
                   任务类别
@@ -213,7 +213,7 @@ export function StaffTasksPanel() {
                   </select>
                 </label>
                 <label htmlFor="admin-task-assignee">
-                  经办员工
+                  经办老师
                   <select
                     id="admin-task-assignee"
                     name="assigneeId"
@@ -262,9 +262,9 @@ export function StaffTasksPanel() {
                 </label>
               </div>
               {assignees.length === 0 ? (
-                <p>当前没有可分派的员工。</p>
+                <p>当前没有可分派的老师。</p>
               ) : targets.length === 0 ? (
-                <p>当前员工没有可分派的任务对象。</p>
+                <p>当前老师没有可分派的任务对象。</p>
               ) : null}
               <button
                 className={styles.primaryButton}
@@ -334,7 +334,7 @@ export function StaffTasksPanel() {
                         <dd>{task.targetLabel}</dd>
                       </div>
                       <div>
-                        <dt>经办员工</dt>
+                        <dt>经办老师</dt>
                         <dd>{task.assigneeLabel}</dd>
                       </div>
                       <div>

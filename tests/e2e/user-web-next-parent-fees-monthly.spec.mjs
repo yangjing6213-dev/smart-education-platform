@@ -621,7 +621,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
     assert.equal(
       (await proxy(path, "POST", { version: monthly.version })).status,
       404,
-      "禁止员工/费用写入口：" + path,
+      "禁止老师/费用写入口：" + path,
     );
   for (const id of [
     "not-a-uuid",

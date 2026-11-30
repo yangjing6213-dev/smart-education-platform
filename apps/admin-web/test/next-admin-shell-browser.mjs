@@ -26,11 +26,11 @@ const expectedRoutes = [
   ["/admin/resources", "资源", "资源管理"],
   ["/admin/statistics", "运营统计"],
   ["/admin/learning-safety", "学习安全汇总"],
-  ["/admin/staff", "员工账号"],
-  ["/admin/staff-credentials", "员工资格证照"],
-  ["/admin/staff-operations", "员工支持与招聘"],
+  ["/admin/staff", "老师账号"],
+  ["/admin/staff-credentials", "老师资格证照"],
+  ["/admin/staff-operations", "老师支持与招聘"],
   ["/admin/staff-tasks", "任务分派与检查"],
-  ["/admin/staff-daily-review", "员工工作日报"],
+  ["/admin/staff-daily-review", "老师工作日报"],
   ["/admin/monthly-feedback-review", "班级月度总结审核"],
   ["/admin/child-monthly-review", "孩子月报审核"],
   ["/admin/files", "文件", "文件与引用管理"],
@@ -241,12 +241,12 @@ test("OPPO Sans loads across the admin workspace and standalone login with its l
       family: getComputedStyle(document.body).fontFamily,
       loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
       faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
-      attribution: document.body.innerText.includes("本网站使用 OPPO Sans 4.0 字体"),
+      attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
     }));
     assert.match(loginFont.family, /^"OPPO Sans 4\.0"/u);
     assert.equal(loginFont.loaded, true, "Standalone admin login must load the local OPPO Sans font.");
     assert.ok(loginFont.faces.includes("loaded"), "Standalone admin login must finish loading the bundled OPPO Sans face.");
-    assert.equal(loginFont.attribution, true, "Standalone admin login must visibly attribute OPPO Sans.");
+    assert.equal(loginFont.attribution, true, "Standalone admin login must link to its font attribution and license.");
     await page.screenshot({ path: resolve(screenshots, "admin-login-desktop.png"), fullPage: true });
 
     await page.goto(`${baseUrl}/admin/institution`, { waitUntil: "networkidle" });
@@ -255,12 +255,12 @@ test("OPPO Sans loads across the admin workspace and standalone login with its l
       family: getComputedStyle(document.body).fontFamily,
       loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
       faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
-      attribution: document.body.innerText.includes("本网站使用 OPPO Sans 4.0 字体"),
+      attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
     }));
     assert.match(workspaceFont.family, /^"OPPO Sans 4\.0"/u);
     assert.equal(workspaceFont.loaded, true, "Admin workspace must load the local OPPO Sans font.");
     assert.ok(workspaceFont.faces.includes("loaded"), "Admin workspace must finish loading the bundled OPPO Sans face.");
-    assert.equal(workspaceFont.attribution, true, "Admin workspace must visibly attribute OPPO Sans.");
+    assert.equal(workspaceFont.attribution, true, "Admin workspace must link to its font attribution and license.");
     const license = await page.evaluate(async () => {
       const response = await fetch("/fonts/OPPO Sans 4.0 License Notice.txt");
       return { ok: response.ok, text: await response.text() };
@@ -289,7 +289,7 @@ test("institution administrators can create, suspend, and restore managed accoun
   const adminId = "00000000-0000-4000-8000-000000000066";
   let rows = [
     { actor_id: adminId, username: "admin.demo", display_name: "合成机构管理员", account_status: "ACTIVE", role: "INSTITUTION_ADMIN" },
-    { actor_id: "00000000-0000-4000-8000-000000000067", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" },
+    { actor_id: "00000000-0000-4000-8000-000000000067", username: "staff.demo", display_name: "合成老师", account_status: "ACTIVE", role: "STAFF" },
   ];
   const calls = [];
   const external = [];
@@ -331,7 +331,7 @@ test("institution administrators can create, suspend, and restore managed accoun
   try {
     await page.goto(`${baseUrl}/admin/accounts`);
     await page.getByRole("heading", { name: "账号管理", exact: true }).waitFor();
-    await page.getByText("合成员工", { exact: true }).waitFor();
+    await page.getByText("合成老师", { exact: true }).waitFor();
     const ownRow = page.locator(`[data-managed-account="${adminId}"]`);
     await ownRow.waitFor();
     assert.equal(await ownRow.getByRole("button", { name: "停用", exact: true }).count(), 0);
@@ -1785,7 +1785,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByText("模拟教师乙", { exact: true }).waitFor();
       assert.equal(await page.getByText("模拟教师甲", { exact: true }).count(), 0);
       await page.locator("#staff-members-profile").selectOption("owner-other-tenant");
-      await page.getByText("当前授权校区暂无可管理员工。", { exact: true }).waitFor();
+      await page.getByText("当前授权校区暂无可管理老师。", { exact: true }).waitFor();
       await page.locator("#staff-members-profile").selectOption("owner-east");
       await page.locator('[data-staff-member-status="REVOKED"]').waitFor();
       assert.equal(
@@ -2050,7 +2050,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.locator("[data-staff-credential-row]").count(), 0);
       await page.locator("#staff-credentials-profile").selectOption("owner-other-tenant");
       await page.locator("[data-staff-credentials-profile='owner-other-tenant']").waitFor();
-      await page.getByText("当前授权校区暂无可管理的员工资料。", { exact: true }).waitFor();
+      await page.getByText("当前授权校区暂无可管理的老师资料。", { exact: true }).waitFor();
       await page.locator("#staff-credentials-profile").selectOption("owner-east");
       await page.locator("[data-staff-credentials-profile='owner-east']").waitFor();
       assert.equal(await page.locator("[data-staff-credential-row]").count(), 2);
@@ -3528,7 +3528,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     cancelledAdminSources.filter((path) =>
       ["/admin/staff-tasks", "/admin/staff-daily-review"].includes(path),
     ).length <= 4,
-    `员工页匿名响应取消次数超出已观察上限：${JSON.stringify(expectedAdminMeNavigationCancellations)}`,
+    `老师页匿名响应取消次数超出已观察上限：${JSON.stringify(expectedAdminMeNavigationCancellations)}`,
   );
   assert.ok(
     cancelledAdminSources.filter((path) => path === "/admin/monthly-feedback-review").length <= 2,

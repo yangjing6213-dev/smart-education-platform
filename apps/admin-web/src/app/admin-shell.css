@@ -181,7 +181,7 @@ a {
 
 .admin-nav-link.active {
   color: #215c3a;
-  background: #eaf3dd;
+  background: var(--tongxin-nav-highlight);
   font-weight: 700;
 }
 
@@ -1875,4 +1875,12 @@ a {
   .activity-card {
     padding: 18px;
   }
+}
+
+.admin-page-footer {
+  display: flex;
+  justify-content: flex-end;
+  inline-size: 100%;
+  margin-block-start: 48px;
+  padding-block: 24px;
 }

@@ -277,7 +277,7 @@ export function HealthIncidentReviewPanel() {
       aria-labelledby="health-incident-title"
     >
       <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">员工上报 · 校区审核 · 家长查看</p>
+        <p className="pickup-review-eyebrow">老师上报 · 校区审核 · 家长查看</p>
         <h1 id="health-incident-title">健康异常审核与发布</h1>
         <p>
           仅处理固定观察项和处置项。审核后还需单独发布，已绑定家长才可查看；页面不提供自由文本、医疗诊断或建议。

@@ -240,7 +240,7 @@ test(
         password_hash: passwordHash,
         identity: {
           actor_id: person.userId,
-          display_name: person === writer ? "合成小程序填写员工" : "合成审核负责人",
+          display_name: person === writer ? "合成小程序填写老师" : "合成审核负责人",
         },
         memberships: [
           {

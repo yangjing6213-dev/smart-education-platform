@@ -78,7 +78,7 @@ export function StaffBindingPanel() {
         <div className={styles.stateCard} role="alert">
           <h3>请先登录</h3>
           <p>{snapshot.message}</p>
-          <a href="/web/login?next=%2Fweb%2Fstaff%2Fbinding">使用受邀员工账号登录</a>
+          <a href="/web/login?next=%2Fweb%2Fstaff%2Fbinding">使用受邀老师账号登录</a>
         </div>
       ) : snapshot.status === "DENIED" || snapshot.status === "ERROR" ? (
         <div className={styles.stateCard} role="alert">

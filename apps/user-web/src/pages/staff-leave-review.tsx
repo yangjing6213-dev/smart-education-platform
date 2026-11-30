@@ -33,7 +33,7 @@ export interface WebLeaveState {
   readonly requests: readonly WebLeaveRequest[];
   readonly audit: readonly {
     readonly requestId: string;
-    readonly actor: "模拟员工";
+    readonly actor: "模拟老师";
     readonly decision: WebLeaveDecision;
     readonly from: WebLeaveStatus;
     readonly to: WebLeaveStatus;
@@ -349,7 +349,7 @@ function scopeRequests(state: WebLeaveState, access: ReviewStaffAccess) {
 
 export function projectStaffLeaveReview(input: StaffLeaveReviewInput): StaffLeaveReviewView {
   if (!hasReviewAccess(input?.access))
-    return statusView("denied", "员工请假审核权限不可用", "staff-leave-review-denied");
+    return statusView("denied", "老师请假审核权限不可用", "staff-leave-review-denied");
   const requests = scopeRequests(input.state, input.access);
   if (requests === undefined)
     return statusView("error", "请假记录暂时不可用", "staff-leave-review-error");
@@ -463,7 +463,7 @@ function applyDecision(
     requests,
     audit: [
       ...state.audit,
-      { requestId: request.id, actor: "模拟员工", decision, from: request.status, to: status },
+      { requestId: request.id, actor: "模拟老师", decision, from: request.status, to: status },
     ],
   };
 }

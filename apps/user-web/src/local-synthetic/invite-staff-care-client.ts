@@ -67,7 +67,7 @@ const EMPTY: InviteStaffCareSnapshot = {
   status: "IDLE",
   students: [],
   records: [],
-  message: "请使用受邀员工账号登录。",
+  message: "请使用受邀老师账号登录。",
 };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -223,7 +223,7 @@ export class InviteStaffCareClient {
     if (this.busy) return;
     const generation = ++this.generation;
     this.busy = true;
-    this.value = { ...EMPTY, status: "CONNECTING", message: "正在核对受邀员工身份…" };
+    this.value = { ...EMPTY, status: "CONNECTING", message: "正在核对受邀老师身份…" };
     await this.load(generation, "成长记录已更新。");
     if (generation === this.generation) this.busy = false;
   }
@@ -293,7 +293,7 @@ export class InviteStaffCareClient {
       `/api-local/staff/care-records/${recordId}/review`,
       "POST",
       { version, action },
-      action === "confirm" ? "审核已通过；请单独发布给家长。" : "记录已退回员工修改。",
+      action === "confirm" ? "审核已通过；请单独发布给家长。" : "记录已退回老师修改。",
     );
   }
 
@@ -411,7 +411,7 @@ export class InviteStaffCareClient {
       status: status === 401 ? "IDLE" : status === 403 ? "DENIED" : "ERROR",
       message:
         status === 401
-          ? "登录已失效，请使用受邀员工账号重新登录。"
+          ? "登录已失效，请使用受邀老师账号重新登录。"
           : status === 403
             ? "当前账号没有成长记录权限，请联系机构负责人。"
             : status === 409

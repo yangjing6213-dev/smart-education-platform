@@ -142,7 +142,7 @@ async function userState(page, status, version) {
   await waitForExpression(
     page,
     `document.querySelector('[data-staff-monthly-state="READY"]') && document.querySelector('[data-staff-monthly-status="${status}"]')?.textContent.includes('第 ${version} 版')`,
-    `员工总结应显示 ${status} 第 ${version} 版。`,
+    `老师总结应显示 ${status} 第 ${version} 版。`,
   );
 }
 async function adminState(page, status, version) {
@@ -389,7 +389,7 @@ test(
         password_hash: passwordHash,
         identity: {
           actor_id: person.userId,
-          display_name: person === writer ? "合成填写员工" : "合成审核负责人",
+          display_name: person === writer ? "合成填写老师" : "合成审核负责人",
         },
         memberships: [
           {
@@ -499,7 +499,7 @@ test(
           await waitForExpression(
             userPage,
             "location.pathname === '/web/staff/monthly' && document.querySelector('[data-staff-monthly-state=READY]') && document.querySelector('[data-staff-monthly-form]')",
-            "月度页应允许授权员工填写。",
+            "月度页应允许授权老师填写。",
           );
           assert.equal(
             await evaluate(userPage, "document.querySelector('input[name=month]').value"),
@@ -754,7 +754,7 @@ test(
             where: { userId: writer.userId },
             data: { expiresAt: new Date("2000-01-01T00:00:00.000Z") },
           });
-          assert.ok(expired.count >= 1, "必须实际使本次员工邀请会话过期。");
+          assert.ok(expired.count >= 1, "必须实际使本次老师邀请会话过期。");
           await click(userPage, "[data-staff-monthly-refresh]");
           await waitForExpression(
             userPage,

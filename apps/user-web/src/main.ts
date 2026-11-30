@@ -493,7 +493,7 @@ function setupStaffLeaveReview(): void {
           ? "申请不属于当前租户、校区和班级范围，记录未变化。"
           : result.error === "STALE"
             ? "申请版本已经变化，请重新查看后操作。"
-            : "当前模拟员工身份或申请状态不允许此操作。";
+            : "当前模拟老师身份或申请状态不允许此操作。";
       render();
       appRoot.querySelector<HTMLElement>("#staff-leave-review-heading")?.focus();
     });
@@ -1268,7 +1268,7 @@ function renderInternalPage(pathname: string): string | null {
     });
     return route.kind === "authorized"
       ? renderInternalShell(view.html, view.heading)
-      : renderInternalShell("<main><h1>员工访问不可用</h1></main>", "新员工指南");
+      : renderInternalShell("<main><h1>老师访问不可用</h1></main>", "新老师指南");
   }
 
   if (pathname === "/web/staff/resources") {
@@ -1279,7 +1279,7 @@ function renderInternalPage(pathname: string): string | null {
     });
     return route.kind === "authorized"
       ? renderInternalShell(view.html, view.heading)
-      : renderInternalShell("<main><h1>员工访问不可用</h1></main>", "教学资源");
+      : renderInternalShell("<main><h1>老师访问不可用</h1></main>", "教学资源");
   }
 
   if (pathname === "/web/staff/partner-cloud") {
@@ -1287,7 +1287,7 @@ function renderInternalPage(pathname: string): string | null {
     const view = PartnerLinkPage({ state: "UNAVAILABLE" });
     return route.kind === "authorized"
       ? renderInternalShell(view.html, view.heading)
-      : renderInternalShell("<main><h1>员工访问不可用</h1></main>", "伙伴云入口");
+      : renderInternalShell("<main><h1>老师访问不可用</h1></main>", "伙伴云入口");
   }
 
   return null;
@@ -1314,12 +1314,12 @@ function renderInternalShell(content: string, heading: string): string {
         <a class="brand" href="/visitor" aria-label="同芯托管访客首页">
           <img class="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
         </a>
-        <nav class="site-navigation internal-navigation" aria-label="员工导航">
+        <nav class="site-navigation internal-navigation" aria-label="老师导航">
           <a href="/visitor">访客首页</a>
-          <a href="/staff/workbench" aria-current="${heading === "员工工作台" ? "page" : "false"}">工作台</a>
+          <a href="/staff/workbench" aria-current="${heading === "老师工作台" ? "page" : "false"}">工作台</a>
           <a href="/staff/report" aria-current="${heading === "每日报告" ? "page" : "false"}">每日报告</a>
           <a href="/staff/report?view=leave-review" aria-current="${heading === "请假审核" ? "page" : "false"}">请假审核</a>
-          <a href="/staff/guides" aria-current="${heading === "新员工指南" ? "page" : "false"}">新员工指南</a>
+          <a href="/staff/guides" aria-current="${heading === "新老师指南" ? "page" : "false"}">新老师指南</a>
           <a href="/web/staff/resources" aria-current="${heading === "教学资源" ? "page" : "false"}">教学资源</a>
           <a href="/web/staff/partner-cloud" aria-current="${heading === "伙伴云入口" ? "page" : "false"}">伙伴云入口</a>
         </nav>
@@ -1330,7 +1330,7 @@ function renderInternalShell(content: string, heading: string): string {
     <footer id="site-footer" class="site-footer">
       <div class="site-footer-inner">
         <div class="footer-brand">
-          <strong>同芯员工端</strong>
+          <strong>同芯老师端</strong>
           <p class="footer-description">仅展示当前校区范围内的合成数据，不连接正式服务。</p>
         </div>
       </div>
@@ -1392,7 +1392,7 @@ function renderShell(route: VisitorRoute): string {
           <a href="/visitor#visitor-empty-states">服务方向</a>
           <a href="/web/parent/binding">家长服务</a>
           <a href="/visitor#site-footer">联系我们</a>
-          <a class="staff-demo-link" href="/staff/workbench" title="本地合成身份演示，非真实认证" aria-label="员工演示入口，本地合成身份演示，非真实认证">员工演示入口</a>
+          <a class="staff-demo-link" href="/staff/workbench" title="本地合成身份演示，非真实认证" aria-label="老师演示入口，本地合成身份演示，非真实认证">老师演示入口</a>
         </nav>
         <a class="header-action" href="${route.kind === "CONTENT" ? "/visitor" : "/visitor#visitor-empty-states"}">家长咨询 <span aria-hidden="true">↗</span></a>
       </div>

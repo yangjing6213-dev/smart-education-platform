@@ -22,7 +22,7 @@ export default function StaffChildMonthlyPage() {
           >
             返回工作台
           </a>
-          <p className={sharedStyles.eyebrow}>员工服务 · 受邀账号</p>
+          <p className={sharedStyles.eyebrow}>老师服务 · 受邀账号</p>
           <h1>孩子个人月报</h1>
           <p className={sharedStyles.intro}>
             选择孩子和月份，保存四项反馈，再提交负责人审核。审核通过后仍需单独发布，家长才能查看。

@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const empty: StaffBindingSnapshot = {
   status: "IDLE",
   applications: [],
-  message: "请使用已获关系审核权限的员工账号登录。",
+  message: "请使用已获关系审核权限的老师账号登录。",
 };
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -176,7 +176,7 @@ export class StaffBindingClient {
       applications: [],
       message:
         status === 401
-          ? "请使用受邀员工账号登录。"
+          ? "请使用受邀老师账号登录。"
           : status === 403
             ? "当前账号没有关系审核权限或申请不在授权校区。"
             : "关系申请暂时无法读取，请刷新后重试。",

@@ -264,7 +264,7 @@ export function PlatformOperationsPanel({
     });
     setMessage(
       result.ok
-        ? "租户设置已更新；员工席位与文件空间按套餐自动调整。"
+        ? "租户设置已更新；老师席位与文件空间按套餐自动调整。"
         : "资料没有变更，请刷新后重试。",
     );
     setPlatform(platformStore.snapshot);
@@ -409,7 +409,7 @@ export function PlatformOperationsPanel({
                   </div>
                   <p className={styles.quota}>
                     {PLATFORM_OPERATION_LABELS.plan[tenant.plan]} · {tenant.staffSeatLimit}{" "}
-                    个员工席位 · {tenant.storageLimitGb} GB 文件空间
+                    个老师席位 · {tenant.storageLimitGb} GB 文件空间
                   </p>
                   <form
                     className={styles.form}

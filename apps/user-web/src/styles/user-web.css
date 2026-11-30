@@ -509,7 +509,7 @@ select:not(:disabled):active {
 .site-navigation a:hover,
 .site-navigation a[aria-current="page"] {
   color: var(--ink);
-  background: var(--palette-hex-f4f5f3);
+  background: var(--tongxin-nav-highlight);
 }
 
 .header-action {
@@ -1386,7 +1386,7 @@ details p {
 
 .site-footer-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 50px;
   padding-block: 86px 60px;
   border-block-start: 1px solid var(--line);
@@ -3487,4 +3487,85 @@ main [class*="login-panel_primary"]:hover {
 
 @media (scripting: none) {
   #contact-intent .contact-intent-form { display: none; }
+}
+
+.visitor-day-flow h1 {
+  max-inline-size: none;
+  font-size: clamp(1.6rem, 4.1vi, 3.6rem);
+  white-space: nowrap;
+}
+
+.visitor-contact-main h1 {
+  max-inline-size: none;
+  font-size: clamp(2rem, 4vi, 3.6rem);
+}
+
+.contact-faq-list {
+  display: grid;
+  gap: 14px;
+  margin-block-start: 24px;
+}
+
+.contact-faq-item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.contact-faq-item summary {
+  display: flex;
+  min-block-size: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  color: var(--ink);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.contact-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.contact-faq-item summary svg {
+  flex: 0 0 auto;
+  color: var(--green-dark);
+}
+
+.contact-faq-item[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.contact-faq-item p {
+  margin: 0;
+  padding: 0 20px 20px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.contact-faq-item summary:focus-visible {
+  outline: 3px solid var(--tongxin-focus-color);
+  outline-offset: 3px;
+}
+
+.parent-review-card {
+  max-inline-size: 36rem;
+  margin-block-start: 24px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 4px 18px var(--border-brand-soft);
+}
+
+.parent-review-card svg {
+  color: var(--green-dark);
+}
+
+.parent-review-card p {
+  margin-block: 20px 0;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.6;
 }

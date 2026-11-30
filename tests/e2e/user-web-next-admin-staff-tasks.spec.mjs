@@ -206,7 +206,7 @@ async function assertTasks(view, expected) {
     assert.equal(task.overdue, overdue);
     const fields = [
       { label: view.role === "admin" ? "任务对象" : "任务目标", value: task.targetLabel },
-      ...(view.role === "admin" ? [{ label: "经办员工", value: task.assigneeLabel }] : []),
+      ...(view.role === "admin" ? [{ label: "经办老师", value: task.assigneeLabel }] : []),
       { label: "截止日期", value: task.dueDate },
       { label: "优先级", value: priorities[task.priority] },
       { label: "时效", value: overdue ? "已逾期" : "未逾期" },
@@ -234,8 +234,8 @@ async function assertTasks(view, expected) {
     } else {
       const adminStatus = {
         ...statuses,
-        ASSIGNED: "待员工领取",
-        CLAIMED: "员工已领取",
+        ASSIGNED: "待老师领取",
+        CLAIMED: "老师已领取",
         RETURNED: "已退回处理",
       };
       assert.ok(row.text.includes(adminStatus[task.status]));
@@ -295,7 +295,7 @@ async function screenshots(view, name) {
       "(() => {const panel=document.querySelector(" +
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
-        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=员工服务]") +
+        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师服务]") +
         ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navRight:nav.right,navBottom:nav.bottom,panelLeft:panel.left,panelTop:panel.top};})()",
     );
     assert.equal(layout.overflow, false, view.role + "在" + width + "px不能横向溢出。");
@@ -305,7 +305,7 @@ async function screenshots(view, name) {
         "桌面必须左导航右内容。",
       );
     else if (view.role === "staff")
-      assert.ok(layout.navBottom <= layout.panelTop + 1, "员工手机导航与内容应顺排。");
+      assert.ok(layout.navBottom <= layout.panelTop + 1, "老师手机导航与内容应顺排。");
     const point = await evaluate(
       view.page,
       "(() => {const scopes=[document.querySelector(" +
@@ -1194,7 +1194,7 @@ test(
     await navigate(
       staff.page,
       baseUrl + "/web/staff/workbench",
-      "document.querySelector('h1')?.textContent==='员工工作台'",
+      "document.querySelector('h1')?.textContent==='老师工作台'",
     );
     await assertCurrent(staff);
     assert.deepEqual(await staffTasks(), []);
@@ -1352,7 +1352,7 @@ test(
         "document.querySelector('[data-staff-workbench-state]').innerText.includes('处理临时工作事项')",
       ),
       false,
-      "同班同事任务不能进入员工本人工作台。",
+      "同班同事任务不能进入老师本人工作台。",
     );
     const peerBefore = await readTask(peerTask.id);
     await api(
@@ -1587,7 +1587,7 @@ test(
     assert.ok(iconRequests.length > 0, "管理端必须真实加载所声明的图标。");
     for (const row of iconRequests) assert.ok(finished.has(key(row.role, row.requestId)));
     assert.equal(authFailures.length, 1, "首次登录前只允许一次明确的/me401。");
-    assert.equal(injectedFailures.size, 4, "只精确注入管理GET/POST和员工GET/POST各一次503。");
+    assert.equal(injectedFailures.size, 4, "只精确注入管理GET/POST和老师GET/POST各一次503。");
     assert.equal(
       failedResponses.length,
       4,
@@ -1690,7 +1690,7 @@ test(
     assert.deepEqual(pageErrors, []);
     t.diagnostic("未迁移的机构概览学习设置只读现场：" + JSON.stringify(legacyInstitutionReads));
     t.diagnostic(
-      "管理与员工两个真实标签页共用单一本机API；四类目标分派、领取开始与三种完成结果、退回重做/验收/取消、精确四个503、重复点击及React离页迟到响应完成验证。",
+      "管理与老师两个真实标签页共用单一本机API；四类目标分派、领取开始与三种完成结果、退回重做/验收/取消、精确四个503、重复点击及React离页迟到响应完成验证。",
     );
   },
 );

@@ -115,7 +115,7 @@ try {
         .innerText()
         .catch(() => "");
       throw new Error(
-        `员工/家长月度反馈未就绪：${page.url()}；期望=${expected}；` +
+        `老师/家长月度反馈未就绪：${page.url()}；期望=${expected}；` +
           `页面错误=${JSON.stringify(errors.page)}；控制台=${JSON.stringify(errors.console)}；` +
           `网络=${JSON.stringify(errors.network)}；页面内容=${body.slice(-1800)}`,
         { cause: error },
@@ -172,7 +172,7 @@ try {
   assert.equal(
     await teacher.locator('main [data-monthly-feedback-root="staff"]').count(),
     1,
-    "员工月度反馈必须位于页面主体内",
+    "老师月度反馈必须位于页面主体内",
   );
   const form = userPanel(teacher).locator('[data-monthly-feedback-form=""]');
   await form.locator('[name="month"]').fill("2026-10");
@@ -200,7 +200,7 @@ try {
   assert.equal(
     await reviewer.locator("#monthly-feedback-review-panel").count(),
     0,
-    "审核面板仅属于合同指定的员工管理入口",
+    "审核面板仅属于合同指定的老师管理入口",
   );
   await reviewer.waitForLoadState("networkidle");
   await reviewer.goto(reviewerUrl.href);

@@ -9,7 +9,7 @@ const actorId = "00000000-0000-4000-8000-000000000001";
 const tenantId = "00000000-0000-4000-8000-000000000064";
 const requestId = "00000000-0000-4000-8000-000000000101";
 const account = { actor_id: actorId, username: "institution.admin", display_name: "合成管理员甲", account_status: "ACTIVE", memberships: [{ tenant_id: tenantId, campus_ids: [], status: "ACTIVE", capabilities: ["identity:read", "memberships:manage"] }] };
-const change = { id: requestId, actor_id: "00000000-0000-4000-8000-000000000002", display_name: "合成员工乙", tenant_id: tenantId, status: "PENDING", version: 1, created_at: "2026-11-14T00:00:00.000Z" };
+const change = { id: requestId, actor_id: "00000000-0000-4000-8000-000000000002", display_name: "合成老师乙", tenant_id: tenantId, status: "PENDING", version: 1, created_at: "2026-11-14T00:00:00.000Z" };
 const context = (path) => ({ params: Promise.resolve({ path }) });
 
 function req(path, method = "GET", body, query = "") {
@@ -88,7 +88,7 @@ test("managed account proxy validates scoped writes and removes password fields 
     if (pathname.endsWith("/status"))
       return Response.json({ data: { updated: true, status: "SUSPENDED", password_hash: "drop" } });
     if (pathname.endsWith("managed-accounts")) {
-      const record = { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF", password: "drop", password_hash: "drop" };
+      const record = { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成老师", account_status: "ACTIVE", role: "STAFF", password: "drop", password_hash: "drop" };
       return init.method === "GET"
         ? Response.json({ data: [record] })
         : Response.json({ data: record }, { status: 201 });
@@ -100,18 +100,18 @@ test("managed account proxy validates scoped writes and removes password fields 
   const listed = await GET(req(listPath, "GET", undefined, `?tenant_id=${tenantId}`), context(listPath));
   assert.equal(listed.status, 200);
   assert.deepEqual(await listed.json(), {
-    data: [{ actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" }],
+    data: [{ actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成老师", account_status: "ACTIVE", role: "STAFF" }],
   });
 
   const created = await POST(req(listPath, "POST", {
     username: "staff.demo",
-    display_name: "合成员工",
+    display_name: "合成老师",
     role: "STAFF",
     password: "trial-123",
   }, `?tenant_id=${tenantId}`), context(listPath));
   assert.equal(created.status, 201);
   assert.deepEqual(await created.json(), {
-    data: { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成员工", account_status: "ACTIVE", role: "STAFF" },
+    data: { actor_id: "00000000-0000-4000-8000-000000000202", username: "staff.demo", display_name: "合成老师", account_status: "ACTIVE", role: "STAFF" },
   });
 
   const statusPath = ["identity", "managed-accounts", "00000000-0000-4000-8000-000000000202", "status"];
@@ -119,7 +119,7 @@ test("managed account proxy validates scoped writes and removes password fields 
   assert.equal(suspended.status, 200);
   assert.deepEqual(await suspended.json(), { data: { updated: true, status: "SUSPENDED" } });
   assert.equal(calls.length, 3);
-  assert.equal(calls[1]?.init.body, JSON.stringify({ username: "staff.demo", display_name: "合成员工", role: "STAFF", password: "trial-123" }));
+  assert.equal(calls[1]?.init.body, JSON.stringify({ username: "staff.demo", display_name: "合成老师", role: "STAFF", password: "trial-123" }));
 }));
 
 test("account proxy handles six Unicode characters, long names and short mixed passwords", async (t) => withApi(async () => {
@@ -158,7 +158,7 @@ test("managed account proxy rejects untrusted campus and capability fields befor
   const listPath = ["identity", "managed-accounts"];
   const statusPath = ["identity", "managed-accounts", actorId, "status"];
   assert.equal((await GET(req(listPath, "GET", undefined, `?tenant_id=${tenantId}&campus_id=${actorId}`), context(listPath))).status, 400);
-  assert.equal((await POST(req(listPath, "POST", { username: "staff.demo", display_name: "员工", role: "STAFF", password: "trial-123", campus_ids: [actorId] }, `?tenant_id=${tenantId}`), context(listPath))).status, 400);
+  assert.equal((await POST(req(listPath, "POST", { username: "staff.demo", display_name: "老师", role: "STAFF", password: "trial-123", campus_ids: [actorId] }, `?tenant_id=${tenantId}`), context(listPath))).status, 400);
   assert.equal((await PATCH(req(statusPath, "PATCH", { status: "ACTIVE", capabilities: ["memberships:manage"] }, `?tenant_id=${tenantId}`), context(statusPath))).status, 400);
   assert.equal(calls, 0);
 }));

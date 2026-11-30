@@ -222,7 +222,7 @@ export class MonthlyFeedbackReviewClient {
         action === "PUBLISH"
           ? "总结已内部发布，家长不可见。"
           : action === "RETURN"
-            ? "总结已退回，员工修改并保存后可重新提交。"
+            ? "总结已退回，老师修改并保存后可重新提交。"
             : "总结已确认，可另行内部发布。",
       );
     } catch (cause) {

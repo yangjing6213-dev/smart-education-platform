@@ -51,7 +51,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     accounts.push({
       username: account.username,
       password_hash: await createInvitePasswordHash(account.password),
-      identity: { actor_id: account.actorId, display_name: "模拟员工" },
+      identity: { actor_id: account.actorId, display_name: "模拟老师" },
       memberships: [
         {
           tenant_id: tenantId,
@@ -185,7 +185,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     await waitForExpression(
       page,
       "location.pathname === '/web/staff/workbench' && document.querySelector('[data-staff-workbench-state=READY]') && document.querySelector('[data-staff-pickup-entry]')",
-      "只有有接送核验权限的员工才会看到工作台入口。",
+      "只有有接送核验权限的老师才会看到工作台入口。",
     );
   } catch (error) {
     const diagnostics = await evaluate(
@@ -200,7 +200,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   await waitForExpression(
     page,
     "location.pathname === '/web/staff/pickup' && document.querySelector('[data-staff-pickup-state=IDLE]')",
-    "工作台入口应打开员工接送核验页面。",
+    "工作台入口应打开老师接送核验页面。",
   );
 
   const setCredential = async (value) =>
@@ -378,7 +378,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     body: JSON.stringify({ credential: validCredential }),
   });
   assert.equal(denied.status, 403);
-  assert.equal(operationCalls.length, 3, "无权限员工的凭证请求不得到达接送操作层。");
+  assert.equal(operationCalls.length, 3, "无权限老师的凭证请求不得到达接送操作层。");
 
   assert.equal(postLoginFailures.filter(({ status }) => status === 409).length, 1);
   assert.equal(

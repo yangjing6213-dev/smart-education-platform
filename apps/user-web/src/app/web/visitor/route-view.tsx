@@ -10,8 +10,9 @@ import {
   type PublicInstitutionReadState,
   type PublicInstitutionVisitorItem,
 } from "./public-institution";
-import { campuses, questions, services, steps } from "./visitor-editorial";
-import { ContactIntent } from "./contact-intent";
+import { campuses, services, steps } from "./visitor-editorial";
+import { ContactInformationPage, TermsInformationPage } from "./information-pages";
+import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
 import { SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
 
@@ -100,9 +101,6 @@ function officialInstitutionPage(): ReactNode {
         <p className="visitor-section-kicker">同芯学园 · 机构介绍</p>
         <h1 id="official-institution-heading">机构介绍</h1>
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
-        <p className="section-note" data-institution-copy-source="fixed">
-          本页机构介绍为网站固定文案，目前不由管理后台编辑。
-        </p>
       </section>
       <section
         id="institution-culture"
@@ -248,20 +246,14 @@ function publicHomePage(
           />
         </div>
       </section>
-      <section
-        id="contact-intent"
-        className="public-vertical-section visitor-contact-intent"
-        aria-labelledby="contact-intent-heading"
-        tabIndex={-1}
-      >
+      <section id="parent-reviews" className="public-vertical-section" aria-labelledby="parent-reviews-heading">
         <div className="visitor-section-heading">
-          <div>
-            <h2 id="contact-intent-heading">想进一步了解同芯？</h2>
-          </div>
-          <p className="section-note">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
+          <h2 id="parent-reviews-heading">家长评价</h2>
         </div>
-        <noscript>请启用浏览器的 JavaScript 后提交预约咨询。</noscript>
-        <ContactIntent />
+        <div className="parent-review-card" role="status">
+          <Quote aria-hidden="true" size={30} />
+          <p>家长评价整理中</p>
+        </div>
       </section>
     </main>
   );
@@ -292,6 +284,10 @@ export async function VisitorRouteView({
   } else if (section === "home") {
     const result = await institutionClient.list("home");
     content = publicHomePage(result.state === "READY" ? result.items : [], result.state);
+  } else if (section === "contact") {
+    content = <ContactInformationPage />;
+  } else if (section === "terms") {
+    content = <TermsInformationPage />;
   } else if (section === "institution") {
     content = officialInstitutionPage();
   } else {
@@ -300,26 +296,20 @@ export async function VisitorRouteView({
     content = (
       <main
         id="main-content"
-        className="visitor-main public-vertical-main"
+        className="visitor-main public-vertical-main visitor-day-flow"
         aria-labelledby="day-flow-heading"
         data-synthetic="true"
       >
         <section className="public-vertical-hero" aria-labelledby="day-flow-heading">
-          <p className="visitor-section-kicker">一日流程 · 访客公开信息 · 模拟数据</p>
-          <h1 id="day-flow-heading">{flow?.title ?? "一日流程"}</h1>
-          <p className="public-vertical-lede">{flow?.summary ?? "暂无可公开的一日流程。"}</p>
-          <p className="status-message" role="status" aria-live="polite">
-            已加载合成的一日流程示例。
-          </p>
-          <span className="public-vertical-chip">仅作演示 · 不代表真实校区安排</span>
+          <h1 id="day-flow-heading">同芯学园的一日陪伴</h1>
+          <p className="public-vertical-lede">每一步都有老师的呵护陪伴</p>
         </section>
         <section className="public-vertical-section" aria-labelledby="day-flow-steps-heading">
           <div className="visitor-section-heading">
             <div>
-              <p className="visitor-section-kicker">一段放学后时光</p>
               <h2 id="day-flow-steps-heading">学习、探索，也好好回家</h2>
             </div>
-            <p className="section-note">具体安排以经确认的校区信息为准。</p>
+            <p className="section-note">每个校区具体安排时间可能存在差异，以每个校区实际信息为准。</p>
           </div>
           <div className="public-vertical-timeline">
             {flow?.steps.map((step, index) => (
@@ -359,24 +349,7 @@ export async function VisitorRouteView({
             ))}
           </div>
         </section>
-        <section id="faq" className="public-vertical-section" aria-labelledby="faq-heading">
-          <h2 id="faq-heading">家长常问</h2>
-          <div className="public-vertical-timeline">
-            {questions.map(([question, answer]) => (
-              <details key={question} className="public-vertical-timeline-step">
-                <summary><strong>{question}</strong></summary><p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-        <section className="public-vertical-callout" aria-labelledby="day-flow-next-heading">
-          <h2 id="day-flow-next-heading">每一天都留有余地</h2>
-          <p>流程仅用于说明服务节奏，具体安排以经确认的校区信息为准。</p>
-          <a className="button button-dark" href="/home">
-            <DirectionIcon direction="left" />
-            返回访客首页
-          </a>
-        </section>
+
       </main>
     );
   }
@@ -385,7 +358,7 @@ export async function VisitorRouteView({
     <>
       <SiteHeader active={section} />
       {content}
-      <SiteFooter showInstitutionNote={section !== "home" || isContentDetail} />
+      <SiteFooter />
     </>
   );
 }

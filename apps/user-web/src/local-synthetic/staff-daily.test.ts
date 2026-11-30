@@ -127,7 +127,7 @@ test("教师日报请求只走本机白名单并省略浏览器凭据", async ()
   assert.equal(calls[0]?.cache, "no-store");
 });
 
-test("新版日报只把固定员工请求映射到本机员工代理", async () => {
+test("新版日报只把固定老师请求映射到本机老师代理", async () => {
   const calls: { path: string; method: string; credentials?: RequestCredentials }[] = [];
   const proxy = createStaffDailyProxyTransport(
     "http://127.0.0.1:4317",
@@ -172,7 +172,7 @@ test("新版日报只把固定员工请求映射到本机员工代理", async ()
   assert.equal(calls.length, 4, "不匹配的读写方法不得到达本机服务。");
 });
 
-test("员工日报客户端通过新版本机代理成功连接合成服务", async () => {
+test("老师日报客户端通过新版本机代理成功连接合成服务", async () => {
   const paths: string[] = [];
   const proxy = createStaffDailyProxyTransport("http://127.0.0.1:4317", async (input) => {
     const path = new URL(String(input)).pathname;
@@ -273,7 +273,7 @@ test("日报草稿可按当前版本编辑，保存后仍是草稿", async () =>
   assert.equal(calls.filter((call) => call.method === "PATCH").length, 1);
 });
 
-test("员工重复提交期间立即锁定并且只写入一次", async () => {
+test("老师重复提交期间立即锁定并且只写入一次", async () => {
   let row = { ...baseRow };
   let finishSubmit!: (response: Response) => void;
   const pendingSubmit = new Promise<Response>((resolve) => (finishSubmit = resolve));
@@ -305,7 +305,7 @@ test("员工重复提交期间立即锁定并且只写入一次", async () => {
   assert.equal(client.snapshot.rows[0]?.status, "SUBMITTED");
 });
 
-test("员工离开日报页后忽略迟到连接结果", async () => {
+test("老师离开日报页后忽略迟到连接结果", async () => {
   let releaseBootstrap!: (response: Response) => void;
   let markStarted!: () => void;
   const started = new Promise<void>((resolve) => (markStarted = resolve));
@@ -332,7 +332,7 @@ test("员工离开日报页后忽略迟到连接结果", async () => {
   assert.deepEqual(client.snapshot.rows, []);
 });
 
-test("员工日报刷新失败时清除旧身份和旧记录，等待明确重连", async () => {
+test("老师日报刷新失败时清除旧身份和旧记录，等待明确重连", async () => {
   let reads = 0;
   const fetcher = (async (input: string | URL | Request) => {
     const path = new URL(String(input)).pathname;

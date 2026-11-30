@@ -1,4 +1,165 @@
-CURRENT_ACTIVE_BATCH=A1.650;STATUS=CONTACT_TOPICS_EXPANSION;BASE=a005c0557d3142d06b3ecad0f3a726658ea1e9a7
+CURRENT_ACTIVE_BATCH=A1.651;STATUS=NAVIGATION_CONTACT_FAQ_AND_TEACHER_COPY;BASE=c5c37f8382719f068ea6dad0818c480f12e660ec
+
+## A1.651 网站导航、咨询与老师称谓（2026-11-30）
+
+A1.650 的七项咨询方向已上线，数据库扩充及临时角色清理完成，接口运行目录的迁移文件遗漏已修复，最终接口与公网验证通过，收据为本副本 artifacts/rc-a1650/run/release/deployment.json。本批执行负责人追加的九项界面调整及全网站“员工”改称“老师”，保持既有主题和 OPPO Sans 4.0。
+
+用户登录页使用完整五项公开导航，移除指定说明和返回按钮；全站移除指定机构资料说明及公开页“了解更多”按钮，选中导航使用浅绿。页脚右侧设置“帮助与服务”“合规条款”，字体署名放入合规页面。新建独立咨询页 /web/visitor/contact，保留七项方向和真实收件流程，依据机构介绍.xlsx 的 C3、C4、C5 整理五个 FAQ。首页原咨询位置改为 ENHE 风格的家长评价卡片；负责人已明确选择先显示“家长评价整理中”。机构介绍移除指定固定文案说明。一日流程更名为“同芯学园的一日陪伴”，标题单行，指定模拟说明统一为“每一步都有老师的呵护陪伴”，显示各校区时间差异说明，移除家长常问与末尾卡片。旧咨询锚点继续导向新页面。
+
+本批仅修改网站可见文案和页面，共用品牌网页组件。角色标识、数据隔离、后台业务字段及登录协议沿用。全站称谓修改仅在所列网站源文件及对应测试内完成。新咨询页的五项 FAQ、空评价状态和整体页面按既有样片确认要求先展示，再执行既有网站发布授权。临时编译、配置、截图、浏览器、源码快照和两站 Linux 包仅归此副本 artifacts/rc-a1651/run 与 apps/{user-web,admin-web}/.next-rc-a1651-*，next-env.d.ts 核对后恢复。依赖链接和工具沿用。按相关类型、Lint、构建、完整网站 E2E、五档屏宽及十五项矩阵记录执行结果，未变的 API 和 Mini 证据经输入核对后复用。本批继续沿用已配置 GitHub 分支和腾讯云目标。
+
+准确产品及测试写集如下，路径按 CREATE/MODIFY 列明。
+- CREATE apps/user-web/src/app/web/visitor/contact/page.page.tsx
+- CREATE apps/user-web/src/app/web/visitor/terms/page.page.tsx
+- CREATE apps/user-web/src/app/web/visitor/information-pages.tsx
+- MODIFY PLANS.md
+- MODIFY apps/admin-web/src/app/admin-routes.ts
+- MODIFY apps/admin-web/src/app/admin-shell.css
+- MODIFY apps/admin-web/src/app/admin-shell.tsx
+- MODIFY apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/guides/guides-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/health-incident-review/health-incident-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/leave-review/leave-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/login/login-panel.module.css
+- MODIFY apps/admin-web/src/app/admin/login/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/monthly-feedback-review/monthly-feedback-review-client.ts
+- MODIFY apps/admin-web/src/app/admin/monthly-feedback-review/monthly-feedback-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/monthly-feedback-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/notice-review/notice-invite-client.ts
+- MODIFY apps/admin-web/src/app/admin/pickup-review/pickup-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/platform-operations/platform-operations-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-credentials/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-credentials/staff-credentials-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-daily-review/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-daily-review/staff-daily-review-client.ts
+- MODIFY apps/admin-web/src/app/admin/staff-daily-review/staff-daily-review-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-library-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-operations/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-operations/staff-operations-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-tasks/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff-tasks/staff-tasks-client.ts
+- MODIFY apps/admin-web/src/app/admin/staff-tasks/staff-tasks-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/staff/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/staff/staff-members-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx
+- MODIFY apps/admin-web/src/local-review/care-record-client.ts
+- MODIFY apps/admin-web/src/local-review/health-incident-shared.ts
+- MODIFY apps/admin-web/src/local-review/membership-management.ts
+- MODIFY apps/admin-web/src/local-review/monthly-feedback.ts
+- MODIFY apps/admin-web/src/local-review/pickup-review.ts
+- MODIFY apps/admin-web/src/local-review/resource-library.ts
+- MODIFY apps/admin-web/src/local-review/staff-credentials-review.ts
+- MODIFY apps/admin-web/src/local-review/staff-daily.ts
+- MODIFY apps/admin-web/src/local-review/task-assignment.ts
+- MODIFY apps/admin-web/src/local-synthetic/staff-credentials.ts
+- MODIFY apps/admin-web/src/local-synthetic/staff-operations.ts
+- MODIFY apps/admin-web/src/main.ts
+- MODIFY apps/admin-web/src/pages/platform-operations.ts
+- MODIFY apps/admin-web/src/pages/staff-credentials.ts
+- MODIFY apps/admin-web/src/pages/staff-operations.ts
+- MODIFY apps/admin-web/test/admin-auth-route.test.mjs
+- MODIFY apps/admin-web/test/identity-account-proxy.test.mjs
+- MODIFY apps/admin-web/test/next-admin-platform-operations-browser.mjs
+- MODIFY apps/admin-web/test/next-admin-shell-browser.mjs
+- MODIFY apps/admin-web/test/notice-shared.test.mjs
+- MODIFY apps/admin-web/test/staff-performance.test.mjs
+- MODIFY apps/user-web/public/sitemap.xml
+- MODIFY apps/user-web/src/app/web/login/login-panel.module.css
+- MODIFY apps/user-web/src/app/web/login/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/binding/page.page.tsx
+- MODIFY apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/leave/leave-panel.tsx
+- MODIFY apps/user-web/src/app/web/parent/pickup/page.page.tsx
+- MODIFY apps/user-web/src/app/web/site-inbox.tsx
+- MODIFY apps/user-web/src/app/web/staff/binding/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/binding/staff-binding-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/care-review/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/care-review/staff-care-review-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/care/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/care/staff-care-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/child-monthly/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/daily/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/daily/staff-daily-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/guides/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/leave/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/library-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/monthly/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/monthly/staff-monthly-panel.tsx
+- MODIFY apps/user-web/src/app/web/staff/pickup/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/staff-navigation.tsx
+- MODIFY apps/user-web/src/app/web/staff/workbench/page.page.tsx
+- MODIFY apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx
+- MODIFY apps/user-web/src/app/web/visitor/day-flow/page.page.tsx
+- MODIFY apps/user-web/src/app/web/visitor/route-view.tsx
+- MODIFY apps/user-web/src/app/web/visitor/site-header.tsx
+- MODIFY apps/user-web/src/app/web/visitor/visitor-editorial.tsx
+- MODIFY apps/user-web/src/app/web/visitor/welcome-film.tsx
+- MODIFY apps/user-web/src/local-synthetic/invite-session.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-care-client.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-daily-client.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-monthly-client.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-task-client.ts
+- MODIFY apps/user-web/src/local-synthetic/monthly-feedback.ts
+- MODIFY apps/user-web/src/local-synthetic/parent-pickup.ts
+- MODIFY apps/user-web/src/local-synthetic/resource-library.ts
+- MODIFY apps/user-web/src/local-synthetic/staff-binding-client.ts
+- MODIFY apps/user-web/src/local-synthetic/staff-daily.ts
+- MODIFY apps/user-web/src/local-synthetic/supply-request.ts
+- MODIFY apps/user-web/src/main.ts
+- MODIFY apps/user-web/src/pages/care-record-workflow.ts
+- MODIFY apps/user-web/src/pages/parent-consent.ts
+- MODIFY apps/user-web/src/pages/parent-learning.ts
+- MODIFY apps/user-web/src/pages/partner-link.tsx
+- MODIFY apps/user-web/src/pages/resources.tsx
+- MODIFY apps/user-web/src/pages/staff-guides.tsx
+- MODIFY apps/user-web/src/pages/staff-leave-review.tsx
+- MODIFY apps/user-web/src/pages/staff-workbench.tsx
+- MODIFY apps/user-web/src/styles/user-web.css
+- MODIFY apps/user-web/test/monthly-feedback-browser.mjs
+- MODIFY apps/user-web/test/next-user-web-account-browser.mjs
+- MODIFY apps/user-web/test/seo-metadata.test.mjs
+- MODIFY apps/user-web/test/supply-request-browser.mjs
+- MODIFY apps/user-web/test/visitor-privacy-notice.test.mjs
+- MODIFY docs/exec-plans/active/project-completion.md
+- MODIFY packages/brand-assets/web-interface.css
+- MODIFY packages/brand-assets/website-navigation.tsx
+- MODIFY tests/e2e/admin-learning-institution-setting.spec.mjs
+- MODIFY tests/e2e/taro-staff-monthly-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-admin-staff-tasks.spec.mjs
+- MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
+- MODIFY tests/e2e/user-web-next-invited-tasks-current.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-fees-monthly.spec.mjs
+- MODIFY tests/e2e/user-web-next-parent-staff-leave.spec.mjs
+- MODIFY tests/e2e/user-web-next-public-institution.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-care-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-care.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-daily-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-daily.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-library.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-monthly-invite.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-pickup.spec.mjs
+- MODIFY tests/e2e/user-web-next-staff-workbench.spec.mjs
+- MODIFY tests/e2e/user-web-next-startup.spec.mjs
+- MODIFY tests/e2e/user-web-next-visitor-public.spec.mjs
+- MODIFY tests/e2e/user-web-next-visitor.spec.mjs
+- MODIFY tests/e2e/website-contact-inbox.spec.mjs
+
+- MODIFY apps/user-web/src/local-synthetic/invite-session.test.ts
+- MODIFY apps/user-web/src/local-synthetic/leave-client.test.ts
+- MODIFY apps/user-web/src/local-synthetic/staff-daily.test.ts
+- MODIFY apps/user-web/src/local-synthetic/supply-request.test.ts
+- MODIFY apps/user-web/src/pages/parent-consent.test.ts
+- MODIFY apps/user-web/src/pages/staff-content.test.tsx
+- MODIFY apps/user-web/src/pages/staff.test.tsx
+
+追加登录欢迎语，基于可信身份中当前有效权限自动选择老师、家长或管理员称谓，显示“姓名角色，你好！”。多服务身份按管理员、老师、家长优先，已有称谓不重复追加；身份数据和服务授权校验沿用原规则。
+- MODIFY apps/user-web/src/app/web/login/login-panel.tsx
+
+补充本地编译输出 apps/user-web/.dist-rc-a1651-legacy，运行同一候选的受邀会话与称谓单元测试。
+
+负责人已审阅本批实际运行样片，并确认“样式通过，验证通过后上线”。确认记录为 artifacts/rc-a1651/run/owner-visual-approval.json。完整网站验证、未变 API/Mini 输入证明、两站 Linux 构建身份及推送部署结果统一记录在 artifacts/rc-a1651/run/release/。本批不修改数据库、不更新 API、不上传小程序。
+
+HISTORICAL_BATCH=A1.650;STATUS=CONTACT_TOPICS_EXPANSION;BASE=a005c0557d3142d06b3ecad0f3a726658ea1e9a7
 
 ## A1.650 咨询方向补充（2026-11-30）
 

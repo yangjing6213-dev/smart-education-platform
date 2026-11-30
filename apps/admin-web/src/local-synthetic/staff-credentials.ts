@@ -53,7 +53,7 @@ export const CREDENTIAL_CATEGORY_LABELS: Readonly<Record<CredentialCategory, str
 
 export const CREDENTIAL_ROLE_LABELS: Readonly<Record<CredentialResponsibleRole, string>> = {
   CAMPUS_OWNER: "校区负责人",
-  STAFF_MEMBER: "员工本人",
+  STAFF_MEMBER: "老师本人",
 };
 
 export const SYNTHETIC_CREDENTIAL_STAFF = [

@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { DirectionIcon } from "../direction-icon";
-import { WebsiteBreadcrumb } from "../../../../../../packages/brand-assets/website-navigation";
+import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
 import { SiteUserInbox } from "../site-inbox";
 
 export type VisitorSection =
@@ -12,6 +12,8 @@ export type VisitorSection =
   | "home"
   | "institution"
   | "day-flow"
+  | "contact"
+  | "terms"
   | "parent-learning"
   | "parent-binding"
   | "parent-home"
@@ -31,12 +33,7 @@ const visitorLinks: readonly {
   { href: "/home", label: "首页" },
   { href: "/web/visitor/institution", label: "机构介绍" },
   { href: "/web/visitor/day-flow", label: "服务方向" },
-  { href: "/home#contact-intent", label: "联系我们" },
-  { href: "/web/login", label: "账号登录" },
-];
-
-const loginLinks: typeof visitorLinks = [
-  { href: "/home", label: "访客首页" },
+  { href: "/web/visitor/contact", label: "联系我们" },
   { href: "/web/login", label: "账号登录" },
 ];
 
@@ -57,7 +54,7 @@ const parentLinks: typeof visitorLinks = [
 ];
 
 const staffLinks: typeof visitorLinks = [
-  { href: "/web/staff/workbench", label: "员工工作台" },
+  { href: "/web/staff/workbench", label: "老师工作台" },
   { href: "/web/account", label: "我的账号" },
   { href: "/web/staff/binding", label: "关系审核" },
   { href: "/web/staff/daily", label: "工作日报" },
@@ -77,7 +74,7 @@ function homeForPath(pathname: string | null) {
     return { href: "/web/parent/home", ariaLabel: "同芯学园家长首页" };
   }
   if (pathname?.startsWith("/web/staff/")) {
-    return { href: "/web/staff/workbench", ariaLabel: "同芯学园员工工作台" };
+    return { href: "/web/staff/workbench", ariaLabel: "同芯学园老师工作台" };
   }
   return { href: "/home", ariaLabel: "同芯学园访客首页" };
 }
@@ -96,10 +93,8 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
       : isParent
         ? { href: "/web/parent/home", label: "家长首页", ariaLabel: "同芯学园家长首页" }
         : isStaff
-          ? { href: "/web/staff/workbench", label: "员工工作台", ariaLabel: "同芯学园员工工作台" }
-          : active === "login"
-            ? { href: "/home", label: "返回首页", ariaLabel: "同芯学园访客首页" }
-            : undefined;
+          ? { href: "/web/staff/workbench", label: "老师工作台", ariaLabel: "同芯学园老师工作台" }
+          : undefined;
   const links =
     active === "account"
       ? accountLinks
@@ -107,21 +102,31 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         ? parentLinks
         : isStaff
           ? staffLinks
-          : active === "login"
-            ? loginLinks
-            : visitorLinks;
+          : visitorLinks;
 
   const staffPageLabels: Readonly<Record<string, string>> = {
     "/web/staff/monthly": "班级月度总结",
     "/web/staff/child-monthly": "孩子个人月报",
     "/web/staff/pickup": "接送核验",
     "/web/staff/resources": "教学资源",
-    "/web/staff/guides": "新员工指南",
+    "/web/staff/guides": "新老师指南",
+    "/web/visitor/terms": "合规条款",
   };
   const currentLabel = currentHref === "/home" || currentHref === roleHome?.href ? undefined :
     links.find((link) => link.href === currentHref)?.label ??
     (currentHref?.startsWith("/visitor/content/") ? "校园动态" : staffPageLabels[currentHref ?? ""]);
   const inboxRole = isParent ? "parent" : isStaff ? "staff" : active === "account" ? "account" : undefined;
+
+  useEffect(() => {
+    function followPreviousContactLink() {
+      if (pathname === "/home" && window.location.hash === "#contact-intent") {
+        window.location.replace("/web/visitor/contact");
+      }
+    }
+    followPreviousContactLink();
+    window.addEventListener("hashchange", followPreviousContactLink);
+    return () => window.removeEventListener("hashchange", followPreviousContactLink);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -173,17 +178,11 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
               </a>
             ))}
           </nav>
-          <a
-            className="header-action"
-            href={
-              roleHome?.href ?? (currentHref === "/home" ? "#contact-intent" : "/home#contact-intent")
-            }
-          >
-            {roleHome?.label ?? "了解更多"}
-            <DirectionIcon direction={
-              roleHome && roleHome.href !== currentHref ? "left" : !roleHome && currentHref === "/home" ? "down" : "right"
-            } />
-          </a>
+          {roleHome ? (
+            <a className="header-action" href={roleHome.href}>
+              {roleHome.label}<DirectionIcon />
+            </a>
+          ) : null}
         </div>
       </header>
       {currentLabel ? (
@@ -197,26 +196,18 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   );
 }
 
-export function SiteFooter({ showInstitutionNote = true }: { readonly showInstitutionNote?: boolean }) {
+export function SiteFooter() {
   const pathname = usePathname();
   const home = homeForPath(pathname);
   return (
     <footer id="site-footer" className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-brand">
-          <a className="brand brand-footer" href={home.href} aria-label={`返回${home.ariaLabel}`}>
+          <a className="brand brand-footer" href={home.href} aria-label={"返回" + home.ariaLabel}>
             <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
           </a>
-          {showInstitutionNote ? (
-            <p className="footer-description">
-              机构介绍与企业文化采用机构提供的正式资料；业务演示数据按页面说明展示。
-            </p>
-          ) : null}
-          <p className="font-attribution">
-            本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
-            <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
-          </p>
         </div>
+        <WebsiteFooterLinks />
       </div>
     </footer>
   );

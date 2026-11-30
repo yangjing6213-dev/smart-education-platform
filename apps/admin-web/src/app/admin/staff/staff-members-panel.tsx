@@ -113,7 +113,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
       <div className={styles.toolbar}>
         <div>
           <p className={styles.eyebrow}>成员管理 · 仅限当前身份的校区</p>
-          <h2 id="staff-members-title">本校区员工</h2>
+          <h2 id="staff-members-title">本校区老师</h2>
           <p>岗位与班级范围只供查看；状态变更会记录在本机示例服务中。</p>
         </div>
         <button
@@ -155,12 +155,12 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
         {snapshot.message}
       </p>
       {snapshot.status === "READY" ? (
-        <p className={styles.scope}>当前身份：{snapshot.label} · 只显示该身份获授权校区的员工</p>
+        <p className={styles.scope}>当前身份：{snapshot.label} · 只显示该身份获授权校区的老师</p>
       ) : null}
 
       {snapshot.status === "ERROR" || snapshot.status === "DENIED" ? (
         <div className={styles.stateCard}>
-          <h3>暂时无法查看员工</h3>
+          <h3>暂时无法查看老师</h3>
           <p>名单已清空。请重新连接后核对当前校区的成员状态。</p>
           <button
             className={styles.primaryButton}
@@ -174,10 +174,10 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
         </div>
       ) : snapshot.status === "READY" && !canManage ? (
         <p className={styles.stateCard} role="status">
-          当前身份没有员工成员管理权限。
+          当前身份没有老师成员管理权限。
         </p>
       ) : snapshot.status === "READY" && snapshot.memberships.length === 0 ? (
-        <p className={styles.empty}>当前授权校区暂无可管理员工。</p>
+        <p className={styles.empty}>当前授权校区暂无可管理老师。</p>
       ) : snapshot.status === "READY" ? (
         <div className={styles.list} data-staff-members-list>
           {snapshot.memberships.map((member, index) => (
@@ -247,7 +247,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
           ))}
         </div>
       ) : (
-        <p className={styles.empty}>正在读取当前授权校区的员工名单…</p>
+        <p className={styles.empty}>正在读取当前授权校区的老师名单…</p>
       )}
 
       {snapshot.status === "READY" ? (
@@ -273,7 +273,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
           )}
         </section>
       ) : null}
-      <p className={styles.footnote}>员工状态只影响本机合成数据，不会创建真实账号或发送通知。</p>
+      <p className={styles.footnote}>老师状态只影响本机合成数据，不会创建真实账号或发送通知。</p>
     </section>
   );
 }

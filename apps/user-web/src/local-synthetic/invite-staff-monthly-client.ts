@@ -128,7 +128,7 @@ const empty: InviteStaffMonthlySnapshot = {
   status: "IDLE",
   records: [],
   canCreate: false,
-  message: "使用受邀员工账号查看班级月度总结。",
+  message: "使用受邀老师账号查看班级月度总结。",
   error: null,
   requiresLogin: false,
 };

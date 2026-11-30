@@ -13,7 +13,7 @@ const execute = promisify(execFile);
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
-const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"]]);
+const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"], ["56451", "a1651"]]);
 const batch = testBatches.get(config.port);
 assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
 assert.equal(config.username, batch + "_web_e2e");
@@ -63,7 +63,16 @@ async function startTestSite(t, app, apiOrigin) {
   t.after(async () => {
     if (child.exitCode !== null) return;
     if (process.platform === "win32") {
-      await execute("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
+      try {
+        await execute("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
+      } catch (error) {
+        // Windows can report 255 when a descendant exits during tree shutdown.
+        const closed = await Promise.race([childClosed.then(() => true), delay(5_000).then(() => false)]);
+        if (error.code !== 255 || !closed) throw error;
+        const stopped = createServer();
+        await new Promise((ok, fail) => stopped.listen(port, "127.0.0.1", ok).once("error", fail));
+        await new Promise((ok) => stopped.close(ok));
+      }
     } else {
       child.kill();
     }
@@ -166,6 +175,8 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "ACCEPTED");
   assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "LIMITED");
 
+  await page.goto(baseUrl + "/web/visitor/contact");
+  await page.getByRole("heading", { name: "想进一步了解同芯？", exact: true }).waitFor();
   const form = page.locator("[data-contact-intent-form]");
   assert.deepEqual(await form.getByLabel("想了解的方向（选填）").locator("option").allTextContents(),
     ["请选择", "课后托管", "教师团队", "一日流程", "费用咨询", "管理形式", "教育形式", "其他"]);

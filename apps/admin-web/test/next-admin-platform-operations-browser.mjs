@@ -121,7 +121,7 @@ test("Next admin platform operations remain synthetic, anonymous, and responsive
     await tenant.getByRole("button", { name: "保存租户设置" }).click();
     assert.match(await tenant.innerText(), /已停用/u);
     assert.match(await tenant.innerText(), /扩展版/u);
-    assert.match(await tenant.innerText(), /60 个员工席位 · 300 GB 文件空间/u);
+    assert.match(await tenant.innerText(), /60 个老师席位 · 300 GB 文件空间/u);
 
     const supportCase = page.locator('[data-support-index="0"]');
     await supportCase.locator('select[name="status"]').selectOption("IN_PROGRESS");

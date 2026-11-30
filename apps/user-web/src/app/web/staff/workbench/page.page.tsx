@@ -8,8 +8,8 @@ import { StaffWorkbenchPanel } from "./staff-workbench-panel";
 import workbenchStyles from "./staff-workbench.module.css";
 
 export const metadata: Metadata = {
-  title: "员工工作台",
-  description: "受邀员工在授权校区内查看并处理工作任务。",
+  title: "老师工作台",
+  description: "受邀老师在授权校区内查看并处理工作任务。",
 };
 
 export default function StaffWorkbenchPage() {
@@ -20,7 +20,7 @@ export default function StaffWorkbenchPage() {
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <header className={workbenchStyles.heading}>
             <div>
-              <h1>员工工作台</h1>
+              <h1>老师工作台</h1>
               <p>查看所属校区的工作任务，进入日报、成长记录和审核。</p>
             </div>
             <p className={workbenchStyles.demoNote}>

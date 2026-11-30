@@ -16,7 +16,7 @@ import workbenchStyles from "./staff-workbench.module.css";
 const initialSnapshot: InviteStaffTaskSnapshot = {
   status: "CONNECTING",
   tasks: [],
-  message: "正在核对受邀员工身份…",
+  message: "正在核对受邀老师身份…",
 };
 const statusLabels = {
   ASSIGNED: "待领取",
@@ -194,7 +194,7 @@ export function StaffWorkbenchPanel() {
         )}
         {services.includes("/web/staff/guides") && (
           <a className={sharedStyles.secondaryButton} href="/web/staff/guides">
-            新员工指南
+            新老师指南
             <DirectionIcon />
           </a>
         )}
@@ -236,7 +236,7 @@ export function StaffWorkbenchPanel() {
           <p>{snapshot.message}</p>
           {snapshot.status === "IDLE" ? (
             <a className="text-link" href="/web/login?next=%2Fweb%2Fstaff%2Fworkbench">
-              使用受邀员工账号登录
+              使用受邀老师账号登录
               <DirectionIcon />
             </a>
           ) : null}

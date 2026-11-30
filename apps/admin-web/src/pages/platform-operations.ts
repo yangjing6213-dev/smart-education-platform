@@ -156,7 +156,7 @@ export function createPlatformOperationsSection(
     const snapshot: PlatformOperationsSnapshot = store.snapshot;
     section.replaceChildren(
       node("h2", undefined, "平台运营概览"),
-      node("p", "notice", "合成数据 · 本地演示 · 不展示学生、家长或员工明细"),
+      node("p", "notice", "合成数据 · 本地演示 · 不展示学生、家长或老师明细"),
       node("p", "notice", message),
       node("h3", undefined, "匿名汇总"),
     );
@@ -233,7 +233,7 @@ export function createPlatformOperationsSection(
         node(
           "p",
           "summary",
-          `${PLATFORM_OPERATION_LABELS.status[tenant.status]} · ${PLATFORM_OPERATION_LABELS.plan[tenant.plan]} · ${tenant.staffSeatLimit} 个员工席位 · ${tenant.storageLimitGb} GB 文件空间`,
+          `${PLATFORM_OPERATION_LABELS.status[tenant.status]} · ${PLATFORM_OPERATION_LABELS.plan[tenant.plan]} · ${tenant.staffSeatLimit} 个老师席位 · ${tenant.storageLimitGb} GB 文件空间`,
         ),
       );
       const form = node("form", "actions");

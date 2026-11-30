@@ -183,7 +183,7 @@ test(
     await waitForExpression(
       page,
       "location.pathname==='/web/staff/workbench' && document.querySelector('[data-staff-workbench-state=READY]')",
-      "真实员工登录后任务就绪",
+      "真实老师登录后任务就绪",
     );
     const state = async (status) =>
       waitForExpression(

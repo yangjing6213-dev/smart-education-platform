@@ -55,7 +55,7 @@ test("parent consent page keeps grant unavailable until a guardian binding is ap
     policies: [],
     consents: [],
     privacyRequests: [],
-    message: "关系申请已提交，等待员工审核。",
+    message: "关系申请已提交，等待老师审核。",
   });
 
   assert.match(html, /关系申请已提交/u);

@@ -96,7 +96,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
     event.preventDefault();
     const staff = employeeByKey.get(selectedStaffKey);
     if (!staff) {
-      setFeedback("当前校区没有可添加资格材料的在职模拟员工。");
+      setFeedback("当前校区没有可添加资格材料的在职模拟老师。");
       return;
     }
     const data = new FormData(event.currentTarget);
@@ -204,7 +204,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
       ) : ready && !canManage ? (
         <p className={styles.empty}>当前身份没有资格材料管理权限。</p>
       ) : ready && snapshot.staff.length === 0 ? (
-        <p className={styles.empty}>当前授权校区暂无可管理的员工资料。</p>
+        <p className={styles.empty}>当前授权校区暂无可管理的老师资料。</p>
       ) : ready ? (
         <>
           <div className={styles.counts} aria-label="资格有效状态数量">
@@ -222,7 +222,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
             <form className={styles.createForm} data-credential-create onSubmit={createCredential}>
               <h3>新增资格材料</h3>
               <label>
-                员工
+                老师
                 <select
                   data-credential-staff
                   disabled={busy || employees.length === 0}

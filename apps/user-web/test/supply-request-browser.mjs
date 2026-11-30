@@ -28,7 +28,7 @@ async function stopPreview(child) {
   await exited;
 }
 
-test("员工网页申请、负责人审核、退回重提与领取通过本机共享流程完成", async () => {
+test("老师网页申请、负责人审核、退回重提与领取通过本机共享流程完成", async () => {
   const apiModule = new URL("../../api/dist/src/local-synthetic/server.js", import.meta.url);
   const { buildLocalSyntheticServer } = await import(apiModule.href);
   const service = await buildLocalSyntheticServer({ mode: "local-synthetic" });

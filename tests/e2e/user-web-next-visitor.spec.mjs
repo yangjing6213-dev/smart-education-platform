@@ -1144,7 +1144,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
       },
       body: JSON.stringify({ version: currentCareRecord.version, action: "confirm" }),
     });
-    assert.equal(response.status, 404, "家长代理不能开放员工成长记录操作或无效编号：" + path);
+    assert.equal(response.status, 404, "家长代理不能开放老师成长记录操作或无效编号：" + path);
   }
   for (const path of [
     "/local/care-records?student=student-alpha",
@@ -1419,7 +1419,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     const response = await fetch(`${baseUrl}/local/${path}`, {
       headers: { authorization: "Bearer " + careFixtures.owner },
     });
-    assert.equal(response.status, 404, "家长代理不能开放员工通知或健康队列：" + path);
+    assert.equal(response.status, 404, "家长代理不能开放老师通知或健康队列：" + path);
   }
   for (const panel of parentMessages) {
     const listUrl = `${baseUrl}/api-local/parent/${panel.resource}`;
@@ -1440,7 +1440,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
         },
         body: JSON.stringify({ version: panel.record.version }),
       });
-      assert.equal(response.status, 404, "家长代理不得开放通知/健康员工操作或非法编号：" + path);
+      assert.equal(response.status, 404, "家长代理不得开放通知/健康老师操作或非法编号：" + path);
     }
     for (const query of [
       "?tenant_id=untrusted",
@@ -1619,7 +1619,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
         `document.querySelector('[data-parent-${panel.state}-state]').innerHTML`,
       ),
       /observationCode|dispositionCode|reviewedBy|authorId|tenantId|campusId|classId|bindingId|bindingVersion|URGENT_REVIEW|OBSERVATION_RECHECKED|需要尽快复核|已重新核对观察/u,
-      "员工内部观察、处置、审核或范围字段不能进入家长DOM。",
+      "老师内部观察、处置、审核或范围字段不能进入家长DOM。",
     );
 
     const companion = parentMessages.find((item) => item !== panel);
@@ -1855,7 +1855,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
     pageCdp,
     "fetch('/local/sessions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({profile:'owner-east'})}).then((response) => response.status)",
   );
-  assert.equal(deniedStaffProfileCreation, 403, "家长摘要页面不能创建员工身份会话。");
+  assert.equal(deniedStaffProfileCreation, 403, "家长摘要页面不能创建老师身份会话。");
   await mkdir(join(artifactsRoot, "screenshots"), { recursive: true });
   await pageCdp.send("Emulation.setDeviceMetricsOverride", {
     width: 1365,

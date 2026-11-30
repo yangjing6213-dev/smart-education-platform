@@ -222,7 +222,7 @@ test("越出负责人班级范围的服务端通知会清空页面且不提供�
   assert.doesNotMatch(renderAdminNoticeReview(client.snapshot), /data-notice-action/u);
 });
 
-test("通知审核传输拒绝外部地址、查询参数和员工提交路径", async () => {
+test("通知审核传输拒绝外部地址、查询参数和老师提交路径", async () => {
   const targets = [];
   const transport = createLocalNoticeReviewTransport("http://127.0.0.1:4317", async (input) => {
     targets.push(input);

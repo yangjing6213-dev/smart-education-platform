@@ -282,7 +282,7 @@ export function LeaveReviewPanel() {
       className="pickup-review leave-review"
     >
       <header className="pickup-review-header">
-        <p className="pickup-review-eyebrow">请假申请 · 员工审核 · 家长查看</p>
+        <p className="pickup-review-eyebrow">请假申请 · 老师审核 · 家长查看</p>
         <h1 id="leave-review-title">请假审核</h1>
         <p>只显示当前登录账号有权限处理的待审核申请，审核后家长可在页面查看结果。</p>
         <p className="pickup-review-scope">

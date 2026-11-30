@@ -90,7 +90,7 @@ export const STAFF_CREDENTIAL_CATEGORY_LABELS: Readonly<Record<CredentialCategor
 };
 export const STAFF_CREDENTIAL_ROLE_LABELS: Readonly<Record<ResponsibleRole, string>> = {
   CAMPUS_OWNER: "校区负责人",
-  STAFF_MEMBER: "员工本人",
+  STAFF_MEMBER: "老师本人",
 };
 const EXPECTED_RECORD_KEYS = [
   "category",

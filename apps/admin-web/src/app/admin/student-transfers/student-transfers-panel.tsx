@@ -126,7 +126,7 @@ export function StudentTransfersPanel() {
         {date(row.requestedAt)}
       </p>
       {row.status === "PENDING" && row.isOwnRequest && (
-        <p className={styles.muted}>需要另一名有审核权的员工处理。</p>
+        <p className={styles.muted}>需要另一名有审核权的老师处理。</p>
       )}
       {row.canReview && (
         <>

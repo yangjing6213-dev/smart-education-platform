@@ -396,7 +396,7 @@ function appendAdminNavigation(topbar: HTMLElement): void {
     ["/admin/resources", "资源"],
     ["/admin/statistics", "运营统计"],
     ["/admin/learning-safety", "学习安全汇总"],
-    ["/admin/staff", "员工账号"],
+    ["/admin/staff", "老师账号"],
     ["/admin/files", "文件"],
     ["/admin/publishing", "发布与下架"],
     ["/admin/audit-logs", "审计日志"],
@@ -900,7 +900,7 @@ function renderAdminBindingReviewRoute(): void {
 }
 
 function renderStaffResources(): void {
-  renderInfoPage("员工资源", "查看当前校区允许访问的内部资源", [
+  renderInfoPage("老师资源", "查看当前校区允许访问的内部资源", [
     ["值班流程", "模拟值班流程 · v1 · DRAFT"],
     ["新成员指南", "模拟数据 · v2 · PUBLISHED"],
     ["伙伴云边界", "暂未开放：仅保留说明入口，不连接伙伴云"],
@@ -921,7 +921,7 @@ async function runResourceLibraryAdmin(operation: Promise<void>): Promise<void> 
 function renderSharedResources(): void {
   const snapshot = resourceLibraryAdminClient.snapshot;
   const profile = new URLSearchParams(window.location.search).get("profile");
-  renderInfoPage("员工资源", "管理当前机构与校区范围内的资源", []);
+  renderInfoPage("老师资源", "管理当前机构与校区范围内的资源", []);
   const main = appRoot.querySelector("main");
   if (!main) return;
   const status = appRoot.querySelector<HTMLElement>(".heading-row .status");
@@ -1008,7 +1008,7 @@ function renderActivities(): void {
 }
 
 function renderStaffAccounts(): void {
-  document.title = "员工账号与资格材料";
+  document.title = "老师账号与资格材料";
   appRoot.replaceChildren();
   const mode = currentViewMode();
   const shell = element("div", "shell");
@@ -1018,7 +1018,7 @@ function renderStaffAccounts(): void {
   const headingRow = element("div", "heading-row");
   const heading = element("div");
   const title = element("h1");
-  title.textContent = "员工账号与资格材料";
+  title.textContent = "老师账号与资格材料";
   const subtitle = element("p");
   subtitle.textContent = "查看本校区合成资料与到期提醒";
   heading.append(title, subtitle);
@@ -1291,7 +1291,7 @@ function renderPlatformOperations(): void {
       : null;
   renderInfoPage("平台运营", "查看合成租户、固定配额和汇总支持状态。", [
     ["使用范围", "仅本机合成数据，不控制真实机构服务"],
-    ["隐私边界", "仅展示汇总，不展示学生、家长或员工明细"],
+    ["隐私边界", "仅展示汇总，不展示学生、家长或老师明细"],
   ]);
   const main = appRoot.querySelector("main");
   if (!main) return;

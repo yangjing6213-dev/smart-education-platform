@@ -55,6 +55,11 @@ export function LoginPanel() {
     await work;
     if (clientRef.current === client) setSnapshot(client.snapshot);
   };
+  const roleLabel = snapshot.roleLabel ??
+    (snapshot.services.some((service) => service.href.startsWith("/web/staff/")) ? "老师" : "家长");
+  const greetingName = snapshot.displayName.endsWith(roleLabel)
+    ? snapshot.displayName
+    : snapshot.displayName + roleLabel;
   const busy = snapshot.status === "CHECKING" || snapshot.status === "BUSY";
   const unavailableTarget =
     snapshot.status === "READY" &&
@@ -70,7 +75,7 @@ export function LoginPanel() {
     >
       <p className={styles.eyebrow}>欢迎回来</p>
       <h2 id="invite-login-title">
-        {snapshot.status === "READY" ? `你好，${snapshot.displayName}` : "账号登录"}
+        {snapshot.status === "READY" ? greetingName + "，你好！" : "账号登录"}
       </h2>
       <p
         className={styles.status}

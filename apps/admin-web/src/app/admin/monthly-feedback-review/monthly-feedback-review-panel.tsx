@@ -202,7 +202,7 @@ export function MonthlyFeedbackReviewPanel() {
         <p className={styles.empty}>当前授权范围暂无班级月度总结。</p>
       ) : null}
       <p className={styles.footnote}>
-        仅供员工内部使用，家长不可见。刷新队列会重新检查来源，来源变化的记录需要重新审核。
+        仅供老师内部使用，家长不可见。刷新队列会重新检查来源，来源变化的记录需要重新审核。
       </p>
     </section>
   );

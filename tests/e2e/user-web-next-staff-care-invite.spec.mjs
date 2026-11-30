@@ -76,7 +76,7 @@ async function createSyntheticApi() {
       return reply(response, 200, {
         data: {
           actor_id: actorId,
-          display_name: "A1.140 模拟受邀员工",
+          display_name: "A1.140 模拟受邀老师",
           memberships: [{ status: "ACTIVE", capabilities: ["task:read", "care:write"] }],
         },
       });
@@ -186,13 +186,13 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   await waitForExpression(
     page,
     "location.pathname === '/web/staff/workbench' && document.querySelector('[data-staff-workbench-state=READY]') && document.querySelector('[data-staff-care-entry]')",
-    "受邀员工登录后，只有具备 care:write 的账号才会看到成长记录入口。",
+    "受邀老师登录后，只有具备 care:write 的账号才会看到成长记录入口。",
   );
   await clickParentControl(page, "[data-staff-care-entry]");
   await waitForExpression(
     page,
     "location.pathname === '/web/staff/care' && document.querySelector('[data-staff-care-state=READY]')",
-    "工作台入口应打开受邀员工可访问的成长记录页。",
+    "工作台入口应打开受邀老师可访问的成长记录页。",
   );
   assert.ok(await evaluate(page, "document.querySelector('h1')?.textContent === '成长记录填写'"));
   assert.ok(await evaluate(page, "document.body.innerText.includes('A1.140 模拟学生甲')"));
@@ -202,13 +202,13 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-record][data-care-status=DRAFT]')",
-    "员工应能保存一条合成成长记录草稿。",
+    "老师应能保存一条合成成长记录草稿。",
   );
   await clickParentControl(page, '[data-staff-care-action="submit"]');
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-record][data-care-status=SUBMITTED]')",
-    "员工应能把草稿提交给负责人审核。",
+    "老师应能把草稿提交给负责人审核。",
   );
   assert.ok(await evaluate(page, "document.body.innerText.includes('待负责人审核')"));
 

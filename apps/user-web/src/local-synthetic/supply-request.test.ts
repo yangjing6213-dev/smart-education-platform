@@ -115,7 +115,7 @@ test("只接受固定物资、固定用途与 1 到 20 份数量", () => {
     assert.equal(isSupplyRequestInput(input), false);
 });
 
-test("员工页面只显示固定选项，不提供自由填写的采购信息", () => {
+test("老师页面只显示固定选项，不提供自由填写的采购信息", () => {
   const html = renderSupplyPanel({
     status: "READY",
     session: teacher,
@@ -128,7 +128,7 @@ test("员工页面只显示固定选项，不提供自由填写的采购信息",
   assert.doesNotMatch(html, /<textarea|type="text"|采购地址|商品链接/u);
 });
 
-test("员工创建并提交同一条物资申请，命令携带当前版本", async () => {
+test("老师创建并提交同一条物资申请，命令携带当前版本", async () => {
   const { client, calls } = createFixture();
   await client.connect();
   await client.create({ catalog: "STATIONERY_SET", purpose: "CLASS_ACTIVITY", quantity: 2 });

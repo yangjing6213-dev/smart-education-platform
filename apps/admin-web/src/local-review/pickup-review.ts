@@ -470,7 +470,7 @@ export function renderPickupReview(snapshot: PickupReviewSnapshot, editable: boo
   const profileOptions: readonly [PickupReviewProfile, string][] = [
     ["owner-east", "校区负责人"],
     ["owner-west", "西区负责人"],
-    ["teacher-east", "员工只读"],
+    ["teacher-east", "老师只读"],
     ["platform-admin", "平台管理员"],
   ];
   const options = profileOptions
@@ -494,7 +494,7 @@ export function renderPickupReview(snapshot: PickupReviewSnapshot, editable: boo
             : ""
         : "";
       const outcome = row.outcome ? ` · ${OUTCOME_LABEL[row.outcome]}` : "";
-      return `<article class="panel pickup-exception" data-pickup-exception="${escape(row.id)}"><h3>${escape(row.studentLabel)} · ${escape(row.date)}</h3><p>${CATEGORY_LABEL[row.category]} · ${STATUS_LABEL[row.status]} · 版本 ${row.version}${outcome}</p><p>此处仅记录跟进结果，不替代员工现场核验和放行。</p>${actions ? `<div class="actions">${actions}</div>` : ""}</article>`;
+      return `<article class="panel pickup-exception" data-pickup-exception="${escape(row.id)}"><h3>${escape(row.studentLabel)} · ${escape(row.date)}</h3><p>${CATEGORY_LABEL[row.category]} · ${STATUS_LABEL[row.status]} · 版本 ${row.version}${outcome}</p><p>此处仅记录跟进结果，不替代老师现场核验和放行。</p>${actions ? `<div class="actions">${actions}</div>` : ""}</article>`;
     })
     .join("");
   const authorizations = snapshot.authorizations
@@ -513,5 +513,5 @@ export function renderPickupReview(snapshot: PickupReviewSnapshot, editable: boo
     ? `<div class="pickup-summary-grid" aria-label="平台接送汇总"><article><strong>${snapshot.summary.counts.activeAuthorizations}</strong><span>当前有效授权</span></article><article><strong>${snapshot.summary.counts.completedRecords}</strong><span>已完成接送</span></article><article><strong>${snapshot.summary.counts.openExceptions}</strong><span>待跟进异常</span></article><article><strong>${snapshot.summary.counts.followingExceptions}</strong><span>跟进中异常</span></article><article><strong>${snapshot.summary.counts.resolvedExceptions}</strong><span>已记录处理结果</span></article></div>`
     : "";
   const platformOnly = snapshot.profile === "platform-admin";
-  return `<section class="panel pickup-review"><p class="eyebrow">合成数据 · 仅本机展示</p><h1>接送异常处理</h1><p>负责人可查看当前校区摘要并记录异常跟进；异常处理不会替代员工现场核验。</p><label for="pickup-review-profile">当前演示角色</label><select id="pickup-review-profile" data-pickup-profile${disabled ? " disabled" : ""}>${options}</select><div class="actions"><button type="button" class="save" data-pickup-refresh${disabled ? " disabled" : ""}>刷新接送摘要</button></div><p role="status" tabindex="-1" data-pickup-message>${escape(snapshot.message)}</p>${platformOnly ? (snapshot.status === "READY" ? `<h2>平台汇总</h2><p class="notice">仅含本机模拟数据的数字统计，不显示学生、校区或单条记录。</p>${platformSummary}` : "") : snapshot.status === "READY" ? `<h2>接送异常 ${snapshot.exceptions.length}</h2>${exceptionCards || '<p class="notice">当前授权范围没有待处理的接送异常。</p>'}<h2>当前授权摘要 ${snapshot.authorizations.length}</h2>${authorizations || '<p class="notice">当前授权范围没有接送授权。</p>'}<h2>近期已完成接送 ${snapshot.records.length}</h2>${records || '<p class="notice">当前授权范围没有已完成接送记录。</p>'}` : ""}</section>`;
+  return `<section class="panel pickup-review"><p class="eyebrow">合成数据 · 仅本机展示</p><h1>接送异常处理</h1><p>负责人可查看当前校区摘要并记录异常跟进；异常处理不会替代老师现场核验。</p><label for="pickup-review-profile">当前演示角色</label><select id="pickup-review-profile" data-pickup-profile${disabled ? " disabled" : ""}>${options}</select><div class="actions"><button type="button" class="save" data-pickup-refresh${disabled ? " disabled" : ""}>刷新接送摘要</button></div><p role="status" tabindex="-1" data-pickup-message>${escape(snapshot.message)}</p>${platformOnly ? (snapshot.status === "READY" ? `<h2>平台汇总</h2><p class="notice">仅含本机模拟数据的数字统计，不显示学生、校区或单条记录。</p>${platformSummary}` : "") : snapshot.status === "READY" ? `<h2>接送异常 ${snapshot.exceptions.length}</h2>${exceptionCards || '<p class="notice">当前授权范围没有待处理的接送异常。</p>'}<h2>当前授权摘要 ${snapshot.authorizations.length}</h2>${authorizations || '<p class="notice">当前授权范围没有接送授权。</p>'}<h2>近期已完成接送 ${snapshot.records.length}</h2>${records || '<p class="notice">当前授权范围没有已完成接送记录。</p>'}` : ""}</section>`;
 }

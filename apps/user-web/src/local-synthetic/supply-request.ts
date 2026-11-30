@@ -113,7 +113,7 @@ function parseSession(value: unknown): SupplyRequestSession {
     !value.actions.includes("supply:read") ||
     !value.actions.includes("supply:create")
   )
-    throw new Error("当前员工身份没有物资申请权限。");
+    throw new Error("当前老师身份没有物资申请权限。");
   return {
     profile: "teacher-east",
     label: value.label,
@@ -317,7 +317,7 @@ export class SupplyRequestClient {
         response.status === 409
           ? "申请状态已变化，请刷新后按最新状态操作。"
           : response.status === 403
-            ? "当前员工身份无权进行此操作。"
+            ? "当前老师身份无权进行此操作。"
             : "本机共享服务暂时不可用，请稍后刷新。",
       );
     return response.json();
@@ -382,7 +382,7 @@ export class SupplyRequestClient {
     if (!isSupplyRequestInput(input)) return;
     const session = this.state.session;
     if (!session?.actions.includes("supply:create") || !this.handle) {
-      this.fail(new Error("当前员工身份无权创建物资申请。"));
+      this.fail(new Error("当前老师身份无权创建物资申请。"));
       return;
     }
     const generation = this.generation;

@@ -34,7 +34,7 @@ const statusLabels = {
   DRAFT: "草稿",
   SUBMITTED: "待审核",
   CONFIRMED: "审核已通过",
-  RETURNED: "已退回员工修改",
+  RETURNED: "已退回老师修改",
   CANCELLED: "已撤回",
   EXCEPTION_PENDING: "待进一步复核",
 } as const;

@@ -86,7 +86,7 @@ function ScopeFields({ classIds, row }: { classIds: string[]; row?: Managed }) {
   );
 }
 export function StaffLibraryPanel({ kind }: { kind: Kind }) {
-  const label = kind === "GUIDE" ? "新员工指南" : "教学资源";
+  const label = kind === "GUIDE" ? "新老师指南" : "教学资源";
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("正在读取资料…");
@@ -297,7 +297,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                     </form>
                     {confirmId === row.id ? (
                       <div className={styles.actions}>
-                        <span>撤回后员工将无法查看。</span>
+                        <span>撤回后老师将无法查看。</span>
                         <button
                           disabled={busy}
                           className={styles.dangerButton}

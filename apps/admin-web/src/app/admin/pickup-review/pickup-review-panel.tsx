@@ -14,7 +14,7 @@ type Exception = PickupReviewSnapshot["exceptions"][number];
 const ROLES: readonly [PickupReviewProfile, string][] = [
   ["owner-east", "东区负责人"],
   ["owner-west", "西区负责人"],
-  ["teacher-east", "员工只读"],
+  ["teacher-east", "老师只读"],
   ["platform-admin", "平台管理员 · 数字汇总"],
 ];
 const CATEGORY: Record<Exception["category"], string> = {

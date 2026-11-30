@@ -27,7 +27,7 @@ const GUIDES: readonly Guide[] = [
     id: "guide-routine",
     title: "值班流程",
     summary: "查看模拟校区每日值班准备事项。",
-    body: "这是一份仅用于管理端本机展示的虚构草稿，不包含真实学生或员工信息。",
+    body: "这是一份仅用于管理端本机展示的虚构草稿，不包含真实学生或老师信息。",
     version: 1,
     status: "DRAFT",
     reference: "示例文件引用：duty-routine.pdf",

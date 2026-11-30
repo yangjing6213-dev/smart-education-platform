@@ -666,7 +666,7 @@ test("invite proxy permits only scoped health review calls and strips internal h
         dispositionLabel: null,
         summaryCode: null,
         published: false,
-        createdByLabel: "示例员工",
+        createdByLabel: "示例老师",
         tenantId: "internal-tenant",
         campusId: "internal-campus",
         classId: "internal-class",
@@ -699,7 +699,7 @@ test("invite proxy permits only scoped health review calls and strips internal h
           disposition_label: null,
           summary_code: null,
           published: false,
-          created_by_label: "示例员工",
+          created_by_label: "示例老师",
         }]);
 
         const reviewed = await POST(

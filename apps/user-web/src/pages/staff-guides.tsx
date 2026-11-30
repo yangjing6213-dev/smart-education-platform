@@ -6,7 +6,7 @@ export interface StaffGuidesSearchState {
 
 export interface StaffGuidesPageView {
   readonly route: "/staff/guides";
-  readonly heading: "新员工指南";
+  readonly heading: "新老师指南";
   readonly visibility: "AUTHORIZED_STAFF";
   readonly syntheticLabel: "模拟数据";
   readonly search: StaffGuidesSearchState;
@@ -56,7 +56,7 @@ export function StaffGuidesPage(search: StaffGuidesSearchState): StaffGuidesPage
 
   return {
     route: "/staff/guides",
-    heading: "新员工指南",
+    heading: "新老师指南",
     visibility: "AUTHORIZED_STAFF",
     syntheticLabel: "模拟数据",
     search: { ...search, query: search.query.trim(), limit },
@@ -84,8 +84,8 @@ function guidesHtml(items: readonly StaffGuideItem[]): string {
       <p role="status" aria-live="polite">${items.length === 0 ? "暂无匹配指南" : `已找到 ${items.length} 条模拟指南`}</p>
       <header class="internal-page-heading">
         <p class="section-kicker">STAFF ORIENTATION</p>
-        <h1>新员工指南</h1>
-        <p>模拟数据 · 仅供授权员工查看</p>
+        <h1>新老师指南</h1>
+        <p>模拟数据 · 仅供授权老师查看</p>
       </header>
       <p data-staff-action-status role="status" aria-live="polite" tabindex="-1">选择一条指南查看本地详情。</p>
       <section class="staff-content-grid" aria-label="指南列表">

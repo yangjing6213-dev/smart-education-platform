@@ -85,7 +85,7 @@ function showResult(
 ): void {
   onChange(
     result.ok
-      ? "资格材料已保存。状态仅作到期提醒，不影响员工状态。"
+      ? "资格材料已保存。状态仅作到期提醒，不影响老师状态。"
       : result.error === "VERSION_CONFLICT"
         ? "记录版本已变化，请刷新后再修改。"
         : "日期或固定选项无效，未保存。",
@@ -176,7 +176,7 @@ export function createStaffCredentialsSection(
     makeElement(
       "p",
       "summary",
-      "只显示固定合成资料；不上传证件或附件。到期状态仅作提醒，不自动改变员工状态。",
+      "只显示固定合成资料；不上传证件或附件。到期状态仅作提醒，不自动改变老师状态。",
     ),
   );
   section.append(makeElement("p", "notice", notice));
@@ -192,7 +192,7 @@ export function createStaffCredentialsSection(
     CredentialResponsibleRole,
     string,
   ][];
-  addSelectField(form, "员工", "staffId", staffOptions, staffOptions[0]?.[0] ?? "", !editable);
+  addSelectField(form, "老师", "staffId", staffOptions, staffOptions[0]?.[0] ?? "", !editable);
   addSelectField(form, "材料类别", "category", categoryOptions, "TEACHER_QUALIFICATION", !editable);
   addDateField(form, "签发日期", "issueDate", "", !editable);
   addDateField(form, "到期日期", "expiryDate", "", !editable);

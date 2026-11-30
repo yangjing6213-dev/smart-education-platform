@@ -1,3 +1,4 @@
+import { WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
 import type { Metadata } from "next";
 import { Triangle } from "lucide-react";
 import Link from "next/link";
@@ -14,10 +15,7 @@ export default function AdminLoginPage() {
         <h1 id="admin-login-title">管理端登录</h1>
         <p className={styles.intro}>使用机构发放的账号和密码进入管理工作台。</p>
         <AdminLoginPanel />
-        <p className={styles.fontAttribution}>
-          本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。{" "}
-          <a href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
-        </p>
+
         <p className={styles.help}>
           无法登录？请联系所在机构管理员核对账号状态或重置密码。
         </p>
@@ -27,6 +25,7 @@ export default function AdminLoginPage() {
           返回管理工作台
         </Link>
       </section>
+      <footer className="admin-page-footer"><WebsiteFooterLinks /></footer>
     </main>
   );
 }

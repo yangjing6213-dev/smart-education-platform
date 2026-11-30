@@ -109,7 +109,7 @@ function partnerHtml(): string {
         <p class="staff-content-meta">模拟伙伴入口 · ${escapeHtml(link.symbolicDestination)}</p>
         <h2>${escapeHtml(link.title)}</h2>
         <p>${escapeHtml(link.description)}</p>
-        <p class="staff-content-meta">角色说明：仅供已授权员工查看入口说明。</p>
+        <p class="staff-content-meta">角色说明：仅供已授权老师查看入口说明。</p>
       </article>`,
   ).join("");
 

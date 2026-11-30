@@ -41,7 +41,7 @@ test("rejects unknown employees, non-fixed values, and free-text fields without 
   for (const input of [
     { ...base, staffId: "real-person" },
     { ...base, outcome: "PERFORMANCE_SCORE_5" },
-    { ...base, notes: "自由文本员工评价" },
+    { ...base, notes: "自由文本老师评价" },
     { ...base, period: "2026-13" },
   ]) {
     assert.equal(store.createPerformanceReview(input).ok, false);
@@ -80,7 +80,7 @@ test("the page presents work reviews as internal support records without a scori
   const pageSource = await import("node:fs/promises").then(({ readFile }) =>
     readFile(new URL("../src/pages/staff-operations.ts", import.meta.url), "utf8"),
   );
-  assert.match(pageSource, /员工工作回顾/u);
+  assert.match(pageSource, /老师工作回顾/u);
   assert.match(pageSource, /不打分|不计算分数/u);
   assert.doesNotMatch(pageSource, /评分\s*input|排名\s*input/u);
 });

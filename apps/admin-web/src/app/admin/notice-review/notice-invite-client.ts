@@ -235,7 +235,7 @@ export class NoticeInviteClient {
   public async review(id: string, version: number, action: "APPROVE" | "RETURN"): Promise<void> {
     const message =
       action === "APPROVE"
-        ? "通知已审核通过，可由有发布权限的员工单独发布。"
+        ? "通知已审核通过，可由有发布权限的老师单独发布。"
         : "通知已退回，提交人可修改后重新提交。";
     await this.mutate(id, version, "review", { version, action }, "SUBMITTED", message);
   }

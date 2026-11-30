@@ -1,5 +1,6 @@
 [data-tongxin-web] {
   --tongxin-control-radius: 10px;
+  --tongxin-nav-highlight: var(--soft-green, #e4f0c6);
   --tongxin-control-time: 150ms;
   --tongxin-control-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --tongxin-triangle-shape: polygon(8% 10%, 94% 50%, 8% 90%);
@@ -217,4 +218,34 @@
 
 .website-inbox-list li p {
   margin: 0.25rem 0 0;
+}
+
+.website-footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(24px, 4vi, 64px);
+  min-inline-size: 0;
+}
+
+.website-footer-group h2 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+.website-footer-group a {
+  display: block;
+  inline-size: fit-content;
+  margin-block: 12px;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  text-underline-offset: 4px;
+}
+
+.website-footer-group a:focus-visible {
+  outline: 3px solid var(--tongxin-focus-color);
+  outline-offset: 4px;
 }

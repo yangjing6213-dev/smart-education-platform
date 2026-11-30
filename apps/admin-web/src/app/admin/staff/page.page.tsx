@@ -4,7 +4,7 @@ import { AdminShell } from "../../admin-shell";
 import { StaffMembersPanel } from "./staff-members-panel";
 import styles from "./staff-members.module.css";
 
-export const metadata: Metadata = { title: "员工账号" };
+export const metadata: Metadata = { title: "老师账号" };
 
 type PageProps = Readonly<{
   searchParams: Promise<{ localServicePort?: string }>;
@@ -22,9 +22,9 @@ export default async function StaffMembersPage({ searchParams }: PageProps) {
           返回机构概览
         </Link>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>员工与成员范围 · 本机合成数据</p>
-          <h1>员工账号</h1>
-          <p>查看获授权校区的模拟员工，并管理成员账号状态。</p>
+          <p className={styles.eyebrow}>老师与成员范围 · 本机合成数据</p>
+          <h1>老师账号</h1>
+          <p>查看获授权校区的模拟老师，并管理成员账号状态。</p>
           <p className={styles.notice}>
             这里不创建真实账号，也不连接真实登录服务；岗位与授权范围由固定的本机示例资料提供。
           </p>

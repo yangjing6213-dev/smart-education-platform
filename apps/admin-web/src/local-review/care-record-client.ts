@@ -296,7 +296,7 @@ export class CareRecordReviewClient {
     await this.mutate(
       `/local/care-records/${id}/review`,
       { version, action },
-      decision === "CONFIRM" ? "审核已通过。发布给家长仍需单独操作。" : "记录已退回员工修改。",
+      decision === "CONFIRM" ? "审核已通过。发布给家长仍需单独操作。" : "记录已退回老师修改。",
     );
   }
 

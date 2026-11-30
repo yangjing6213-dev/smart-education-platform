@@ -339,7 +339,7 @@ async function screenshots(view, name) {
       "(() => {const panel=document.querySelector(" +
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
-        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=员工服务]") +
+        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师服务]") +
         ")?.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,panelLeft:panel.left,panelTop:panel.top,navRight:nav?.right,navBottom:nav?.bottom};})()",
     );
     assert.equal(layout.overflow, false, view.role + " 在 " + width + "px 不能横向溢出。");
@@ -746,7 +746,7 @@ test(
       baseUrl + "/web/staff/workbench",
       "document.querySelector('[data-staff-workbench-state]')?.dataset.staffWorkbenchState==='READY'",
     );
-    await click(teacherView, "nav[aria-label='员工服务'] a[href='/web/staff/care']");
+    await click(teacherView, "nav[aria-label='老师服务'] a[href='/web/staff/care']");
     await waitState(teacherView);
     await navigate(
       adminView.page,
@@ -1249,7 +1249,7 @@ test(
     const late = await paused(teacherView);
     await waitState(teacherView, "BUSY");
     await cleared(teacherView);
-    await click(teacherView, "nav[aria-label='员工服务'] a[href='/web/staff/workbench']");
+    await click(teacherView, "nav[aria-label='老师服务'] a[href='/web/staff/workbench']");
     await waitForExpression(
       teacherView.page,
       "location.pathname==='/web/staff/workbench'&&document.querySelector('[data-staff-workbench-state]')?.dataset.staffWorkbenchState==='READY'",
@@ -1275,7 +1275,7 @@ test(
       0,
       "迟到结果不能重新渲染已卸载的成长记录页面。",
     );
-    await click(teacherView, "nav[aria-label='员工服务'] a[href='/web/staff/care']");
+    await click(teacherView, "nav[aria-label='老师服务'] a[href='/web/staff/care']");
     await assertCurrent(teacherView);
     await refreshCurrent(adminView);
     await selectOption(adminView, "#care-record-review-profile", "owner-west");

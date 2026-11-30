@@ -213,7 +213,7 @@ export function renderMonthlyFeedbackReview(
     )
     .join("");
   const status = snapshot.error ? `${snapshot.message}（${snapshot.error}）` : snapshot.message;
-  return `<section class="panel staff-monthly-feedback-review" data-monthly-feedback-review><div class="heading-row"><div><p class="eyebrow">员工内部流程 · 仅本机合成资料</p><h2>月度成长反馈审核</h2><p>固定示例校区负责人查看当前授权范围；家长只会收到已发布的固定摘要。</p></div><button type="button" data-monthly-feedback-refresh${editable ? "" : " disabled"}>刷新队列</button></div><p id="monthly-feedback-feedback" role="status">${escape(status)}</p>${snapshot.session ? `<p>当前身份：${escape(snapshot.session.label)} · 当前校区：${escape(snapshot.session.campusId)}</p>` : ""}<section class="panel"><h3>授权范围状态统计</h3><dl class="meta">${summary}</dl></section><h3>负责人审核队列</h3>${rows || '<p class="notice">当前授权范围没有月度反馈记录。</p>'}<p class="notice">仅显示合成资料；审核和发布不会发送真实通知。</p></section>`;
+  return `<section class="panel staff-monthly-feedback-review" data-monthly-feedback-review><div class="heading-row"><div><p class="eyebrow">老师内部流程 · 仅本机合成资料</p><h2>月度成长反馈审核</h2><p>固定示例校区负责人查看当前授权范围；家长只会收到已发布的固定摘要。</p></div><button type="button" data-monthly-feedback-refresh${editable ? "" : " disabled"}>刷新队列</button></div><p id="monthly-feedback-feedback" role="status">${escape(status)}</p>${snapshot.session ? `<p>当前身份：${escape(snapshot.session.label)} · 当前校区：${escape(snapshot.session.campusId)}</p>` : ""}<section class="panel"><h3>授权范围状态统计</h3><dl class="meta">${summary}</dl></section><h3>负责人审核队列</h3>${rows || '<p class="notice">当前授权范围没有月度反馈记录。</p>'}<p class="notice">仅显示合成资料；审核和发布不会发送真实通知。</p></section>`;
 }
 
 export class MonthlyFeedbackReviewClient {

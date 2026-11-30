@@ -23,6 +23,7 @@ export type InviteService = {
 export type InviteSessionSnapshot = {
   readonly status: "IDLE" | "CHECKING" | "BUSY" | "READY" | "DENIED" | "ERROR" | "LOGOUT_FAILED";
   readonly displayName: string;
+  readonly roleLabel?: "老师" | "家长" | "管理员";
   readonly services: readonly InviteService[];
   readonly message: string;
 };
@@ -47,9 +48,9 @@ const destinations = [
     capabilities: ["binding:apply", "binding:read"],
   },
   { href: "/web/staff/leave", label: "请假审核", capabilities: ["leave:review"] },
-  { href: "/web/staff/workbench", label: "员工工作台", capabilities: ["task:read"] },
+  { href: "/web/staff/workbench", label: "老师工作台", capabilities: ["task:read"] },
   { href: "/web/staff/resources", label: "教学资源", capabilities: ["library:read"] },
-  { href: "/web/staff/guides", label: "新员工指南", capabilities: ["library:read"] },
+  { href: "/web/staff/guides", label: "新老师指南", capabilities: ["library:read"] },
   { href: "/web/staff/binding", label: "关系审核", capabilities: ["binding:review"] },
   { href: "/web/staff/care", label: "成长记录", capabilities: ["care:write"] },
   { href: "/web/staff/care-review", label: "成长记录审核", capabilities: ["care:review"] },
@@ -100,7 +101,7 @@ function webOrigin(value: string): string {
 
 export function projectIdentity(
   value: unknown,
-): Pick<InviteSessionSnapshot, "displayName" | "services"> {
+): Pick<InviteSessionSnapshot, "displayName" | "services" | "roleLabel"> {
   if (
     !object(value) ||
     typeof value.actor_id !== "string" ||
@@ -128,7 +129,13 @@ export function projectIdentity(
     )
     .map(({ href, label }) => ({ href, label }));
   if (!services.length) throw failure(403);
-  return { displayName: value.display_name, services };
+  const isAdministrator = memberships.some((membership: unknown) =>
+    object(membership) && membership.status === "ACTIVE" &&
+    Array.isArray(membership.capabilities) && membership.capabilities.includes("memberships:manage"),
+  );
+  const roleLabel = isAdministrator ? "管理员" :
+    services.some((service) => service.href.startsWith("/web/staff/")) ? "老师" : "家长";
+  return { displayName: value.display_name, services, roleLabel };
 }
 
 export class InviteSessionClient {

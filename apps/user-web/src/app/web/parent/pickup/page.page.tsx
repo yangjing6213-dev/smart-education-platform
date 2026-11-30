@@ -21,7 +21,7 @@ export default function ParentPickupPage() {
           <h1>接送安排</h1>
           <p className={styles.intro}>提前安排接送人，管理临时或常用授权，查看已完成的接送记录。</p>
           <p className={styles.notice}>
-            本页面仅使用虚构的模拟数据，不会发送真实通知。现场接送仍需由员工核对孩子、接送人和授权。
+            本页面仅使用虚构的模拟数据，不会发送真实通知。现场接送仍需由老师核对孩子、接送人和授权。
           </p>
           <ParentPickupPanel />
         </div>

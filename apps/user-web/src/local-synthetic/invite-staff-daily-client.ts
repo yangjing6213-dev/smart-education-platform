@@ -51,7 +51,7 @@ const emptySnapshot: InviteStaffDailySnapshot = {
   status: "IDLE",
   records: [],
   canCreate: false,
-  message: "使用受邀员工账号查看工作日报。",
+  message: "使用受邀老师账号查看工作日报。",
   error: null,
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -206,7 +206,7 @@ export class InviteStaffDailyClient {
     this.value = {
       ...emptySnapshot,
       status: "CONNECTING",
-      message: "正在核对受邀员工身份…",
+      message: "正在核对受邀老师身份…",
     };
     return this.refresh();
   }

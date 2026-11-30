@@ -84,7 +84,7 @@ export function StaffDailyReviewPanel() {
         <div>
           <p className={styles.eyebrow}>负责人审核 · 授权校区和班级</p>
           <h2 id="staff-daily-review-title">待审核日报</h2>
-          <p>只能审核其他员工提交的日报；审核确认后，员工可查看处理结果。</p>
+          <p>只能审核其他老师提交的日报；审核确认后，老师可查看处理结果。</p>
         </div>
         {snapshot.status === "UNAUTHENTICATED" ? (
           <Link

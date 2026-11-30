@@ -151,7 +151,7 @@ export function ParentBindingPanel() {
         <div className={styles.stateCard}>
           <p className={styles.kicker}>关系状态 · 尚未申请</p>
           <h2>先提交监护关系申请</h2>
-          <p>请从当前账号可见的合成学生中选择申请对象，提交后由员工审核。</p>
+          <p>请从当前账号可见的合成学生中选择申请对象，提交后由老师审核。</p>
           <button
             className={styles.primaryButton}
             data-parent-binding-submit

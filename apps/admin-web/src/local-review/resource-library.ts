@@ -336,7 +336,7 @@ export class ResourceLibraryAdminClient {
       await this.request(`/local/resources/${id}/revoke`, "POST", { version });
       await this.refresh();
       if (this.state.status === "READY")
-        this.state = { ...this.state, message: "资源已撤回，员工入口将不再显示。" };
+        this.state = { ...this.state, message: "资源已撤回，老师入口将不再显示。" };
     } catch {
       this.state = {
         ...this.state,
@@ -454,7 +454,7 @@ export function renderAdminResourceLibrary(snapshot: ResourceLibraryAdminSnapsho
     <p data-resource-admin-status role="status" aria-live="polite">${escapeHtml(snapshot.message)}</p>
     ${snapshot.status === "DISCONNECTED" && snapshot.profile ? '<button type="button" data-resource-reconnect>重新连接</button>' : ""}
     <button type="button" data-resource-refresh ${busy ? "disabled" : ""}>刷新资源</button>
-    <p>仅管理当前会话获准范围内的合成资源；保存会递增版本，撤回后员工端收藏与最近入口也将隐藏。</p>
+    <p>仅管理当前会话获准范围内的合成资源；保存会递增版本，撤回后老师端收藏与最近入口也将隐藏。</p>
     ${cards || "<p>当前授权范围内没有资源。</p>"}
   </section>`;
 }

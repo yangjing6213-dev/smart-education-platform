@@ -603,7 +603,7 @@ test("invited parent and staff complete relationship review and task lifecycle i
     instrumented,
     `(async()=>{const task=await fetch('/api-local/staff/tasks',{credentials:'same-origin'});const binding=await fetch('/api-local/staff/guardian-binding/applications',{credentials:'same-origin'});return{task:task.status,binding:binding.status}})()`,
   );
-  assert.deepEqual(denied, { task: 403, binding: 403 }, "家长账号不得读取员工任务或审核队列。");
+  assert.deepEqual(denied, { task: 403, binding: 403 }, "家长账号不得读取老师任务或审核队列。");
 
   await logout(instrumented, baseUrl);
   await navigate(
@@ -615,33 +615,33 @@ test("invited parent and staff complete relationship review and task lifecycle i
   await waitForExpression(
     instrumented,
     "location.pathname==='/web/staff/workbench'&&document.querySelector('[data-staff-workbench-state=READY]')",
-    "员工登录后应进入工作台并看到分配任务。",
+    "老师登录后应进入工作台并看到分配任务。",
   );
   assert.ok(
     await evaluate(
       instrumented,
       "Boolean(document.querySelector('[data-staff-workbench-state=READY] a[href=\"/web/staff/binding\"]'))",
     ),
-    "有审核权限的员工应看到关系审核入口。",
+    "有审核权限的老师应看到关系审核入口。",
   );
 
   await clickParentControl(instrumented, "[data-staff-workbench-action=claim]");
   await waitForExpression(
     instrumented,
     "document.querySelector('[data-staff-task-status=CLAIMED]')",
-    "员工应能领取自己的任务。",
+    "老师应能领取自己的任务。",
   );
   await clickParentControl(instrumented, "[data-staff-workbench-action=start]");
   await waitForExpression(
     instrumented,
     "document.querySelector('[data-staff-task-status=IN_PROGRESS]')",
-    "员工应能开始已领取的任务。",
+    "老师应能开始已领取的任务。",
   );
   await clickParentControl(instrumented, "[data-staff-workbench-action=complete]");
   await waitForExpression(
     instrumented,
     "document.querySelector('[data-staff-task-status=COMPLETED]')",
-    "员工应能提交固定选项完成结果。",
+    "老师应能提交固定选项完成结果。",
   );
 
   await clickParentControl(
@@ -651,7 +651,7 @@ test("invited parent and staff complete relationship review and task lifecycle i
   await waitForExpression(
     instrumented,
     "location.pathname==='/web/staff/binding'&&document.querySelector('[data-staff-binding-state=READY]')",
-    "员工应能打开关系审核页面。",
+    "老师应能打开关系审核页面。",
   );
   assert.equal(
     await evaluate(
@@ -716,22 +716,22 @@ test("invited parent and staff complete relationship review and task lifecycle i
   }
   assert.ok(
     api.requests.some((request) => request.path === "/staff/tasks" && request.role === "parent"),
-    "应实际验证家长读取员工任务被拒绝。",
+    "应实际验证家长读取老师任务被拒绝。",
   );
   assert.ok(
     api.requests.some(
       (request) =>
         request.path === "/staff/guardian-binding/applications" && request.role === "parent",
     ),
-    "应实际验证家长读取员工审核队列被拒绝。",
+    "应实际验证家长读取老师审核队列被拒绝。",
   );
   assert.ok(
     api.requests.some((request) => request.path === "/staff/tasks" && request.role === "staff"),
-    "员工工作台应从受邀账号读取任务。",
+    "老师工作台应从受邀账号读取任务。",
   );
   assert.ok(
     api.requests.some((request) => request.path.endsWith("/review") && request.role === "staff"),
-    "员工应提交有版本号的关系审核。",
+    "老师应提交有版本号的关系审核。",
   );
   assert.ok(
     api.requests.filter((request) => request.role).every((request) => request.hasAuthorization),

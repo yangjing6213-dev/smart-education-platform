@@ -669,7 +669,7 @@ export function renderCareRecordStaffPanel(
     role === "TEACHER"
       ? ""
       : `<div class="actions"><button type="button" data-care-record-action="batch-confirm">批量确认</button><button type="button" data-care-record-action="batch-return">批量退回</button></div>`;
-  return `<section class="contact-intent-state" data-care-record-panel aria-labelledby="care-record-heading"><p class="section-kicker">成长记录 · 仅合成数据</p><h2 id="care-record-heading">成长记录填写与审核</h2><p>${sharedService ? "使用当前员工身份填写固定选项；审核由管理端完成，审核通过后仍需单独发布。" : "固定选项，不填写真人资料；审核确认后仍需单独发布。页面刷新后本次数据清空。"}</p>${rolePicker}<p id="care-record-status" role="status" aria-live="polite" tabindex="-1">${escapeHtml(feedback ?? "选择固定选项开始填写成长记录。")}</p>${sharedService ? '<button type="button" data-care-record-refresh>刷新成长记录</button>' : ""}${createControls}<h3>成长记录列表</h3>${recordCards || "<p>当前范围没有成长记录。</p>"}${batchControls}</section>`;
+  return `<section class="contact-intent-state" data-care-record-panel aria-labelledby="care-record-heading"><p class="section-kicker">成长记录 · 仅合成数据</p><h2 id="care-record-heading">成长记录填写与审核</h2><p>${sharedService ? "使用当前老师身份填写固定选项；审核由管理端完成，审核通过后仍需单独发布。" : "固定选项，不填写真人资料；审核确认后仍需单独发布。页面刷新后本次数据清空。"}</p>${rolePicker}<p id="care-record-status" role="status" aria-live="polite" tabindex="-1">${escapeHtml(feedback ?? "选择固定选项开始填写成长记录。")}</p>${sharedService ? '<button type="button" data-care-record-refresh>刷新成长记录</button>' : ""}${createControls}<h3>成长记录列表</h3>${recordCards || "<p>当前范围没有成长记录。</p>"}${batchControls}</section>`;
 }
 
 function fieldLabel(field: keyof CareRecordValues): string {

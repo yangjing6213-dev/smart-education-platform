@@ -127,8 +127,8 @@ test("published public content works through Nest; drafts, private and other sco
     institutionBody,
     /<meta name="description" content="了解同芯学园的机构介绍、愿景、理念、使命与价值观。"/u,
   );
-  assert.match(institutionBody, /机构介绍与企业文化采用机构提供的正式资料/u);
-  assert.match(institutionBody, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
+  assert.doesNotMatch(institutionBody, /机构介绍与企业文化采用机构提供的正式资料/u);
+  assert.doesNotMatch(institutionBody, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
   assert.doesNotMatch(institutionBody, /页面中的机构、人员、菜单和流程均为虚构示例/u);
   assert.match(
     institutionBody,

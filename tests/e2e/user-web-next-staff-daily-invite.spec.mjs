@@ -40,7 +40,7 @@ test("invited employee opens daily report, changes a fixed option, saves a draft
     {
       username: account.username,
       password_hash: await createInvitePasswordHash(account.password),
-      identity: { actor_id: account.actorId, display_name: "模拟员工甲" },
+      identity: { actor_id: account.actorId, display_name: "模拟老师甲" },
       memberships: [
         {
           tenant_id: account.tenantId,
@@ -143,20 +143,20 @@ test("invited employee opens daily report, changes a fixed option, saves a draft
   await waitForExpression(
     page,
     "location.pathname === '/web/staff/workbench'",
-    "受邀员工登录后应打开工作台。",
+    "受邀老师登录后应打开工作台。",
   );
   loggedIn = true;
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-daily-entry]')",
-    "具备日报权限的员工应在工作台看到日报入口。",
+    "具备日报权限的老师应在工作台看到日报入口。",
   );
   await clickParentControl(page, "[data-staff-daily-entry]");
   try {
     await waitForExpression(
       page,
       "location.pathname === '/web/staff/daily' && document.querySelector('[data-staff-daily-state=READY]')",
-      "日报页面应读取当前受邀员工自己的记录。",
+      "日报页面应读取当前受邀老师自己的记录。",
     );
   } catch (error) {
     const state = await evaluate(

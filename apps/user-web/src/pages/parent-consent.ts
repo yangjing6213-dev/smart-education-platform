@@ -889,7 +889,7 @@ export class ParentInviteConsentClient {
         }),
       });
       submittedId = projectBindingApplicationReceipt(receipt, candidate.id);
-      await this.load(generation, "关系申请已提交，请等待员工审核。");
+      await this.load(generation, "关系申请已提交，请等待老师审核。");
       if (this.bindingId !== submittedId || this.value.bindingStatus !== "PENDING")
         throw new LocalApiError("BINDING_NOT_READ_BACK");
     } catch (error) {

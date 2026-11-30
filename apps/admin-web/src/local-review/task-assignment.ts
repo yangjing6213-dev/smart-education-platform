@@ -283,7 +283,7 @@ function parseRows(value: unknown, session: StaffTaskSession): StaffTaskRow[] {
 }
 
 function parseAssignees(value: unknown, session: StaffTaskSession): StaffTaskAssignee[] {
-  if (!Array.isArray(value) || value.length > 50) throw new Error("员工范围资料格式不正确。");
+  if (!Array.isArray(value) || value.length > 50) throw new Error("老师范围资料格式不正确。");
   const rows = value.map((row): StaffTaskAssignee => {
     if (
       !object(row) ||
@@ -295,7 +295,7 @@ function parseAssignees(value: unknown, session: StaffTaskSession): StaffTaskAss
       new Set(row.classIds).size !== row.classIds.length ||
       !row.classIds.some((id) => session.classIds.includes(id))
     )
-      throw new Error("员工不在当前校区范围内。");
+      throw new Error("老师不在当前校区范围内。");
     return {
       actorId: row.actorId,
       label: row.label,
@@ -304,7 +304,7 @@ function parseAssignees(value: unknown, session: StaffTaskSession): StaffTaskAss
     };
   });
   if (new Set(rows.map((row) => row.actorId)).size !== rows.length)
-    throw new Error("员工标识重复。");
+    throw new Error("老师标识重复。");
   return rows;
 }
 
@@ -416,7 +416,7 @@ export function renderStaffTaskAssignment(
     .map((person) => `<option value="${escape(person.actorId)}">${escape(person.label)}</option>`)
     .join("");
   const form = canAssign
-    ? `<form data-staff-task-create class="staff-task-create"><h3>分派新任务</h3><label>任务类别<select name="code">${STAFF_TASK_CODES.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>经办员工<select name="assigneeId">${assigneeOptions}</select></label><label>任务对象<select name="target">${targetOptions}</select></label><label>截止日期<input name="dueDate" type="date" min="2026-01-01" max="2029-12-31" value="${dueDateDefault(now)}" required></label><label>优先级<select name="priority"><option value="NORMAL">普通</option><option value="IMPORTANT">重要</option><option value="URGENT">紧急</option></select></label><button type="submit" ${snapshot.status !== "READY" || snapshot.assignees.length === 0 ? "disabled" : ""}>分派任务</button></form>`
+    ? `<form data-staff-task-create class="staff-task-create"><h3>分派新任务</h3><label>任务类别<select name="code">${STAFF_TASK_CODES.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label><label>经办老师<select name="assigneeId">${assigneeOptions}</select></label><label>任务对象<select name="target">${targetOptions}</select></label><label>截止日期<input name="dueDate" type="date" min="2026-01-01" max="2029-12-31" value="${dueDateDefault(now)}" required></label><label>优先级<select name="priority"><option value="NORMAL">普通</option><option value="IMPORTANT">重要</option><option value="URGENT">紧急</option></select></label><button type="submit" ${snapshot.status !== "READY" || snapshot.assignees.length === 0 ? "disabled" : ""}>分派任务</button></form>`
     : `<p>当前身份可查看当前授权校区任务，分派与验收操作由负责人完成。</p>`;
   const cards = snapshot.tasks
     .map((task) => {

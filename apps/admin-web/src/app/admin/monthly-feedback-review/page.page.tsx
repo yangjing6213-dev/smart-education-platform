@@ -16,9 +16,9 @@ export default function MonthlyFeedbackReviewPage() {
         <header className={styles.header}>
           <p className={styles.eyebrow}>班级内部总结 · 授权范围内处理</p>
           <h1>班级月度总结审核</h1>
-          <p>查看班级月度来源数量及员工补充，确认或退回后，再单独内部发布。</p>
+          <p>查看班级月度来源数量及老师补充，确认或退回后，再单独内部发布。</p>
           <p className={styles.notice}>
-            请使用机构邀请账号登录。总结仅供员工内部使用，家长不可见。
+            请使用机构邀请账号登录。总结仅供老师内部使用，家长不可见。
           </p>
         </header>
         <MonthlyFeedbackReviewPanel />

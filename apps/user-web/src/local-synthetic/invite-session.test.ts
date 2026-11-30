@@ -227,13 +227,13 @@ test("staff workbench and relationship review destinations require their invite 
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read", "binding:review"] }],
       expected: [
-        { href: "/web/staff/workbench", label: "员工工作台" },
+        { href: "/web/staff/workbench", label: "老师工作台" },
         { href: "/web/staff/binding", label: "关系审核" },
       ],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
-      expected: [{ href: "/web/staff/workbench", label: "员工工作台" }],
+      expected: [{ href: "/web/staff/workbench", label: "老师工作台" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["binding:review"] }],
@@ -267,7 +267,7 @@ test("staff care destination requires an active care:write membership and an exa
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
-      expected: [{ href: "/web/staff/workbench", label: "员工工作台" }],
+      expected: [{ href: "/web/staff/workbench", label: "老师工作台" }],
     },
     { memberships: [{ status: "INACTIVE", capabilities: ["care:write"] }], expected: [] },
   ];
@@ -386,7 +386,7 @@ test("staff monthly destination accepts active feedback read without granting wr
 test("staff pickup destination follows the active attendance writer permission", async () => {
   for (const [status, capabilities, expected] of [
     ["ACTIVE", ["attendance:write"], [{ href: "/web/staff/pickup", label: "接送核验" }]],
-    ["ACTIVE", ["task:read"], [{ href: "/web/staff/workbench", label: "员工工作台" }]],
+    ["ACTIVE", ["task:read"], [{ href: "/web/staff/workbench", label: "老师工作台" }]],
     ["SUSPENDED", ["attendance:write"], []],
   ] as const) {
     const client = new InviteSessionClient({
@@ -522,4 +522,16 @@ test("an unreachable logout stays unconfirmed and can be retried without exposin
   await client.logout();
   assert.equal(logoutAttempts, 2);
   assert.equal(client.snapshot.status, "IDLE");
+});
+
+test("login presentation derives the role from active trusted capabilities", () => {
+  const cases = [
+    { memberships: [{ status: "ACTIVE", capabilities: ["binding:read"] }], expected: "家长" },
+    { memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }], expected: "老师" },
+    { memberships: [{ status: "ACTIVE", capabilities: ["memberships:manage", "task:read", "binding:read"] }], expected: "管理员" },
+    { memberships: [{ status: "REVOKED", capabilities: ["memberships:manage"] }, { status: "ACTIVE", capabilities: ["binding:read"] }], expected: "家长" },
+  ];
+  for (const item of cases) {
+    assert.equal(projectIdentity(identity(item.memberships)).roleLabel, item.expected);
+  }
 });

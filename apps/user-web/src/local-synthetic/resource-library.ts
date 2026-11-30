@@ -154,7 +154,7 @@ export class ResourceLibraryClient {
     recent: [],
     selected: null,
     filters: emptyFilters(),
-    message: "请选择员工身份后查看资源。",
+    message: "请选择老师身份后查看资源。",
   };
   private handle: string | null = null;
 
@@ -402,7 +402,7 @@ export function renderResourceLibraryPage(snapshot: ResourceLibrarySnapshot): st
   const tagOptions = options([...TAGS], snapshot.filters.tag);
   return `<main class="internal-main shared-main resource-library-main staff-daily-panel" data-resource-library>
     <p><a class="button button-light" href="/staff/workbench?mode=shared&profile=${encodeURIComponent(snapshot.profile ?? "teacher-east")}">返回工作台</a></p>
-    <header class="internal-page-heading"><p class="section-kicker">员工端 · 教学资源</p><h1>教学资源</h1><p>资源仅按当前登录身份和校区范围显示，所有内容均为合成示例。</p></header>
+    <header class="internal-page-heading"><p class="section-kicker">老师端 · 教学资源</p><h1>教学资源</h1><p>资源仅按当前登录身份和校区范围显示，所有内容均为合成示例。</p></header>
     <p data-resource-status role="status" aria-live="polite" tabindex="-1">${escapeHtml(snapshot.message)}</p>
     ${snapshot.status === "DISCONNECTED" && snapshot.profile ? `<button class="button button-light" type="button" data-resource-action="connect">重新连接</button>` : ""}
     <section class="panel staff-content-card" aria-labelledby="resource-search-heading">

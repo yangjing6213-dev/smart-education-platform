@@ -6,7 +6,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("visitor contact explains the purpose and keeps the requested homepage notes removed", async () => {
   const [route, form] = await Promise.all([
-    read("../src/app/web/visitor/route-view.tsx"),
+    read("../src/app/web/visitor/information-pages.tsx"),
     read("../src/app/web/visitor/contact-intent.tsx"),
   ]);
   assert.doesNotMatch(route, /公开资料使用说明|public-content-notice/u);

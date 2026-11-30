@@ -20,7 +20,7 @@ import { projectIdentity } from "../../apps/user-web/dist/local-synthetic/invite
 
 const identity = (capabilities, status = "ACTIVE") => ({
   actor_id: "00000000-0000-4000-8000-000000000001",
-  display_name: "合成员工",
+  display_name: "合成老师",
   memberships: [{ status, capabilities }],
 });
 test("invited staff can reach both library routes only with active library access", () => {
@@ -126,7 +126,7 @@ test(
           {
             username: account,
             password_hash: await createInvitePasswordHash(password),
-            identity: { actor_id: actor, display_name: "合成员工" },
+            identity: { actor_id: actor, display_name: "合成老师" },
             memberships: [
               {
                 tenant_id: tenant,
@@ -305,7 +305,7 @@ test(
     await navigate(
       page,
       browser.baseUrl + "/web/staff/resources",
-      contains("请使用受邀员工账号登录"),
+      contains("请使用受邀老师账号登录"),
     );
     await navigate(
       page,
@@ -319,11 +319,11 @@ test(
     signedIn = true;
     await click('main section a[href="/web/staff/resources"]');
     await wait(contains("合成数学教案"));
-    await wait("document.querySelector('nav[aria-label=员工服务] a[href*=guides]')");
+    await wait("document.querySelector('nav[aria-label=老师服务] a[href*=guides]')");
     assert.deepEqual(
       await evaluate(
         page,
-        "Array.from(document.querySelectorAll('nav[aria-label=员工服务] a'), link => link.pathname)",
+        "Array.from(document.querySelectorAll('nav[aria-label=老师服务] a'), link => link.pathname)",
       ),
       ["/web/staff/resources", "/web/staff/guides"],
     );
@@ -364,7 +364,7 @@ test(
     await button("我的收藏");
     await wait(contains("没有匹配内容"));
     assert.deepEqual(writes, ["favorite", "use", "favorite"]);
-    await click('nav[aria-label="员工服务"] a[href="/web/staff/guides"]');
+    await click('nav[aria-label="老师服务"] a[href="/web/staff/guides"]');
     await wait(contains(guide.title));
     await layouts("next-staff-guides");
     await filter("类型", "交接");
@@ -379,7 +379,7 @@ test(
     await wait(contains("暂时无法读取"));
     empty = true;
     await button("刷新重试");
-    await wait(contains("暂无可查看的新员工指南"));
+    await wait(contains("暂无可查看的新老师指南"));
     assert.deepEqual(
       await evaluate(
         page,

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { VisitorRouteView } from "../route-view";
 
 export const metadata: Metadata = {
-  title: "一日流程示例",
-  description: "同芯学园一日流程演示内容。",
+  title: "同芯学园的一日陪伴",
+  description: "了解同芯学园的一日陪伴，各校区具体安排时间以实际信息为准。",
   robots: { index: false, follow: false },
 };
 

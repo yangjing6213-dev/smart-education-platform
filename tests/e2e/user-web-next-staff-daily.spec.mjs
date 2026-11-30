@@ -111,7 +111,7 @@ async function setViewport(page, width, height = 950) {
 }
 
 test(
-  "员工保存与编辑日报草稿，负责人退回并确认后员工可查看结果",
+  "老师保存与编辑日报草稿，负责人退回并确认后老师可查看结果",
   { timeout: 240_000 },
   async (t) => {
     await mkdir(join(artifactsRoot, "screenshots"), { recursive: true });
@@ -367,7 +367,7 @@ test(
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工工作日报",
+      "老师工作日报",
     );
     await waitState(
       managerPage,
@@ -379,11 +379,11 @@ test(
     assert.match(
       await evaluate(teacherPage, "document.body.innerText"),
       /工作日报/u,
-      "员工必须从实际页面看到工作日报入口。",
+      "老师必须从实际页面看到工作日报入口。",
     );
     assert.match(
       await evaluate(managerPage, "document.body.innerText"),
-      /员工工作日报/u,
+      /老师工作日报/u,
       "负责人必须从实际管理导航进入审核页面。",
     );
 
@@ -392,14 +392,14 @@ test(
     await waitForExpression(
       teacherPage,
       'document.querySelector(\'[data-staff-daily-row="0"] [data-staff-daily-status="DRAFT"]\')',
-      "员工提交表单后必须保存日报草稿。",
+      "老师提交表单后必须保存日报草稿。",
     );
     await waitState(
       teacherPage,
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工保存草稿",
+      "老师保存草稿",
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
     await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "已完成整理");
@@ -414,7 +414,7 @@ test(
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工编辑草稿",
+      "老师编辑草稿",
     );
 
     const draftQueue = await apiRequest("daily.owner", "/admin/daily-reports");
@@ -423,14 +423,14 @@ test(
     await waitForExpression(
       teacherPage,
       'document.querySelector(\'[data-staff-daily-row="0"] [data-staff-daily-status="SUBMITTED"]\')',
-      "员工提交后必须显示待负责人审核。",
+      "老师提交后必须显示待负责人审核。",
     );
     await waitState(
       teacherPage,
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工提交日报",
+      "老师提交日报",
     );
     assert.equal(
       requests.filter(
@@ -450,14 +450,14 @@ test(
           /\/daily-reports\/[0-9a-f-]+\/submit$/iu.test(request.path),
       ).length,
       1,
-      "员工实际点击一次提交，只能产生一条审核写入。",
+      "老师实际点击一次提交，只能产生一条审核写入。",
     );
 
     await click(managerPage, "[data-staff-daily-review-refresh]");
     await waitForExpression(
       managerPage,
       "document.querySelector('[data-staff-daily-review-row=\"0\"]')",
-      "负责人必须能看到员工刚提交的日报。",
+      "负责人必须能看到老师刚提交的日报。",
     );
     await waitState(
       managerPage,
@@ -566,14 +566,14 @@ test(
     await waitForExpression(
       teacherPage,
       'document.querySelector(\'[data-staff-daily-row="0"] [data-staff-daily-status="RETURNED"]\')',
-      "员工必须看到负责人退回的状态。",
+      "老师必须看到负责人退回的状态。",
     );
     await waitState(
       teacherPage,
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工查看退回状态",
+      "老师查看退回状态",
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
     await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "需要协助");
@@ -588,7 +588,7 @@ test(
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工重新提交日报",
+      "老师重新提交日报",
     );
 
     await click(managerPage, "[data-staff-daily-review-refresh]");
@@ -616,14 +616,14 @@ test(
     await waitForExpression(
       teacherPage,
       'document.querySelector(\'[data-staff-daily-row="0"] [data-staff-daily-status="CONFIRMED"]\')',
-      "员工必须看到负责人确认的最终状态。",
+      "老师必须看到负责人确认的最终状态。",
     );
     await waitState(
       teacherPage,
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "员工查看最终审核结果",
+      "老师查看最终审核结果",
     );
     assert.equal(
       requests.filter(
@@ -681,7 +681,7 @@ test(
         "document.querySelectorAll('[data-staff-daily-review-action]').length",
       ),
       0,
-      "退回记录只能由员工重提",
+      "退回记录只能由老师重提",
     );
     failNextQueue = true;
     await click(managerPage, "[data-staff-daily-review-refresh]");
@@ -713,7 +713,7 @@ test(
       "[data-staff-daily-panel]",
       "data-staff-daily-state",
       "READY",
-      "撤回后员工刷新",
+      "撤回后老师刷新",
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
     await click(teacherPage, "[data-staff-daily-save]");

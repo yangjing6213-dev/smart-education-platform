@@ -202,26 +202,26 @@ export function createStaffOperationsSection(
   const section = node("section", "panel");
   section.dataset.staffOperations = "true";
   let message = editable
-    ? "仅展示合成资料；工作回顾由负责人手动记录，不打分、不排名、不影响员工权益。"
+    ? "仅展示合成资料；工作回顾由负责人手动记录，不打分、不排名、不影响老师权益。"
     : "当前为只读权限，不能修改工作材料、工作回顾或招聘进度。";
 
   const render = (): void => {
     section.replaceChildren(
-      node("h2", undefined, "员工工作材料与招聘跟进"),
+      node("h2", undefined, "老师工作材料与招聘跟进"),
       node(
         "p",
         "summary",
         "仅使用本校区合成资料。材料由负责人人工核对；招聘阶段由负责人手动维护，不作录用建议。",
       ),
       node("p", "notice", message),
-      node("h3", undefined, "员工工作材料"),
+      node("h3", undefined, "老师工作材料"),
     );
 
     const materialForm = node("form", "actions");
     materialForm.dataset.workMaterialCreate = "true";
     addSelect(
       materialForm,
-      "员工",
+      "老师",
       "staffId",
       STAFF_OPERATION_OPTIONS.staff,
       STAFF_OPERATION_OPTIONS.staff[0][0],
@@ -272,7 +272,7 @@ export function createStaffOperationsSection(
           if (!editable) return;
           const result = store.reviewWorkMaterial(id, version, status);
           message = result.ok
-            ? "人工核对结果已记录；不会自动改变员工权益。"
+            ? "人工核对结果已记录；不会自动改变老师权益。"
             : "记录已变化，请刷新后再操作。";
           render();
         }),
@@ -280,7 +280,7 @@ export function createStaffOperationsSection(
     }
 
     section.append(
-      node("h3", undefined, "员工工作回顾"),
+      node("h3", undefined, "老师工作回顾"),
       node(
         "p",
         "summary",
@@ -291,7 +291,7 @@ export function createStaffOperationsSection(
     performanceForm.dataset.performanceReviewCreate = "true";
     addSelect(
       performanceForm,
-      "员工",
+      "老师",
       "staffId",
       STAFF_OPERATION_OPTIONS.staff,
       STAFF_OPERATION_OPTIONS.staff[0][0],
@@ -350,7 +350,7 @@ export function createStaffOperationsSection(
           if (!editable) return;
           const result = store.reviewPerformanceReview(id, version, status);
           message = result.ok
-            ? "人工复核状态已记录；不会自动改变员工权益。"
+            ? "人工复核状态已记录；不会自动改变老师权益。"
             : "记录已变化，请刷新后再操作。";
           render();
         }),

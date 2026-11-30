@@ -83,13 +83,13 @@ export function StaffOperationsPanel() {
         <header className={styles.sectionHeader}>
           <div>
             <p className={styles.eyebrow}>固定选项 · 人工核对</p>
-            <h2 id="materials-title">员工工作材料</h2>
+            <h2 id="materials-title">老师工作材料</h2>
           </div>
           <span>{snapshot.workMaterials.length} 条记录</span>
         </header>
         <form className={styles.form} data-work-material-form onSubmit={createWorkMaterial}>
           <label>
-            员工
+            老师
             <select name="staffId" defaultValue={STAFF_OPERATION_OPTIONS.staff[0][0]}>
               {STAFF_OPERATION_OPTIONS.staff.map(([value, label]) => (
                 <option key={value} value={value}>
@@ -189,7 +189,7 @@ export function StaffOperationsPanel() {
           onSubmit={createPerformanceReview}
         >
           <label>
-            员工
+            老师
             <select name="staffId" defaultValue={STAFF_OPERATION_OPTIONS.staff[0][0]}>
               {STAFF_OPERATION_OPTIONS.staff.map(([value, label]) => (
                 <option key={value} value={value}>

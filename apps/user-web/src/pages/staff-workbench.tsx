@@ -39,7 +39,7 @@ export type StaffWorkbenchView =
 
 interface StaffWorkbenchBase {
   readonly route: "/staff/workbench";
-  readonly heading: "员工工作台";
+  readonly heading: "老师工作台";
   readonly statusAnnouncement: string;
   readonly statusRole: "status";
   readonly focusOrder: readonly string[];
@@ -120,8 +120,8 @@ export function projectStaffWorkbench(input: StaffWorkbenchInput): StaffWorkbenc
     kind: "authorized",
     state: "published",
     route: "/staff/workbench",
-    heading: "员工工作台",
-    statusAnnouncement: "员工工作台已就绪",
+    heading: "老师工作台",
+    statusAnnouncement: "老师工作台已就绪",
     statusRole: "status",
     focusOrder: ["workbench", "tasks", "resources"],
     layout: LAYOUT,
@@ -138,14 +138,14 @@ function deniedView(): StaffWorkbenchDeniedView {
     kind: "denied",
     state: "denied",
     route: "/staff/workbench",
-    heading: "员工工作台",
-    statusAnnouncement: "员工访问不可用",
+    heading: "老师工作台",
+    statusAnnouncement: "老师访问不可用",
     statusRole: "status",
     focusOrder: ["staff-access-denied"],
     layout: LAYOUT,
     externalRequests: [],
     externalResources: [],
-    html: statusHtml("员工访问不可用", "staff-access-denied"),
+    html: statusHtml("老师访问不可用", "staff-access-denied"),
   };
 }
 
@@ -154,24 +154,24 @@ function errorView(): StaffWorkbenchErrorView {
     kind: "error",
     state: "error",
     route: "/staff/workbench",
-    heading: "员工工作台",
-    statusAnnouncement: "员工工作台暂时不可用",
+    heading: "老师工作台",
+    statusAnnouncement: "老师工作台暂时不可用",
     statusRole: "status",
     focusOrder: ["staff-workbench-error"],
     layout: LAYOUT,
     externalRequests: [],
     externalResources: [],
-    html: statusHtml("员工工作台暂时不可用", "staff-workbench-error"),
+    html: statusHtml("老师工作台暂时不可用", "staff-workbench-error"),
   };
 }
 
 function stateView(state: "loading" | "empty"): StaffWorkbenchStateView {
-  const message = state === "loading" ? "正在加载员工工作台" : "暂无可用工作内容";
+  const message = state === "loading" ? "正在加载老师工作台" : "暂无可用工作内容";
   return {
     kind: "state",
     state,
     route: "/staff/workbench",
-    heading: "员工工作台",
+    heading: "老师工作台",
     statusAnnouncement: message,
     statusRole: "status",
     focusOrder: [state === "loading" ? "staff-workbench-loading" : "staff-workbench-empty"],
@@ -187,9 +187,9 @@ function stateView(state: "loading" | "empty"): StaffWorkbenchStateView {
 function workbenchHtml(tasks: readonly StaffTask[], resources: readonly StaffResource[]): string {
   return `
     <main class="internal-main" aria-labelledby="staff-workbench-heading" data-viewport="narrow-safe">
-      <h1 id="staff-workbench-heading">员工工作台</h1>
+      <h1 id="staff-workbench-heading">老师工作台</h1>
       <p>模拟数据</p>
-      <p id="workbench" role="status" aria-live="polite">员工工作台已就绪</p>
+      <p id="workbench" role="status" aria-live="polite">老师工作台已就绪</p>
       <section class="staff-content-grid" id="tasks" aria-labelledby="staff-tasks-heading">
         <h2 id="staff-tasks-heading">今日任务</h2>
         ${tasks.map((task) => `<article class="staff-content-card"><h3>${escapeHtml(task.title)}</h3><p>${escapeHtml(task.dueLabel)}</p></article>`).join("")}
@@ -205,7 +205,7 @@ function workbenchHtml(tasks: readonly StaffTask[], resources: readonly StaffRes
 function statusHtml(message: string, id: string): string {
   return `
     <main class="internal-main" aria-labelledby="staff-workbench-heading" data-viewport="narrow-safe">
-      <h1 id="staff-workbench-heading">员工工作台</h1>
+      <h1 id="staff-workbench-heading">老师工作台</h1>
       <p id="${id}" role="status" aria-live="polite">${escapeHtml(message)}</p>
     </main>
   `.trim();

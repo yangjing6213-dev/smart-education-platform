@@ -7,7 +7,7 @@ import { StaffBindingPanel } from "./staff-binding-panel";
 
 export const metadata: Metadata = {
   title: "家长关系审核",
-  description: "员工审核当前授权校区的模拟家长关系申请。",
+  description: "老师审核当前授权校区的模拟家长关系申请。",
 };
 
 export default function StaffBindingPage() {
@@ -17,9 +17,9 @@ export default function StaffBindingPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <a className={sharedStyles.backLink} href="/web/staff/workbench">
-            返回员工工作台
+            返回老师工作台
           </a>
-          <p className={sharedStyles.eyebrow}>员工服务 · 合成资料</p>
+          <p className={sharedStyles.eyebrow}>老师服务 · 合成资料</p>
           <h1>家长关系审核</h1>
           <p className={sharedStyles.intro}>
             查看当前授权校区的待审核申请，批准或退回后，家长可以在自己的页面查看结果。

@@ -40,7 +40,7 @@ const initialSnapshot: InviteStaffMonthlySnapshot = {
   status: "CONNECTING",
   records: [],
   canCreate: false,
-  message: "正在核对受邀员工身份…",
+  message: "正在核对受邀老师身份…",
   error: null,
   requiresLogin: false,
 };
@@ -121,7 +121,7 @@ export function StaffMonthlyPanel() {
     >
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>员工内部流程</p>
+          <p className={styles.eyebrow}>老师内部流程</p>
           <h2 id="staff-monthly-title">班级月度总结</h2>
           <p>汇总班级工作，审核后仅供内部查看，不作为孩子个人月报发送给家长。</p>
         </div>

@@ -9,11 +9,11 @@ const filmUrl = "/assets/field.mp4";
 // Browsers do not send fragments to the server. Preserve bookmarks shared before the route split.
 const previousSections: Record<string, string> = {
   "#visitor-home": "/home",
-  "#contact-intent": "/home#contact-intent",
+  "#contact-intent": "/web/visitor/contact",
   "#visitor-campus-activity": "/home#visitor-campus-activity",
   "#visitor-teacher-team": "/home#visitor-teacher-team",
   "#day": "/web/visitor/day-flow#day",
-  "#faq": "/web/visitor/day-flow#faq",
+  "#faq": "/web/visitor/contact#faq",
 };
 
 export function WelcomeFilm() {
@@ -98,7 +98,7 @@ export function WelcomeFilm() {
         <p lang="en">Education with heart. Warmth at every step as children grow.</p>
         <div className={styles.actions}>
           <a className={styles.enter} href="/home">进入同芯学园<DirectionIcon /></a>
-          <a className={styles.consult} href="/home#contact-intent">预约咨询<DirectionIcon /></a>
+          <a className={styles.consult} href="/web/visitor/contact">预约咨询<DirectionIcon /></a>
         </div>
       </div>
       {!failed && (

@@ -198,7 +198,7 @@ test("denies teacher-only summary without capability and allows a scoped synthet
       tenantId: "tenant-synthetic-a",
       campusId: "campus-synthetic-east",
       status: "published",
-      summary: "不应被无教师能力员工看到",
+      summary: "不应被无教师能力老师看到",
       privateStudentName: "synthetic-private-name",
     },
   };

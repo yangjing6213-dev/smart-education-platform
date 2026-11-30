@@ -34,7 +34,7 @@ const accounts = [
   {
     username: "teacher.care.flow",
     actorId: "00000000-0000-4000-8000-000000000003",
-    displayName: "模拟记录员工",
+    displayName: "模拟记录老师",
     capabilities: ["identity:read", "memberships:read", "care:write"],
   },
   {
@@ -192,15 +192,15 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-state=READY]')",
-    "员工应读取自己负责范围内的成长记录。",
+    "老师应读取自己负责范围内的成长记录。",
   );
   await clickParentControl(page, '[data-staff-care-action="save-draft"]');
-  await waitForExpression(page, "document.querySelector('[data-care-status=DRAFT]')", "员工应保存草稿。");
+  await waitForExpression(page, "document.querySelector('[data-care-status=DRAFT]')", "老师应保存草稿。");
   await clickParentControl(page, '[data-staff-care-action="submit"]');
   await waitForExpression(
     page,
     "document.querySelector('[data-care-status=SUBMITTED]')",
-    "员工提交后应进入负责人审核队列。",
+    "老师提交后应进入负责人审核队列。",
   );
   await signOut(page);
   loggedIn = false;
@@ -237,7 +237,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await waitForExpression(
     page,
     "document.querySelector('[data-care-review-row][data-care-status=SUBMITTED]')",
-    "负责人应看到员工提交的待审核记录。",
+    "负责人应看到老师提交的待审核记录。",
   );
   const reviewScreenshot = join(artifactRoot, "browser", "care-review-desktop.png");
   await mkdir(dirname(reviewScreenshot), { recursive: true });
@@ -257,13 +257,13 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-record][data-care-status=RETURNED] [data-staff-care-action=resubmit]')",
-    "员工应看到被退回的记录及重新提交入口。",
+    "老师应看到被退回的记录及重新提交入口。",
   );
   await clickParentControl(page, '[data-staff-care-action="resubmit"]');
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-form][data-staff-care-mode=resubmit]')",
-    "员工应能打开退回记录并重新提交。",
+    "老师应能打开退回记录并重新提交。",
   );
   await clickParentControl(page, '[data-staff-care-form] button[type="submit"]');
   await waitForExpression(

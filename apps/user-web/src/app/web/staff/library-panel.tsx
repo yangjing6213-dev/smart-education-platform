@@ -27,7 +27,7 @@ const filters = [
   ["tag", "标签"],
 ] as const;
 const emptyFilters = { category: "", grade: "", subject: "", tag: "" };
-const libraryTitles = { resources: "教学资源", guides: "新员工指南" };
+const libraryTitles = { resources: "教学资源", guides: "新老师指南" };
 
 async function request<T>(
   path: string,
@@ -83,7 +83,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       setLoginNeeded(status === 401);
       setError(
         status === 401
-          ? "请使用受邀员工账号登录。"
+          ? "请使用受邀老师账号登录。"
           : status === 403
             ? "该账号没有查看权限。"
             : status === 409
@@ -160,11 +160,11 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       <main id="main-content" className={shared.main}>
         <div className={shared.container + " " + layout.staffContainer}>
           <a href="/web/staff/workbench" className={shared.backLink}>
-            返回员工工作台
+            返回老师工作台
           </a>
           <h1>{title}</h1>
           <div className={layout.staffLayout}>
-            <aside aria-label="员工资料导航">
+            <aside aria-label="老师资料导航">
               <StaffNavigation active={collection} />
             </aside>
             <section
@@ -181,7 +181,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                       href={"/web/login?next=/web/staff/" + collection}
                       className={shared.primaryButton}
                     >
-                      登录员工账号
+                      登录老师账号
                     </a>
                   )}
                   <button

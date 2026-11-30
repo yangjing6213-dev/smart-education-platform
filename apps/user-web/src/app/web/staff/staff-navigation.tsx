@@ -18,7 +18,7 @@ import { DirectionIcon } from "../direction-icon";
 import styles from "../parent/leave/leave-panel.module.css";
 
 const staffLinks = [
-  { page: "workbench", href: "/web/staff/workbench", label: "员工工作台", icon: LayoutDashboard },
+  { page: "workbench", href: "/web/staff/workbench", label: "老师工作台", icon: LayoutDashboard },
   { page: "binding", href: "/web/staff/binding", label: "关系审核", icon: UserRoundCheck },
   { page: "daily", href: "/web/staff/daily", label: "工作日报", icon: FileText },
   { page: "monthly", href: "/web/staff/monthly", label: "班级月度总结", icon: CalendarDays, access: "monthly" },
@@ -28,7 +28,7 @@ const staffLinks = [
   { page: "leave", href: "/web/staff/leave", label: "请假审核", icon: CalendarDays },
   { page: "pickup", href: "/web/staff/pickup", label: "接送核验", icon: ScanLine, access: "pickup" },
   { page: "resources", href: "/web/staff/resources", label: "教学资源", icon: LibraryBig, access: "library" },
-  { page: "guides", href: "/web/staff/guides", label: "新员工指南", icon: BookOpenCheck, access: "library" },
+  { page: "guides", href: "/web/staff/guides", label: "新老师指南", icon: BookOpenCheck, access: "library" },
 ] as const;
 
 export function StaffNavigation({
@@ -85,8 +85,8 @@ export function StaffNavigation({
   if (links.length === 0) return null;
 
   return (
-    <nav className={styles.sidebar} aria-label="员工服务" data-library-navigation={libraryOnly || undefined}>
-      <p>{libraryOnly ? "员工资料" : "员工服务"}</p>
+    <nav className={styles.sidebar} aria-label="老师服务" data-library-navigation={libraryOnly || undefined}>
+      <p>{libraryOnly ? "老师资料" : "老师服务"}</p>
       {links.map(({ page, icon: Icon, href, label }) => (
         <Link
           aria-current={active === page ? "page" : undefined}

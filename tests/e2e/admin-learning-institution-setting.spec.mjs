@@ -99,7 +99,7 @@ test(
         {
           username: "a310-denied",
           password_hash: hash,
-          identity: { actor_id: deniedId, display_name: "合成只读员工" },
+          identity: { actor_id: deniedId, display_name: "合成只读老师" },
           memberships: [
             {
               tenant_id: tenantId,

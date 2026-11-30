@@ -216,7 +216,7 @@ export class MembershipManagementClient {
   #refreshGeneration = 0;
   #value: MembershipSnapshot = {
     status: "IDLE",
-    message: "请选择示例负责人查看本校区员工。",
+    message: "请选择示例负责人查看本校区老师。",
     profile: "owner-east",
     label: "",
     actorId: "",
@@ -275,7 +275,7 @@ export class MembershipManagementClient {
       if (!session) throw new Error("成员会话资料格式无效");
       this.#value = { ...this.#value, ...session };
       if (!session.actions.includes("membership:manage")) {
-        this.#disconnect("当前示例身份没有员工成员管理权限。", "DENIED");
+        this.#disconnect("当前示例身份没有老师成员管理权限。", "DENIED");
         return;
       }
       await this.refresh();
@@ -298,7 +298,7 @@ export class MembershipManagementClient {
       if (generation !== this.#generation || refreshGeneration !== this.#refreshGeneration) return;
       const memberships = parseMemberships(membersValue, this.#value);
       const events = parseEvents(eventsValue);
-      if (!memberships || !events) throw new Error("员工成员资料格式无效或范围不匹配");
+      if (!memberships || !events) throw new Error("老师成员资料格式无效或范围不匹配");
       this.#value = {
         ...this.#value,
         status: "READY",
@@ -308,7 +308,7 @@ export class MembershipManagementClient {
       };
     } catch {
       if (generation === this.#generation && refreshGeneration === this.#refreshGeneration)
-        this.#disconnect("当前身份无法读取本校区员工资料，或本机服务不可用。", "DENIED");
+        this.#disconnect("当前身份无法读取本校区老师资料，或本机服务不可用。", "DENIED");
     }
   }
 
@@ -432,11 +432,11 @@ export function renderMembershipManagement(snapshot: MembershipSnapshot, editabl
           `<li>${escape(event.targetActorId)}：${statusLabel(event.fromStatus)} → ${statusLabel(event.toStatus)}</li>`,
       )
       .join("");
-    content += `<section data-membership-list><h2>当前校区员工</h2>${rows || "<p>当前校区暂无可管理员工。</p>"}</section><section class="panel"><h2>成员状态记录</h2><ul data-membership-events>${events || "<li>暂无变更记录。</li>"}</ul></section>`;
+    content += `<section data-membership-list><h2>当前校区老师</h2>${rows || "<p>当前校区暂无可管理老师。</p>"}</section><section class="panel"><h2>成员状态记录</h2><ul data-membership-events>${events || "<li>暂无变更记录。</li>"}</ul></section>`;
   } else if (snapshot.status === "DENIED") {
-    content += '<p class="notice">没有权限时不显示员工名单。</p>';
+    content += '<p class="notice">没有权限时不显示老师名单。</p>';
   }
-  return `<section class="panel" data-membership-management><h2>员工成员管理</h2><p>本机合成资料 · 岗位和能力固定展示 · 状态变更仅作用于当前演示服务</p><form data-membership-profile-form><label for="membership-profile">当前示例身份</label><select id="membership-profile" name="profile"${editable ? "" : " disabled"}>${options}</select><button class="save" type="submit"${editable ? "" : " disabled"}>切换身份</button></form>${content}</section>`;
+  return `<section class="panel" data-membership-management><h2>老师成员管理</h2><p>本机合成资料 · 岗位和能力固定展示 · 状态变更仅作用于当前演示服务</p><form data-membership-profile-form><label for="membership-profile">当前示例身份</label><select id="membership-profile" name="profile"${editable ? "" : " disabled"}>${options}</select><button class="save" type="submit"${editable ? "" : " disabled"}>切换身份</button></form>${content}</section>`;
 }
 
 export function isMembershipManagementProfile(value: string): value is MembershipProfile {

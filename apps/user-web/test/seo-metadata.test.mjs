@@ -52,6 +52,7 @@ test("robots and sitemap expose only indexable public pages", async () => {
     "https://www.enhe-tongxin.com/",
     "https://www.enhe-tongxin.com/home",
     "https://www.enhe-tongxin.com/web/visitor/institution",
+    "https://www.enhe-tongxin.com/web/visitor/contact",
   ]);
   assert.doesNotMatch(sitemap, /\/admin|\/web\/parent|\/web\/staff|\/web\/login|day-flow|content\//u);
 });

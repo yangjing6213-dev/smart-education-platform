@@ -19,7 +19,7 @@ function StaffMessages() {
     return () => { active = false; client.disconnect(); };
   }, [reload]);
   if (!snapshot) return <p role="status">正在读取工作通知…</p>;
-  if (snapshot.status === "DENIED") return <p><a href="/web/login">请登录有权限的员工账号。</a></p>;
+  if (snapshot.status === "DENIED") return <p><a href="/web/login">请登录有权限的老师账号。</a></p>;
   if (snapshot.status !== "READY") {
     return (
       <div>

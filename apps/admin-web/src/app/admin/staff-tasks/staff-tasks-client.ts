@@ -403,7 +403,7 @@ export function taskFormOptions(
     }));
 
   for (const [rows, kind] of [
-    [assignees, "员工"],
+    [assignees, "老师"],
     [targets, "对象"],
   ] as const) {
     const counts = new Map<string, number>();

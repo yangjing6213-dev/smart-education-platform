@@ -4,7 +4,7 @@ import { AdminShell } from "../../admin-shell";
 import { StaffCredentialsPanel } from "./staff-credentials-panel";
 import styles from "./staff-credentials.module.css";
 
-export const metadata: Metadata = { title: "员工资格证照" };
+export const metadata: Metadata = { title: "老师资格证照" };
 
 type PageProps = Readonly<{
   searchParams: Promise<{ localServicePort?: string }>;
@@ -24,11 +24,11 @@ export default async function StaffCredentialsPage({ searchParams }: PageProps) 
           返回机构概览
         </Link>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>员工管理 · 本机合成资料</p>
-          <h1>员工资格证照</h1>
+          <p className={styles.eyebrow}>老师管理 · 本机合成资料</p>
+          <h1>老师资格证照</h1>
           <p>查看校区内固定示例资格材料，并维护签发与到期日期。</p>
           <p className={styles.notice}>
-            资料仅用于本机演示，不上传证件或附件；到期提醒不会自动改变员工状态。
+            资料仅用于本机演示，不上传证件或附件；到期提醒不会自动改变老师状态。
           </p>
         </header>
         {servicePort !== null ? (

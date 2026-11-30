@@ -314,7 +314,7 @@ export class StaffDailyReviewClient {
       if (!parseDailyRecord(result)) throw failure(502);
       await this.load(
         generation,
-        action === "WITHDRAW" ? "已撤回确认，员工可修改后重新提交。" : "审核结果已保存。",
+        action === "WITHDRAW" ? "已撤回确认，老师可修改后重新提交。" : "审核结果已保存。",
       );
     } catch (cause) {
       if (generation === this.generation) this.fail(cause);

@@ -328,7 +328,7 @@ export function renderStaffDailyReview(
     })
     .join("");
   const status = snapshot.error ? `${snapshot.message} ${snapshot.error}` : snapshot.message;
-  return `<section class="panel staff-daily-review" data-staff-daily-review><div class="heading-row"><div><p class="eyebrow">员工内部流程 · 仅本机合成资料</p><h2>工作日报审核</h2><p>固定示例负责人仅查看当前授权校区与班级的日报。</p></div><button type="button" data-staff-daily-refresh>刷新队列</button></div><p id="staff-daily-feedback" role="status">${escape(status)}</p><h3>待审核日报</h3>${cards || '<p class="notice">当前授权范围没有待审核日报。</p>'}</section>`;
+  return `<section class="panel staff-daily-review" data-staff-daily-review><div class="heading-row"><div><p class="eyebrow">老师内部流程 · 仅本机合成资料</p><h2>工作日报审核</h2><p>固定示例负责人仅查看当前授权校区与班级的日报。</p></div><button type="button" data-staff-daily-refresh>刷新队列</button></div><p id="staff-daily-feedback" role="status">${escape(status)}</p><h3>待审核日报</h3>${cards || '<p class="notice">当前授权范围没有待审核日报。</p>'}</section>`;
 }
 
 export class StaffDailyReviewClient {

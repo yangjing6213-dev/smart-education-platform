@@ -20,7 +20,7 @@ export default function ParentBindingPage() {
           <p className={styles.eyebrow}>家长服务 · 合成数据</p>
           <h1>家长关系绑定</h1>
           <p className={styles.intro}>
-            选择受邀学生并提交关系申请，员工审核通过后可查看已发布的成长记录。
+            选择受邀学生并提交关系申请，老师审核通过后可查看已发布的成长记录。
           </p>
           <p className={styles.notice}>
             本页面使用独立的合成试用资料。请勿填写真实学生或家庭信息。

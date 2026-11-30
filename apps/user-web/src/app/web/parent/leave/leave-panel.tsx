@@ -116,8 +116,8 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
         <h2 id={`leave-${role}-title`}>{role === "parent" ? "申请与处理结果" : "请假审核列表"}</h2>
         <p>
           {role === "parent"
-            ? "提交后等待员工审核，处理结果需要单独确认知悉。"
-            : "仅查看负责范围内的申请，确认或退回由员工逐项决定。"}
+            ? "提交后等待老师审核，处理结果需要单独确认知悉。"
+            : "仅查看负责范围内的申请，确认或退回由老师逐项决定。"}
         </p>
       </div>
       <div className={styles.toolbar}>
@@ -204,7 +204,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               </div>
               <p className={styles.recordMeta}>
                 可填写2026年至2029年的日期；起止日期最多相隔30天（含首尾共31日）。
-                {editing ? "本次修改不能更换孩子。" : "提交后由负责员工审核。"}
+                {editing ? "本次修改不能更换孩子。" : "提交后由负责老师审核。"}
               </p>
               <div className={leaveStyles.fields}>
                 <label>

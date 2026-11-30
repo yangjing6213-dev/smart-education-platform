@@ -76,7 +76,7 @@ async function request(
 
 const ROLE_LABEL: Readonly<Record<ManagedRole, string>> = {
   GUARDIAN: "家长",
-  STAFF: "员工",
+  STAFF: "老师",
   INSTITUTION_ADMIN: "机构管理员",
 };
 
@@ -190,7 +190,7 @@ export function ManagedAccountsPanel() {
       <header className={styles.header}>
         <p className={styles.eyebrow}>机构管理 · 账号与权限</p>
         <h1 id="managed-accounts-title">账号管理</h1>
-        <p>创建家长、员工和机构管理员账号，并管理账号的登录状态。</p>
+        <p>创建家长、老师和机构管理员账号，并管理账号的登录状态。</p>
         <p className={styles.status} role="status" aria-live="polite">{message}</p>
       </header>
 
@@ -228,7 +228,7 @@ export function ManagedAccountsPanel() {
               <label htmlFor="managed-account-role">角色</label>
               <select id="managed-account-role" value={role} onChange={(event) => setRole(event.currentTarget.value as ManagedRole)}>
                 <option value="GUARDIAN">家长</option>
-                <option value="STAFF">员工</option>
+                <option value="STAFF">老师</option>
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
               </select>
               <label htmlFor="managed-account-password">初始密码</label>

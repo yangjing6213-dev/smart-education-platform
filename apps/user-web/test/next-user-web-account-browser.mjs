@@ -26,14 +26,14 @@ test("login navigation returns to the visitor home and mobile menu closes access
     family: getComputedStyle(document.body).fontFamily,
     loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
     faces: Array.from(document.fonts).filter((face) => face.family === 'OPPO Sans 4.0').map((face) => face.status),
-    attribution: document.body.innerText.includes('本网站使用 OPPO Sans 4.0 字体'),
-    licenseHref: Array.from(document.querySelectorAll('a[href]'), (link) => link.getAttribute('href')).find((href) => href === '/fonts/OPPO Sans 4.0 License Notice.txt') ?? null,
+    attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
+    licenseHref: Array.from(document.querySelectorAll('a[href]'), (link) => link.getAttribute('href')).find((href) => href === '/web/visitor/terms') ?? null,
   })`);
   assert.match(fontState.family, /^"OPPO Sans 4\.0"/u);
   assert.equal(fontState.loaded, true, "User Web must load the local OPPO Sans font.");
   assert.ok(fontState.faces.includes("loaded"), "User Web must finish loading the bundled OPPO Sans face.");
-  assert.equal(fontState.attribution, true, "User Web must visibly attribute OPPO Sans.");
-  assert.equal(fontState.licenseHref, "/fonts/OPPO Sans 4.0 License Notice.txt");
+  assert.equal(fontState.attribution, true, "User Web must link to its font attribution and license.");
+  assert.equal(fontState.licenseHref, "/web/visitor/terms");
   const licenseResponse = await page.send("Runtime.evaluate", {
     expression: `fetch('/fonts/OPPO Sans 4.0 License Notice.txt').then(async response => ({ ok: response.ok, text: await response.text() }))`,
     awaitPromise: true,
@@ -42,7 +42,7 @@ test("login navigation returns to the visitor home and mobile menu closes access
   assert.equal(licenseResponse.result.value.ok, true, "User Web must serve the font license notice.");
   assert.match(licenseResponse.result.value.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
   assert.equal(await evaluate(page, "document.querySelector('.brand')?.getAttribute('href')"), "/home");
-  assert.equal(await evaluate(page, "document.querySelector('.header-action')?.getAttribute('href')"), "/home");
+  assert.equal(await evaluate(page, "document.querySelectorAll('.header-action').length"), 0);
   assert.equal(await evaluate(page, "document.querySelector('.brand-footer')?.getAttribute('href')"), "/home");
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))"),
@@ -50,7 +50,7 @@ test("login navigation returns to the visitor home and mobile menu closes access
   );
   assert.equal(
     await evaluate(page, "document.querySelector('#site-navigation a[href=\"/home\"]')?.textContent?.trim()"),
-    "访客首页",
+    "首页",
   );
   await mkdir(artifacts, { recursive: true });
   await capture(page, resolve(artifacts, "login-navigation-desktop.png"), true);
@@ -101,7 +101,7 @@ test("account updates persist and desktop and mobile navigation return each user
       const staff = {
         ...account,
         username: "staff.account",
-        identity: { actor_id: "00000000-0000-4000-8000-000000000002", display_name: "模拟员工" },
+        identity: { actor_id: "00000000-0000-4000-8000-000000000002", display_name: "模拟老师" },
         memberships: [{ ...account.memberships[0], capabilities: ["task:read", "identity:read", "memberships:read"] }],
       };
       const service = new InviteAuthService([account, staff]);
@@ -219,12 +219,12 @@ test("account updates persist and desktop and mobile navigation return each user
   })()`);
   assert.equal(staffLogin, 200);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟员工'");
+  await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
   await clickParentControl(page, ".menu-toggle");
   await waitForExpression(page, "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true'", "手机菜单可展开");
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
   await clickParentControl(page, returnLink);
-  await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "员工从账号直链返回工作台");
+  await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "老师从账号直链返回工作台");
   for (const path of ["/web/staff/care-review", "/web/visitor/day-flow"]) {
     await navigate(page, browser.baseUrl + path, "document.querySelector('#site-navigation')");
     assert.deepEqual(await evaluate(page, currentLinks), [path]);

@@ -36,7 +36,7 @@ const initialSnapshot: InviteStaffDailySnapshot = {
   status: "CONNECTING",
   records: [],
   canCreate: false,
-  message: "正在核对受邀员工身份…",
+  message: "正在核对受邀老师身份…",
   error: null,
 };
 
@@ -146,7 +146,7 @@ export function StaffDailyPanel() {
     >
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>员工内部流程 · 受邀账号权限范围内</p>
+          <p className={styles.eyebrow}>老师内部流程 · 受邀账号权限范围内</p>
           <h2 id="staff-daily-title">工作日报</h2>
           <p>记录固定选项，提交后显示待审核状态；日报不会发送给家长。</p>
         </div>
