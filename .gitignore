@@ -45,3 +45,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Website-only licensed media, installed with scripts/stage-website-media.mjs
+/apps/user-web/public/assets/field.mp4
+/apps/user-web/public/assets/field-poster.jpg
+/apps/user-web/public/assets/cover-team.webp

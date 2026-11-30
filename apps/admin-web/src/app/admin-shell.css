@@ -13,7 +13,7 @@
   font-family: var(--font-body);
   font-synthesis: none;
   color: #173b2d;
-  background: #f4f7ed;
+  background: #fdfefb;
 }
 
 * {
@@ -28,7 +28,7 @@ body {
 
 body {
   min-width: 320px;
-  background: #f4f7ed;
+  background: #fdfefb;
 }
 
 button,
@@ -79,6 +79,8 @@ a {
   padding: 4px 8px 14px;
   border-bottom: 1px solid #d9e4d2;
 }
+
+.admin-brand img { display: block; width: 145px; height: auto; margin-bottom: .55rem; }
 
 .admin-brand strong {
   color: #1d6040;
@@ -190,16 +192,15 @@ a {
 .institution-overview-panel {
   display: grid;
   gap: 28px;
-  width: min(100%, 1120px);
+  width: 100%;
 }
 
 .institution-overview-header {
   display: grid;
   gap: 10px;
-  padding: clamp(18px, 3vw, 30px);
-  border: 1px solid #dce8d4;
-  border-radius: 16px;
-  background: #eaf3dd;
+  padding: clamp(1.2rem,3vw,2.6rem) 0;
+  border-bottom: 1px solid #d9e2d4;
+  background: #fdfefb;
 }
 
 .institution-overview-header h1,
@@ -332,7 +333,7 @@ a {
 .activities-panel {
   display: grid;
   gap: 24px;
-  width: min(100%, 1120px);
+  width: 100%;
 }
 
 .activities-header {
@@ -460,7 +461,7 @@ a {
 }
 
 .binding-review-panel {
-  width: min(100%, 980px);
+  width: 100%;
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -742,7 +743,7 @@ a {
 }
 
 .care-record-review {
-  width: min(100%, 980px);
+  width: 100%;
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -943,7 +944,7 @@ a {
 .notice-review {
   display: grid;
   gap: 18px;
-  width: min(100%, 980px);
+  width: 100%;
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -1124,7 +1125,7 @@ a {
 .supply-review {
   display: grid;
   gap: 18px;
-  width: min(100%, 980px);
+  width: 100%;
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;
@@ -1307,7 +1308,7 @@ a {
 .pickup-review {
   display: grid;
   gap: 18px;
-  width: min(100%, 980px);
+  width: 100%;
   min-width: 0;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid #dce7d3;

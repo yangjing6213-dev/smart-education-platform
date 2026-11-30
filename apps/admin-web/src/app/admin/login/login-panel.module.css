@@ -3,7 +3,7 @@
   min-height: 100vh;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(circle at 82% 14%, rgb(191 221 147 / 24%), transparent 30%), #f4f8ed;
+  background: #f4f8ed;
 }
 
 .card {
@@ -15,12 +15,17 @@
   box-shadow: 0 18px 50px rgb(37 70 47 / 9%);
 }
 
-.eyebrow {
-  margin: 0 0 10px;
-  color: #6c9638;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 20px;
+}
+
+.brandLink img {
+  display: block;
+  width: 150px;
+  height: auto;
 }
 
 .card h1 {
@@ -69,7 +74,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid #cbdcc0;
+  border: 1px solid #748572;
   border-radius: 12px;
   color: #173b2d;
   background: #fbfdf8;
@@ -79,8 +84,10 @@
 
 .field input:focus-visible,
 .submit:focus-visible,
-.backLink:focus-visible {
-  outline: 3px solid #a8ce7a;
+.backLink:focus-visible,
+.brandLink:focus-visible,
+.fontAttribution a:focus-visible {
+  outline: 3px solid #345943;
   outline-offset: 2px;
 }
 
@@ -93,10 +100,10 @@
 
 .submit {
   min-height: 48px;
-  border: 1px solid #79a936;
+  border: 1px solid #24683b;
   border-radius: 12px;
   color: #fff;
-  background: #79a936;
+  background: #24683b;
   font: inherit;
   font-weight: 700;
   cursor: pointer;

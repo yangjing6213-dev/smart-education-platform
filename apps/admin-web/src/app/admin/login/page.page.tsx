@@ -10,7 +10,9 @@ export default function AdminLoginPage() {
   return (
     <main className={styles.page} id="main-content">
       <section aria-labelledby="admin-login-title" className={styles.card}>
-        <p className={styles.eyebrow}>同芯学园 · 机构管理</p>
+        <a className={styles.brandLink} href="/#visitor-home" aria-label="返回同芯学园首页">
+          <img src="/assets/tongxin-logo.png" width={766} height={226} alt="同芯学园" />
+        </a>
         <h1 id="admin-login-title">管理端登录</h1>
         <p className={styles.intro}>使用机构发放的账号和密码进入管理工作台。</p>
         <AdminLoginPanel />

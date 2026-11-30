@@ -5,10 +5,9 @@
   justify-content: space-between;
   gap: 14px 24px;
   margin-block-end: 26px;
-  padding: clamp(18px, 3vw, 28px);
-  border: 1px solid #dce7d3;
-  border-radius: 16px;
-  background: #f5f8ef;
+  padding: clamp(1.25rem,3vi,3rem) 0 1.25rem;
+  border-bottom: 1px solid var(--tx-rule);
+  background: var(--tx-paper);
 }
 
 .heading > div {

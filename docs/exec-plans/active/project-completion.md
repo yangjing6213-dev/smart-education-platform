@@ -1,3 +1,57 @@
+CURRENT_ACTIVE_BATCH=A1.648;STATUS=OWNER_PREVIEW_ACCEPTED_WEB_IMPLEMENTATION;BASE=e453ac6249171682164c836c6909c640a9a4a1fe
+
+## A1.648 已确认样片转正式网站（2026-11-30）
+
+负责人确认 A1.647 第二稿。田野视频已由负责人确认可用于同芯学园官网。按既有授权完成网站推送与腾讯云上线。家长评价待收到可公开的原文后添加。沿用正式 API、表单授权、原身份和角色隔离。本批只交付网站。
+产品写集为 .gitignore，scripts/stage-website-media.mjs，apps/user-web/public/assets/tongxin-logo.png，apps/user-web/src/app/page.page.tsx、layout.page.tsx、web/visitor/route-view.tsx、web/visitor/site-header.tsx、web/visitor/contact-intent.tsx、web/visitor/welcome-film.tsx、web/visitor/visitor-editorial.tsx、web/login/page.page.tsx、web/login/login-panel.module.css、web/account/account-panel.module.css、web/parent/binding/parent-binding-panel.module.css、web/parent/home/parent-home.module.css、web/parent/leave/leave-panel.module.css、web/staff/workbench/staff-workbench.module.css，apps/user-web/src/styles/approved-site.css，apps/admin-web/src/app/admin-shell.tsx、admin-shell.css、admin/login/page.page.tsx、admin/login/login-panel.module.css，apps/admin-web/public/assets/tongxin-logo.png。仅部署侧用 apps/user-web/public/assets/{field.mp4,field-poster.jpg,cover-team.webp}，从样片复核大小和 SHA 后随官网构建包交付；公开 GitHub 仓库仅提交素材准备脚本及摘要。
+验证写集为 tests/e2e/website-contact-inbox.spec.mjs、apps/user-web/test/next-user-web-account-browser.mjs、tests/e2e/user-web-next-startup.spec.mjs、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/user-web-next-public-institution.spec.mjs、apps/user-web/test/seo-metadata.test.mjs、apps/user-web/test/visitor-privacy-notice.test.mjs、PLANS.md 以及 docs/exec-plans/active/project-completion.md。临时门禁收据、脚本、快照、两个隔离 Next 配置、日志、渲染与 Linux 归档仅在此副本 artifacts/rc-a1648/run、apps/{user-web,admin-web}/.next-rc-a1648-* 和 apps/api/.dist-rc-a1648-api 中；构建器临时 next-env.d.ts 按原态恢复。
+验收涵盖首次开场与返回主页、减少动效、显式播放与暂停、锚点直达、五校区、FAQ、机构和服务内容、三角色登录/导航/收件、真实联系链路的本地合成回归、桌面和手机宽度。发布前逐项验证 15 项矩阵、复核两站 Linux 包/素材身份；候选相同后仅向原分支快进，复用既有腾讯云站点，失败时回切 A1.646。生产品牌配色与 OPPO Sans 4.0 沿用已确认版。既有 A1.646 测试留言已验收并清理完毕。
+
+## A1.647 全宽网站设计样片
+
+本地第二稿已完成。页首和页脚使用本次附件的横版标识，开场标语去除标点，原 OPPO Sans 4.0 字体、字号、字重、行高和两行排版已在浏览器复核。8 页可点击样片、28.88 秒录屏、手机样张和验证回执在主项目 artifacts/rc-a1647-ui-preview/。五档屏宽、导航、视频降级和预览交互通过。家长评价原文待负责人提供，正式替换待样片确认与官网视频授权核实。
+
+## A1.646 访客首页、返回导航和站内信息（2026-11-30）
+
+提交 e453ac6249171682164c836c6909c640a9a4a1fe 已推送及部署。迁移与临时权限回收、公网导航、真实表单提交、入库以及管理员界面收件全部通过。管理员界面由负责人亲自核对。按明确授权清理唯一测试留言后再次按编号查询，结果为零。执行范围和回执见 PLANS.md 与 artifacts/rc-a1646/run/live-release-result.json。
+
+## A1.645 访客首页调整（2026-11-30）
+
+访客首页调整已推送 GitHub 并部署腾讯云。桌面及两种手机宽度的公网复核通过。提交 8878e4bbff3eee476458b09fa5f7aa25f3b8b1d8，发布回执见 artifacts/rc-a1645/run/release/release-result.json。
+
+## A1.644 全网站界面优化（2026-11-29）
+
+负责人已接受家长样板并要求应用到网站所有界面。本次以样板提交 `0f5db674e8e2d5f98ac3a32244bf5521d572e3f6` 开始统一双站界面。范围、精确写集与三步验证记录在 `PLANS.md`。沿用现有配色、字体、角色入口和管理端左右布局。原小程序提审状态仍为待处理。
+
+本地验收版本已保存为 `9671e631df4daf3904aa9e11dd68568b5d36b6a8`。63 个用户站和管理站入口在三种宽度下检查通过，用户站回归 65/65，管理站回归 13/13。两站构建、类型检查及 Lint 通过。截图、路由清单和退出状态见 `artifacts/rc-a1644/run/result.json`。进入负责人查看本地验收版本阶段。
+
+负责人确认本地验收通过。15 项发布检查通过，验收提交已推送 GitHub，腾讯云双站已切换至 `a1644-sites`。公网浏览器 16 项检查通过，汇总回执见 `artifacts/rc-a1644/run/release/release-result.json`。
+
+## A1.643 家长工作台 UI 样板（2026-11-29）
+
+唯一当前任务。以已部署 A1.642 代码做隔离样板。精确写集、工具和三步验收标准见根 `PLANS.md` 的 A1.643 段。沿用主题色、OPPO Sans 4.0 和所有业务入口。验收提供桌面及手机的本地实测对照。A1.642 小程序的微信正式提审保持待处理状态。
+
+家长工作台样板本地验证通过，提交 `0f5db674e8e2d5f98ac3a32244bf5521d572e3f6`。采用向右及向下实心三角。构建、类型检查、Lint、Impeccable 定向源码检查和 4 项合成浏览器回归已完成。对照图和结果见 `artifacts/rc-a1643/run/result.json`。当前为样板验收阶段。
+
+## A1.642 网站与小程序架构、交互、SEO/GEO 审计及问题优化（网站上线，小程序已上传待提审，2026-11-29）
+
+负责人授权在同一候选临时补齐锁定依赖，完成网站构建与浏览器验证，在微信开发者工具实测返回并修复发现的问题。阶段三规则与写集见 `artifacts/rc-a1642/contract.md`（SHA-256 `1A01E24AA8646AEEAD8A811660CE8796B21075E13B042B8572CA2653FF775E4E`）。
+
+续做结果。15 项本地发布检查通过。用户/管理站浏览器 65/65 与 13/13，定向浏览器本地与公网分别 11/11。小程序 247 项测试和微信模拟器 16 项真实点击通过，角色使用模拟服务，上传产物与两个独立构建及模拟器证据的 127 个文件清单一致。没有更改主题样式或锁文件。已恢复两份被 Prisma 生成覆盖的跟踪文件。
+
+GitHub 已回读 `8386a45873203ec221a98303e5fa4ba95773c666`。腾讯云站点 `a1642-sites` 处于 `ACTIVE_VERIFIED`，归档 seal `2344F01C255E9FC39A88288CA8CE90CCC4FFA6D3B9BCA11357C390CB63845079`。小程序 `恩禾ENHE AI` 1.0.5 已由官方工具确认上传。微信公众平台当前无法连接，尚未提交审核或正式发布，已请求恢复对应浏览器窗口。详见 `artifacts/rc-a1642/result.json` 与 `run/release/`。本机合成数据库清理通过。
+
+以下初次本地修复及旧未运行说明保留为历史。
+
+- **负责人授权：** 2026-11-29 明确要求使用本机技能、安装 `ai-code-skills` 与 `weapp-agent-mcp`，审计并直接优化网站和小程序；网站主题配色保持不变。只包含本地审计和有证据的问题修复，不含远端发布。
+- **基线与合同：** 已部署 A1.641 commit `47900f14eaa4f60f23d228485f0d12b11ebc2ea7`；A1.642 合同 `artifacts/rc-a1642/contract.md` SHA-256 `7F0028EC59CAB881CE056E7925B08BEC566E6FC070B1B690B5A2B85E81B20204`。
+- **安装状态：** 已在 Codex 技能目录安装 `ai-code-skills` commit `0dcc96f9083a184ef0ed8e3eff3cbe21dbdd62c3` 的 technical SEO/GEO 与 architecture drawer 两项技能；已全局安装 `@chaixueyuan/weapp-agent-mcp@0.4.8` 并配置为禁止自动启动微信工具。当前会话需重载 MCP 配置后才能直接调用该服务。
+- **阶段一精确写集：** MODIFY `PLANS.md`、本文件；CREATE `artifacts/rc-a1642/{contract.md,result.json}`、`artifacts/rc-a1642/audit/{SEO-GEO-AUDIT.md,ARCHITECTURE.md,IMPECCABLE-AUDIT.md,MINI-PROGRAM-AUDIT.md}`、`artifacts/rc-a1642/run/{technical-seo,architecture,impeccable}/**`。
+- **阶段二精确写集：** 已在合同 SHA `35E9116C32467D79341CA552EE731ED9C9D8FE3059EA7395F45DF0275C024B8C` 中逐项登记用户站 SEO/隐私路径与测试、管理站 noindex/标题路径与测试、Mini 回退 helper/测试和七个页面路径。先写最小回归测试并观察失败，再实施。站点配色和颜色 token 必须逐项核对完全不变。
+- **验证边界：** 公开网页只读、仅同源、未登录；不使用付费 PSI、真实模型或线上业务数据。微信开发者工具当前未运行且自动化端口未监听，Mini 仅静态检查，运行时复核标 `NOT_RUN`。本批不推送、部署或上传/提审小程序。
+
+**2026-11-29 完成记录（PARTIAL）：** 先新增最小回归并观察到失败，再实施范围内修复。最终 `node --test apps/user-web/test/seo-metadata.test.mjs apps/user-web/test/visitor-privacy-notice.test.mjs` 3/3 PASS；`node --test apps/admin-web/test/metadata-audit.test.mjs` 1/1 PASS；`node --test apps/mini-program-taro/test/navigation.test.mjs` 3/3 PASS。`git diff --check` exit 0；`git diff --name-only -- '*.css' '*.scss' '*.sass'` 为空，主题配色未改。已补充访客/机构页 metadata 与 canonical/分享信息、公开 sitemap/robots、演示路由 noindex、照片透明说明；管理端 noindex/正式标题；Mini 页面栈为空时的角色安全回退。报告：`artifacts/rc-a1642/audit/{SEO-GEO-AUDIT.md,ARCHITECTURE.md,IMPECCABLE-AUDIT.md,MINI-PROGRAM-AUDIT.md}`；回执 `artifacts/rc-a1642/result.json`。候选没有 `node_modules`，合同禁止安装产品依赖，故 TypeScript/Build 未运行；浏览器无 CDP、微信工具和 9420 自动化端口不可用，渲染/设备复核未运行。代码候选未部署，线上仍是 A1.641；本批无 push/deploy/upload。
+
 ## A1.641 网站导航与 Hallmark 界面修整（GitHub 推送和腾讯云部署完成，2026-11-29）
 
 - **当前结果：** 2026-11-29 网站发布完成：原 SSH 通道可用；本批部署脚本 11/11、本次就绪等待回归 2/2 PASS。相同 Linux 包 stage PASS；首次瞬时字体检查触发回退后，回读确认旧网站/API未变；恢复动作记录公网字体先 404、1秒后完整 bytes/SHA PASS，最终 ACTIVE_VERIFIED。用户站/管理站已切至 a1641-sites，公网12条页面/权限入口、双站 OPPO 字体 bytes/SHA、CSS及许可证 PASS；API和模型配置目录权限保持，旧网站保留供回退。实时浏览器连接超时，未将其记为线上浏览器验收；沿用原本地浏览器2/2与13/13门禁。本批未操作小程序。固定产品提交830f5f4acd49547d10d0af01bc197d92a8f48160；发布seal27082B4C708EB566E0CBD78B19D5379337187919B75E92E134758567131EC78D。回执 artifacts/rc-a1641/run/deploy-a1641/。

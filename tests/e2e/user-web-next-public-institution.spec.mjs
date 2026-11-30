@@ -107,13 +107,15 @@ test("published public content works through Nest; drafts, private and other sco
   const response = await fetch(runtime.baseUrl + "/");
   assert.equal(response.status, 200);
   const home = await response.text();
+  assert.ok(home.includes('id="welcome-title"'), "首次打开官网应看到已确认的视频开场");
+  assert.match(home, /href="#visitor-home"[^>]*>进入同芯学园/u);
+  assert.ok(home.includes('id="visitor-home"'), "首屏入口必须能进入本页实际服务内容");
+  assert.ok(home.includes("后港校区") && home.includes("书香伴我行研学活动"));
   assert.match(home, /了解同芯学园的机构介绍、教育理念与公开服务信息/u);
   assert.doesNotMatch(home, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
   assert.doesNotMatch(home, /页面内容均为模拟数据/u);
-  assert.match(
-    home,
-    /一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。/u,
-  );
+  assert.match(home, /为小学生提供课后托管、学习陪伴和家校沟通。/u);
+  assert.match(home, /href="\/web\/visitor\/institution"/u);
   assert.match(home, /合成公开活动/);
   assert.doesNotMatch(
     home,
@@ -135,7 +137,7 @@ test("published public content works through Nest; drafts, private and other sco
     /一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。/u,
   );
   assert.match(institutionBody, /做家长最信任的托育平台/u);
-  assert.match(institutionBody, /做有温度的教育，温暖孩子成长路。/u);
+  assert.match(institutionBody, /做有温度的教育 温暖孩子成长路/u);
   assert.match(institutionBody, /让每一个家庭因为我们的存在变得更加幸福和快乐/u);
   assert.match(institutionBody, /向善向上，学生至上/u);
   assert.doesNotMatch(institutionBody, /合成机构资料|模拟数据|暂不可用/u);
@@ -179,6 +181,7 @@ test("published public content works through Nest; drafts, private and other sco
     runtime.baseUrl + "/web/visitor/institution",
     "document.querySelector('[data-official-institution-profile]')",
   );
+  await evaluate(page, `[...document.querySelectorAll("#institution-culture details")].forEach(detail => { if (!detail.open) detail.querySelector("summary").click(); })`);
   const visibleInstitution = await evaluate(
     page,
     "document.querySelector('main')?.innerText ?? ''",
@@ -236,12 +239,15 @@ test("published public content works through Nest; drafts, private and other sco
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineInstitution.status, 200);
-  assert.match(await offlineInstitution.text(), /做有温度的教育，温暖孩子成长路。/u);
+  assert.match(await offlineInstitution.text(), /做有温度的教育 温暖孩子成长路/u);
   const offlineHome = await fetch(runtime.baseUrl + "/", {
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineHome.status, 200);
-  assert.match(await offlineHome.text(), /崇尚个性化的学习中心/u);
+  const offlineHtml = await offlineHome.text();
+  assert.match(offlineHtml, /为小学生提供课后托管、学习陪伴和家校沟通/u);
+  assert.match(offlineHtml, /校园动态暂时无法读取/u);
+  assert.match(offlineHtml, /href="\/web\/visitor\/institution"/u);
   const unavailable = await fetch(runtime.baseUrl + "/visitor/content/synthetic-public", {
     signal: AbortSignal.timeout(5000),
   });

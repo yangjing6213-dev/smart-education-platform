@@ -1,4 +1,138 @@
-CURRENT_ACTIVE_BATCH=A1.641;STATUS=GITHUB_PUSH_AND_TENCENT_WEBSITE_DEPLOY_PASS;BASE=7548fc598d09ab401d9733838505a8b0e9ee7e56;A1.640_WEBSITE=GITHUB_PUSH_AND_TENCENT_DEPLOY_PASS;A1.640_MINI=1.0.4_OWNER_REPORTED_REVIEWED_AND_FORMALLY_RELEASED;A1.640_AI_PROVIDER_CONFIGURATION=IMPLEMENTED_AND_DEPLOYED;LIVE_MODEL_CALL=NOT_CONFIGURED;WEBSITE_RELEASE_CADENCE=FEATURE_ACCEPTANCE_THEN_PUSH_DEPLOY_OWNER_2026-11-21
+CURRENT_ACTIVE_BATCH=A1.648;STATUS=OWNER_PREVIEW_ACCEPTED_WEB_IMPLEMENTATION;BASE=e453ac6249171682164c836c6909c640a9a4a1fe
+
+## A1.648 已确认样片转正式网站（2026-11-30）
+
+负责人确认 A1.647 第二稿。田野视频已由负责人确认可用于同芯学园官网。按既有授权完成网站推送与腾讯云上线。家长评价待收到可公开的原文后添加。沿用正式 API、表单授权、原身份和角色隔离。本批只交付网站。
+产品写集为 .gitignore，scripts/stage-website-media.mjs，apps/user-web/public/assets/tongxin-logo.png，apps/user-web/src/app/page.page.tsx、layout.page.tsx、web/visitor/route-view.tsx、web/visitor/site-header.tsx、web/visitor/contact-intent.tsx、web/visitor/welcome-film.tsx、web/visitor/visitor-editorial.tsx、web/login/page.page.tsx、web/login/login-panel.module.css、web/account/account-panel.module.css、web/parent/binding/parent-binding-panel.module.css、web/parent/home/parent-home.module.css、web/parent/leave/leave-panel.module.css、web/staff/workbench/staff-workbench.module.css，apps/user-web/src/styles/approved-site.css，apps/admin-web/src/app/admin-shell.tsx、admin-shell.css、admin/login/page.page.tsx、admin/login/login-panel.module.css，apps/admin-web/public/assets/tongxin-logo.png。仅部署侧用 apps/user-web/public/assets/{field.mp4,field-poster.jpg,cover-team.webp}，从样片复核大小和 SHA 后随官网构建包交付；公开 GitHub 仓库仅提交素材准备脚本及摘要。
+验证写集为 tests/e2e/website-contact-inbox.spec.mjs、apps/user-web/test/next-user-web-account-browser.mjs、tests/e2e/user-web-next-startup.spec.mjs、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/user-web-next-public-institution.spec.mjs、apps/user-web/test/seo-metadata.test.mjs、apps/user-web/test/visitor-privacy-notice.test.mjs、PLANS.md 以及 docs/exec-plans/active/project-completion.md。临时门禁收据、脚本、快照、两个隔离 Next 配置、日志、渲染与 Linux 归档仅在此副本 artifacts/rc-a1648/run、apps/{user-web,admin-web}/.next-rc-a1648-* 和 apps/api/.dist-rc-a1648-api 中；构建器临时 next-env.d.ts 按原态恢复。
+验收涵盖首次开场与返回主页、减少动效、显式播放与暂停、锚点直达、五校区、FAQ、机构和服务内容、三角色登录/导航/收件、真实联系链路的本地合成回归、桌面和手机宽度。发布前逐项验证 15 项矩阵、复核两站 Linux 包/素材身份；候选相同后仅向原分支快进，复用既有腾讯云站点，失败时回切 A1.646。生产品牌配色与 OPPO Sans 4.0 沿用已确认版。既有 A1.646 测试留言已验收并清理完毕。
+
+HISTORICAL_BATCH=A1.647;STATUS=OWNER_APPROVED;LIVE_SITE_COMMIT=e453ac6249171682164c836c6909c640a9a4a1fe
+
+负责人要求修订本地样片的横版标识和中文标语，随后明确标语字体格式保持原样。仅在 artifacts/rc-a1647-ui-preview 内新增 assets/tongxin-logo.png；更新 validation/build_preview.py、validation/check-preview.cjs、site.css、tokens.css、现有八个 HTML、production-notes/样片说明.md、手机样张.jpg、同芯学园网站设计样片.mp4 和原有渲染/验证回执。本轮临时引入的 assets/ma-shan-zheng.woff2 及其许可随字体方案取消。重用 validation/screens/、validation/capture/ 和 .hallmark/shots/ 临时渲染。以原图 SHA、标语精确文本、OPPO Sans 4.0 实际字形、字号字重行高与五档屏宽为验收点。实际产品及发布范围沿用上一稿。
+
+**A1.646 线上验收通过（2026-11-30）。** 公网实际访客提交返回 201，按编号核对入库 1 条。负责人登录管理端，在「站内信息」中看到了同一条合成留言。依本次明确指示按编号、合成标记、测试号码和咨询类别精确清理，删除 1 条，另一次只读核对剩余 0 条。迁移临时身份已撤销，GitHub 与腾讯云提交一致，桌面和手机导航已通过。回执在 artifacts/rc-a1646/run/live-release-result.json。
+
+**A1.647 第二稿已可审阅（2026-11-30）。** 主项目 artifacts/rc-a1647-ui-preview/ 提供 index.html、28.88 秒录屏和手机样张。横版标识与本次附件的字节一致。开场标语为「做有温度的教育 温暖孩子成长路」；浏览器实测两行中文、英文和按钮都使用 OPPO Sans 4.0，字号、字重、行高和对齐方式与第一稿一致。8 页在 320、390、768、1440、1920 像素窗口中通过检查，208 个 HTML 引用和 2 个 CSS 资源引用有效。入场与返回、视频、常见问题、本地咨询及角色收件窗口均复测通过。Hallmark 基础渲染检查两组均为零项发现。回执在 validation/preview-result.json。家长评价待负责人提供原文；正式替换待样片确认与官网视频授权核实。本次仅修订本地样片；上次上线验收回执在 artifacts/rc-a1646-owner-acceptance/。
+
+
+### A1.646 访客首页、返回导航和站内信息（2026-11-30）
+
+负责人明确要求合并首页三处说明删除和六项新增优化，全部验证通过后推送现有 GitHub 分支并部署腾讯云。基线是已部署 8878e4bbff3eee476458b09fa5f7aa25f3b8b1d8，继续在 C 盘同一隔离副本 codex/a1646-visitor-copy 工作。以附件徽章制作站点图标，参考 ENHE 下方悬浮面板及截图的面包屑，延续同芯主题配色和角色主页。
+
+1. 用现有页面及测试锁定首页标识、导航列表、旧链接和角色返回行为。使 / 为可索引正式首页并支持旧链接跳转。用 /web/workspace 保留登录后的工作区分流。
+2. 联系表单收集联系人、手机号与联系方向，并要求知悉用途。复用现有账号、校区范围和后台代理。新增独立的联系收件表，只有授权机构管理员可以读本校区的提交，家长和员工按各自现有账号范围读取通知或任务。公网写入不返回联系人数据，使用幂等与限流。测试使用本机合成账号和信息。
+3. 验证网站和后端流程、隔离、构建、本地发布矩阵与 Linux 归档，之后推送既有分支并部署既有腾讯云。实际数据库迁移如必要，提交已审阅 SQL、身份和回退证据，按负责人对该项的授权执行。小程序无产品改动或发布动作。
+
+准确产品写集
+- MODIFY apps/user-web/src/app/page.page.tsx、apps/user-web/src/app/visitor/page.page.tsx、apps/user-web/src/app/layout.page.tsx、apps/user-web/src/app/web/visitor/home/page.page.tsx、apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/app/web/visitor/site-header.tsx、apps/user-web/src/app/web/visitor/contact-intent.tsx、apps/user-web/src/app/web/staff/staff-navigation.tsx、apps/user-web/src/app/web/parent/home/parent-notices-panel.tsx、apps/user-web/src/app/api-local/[...path]/handler.ts、apps/user-web/src/styles/user-web.css、apps/user-web/public/sitemap.xml。
+- CREATE apps/user-web/src/app/web/workspace/page.page.tsx、apps/user-web/src/app/web/site-inbox.tsx、apps/user-web/public/icon.png。
+- MODIFY apps/admin-web/src/app/admin-shell.tsx、apps/admin-web/src/app/icon.png、apps/admin-web/src/app/api/admin/[...path]/handler.ts。CREATE apps/admin-web/src/app/admin-site-inbox.tsx。
+- MODIFY packages/brand-assets/web-interface.css、packages/contracts/src/index.ts、packages/contracts/openapi/v1.json。CREATE packages/brand-assets/website-navigation.tsx、packages/contracts/src/web-contact.ts。
+- MODIFY apps/api/src/nest/api-tokens.ts、apps/api/src/nest/api.module.ts、apps/api/src/nest/production-api-options.ts。CREATE apps/api/src/nest/web-contact.module.ts、apps/api/prisma/migrations/202611300001_web_contact_inbox/migration.sql、apps/api/test/web-contact-inbox.test.ts。
+- MODIFY tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/user-web-next-public-institution.spec.mjs、tests/e2e/user-web-next-startup.spec.mjs、apps/user-web/test/next-user-web-account-browser.mjs、apps/user-web/test/seo-metadata.test.mjs、apps/user-web/test/visitor-privacy-notice.test.mjs、apps/admin-web/test/next-admin-shell-browser.mjs。CREATE tests/e2e/website-contact-inbox.spec.mjs。
+- 更新 PLANS.md 和 docs/exec-plans/active/project-completion.md，不暂存它们。验证输出位于 artifacts/rc-a1646/run、各应用的本批次独立 .next 或 .dist 路径、现有生成文件与隔离合成库。暂时只读远端身份与状态，实际远端写入须满足全部发布门禁，使用同一候选。
+
+合同 SHA-256 9D6244ED1690709780B36AA99CDACC754B068E7C32B20980BC9AE92665F7CCC2。
+
+**本地收尾。** 提交 e453ac6249171682164c836c6909c640a9a4a1fe。访客首页、三种窗口宽度、两条旧地址 308、面包屑、图标和实际联系收件演练通过。用户站 65 项回归完成，管理站 13 项通过。Windows 检查与 Linux 双站独立产物通过，数据库及浏览器测试隔离清理已核对。汇总见 artifacts/rc-a1646/run/result.json。
+
+**上线前核对。** 腾讯云合成库身份已匹配，收件表尚未建立。待负责人同意执行已审阅 SQL（SHA-256 1E172D85391F20EB8B8839AE066C3EFF95076E418F66AA2EAD9B7FCB6F9DD777）并授予现有 API 身份该表 SELECT/INSERT。现网 API 的启动会精确核对迁移账本；部署前须在候选及回退 API 中同步准备同一份迁移文件，并在数据库迁移后校验两条既有 API 网关。候选包封存 715E282630A2259C899356E8388A73383FBBFCA3D1D75E6E5C50F8F79AC101D0，API 打包来源及回退端口只读检查通过。收到此次授权后，先准备两个 API 产物，执行迁移并验证回退与新 API，然后快进推送、切换网站和公网复查。
+
+CURRENT_ACTIVE_BATCH=A1.645;STATUS=WEBSITE_GITHUB_PUSH_TENCENT_DEPLOY_PUBLIC_PASS;LIVE_SITE_COMMIT=8878e4bbff3eee476458b09fa5f7aa25f3b8b1d8
+
+### A1.645 访客首页图片与内容调整（2026-11-30）
+
+负责人按三张截图指定范围，并明确授权优化后推送到已有 GitHub 分支并部署腾讯云。C 盘同项目隔离副本以已上线提交 9671e631df4daf3904aa9e11dd68568b5d36b6a8 为基线。保留 D 盘原工作区。
+
+1. 在既有线上首页复现标题、照片尺寸、食谱和三项快捷入口的差异。
+2. 按右侧校区合影 1210:804 固定两张教师照片的显示比例，活动照覆盖照片网格的全宽，按用户指定调整文字和首页模块。保留三个分区的深链接，食谱接口的权限和发布条件照旧。
+3. 跑变化所及的本地验证，以可核对的提交、输入及回执确认其余发布检查，校验 Linux 归档，完成快进推送、网站切换与公网复测。
+
+准确产品写集只含 apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/styles/user-web.css、tests/e2e/user-web-next-visitor-public.spec.mjs。工作记录写入 PLANS.md、docs/exec-plans/active/project-completion.md 与本副本内 artifacts/rc-a1645/run。临时 Windows 依赖与运行输出位于本 C 盘隔离副本内，Linux 构建位于已配置的 Ubuntu /var/tmp/tongxin-a1645-build。云端复用既有网站目标，只新增本批双站发布目录、回环 18291/18292 网站服务、站点配置及回执，原 A1.644 网站作为回退。API、数据库和小程序不属于外部发布范围。
+
+**发布结果。** 提交 8878e4bbff3eee476458b09fa5f7aa25f3b8b1d8 已推送至既有 GitHub 分支，于 2026-11-30 00:35（UTC+8）部署到腾讯云 a1645-sites。本批重新执行用户站构建、类型检查、Lint 和 65 项浏览器回归，核对复用的无变更阶段后，15 项发布检查齐全。公网 1365、390、320 像素的首页照片布局、颜色、指定文案和入口检查通过，/web/visitor/home 回读通过。发布回执 artifacts/rc-a1645/run/release/release-result.json，SHA-256 C70B31496A2F9D2A2DE1089C7214E1015F31DE8976C8B8FEB29405AF7D28FB4F。
+
+CURRENT_ACTIVE_BATCH=A1.644;STATUS=WEBSITE_GITHUB_PUSH_TENCENT_DEPLOY_PUBLIC_PASS;LIVE_SITE_COMMIT=9671e631df4daf3904aa9e11dd68568b5d36b6a8;BASE=0f5db674e8e2d5f98ac3a32244bf5521d572e3f6;A1.643=PARENT_HOME_SAMPLE_OWNER_ACCEPTED;A1.642_WEBSITE=GITHUB_PUSH_TENCENT_DEPLOY_PUBLIC_PASS;A1.642_MINI=1.0.5_UPLOAD_PASS_REVIEW_PENDING;A1.640_MINI=1.0.4_OWNER_REPORTED_REVIEWED_AND_FORMALLY_RELEASED;A1.640_AI_PROVIDER_CONFIGURATION=IMPLEMENTED_AND_DEPLOYED;LIVE_MODEL_CALL=NOT_CONFIGURED;WEBSITE_RELEASE_CADENCE=FEATURE_ACCEPTANCE_THEN_PUSH_DEPLOY_OWNER_2026-11-21
+
+### A1.644 全网站界面优化（2026-11-29）
+
+负责人验收 A1.643 家长首页样板并要求优化网站所有界面。本批在独立候选内覆盖访客、家长、员工、账号入口及管理后台。延续既有品牌颜色、OPPO Sans 4.0、角色路由、文案事实、业务权限和管理后台左栏右内容。应用实心三角规则，向左返回，向右进入，向下指向本页内容或展开。发布仍依项目的验收和门禁；本批使用本机合成数据验证。
+
+1. 核对两站所有浏览器路由、技术基线和已有交互。用已构建的 A1.643 原版复现访客方向形状不一致。
+2. 提取双站共用控件样式，沿用本机 Impeccable、UI/UX Pro Max、Emil、Vercel 界面规范和 Lucide。优化公共导航、员工工作台、家长各页的返回入口和管理工作台，按实际页面验证过渡、按钮与方向可识别。
+3. 两站构建、类型、Lint、定向源码审查，逐页验证桌面与手机断点，执行已有业务回归并提供代表界面实测截图。真实业务和上线检查沿用后续发布门禁。
+
+**准确写集。**
+
+- MODIFY `apps/user-web/src/app/layout.page.tsx`、`apps/admin-web/src/app/layout.page.tsx`；CREATE `packages/brand-assets/web-interface.css`，供两站共用控件尺寸、焦点和微动效，并保留现有样式色值。
+- CREATE `apps/user-web/src/app/web/direction-icon.tsx`；MODIFY `apps/user-web/src/app/web/visitor/site-header.tsx`、`apps/user-web/src/app/web/visitor/route-view.tsx`、`apps/user-web/src/app/web/login/page.page.tsx`、`apps/user-web/src/app/web/login/login-panel.tsx`、`apps/user-web/src/styles/user-web.css`，统一按键和方向标识，访客首页加常用内容入口。
+- MODIFY `apps/user-web/src/app/web/parent/binding/parent-binding-panel.module.css`、`apps/user-web/src/app/web/parent/learning/learning-panel.module.css`、`apps/user-web/src/app/web/parent/leave/leave-panel.module.css`、`apps/user-web/src/app/web/staff/staff-navigation.tsx`、`apps/user-web/src/app/web/staff/workbench/page.page.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css`，重用角色返回样式并打磨员工工作台与功能导航。
+- MODIFY `apps/admin-web/src/app/admin-shell.tsx`、`apps/admin-web/src/app/admin-shell.css`、`apps/admin-web/src/app/admin/institution/institution-overview-panel.tsx`、`apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx`、`apps/admin-web/src/app/admin/staff/staff-members-panel.tsx`、`apps/admin-web/src/app/admin/login/page.page.tsx`，统一共享导航和入口、数据方向展示及手机菜单焦点。
+- MODIFY `apps/admin-web/package.json` 和 `pnpm-lock.yaml`。管理站采用样板已验证、锁内存在的精确 `lucide-react@1.80.0`（React 19，与用户站同一解析）。本次只增加管理站依赖引用。回退可撤销本批提交。
+- MODIFY `apps/user-web/next.tsconfig.json`、`apps/admin-web/next.tsconfig.json`。两站的 Next 类型检查沿用各自已锁定的 React 19 解析入口，解决共享依赖目录同时存在 Taro 的 React 18 类型时 Next 类型误用低版本的问题。
+- MODIFY `tests/e2e/user-web-next-visitor-public.spec.mjs`、`apps/admin-web/test/next-admin-shell-browser.mjs`，覆盖新控件并保留原路由、业务断言。前后对照、完整路由矩阵和回执使用 `artifacts/rc-a1644/run/**`。旧测试原有输出路径如需重定向，使用候选内本批证据目录。临时依赖、本机合成 API 的编译输出（含规范的 `apps/api/.dist-rc-a1644-api`）、两站的 `.next-a1644-user`、`.next-a1644-admin` 初验输出及发布验证使用的 `.next-rc-a1644-user-web`、`.next-rc-a1644-admin-web`，以及两站自动生成的类型缓存只在候选内。
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`。小程序 1.0.5 正式提审沿用上批待处理记录。
+- 合成数据库浏览器回归沿用 D 盘已安装的 PostgreSQL 18.6。本批临时数据目录仅为候选父目录的 `artifacts/rc-a1644/db`，绑定 `127.0.0.1:56444`，测试结束停止实例并核对清理。验证回执保留在本批 `run` 目录。
+
+**本地验收结果。** 两站生产构建、独立类型检查和 Lint 均通过。实测 26 个用户网站入口、37 个管理站入口，分别检查 1365、390 和 320 像素宽度，共 189 次，页面加载、OPPO Sans 字体、共用样式及整页宽度均通过。用户站回归 65/65，管理站回归 13/13，含家长与员工业务交接、员工日报、登录返回、管理员账号、菜单焦点和样式对比度。复测使用 CSS 三角，浏览器同源检查通过。合成数据库已停止并清理。精确提交包含 28 项产品、配置和测试改动。
+
+本地验收阶段的预览、候选身份和验证证据位于 `artifacts/rc-a1644/run/result.json`。发布结果见下文。
+
+**网站发布续做。** 负责人于 2026-11-29 确认“验收通过”，按已授权节奏发布本次验收提交 `9671e631df4daf3904aa9e11dd68568b5d36b6a8`。目标为既有 GitHub 分支 `feature/phase-1b-task-19-final-delivery-acceptance` 和腾讯云网站 `www.enhe-tongxin.com`。以 A1.642 线上版本为回退，发布包为 `a1644-sites`。候选进程使用回环端口 18281/18282。保持 API、模型凭据、数据库、DNS、账号及小程序发布流程的边界。
+
+1. 核对同一验收提交的八项网页验证回执和产物，补齐 API、Mini 本地矩阵。Mini 只可用与既有微信实测包逐文件一致的本地验证产物。核对 GitHub 远端分支和腾讯云上线身份。
+2. 从验收提交在既有 Ubuntu 工具环境构建两个网站，完成归档校验和本地独立启动。通过验收和门禁后做 Git 快进推送，并按旧版可回退机制部署网站。
+3. 从公网检查两个网站和角色入口，验证三角导航、字体、静态文件和 API 匿名边界，保存本批证据。
+
+发布续做写入 `PLANS.md`、`docs/exec-plans/active/project-completion.md`、候选下 `artifacts/rc-a1644/run/release/**`、`apps/api/.dist-rc-a1644-api`、本地固定 Mini 输出 `apps/mini-program-taro/dist-rc-a1644-mini` 和候选依赖。若 Prisma 生成器改动自己的已跟踪文件，只恢复本次生成器写入的精确文件。Linux 构建临时路径为既有 Ubuntu 的 `/var/tmp/tongxin-a1644-build`。云端仅新增本次双站发布目录、双站 systemd 单元、Nginx 站点配置、对应状态与发布锁，并切换既有网站入口链接。以新旧产物 SHA、精确分支回读、HTTP 检查及回执判断结果。
+
+**发布结果。** 15 项本地发布检查及两个 Linux 独立包的校验通过。同一提交已在 GitHub 指定分支回读，并于 2026-11-29 23:30（UTC+8）部署到腾讯云 `a1644-sites`，线上切换回执为 `ACTIVE_VERIFIED`。公网浏览器 16 项检查通过，包括访客三角跳转、一日流程返回、用户与管理登录入口、家长和员工页面、手机管理菜单和匿名 API。小程序此次仅做本地构建一致性核对。Linux 临时目录已经清理。发布回执 `artifacts/rc-a1644/run/release/release-result.json`，SHA-256 `D2893B417E72BC33AD4308E5A790E60815CA33A06A83B25D7DB21915DB5EE561`。
+
+### A1.643 家长工作台 UI 样板（2026-11-29）
+
+负责人要求采用上一轮选定的本机技能和 GitHub 工具开始优化。以部署后的 A1.642 提交 `8386a45873203ec221a98303e5fa4ba95773c666` 建立隔离候选。先优化 `/web/parent/home`，提供桌面与手机的改前改后对照供负责人验收。延续现有主题配色、OPPO Sans 4.0、六个服务路由、登录、权限及成长记录、通知、健康摘要三个业务区块。后续员工站、管理站、访客首页复用样板的交互规范，随各自批次验证。A1.642 小程序 1.0.5 的正式提审仍待处理。
+
+1. 用同一份合成场景记录基线。核对首屏、六个服务链接、三个区块的直达导航、键盘操作和小屏宽度。用现有业务浏览器测试复现缺少区块直达入口。
+2. 使用 Impeccable、UI/UX Pro Max、Emil 动效指导和 Vercel Web Design Guidelines，整理服务入口、状态及操作。按负责人反馈，改用 Lucide 实心三角指示方向，向右进入服务，向下跳至本页区块。CSS 处理可降低的微动效。
+3. 验证生产构建、类型、Lint 与成长记录端到端回归。用浏览器检查 320、390、1365 像素视口、键盘焦点及减少动效设置。用同一合成场景截图对照并记录结果。该批先交付本地样板验收。
+
+**准确写集。**
+
+- MODIFY `apps/user-web/src/app/web/parent/home/page.page.tsx`、`apps/user-web/src/app/web/parent/home/parent-home.module.css`、`apps/user-web/src/app/web/parent/home/parent-home-panel.tsx`、`apps/user-web/src/app/web/parent/home/parent-notices-panel.tsx`、`apps/user-web/src/app/web/parent/home/parent-health-panel.tsx`。已被其他家长页共享的样式保持原行为，新样式按首页作用域应用。
+- CREATE `apps/user-web/src/app/web/parent/home/parent-home-action.tsx`。复用既有按钮主次样式，统一图标、加载与禁用反馈。
+- MODIFY `apps/user-web/src/app/web/visitor/site-header.tsx`，仅对家长首页将手机导航的加号改为菜单图标，打开后显示关闭图标。桌面主按钮保留角色首页入口并使用向右实心三角。原角色导航路由、开关及焦点行为保留。
+- MODIFY `tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs`。补充导航目标、可见键盘焦点、按钮及减少动效的浏览器断言，保留登录、授权和发布回执检查。
+- MODIFY `apps/user-web/package.json`、`pnpm-lock.yaml`。仅新增精确版本 `lucide-react@1.80.0`， npm 官方来源，无普通传递依赖，兼容 React 19 和现有 React 类型。选用已发布数日的版本，沿用 pnpm 供应链策略。按名称导入所需图标并核对构建产物。回退可撤销本批提交。
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`。验证、截图和临时验证脚本使用本候选内 `artifacts/rc-a1643/run/**`。本地验证生成的包目录、`node_modules`、应用 `dist`、用户站 `.next-a1643-parent`、`next-env.d.ts`、增量类型检查信息以及 pnpm 缓存为临时输出，均不暂存。
+- 本机技能安装写集为两个新目录 `C:/Users/Administrator/.codex/skills/emil-design-eng`（`emilkowalski/skills@64eb3deb9a5fbfa041faf783e0bc3fd635872e9c`）和 `C:/Users/Administrator/.codex/skills/web-design-guidelines`（`vercel-labs/agent-skills@5a37a6329fbad3666c3207392a6a7c0110e92efb`）。已有技能与应用配置信息保持原样。
+
+基线验证抵达合成家长页面，三项直达导航断言按预期失败，已保存改前截图。编译合成服务时，命令附带执行了 Prisma 现有生成脚本，产生的两份跟踪输出 `apps/api/src/generated/prisma/browser.ts` 和 `apps/api/src/generated/prisma/client.ts` 已恢复到基线。
+
+**样板本地验证完成。** 精确暂存并提交 10 个产品与验证文件，候选分支 `codex/a1643-parent-home-ui`，提交 `0f5db674e8e2d5f98ac3a32244bf5521d572e3f6`。常用服务更紧凑，接送与请假优先。三个内容区块增加键盘可达的直达入口。桌面页头保留角色工作区入口。进入服务及页头主按钮用向右实心三角，跳到本页区块用向下三角。CSS 复用已有色值，字体资源沿用 OPPO Sans 4.0。
+
+用户站生产构建、类型检查和 Lint 均退出 0。Impeccable 定向源码检测结果为空。浏览器 4/4 通过，覆盖成长记录发布到家长确认、关系绑定、请假往返和访客导航回归。家长首页专项核查 320、390 和 1365 像素、移动菜单和 Esc 焦点恢复、三角方向、键盘直达、减少动效设置及接送页往返。合成回归同时展示了通知和健康摘要读取失败时的界面。截图、哈希和命令回执见 `artifacts/rc-a1643/run/result.json`。本轮交付为本地样板，员工端、管理端和访客首页仍待后续应用。
+
+### A1.642 当前续做授权与顺序（2026-11-29）
+
+负责人授权在同一隔离候选补齐锁定依赖，完成实际构建、浏览器与微信返回验证，直接修复复现的问题。通过后推送既有 GitHub 分支、部署既有腾讯云网站、上传并提审既有微信小程序。阶段三详细写集和顺序见 `artifacts/rc-a1642/contract.md`，当前 SHA-256 `1A01E24AA8646AEEAD8A811660CE8796B21075E13B042B8572CA2653FF775E4E`。
+
+- **本地发布检查通过。** 15 项命令全部退出 0，用户端浏览器 65/65、管理端浏览器 13/13、网站定向浏览器 11/11、小程序测试 247/247。微信开发者工具对同一编译包实际点击返回 16/16，角色通过模拟响应建立，覆盖访客、家长与员工。小程序两次独立构建及模拟器副本的 127 个文件清单一致。CSS、锁文件和 API 源与基线一致。
+- **网站上线。** 提交 `8386a45873203ec221a98303e5fa4ba95773c666` 已快进推送到已配置 GitHub 分支。双站切换到腾讯云 `a1642-sites`，回读 `ACTIVE_VERIFIED`，公网浏览器 11/11。核对 `robots.txt`、`sitemap.xml`、公开页 canonical 和管理端 noindex 及登录回首页；已有 API 与字体政策通过部署检查。新 sitemap 与 robots 使用现有网站 Nginx 通道。
+- **小程序已上传。** 官方微信开发者工具为 `恩禾ENHE AI` 上传 `1.0.5` 成功。正式提审仍待公众平台版本管理页面可操作。Edge 最小化导致已打开的后台无法读取，另开入口也超时，已请求恢复窗口。上传版未操作正式发布。
+- **证据。** `artifacts/rc-a1642/result.json`，验证和发布回执位于同批 `run/verify/` 与 `run/release/`。临时合成 PostgreSQL 已关停，四个专用目录检查清除，端口 56442 无监听。Windows 候选临时依赖和 WSL 专用构建目录清理通过。下方阶段一与阶段二记录保留为历史。
+
+## A1.642 网站与小程序架构、交互、SEO/GEO 审计及问题优化（本地定向修复完成，验证部分，2026-11-29）
+
+- **负责人授权：** 2026-11-29 本对话明确要求使用本机技能，安装 `ai-code-skills` 与 `weapp-agent-mcp`，审计并直接优化网站和小程序；网站主题配色不得改变。授权仅涵盖本地审计与经证据确认的问题修复，不含推送、部署、微信上传/提审/发布、生产数据或真实儿童数据。
+- **基线：** 固定为已部署 A1.641 提交 `47900f14eaa4f60f23d228485f0d12b11ebc2ea7`。旧根工作树现场隔离保留；本批使用独立 worktree `artifacts/rc-a1642/source`。
+- **合同：** `artifacts/rc-a1642/contract.md`，最终 SHA-256 `7F0028EC59CAB881CE056E7925B08BEC566E6FC070B1B690B5A2B85E81B20204`。
+- **安装：** 在 `C:\Users\Administrator\.codex\skills` 安装 `ai-code-skills` commit `0dcc96f9083a184ef0ed8e3eff3cbe21dbdd62c3` 中的 `technical-seo-geo-audit` 与 `code-architecture-drawer`；全局安装 `@chaixueyuan/weapp-agent-mcp@0.4.8`，Codex MCP 固定 `WEAPP_AUTOLAUNCH=false`、`WEAPP_WS_ENDPOINT=ws://localhost:9420`。未启用微信开发者工具设置，未自动打开项目。
+- **阶段一写集（审计）：** MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`；CREATE `artifacts/rc-a1642/{contract.md,result.json}`、`artifacts/rc-a1642/audit/{SEO-GEO-AUDIT.md,ARCHITECTURE.md,IMPECCABLE-AUDIT.md,MINI-PROGRAM-AUDIT.md}`、`artifacts/rc-a1642/run/{technical-seo,architecture,impeccable}/**`。产品代码保持不变。
+- **阶段二精确写集（修复）：** 用户站 metadata、robots/sitemap、公开照片隐私说明及对应两项新测试；管理站 noindex/正式标题及对应测试；Mini 直接进入时返回角色首页的导航 helper、测试及七个使用此回退的页面。逐路径清单见合同 `artifacts/rc-a1642/contract.md`“阶段二精确写集”。先红测再改代码。配色与颜色 token 完全不变；不顺手重构未确认的架构扫描信号。
+- **范围：** 用户网站、管理网站及 Taro 小程序的架构/信息层级/导航返回/交互状态/响应式/无障碍检查；公开网站技术 SEO、SSR、metadata、structured data、robots/sitemap、内部链接和 GEO 可读性；Mini 只用静态代码/合成数据，运行时复核仅在本机服务端口已开放且工程身份可只读确认时执行。
+- **发布边界：** 不做 GitHub push、腾讯云部署、微信上传、提审或正式发布。本批公开网站只读抓取；不登录线上账号、不提交线上业务表单、不访问线上家长/员工数据、不使用付费 PSI 或真实模型服务。小程序自动化工具已安装但微信开发者工具未运行、端口未监听，故仅做静态检查，运行时状态标 `NOT_RUN`。
+- **完成回执：** TDD 先红后绿；用户站 SEO/隐私 3/3、管理端 1/1、小程序导航 3/3 PASS；`git diff --check` exit 0，CSS 文件差异为空。记录见 `artifacts/rc-a1642/result.json` 与 `audit/`。由于隔离候选没有 `node_modules`，且合同禁止安装依赖，三端 TypeScript/Build 为 `NOT_RUN`；无浏览器 CDP 会话、微信工具未运行，视觉与 Mini 运行时复核为 `NOT_RUN`。本批不推送、不部署、不上传。
 
 ### 2026-11-29 部署身份判断纠正与同批执行范围
 
@@ -871,3 +1005,5 @@ A1.493 条件诊断（只在 A1.492 网页端到端检查失败时运行）：CR
 
 A1.492 实际通过 7 项，第 8 项浏览器无法加载本机页面，随后 7 项未执行。数据库已关闭回收，保护文件复核通过。A1.493 真实 Edge 对照回执 SHA-256 E57C9845AE385FAC31272693295F5F29B0FDB9BAE0D4BF3FC1BB44F73CB53207。排除 127.0.0.1 和 [::1] 后本机 HTTP 和 DOM 恢复，两种配置下外部保留域名均被拒绝。A1.494 只以该实证修复 Chromium 回环规则，除新目录外沿用 A1.492 的 15 项测试、候选输入、资源和外网隔离限制；不修改产品与测试。CREATE artifacts/rc-a1494-prep/{run-when-ready.mjs,native-postgres.mjs,progress.log}、artifacts/rc-a1494/{contract.md,baseline.json,result.json,validation.log,run/**}、apps/api/.dist-rc-a1494-api/**、apps/user-web/.next-rc-a1494-user-web/**、apps/admin-web/.next-rc-a1494-admin-web/**、apps/mini-program-taro/dist-rc-a1494-mini/**。前批文件均只读，Next 类型和 Mini 构建器自有临时目录沿用原还原规则。A1.491 只接受最终通过的 A1.494 候选与回执。共享计划保留全部前次结果。
 LATEST_PRIVATE_SITE_TRIAL=A1.521_RECHECK;STATUS=PARTIAL_EMPTY;ARCHIVE_SHA256=B51810339049021F3AC5527626620892B894181608D226773C7FB9A641DAF65B;RECEIPT_SHA256=38583F01E1FB1B439EAD1BD6A3A169E0A809C0B29CC1B7506E9BC6D3B33190F8;RELEASE_READY=NO
+
+A1.645 构建环境记录。D 盘 Ubuntu 挂载因空间不足失败，改由已存在的 WSL 系统环境在专用临时路径完成本机 Linux 构建。只在本批隔离目录保存产物与回执。

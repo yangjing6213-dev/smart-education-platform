@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WelcomeFilm } from "./web/visitor/welcome-film";
 import { VisitorRouteView } from "./web/visitor/route-view";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ const institutionJsonLd = {
   name: "同芯学园",
   url: "https://www.enhe-tongxin.com/",
   logo: "https://www.enhe-tongxin.com/assets/tongxin-logo.png",
-  description: "做有温度的教育，温暖孩子成长路。",
+  description: "做有温度的教育 温暖孩子成长路",
 };
 
 export default function VisitorPage() {
@@ -44,6 +45,7 @@ export default function VisitorPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(institutionJsonLd) }}
       />
+      <WelcomeFilm />
       <VisitorRouteView path="/" section="home" />
     </>
   );

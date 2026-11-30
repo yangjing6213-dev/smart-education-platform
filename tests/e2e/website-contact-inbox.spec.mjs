@@ -13,8 +13,10 @@ const execute = promisify(execFile);
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
-assert.equal(config.port, "56446", "Require the A1.646 disposable PostgreSQL instance.");
-assert.equal(config.username, "a1646_web_e2e");
+const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"]]);
+const batch = testBatches.get(config.port);
+assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
+assert.equal(config.username, batch + "_web_e2e");
 
 const apiRequire = createRequire(resolve(root, "apps/api/package.json"));
 const { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
@@ -42,9 +44,9 @@ async function startTestSite(t, app, apiOrigin) {
     env: {
       ...process.env,
       NODE_ENV: admin ? "development" : "production",
-      TASK20_NEXT_DIST_DIR: admin ? ".next-rc-a1646-admin-web-contact-dev" : ".next-rc-a1646-user-web",
-      TASK20_NEXT_TSCONFIG: "../../artifacts/rc-a1646/run/" + app + ".next.tsconfig.json",
-      TASK20_ADMIN_NEXT_TSCONFIG: "../../artifacts/rc-a1646/run/admin-web.next.tsconfig.json",
+      TASK20_NEXT_DIST_DIR: ".next-rc-" + batch + (admin ? "-admin-web-contact-dev" : "-user-web"),
+      TASK20_NEXT_TSCONFIG: "../../artifacts/rc-" + batch + "/run/" + app + ".next.tsconfig.json",
+      TASK20_ADMIN_NEXT_TSCONFIG: "../../artifacts/rc-" + batch + "/run/admin-web.next.tsconfig.json",
       USER_WEB_LOCAL_PREVIEW: "true",
       USER_WEB_LOCAL_NEST_API: apiOrigin,
       ADMIN_WEB_LOCAL_NEST_API: apiOrigin,
@@ -138,6 +140,8 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl + "/visitor");
   assert.equal(new URL(page.url()).pathname, "/");
+  await page.getByRole("link", { name: "进入同芯学园" }).click();
+  await page.waitForURL(baseUrl + "/#visitor-home");
   const home = page.getByRole("main");
   await home.getByRole("heading", { name: "同芯学园动态", exact: true }).waitFor();
   await page.getByRole("button", { name: "打开主导航" }).click();
@@ -147,7 +151,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const breadcrumb = page.getByRole("navigation", { name: "当前位置" });
   assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "机构介绍");
   await breadcrumb.getByRole("link", { name: "首页" }).click();
-  await page.waitForURL(baseUrl + "/");
+  await page.waitForURL(baseUrl + "/#visitor-home");
   const icon = await context.request.get(baseUrl + "/icon.png");
   assert.equal(icon.status(), 200);
   assert.equal(icon.headers()["content-type"], "image/png");

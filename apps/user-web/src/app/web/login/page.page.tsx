@@ -16,14 +16,13 @@ export default function LoginPage() {
       <main id="main-content" className={styles.main}>
         <div className={styles.layout}>
           <section className={styles.welcome} aria-labelledby="login-welcome">
-            <p className={styles.eyebrow}>同芯学园 · 用心陪伴</p>
-            <h1 id="login-welcome">
-              每一步成长，
-              <br />
-              都值得看见。
-            </h1>
-            <p>一个受邀账号，连接家长与机构。登录后，只显示你可以使用的服务。</p>
-            <a href="/visitor" className={styles.back}>
+            <h1 id="login-welcome">选择账号入口</h1>
+            <p>家长和员工使用机构分配的账号登录。管理员请使用机构管理入口。</p>
+            <nav className={styles.entries} aria-label="账号入口">
+              <a href="#invite-login-title">家长与员工登录<DirectionIcon /></a>
+              <a href="/admin/login">机构管理员登录<DirectionIcon /></a>
+            </nav>
+            <a href="/#visitor-home" className={styles.back}>
               <DirectionIcon direction="left" /> 返回访客首页
             </a>
           </section>

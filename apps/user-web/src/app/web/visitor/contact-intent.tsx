@@ -59,7 +59,7 @@ export function ContactIntent() {
   }
 
   return (
-    <form className="contact-intent-form" data-contact-intent-form onSubmit={(event) => void submit(event)} noValidate>
+    <form method="post" action="/api-local/public/contact-requests" className="contact-intent-form" data-contact-intent-form onSubmit={(event) => void submit(event)} noValidate>
       <div className="contact-intent-fields">
         <label className="contact-intent-field">
           联系人
