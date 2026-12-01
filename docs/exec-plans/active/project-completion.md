@@ -4,6 +4,27 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ### A1.652 独立复测WEB-10审计网络提示回修
 
+字节对齐预检：隔离worktree检出时19个未改变行为的文件仅行尾与封存输入不同。为严格复用原API/用户站/Mini而不放宽哈希校验，只恢复下列路径为原baa9d46封存工作树的相同字节；逐文件先断言仅CRLF/LF差异，不改逻辑。管理站在字节对齐后重新构建，原初次通过日志保留。
+- RESTORE_BYTES apps/admin-web/src/app/admin/audit-logs/page.page.tsx
+- RESTORE_BYTES apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- RESTORE_BYTES apps/admin-web/src/app/production-module-status.ts
+- RESTORE_BYTES apps/api/package.json
+- RESTORE_BYTES apps/api/src/nest/admin-audit.controller.ts
+- RESTORE_BYTES apps/api/src/nest/admin-audit.module.ts
+- RESTORE_BYTES apps/api/src/nest/api-tokens.ts
+- RESTORE_BYTES apps/api/src/nest/api.module.ts
+- RESTORE_BYTES apps/api/src/nest/production-api-options.ts
+- RESTORE_BYTES apps/mini-program-taro/config/index.ts
+- RESTORE_BYTES apps/mini-program-taro/src/app.config.ts
+- RESTORE_BYTES apps/mini-program-taro/src/auth/invite-session.ts
+- RESTORE_BYTES apps/mini-program-taro/src/community/panel.tsx
+- RESTORE_BYTES apps/mini-program-taro/src/pages/admin/audit/index.css
+- RESTORE_BYTES apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- RESTORE_BYTES packages/contracts/openapi/v1.json
+- RESTORE_BYTES packages/contracts/package.json
+- RESTORE_BYTES packages/contracts/src/index.ts
+- RESTORE_BYTES packages/contracts/test/schema.test.ts
+
 独立QA在baa9d46合成预览复现：审计页点击应用筛选且短时网络中断时直接显示浏览器Failed to fetch，刷新恢复200。原49306预览与数据保留。当前C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-content/source、codex/a1652-audit-retry仅回修这项，不启动内容模块产品修改。先补同一真实网页用例的单次请求中断、中文提示/清空旧列表/刷新恢复断言，再统一受控中文错误，保留401/403/400及响应异常区分。只重建受影响管理站；其余API、用户站和Mini与原封存源码逐文件一致，复制原产物并保留来源哈希，不冒称重建。新自测56530、独立预览56531；不改旧库、旧预览或远端。
 
 精确MODIFY：apps/admin-web/src/app/admin/audit-logs/persistent-audit-panel.tsx、tests/e2e/website-operation-audit.spec.mjs、PLANS.md、docs/exec-plans/active/project-completion.md。CREATE artifacts/rc-a1652/run/audit-retry/**、artifacts/rc-a1652/run/audit-retry-private/**仅本地回执/工具/受限合成数据库与凭据，排除Git/部署。TEMP 同样40依赖链接仅在本树、apps/api/.dist-a1652-audit/**和user-web/.next-a1652-audit-user/**复用复制，apps/admin-web/.next-a1652-audit-retry-admin/**新构建；next-env和tsbuildinfo排除。主题/字体不变，无依赖或能力/迁移变化。
