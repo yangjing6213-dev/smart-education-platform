@@ -24,6 +24,22 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 内容素材服务第二步（仅本地）
+
+源码自检发现UUID大小写可能导致素材AAD与数据库规范化ID不一致；先增加大小写存取回归，再统一加密身份的规范形式。只影响尚未接入/上线的素材代码，不改既有目录加密或原数据。补充MODIFY apps/api/src/modules/campus-content/private-media.ts、apps/api/test/private-campus-media.test.ts。
+
+7e3b056bb1748a94a02816b33a1cf0f05ddda574保存基础约束和未分班提示；不代表整站构建/独立浏览器验收通过，不推送或部署。继续实现真实加密上传、限定读取、重命名/有效期与版本状态操作，范围仅当前校区的有效机构管理员；公开读取必须同时验证已发布活动或教师实际引用，私有PDF绝不公开。仍有引用的撤回/归档先拒绝，本阶段不做未获逐项影响确认的自动级联；替换与发布联动在后续服务中整体闭环后才开通管理页面。每校区最多200份、100MiB（包括软删除保留的数据），并发配额在事务锁下检查；不使用内存存储冒称持久化。
+
+精确补充写集：
+- CREATE apps/api/src/modules/campus-content/prisma-campus-media.service.ts
+- CREATE apps/api/test/prisma-campus-media.integration.test.ts
+- MODIFY packages/contracts/src/campus-content.ts
+- MODIFY packages/contracts/test/campus-content.test.ts
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/**（本地56532专用库及工具，验证后关闭并保留）
+
+最终集成预览按负责人最新QA口径准备：三角色共享的同一虚构孩子/负责班级/批准监护关系；另外保留有feedback:read但无负责班级的老师。现网只读核验，不准备现网家庭写入或追加普通老师班级权限。根目录误生成的.dist-a1652-content只作为本轮临时编译残留保留，排除输入/提交/部署；有效编译根为apps/api/.dist-a1652-content。
+
 ### A1.652 文件、活动与发布联动续作（WEB-10已独立通过）
 
 真实PostgreSQL约束用例已先复现：已发布引用在撤销公开确认时仍可成功更新，属于PRODUCT_ISSUE；同一修正还对教师资料中的实际photo_asset_id补做状态约束，避免引用登记缺项时可归档公开照片。只修正未批准/未远端执行的006草稿，不改001—005或现网。

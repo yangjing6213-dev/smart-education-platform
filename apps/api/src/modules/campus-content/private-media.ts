@@ -70,7 +70,7 @@ export function inspectCampusMedia(mime:string,data:Uint8Array):{mime:Mime;sizeB
 function aad(s:MediaScope,checksum:string){
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
  if(![s.tenantId,s.campusId,s.fileId].every(v=>uuid.test(v))||!/^[a-f0-9]{64}$/u.test(checksum))throw new Error("Media data is unavailable.");
- return Buffer.from(JSON.stringify(["campus-media-v1",s.tenantId,s.campusId,s.fileId,checksum]));
+ return Buffer.from(JSON.stringify(["campus-media-v1",s.tenantId.toLowerCase(),s.campusId.toLowerCase(),s.fileId.toLowerCase(),checksum]));
 }
 export class PrivateCampusMedia {
  #key:Buffer;

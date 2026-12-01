@@ -23,3 +23,11 @@ test("media ciphertext uses a separate derived key, randomized nonce and exact s
  assert.throws(()=>codec.open(encrypted,scope,"a".repeat(64)));assert.throws(()=>new PrivateCampusMedia(randomBytes(32)).open(encrypted,scope,checksum));assert.throws(()=>new PrivateCampusMedia(randomBytes(31)));
  const corrupt=Buffer.from(encrypted);corrupt[corrupt.length-1]=corrupt[corrupt.length-1]!^1;assert.throws(()=>codec.open(corrupt,scope,checksum));assert.throws(()=>codec.open(encrypted.subarray(0,15),scope,checksum));
 });
+
+
+test("media AAD uses canonical UUID identity regardless of path letter case",()=>{
+ const key=new PrivateCampusMedia(randomBytes(32)),bytes=png(),checksum=createHash("sha256").update(bytes).digest("hex");
+ const lower={tenantId:randomUUID(),campusId:randomUUID(),fileId:randomUUID()};
+ const upper={tenantId:lower.tenantId.toUpperCase(),campusId:lower.campusId.toUpperCase(),fileId:lower.fileId.toUpperCase()};
+ const sealed=key.seal(bytes,upper,checksum);assert.deepEqual(key.open(sealed,lower,checksum),bytes);
+});
