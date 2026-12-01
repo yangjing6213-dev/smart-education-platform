@@ -13,6 +13,9 @@ import type {
   InviteAuthOperations,
   InviteLoginResult,
   ManagedAccountAccessScope,
+  ManagedAccountDetailResult,
+  ManagedAccountEditCommand,
+  ManagedAccountEditResult,
   ManagedAccountCreateInput,
   ManagedAccountRecord,
   ManagedAccountStatusInput,
@@ -435,6 +438,22 @@ export class InviteAuthService implements InviteAuthOperations {
       return { ok: false, reason: "CANNOT_DISABLE_SELF" };
     }
     return this.accountStore.updateManagedAccountStatus({ ...input, now: this.now() });
+  }
+
+  public async getManagedAccount(scope: ManagedAccountAccessScope, targetActorId: string): Promise<ManagedAccountDetailResult> {
+    await this.ensureInitialized();
+    if (!this.canManageAccounts(scope)) return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+    if (targetActorId === scope.actor_id || targetActorId === this.owner?.actor_id) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
+    return this.accountStore.getManagedAccount?.(scope, targetActorId) ?? { result: { ok: false, reason: "ACCOUNT_EDIT_UNAVAILABLE" } };
+  }
+
+  public async editManagedAccount(input: ManagedAccountEditCommand): Promise<ManagedAccountEditResult> {
+    await this.ensureInitialized();
+    if (!this.canManageAccounts(input.scope)) return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
+    if (input.target_actor_id === input.scope.actor_id || input.target_actor_id === this.owner?.actor_id) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
+    const name = cleanDisplayName(input.display_name);
+    if (name === undefined) return { result: { ok: false, reason: "PROFILE_INVALID" } };
+    return this.accountStore.editManagedAccount?.({ ...input, display_name: name, now: this.now() }) ?? { result: { ok: false, reason: "ACCOUNT_EDIT_UNAVAILABLE" } };
   }
 
   public async createProfileChangeRequest(

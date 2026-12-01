@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { parseManagedAccountEditDetail, parseManagedAccountEditReceipt, type ManagedAccountEditDetail } from "../../../../../../packages/contracts/src/managed-account-edit";
 import { parseCampusCatalog,parseDirectoryPayload,type CampusCatalog,type DirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
 import styles from "./managed-accounts.module.css";
 import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
@@ -49,11 +50,14 @@ function isManagedAccount(value: unknown): value is ManagedAccount {
 }
 
 function errorMessage(status: number, code?: string): string {
+  if (code === "ACCOUNT_EDIT_CONFLICT") return "账号或班级资料已更新，请重新读取资料后再保存。";
+  if (code === "CANNOT_EDIT_SELF") return "本人及最高管理员的资料请通过“我的账号”处理，不能在这里修改归属。";
+  if (code === "GUARDIAN_CAMPUS_LOCKED") return "家长所属校区与学生绑定关联，请通过学生名单和关系审核调整。";
   if (status === 401) return "登录状态已失效，请重新登录。";
   if (status === 403 || code === "FORBIDDEN_SCOPE") return "当前账号没有管理所选机构的权限。";
   if (code === "CANNOT_DISABLE_SELF") return "不能停用当前登录的管理员账号。";
   if (code === "LAST_ADMIN_REQUIRED") return "机构至少需要保留一名可用管理员。";
-  if (code === "ACCOUNT_SCOPE_CONFLICT") return "该账号还关联其他机构或校区，不能从当前范围停用。";
+  if (code === "ACCOUNT_SCOPE_CONFLICT") return "该账号关联多个机构或校区，不能在当前范围直接修改或停用。";
   if (code === "USERNAME_UNAVAILABLE") return "这个用户名已被使用，请换一个用户名。";
   if (status === 409) return "账号状态已变化，请刷新列表后重试。";
   return "账号服务暂时无法完成请求，请稍后重试。";
@@ -82,6 +86,13 @@ const ROLE_LABEL: Readonly<Record<ManagedRole, string>> = {
   INSTITUTION_ADMIN: "机构管理员",
 };
 
+function ClassChoices({ id, classes, value, disabled, onChange }: { readonly id: string; readonly classes: readonly string[]; readonly value: readonly string[]; readonly disabled: boolean; readonly onChange: (value: string[]) => void }) {
+  return <fieldset className={styles.classChoices} disabled={disabled}>
+    <legend>负责班级（可多选）</legend>
+    {classes.length ? <ul>{classes.map((name, index) => <li key={name}><label htmlFor={`${id}-${index}`}><span>{name}</span><input id={`${id}-${index}`} type="checkbox" checked={value.includes(name)} onChange={e => onChange(e.currentTarget.checked ? [...value, name] : value.filter(c => c !== name))} /></label></li>)}</ul> : <p>当前校区暂无可选班级，请先在“校区人员名单”创建班级。</p>}
+  </fieldset>;
+}
+
 export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: ManagedRole } = {}) {
   const [account, setAccount] = useState<Account | null>(null);
   const [tenantId, setTenantId] = useState("");
@@ -100,6 +111,14 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("正在读取账号和机构范围…");
   const [busy, setBusy] = useState(false);
+  const [editDetail, setEditDetail] = useState<ManagedAccountEditDetail>();
+  const [editName, setEditName] = useState("");
+  const [editCampusId, setEditCampusId] = useState("");
+  const [editClasses, setEditClasses] = useState<string[]>([]);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editMessage, setEditMessage] = useState("");
+  const editHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (editDetail) editHeading.current?.focus(); }, [editDetail]);
   const manageableMemberships = useMemo(
     () => account?.memberships.filter((item) =>
       item.status === "ACTIVE" && item.capabilities.includes("memberships:manage")) ?? [],
@@ -218,6 +237,32 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
     }
   }
 
+  async function openEditor(row: ManagedAccount) {
+    if (!tenantId || busy || editBusy) return;
+    setEditBusy(true); setEditMessage("");
+    try {
+      const value = await request(`identity/managed-accounts/${encodeURIComponent(row.actor_id)}?tenant_id=${encodeURIComponent(tenantId)}`, "GET"), detail = parseManagedAccountEditDetail(value);
+      if (!detail || detail.actor_id !== row.actor_id || detail.campus_id !== campuses?.selected_id) throw new Error("账号编辑资料与当前校区不一致，请刷新列表后重试。");
+      setEditDetail(detail); setEditName(detail.display_name); setEditCampusId(detail.campus_id); setEditClasses(detail.class_refs);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "暂时无法读取账号编辑资料。"); }
+    finally { setEditBusy(false); }
+  }
+
+  async function saveEditor(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editDetail || !tenantId || editBusy) return;
+    setEditBusy(true); setEditMessage(""); let saved = false;
+    try {
+      const value = await request(`identity/managed-accounts/${encodeURIComponent(editDetail.actor_id)}?tenant_id=${encodeURIComponent(tenantId)}`, "PATCH", { display_name: editName.trim(), campus_id: editCampusId, class_refs: editDetail.role === "STAFF" ? editClasses : [], revision: editDetail.revision });
+      const receipt = parseManagedAccountEditReceipt(value);
+      if (!receipt || receipt.actor_id !== editDetail.actor_id || receipt.campus_id !== editCampusId) throw new Error("保存响应无法确认，请重新读取账号资料核对。");
+      saved = true;
+      if (editCampusId !== campuses?.selected_id) { await switchWebsiteCampus(true, editCampusId); window.location.reload(); return; }
+      await loadRows(tenantId); setEditDetail(undefined); setMessage("账号已更新，该账号需要重新登录后使用新的资料与班级范围。");
+    } catch (e) { setEditMessage((saved ? "账号已保存，名单或当前校区尚未刷新；请从菜单底部重新选择校区。" : "") + (e instanceof Error ? e.message : "保存暂时未能完成，请重试。")); }
+    finally { setEditBusy(false); }
+  }
+
   return (
     <section className={styles.page} aria-labelledby="managed-accounts-title" aria-busy={busy}>
       <header className={styles.header} data-page-hero>
@@ -269,10 +314,7 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
                 <option value="STAFF">老师</option>
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
               </select>
-              {role==="STAFF"?<fieldset><legend>负责班级（可多选）</legend>
-                {directory?.classes.map(c=><label key={c.name}><input type="checkbox" checked={classRefs.includes(c.name)} onChange={e=>{const checked=e.currentTarget.checked;setClassRefs(v=>checked?[...v,c.name]:v.filter(x=>x!==c.name));}} />{c.name}</label>)}
-                {!directory?.classes.length?<p>请先在“校区人员名单”创建班级。</p>:null}
-              </fieldset>:null}
+              {role === "STAFF" ? <ClassChoices id="create-class" classes={directory?.classes.filter(c => c.status === "ACTIVE").map(c => c.name) ?? []} value={classRefs} disabled={busy} onChange={setClassRefs} /> : null}
               {role==="GUARDIAN"?<>
                 <label htmlFor="managed-account-student">绑定学生</label>
                 <select id="managed-account-student" value={studentId} onChange={e=>setStudentId(e.currentTarget.value)} required><option value="">请选择同校区学生</option>
@@ -287,6 +329,21 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
               <button className={styles.primary} type="submit" disabled={busy || !tenantId || !campusId || (role==="STAFF"&&!classRefs.length) || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
             </form>
           </section>
+
+          {editDetail ? <section className={styles.card} aria-labelledby="managed-account-edit-title" data-account-editor>
+            <h2 id="managed-account-edit-title" ref={editHeading} tabIndex={-1}>编辑账号 · {editDetail.username}</h2>
+            <p>角色为{ROLE_LABEL[editDetail.role]}。保存后该账号需重新登录，历史业务记录保留。</p>
+            <form className={styles.form} onSubmit={event => void saveEditor(event)}>
+              <label htmlFor="edit-account-name">显示姓名</label><input id="edit-account-name" value={editName} maxLength={80} onChange={e => setEditName(e.currentTarget.value)} required disabled={editBusy} />
+              <label htmlFor="edit-account-campus">所属校区</label><select id="edit-account-campus" value={editCampusId} disabled={editBusy || !editDetail.campus_change_allowed} onChange={e => { setEditCampusId(e.currentTarget.value); setEditClasses([]); }}>
+                {editDetail.campus_choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              {editDetail.role === "GUARDIAN" ? <p className={styles.help}>家长所属校区与学生绑定关联；如需调整，请通过学生名单和关系审核办理，此处不会迁移孩子或解除监护关系。</p> : null}
+              {editDetail.role === "STAFF" ? <ClassChoices id="edit-class" classes={editDetail.campus_choices.find(c => c.id === editCampusId)?.class_refs ?? []} value={editClasses} disabled={editBusy} onChange={setEditClasses} /> : null}
+              <p className={styles.editNote} role={editMessage ? "alert" : "status"}>{editMessage}</p>
+              <div className={styles.editActions}><button className={styles.primary} type="submit" disabled={editBusy || !editName.trim() || editDetail.role === "STAFF" && !editClasses.length}>保存修改</button><button className={styles.secondary} type="button" disabled={editBusy} onClick={() => { setEditDetail(undefined); setEditMessage(""); }}>取消编辑</button><button className={styles.secondary} type="button" disabled={editBusy} onClick={() => void openEditor(editDetail)}>重新读取资料</button></div>
+            </form>
+          </section> : null}
 
           <section className={styles.card} aria-labelledby="managed-account-list-title">
             <div className={styles.listHeader}>
@@ -304,13 +361,14 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
                       <tr data-managed-account={row.actor_id} key={row.actor_id}>
                         <td>{row.username}</td><td>{row.display_name}</td><td>{ROLE_LABEL[row.role]}</td>
                         <td>{row.account_status === "ACTIVE" ? "正常" : row.account_status === "SUSPENDED" ? "已停用" : "不可用"}</td>
-                        <td>
+                        <td><div className={styles.rowActions}>
+                          {row.actor_id !== account.actor_id && row.account_status !== "REVOKED" ? <button className={styles.secondary} type="button" onClick={() => void openEditor(row)} disabled={busy || editBusy}>编辑</button> : null}
                           {row.account_status === "ACTIVE" && row.actor_id !== account.actor_id ? (
                             <button className={styles.danger} type="button" onClick={() => void updateStatus(row, "SUSPENDED")} disabled={busy}>停用</button>
                           ) : row.account_status === "SUSPENDED" ? (
                             <button className={styles.secondary} type="button" onClick={() => void updateStatus(row, "ACTIVE")} disabled={busy}>恢复</button>
                           ) : row.actor_id === account.actor_id ? <span>当前账号</span> : <span>—</span>}
-                        </td>
+                        </div></td>
                       </tr>
                     ))}
                   </tbody>

@@ -4,6 +4,9 @@ import type {
   AccountCenterRecord,
   AccountUpdateResult,
   ManagedAccountAccessScope,
+  ManagedAccountDetailResult,
+  ManagedAccountEditCommand,
+  ManagedAccountEditResult,
   ManagedAccountAssignment,
   ManagedAccountRecord,
   ManagedAccountRole,
@@ -23,6 +26,8 @@ export interface InviteAccountStore {
   findByActorId(actorId: string): Promise<StoredInviteAccount | undefined>;
   findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined>;
   listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]>;
+  getManagedAccount?(scope: ManagedAccountAccessScope, targetActorId: string): Promise<ManagedAccountDetailResult>;
+  editManagedAccount?(input: ManagedAccountEditCommand & { readonly now: Date }): Promise<ManagedAccountEditResult>;
   createManagedAccount(input: {
     readonly actor_id: string;
     readonly username: string;

@@ -1,4 +1,5 @@
 import { directoryUuid,parseGuardianLink } from "@student-care/contracts";
+import { PrismaManagedAccountEditor } from "./prisma-managed-account-editor.js";
 import { PrivateDirectory } from "../modules/directory/private-directory.js";
 import { bindCreatedGuardian } from "../modules/directory/prisma-campus-directory.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
@@ -7,6 +8,7 @@ import type { TrustedMembership } from "@student-care/auth";
 import type {
   AccountUpdateResult,
   ManagedAccountAccessScope,
+  ManagedAccountEditCommand,
   ManagedAccountAssignment,
   ManagedAccountRecord,
   ManagedAccountRole,
@@ -120,6 +122,16 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
   private readonly configuredMembershipsByActorId = new Map<string, readonly TrustedMembership[]>();
 
   public constructor(private readonly prisma: PrismaClient,private readonly directory?:PrivateDirectory) {}
+
+  public async getManagedAccount(scope: ManagedAccountAccessScope, targetActorId: string) {
+    if (!this.directory) return { result: { ok: false as const, reason: "ACCOUNT_EDIT_UNAVAILABLE" as const } };
+    return new PrismaManagedAccountEditor(this.prisma, this.directory).read(scope, targetActorId);
+  }
+
+  public async editManagedAccount(input: ManagedAccountEditCommand & { readonly now: Date }) {
+    if (!this.directory) return { result: { ok: false as const, reason: "ACCOUNT_EDIT_UNAVAILABLE" as const } };
+    return new PrismaManagedAccountEditor(this.prisma, this.directory).edit(input);
+  }
 
   public async initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void> {
     try {

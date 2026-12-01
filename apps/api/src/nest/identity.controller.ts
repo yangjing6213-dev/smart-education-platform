@@ -1,4 +1,4 @@
-import { directoryUuid,parseGuardianLink } from "@student-care/contracts";
+import { directoryUuid,parseGuardianLink,parseManagedAccountEditInput } from "@student-care/contracts";
 import { activeMemberships, resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import type { InviteLoginRequest, InviteLoginResponse, InviteLogoutResponse } from "@student-care/contracts";
 import { resolveScope } from "@student-care/tenant";
@@ -198,6 +198,10 @@ function sendAccountFailure(
     CANNOT_DISABLE_SELF: { status: 409, code: "CANNOT_DISABLE_SELF", message: "不能停用当前登录的管理员账号。" },
     LAST_ADMIN_REQUIRED: { status: 409, code: "LAST_ADMIN_REQUIRED", message: "机构至少需要保留一名可用管理员。" },
     MANAGED_ACCOUNT_ROLE_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "账号角色无效。" },
+    ACCOUNT_EDIT_CONFLICT: { status: 409, code: "ACCOUNT_EDIT_CONFLICT", message: "账号或班级资料已更新，请重新打开编辑后重试。" },
+    ACCOUNT_EDIT_UNAVAILABLE: { status: 503, code: "IDENTITY_UNAVAILABLE", message: "账号编辑服务暂不可用，请稍后重试。" },
+    CANNOT_EDIT_SELF: { status: 409, code: "CANNOT_EDIT_SELF", message: "请通过我的账号修改本人资料，不能在此修改最高管理员或本人归属。" },
+    GUARDIAN_CAMPUS_LOCKED: { status: 409, code: "GUARDIAN_CAMPUS_LOCKED", message: "家长校区与学生绑定关联，请通过学生名单和关系审核调整。" },
   };
   const error = mapping[reason] ?? { status: 503, code: "IDENTITY_UNAVAILABLE", message: "账号服务暂不可用。" };
   return response.status(error.status).json({
@@ -365,6 +369,30 @@ export class IdentityController {
     });
     if (!created.result.ok) return sendAccountFailure(response, requestId, created.result.reason);
     return response.status(201).json({ data: created.account, request_id: requestId });
+  }
+
+  @Get("identity/managed-accounts/:actorId")
+  public async managedAccountDetail(@Param("actorId") targetActorId: string, @Req() request: ApiHttpRequest, @Res() response: ApiHttpResponse): Promise<unknown> {
+    const requestId = randomUUID(), access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const scope = managedAccountScope(access.auth, request);
+    if (!scope || !directoryUuid(targetActorId)) return sendAccountFailure(response, requestId, "FORBIDDEN_SCOPE");
+    const result = await this.inviteAuthService.getManagedAccount?.(scope, targetActorId);
+    if (!result) return sendAccountFailure(response, requestId, "ACCOUNT_EDIT_UNAVAILABLE");
+    if (!result.result.ok) return sendAccountFailure(response, requestId, result.result.reason);
+    return response.status(200).json({ data: result.detail, request_id: requestId });
+  }
+
+  @Patch("identity/managed-accounts/:actorId")
+  public async editManagedAccount(@Param("actorId") targetActorId: string, @Body() body: unknown, @Req() request: ApiHttpRequest, @Res() response: ApiHttpResponse): Promise<unknown> {
+    const requestId = randomUUID(), access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const scope = managedAccountScope(access.auth, request), input = parseManagedAccountEditInput(body);
+    if (!scope || !directoryUuid(targetActorId) || !input) return response.status(400).json({ error: { code: "VALIDATION_FAILED", message: "请核对账号姓名、所属校区和班级。" }, request_id: requestId });
+    const result = await this.inviteAuthService.editManagedAccount?.({ scope, target_actor_id: targetActorId, ...input });
+    if (!result) return sendAccountFailure(response, requestId, "ACCOUNT_EDIT_UNAVAILABLE");
+    if (!result.result.ok) return sendAccountFailure(response, requestId, result.result.reason);
+    return response.status(200).json({ data: result.receipt, request_id: requestId });
   }
 
   @Patch("identity/managed-accounts/:actorId/status")

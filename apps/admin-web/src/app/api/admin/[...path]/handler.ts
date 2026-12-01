@@ -1,4 +1,5 @@
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
+import { parseManagedAccountEditInput, parseManagedAccountEditDetail, parseManagedAccountEditReceipt } from "../../../../../../../packages/contracts/src/managed-account-edit.ts";
 import {forwardWebsiteGovernance} from "../../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand-assets/website-campus-staff-operations-proxy.ts";
 import {forwardWebsitePlatformOperations} from "../../../../../../../packages/brand-assets/website-platform-operations-proxy.ts";
@@ -314,6 +315,7 @@ function allowed(method: string, path: readonly string[]): boolean {
   if (joined === "/identity/login" || joined === "/identity/logout") return method === "POST";
   if (joined === "/identity/account" || joined === "/contact-inbox") return method === "GET";
   if (joined === "/identity/managed-accounts") return method === "GET" || method === "POST";
+  if (path.length === 3 && path[0] === "identity" && path[1] === "managed-accounts" && UUID.test(path[2] ?? "")) return method === "GET" || method === "PATCH";
   if (
     path.length === 4 &&
     path[0] === "identity" &&
@@ -621,6 +623,7 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
     );
   }
   if (joined === "/identity/logout") return keys.length === 0;
+  if (path.length === 3 && path[0] === "identity" && path[1] === "managed-accounts" && method === "PATCH") return Boolean(parseManagedAccountEditInput(value));
   if (joined === "/identity/managed-accounts" && method === "POST")
     return (
       keys.every(k=>["username","display_name","role","password","campus_id","class_refs","guardian"].includes(k)) &&
@@ -808,10 +811,10 @@ function validIdentityQuery(
     UUID.test(path[2] ?? "") &&
     (path[3] === "approve" || path[3] === "reject");
   const scopedManagedAccounts =
-    path.length === 2 &&
+    (path.length === 2 || path.length === 3 && UUID.test(path[2] ?? "")) &&
     path[0] === "identity" &&
     path[1] === "managed-accounts" &&
-    (method === "GET" || method === "POST");
+    (method === "GET" || method === "POST" && path.length === 2 || method === "PATCH" && path.length === 3);
   const scopedManagedAccountStatus =
     method === "PATCH" &&
     path.length === 4 &&
@@ -2078,7 +2081,9 @@ async function handle(request: Request, context: RouteContext): Promise<Response
 
   const safePayload =
     path[0] === "identity" && path[1] === "managed-accounts"
-      ? path.length === 2 && method === "GET"
+      ? path.length === 3
+        ? (() => { const data = method === "GET" ? parseManagedAccountEditDetail(payload.data) : parseManagedAccountEditReceipt(payload.data); return data ? { data } : undefined; })()
+        : path.length === 2 && method === "GET"
         ? safeManagedAccounts(payload)
         : path.length === 2 && method === "POST"
           ? safeManagedAccountCreate(payload)

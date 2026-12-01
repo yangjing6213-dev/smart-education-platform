@@ -90,7 +90,6 @@ export function AdminShellFrame({
           <Link href="/home" prefetch={false} aria-label="同芯学园首页" className="admin-brand-link">
             <img src="/assets/admin-brand-logo.png" alt="同芯学园 TONG XIN XUE YUAN" width={762} height={226}/>
           </Link>
-          <span>机构管理工作台</span>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">
           {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => {

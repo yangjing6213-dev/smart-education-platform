@@ -12917,3 +12917,19 @@ Mini追加要求：负责人横版原LOGO与源码、已上传待审1.0.6内 min
 本地回修结果：旧代理丢失校区及旧下拉只显示一个校区均先复现失败。新代理回读及两项约束测试通过；真实独立 PostgreSQL/Nest/双站浏览器完成五校区切换、刷新保持、五次账号创建，涵盖老师、家长、机构管理员，新会话精确读回校区/班级/绑定；单校区、伪造校区头及跨源请求拒绝通过。36 个管理页面均 200；1366/390 菜单底部定位、滚动及失败重试通过。双站类型、Lint、Linux 正式构建和同包浏览器检查通过，设计扫描无发现。两个 Linux 包分别为 user 5F05E80901812206346BEC7F7C3F2390C36860B7A4BDBE3829BD8E3A2FA655E4、admin 4F0CAA9CC7F0B29E08B4033EA4888442721207C0C626B80891A044CBBFFF087A。早期纯 UI 预览配置误用 HTTP 被正式管理站拒绝，已改用可信本机 TLS 后通过，不修改产品安全条件。远端预检只读通过；15 项门禁封存后执行既有授权的推送和双站/私有网关切换，保留旧包与配置供回退，API/Mini/数据库/权限不变。
 
 2026-12-01 22:58（北京时间）发布回执：产品提交 b1c7f9672968f9bdf84a985e2b6e44a8822b4441 已推送既有 feature/phase-1b-task-19-final-delivery-acceptance 分支并远端读回一致。15 项门禁 PASS（重跑双站8项，复用且验证40份原证据的未变API/Mini7项）。双站部署至 /opt/enhe-trial/releases/a1652-campus-switch，活动端口18381/18382；私有代理新SHA 5BD3C38FA57D2B11BF94DFE7BA4C9404A8E3627B8334C8C1F1C5B28D4AA1B198。公网15项检查及远端活动包/配置再次核对通过；原视频封面、教师照片哈希保持，API和Mini网关未变。旧包保留，旧站服务已停用节省内存。未执行账号/权限/数据库业务写入。负责人原浏览器标签控制连接失败，故其现有会话实点检查为 NOT_RUN；不影响上述合成闭环及已部署包证据。详细回执 artifacts/rc-a1652/run/campus-switch-fix/{gates.json,remote-deploy.json,remote-readback.json,public-and-git.json,report.md}。
+
+### A1.652 菜单及账号编辑补齐（2026-12-01）
+
+负责人当前新增：菜单不重叠、移除侧栏“机构管理工作台”；已有账号可编辑，老师支持更换所属校区和负责班级；选定校区后以名称在左、复选框在右的列表展示该校区全部有效班级。沿用现有卡片、颜色、字体和五校区隔离。
+
+精确写集：MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/admin-web/src/app/admin-shell-frame.tsx、admin-shell.css、admin/accounts/managed-accounts-panel.tsx、admin/accounts/managed-accounts.module.css、api/admin/[...path]/handler.ts；MODIFY apps/api/src/nest/{api-tokens.ts,invite-account.store.ts,invite-auth.service.ts,identity.controller.ts,prisma-invite-account.store.ts}；CREATE apps/api/src/nest/prisma-managed-account-editor.ts；CREATE packages/contracts/src/managed-account-edit.ts，MODIFY packages/contracts/src/{index.ts,operation-audit.ts}；CREATE apps/api/prisma/migrations/202612010011_managed_account_edit/migration.sql（只扩充既有账号审计允许的UPDATED动作）；CREATE apps/api/test/managed-account-edit.integration.test.ts、apps/admin-web/test/{managed-account-edit-browser.mjs,managed-account-edit-proxy.test.mjs}；CREATE artifacts/rc-a1652/run/account-edit/**，以及 ACL 受限的 account-edit-private/**；必要时 CREATE scripts/grant-managed-account-edit.sql，远端迁移/权限变更需在本地闭环和准确脚本封存后按AGENTS单独确认。
+
+账号编辑只在已授权机构及来源校区内读取，目的校区重新依据服务端现有管理员成员关系验证。角色、用户名和密码不通过此编辑入口改变；不允许管理员自改归属或替其他机构改账号。老师跨校区采用停止旧成员关系并建立目的校区有效关系，保留旧关系及所有业务历史引用，重建目的班级分配并撤销旧会话，支持网页和Mini重新读取统一身份。同校区修改校验版本及班级集合；家长已有监护关系不得随账号编辑静默迁校或迁移学生，仍可编辑显示姓名。管理员跨校区需保证原校区仍有其他有效管理员。所有修改记录操作者和所涉校区审计。无真实业务试写，不读取真实孩子资料。
+
+验证顺序：旧版复选框尺寸/菜单布局及缺少编辑接口先复现；契约及API拒绝分支、独立PostgreSQL真实编辑/迁校/班级/审计/刷新/旧会话失效及历史保留；桌面1366和手机390等尺寸、展开折叠滚动、列表勾选和提交失败恢复；API/双站相关类型、Lint、构建和15项门禁。拟在已有发布授权内推送及部署；Mini1.0.6待审包不覆盖，新归属通过统一API生效。新增SQL在负责人单独批准前仅在独立合成数据库执行。
+
+本批本地验证与授权（2026-12-02）：旧界面复选框实测932×44px；现已改为按校区逐行展示、20px原生勾选框靠右。菜单固定品牌及底部校区选择，中间独立滚动，移除侧栏重复工作台文案。账号编辑采用严格四字段契约、持久化版本检查及服务端重新校验来源/目的校区；跨校区保留旧成员关系与业务历史，撤销旧会话，新登录读取目的校区和班级。家长只允许编辑姓名，迁校保留在学生与关系流程处理。
+
+真实独立PostgreSQL/Nest集成、Windows及最终Linux双站同包浏览器闭环PASS，覆盖同校区编辑、跨校区归类、旧会话401、刷新读回、并发409、越权拒绝、503保留表单、空班级和390/1366菜单布局。API主套件重新执行PASS（固定端口的未变专项另按旧证据逐项校验）；API/双站类型、Lint及Linux正式构建PASS。临时测试归档错配由封包守卫识别并保留原失败证据，重新封包后逐文件核验及同包浏览器复跑PASS；无远端写入发生在此之前。
+
+负责人本对话已明确批准202612010011_managed_account_edit，SQL SHA-256 2FE019096C05E2C8BEA578E9969C28A68E80E15C3C1AF9E0D4EA7231524846F6，仅扩充账号审计UPDATED动作。云端只读权限检查确认既有API权限已足够，无需新增授权。发布仍以15项门禁封存、同版源码/网站/API包和53项迁移哈希核对后执行；新包及旧版本均保留供回退。不修改待审Mini1.0.6产物，复核原产物、原生验证和上传目录一致性。

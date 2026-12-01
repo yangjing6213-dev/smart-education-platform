@@ -67,6 +67,7 @@ a {
   gap: 19px;
   width: 264px;
   height: 100vh;
+  height: 100dvh;
   padding: 24px 16px;
   overflow: hidden;
   border-right: 1px solid #d9e4d2;
@@ -75,6 +76,7 @@ a {
 
 .admin-brand {
   display: grid;
+  flex-shrink: 0;
   gap: 6px;
   padding: 4px 8px 14px;
   border-bottom: 1px solid #d9e4d2;
@@ -118,11 +120,14 @@ a {
 }
 
 #admin-navigation {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  align-content: start;
+  padding: 2px 4px 2px 2px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   gap: 10px;
 }
 
@@ -160,6 +165,7 @@ a {
 
 .admin-nav-group {
   display: grid;
+  flex: none;
   gap: 6px;
 }
 
@@ -231,7 +237,7 @@ a {
 .admin-nav-link:hover,
 .admin-nav-link:focus-visible {
   outline: 2px solid #a8ce7a;
-  outline-offset: 1px;
+  outline-offset: -2px;
   background: #f2f7e9;
 }
 

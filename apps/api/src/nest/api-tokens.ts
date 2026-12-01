@@ -1,3 +1,4 @@
+import type { ManagedAccountEditInput, ManagedAccountEditDetail, ManagedAccountEditReceipt } from "@student-care/contracts";
 import type {CampusOperations} from "../modules/campus-operations/prisma-campus-operations.service.js";
 import type {CampusGovernanceOperations} from "../modules/campus-operations/prisma-campus-governance.service.js";
 import type {CampusStaffOperations} from "../modules/campus-operations/prisma-campus-staff-operations.service.js";
@@ -112,7 +113,11 @@ export type AccountUpdateFailure =
   | "ACCOUNT_SCOPE_CONFLICT"
   | "CANNOT_DISABLE_SELF"
   | "LAST_ADMIN_REQUIRED"
-  | "MANAGED_ACCOUNT_ROLE_INVALID";
+  | "MANAGED_ACCOUNT_ROLE_INVALID"
+  | "ACCOUNT_EDIT_CONFLICT"
+  | "ACCOUNT_EDIT_UNAVAILABLE"
+  | "CANNOT_EDIT_SELF"
+  | "GUARDIAN_CAMPUS_LOCKED";
 
 export type AccountUpdateResult =
   | { readonly ok: true }
@@ -156,6 +161,12 @@ export interface ManagedAccountStatusInput {
   readonly target_actor_id: string;
   readonly status: "ACTIVE" | "SUSPENDED";
 }
+export interface ManagedAccountEditCommand extends ManagedAccountEditInput {
+  readonly scope: ManagedAccountAccessScope;
+  readonly target_actor_id: string;
+}
+export type ManagedAccountDetailResult = { readonly result: AccountUpdateResult; readonly detail?: ManagedAccountEditDetail };
+export type ManagedAccountEditResult = { readonly result: AccountUpdateResult; readonly receipt?: ManagedAccountEditReceipt };
 
 export interface ProfileChangeRecord {
   readonly id: string;
@@ -182,6 +193,8 @@ export interface InviteAuthOperations {
     readonly account?: ManagedAccountRecord;
   }>;
   updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult>;
+  getManagedAccount?(scope: ManagedAccountAccessScope, targetActorId: string): Promise<ManagedAccountDetailResult>;
+  editManagedAccount?(input: ManagedAccountEditCommand): Promise<ManagedAccountEditResult>;
   updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult>;
   changeUsername(
     actorId: string,

@@ -67,3 +67,4 @@ export * from "./campus-governance.js";
 export * from "./campus-staff-operations.js";
 export * from "./platform-operations.js";
 export * from "./learning-review.js";
+export * from "./managed-account-edit.js";
