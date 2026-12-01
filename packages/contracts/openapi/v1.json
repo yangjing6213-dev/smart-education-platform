@@ -8549,6 +8549,73 @@
           }
         ]
       }
+    },
+    "/admin/campus-statistics": {
+      "get": {
+        "operationId": "readAdminCampusStatistics",
+        "summary": "Read current-campus operational aggregates",
+        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN role. Parent, teacher and platform roles are denied. Rejects client scope/identity claims and unknown or duplicate query fields. With no query the server uses today's Beijing date; otherwise from and to are both required, inclusive and at most 31 calendar days. Class filters must belong to the selected campus. Tasks use due date, attendance and pickup use business date, health uses Beijing last-update date and the student's current class. Returns exact counts plus source IDs/versions, never child, family, health text, contact or credential fields. More than 10000 source records fails with a request to narrow filters rather than returning truncated totals.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "memberships:manage",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "classRef",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact authorized-campus counts and traceable scoped sources.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusStatisticsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15745,6 +15812,257 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/SupplyProjection"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CampusStatisticsFilter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "CampusStatisticsSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "CampusStatisticsGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "classRef",
+          "kind",
+          "status",
+          "count",
+          "sources"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TASK",
+              "ATTENDANCE",
+              "PICKUP_EXCEPTION",
+              "HEALTH_INCIDENT"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10000,
+            "items": {
+              "$ref": "#/components/schemas/CampusStatisticsSource"
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "TASK"
+              },
+              "status": {
+                "enum": [
+                  "ASSIGNED",
+                  "CLAIMED",
+                  "IN_PROGRESS",
+                  "COMPLETED",
+                  "CHECKED",
+                  "RETURNED",
+                  "CANCELLED"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "ATTENDANCE"
+              },
+              "status": {
+                "enum": [
+                  "NOT_ARRIVED",
+                  "ARRIVED",
+                  "DEPARTED"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "PICKUP_EXCEPTION"
+              },
+              "status": {
+                "enum": [
+                  "OPEN",
+                  "FOLLOWING",
+                  "RESOLVED"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "HEALTH_INCIDENT"
+              },
+              "status": {
+                "enum": [
+                  "DRAFT",
+                  "SUBMITTED",
+                  "RETURNED",
+                  "CONFIRMED",
+                  "EXCEPTION_PENDING",
+                  "PUBLISHED",
+                  "REVOKED",
+                  "WITHDRAWN"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "CampusStatisticsTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "TASK",
+          "ATTENDANCE",
+          "PICKUP_EXCEPTION",
+          "HEALTH_INCIDENT",
+          "total"
+        ],
+        "properties": {
+          "TASK": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "ATTENDANCE": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "PICKUP_EXCEPTION": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "HEALTH_INCIDENT": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "CampusStatistics": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "campusName",
+          "filters",
+          "classes",
+          "totals",
+          "groups"
+        ],
+        "properties": {
+          "campusName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "filters": {
+            "$ref": "#/components/schemas/CampusStatisticsFilter"
+          },
+          "classes": {
+            "type": "array",
+            "maxItems": 1000,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CampusStatisticsTotals"
+          },
+          "groups": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "$ref": "#/components/schemas/CampusStatisticsGroup"
+            }
+          }
+        }
+      },
+      "CampusStatisticsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusStatistics"
           },
           "request_id": {
             "type": "string"

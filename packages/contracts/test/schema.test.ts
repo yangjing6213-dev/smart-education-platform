@@ -47,6 +47,15 @@ const openApiDocumentUrl = existsSync(sourceOpenApiDocumentUrl)
   ? sourceOpenApiDocumentUrl
   : colocatedOpenApiDocumentUrl;
 
+test("OpenAPI campus statistics is a scoped read-only institution-admin aggregate",()=>{
+ const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8")),route=d.paths["/admin/campus-statistics"];
+ assert.deepEqual(Object.keys(route??{}),["get"]);assert.equal(route.get["x-required-capability"],"memberships:manage");assert.equal(route.get["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(route.get.security,[{bearerAuth:[]}]);
+ assert.deepEqual(route.get.parameters.map((p:{name:string})=>p.name),["from","to","classRef"]);
+ assert.equal(d.components.schemas.CampusStatistics.additionalProperties,false);assert.deepEqual(d.components.schemas.CampusStatistics.required,["campusName","filters","classes","totals","groups"]);
+ assert.equal(d.components.schemas.CampusStatisticsGroup.properties.sources.items.$ref,"#/components/schemas/CampusStatisticsSource");
+ assert.deepEqual(d.components.schemas.CampusStatisticsSource.required,["id","version"]);
+});
+
 test("OpenAPI supply workflow uses fixed quantities, trusted roles and manual versioned actions",()=>{
  const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8"));
  for(const [path,method,capability,role] of [["/staff/supply-requests","get","supply:read","STAFF"],["/staff/supply-requests","post","supply:create","STAFF"],["/staff/supply-requests/{id}/edit","post","supply:create","STAFF"],["/staff/supply-requests/{id}/command","post","supply:read","STAFF"],["/admin/supply-requests","get","supply:review","INSTITUTION_ADMIN"],["/admin/supply-requests/{id}/review","post","supply:review","INSTITUTION_ADMIN"]]){
@@ -856,6 +865,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
   assert.equal(document.openapi, "3.1.0");
   assert.deepEqual(Object.keys(document.paths).sort(), [
     "/admin/audit-logs",
+    "/admin/campus-statistics",
     "/admin/child-monthly-reports",
     "/admin/child-monthly-reports/{id}/publish",
     "/admin/child-monthly-reports/{id}/review",

@@ -422,7 +422,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           )}
         </>
       )}
-      {admin && data ? <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button> : null}
+      {admin && data ? <><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/statistics/index"})}>运营统计</Button></> : null}
       <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
         首页
       </Button>

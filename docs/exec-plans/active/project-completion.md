@@ -2,6 +2,56 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
+### A1.652 运营统计本地续作（物资独立预览保留）
+
+跨日验证首次发现新建原生PG继承Windows Asia/Shanghai时区，锁定PrismaPg的时间绑定在该会话中把UTC时间误作本地时间；只将本批新建验证数据库启动参数固定为UTC，再明确按北京时间汇总，并断言实际存储瞬时及跨日结果。原预览与记录保持。目标既有腾讯云合成库已按已核对容器/镜像/卷身份只读查得UTC，回执 artifacts/rc-a1652/run/statistics/cloud-timezone.json；未执行迁移、数据库写入或时区更改。
+
+接送异常第五轮独立PASS；物资72b4932a7032c9979d148184728dd69d9c9bb608第六轮独立复测PASS，http://127.0.0.1:63885与精确输入保留运行，候选本地数据库/网页/Mini验证通过，不继承完整发布门禁。当前唯一活动批次仍A1.652，统计续作在 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-statistics/source、codex/a1652-campus-statistics，不改先前预览与核心发布顺序。
+
+运营统计沿用原型四类口径：工作任务、考勤、接送异常、健康异常；按当前授权校区、日期（含首尾最多31天）及班级筛选，分类/日期/班级/状态分组及来源编号/版本可核对。任务按到期日，考勤/接送按业务日，健康按北京时间最近更新时间及当前班级归集，不把健康数据误称为历史班级快照。不读健康文本、手机号或接送凭证，不自动判断学生或老师表现。超过10000源记录明确要求缩小范围，不输出截断后的错误总数。
+
+只读机构管理接口；可信身份须有memberships:manage，并再核实数据库INSTITUTION_ADMIN、有效成员及所选校区。家长、老师、平台身份均不能读取本校区明细。平台匿名运营另项保留，不在本接口开放跨租户。统计事务固定READ ONLY和可重复读，数据来源保持同一快照。新统计不新增能力、表、迁移或权限，不安装依赖或改锁文件。网页同源BFF与Mini管理员独立新页面（36页）同步，去掉正式页的本机角色选择；保留明确开发模式下原型及历史测试。复用原有主题、字体、统计CSS，普通刷新不触发业务写入。
+
+验证：纯契约非法日期/范围/字段、分组总数和来源版本核对；真实临时Prisma四类记录、空态/日期班级过滤、跨校区/机构/角色拒绝及零业务写入；HTTP/BFF伪造范围、响应校验；真实浏览器筛选刷新/角色/390px；Mini读取与官方工具实点；构建和相关回归。共享依赖临时链接限定本树，生成next-env基线不存在，排除Git/包；历史受限数据库与预览不停止。
+
+精确写集：
+- CREATE packages/contracts/src/campus-statistics.ts
+- CREATE packages/contracts/test/campus-statistics.test.ts
+- MODIFY packages/contracts/src/index.ts
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- MODIFY packages/contracts/package.json
+- CREATE apps/api/src/modules/statistics/prisma-campus-statistics.service.ts
+- CREATE apps/api/src/nest/campus-statistics.controller.ts
+- CREATE apps/api/src/nest/campus-statistics.module.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- CREATE apps/api/test/prisma-campus-statistics.integration.test.ts
+- CREATE apps/api/test/campus-statistics-http.test.ts
+- MODIFY apps/api/package.json
+- CREATE packages/brand-assets/website-campus-statistics-proxy.ts
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/admin-web/src/app/admin/statistics/page.page.tsx
+- CREATE apps/admin-web/src/app/admin/statistics/campus-statistics-panel.tsx
+- MODIFY apps/admin-web/src/app/production-module-status.ts
+- CREATE apps/admin-web/test/campus-statistics-proxy.test.mjs
+- CREATE tests/e2e/website-campus-statistics.spec.mjs
+- CREATE apps/mini-program-taro/src/statistics/campus-statistics.ts
+- CREATE apps/mini-program-taro/src/pages/admin/statistics/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/statistics/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/statistics/index.css
+- MODIFY apps/mini-program-taro/src/app.config.ts
+- MODIFY apps/mini-program-taro/src/community/panel.tsx
+- MODIFY apps/mini-program-taro/config/index.ts
+- CREATE apps/mini-program-taro/test/campus-statistics.test.mjs
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- MODIFY PLANS.md
+- MODIFY docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/statistics/**、artifacts/rc-a1652/run/statistics-private/** （本地工具、受限合成数据库/凭据及回执，排除Git和部署）
+- TEMP apps/api/.dist-a1652-statistics/**、apps/{user-web,admin-web}/.next-a1652-statistics-*/**、apps/{user-web,admin-web}/next-env.d.ts （本地隔离编译，不覆盖旧产物）
+
+
 ### A1.652 物资持久化续作（接送异常独立预览已保留）
 
 物资本地阶段记录：真实数据库两项（生命周期、归属/班级/校区隔离、四路并发、审计失败回滚）通过，HTTP与同源代理拒绝分支已通过，全部契约65项通过。小程序老师和管理员使用分别授权的独立入口；正式网页构建与官方工具复核仍待执行。默认Turbopack不编译工作区外临时依赖链接，首次构建失败日志保留，改用既有Webpack验证流程；网页组件在网页应用目录内共享，保留网站原有Junction类型解析，不让Next的物理依赖路径引入Mini的React18类型；类型标准不变，不改产品tsconfig/依赖。

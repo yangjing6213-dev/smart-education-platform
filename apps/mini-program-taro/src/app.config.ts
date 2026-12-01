@@ -28,6 +28,7 @@ export default defineAppConfig({
     "pages/staff/workbench/index",
     "pages/staff/supplies/index",
     "pages/admin/supplies/index",
+    "pages/admin/statistics/index",
     "pages/staff/pickup/index",
     "pages/staff/care-record/index",
     "pages/staff/daily-report/index",
