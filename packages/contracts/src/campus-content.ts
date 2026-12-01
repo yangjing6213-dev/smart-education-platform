@@ -260,3 +260,46 @@ export function parseCampusActivityCommand(
     ? (v as CampusActivityCommand)
     : null;
 }
+
+export function parsePublicCampusActivity(
+  value: unknown,
+): PublicCampusActivity | null {
+  if (
+    !exact(value, [
+      "id",
+      "version",
+      "title",
+      "summary",
+      "body",
+      "startDate",
+      "endDate",
+      "location",
+      "images",
+      "publishedAt",
+    ]) ||
+    !version(value.version) ||
+    typeof value.publishedAt !== "string" ||
+    !Number.isFinite(Date.parse(value.publishedAt)) ||
+    new Date(value.publishedAt).toISOString() !== value.publishedAt ||
+    !Array.isArray(value.images)
+  )
+    return null;
+  for (const image of value.images) {
+    if (
+      !exact(image, ["id", "alt", "mime"]) ||
+      typeof image.mime !== "string" ||
+      !["image/png", "image/jpeg", "image/webp"].includes(image.mime)
+    )
+      return null;
+  }
+  const { publishedAt: _publishedAt, ...draft } = value;
+  if (
+    !parseCampusActivityDraft({
+      ...draft,
+      privateNotes: "",
+      images: value.images.map((image) => ({ id: image.id, alt: image.alt })),
+    })
+  )
+    return null;
+  return value as PublicCampusActivity;
+}

@@ -7,7 +7,39 @@ import {
   parseCampusMediaReplacement,
   parseCampusActivityDraft,
   parseCampusActivityCommand,
+  parsePublicCampusActivity,
 } from "../src/campus-content.js";
+
+test("public activity projection has only bounded public fields and confirmed image formats", () => {
+  const value = {
+    id: "a1652000-0000-4000-8000-000000000001",
+    version: 2,
+    title: "虚构活动",
+    summary: "虚构简介",
+    body: "虚构正文",
+    startDate: "2026-12-01",
+    endDate: "2026-12-02",
+    location: "虚构教室",
+    images: [
+      {
+        id: "a1652000-0000-4000-8000-000000000002",
+        alt: "虚构图片",
+        mime: "image/png",
+      },
+    ],
+    publishedAt: "2026-12-01T00:00:00.000Z",
+  };
+  assert.deepEqual(parsePublicCampusActivity(value), value);
+  for (const change of [
+    { privateNotes: "私有备注" },
+    { actorId: value.id },
+    { version: 0 },
+    { publishedAt: "not-a-date" },
+    { images: [{ ...value.images[0], mime: "application/pdf" }] },
+    { images: [{ ...value.images[0], encryptedPayload: "private" }] },
+  ])
+    assert.equal(parsePublicCampusActivity({ ...value, ...change }), null);
+});
 const id = "a1652000-0000-4000-8000-000000000001",
   other = "a1652000-0000-4000-8000-000000000002";
 

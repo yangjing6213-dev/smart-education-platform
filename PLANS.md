@@ -24,6 +24,18 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 活动草稿与发布快照第三步（仅本地）
+
+第二步真实素材服务/加密/契约已通过本地验证；尚未注册HTTP或管理页面，不计入已开通模块。继续实现当前校区活动的持久草稿、独立公开快照、单独发布/下架和真实素材引用。编辑草稿保留原公开快照；未确认/过期/跨校区素材不能发布；失败事务不移除原公开引用。只有已发布且全部公开图片仍有效的活动进入公开列表。老师/家长即使传入管理能力声明也须被持久角色校验拒绝。HTTP、教师照片/指南真实引用、统一发布页及移动端/小程序接入仍在后续实施，不提前标记可用。
+
+精确补充写集：
+- CREATE apps/api/src/modules/campus-content/prisma-campus-activity.service.ts
+- CREATE apps/api/test/prisma-campus-activity.integration.test.ts
+- MODIFY packages/contracts/src/campus-content.ts
+- MODIFY packages/contracts/test/campus-content.test.ts
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/**（本地测试/封存证据）
+
 ### A1.652 内容素材服务第二步（仅本地）
 
 源码自检发现UUID大小写可能导致素材AAD与数据库规范化ID不一致；先增加大小写存取回归，再统一加密身份的规范形式。只影响尚未接入/上线的素材代码，不改既有目录加密或原数据。补充MODIFY apps/api/src/modules/campus-content/private-media.ts、apps/api/test/private-campus-media.test.ts。
