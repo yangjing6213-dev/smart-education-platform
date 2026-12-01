@@ -1,3 +1,13 @@
+### A1.652 当前发布回执（2026-12-01）
+
+CURRENT_ACTIVE_BATCH=A1.652;STATUS=WEBSITE_DEPLOYED_MINI_REVIEW_SUBMITTED;PRODUCT_COMMIT=e7537faca20e7ba5dca732730b2a8452bd3be1c1;WEBSITE_BUILD_COMMIT=d565850cae14f9c1d096c930711b6aa588c65103;WEBSITE_DEPLOY_STATUS=PASS;MINI_UPLOAD_STATUS=PASS;MINI_VERSION=1.0.6;MINI_REVIEW_SUBMISSION=OWNER_REPORTED;MINI_RELEASE_STATUS=PENDING_PLATFORM_APPROVAL;RELEASE_READY=NO
+
+本条为当前状态，后续同批“尚未批准/尚未执行”等准备记录作为历史保留。负责人已批准6517E5981FB6ED6B1392A8D54C55FDBB1AD9A50C66A2818C8708DEE1210E2C3C范围；003—010在既有合成环境执行，新表最小权限、旧数据不变与一次性身份撤销均通过。默认授予新只读表的两项额外INSERT已精确撤销，未重跑迁移、不改旧权限。GitHub既有分支已快进到产品提交，腾讯云API和独立双站已部署，19项原审批产物哈希仍一致。源码/素材最终输入清单为650项；原视频和封面已按原字节补齐，无需改页面代码。
+
+全部15项本地门禁通过：API485项、Mini281项及同一41页原生微信开发者工具场景通过。公网46项页面、资源及接口检查通过；新增443网关80项真实Nginx测试通过，只补既有小程序精确路由、校区选择与照片版本请求头，保留鉴权、默认拒绝及JSON64KB/单照片3MB边界。负责人指定杨老师名片及原图已初始化到现有网站公开范围，原账号和班级不变；网站与Mini公开接口原图SHA-256均612D9EB202467ABF729383681601C85ECE5BEFBA3A5BDAF7481AA23682B0BECD。
+
+Mini1.0.6由官方开发者工具CLI上传成功，AppID wxd504f4d0eba35411，174文件在上传后逐项哈希未变，产物26aaee6608775ec9b5f34f4ddcb4d9bba6f908048e4ac3ece9847cee1ee417e2。负责人随后回复“已提交审核”，按本人回执记录；电脑操作工具受当前网址限制，没有独立读取审核页，没有执行发布或绕过审核。当前唯一外部未完成项为微信审核结果及审核通过后的正式发布。无新增付费资源或真实模型调用。发布数据与回执位于 artifacts/rc-a1652/run/learning-review/release/release-final.{json,md}，独立三角色公网最终报告SHA-256为0D05F8681AE0BE728AAB1314DBF1D7B0C8A34AA16E16555E99F0CFF50FFEC1B9。原生字体网络探测工具未取得可靠回执的边界保留，不把它计作单独PASS；字体加载器成功/失败、原文件及公开字体CORS已有实际证据。
+
 ### A1.652 最终候选封存与新增迁移准备（2026-12-01）
 网站d565850cae14f9c1d096c930711b6aa588c65103已获第十四轮独立合成验收PASS：三角色及访客71入口、完整家庭链和独立模型操作员模拟流程；报告SHA-256为6FB36D465045DD4D93E5B6EADCF1C4C26188DEC40EA09E6A2C1A14FE90AE76C4。Mini 281项测试、类型及实际41页同产物DevTools场景通过，产物26aaee6608775ec9b5f34f4ddcb4d9bba6f908048e4ac3ece9847cee1ee417e2；原生实测采用运行时受限桥转发本机合成API，编译产物未变，退出会话后恢复mock。字体加载器与网站原字体/CORS有检查，原生字体网络探测工具未取得可靠回执，不声称该探测PASS。Linux双站归档及视频Range206通过；源码清单649项与构建输入一致，Mini镜像230项输入一致。API主套件427项、类型、schema与新增实际数据库链通过。
 003—010规范LF迁移的本地角色演练PASS：故障注入整批回滚、20表/140项权限标志、实际会话审计触发、旧数据指纹、一次性身份撤销和旧登录拒绝。私有素材密钥Linux安装、拒绝覆盖/符号链接/可写父目录通过，测试密钥已清空。服务器只读确认原44迁移及001/002保持、旧迁移身份不存在；模型私有目录/凭据/原专用操作员已正确配置并沿用，不新增模型权限或轮换密钥。新增素材加密密钥和003—010新表最小权限仍需准确范围的单独批准，尚未远端执行。所有部署/推送/上传保持未执行。精确发布准备写集沿用artifacts/rc-a1652/run/learning-review/release/**，只在最终15项证据封存与新迁移批准后使用既有目标发布。
@@ -12862,3 +12872,13 @@ DevTools 仅打开独立 `run/wechat-preview` 副本，构建候选未变。首�
 API 候选包生成和独立审计通过（6,368 项归档成员、231 个生产 JS；归档 SHA-256 `6C1E740CE0A495103D77765439B4CE1861ECDE69FD1979218D46614FC14A37F4`）。种子单元验证 8/8 通过，但集成验证未通过：第一次在 `ADDITIVE_SEED` 失败，部分状态冲突预期被 `A1538_MIGRATIONS_MISMATCH` 取代；只读诊断显示源迁移目录与账本均为 36 项、名称唯一、完成状态完整且目录外账本校验和全部匹配，仍未确定事务内拒绝的根因。回执分别为 `artifacts/rc-a1538/run/coexistence-9c239210-cb44-4bbd-b7e2-746b758cd16b.json` 与 `artifacts/rc-a1538/run/coexistence-c18deb64-d535-4126-8bb2-ebcb9236c4a9.json`。
 
 第二次诊断的 API、数据库和数据库数据目录均已停止/清理，端口已释放，但 verifier 报告 `attemptRemoved=false`。本批独有目录 `artifacts/rc-a1538/run/attempt-c18deb64-d535-4126-8bb2-ebcb9236c4a9/` 仍含生成的 schema、迁移副本及配置；无 reparse point、无 PostgreSQL 子目录。Codex 本地命令策略拒绝了针对该精确目录的递归清理命令，未删除任何内容；清理回执保留在 `coexistence-c18deb64-d535-4126-8bb2-ebcb9236c4a9.json`，文件 SHA-256 `CD6BC20194B01B5920D31C8EE53FC78102CCC8DA8F5D8EB2EE7310B0D1E2243E`。在该目录由用户手动移除或工具策略允许清理、且事务内根因有证据前，不再启动本批数据库复验。未修改云端、GitHub、网站公网或微信；`RELEASE_READY=NO`。
+
+### A1.652 已授权发布收尾：Mini HTTPS 网关
+
+2026-12-01，本批网站/API已部署，GitHub产品提交e7537faca20e7ba5dca732730b2a8452bd3be1c1。新增校区选择、教师照片与学习/隐私等小程序接口被旧443网关精确清单拒绝，且其关闭默认请求头转发，所选校区与照片版本号未传递。使用真实Nginx与纯合成回显服务复现旧配置失败，补充精确方法/路由、既有查询格式、经服务端再次校验的校区选择和照片版本头。普通JSON仍64KB；仅教师PNG照片路由上限3MB。鉴权、角色、校区、私有接口默认拒绝与既有后端边界保持。候选80项实测PASS，配置SHA-256 D0D6E3C6B7DBB18069C962C73FECEE1916ABD965CC11E9F126818C9B1E5DCED3。
+
+精确写集：CREATE artifacts/rc-a1652/run/learning-review/release/{read-mini-gateway*,probe-mini-gateway.py,patch-mini-gateway.py,run-mini-gateway.mjs,apply-mini-gateway.py,mini-gateway-*.json}；MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。既有云端网关只修改 /etc/nginx/enhe-contact-a1646/candidate-mini.conf（原SHA FF40F650E863C8A46DD469A509F579062F44F15E6FB0AE0D1F10351D1E802367），保留私有原件，原子写入、nginx -t后reload；任一步失败恢复原配置。无SQL、账号、班级、绑定或权限变更。既有用户发布授权与本批已批准6517范围持续有效，执行前复验全部15项门禁和19份已批准产物哈希；不改封存原件。先验证公网只读响应，再上传原生验证同一1.0.6产物；审核提交仍需平台实际回执。
+
+### A1.652 负责人已指定的成人教师名片初始化
+
+最终公网公开投影未读到负责人指定的杨老师名片；旧 seed/teacher.json 仍为 PREPARED_NOT_WRITTEN_TO_SERVER。沿用负责人本轮明确提供并授权公开的唯一成人资料和原始照片（1,685,875字节，SHA-256 612D9EB202467ABF729383681601C85ECE5BEFBA3A5BDAF7481AA23682B0BECD），不进入Git、测试数据或普通日志。公开介绍归属当前网站唯一有效公开引用的校区，不修改老师账号实际归属。仅在唯一有效公开校区、唯一既有五校区最高机构管理员且无同名/同编号资料时初始化一条公开名片，并记录两项既有内容审计事件。使用既有API数据库身份的原有权限，单一串行事务；不新建身份、不修改权限、不写入孩子、班级或家庭资料。先只读预检，再写入并公开读回原图哈希。精确新增 artifacts/rc-a1652/run/learning-review/release/initialize-authorized-teacher.{py,mjs} 与 authorized-teacher-*.json；同步本计划及 docs/exec-plans/active/project-completion.md。
