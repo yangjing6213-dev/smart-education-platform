@@ -263,7 +263,7 @@ test(
     );
     await admin.getByRole("button", { name: "刷新记录", exact: true }).click();
     await admin.locator("[data-audit-record]").nth(49).waitFor();
-    await admin.getByLabel("业务", { exact: true }).selectOption("CREDENTIAL");
+    await admin.getByRole("combobox", { name:"业务", exact: true }).selectOption("CREDENTIAL");
     await admin.getByRole("button", { name: "应用筛选", exact: true }).click();
     await admin.waitForFunction(
       () => document.querySelectorAll("[data-audit-record]").length === 2,
@@ -309,7 +309,7 @@ test(
       0,
     );
     await inactiveRow.getByText("修改历史（1）", { exact: true }).click();
-    await inactiveRow.getByText(/第 1 版/).waitFor();
+    await inactiveRow.getByRole("listitem").filter({hasText:/^第 1 版 · 登记/}).waitFor();
     const denied = await admin.request.post(
       origin + "/api/admin/staff-credentials/" + inactiveCredential.id + "/edit",
       {
