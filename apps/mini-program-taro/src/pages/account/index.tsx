@@ -156,6 +156,7 @@ export default function AccountPage() {
         <View className="account-card">
           <Text className="account-section-title">账号资料</Text>
           <CampusSelector/>
+          <Text className="account-copy">本小程序使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。</Text>
           <View className="account-detail"><Text>登录用户名</Text><Text>{account.username}</Text></View>
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>
           <View className="account-detail"><Text>账号状态</Text><Text>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</Text></View>

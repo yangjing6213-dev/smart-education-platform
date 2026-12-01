@@ -1,4 +1,10 @@
+### A1.652 最终候选封存与新增迁移准备（2026-12-01）
+网站d565850cae14f9c1d096c930711b6aa588c65103已获第十四轮独立合成验收PASS：三角色及访客71入口、完整家庭链和独立模型操作员模拟流程；报告SHA-256为6FB36D465045DD4D93E5B6EADCF1C4C26188DEC40EA09E6A2C1A14FE90AE76C4。Mini 281项测试、类型及实际41页同产物DevTools场景通过，产物26aaee6608775ec9b5f34f4ddcb4d9bba6f908048e4ac3ece9847cee1ee417e2；原生实测采用运行时受限桥转发本机合成API，编译产物未变，退出会话后恢复mock。字体加载器与网站原字体/CORS有检查，原生字体网络探测工具未取得可靠回执，不声称该探测PASS。Linux双站归档及视频Range206通过；源码清单649项与构建输入一致，Mini镜像230项输入一致。API主套件427项、类型、schema与新增实际数据库链通过。
+003—010规范LF迁移的本地角色演练PASS：故障注入整批回滚、20表/140项权限标志、实际会话审计触发、旧数据指纹、一次性身份撤销和旧登录拒绝。私有素材密钥Linux安装、拒绝覆盖/符号链接/可写父目录通过，测试密钥已清空。服务器只读确认原44迁移及001/002保持、旧迁移身份不存在；模型私有目录/凭据/原专用操作员已正确配置并沿用，不新增模型权限或轮换密钥。新增素材加密密钥和003—010新表最小权限仍需准确范围的单独批准，尚未远端执行。所有部署/推送/上传保持未执行。精确发布准备写集沿用artifacts/rc-a1652/run/learning-review/release/**，只在最终15项证据封存与新迁移批准后使用既有目标发布。
+
 ### A1.652 老师学习人工复核与WEB-17回修
+- MODIFY .gitattributes、apps/api/prisma/migrations/202612010005_staff_credentials/migration.sql、202612010006_campus_content/migration.sql、202612010007_content_links/migration.sql：仅把尚未获远端批准/未执行的SQL换行统一为LF，003—010逐文件固定eol=lf；与原提交去除CR后字节相同。更新本地源清单后再给出独立迁移提案，不沿用旧CRLF哈希。
+- RESTORE_ARTIFACT_ONLY apps/user-web/public/assets/field.mp4：隔离树未带入已获官网使用授权且已部署的原视频；按A40B4E5F5F7ECF3D5DEF1AA3DBEEF561684931FF169A94D1AE9D563E4BB9845B、13,664,854字节恢复原字节。仅进入官网发布包及私有输入清单，许可素材继续不进公开Git。Linux重打包验证Range206，不重编译未变化的页面代码。
 本地网站收尾复验：2026-12-01，双站新构建PASS，42项契约/OpenAPI检查PASS，真实数据库学习复核1组PASS；重新初始化独立合成数据库后，既有11条浏览器链和新增WEB-16/17、老师正常接手/发布/家长读回、角色/班级拒绝及重复409全部PASS。留存说明1366/390px实际对比度均7.928:1；公开原OPPO字体同源HEAD200及CORS为*。转班专用发起人使用明确的非标准合成岗位配置，只有原方案允许的发起能力和来源班分配，独立审核人另设；待审健康摘要已由同一合成家庭明确授权，班级待审通知保留供QA使用。未修改现网岗位或关系。初次新增浏览器脚本使用错误登录状态选择器、错误管理路径，两份失败回执保留；按实际页面和既有同源路径更正后，从新数据库完整复跑PASS。网站可独立交接，Mini编译、原生实测和全批发布门禁继续；模型配置假供应商独立验证仍待运行，不把网站checkpoint称为发布。
 - MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.config.ts、apps/api/src/modules/health-incidents/prisma-health-incident-review.service.ts（补齐残留用户可见“员工”称呼为“老师”，不改岗位枚举）
 

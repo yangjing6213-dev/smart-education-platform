@@ -120,7 +120,7 @@ function parsePolicy(value: unknown): LearningSupportPolicy | null {
     value.consentVersion !== "LEARNING_DEMO_V2" ||
     value.policyVersion !== "AI_LEARNING_POLICY_SYNTHETIC_V1" ||
     value.noticeVersion !== "LEARNING_SUPPORT_NOTICE_V1" ||
-    value.impactReviewStatus !== "DEMO_ONLY_PENDING_HUMAN_REVIEW" ||
+    !["DEMO_ONLY_PENDING_HUMAN_REVIEW","REQUIRES_HUMAN_REVIEW"].includes(String(value.impactReviewStatus)) ||
     !text(value.title, 80) ||
     !text(value.necessity, 500) ||
     !text(value.retentionNotice, 500) ||

@@ -329,3 +329,11 @@ test("answer, next hint and close use the latest session version and fixed-choic
     },
   ]);
 });
+
+test("current persisted learning policy requiring human review is accepted without weakening consent versions",()=>{
+ assertHelper();
+ const result=loadContext({policies:[{...policy,impactReviewStatus:"REQUIRES_HUMAN_REVIEW"}]});
+ assert.equal(result.policy.impactReviewStatus,"REQUIRES_HUMAN_REVIEW");
+ assert.throws(()=>loadContext({policies:[{...policy,impactReviewStatus:"APPROVED_AUTOMATICALLY"}]}));
+ assert.throws(()=>loadContext({policies:[{...policy,impactReviewStatus:"REQUIRES_HUMAN_REVIEW",policyVersion:"forged"}]}));
+});

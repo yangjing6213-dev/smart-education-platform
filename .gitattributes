@@ -32,3 +32,6 @@
 
 /apps/api/prisma/migrations/202612010003_pickup_exception_audit/migration.sql text eol=lf
 apps/api/prisma/migrations/202612010004_supply_requests/migration.sql text eol=lf
+/apps/api/prisma/migrations/202612010005_staff_credentials/migration.sql text eol=lf
+/apps/api/prisma/migrations/202612010006_campus_content/migration.sql text eol=lf
+/apps/api/prisma/migrations/202612010007_content_links/migration.sql text eol=lf

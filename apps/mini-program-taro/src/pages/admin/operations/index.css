@@ -1,0 +1,67 @@
+.ops-page {
+  padding: 28rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+.ops-card {
+  padding: 28rpx;
+  background: #fff;
+  border: 1rpx solid #d6e3cb;
+  border-radius: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+.ops-title {
+  font-size: 38rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ops-heading {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.ops-copy {
+  font-size: 28rpx;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.ops-page button {
+  width: 100%;
+  margin: 0;
+  min-height: 88rpx;
+  font-size: 28rpx;
+  color: #244b32;
+}
+.ops-page .ops-primary {
+  background: #1c7039;
+  color: #fff;
+}
+.ops-page input,
+.ops-page textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88rpx;
+  background: #f7faef;
+  border: 1rpx solid #cbd8c0;
+  border-radius: 12rpx;
+  padding: 18rpx;
+  font-size: 28rpx;
+}
+.ops-page textarea {
+  min-height: 220rpx;
+}
+.ops-field {
+  padding: 20rpx;
+  border: 1rpx solid #cbd8c0;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+.ops-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}

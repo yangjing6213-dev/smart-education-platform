@@ -1,3 +1,4 @@
+import {parseLearningSafetyFilter} from "../../../../packages/contracts/src/campus-operations.ts";
 import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
 import { parseStatisticsFilter } from "../../../../packages/contracts/src/campus-statistics.ts";
@@ -80,6 +81,14 @@ function isStatisticsRead(path: string, method: InviteRequestOptions["method"]):
     return Boolean(parseStatisticsFilter({ from: match[1], to: match[2], ...(classRef === undefined ? {} : { classRef }) })) &&
       (classRef === undefined || encodeURIComponent(classRef) === match[3]);
   } catch { return false; }
+}
+function isLearningSafetyRead(path:string,method:InviteRequestOptions["method"]):boolean{
+ const m=method==="GET"?/^\/admin\/operations\/learning-safety\?from=(\d{4}-\d{2}-\d{2})&to=(\d{4}-\d{2}-\d{2})$/u.exec(path):null;
+ return !!m&&!!parseLearningSafetyFilter({from:m[1],to:m[2]});
+}
+function isLearningReviewRead(path:string,method:InviteRequestOptions["method"]):boolean{
+ const m=method==="GET"?/^\/staff\/learning-review\?date=(\d{4}-\d{2}-\d{2})$/u.exec(path):null;
+ if(!m)return false;const d=new Date(m[1]+"T00:00:00.000Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===m[1];
 }
 const signedOut = (message = "使用机构邀请的账号登录。"): InviteSessionSnapshot => ({
   status: "SIGNED_OUT",
@@ -283,7 +292,7 @@ export class InviteSession {
     const day = method === "GET" ? /^\/staff\/attendance-records\?service_date=(\d{4}-\d{2}-\d{2})$/u.exec(path)?.[1] : undefined;
     const date = day ? new Date(day + "T00:00:00.000Z") : undefined;
     const dayQuery = date !== undefined && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !isStatisticsRead(path, method) && !isAuditRead(path,method)) throw new Error("接口路径无效。");
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;

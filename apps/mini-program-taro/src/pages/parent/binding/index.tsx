@@ -390,8 +390,9 @@ export default function ParentBindingPage() {
         </Button>
       </View>
 
+      <Button onClick={()=>void Taro.navigateTo({url:"/pages/parent/privacy/index"})}>授权与隐私</Button>
       <Text className="binding-footnote">
-        关系申请仅提交给当前机构服务；没有连接时不会生成虚构申请。
+        提交后由老师或机构管理员审核，请核对孩子及监护关系。
       </Text>
     </View>
   );

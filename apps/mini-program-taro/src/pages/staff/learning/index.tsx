@@ -1,0 +1,202 @@
+import { Button, Picker, Text, View } from "@tarojs/components";
+import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
+import { useEffect, useRef, useState } from "react";
+import { inviteSession } from "../../../auth/runtime-session";
+import { hasRoleAccess } from "../../../auth/role-gate";
+import { selectedCampus } from "../../../campus/current-campus";
+import { operationsMessage } from "../../../operations/campus-operations";
+import {
+  loadStaffLearningReview,
+  publishStaffLearningReview,
+} from "../../../learning/staff-learning-review";
+import type {
+  LearningReview,
+  LearningReviewStudent,
+} from "../../../../../../packages/contracts/src/learning-review";
+import "../../admin/operations/index.css";
+const today = () => {
+  const d = new Date(Date.now() + 8 * 3600000);
+  return d.toISOString().slice(0, 10);
+};
+export default function Page() {
+  const [date, setDate] = useState(today),
+    [view, setView] = useState<LearningReview | null>(null),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("正在读取学习跟进…");
+  const active = useRef(false),
+    locked = useRef(false),
+    queued = useRef(false),
+    generation = useRef(0),
+    dateRef = useRef(date);
+  dateRef.current = date;
+  async function load() {
+    if (locked.current) {
+      queued.current = true;
+      return;
+    }
+    locked.current = true;
+    queued.current = false;
+    setBusy(true);
+    setView(null);
+    const run = ++generation.current,
+      selected = dateRef.current;
+    try {
+      const auth = await inviteSession.restore();
+      if (!active.current || run !== generation.current) return;
+      if (!hasRoleAccess(auth, "STAFF")) {
+        void Taro.redirectTo({ url: "/pages/auth/login/index" });
+        return;
+      }
+      const campus = selectedCampus(),
+        session = inviteSession.snapshot;
+      const data = await loadStaffLearningReview(
+        (p) => inviteSession.getAuthenticated(p),
+        selected,
+      );
+      if (
+        active.current &&
+        run === generation.current &&
+        campus === selectedCampus() &&
+        session === inviteSession.snapshot
+      ) {
+        setView(data);
+        setMessage(
+          data.assigned
+            ? "只汇总已结束的固定练习，核对后再提供给家长。"
+            : "尚未分配负责班级，请联系机构管理员。",
+        );
+      }
+    } catch (e) {
+      if (active.current && run === generation.current) setMessage(operationsMessage(e));
+    } finally {
+      locked.current = false;
+      if (active.current) {
+        setBusy(false);
+        if (queued.current) void load();
+      }
+    }
+  }
+  useEffect(() => {
+    active.current = true;
+    void load();
+    return () => {
+      active.current = false;
+      generation.current++;
+    };
+  }, []);
+  useDidHide(() => {
+    active.current = false;
+    generation.current++;
+    setView(null);
+  });
+  useDidShow(() => {
+    active.current = true;
+    void load();
+  });
+  async function publish(row: LearningReviewStudent) {
+    if (locked.current || !row.canPublish) return;
+    const campus = selectedCampus(),
+      session = inviteSession.snapshot,
+      selected = dateRef.current,
+      run = generation.current;
+    const confirm = await Taro.showModal({
+      title: "确认复核并发布",
+      content: "我已核对本日计数、知识点及需关注项，同意将摘要提供给已批准绑定的家长。",
+    });
+    if (
+      !confirm.confirm ||
+      !active.current ||
+      run !== generation.current ||
+      campus !== selectedCampus() ||
+      session !== inviteSession.snapshot
+    )
+      return;
+    locked.current = true;
+    setBusy(true);
+    try {
+      const data = await publishStaffLearningReview(
+        (p, b) => inviteSession.postAuthenticated(p, b),
+        selected,
+        row,
+      );
+      if (
+        active.current &&
+        run === generation.current &&
+        campus === selectedCampus() &&
+        session === inviteSession.snapshot
+      ) {
+        setView(data);
+        setMessage("已人工复核并发布，家长可刷新查看。");
+      }
+    } catch (e) {
+      if (active.current && run === generation.current) setMessage(operationsMessage(e));
+    } finally {
+      locked.current = false;
+      if (active.current) {
+        setBusy(false);
+        if (queued.current) void load();
+      }
+    }
+  }
+  return (
+    <View className="ops-page">
+      <View className="ops-card mini-page-hero">
+        <Text className="ops-title">学习跟进与摘要复核</Text>
+        <Text>查看负责班级的联系请求，核对后发布家长摘要。</Text>
+      </View>
+      <View className="ops-card">
+        <Picker
+          mode="date"
+          value={date}
+          disabled={busy}
+          onChange={(e) => {
+            setDate(e.detail.value);
+            dateRef.current = e.detail.value;
+            void load();
+          }}
+        >
+          <Text>统计日期（北京时间）：{date}</Text>
+        </Picker>
+        <Button disabled={busy} onClick={() => void load()}>
+          刷新学习跟进
+        </Button>
+        <Text>{message}</Text>
+      </View>
+      {view?.students.map((s) => (
+        <View className="ops-card" key={s.studentId}>
+          <Text className="ops-title">
+            {s.studentLabel} · {s.classRef}
+          </Text>
+          <Text>
+            {s.contactRequestedAt
+              ? "已收到家长联系请求，请通过机构约定方式联系；不会自动发送外部消息。"
+              : "暂无家长联系请求。"}
+          </Text>
+          <Text>
+            已结束 {s.sessionCount} 次 · 完成 {s.completedSessions} 次 · 使用 {s.usedMinutes} 分钟 ·
+            需老师关注 {s.attentionCount} 次
+          </Text>
+          {s.knowledgePoints.map((p) => (
+            <Text key={p.label}>
+              {p.label}：{p.completedSessions}/{p.sessionCount} 次完成
+            </Text>
+          ))}
+          {s.activeSessions ? <Text>另有 {s.activeSessions} 次进行中，结束后再复核。</Text> : null}
+          {s.publishedAt ? (
+            <Text>已人工复核并发布 · {s.publishedAt}</Text>
+          ) : (
+            <Button disabled={busy || !s.canPublish} onClick={() => void publish(s)}>
+              核对并发布摘要
+            </Button>
+          )}
+        </View>
+      ))}
+      <Button onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>
+        老师工作台
+      </Button>
+      <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
+        我的账号
+      </Button>
+    </View>
+  );
+}

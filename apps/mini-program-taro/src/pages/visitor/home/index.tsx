@@ -1,3 +1,4 @@
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
 import { useEffect,useRef, useState } from "react";
@@ -23,7 +24,7 @@ export default function VisitorHome(){
   useDidHide(()=>{setVisible(false);wasHidden.current=true;generation.current++;setCommunity(null);});
   useDidShow(()=>{setVisible(true);if(wasHidden.current&&alive.current){wasHidden.current=false;void load();}});
   return <View className="page community-mini-home">
-    <View className="brand" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Text className="brand-name">同芯学园</Text><Text className="brand-subtitle">TONG XIN XUE YUAN</Text></View>
+    <View className="brand" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Image className="brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园首页"/></View>
     <View className="mini-home-hero"><Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-home.png" mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button></View>
     <View className="mini-home-nav"><Button onClick={()=>go("/pages/visitor/institution/index")}>学园介绍</Button><Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务方向</Button><Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button><Button onClick={()=>go("/pages/auth/login/index")}>账号登录</Button></View>

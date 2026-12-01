@@ -243,6 +243,7 @@ export default function StaffWorkbenchPage() {
        ].filter(([service])=>services.includes(service!)).map(([,url,label])=><Button className="staff-primary-button" key={url} onClick={()=>void Taro.navigateTo({url:url!})}>{label}</Button>)}
        {canReportHealth?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/health-report/index"})}>健康事项上报</Button>:null}
        <Button className="staff-secondary-button" onClick={()=>void switchAccount()}>退出登录</Button>
+       {services.includes("/web/staff/care")?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/learning/index"})}>学习跟进与摘要复核</Button>:null}
        <Button className="staff-secondary-button" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>首页</Button>
        <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
       </View>

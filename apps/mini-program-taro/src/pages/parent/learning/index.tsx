@@ -617,6 +617,7 @@ export default function ParentFixedLearningPage() {
       <Text className="parent-fixed-learning-footnote">
         固定示例题目 · 只保存选项和练习进度 · 不接入正式人工智能服务
       </Text>
-    </View>
+    <Button onClick={()=>void Taro.navigateTo({url:"/pages/parent/privacy/index"})}>授权与隐私</Button>
+</View>
   );
 }

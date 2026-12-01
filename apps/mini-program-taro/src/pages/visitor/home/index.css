@@ -347,3 +347,5 @@
 .community-mini-home .teacher-team-photo { width:100%; height:360px; display:block; border-radius:16px; }
 .community-mini-home .teacher-team-list { display:grid; gap:24px; }
 .community-mini-home .mini-section-title { color:#217139; }
+
+.brand-logo{width:340rpx;height:auto;display:block}.mini-home-hero{overflow:hidden;border-radius:20rpx}.mini-logo-button{position:absolute;left:20rpx;bottom:16rpx;width:auto!important;max-width:calc(100% - 40rpx);margin:0;padding:4rpx 20rpx;font-size:24rpx;line-height:2}
