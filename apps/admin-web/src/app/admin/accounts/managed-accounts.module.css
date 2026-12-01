@@ -36,7 +36,7 @@
 .classChoices label:has(input:checked) { background: #eef5e1; }
 .classChoices label:focus-within { outline: 2px solid #28734a; outline-offset: -2px; }
 .editActions, .rowActions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.editActions .primary { color: #173b2d; }
+.editActions .primary { color: #103024; }
 .editNote { min-height: 1.5em; color: #31533a; }
 .card input:focus-visible,
 .card select:focus-visible,
