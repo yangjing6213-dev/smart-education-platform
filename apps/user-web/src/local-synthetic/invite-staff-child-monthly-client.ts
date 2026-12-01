@@ -200,9 +200,21 @@ export class InviteStaffChildMonthlyClient {
           membership.capabilities.includes("feedback:read") &&
           membership.capabilities.includes("feedback:create"),
       );
-    const listing = parseChildMonthlyStaffListing(
-      await this.request("/staff/child-monthly-reports"),
-    );
+    let payload: unknown;
+    try { payload = await this.request("/staff/child-monthly-reports"); }
+    catch (cause) {
+      let missingClass = false;
+      if (statusOf(cause) === 403 && resolveWebsiteIdentity(identity)?.campusDirectory) {
+        try { missingClass = staffClassAssignmentMissing(identity, await this.request("/staff/directory")); }
+        catch { /* Keep the original denial when scope cannot be verified. */ }
+      }
+      if (generation !== this.generation) return;
+      if (!missingClass) throw cause;
+      this.value = { ...empty, status: "ERROR", message: STAFF_CLASS_REQUIRED_MESSAGE,
+        error: STAFF_CLASS_REQUIRED_MESSAGE, requiresLogin: false };
+      return;
+    }
+    const listing = parseChildMonthlyStaffListing(payload);
     if (generation !== this.generation) return;
     this.value = {
       ...listing,
@@ -358,3 +370,4 @@ export class InviteStaffChildMonthlyClient {
     return payload.data;
   }
 }
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "@student-care/contracts";

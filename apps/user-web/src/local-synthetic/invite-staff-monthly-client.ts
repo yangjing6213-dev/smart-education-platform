@@ -194,7 +194,20 @@ export class InviteStaffMonthlyClient {
         requiresLogin: false,
       };
     } catch (cause) {
-      if (generation === this.generation) this.fail(cause);
+      let missingClass = false;
+      if (statusOf(cause) === 403) {
+        try {
+          const me = await this.request("/me"), identity = resolveWebsiteIdentity(me);
+          if (identity?.role === "staff" && identity.campusDirectory &&
+              identity.services.some(service => service.href === "/web/staff/monthly"))
+            missingClass = staffClassAssignmentMissing(me, await this.request("/staff/directory"));
+        } catch { /* Keep the original denial when scope cannot be verified. */ }
+      }
+      if (generation === this.generation) {
+        this.fail(cause);
+        if (missingClass) this.value = { ...this.value, message: STAFF_CLASS_REQUIRED_MESSAGE,
+          error: STAFF_CLASS_REQUIRED_MESSAGE, requiresLogin: false };
+      }
     } finally {
       if (generation === this.generation) this.busy = false;
     }
@@ -326,3 +339,4 @@ export class InviteStaffMonthlyClient {
     return payload.data;
   }
 }
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "@student-care/contracts";

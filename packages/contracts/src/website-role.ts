@@ -194,3 +194,19 @@ export function websiteRouteAllowed(role: WebsiteRole, pathname: string): boolea
   if (pathname.startsWith("/web/staff/")) return role === "staff";
   return false;
 }
+
+export const STAFF_CLASS_REQUIRED_MESSAGE = "当前校区尚未分配负责班级，请联系校区管理员。";
+
+// Presentation only. Never replace the API's persisted class and role checks with this result.
+export function staffClassAssignmentMissing(identity: unknown, directory: unknown): boolean {
+  const resolved = resolveWebsiteIdentity(identity);
+  if (resolved?.role !== "staff" || !resolved.campusDirectory || !object(identity) ||
+      !Array.isArray(identity.memberships) || !object(directory) || !object(directory.campus) ||
+      typeof directory.campus.id !== "string" || typeof directory.campus.tenant_id !== "string" ||
+      !Array.isArray(directory.classes) || directory.classes.length !== 0) return false;
+  const campus = directory.campus;
+  return identity.memberships.some(member => object(member) && member.status === "ACTIVE" &&
+    member.tenant_id === campus.tenant_id && Array.isArray(member.campus_ids) &&
+    member.campus_ids.includes(campus.id) && Array.isArray(member.capabilities) &&
+    member.capabilities.includes("feedback:read"));
+}

@@ -478,3 +478,33 @@ test("monthly page keeps a left back button and centered wrapping brand-green ac
   assert.match(css, /justify-content:\s*center/u);
   assert.match(css, /#82b435/u);
 });
+
+
+test("未分配班级时解释范围拒绝、不要求重新登录并可刷新恢复", async () => {
+ const campus="00000000-0000-4000-8000-000000000811",tenant="00000000-0000-4000-8000-000000000812";
+ const me={actor_id:"00000000-0000-4000-8000-000000000813",display_name:"虚构老师",features:{campus_directory:true},memberships:[{tenant_id:tenant,campus_ids:[campus],status:"ACTIVE",capabilities:["care:write","feedback:read"]}]};
+ let refused=true;
+ const page=await mount({
+  get:async path=>{
+   if(path==="/me")return me;
+   if(path==="/staff/directory")return {campus:{id:campus,tenant_id:tenant},classes:[]};
+   if(refused)throw Object.assign(new Error("scope"),{statusCode:403});
+   return {records:[],canCreate:false};
+  }
+ });
+ assert.match(page.text(),/当前校区尚未分配负责班级，请联系校区管理员。/u);
+ assert.doesNotMatch(page.text(),/重新登录/u); assert.deepEqual(page.routes,[]);
+ assert.ok(page.calls.every(call=>call[0]==="GET"));
+ refused=false; await page.click("重新读取"); assert.doesNotMatch(page.text(),/尚未分配负责班级/u);
+});
+
+
+test("401仍沿用登录失效流程，不被班级诊断覆盖", async () => {
+ const session={snapshot:{status:"READY",roles:["STAFF"],canReadMonthlyFeedback:true},async restore(){return this.snapshot;}};
+ const page=await mount({ session,get:async()=>{
+  session.snapshot={status:"ANONYMOUS",roles:[],canReadMonthlyFeedback:false};
+  throw Object.assign(new Error("expired"),{statusCode:401});
+ }});
+ assert.match(page.text(),/登录已过期，请重新登录。/u);
+ assert.doesNotMatch(page.text(),/尚未分配负责班级/u);
+});

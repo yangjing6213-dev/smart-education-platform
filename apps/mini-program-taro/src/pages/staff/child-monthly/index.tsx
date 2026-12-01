@@ -232,6 +232,21 @@ export default function StaffChildMonthlyPage() {
     } catch (error) {
       if (!isCurrent()) return;
       const code = statusCode(error);
+      let missingClass = false;
+      if (code === 403) {
+        try {
+          const me = await inviteSession.getAuthenticated("/me"), identity = resolveWebsiteIdentity(me);
+          if (identity?.role === "staff" && identity.campusDirectory &&
+              identity.services.some(service => service.href === "/web/staff/child-monthly"))
+            missingClass = staffClassAssignmentMissing(me, await inviteSession.getAuthenticated("/staff/directory"));
+        } catch { /* Preserve the original denial if the current scope is unknown. */ }
+      }
+      if (!isCurrent() || (code === 403 && !sameSession())) return;
+      if (missingClass) {
+        verified.current = null;
+        updateView({ ...empty, status: "ERROR", message: STAFF_CLASS_REQUIRED_MESSAGE });
+        return;
+      }
       if (code === 401 || code === 403 || code === 404) {
         denied(messageFor(error));
         if (code === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
@@ -455,3 +470,4 @@ export default function StaffChildMonthlyPage() {
     </View>
   );
 }
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";

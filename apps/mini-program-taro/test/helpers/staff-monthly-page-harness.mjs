@@ -18,6 +18,7 @@ export async function mountStaffMonthlyPage(options = {}) {
   assert.ok(fs.existsSync(pageUrl), "the staff monthly page must exist");
   const client = await import("../../src/monthly-feedback/staff-monthly.ts");
   const roles = await import("../../src/auth/role-gate.ts");
+  const websiteRoles = await import("../../../../packages/contracts/src/website-role.ts");
   let slots = [],
     cursor = 0,
     tree;
@@ -107,6 +108,7 @@ export async function mountStaffMonthlyPage(options = {}) {
         if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
         if (name.endsWith("runtime-session")) return { inviteSession: facade };
         if (name.endsWith("role-gate")) return roles;
+        if (name.endsWith("website-role")) return websiteRoles;
         if (name.endsWith("staff-monthly")) return client;
         if (name.endsWith(".css")) return {};
         throw Error(`Unexpected import: ${name}`);

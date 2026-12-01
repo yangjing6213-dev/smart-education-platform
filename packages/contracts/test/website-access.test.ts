@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveWebsiteIdentity, websiteRouteAllowed } from "../src/website-role.js";
+import { resolveWebsiteIdentity, websiteRouteAllowed, staffClassAssignmentMissing } from "../src/website-role.js";
 import {
   readWebsiteSession,
   websiteSessionCookie,
@@ -11,6 +11,18 @@ const identity = (capabilities: readonly string[]) => ({
   actor_id: "00000000-0000-4000-8000-000000000901",
   display_name: "角色核验",
   memberships: [{ status: "ACTIVE", capabilities }],
+});
+
+test("missing-class explanation requires a current teacher scope matching the real empty directory", () => {
+  const campus="00000000-0000-4000-8000-000000000811", tenant="00000000-0000-4000-8000-000000000812";
+  const member={tenant_id:tenant,campus_ids:[campus],status:"ACTIVE",capabilities:["care:write","feedback:read"]};
+  const me={...identity([]),features:{campus_directory:true},memberships:[member]};
+  const directory={campus:{id:campus,tenant_id:tenant},classes:[]};
+  assert.equal(staffClassAssignmentMissing(me,directory),true);
+  for(const value of [undefined,null,{}, {...directory,classes:"empty"},{...directory,classes:[{name:"虚构一班",status:"ACTIVE",version:1}]},{...directory,campus:{id:tenant,tenant_id:tenant}},{...directory,campus:{id:campus,tenant_id:campus}}])
+    assert.equal(staffClassAssignmentMissing(me,value),false);
+  for(const change of [{features:{}},{memberships:[{...member,status:"SUSPENDED"}]},{memberships:[{...member,capabilities:["care:write"]}]},{memberships:[{...member,capabilities:["binding:read"]}]},{memberships:[{...member,capabilities:["memberships:manage","feedback:read"]}]}])
+    assert.equal(staffClassAssignmentMissing({...me,...change},directory),false);
 });
 
 test("supply navigation requires the teacher role and all workflow capabilities",()=>{

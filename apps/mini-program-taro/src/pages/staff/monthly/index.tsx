@@ -231,15 +231,25 @@ export default function StaffMonthlyPage() {
       });
     } catch (error) {
       if (!isCurrent()) return;
+      const code = statusCode(error);
+      let missingClass = false;
+      if (code === 403) {
+        try {
+          const me = await inviteSession.getAuthenticated("/me"), identity = resolveWebsiteIdentity(me);
+          if (identity?.role === "staff" && identity.campusDirectory &&
+              identity.services.some(service => service.href === "/web/staff/monthly"))
+            missingClass = staffClassAssignmentMissing(me, await inviteSession.getAuthenticated("/staff/directory"));
+        } catch { /* Failed scope lookup must not be mistaken for an unassigned class. */ }
+      }
+      if (!isCurrent() || (code === 403 && !sameSession())) return;
       verified.current = null;
       clearEditor();
-      const code = statusCode(error);
       updateView({
-        status: [401, 403, 404].includes(code) ? "DENIED" : "ERROR",
+        status: !missingClass && [401, 403, 404].includes(code) ? "DENIED" : "ERROR",
         records: [],
         canCreate: false,
         message:
-          code === 401
+          missingClass ? STAFF_CLASS_REQUIRED_MESSAGE : code === 401
             ? "登录已过期，请重新登录。"
             : code === 403 || code === 404
               ? "总结或权限已变化，请重新读取或切换账号。"
@@ -470,3 +480,4 @@ export default function StaffMonthlyPage() {
     </View>
   );
 }
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";

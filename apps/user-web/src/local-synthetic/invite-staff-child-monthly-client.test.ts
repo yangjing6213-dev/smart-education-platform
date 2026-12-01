@@ -249,3 +249,41 @@ test("staff errors clear records and permission, unsafe origins never connect", 
   ])
     assert.throws(() => new InviteStaffChildMonthlyClient({ baseUrl: origin }));
 });
+
+
+test("unassigned class explains scoped denial without login or writes, then refresh recovers", async () => {
+ const campus="00000000-0000-4000-8000-000000000811", tenant="00000000-0000-4000-8000-000000000812";
+ const me={actor_id:"00000000-0000-4000-8000-000000000813",display_name:"虚构老师",features:{campus_directory:true},memberships:[{tenant_id:tenant,campus_ids:[campus],status:"ACTIVE",capabilities:["care:write","feedback:read"]}]};
+ let denied=true; const calls: string[]=[];
+ const client=new InviteStaffChildMonthlyClient({baseUrl:"https://school.example",fetcher:async(input,init)=>{
+  assert.equal(init?.method,"GET"); calls.push(new URL(String(input)).pathname);
+  const path=new URL(String(input)).pathname;
+  if(path.endsWith("/me"))return Response.json({data:me});
+  if(path.endsWith("/staff/directory"))return Response.json({data:{campus:{id:campus,tenant_id:tenant},classes:[]}});
+  return denied?Response.json({error:{code:"FORBIDDEN_SCOPE"}},{status:403}):Response.json({data:{records:[],students:[]}});
+ }});
+ await client.restore();
+ assert.equal(client.snapshot.error,"当前校区尚未分配负责班级，请联系校区管理员。");
+ assert.equal(client.snapshot.requiresLogin,false); assert.equal(client.snapshot.canCreate,false);
+ assert.deepEqual(client.snapshot.records,[]); assert.ok(calls.includes("/api-local/staff/directory"));
+ denied=false; await client.refresh(); assert.equal(client.snapshot.status,"READY"); assert.equal(client.snapshot.error,null);
+});
+
+
+test("disconnect discards a late directory explanation and never restores the old session", async () => {
+ const campus="00000000-0000-4000-8000-000000000811",tenant="00000000-0000-4000-8000-000000000812";
+ const me={actor_id:"00000000-0000-4000-8000-000000000813",display_name:"虚构老师",features:{campus_directory:true},memberships:[{tenant_id:tenant,campus_ids:[campus],status:"ACTIVE",capabilities:["care:write","feedback:read"]}]};
+ let entered!:()=>void,finish!:(value:Response)=>void;
+ const waiting=new Promise<void>(resolve=>{entered=resolve;});
+ const pending=new Promise<Response>(resolve=>{finish=resolve;});
+ const client=new InviteStaffChildMonthlyClient({baseUrl:"https://school.example",fetcher:async input=>{
+  const path=new URL(String(input)).pathname;
+  if(path.endsWith("/me"))return Response.json({data:me});
+  if(path.endsWith("/staff/directory")){entered();return pending;}
+  return Response.json({error:{code:"FORBIDDEN_SCOPE"}},{status:403});
+ }});
+ const restoring=client.restore(); await waiting; client.disconnect();
+ finish(Response.json({data:{campus:{id:campus,tenant_id:tenant},classes:[]}}));
+ await restoring; assert.equal(client.snapshot.status,"IDLE"); assert.equal(client.snapshot.error,null);
+ assert.deepEqual(client.snapshot.records,[]);
+});

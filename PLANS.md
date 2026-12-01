@@ -1,6 +1,80 @@
-CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_RELEASE_PENDING;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
+CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
+
+### A1.652 现网角色范围诊断与月报提示修复
+
+核心封存版本ebacfaab264d1ff84af64333efd41771a5ce4cda已按C981审批推送GitHub并部署腾讯云，两个网站切换02:44:44Z、公网19项通过；迁移身份已撤销。原13项未接模块只代表该线上核心版，本树后续已独立验证5项，8项仍在续作。最高管理员5校区、其他管理员仍1校区，经只读数据库逐岗位核对；老师现有负责班级0，家长有效关联0，未获依据不得替他们分班/绑定。两类月报403沿用服务端严格班级隔离，不增加权限、不修改名单或线上数据。关系审核对缺少binding:review的普通老师直接访问403为预期。consent-policies404为既有未接模块，另行完成持久化治理接口，不把它冒称已关闭。
+
+本次只修复网页和Mini的月报错误解释：只有从同一会话身份核实老师岗位、feedback:read及校区，并从同源班级目录核实该校区确实无负责班级，才提示“当前校区尚未分配负责班级，请联系校区管理员。”；其他403保持权限拒绝，401仍登录失效，网络/格式失败不误称未分班。请求晚到或退出不得复原旧资料；本地专用合成用例验证后再随同版候选构建。
+
+精确补充写集：
+- MODIFY packages/contracts/src/website-role.ts
+- MODIFY packages/contracts/test/website-access.test.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-monthly-client.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-child-monthly-client.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-monthly-client.test.ts
+- MODIFY apps/user-web/src/local-synthetic/invite-staff-child-monthly-client.test.ts
+- MODIFY apps/mini-program-taro/src/pages/staff/monthly/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- MODIFY apps/mini-program-taro/test/child-monthly-pages.test.mjs
+- MODIFY apps/mini-program-taro/test/helpers/staff-monthly-page-harness.mjs
+- MODIFY apps/mini-program-taro/test/helpers/child-monthly-page-harness.mjs（仅加载真实共享判断，不模拟规则）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
+
+### A1.652 文件、活动与发布联动续作（WEB-10已独立通过）
+
+真实PostgreSQL约束用例已先复现：已发布引用在撤销公开确认时仍可成功更新，属于PRODUCT_ISSUE；同一修正还对教师资料中的实际photo_asset_id补做状态约束，避免引用登记缺项时可归档公开照片。只修正未批准/未远端执行的006草稿，不改001—005或现网。
+
+DDL对象收敛：新增campus_media_assets、campus_activities、campus_media_references、campus_content_events四表；web_teacher_profiles只加可空photo_asset_id及同校区外键，不搬动旧照片或旧记录。引用表用三个真实复合外键分别指向活动、教师介绍和老师资源/指南，禁止只登记一个无法回读的引用名称。新上传加密数据有容量约束；公开图片需人工确认，私有PDF不进公开引用。活动编辑与公开快照分开；未来下架、替换与附件联动在同一事务及版本核对中处理。资源/指南当前状态为PUBLISHED/REVOKED，后续接入时按其实际规则，不捏造不存在的草稿状态。
+
+74b800327f3b92ffa97cfe6f7ad8033b473ce225的WEB-10独立复验通过：断网中文提示、清空旧列表、刷新200，受控503及非法日期不发请求，三角色隔离/退出保留。原审计49306与回修58298、其他已验收预览都保留；8项管理模块和机构账号审计仍开放。当前仅同一A1.652在C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-publishing/source、codex/a1652-content-publishing本地续作，无远端操作。
+
+三步：先实现真实素材存储/契约和迁移，本地测试输入与加密边界；再接活动持久化、引用一致性及明确人工发布/撤回，并用实际数据库验证跨角色/校区、版本并发与回滚；最后接网页/移动网页/Mini并独立复测，同版构建封存。保持主题、字体和现有页面风格；正式UI样板仍在功能发布后另供负责人挑选。
+
+采用现有PostgreSQL保存有界加密素材，不创建付费存储或依赖，不使用InMemoryCosStorage冒称真实存储，不把元数据登记冒称已上传文件。PNG/JPEG/WebP图片和私有PDF由服务器核实内容、字节数及SHA；图片仅在机构管理员确认公开许可、发布引用后才允许公开读取，PDF仅管理下载。单文件最多5MiB、每校区有限配额。加密使用既有服务端私有主密钥的独立用途派生，不在任何客户端或日志出现密钥；未配置时明确不可用。旧私有目录数据格式不改。实际远端新表/授予及配置用途须完成后形成精确可审阅提案，延续尚未批准边界；这里只做合成库迁移。
+
+公开活动草稿、已发布快照、版本和下架分开；修改草稿不能悄悄修改现网已发布内容。引用检查必须对应真实内容，跨校区拒绝；归档/软删除有引用时拒绝，撤回或更换引用须明确核对影响并原子更新关联公开状态。文件、活动和发布事件进入共享审计，读取不泄露正文/文件字节。历史静态构建素材、教师旧照片和指南引用须核对实际存储后接入，尚未接入时明确列出，不以空元数据伪称全部完成。
+
+本阶段精确写集（仅契约/存储地基；后续服务和各端文件在修改前补入同一记录）：
+- CREATE apps/api/test/campus-content-schema.test.ts（仅本机56532真实迁移约束验证）
+- MODIFY apps/api/package.json（把无数据库的加密/签名单测接入现有test脚本，不改依赖）
+- CREATE packages/contracts/src/campus-content.ts
+- CREATE packages/contracts/test/campus-content.test.ts
+- MODIFY packages/contracts/src/index.ts
+- MODIFY packages/contracts/package.json
+- CREATE apps/api/src/modules/campus-content/private-media.ts
+- CREATE apps/api/test/private-campus-media.test.ts
+- CREATE apps/api/prisma/migrations/202612010006_campus_content/migration.sql
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/** 与content-private/**仅本地工具/受限合成库/回执，排除Git/部署。
+- TEMP 临时依赖链接40项仅映射本树，不安装依赖/改锁；后续next-env和构建输出均排除。
+
+源码检出字节对齐（只从上批封存输入恢复行尾或复制已授权媒体，不改行为）：
+- RESTORE_BYTES_EOL_ONLY apps/admin-web/src/app/admin/audit-logs/page.page.tsx
+- RESTORE_BYTES_EOL_ONLY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- RESTORE_BYTES_EOL_ONLY apps/admin-web/src/app/production-module-status.ts
+- RESTORE_BYTES_EOL_ONLY apps/api/package.json
+- RESTORE_BYTES_EOL_ONLY apps/api/src/nest/admin-audit.controller.ts
+- RESTORE_BYTES_EOL_ONLY apps/api/src/nest/admin-audit.module.ts
+- RESTORE_BYTES_EOL_ONLY apps/api/src/nest/api-tokens.ts
+- RESTORE_BYTES_EOL_ONLY apps/api/src/nest/api.module.ts
+- RESTORE_BYTES_EOL_ONLY apps/api/src/nest/production-api-options.ts
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/config/index.ts
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/src/app.config.ts
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/src/auth/invite-session.ts
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/src/community/panel.tsx
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/src/pages/admin/audit/index.css
+- RESTORE_BYTES_EOL_ONLY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- COPY_AUTHORIZED_MEDIA apps/user-web/public/assets/field-poster.jpg
+- COPY_AUTHORIZED_MEDIA apps/user-web/public/assets/field.mp4
+- RESTORE_BYTES_EOL_ONLY packages/contracts/openapi/v1.json
+- RESTORE_BYTES_EOL_ONLY packages/contracts/package.json
+- RESTORE_BYTES_EOL_ONLY packages/contracts/src/index.ts
+- RESTORE_BYTES_EOL_ONLY packages/contracts/test/schema.test.ts
+- RESTORE_BYTES_EOL_ONLY tests/e2e/website-operation-audit.spec.mjs
 
 ### A1.652 独立复测WEB-10审计网络提示回修
 

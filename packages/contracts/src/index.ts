@@ -59,3 +59,5 @@ export * from "./campus-statistics.js";
 export * from "./staff-credentials.js";
 
 export * from "./operation-audit.js";
+
+export * from "./campus-content.js";
