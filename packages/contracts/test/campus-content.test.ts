@@ -8,7 +8,106 @@ import {
   parseCampusActivityDraft,
   parseCampusActivityCommand,
   parsePublicCampusActivity,
+  parseCampusMediaRow,
+  parseCampusActivityRow,
+  parseCampusContentProjection,
 } from "../src/campus-content.js";
+
+test("administrative content projections reject private bytes, foreign scope, duplicate IDs and inconsistent versions", () => {
+  const id = "a1652000-0000-4000-8000-000000000001";
+  const image = "a1652000-0000-4000-8000-000000000002";
+  const media = {
+    id: image,
+    title: "虚构照片",
+    mime: "image/png",
+    sizeBytes: 100,
+    checksum: "a".repeat(64),
+    state: "REFERENCED",
+    version: 2,
+    expiresOn: null,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    references: [
+      {
+        kind: "ACTIVITY",
+        id,
+        title: "虚构活动",
+        version: 3,
+        usage: ["DRAFT", "PUBLISHED"],
+      },
+    ],
+  };
+  const draft = {
+    id,
+    version: 3,
+    title: "虚构活动",
+    summary: "简介",
+    body: "正文",
+    startDate: "2026-12-01",
+    endDate: "2026-12-01",
+    location: "教室",
+    privateNotes: "管理员备注",
+    images: [{ id: image, alt: "活动照片" }],
+  };
+  const published = {
+    ...draft,
+    version: 2,
+    images: [{ id: image, alt: "活动照片", mime: "image/png" }],
+    publishedAt: "2026-12-01T00:00:00.000Z",
+  };
+  const { privateNotes: _private, ...publicValue } = published;
+  const activity = {
+    id,
+    version: 3,
+    status: "PUBLISHED",
+    draft,
+    published: publicValue,
+    updatedAt: "2026-12-01T01:00:00.000Z",
+  };
+  assert.deepEqual(parseCampusMediaRow(media), media);
+  assert.deepEqual(parseCampusActivityRow(activity), activity);
+  assert.deepEqual(
+    parseCampusContentProjection({ media: [media], activities: [activity] }),
+    { media: [media], activities: [activity] },
+  );
+  for (const changed of [
+    { ...media, encryptedPayload: "private" },
+    { ...media, tenantId: id },
+    { ...media, sizeBytes: 5242881 },
+    { ...media, state: "INVALID" },
+    {
+      ...media,
+      references: [{ ...media.references[0], usage: ["DRAFT", "DRAFT"] }],
+    },
+    {
+      ...media,
+      references: [{ ...media.references[0], privateNotes: "private" }],
+    },
+  ])
+    assert.equal(parseCampusMediaRow(changed), null);
+  for (const changed of [
+    { ...activity, draft: { ...draft, version: 2 } },
+    { ...activity, published: { ...publicValue, privateNotes: "private" } },
+    { ...activity, published: { ...publicValue, version: 4 } },
+    { ...activity, published: null },
+    { ...activity, campusId: id },
+  ])
+    assert.equal(parseCampusActivityRow(changed), null);
+  assert.equal(
+    parseCampusContentProjection({ media: [media, media], activities: [] }),
+    null,
+  );
+  assert.equal(
+    parseCampusContentProjection({
+      media: [],
+      activities: [activity, activity],
+    }),
+    null,
+  );
+  assert.equal(
+    parseCampusContentProjection({ media: [], activities: [], key: "private" }),
+    null,
+  );
+});
 
 test("public activity projection has only bounded public fields and confirmed image formats", () => {
   const value = {

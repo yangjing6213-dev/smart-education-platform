@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "../../admin-shell";
 import { FilesPanel } from "./files-panel";
+import { ContentPanel } from "../content/content-panel";
 import styles from "./files.module.css";
 
 export const metadata: Metadata = { title: "文件与引用管理" };
@@ -14,6 +15,8 @@ export default async function FilesPage({ searchParams }: PageProps) {
   const query = await searchParams;
   const servicePort =
     process.env.TASK20_NEXT_ADMIN_SERVICE_PORT === "4319" ? 4319 : null;
+
+  if(!servicePort)return <AdminShell currentPath="/admin/files"><ContentPanel mode="files"/></AdminShell>;
 
   return (
     <AdminShell currentPath="/admin/files">

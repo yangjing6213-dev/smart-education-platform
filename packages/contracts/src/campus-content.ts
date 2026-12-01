@@ -303,3 +303,116 @@ export function parsePublicCampusActivity(
     return null;
   return value as PublicCampusActivity;
 }
+
+const instant = (value: unknown): value is string =>
+  typeof value === "string" &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value;
+const uniqueIds = (rows: readonly { id: string }[]) =>
+  new Set(rows.map((row) => row.id.toLowerCase())).size === rows.length;
+export function parseCampusMediaRow(value: unknown): CampusMediaRow | null {
+  if (
+    !exact(value, [
+      "id",
+      "title",
+      "mime",
+      "sizeBytes",
+      "checksum",
+      "state",
+      "version",
+      "expiresOn",
+      "updatedAt",
+      "references",
+    ]) ||
+    !campusContentUuid(value.id) ||
+    !text(value.title, 120) ||
+    !(CAMPUS_MEDIA_MIMES as readonly unknown[]).includes(value.mime) ||
+    !Number.isSafeInteger(value.sizeBytes) ||
+    Number(value.sizeBytes) < 1 ||
+    Number(value.sizeBytes) > 5242880 ||
+    typeof value.checksum !== "string" ||
+    !/^[a-f0-9]{64}$/u.test(value.checksum) ||
+    typeof value.state !== "string" ||
+    !Object.hasOwn(CAMPUS_MEDIA_STATE_LABELS, value.state) ||
+    !version(value.version) ||
+    !(value.expiresOn === null || campusContentDay(value.expiresOn)) ||
+    !instant(value.updatedAt) ||
+    !Array.isArray(value.references) ||
+    value.references.length > 1000
+  )
+    return null;
+  const keys = new Set<string>();
+  for (const ref of value.references) {
+    if (
+      !exact(ref, ["kind", "id", "title", "version", "usage"]) ||
+      !["ACTIVITY", "TEACHER_INTRO", "FAMILY_GUIDE"].includes(
+        String(ref.kind),
+      ) ||
+      !campusContentUuid(ref.id) ||
+      !text(ref.title, 120) ||
+      !version(ref.version) ||
+      !Array.isArray(ref.usage) ||
+      ref.usage.length < 1 ||
+      ref.usage.length > 2 ||
+      ref.usage.some((u) => !["DRAFT", "PUBLISHED"].includes(u)) ||
+      new Set(ref.usage).size !== ref.usage.length
+    )
+      return null;
+    const key = ref.kind + ":" + ref.id.toLowerCase();
+    if (keys.has(key)) return null;
+    keys.add(key);
+  }
+  return value as CampusMediaRow;
+}
+export function parseCampusActivityRow(
+  value: unknown,
+): CampusActivityRow | null {
+  if (
+    !exact(value, [
+      "id",
+      "version",
+      "status",
+      "draft",
+      "published",
+      "updatedAt",
+    ]) ||
+    !campusContentUuid(value.id) ||
+    !version(value.version) ||
+    !["DRAFT", "PUBLISHED", "UNPUBLISHED"].includes(String(value.status)) ||
+    !instant(value.updatedAt)
+  )
+    return null;
+  const draft = parseCampusActivityDraft(value.draft);
+  if (!draft || draft.id !== value.id || draft.version !== value.version)
+    return null;
+  const published =
+    value.published === null
+      ? null
+      : parsePublicCampusActivity(value.published);
+  if (
+    (value.published !== null && !published) ||
+    (published &&
+      (published.id !== value.id || published.version > value.version)) ||
+    (value.status === "PUBLISHED" && !published) ||
+    (value.status === "DRAFT" && published)
+  )
+    return null;
+  return value as CampusActivityRow;
+}
+export function parseCampusContentProjection(
+  value: unknown,
+): CampusContentProjection | null {
+  if (
+    !exact(value, ["media", "activities"]) ||
+    !Array.isArray(value.media) ||
+    !Array.isArray(value.activities) ||
+    value.media.length > 200 ||
+    value.activities.length > 1000 ||
+    !value.media.every(parseCampusMediaRow) ||
+    !value.activities.every(parseCampusActivityRow) ||
+    !uniqueIds(value.media) ||
+    !uniqueIds(value.activities)
+  )
+    return null;
+  return value as CampusContentProjection;
+}

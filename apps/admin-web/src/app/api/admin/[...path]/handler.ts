@@ -1,3 +1,4 @@
+import {forwardWebsiteCampusContent} from "../../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
 import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy";
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
@@ -1809,6 +1810,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND", "未找到该服务。");
 
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  const content=await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString());
+  if(content)return content;
   const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);
   if(campus)return campus;
   const credentials = await forwardWebsiteStaffCredentials(request,path,apiOrigin()?.toString());

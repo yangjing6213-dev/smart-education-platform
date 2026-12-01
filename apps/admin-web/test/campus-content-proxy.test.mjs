@@ -1,0 +1,216 @@
+/* global Request, Response, URL */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { forwardWebsiteCampusContent } from "../../../packages/brand-assets/website-campus-content-proxy.ts";
+import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+const id = "a1652000-0000-4000-8000-000000000001";
+const row = {
+  id,
+  title: "虚构资料",
+  mime: "image/png",
+  sizeBytes: 4,
+  checksum: "a".repeat(64),
+  state: "PENDING",
+  version: 1,
+  expiresOn: null,
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  references: [],
+};
+function request(path = "", method = "GET", body, headers = {}) {
+  return new Request("https://site.example/api/admin/content" + path, {
+    method,
+    headers: {
+      cookie: "student_care_session=" + "s".repeat(43),
+      host: "site.example",
+      ...(method !== "GET"
+        ? { origin: "https://site.example", "content-type": "application/json" }
+        : {}),
+      ...headers,
+    },
+    ...(body !== undefined ? { body } : {}),
+  });
+}
+const invoke = (req, path = ["content"], origin = "https://api.example") =>
+  forwardWebsiteCampusContent(req, path, origin);
+test("content BFF enforces role, exact routes, same-origin and server-selected campus", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const role of ["parent", "staff"]) {
+      let calls = 0;
+      globalThis.fetch = fixtureFetch(role, async () => {
+        calls++;
+        return Response.json({ data: { media: [], activities: [] } });
+      });
+      assert.equal((await invoke(request())).status, 403);
+      assert.equal(calls, 0);
+    }
+    let calls = 0;
+    globalThis.fetch = fixtureFetch("admin", async (url, options) => {
+      calls++;
+      assert.equal(new URL(url).pathname, "/admin/content");
+      assert.equal(
+        options.headers.get("authorization"),
+        "Bearer " + "s".repeat(43),
+      );
+      assert.equal(options.headers.get("x-campus-selection"), id);
+      return Response.json({ data: { media: [], activities: [] } });
+    });
+    assert.equal(
+      (
+        await invoke(
+          request("", "GET", undefined, {
+            cookie:
+              "student_care_session=" +
+              "s".repeat(43) +
+              "; student_care_campus=" +
+              id,
+          }),
+        )
+      ).status,
+      200,
+    );
+    for (const req of [
+      request("?campusId=" + id),
+      request("", "GET", undefined, { "x-tenant-id": id }),
+      request("/media", "POST", "{}", { origin: "https://other.example" }),
+    ]) {
+      assert.equal(
+        (
+          await invoke(
+            req,
+            req.method === "POST" ? ["content", "media"] : ["content"],
+          )
+        ).status,
+        req.method === "POST" ? 403 : 400,
+      );
+    }
+    assert.equal(calls, 1);
+    assert.equal(
+      (await invoke(request(), ["content", "unexpected"])).status,
+      404,
+    );
+    assert.equal(
+      (await invoke(request(), ["content"], "http://remote.example")).status,
+      503,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("content BFF validates uploads, binary downloads, versioned commands and bounded output without leaking internals", async () => {
+  const original = globalThis.fetch;
+  try {
+    let posted;
+    globalThis.fetch = fixtureFetch("admin", async (url, options) => {
+      posted = { url: new URL(url), options };
+      return Response.json({ data: row }, { status: 201 });
+    });
+    const metadata = encodeURIComponent(
+      JSON.stringify({ id, title: "虚构资料", expiresOn: null }),
+    );
+    assert.equal(
+      (
+        await invoke(
+          request("/media", "POST", new Uint8Array([1, 2, 3, 4]), {
+            "content-type": "image/png",
+            "x-content-metadata": metadata,
+          }),
+          ["content", "media"],
+        )
+      ).status,
+      201,
+    );
+    assert.equal(posted.options.body.byteLength, 4);
+    assert.equal(posted.options.headers.get("x-content-metadata"), metadata);
+    assert.equal(
+      (
+        await invoke(
+          request("/media", "POST", new Uint8Array(5242881), {
+            "content-type": "image/png",
+            "x-content-metadata": metadata,
+          }),
+          ["content", "media"],
+        )
+      ).status,
+      413,
+    );
+    assert.equal(
+      (
+        await invoke(
+          request(
+            "/media/" + id + "/command",
+            "POST",
+            JSON.stringify({
+              version: 1,
+              action: "APPROVE",
+              confirmed: true,
+              tenantId: id,
+            }),
+          ),
+          ["content", "media", id, "command"],
+        )
+      ).status,
+      400,
+    );
+    for (const leaked of [
+      { ...row, encryptedPayload: "secret" },
+      { ...row, tenantId: id },
+    ]) {
+      globalThis.fetch = fixtureFetch("admin", async () =>
+        Response.json({ data: leaked }),
+      );
+      const result = await invoke(
+        request(
+          "/media/" + id,
+          "PATCH",
+          JSON.stringify({
+            version: 1,
+            title: row.title,
+            expiresOn: null,
+            confirmed: true,
+          }),
+        ),
+        ["content", "media", id],
+      );
+      assert.equal(result.status, 502);
+      assert(!(await result.text()).includes("secret"));
+    }
+    globalThis.fetch = fixtureFetch(
+      "admin",
+      async () =>
+        new Response(new Uint8Array([1, 2]), {
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": "inline; filename=unsafe.html",
+          },
+        }),
+    );
+    const download = await invoke(request("/media/" + id + "/file"), [
+      "content",
+      "media",
+      id,
+      "file",
+    ]);
+    assert.equal(download.status, 200);
+    assert.equal(
+      download.headers.get("content-disposition"),
+      'attachment; filename="' + id + '.pdf"',
+    );
+    assert.equal(download.headers.get("cache-control"), "private, no-store");
+    globalThis.fetch = fixtureFetch("admin", async () =>
+      Response.json(
+        { error: { message: "PRIVATE_SQL_OR_KEY" } },
+        { status: 500 },
+      ),
+    );
+    const failed = await invoke(request());
+    assert.equal(failed.status, 503);
+    assert(!(await failed.text()).includes("PRIVATE"));
+    globalThis.fetch = async () => {
+      throw new Error("Failed to fetch PRIVATE");
+    };
+    assert.equal((await invoke(request())).status, 503);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

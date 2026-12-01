@@ -24,6 +24,24 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 内容同源代理和管理页面第五步（仅本地）
+
+第四步HTTP与生产接线已保存2f328b120；上传/下载和角色边界两组用例、网页19项和Mini23项月报回归通过。下一步只接通素材、活动及发布三个页面：同源代理严格校验输入/输出，拒绝前端伪造范围及跨站写入，不放大旧代理的全局正文限制。管理员上传、确认素材、编辑草稿、核对后发布/撤下均用真实接口；仍被草稿或已发布内容引用的素材不能归档/删除，需先在相应内容中解除引用。草稿变更不自动覆盖公开快照。所有写操作保留版本冲突；切校区/退出/卸载后不得回显晚到的旧校区结果。现网、新006迁移及私有配置保持原授权边界。教师照片和指南引用、小程序和公开活动接入继续后续步骤，本步不宣称三项完整交付。
+
+精确补充写集：
+- MODIFY packages/contracts/src/campus-content.ts、packages/contracts/test/campus-content.test.ts（管理投影和公开列表校验）
+- CREATE packages/brand-assets/website-campus-content-proxy.ts
+- CREATE apps/admin-web/test/campus-content-proxy.test.mjs
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts（提前分发，不放宽旧正文限制）
+- CREATE apps/admin-web/src/app/admin/content/content-panel.tsx、content-panel.module.css
+- MODIFY apps/admin-web/src/app/admin/files/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/activities/page.page.tsx
+- MODIFY apps/admin-web/src/app/admin/publishing/page.page.tsx
+- MODIFY apps/admin-web/src/app/production-module-status.ts（三项页面切到真实同源接口；本地浏览器未通过不发布）
+- CREATE apps/admin-web/.next-a1652-content/**；构建临时生成next-env.d.ts仅哈希核对还原，不进入提交或包
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/**（本地测试、构建及同版合成预览；不含凭据）
+
 ### A1.652 内容接口第四步（仅本地）
 
 仅把本批新增导入放回源文件顶部（网页两个月报客户端、Mini两个月报页和本步API三文件）；不重排旧导入、不改原业务逻辑。两次HTTP启动缺失依赖已记为INFRASTRUCTURE_ISSUE，按声明闭包补齐contracts/auth/validation/tenant的现有TS编译产物后，HTTP及生产配置两个用例均通过。无安装或锁文件变化。
