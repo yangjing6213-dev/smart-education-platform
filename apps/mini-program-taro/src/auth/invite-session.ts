@@ -1,3 +1,4 @@
+import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
 import { parseStatisticsFilter } from "../../../../packages/contracts/src/campus-statistics.ts";
 export type InviteRole = "PARENT" | "STAFF" | "ADMIN";
@@ -65,6 +66,11 @@ const TOKEN = /^[A-Za-z0-9_-]{40,160}$/u;
 // Shared only for this process. Never use an uncleared logout credential for authorization again.
 const unclearedLogouts = new Set<string>();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+function isAuditRead(path:string,method:InviteRequestOptions["method"]):boolean {
+ if(method!=="GET")return false;
+ const m=/^\/admin\/operation-audit\?from=(\d{4}-\d{2}-\d{2})&to=(\d{4}-\d{2}-\d{2})(?:&source=([A-Z_]+))?(?:&cursor=([A-Za-z0-9_-]{30,512}))?$/u.exec(path);
+ return !!m&&!!parseOperationAuditFilter({from:m[1],to:m[2],...(m[3]?{source:m[3]}:{}),...(m[4]?{cursor:m[4]}:{})});
+}
 function isStatisticsRead(path: string, method: InviteRequestOptions["method"]): boolean {
   if (method !== "GET") return false;
   const match = /^\/admin\/campus-statistics\?from=(\d{4}-\d{2}-\d{2})&to=(\d{4}-\d{2}-\d{2})(?:&classRef=([^&#?]+))?$/u.exec(path);
@@ -277,7 +283,7 @@ export class InviteSession {
     const day = method === "GET" ? /^\/staff\/attendance-records\?service_date=(\d{4}-\d{2}-\d{2})$/u.exec(path)?.[1] : undefined;
     const date = day ? new Date(day + "T00:00:00.000Z") : undefined;
     const dayQuery = date !== undefined && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !isStatisticsRead(path, method)) throw new Error("接口路径无效。");
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !isStatisticsRead(path, method) && !isAuditRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;

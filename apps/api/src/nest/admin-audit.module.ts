@@ -1,3 +1,4 @@
+import {AUDIT_READ_GUARD} from "../modules/audit/prisma-operation-audit.service.js";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { AuditService } from "../modules/audit/audit.service.js";
 import {
@@ -15,6 +16,7 @@ export class AdminAuditModule {
       module: AdminAuditModule,
       controllers: [AdminAuditController],
       providers: [
+        {provide:AUDIT_READ_GUARD,useValue:options.auditReadGuard??null},
         {
           provide: AUDIT_SERVICE,
           useValue: options.auditService ?? new AuditService(),

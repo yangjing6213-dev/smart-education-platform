@@ -1,3 +1,4 @@
+import {PrismaOperationAuditService} from "../modules/audit/prisma-operation-audit.service.js";
 import { PrismaStaffCredentialsService } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import { readFileSync,lstatSync } from "node:fs";
 import { isAbsolute } from "node:path";
@@ -50,6 +51,7 @@ export function createProductionApiOptions(
   inviteAccounts: ReturnType<typeof parseInviteAccountsJson>,
   owner?: PersistedAccountOwner,
 ): ApiAppOptions {
+  const operationAudit=new PrismaOperationAuditService(prisma);
   const directory = configuredDirectory();
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
@@ -102,6 +104,8 @@ export function createProductionApiOptions(
     pickupExceptionOperations: new PrismaPickupExceptionService(prisma),
     supplyOperations: new PrismaSupplyRequestService(prisma),
     campusStatisticsOperations: new PrismaCampusStatisticsService(prisma),
+    operationAuditOperations:operationAudit,
+    auditReadGuard:context=>operationAudit.canReadLegacy(context),
     staffCredentialsOperations: new PrismaStaffCredentialsService(prisma),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),

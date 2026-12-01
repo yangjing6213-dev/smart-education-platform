@@ -890,6 +890,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/monthly-feedback",
     "/admin/monthly-feedback/{id}/publish",
     "/admin/monthly-feedback/{id}/review",
+    "/admin/operation-audit",
     "/admin/pickup-exceptions",
     "/admin/pickup-exceptions/{id}/review",
     "/admin/staff-credentials",
@@ -2704,4 +2705,9 @@ test("OpenAPI private staff credentials are manual campus-scoped metadata and im
  for(const [path,method] of [["/admin/staff-credentials","get"],["/admin/staff-credentials","post"],["/admin/staff-credentials/{id}/edit","post"]]){const op=d.paths[path!]?.[method!];assert.equal(op["x-required-capability"],"memberships:manage");assert.equal(op["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(op.security,[{bearerAuth:[]}]);assert.ok(op.responses["409"]);}
  for(const name of ["StaffCredentialCreate","StaffCredentialEdit","StaffCredentialRevision","StaffCredentialRow","StaffCredentialProjection"])assert.equal(d.components.schemas[name].additionalProperties,false);
  assert.equal(d.components.schemas.StaffCredentialRow.properties.history.items.$ref,"#/components/schemas/StaffCredentialRevision");assert(!("certificateNumber" in d.components.schemas.StaffCredentialCreate.properties));
+});
+
+test("OpenAPI operation audit is read-only, redacted, bounded and campus-admin only",()=>{
+ const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8")),r=d.paths["/admin/operation-audit"];assert.deepEqual(Object.keys(r),["get"]);assert.equal(r.get["x-required-capability"],"memberships:manage");assert.equal(r.get["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(r.get.security,[{bearerAuth:[]}]);assert.deepEqual(r.get.parameters.map((p:{name:string})=>p.name),["from","to","source","cursor"]);
+ for(const key of ["OperationAuditFilter","OperationAuditRow","OperationAuditPage","OperationAuditEnvelope"])assert.equal(d.components.schemas[key].additionalProperties,false);assert.equal(d.components.schemas.OperationAuditPage.properties.records.maxItems,50);assert(!("metadata" in d.components.schemas.OperationAuditRow.properties));assert(!("actorId" in d.components.schemas.OperationAuditRow.properties));
 });

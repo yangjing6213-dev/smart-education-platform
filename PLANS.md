@@ -2,6 +2,62 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
+### A1.652 持久化审计查询续作（证照独立预览保留）
+
+阶段记录：契约全量75项、Mini全量264项、双站相关类型检查、HTTP新旧入口权限、BFF2项及真实PG分页测试通过。新增跨来源操作者引用一致性断言先失败后修复：会员事件映射实际用户，再在校区内摘要化，避免同一人出现多个编号。105条微秒/同时间事件跨3页不重不漏，过滤游标变更拒绝、无业务写入；原始失败记录保留。OpenAPI只增加1路径/4模式，旧值不变。测试清单编辑误改月报元组已从HEAD恢复，仅在原精确路由数组追加新路径；无放宽断言。网页、官方Mini实点、构建和API回归仍须后续实际执行，当前不能发布。
+
+独立QA第八轮回执：证照主链/到期提醒不自动停用通过；补充老师账号创建→停用旧会话失效→恢复、资源与指南发布/撤回通过。原预览无停用人员历史和公开教师卡片，两项尚未独立覆盖，本预览加入专用样本。最后集成另需两名不同审核人转班及获授权虚构模型供应商样本；不使用现网账号或儿童数据。
+
+证照7ce6abcfafc397d16b140bba61360ace94c26b92已封存1267项源码输入；构建源46e034939bf3306e4b47d999fbeb6ec754284d4a之后仅测试配置/浏览器用例更正，产品不变。真实数据库/三角色网页/390px/原生Mini7项通过，独立预览http://127.0.0.1:53261及56527库保留运行供复测。统计80d第七轮独立PASS（65522），物资72b第六轮、接送异常e90第五轮PASS及各自原预览/数据不改。当前唯一批次A1.652；本项在C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-audit/source、codex/a1652-persistent-audit本地续作；无远端操作。
+
+文件引用、活动和发布存在实际内容联动，后续合并处理；本项先补只读共享审计。直接读取已持久化且具备明确校区的14类来源：校区人员、教师资料/家长评价、接送异常、物资、证照、餐食发布、监护绑定、成长记录、老师日报、班级月报、孩子月报、费用、转班、校区机构内容发布。不将健康/通知当前快照冒称不可变事件，不依据当前账号校区反推无校区的历史账号事件；界面列明覆盖来源，未接通模块不伪造日志。今后新增模块必须接入自己的实际追加事件。
+
+仅有效INSTITUTION_ADMIN且memberships:manage在可信所选校区可读；家长、老师和平台无权。新接口/admin/operation-audit；旧/admin/audit-logs及meal-publications在生产配置时也加同一持久角色复核，保留未配置生产操作服务时的冻结内存测试。只读事务、无写入控制；不新增表、能力、迁移或依赖。旧记录无校区的机构级内容发布不混进校区列表。
+
+每次最多31天含首尾，可选固定来源，固定50条分页。游标只含完整微秒UTC时间、排序摘要和当前筛选/范围摘要，始终由可信身份限定SQL范围，不作为授权；改变校区或筛选拒绝旧游标。保存微秒避免JS毫秒截断造成漏页。返回来源、固定动作、版本、时间、操作人标签及按租户/校区摘要化的对象/操作人引用，不返回儿童身份、正文、联系方式、密钥、票据或原请求。平台匿名运营另项处理。
+
+验证：契约非法范围/来源/私有字段与游标外形；真实临时PG56528多来源、微秒同毫秒分页不重不漏、日期/校区/角色/停用拒绝和零业务写入；HTTP/BFF防伪、旧审计入口拒绝；三角色网页和390px；Mini完整会话路径/官方工具；构建与回归。独立预览另用56529并保留已验收旧预览。共享依赖只临时链接本树，工作区包目标必须指向本树，生成next-env排除Git/部署。
+
+精确写集：
+- CREATE packages/contracts/src/operation-audit.ts
+- CREATE packages/contracts/test/operation-audit.test.ts
+- MODIFY packages/contracts/src/index.ts
+- MODIFY packages/contracts/package.json
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- CREATE apps/api/src/modules/audit/prisma-operation-audit.service.ts
+- CREATE apps/api/src/nest/operation-audit.controller.ts
+- CREATE apps/api/src/nest/operation-audit.module.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- MODIFY apps/api/src/nest/admin-audit.controller.ts
+- MODIFY apps/api/src/nest/admin-audit.module.ts
+- CREATE apps/api/test/prisma-operation-audit.integration.test.ts
+- CREATE apps/api/test/operation-audit-http.test.ts
+- MODIFY apps/api/package.json
+- CREATE packages/brand-assets/website-operation-audit-proxy.ts
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/admin-web/src/app/admin/audit-logs/page.page.tsx
+- CREATE apps/admin-web/src/app/admin/audit-logs/persistent-audit-panel.tsx
+- MODIFY apps/admin-web/src/app/production-module-status.ts
+- CREATE apps/admin-web/test/operation-audit-proxy.test.mjs
+- CREATE tests/e2e/website-operation-audit.spec.mjs
+- CREATE apps/mini-program-taro/src/audit/client.ts
+- CREATE apps/mini-program-taro/test/operation-audit.test.mjs
+- CREATE apps/mini-program-taro/src/pages/admin/audit/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/audit/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/audit/index.css
+- MODIFY apps/mini-program-taro/src/auth/invite-session.ts
+- MODIFY apps/mini-program-taro/src/app.config.ts
+- MODIFY apps/mini-program-taro/src/community/panel.tsx
+- MODIFY apps/mini-program-taro/config/index.ts
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- MODIFY PLANS.md
+- MODIFY docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/audit/**、artifacts/rc-a1652/run/audit-private/**（本地工具、受限合成库/凭据与回执，排除Git/部署）
+- TEMP apps/api/.dist-a1652-audit/**、apps/{user-web,admin-web}/.next-a1652-audit-*/**、apps/{user-web,admin-web}/next-env.d.ts
+
 ### A1.652 老师资格证照本地续作（统计独立预览保留）
 
 阶段证据：契约72项、Mini262项、数据库完整生命周期/四路并发/审计失败回滚、HTTP1项及BFF2项已执行通过。Mini类型检查发现ES2019不支持Array.at，改为等价下标访问，不改目标或安装polyfill；随后复验类型与相关契约。双站与API/Mini构建46e034939bf3306e4b47d999fbeb6ec754284d4a通过；真实数据库网页登记/修改/旧标签409/刷新/校区/390px/老师原任务访问通过，官方Mini7项内存合成实点通过且模拟移除。API相关回归442通过、8项既有数据库用例未运行（本项真实数据库闭环另有通过证据）；不是整批发布门禁。构建后只纠正API测试命令根路径和浏览器夹具路径/按实际可访问角色定位下拉框，不改产品代码，精确差异与输入回执保留。

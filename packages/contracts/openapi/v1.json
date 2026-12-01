@@ -8774,6 +8774,100 @@
           }
         }
       }
+    },
+    "/admin/operation-audit": {
+      "get": {
+        "operationId": "readCampusOperationAudit",
+        "summary": "Read current-campus persisted operation events",
+        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN. Inclusive Beijing dates, at most 31 days. Rejects unknown or duplicate query fields. Keyset pagination returns at most 50 records with all six timestamp microseconds preserved; cursor is bound to tenant/campus/filter and never authorizes access. The 14 fixed sources read stored event tables, not mutable snapshots. Excludes tenant-only account/security events, health/notice snapshots and institution events without historical campus. No record body, child data, contacts, raw actor IDs, credentials or arbitrary metadata. No total is claimed.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "memberships:manage",
+        "x-required-role": "INSTITUTION_ADMIN",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DIRECTORY",
+                "COMMUNITY",
+                "PICKUP",
+                "SUPPLY",
+                "CREDENTIAL",
+                "MEAL",
+                "BINDING",
+                "GROWTH",
+                "DAILY",
+                "CLASS_MONTHLY",
+                "CHILD_MONTHLY",
+                "FEES",
+                "TRANSFER",
+                "INSTITUTION"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{30,512}$",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Strict redacted event page in descending time/key order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationAuditEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "500": {
+            "description": "Event history could not be read; no partial projection returned."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16490,6 +16584,201 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StaffCredentialProjection"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "OperationAuditFilter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "DIRECTORY",
+              "COMMUNITY",
+              "PICKUP",
+              "SUPPLY",
+              "CREDENTIAL",
+              "MEAL",
+              "BINDING",
+              "GROWTH",
+              "DAILY",
+              "CLASS_MONTHLY",
+              "CHILD_MONTHLY",
+              "FEES",
+              "TRANSFER",
+              "INSTITUTION"
+            ]
+          }
+        }
+      },
+      "OperationAuditRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "action",
+          "version",
+          "actorLabel",
+          "actorRef",
+          "objectRef",
+          "occurredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "DIRECTORY",
+              "COMMUNITY",
+              "PICKUP",
+              "SUPPLY",
+              "CREDENTIAL",
+              "MEAL",
+              "BINDING",
+              "GROWTH",
+              "DAILY",
+              "CLASS_MONTHLY",
+              "CHILD_MONTHLY",
+              "FEES",
+              "TRANSFER",
+              "INSTITUTION"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CLASS_CREATED",
+              "STUDENT_SAVED",
+              "STUDENT_ARCHIVED",
+              "STUDENT_RESTORED",
+              "STAFF_SAVED",
+              "GUARDIAN_LINKED",
+              "GUARDIAN_CONTACT_SAVED",
+              "SAVED",
+              "PHOTO_SAVED",
+              "SUBMITTED",
+              "WITHDRAWN",
+              "APPROVED",
+              "REJECTED",
+              "REPORTED",
+              "FOLLOWED",
+              "RESOLVED",
+              "CREATED",
+              "UPDATED",
+              "EDITED",
+              "SUBMIT",
+              "CANCEL",
+              "CLAIM",
+              "CONFIRM",
+              "RETURN",
+              "OUT_OF_STOCK",
+              "PUBLISHED",
+              "UNPUBLISHED",
+              "ACTIVATED",
+              "RELEASED",
+              "RESUBMITTED",
+              "REVIEW_CONFIRMED",
+              "REVIEW_RETURNED",
+              "PUBLICATION_REVOKED",
+              "RECEIPT_READ",
+              "RECEIPT_ACKNOWLEDGED",
+              "SOURCES_CHANGED",
+              "CONFIRMATION_WITHDRAWN",
+              "SOURCES_INVALIDATED",
+              "CREATE",
+              "EDIT",
+              "PUBLISH",
+              "REVOKED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "actorLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "actorRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "objectRef": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$"
+          }
+        }
+      },
+      "OperationAuditPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "filters",
+          "records",
+          "nextCursor"
+        ],
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/OperationAuditFilter"
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/OperationAuditRow"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{30,512}$",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OperationAuditEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OperationAuditPage"
           },
           "request_id": {
             "type": "string",

@@ -1,3 +1,5 @@
+import type {OperationAuditOperations} from "../modules/audit/prisma-operation-audit.service.js";
+import type {AuditReadContext} from "../modules/audit/audit.service.js";
 import type { StaffCredentialsOperations } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import type { CampusStatisticsOperations } from "../modules/statistics/prisma-campus-statistics.service.js";
 import type { SupplyOperations } from "../modules/supplies/prisma-supply-request.service.js";
@@ -667,6 +669,8 @@ export interface ApiAppOptions {
   readonly pickupExceptionOperations?: PickupExceptionOperations;
   readonly supplyOperations?: SupplyOperations;
   readonly campusStatisticsOperations?: CampusStatisticsOperations;
+  readonly operationAuditOperations?:OperationAuditOperations;
+  readonly auditReadGuard?:(context:AuditReadContext)=>Promise<boolean>;
   readonly staffCredentialsOperations?: StaffCredentialsOperations;
   readonly parentLearningOperations?: ParentLearningOperations;
   readonly feesOperations?: FeesOperations;

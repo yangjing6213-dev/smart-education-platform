@@ -1,3 +1,4 @@
+import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
 import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy";
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
 import { forwardWebsiteCampus } from "../../../../../../../packages/brand-assets/website-campus-proxy.ts";
@@ -1812,6 +1813,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if(campus)return campus;
   const credentials = await forwardWebsiteStaffCredentials(request,path,apiOrigin()?.toString());
   if (credentials) return credentials;
+  const audit=await forwardWebsiteOperationAudit(request,path,apiOrigin()?.toString());
+  if(audit)return audit;
   const statistics = await forwardWebsiteCampusStatistics(request,path,apiOrigin()?.toString());
   if(statistics)return statistics;
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString(),true);

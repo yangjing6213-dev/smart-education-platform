@@ -1,0 +1,43 @@
+.mini-audit-page {
+  background: #f5f8ec;
+  padding: 24px;
+  min-height: 100vh;
+  color: #234b36;
+  box-sizing: border-box;
+}
+.mini-audit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 28px;
+  border: 1px solid #d8e4ca;
+  border-radius: 20px;
+  background: white;
+  line-height: 1.7;
+}
+.mini-audit-title {
+  font-size: 38px;
+  font-weight: 700;
+}
+.mini-audit-subtitle {
+  font-size: 30px;
+  font-weight: 700;
+}
+.mini-audit-message {
+  display: block;
+  margin: 18px 0;
+  line-height: 1.7;
+}
+.mini-audit-card .mini-field {
+  padding: 18px;
+  border: 1px solid #b5c9a4;
+  border-radius: 10px;
+}
+.mini-audit-card button {
+  width: 100%;
+}
+.mini-audit-footer {
+  display: grid;
+  gap: 16px;
+}

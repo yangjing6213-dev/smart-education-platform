@@ -1,3 +1,4 @@
+import {AUDIT_READ_GUARD} from "../modules/audit/prisma-operation-audit.service.js";
 import { activeMemberships, resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
 import { Controller, Get, Inject, Optional, Req, Res } from "@nestjs/common";
@@ -194,6 +195,7 @@ export class AdminAuditController {
     @Optional()
     @Inject(MEAL_PUBLICATION_AUDIT_SERVICE)
     private readonly mealPublicationAuditService?: MealPublicationAuditOperations | null,
+    @Optional() @Inject(AUDIT_READ_GUARD)private readonly canRead?:(context:AuditReadContext)=>Promise<boolean>,
   ) {}
 
   @Get("meal-publications")
@@ -221,6 +223,7 @@ export class AdminAuditController {
     if (!access.ok) {
       return response.status(access.status).json(errorBody(access.code, access.message, requestId));
     }
+    if(this.canRead&&!(await this.canRead(access.context)))return response.status(403).json(errorBody("FORBIDDEN_SCOPE","Scope access is not permitted.",requestId));
     if (this.mealPublicationAuditService == null) {
       return response
         .status(503)
@@ -254,6 +257,7 @@ export class AdminAuditController {
     if (!access.ok) {
       return response.status(access.status).json(errorBody(access.code, access.message, requestId));
     }
+    if(this.canRead&&!(await this.canRead(access.context)))return response.status(403).json(errorBody("FORBIDDEN_SCOPE","Scope access is not permitted.",requestId));
 
     const query = queryFromRequest(request.query);
     if (query === undefined) {

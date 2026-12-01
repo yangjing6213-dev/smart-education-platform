@@ -5,7 +5,6 @@ const localPrototypeTitles: Readonly<Record<string, string>> = {
   "/admin/consent-review": "数据授权复核",
   "/admin/privacy-requests": "隐私申请审核",
   "/admin/activities": "活动管理",
-  "/admin/audit-logs": "审计日志",
   "/admin/platform-operations": "平台运营",
   "/admin/publishing": "发布与下架",
 };
