@@ -29,7 +29,7 @@ const config = {
     enable: false,
   },
   mini: {
-    compile: { include: ["website-role.ts","website-community.ts","web-contact.ts","campus-directory.ts","attendance.ts","pickup-exception.ts","supply-workflow.ts","campus-statistics.ts"].map(file => resolve(__dirname,"../../../packages/contracts/src",file)) },
+    compile: { include: ["website-role.ts","website-community.ts","web-contact.ts","campus-directory.ts","attendance.ts","pickup-exception.ts","supply-workflow.ts","campus-statistics.ts","staff-credentials.ts"].map(file => resolve(__dirname,"../../../packages/contracts/src",file)) },
     postcss: {
       autoprefixer: {
         enable: true,

@@ -892,6 +892,8 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/monthly-feedback/{id}/review",
     "/admin/pickup-exceptions",
     "/admin/pickup-exceptions/{id}/review",
+    "/admin/staff-credentials",
+    "/admin/staff-credentials/{id}/edit",
     "/admin/student-transfers",
     "/admin/student-transfers/{id}/review",
     "/admin/supply-requests",
@@ -2694,4 +2696,12 @@ test("OpenAPI documents manual pickup incidents with scoped roles and fixed audi
   assert.equal(decision.additionalProperties, false);
   assert.deepEqual(decision.required, ["version", "action", "outcome"]);
   assert(!("credential" in document.components.schemas.PickupExceptionInput.properties));
+});
+
+
+test("OpenAPI private staff credentials are manual campus-scoped metadata and immutable history",()=>{
+ const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8"));
+ for(const [path,method] of [["/admin/staff-credentials","get"],["/admin/staff-credentials","post"],["/admin/staff-credentials/{id}/edit","post"]]){const op=d.paths[path!]?.[method!];assert.equal(op["x-required-capability"],"memberships:manage");assert.equal(op["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(op.security,[{bearerAuth:[]}]);assert.ok(op.responses["409"]);}
+ for(const name of ["StaffCredentialCreate","StaffCredentialEdit","StaffCredentialRevision","StaffCredentialRow","StaffCredentialProjection"])assert.equal(d.components.schemas[name].additionalProperties,false);
+ assert.equal(d.components.schemas.StaffCredentialRow.properties.history.items.$ref,"#/components/schemas/StaffCredentialRevision");assert(!("certificateNumber" in d.components.schemas.StaffCredentialCreate.properties));
 });

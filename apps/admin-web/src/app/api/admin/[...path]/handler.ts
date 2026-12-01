@@ -1,3 +1,4 @@
+import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy";
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
 import { forwardWebsiteCampus } from "../../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteCampusStatistics } from "../../../../../../../packages/brand-assets/website-campus-statistics-proxy.ts";
@@ -1809,6 +1810,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
   const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);
   if(campus)return campus;
+  const credentials = await forwardWebsiteStaffCredentials(request,path,apiOrigin()?.toString());
+  if (credentials) return credentials;
   const statistics = await forwardWebsiteCampusStatistics(request,path,apiOrigin()?.toString());
   if(statistics)return statistics;
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString(),true);

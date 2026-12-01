@@ -2,6 +2,56 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
+### A1.652 老师资格证照本地续作（统计独立预览保留）
+
+阶段证据：契约72项、Mini262项、数据库完整生命周期/四路并发/审计失败回滚、HTTP1项及BFF2项已执行通过。Mini类型检查发现ES2019不支持Array.at，改为等价下标访问，不改目标或安装polyfill；随后复验类型与相关契约。网页/原生完整实点仍待执行，不代表整批发布通过。
+
+运营统计80d53af2766ac1a7f84fa64ff8539aaf30d838c3已封存同源输入1250项；网页构建源2100d6f3与最后Mini范围差异逐项核对，原生7项、全部Mini260项和真实数据库/网页通过。独立预览http://127.0.0.1:65522及56525合成库保留运行，由独立三角色继续复验。原接送异常/物资两项独立PASS和所有原预览/历史不改；仍未上线。唯一活动批次保持A1.652，新的实现位于C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-credentials/source、codex/a1652-staff-credentials。
+
+本项将原型中三类资格材料的新增、日期/责任岗位维护、到期提醒与历史接入正式同源API和持久化；老师/机构管理员均可作为材料所属人员，但只有当前校区的有效机构管理员（memberships:manage并核实持久角色）可管理。家长、普通老师、平台身份不可读写。按可信租户/所选校区、人员成员关系隔离；新增仅允许有效老师/机构管理员账号，停用人员历史仍可读、不能修改。同一人员同类证照维护一条当前记录并保留更新历史，避免重复提交。期限只提醒，不自动核实证书真伪、判断从业资格或改变账号权限。
+
+新增staff_credentials与staff_credential_events两表，复合范围外键、同类唯一、条件版本、Serializable事务和同事务追加审计；不新增正式角色能力，不接外部服务，不上传证件照片或采集证件号码。精确远端SQL/最小表权限另行汇总申请，不继承原C981批准，不执行远端迁移。仅在新回环合成库56526测试，独立预览另用56527，不改旧数据库。网页复用现有主题/字体/CSS；Mini独立管理员页（37页）同步；保留明确本地开发开关下原型。
+
+验证先失败契约/完整Mini会话调用，再真实数据库新增更新/版本冲突/并发/审计失败回滚/校区与角色隔离/停用/到期边界，HTTP/BFF防伪和响应投影，三角色网页与390px，类型/Lint/构建及官方Mini内存合成实点。现有临时依赖按准确映射只用于本树验证，不安装包或改锁文件；生成next-env排除Git/部署。不会自动提交审批、改变人员权限或出具资格判断。
+
+精确写集：
+- CREATE packages/contracts/src/staff-credentials.ts
+- CREATE packages/contracts/test/staff-credentials.test.ts
+- MODIFY packages/contracts/src/index.ts
+- MODIFY packages/contracts/package.json
+- MODIFY packages/contracts/openapi/v1.json
+- MODIFY packages/contracts/test/schema.test.ts
+- CREATE apps/api/prisma/migrations/202612010005_staff_credentials/migration.sql
+- CREATE apps/api/src/modules/staff-credentials/prisma-staff-credentials.service.ts
+- CREATE apps/api/src/nest/staff-credentials.controller.ts
+- CREATE apps/api/src/nest/staff-credentials.module.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- CREATE apps/api/test/prisma-staff-credentials.integration.test.ts
+- CREATE apps/api/test/staff-credentials-http.test.ts
+- MODIFY apps/api/package.json
+- CREATE packages/brand-assets/website-staff-credentials-proxy.ts
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- MODIFY apps/admin-web/src/app/admin/staff-credentials/page.page.tsx
+- CREATE apps/admin-web/src/app/admin/staff-credentials/persistent-staff-credentials-panel.tsx
+- MODIFY apps/admin-web/src/app/production-module-status.ts
+- CREATE apps/admin-web/test/staff-credentials-proxy.test.mjs
+- CREATE tests/e2e/website-staff-credentials.spec.mjs
+- CREATE apps/mini-program-taro/src/staff-credentials/client.ts
+- CREATE apps/mini-program-taro/test/staff-credentials.test.mjs
+- CREATE apps/mini-program-taro/src/pages/admin/staff-credentials/index.tsx
+- CREATE apps/mini-program-taro/src/pages/admin/staff-credentials/index.config.ts
+- CREATE apps/mini-program-taro/src/pages/admin/staff-credentials/index.css
+- MODIFY apps/mini-program-taro/src/app.config.ts
+- MODIFY apps/mini-program-taro/src/community/panel.tsx
+- MODIFY apps/mini-program-taro/config/index.ts
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- MODIFY PLANS.md
+- MODIFY docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/staff-credentials/**、artifacts/rc-a1652/run/credentials-private/**（本地工具/受限合成库/凭据与回执，排除Git/部署）
+- TEMP apps/api/.dist-a1652-credentials/**、apps/{user-web,admin-web}/.next-a1652-credentials-*/**、apps/{user-web,admin-web}/next-env.d.ts（隔离产物）
+
 ### A1.652 运营统计本地续作（物资独立预览保留）
 
 原生工具连接恢复后发现 PRODUCT_ISSUE：Mini现有InviteSession仅允许无查询路径或考勤单日期，拦住新增统计日期筛选，请求未发送。失败证据native-first.log、native/receipt.json保留；停止盲试，按明确原因增加只限GET、固定统计路径、严格日期和编码班级的校验，不放宽其他路径。追加修改 src/auth/invite-session.ts 和现有统计集成测试；网页/API产品不变，只需重建Mini并重新原生复核。开发工具实际运行于F:/微信web开发者工具，插件旧C/D路径不可用，未改变全局配置或工具安装。

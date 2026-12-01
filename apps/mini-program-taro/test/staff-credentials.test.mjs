@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadStaffCredentials, saveStaffCredential } from "../src/staff-credentials/client.ts";
+import { InviteSession } from "../src/auth/invite-session.ts";
+import { URL } from "node:url";
+const staffId = "00000000-0000-4000-8000-000000000001",
+  id = "00000000-0000-4000-8000-000000000002";
+const draft = {
+    staffId,
+    category: "TEACHING_QUALIFICATION",
+    issueDate: "2026-01-01",
+    expiryDate: "2026-12-31",
+    responsibleRole: "CAMPUS_OWNER",
+  },
+  revision = {
+    version: 1,
+    action: "CREATED",
+    issueDate: draft.issueDate,
+    expiryDate: draft.expiryDate,
+    responsibleRole: draft.responsibleRole,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    byLabel: "虚构管理员",
+  };
+const row = {
+    id,
+    staffId,
+    staffLabel: "虚构老师",
+    category: draft.category,
+    issueDate: draft.issueDate,
+    expiryDate: draft.expiryDate,
+    responsibleRole: draft.responsibleRole,
+    version: 1,
+    updatedAt: revision.updatedAt,
+    expiryStatus: "EXPIRING_SOON",
+    history: [revision],
+  },
+  data = {
+    asOf: "2026-12-01",
+    staff: [{ id: staffId, label: "虚构老师", status: "ACTIVE" }],
+    records: [row],
+  };
+test("Mini credential manual metadata travels through real admin session paths", async () => {
+  const calls = [],
+    session = new InviteSession({
+      baseUrl: "https://api.example.invalid",
+      allowLocalHttp: false,
+      sessionStore: {
+        load: () => ({ accessToken: "a".repeat(43), expiresAt: "2099-01-01T00:00:00.000Z" }),
+        save() {},
+        clear() {},
+      },
+      request: async (url, options) => {
+        const path = new URL(url).pathname;
+        if (path === "/me")
+          return {
+            statusCode: 200,
+            data: {
+              data: {
+                actor_id: id,
+                display_name: "虚构管理员",
+                memberships: [{ status: "ACTIVE", capabilities: ["memberships:manage"] }],
+              },
+            },
+          };
+        calls.push({ path, method: options.method, data: options.data });
+        return { statusCode: options.method === "POST" ? 201 : 200, data: { data } };
+      },
+    });
+  await session.restore();
+  assert.deepEqual(await loadStaffCredentials((path) => session.getAuthenticated(path)), data);
+  assert.deepEqual(
+    await saveStaffCredential((path, value) => session.postAuthenticated(path, value), null, draft),
+    data,
+  );
+  assert.equal(calls[1].path, "/admin/staff-credentials");
+  assert.deepEqual(calls[1].data, draft);
+});
+test("Mini rejects forged input and stale or private credential receipts", async () => {
+  let calls = 0;
+  await assert.rejects(
+    saveStaffCredential(
+      async () => {
+        calls++;
+        return data;
+      },
+      null,
+      { ...draft, campusId: id },
+    ),
+  );
+  assert.equal(calls, 0);
+  await assert.rejects(loadStaffCredentials(async () => ({ ...data, phone: "private" })));
+  await assert.rejects(
+    saveStaffCredential(async () => data, id, {
+      version: 1,
+      issueDate: draft.issueDate,
+      expiryDate: draft.expiryDate,
+      responsibleRole: draft.responsibleRole,
+    }),
+  );
+  await assert.rejects(
+    saveStaffCredential(async () => data, "../other", {
+      version: 1,
+      issueDate: draft.issueDate,
+      expiryDate: draft.expiryDate,
+      responsibleRole: draft.responsibleRole,
+    }),
+  );
+});

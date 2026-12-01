@@ -1,3 +1,4 @@
+import { PersistentStaffCredentialsPanel } from "./persistent-staff-credentials-panel";
 import type { Metadata } from "next";
 import { AdminShell } from "../../admin-shell";
 import { StaffCredentialsPanel } from "./staff-credentials-panel";
@@ -12,6 +13,7 @@ type PageProps = Readonly<{
 const LOCAL_SERVICE_PORTS = new Set(["4317", "4319"]);
 
 export default async function StaffCredentialsPage({ searchParams }: PageProps) {
+  if (process.env.NODE_ENV === "production" || !process.env.TASK20_NEXT_ADMIN_SERVICE_PORT) return <AdminShell currentPath="/admin/staff-credentials"><PersistentStaffCredentialsPanel/></AdminShell>;
   const query = await searchParams;
   const port = process.env.TASK20_NEXT_ADMIN_SERVICE_PORT ?? query.localServicePort ?? "4317";
   const servicePort = LOCAL_SERVICE_PORTS.has(port) ? Number(port) : null;

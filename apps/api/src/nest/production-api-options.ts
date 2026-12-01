@@ -1,3 +1,4 @@
+import { PrismaStaffCredentialsService } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import { readFileSync,lstatSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { PrivateDirectory } from "../modules/directory/private-directory.js";
@@ -101,6 +102,7 @@ export function createProductionApiOptions(
     pickupExceptionOperations: new PrismaPickupExceptionService(prisma),
     supplyOperations: new PrismaSupplyRequestService(prisma),
     campusStatisticsOperations: new PrismaCampusStatisticsService(prisma),
+    staffCredentialsOperations: new PrismaStaffCredentialsService(prisma),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),

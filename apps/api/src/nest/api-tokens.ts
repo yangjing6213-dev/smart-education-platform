@@ -1,3 +1,4 @@
+import type { StaffCredentialsOperations } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import type { CampusStatisticsOperations } from "../modules/statistics/prisma-campus-statistics.service.js";
 import type { SupplyOperations } from "../modules/supplies/prisma-supply-request.service.js";
 import type { GuardianLink } from "@student-care/contracts";
@@ -666,6 +667,7 @@ export interface ApiAppOptions {
   readonly pickupExceptionOperations?: PickupExceptionOperations;
   readonly supplyOperations?: SupplyOperations;
   readonly campusStatisticsOperations?: CampusStatisticsOperations;
+  readonly staffCredentialsOperations?: StaffCredentialsOperations;
   readonly parentLearningOperations?: ParentLearningOperations;
   readonly feesOperations?: FeesOperations;
   readonly studentTransferOperations?: StudentTransferOperations;

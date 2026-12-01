@@ -1,3 +1,4 @@
+import { StaffCredentialsModule } from "./staff-credentials.module.js";
 import { resolveAuthContext } from "@student-care/auth";
 import { CampusDirectoryModule } from "./campus-directory.module.js";
 import { restrictCampusAuth } from "./campus-scope.js";
@@ -136,6 +137,7 @@ export class ApiModule {
         ...(authOptions.pickupExceptionOperations ? [PickupExceptionModule.register(authOptions)] : []),
         ...(authOptions.supplyOperations ? [SupplyRequestModule.register(authOptions)] : []),
         ...(authOptions.campusStatisticsOperations ? [CampusStatisticsModule.register(authOptions)] : []),
+        ...(authOptions.staffCredentialsOperations ? [StaffCredentialsModule.register(authOptions)] : []),
         ...(authOptions.parentLearningOperations
           ? [ParentLearningModule.register(authOptions)]
           : []),

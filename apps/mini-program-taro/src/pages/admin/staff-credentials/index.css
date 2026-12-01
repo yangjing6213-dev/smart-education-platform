@@ -1,0 +1,42 @@
+.mini-credentials-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24px;
+  background: #f5f8ec;
+  color: #234b36;
+}
+.mini-credentials-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 28px;
+  border: 1px solid #d8e4ca;
+  border-radius: 20px;
+  background: #fff;
+  line-height: 1.7;
+}
+.mini-credentials-title {
+  font-size: 38px;
+  font-weight: 700;
+}
+.mini-credentials-subtitle {
+  font-size: 30px;
+  font-weight: 700;
+}
+.mini-credentials-card .mini-field {
+  padding: 18px;
+  border: 1px solid #b5c9a4;
+  border-radius: 10px;
+}
+.mini-credentials-card button {
+  width: 100%;
+}
+.mini-credentials-card .mini-primary {
+  background: #78a92f;
+  color: #fff;
+}
+.mini-credentials-footer {
+  display: grid;
+  gap: 16px;
+}
