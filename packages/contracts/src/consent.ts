@@ -9,7 +9,7 @@ export interface ConsentPurposeDefinition {
   readonly dataClasses: readonly string[];
   readonly retentionDays: number;
   readonly retentionNotice: string;
-  readonly impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW";
+  readonly impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW" | "REQUIRES_HUMAN_REVIEW";
 }
 export type ConsentStatus = "ACTIVE" | "REVOKED";
 export type ConsentRetentionStatus =
@@ -35,7 +35,7 @@ export interface ConsentRecord {
   readonly policyVersion: "AI_LEARNING_POLICY_SYNTHETIC_V1" | null;
   readonly necessity: string;
   readonly dataClasses: readonly string[];
-  readonly impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW";
+  readonly impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW" | "REQUIRES_HUMAN_REVIEW";
   readonly authorizedByActorId: string;
   readonly authorizedAt: string;
   readonly revokedAt: string | null;

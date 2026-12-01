@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  headers: async()=>[{source:"/_next/static/media/:font(.*\\.ttf)",headers:[{key:"Access-Control-Allow-Origin",value:"*"}]}],
   output: "standalone",
   outputFileTracingRoot: resolve(__dirname, "../.."),
   distDir: process.env.TASK20_NEXT_DIST_DIR || ".next",

@@ -661,6 +661,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if(governance)return governance;
   const learningSessions=await forwardWebsiteLearningSessions(request,path,apiOrigin()?.toString());
   if(learningSessions)return learningSessions;
+  const learningReview=await forwardWebsiteLearningReview(request,path,apiOrigin()?.toString());
+  if(learningReview)return learningReview;
   const attachments=path[0]==="staff"&&path[1]==="content"?await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString()):undefined;
   if(attachments)return attachments;
   if (campus) return campus;
@@ -1006,3 +1008,4 @@ export function POST(request: Request, context: RouteContext): Promise<Response>
 export function PATCH(request: Request, context: RouteContext): Promise<Response> {
   return handle(request, context);
 }
+import {forwardWebsiteLearningReview} from "../../../../../../packages/brand-assets/website-learning-review-proxy.ts";

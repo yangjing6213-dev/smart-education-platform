@@ -1,6 +1,48 @@
+### A1.652 老师学习人工复核与WEB-17回修
+本地网站收尾复验：2026-12-01，双站新构建PASS，42项契约/OpenAPI检查PASS，真实数据库学习复核1组PASS；重新初始化独立合成数据库后，既有11条浏览器链和新增WEB-16/17、老师正常接手/发布/家长读回、角色/班级拒绝及重复409全部PASS。留存说明1366/390px实际对比度均7.928:1；公开原OPPO字体同源HEAD200及CORS为*。转班专用发起人使用明确的非标准合成岗位配置，只有原方案允许的发起能力和来源班分配，独立审核人另设；待审健康摘要已由同一合成家庭明确授权，班级待审通知保留供QA使用。未修改现网岗位或关系。初次新增浏览器脚本使用错误登录状态选择器、错误管理路径，两份失败回执保留；按实际页面和既有同源路径更正后，从新数据库完整复跑PASS。网站可独立交接，Mini编译、原生实测和全批发布门禁继续；模型配置假供应商独立验证仍待运行，不把网站checkpoint称为发布。
+- MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.config.ts、apps/api/src/modules/health-incidents/prisma-health-incident-review.service.ts（补齐残留用户可见“员工”称呼为“老师”，不改岗位枚举）
+
+在同一隔离候选补齐网站及Mini老师工作台的学习跟进入口：只允许实际STAFF且有care:write、所属校区及负责班级的老师读取固定练习的计数、知识点和家长联系请求，不开放原始作答或模型日志。按北京时间的日期只汇总已结束练习；存在进行中练习时先结束或等待，老师逐项核对并明确确认后，以当前来源指纹和串行事务生成既有不可变家长摘要，防止重复与过时发布。家长只读取已人工复核摘要；联系请求持久记录并在负责老师页面可读，不自动发送外部消息。新增入口不增加顶部六项导航、不修改现网岗位、班级或家庭关系，无新数据库迁移。
+
+精确写集：
+- CREATE packages/contracts/src/learning-review.ts、test/learning-review.test.ts；MODIFY packages/contracts/src/index.ts、package.json（补充本项测试命令，无依赖变更）、openapi/v1.json、test/schema.test.ts
+- CREATE apps/api/src/modules/learning/prisma-staff-learning-review.service.ts、apps/api/src/nest/staff-learning-review.module.ts、apps/api/test/prisma-staff-learning-review.integration.test.ts
+- MODIFY apps/api/src/nest/{api-tokens,api.module,production-api-options}.ts
+- CREATE packages/brand-assets/website-learning-review-proxy.ts、apps/user-web/test/learning-review-proxy.test.mjs
+- CREATE apps/user-web/src/app/web/staff/learning/{page.page.tsx,learning-review-panel.tsx}；MODIFY apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx、src/app/api-local/[...path]/handler.ts
+- MODIFY apps/user-web/src/local-synthetic/parent-learning-invite-client.ts及其test.ts、src/app/web/parent/learning/learning-panel.tsx（最小三字段联系回执、精确当前孩子/称呼/状态校验，首次201后保持READY，状态对应文案）
+- CREATE apps/mini-program-taro/src/learning/staff-learning-review.ts、src/pages/staff/learning/{index.tsx,index.config.ts}、test/staff-learning-review.test.mjs；MODIFY src/app.config.ts、src/pages/staff/workbench/index.tsx、test/staff-monthly-page.test.mjs、src/auth/invite-session.ts
+- CREATE artifacts/rc-a1652/run/learning-review/**（本地回归、合成夹具和独立同版预览）；MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+
+先最小契约和WEB-17失败复现，再实现服务和双端入口；验证普通家长/管理员/无班级老师/跨校区拒绝、旧指纹及重复发布409、首次联系成功/刷新读回和老师看到同一请求。沿用原15项全批门禁，不以局部通过替代。
+
 CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
 
 ### A1.652 学习网页链路与双端契约补齐
+### A1.652 小程序同步与最后业务联动
+- MODIFY apps/user-web/src/app/web/parent/binding/parent-binding-panel.module.css（WEB-16留存说明对比度，沿用原深绿色；普通文字至少4.5:1）
+- MODIFY packages/contracts/openapi/v1.json、packages/contracts/test/schema.test.ts（补齐既有CONTENT审计来源，与新ACCOUNT/ADMIN_OPERATIONS共17项；仅修正文档，不改变审计范围）
+- MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs（保留全部既有路由并精确增加两个新页面，原月报权限和交互断言不变）；配置compile.include补入已使用的packages/brand-assets/campus-dynamics.ts，避免构建器把TypeScript当普通JS。
+- MODIFY apps/admin-web/src/app/admin/audit-logs/persistent-audit-panel.tsx、apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx（整合206e37a3de4b72960d547438fed456e4c64eece0已实际验证的WEB-14/15显示修复，API权限与数据不变）
+- MODIFY packages/contracts/src/campus-governance.ts、campus-staff-operations.ts、platform-operations.ts（使用兼容ES2017的own-property判断，保留精确字段校验，不提高编译目标规避失败）
+
+网站管理候选de0900deb已封存并保留59244独立合成预览。本续作在C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-mini-completion/source，继承同一A1.652，不改I树。新增小程序快捷查看/人工处理：学习安全、用途授权与隐私、老师支持招聘、独立平台状态；复杂编辑仍按原方案由管理网页承担。保留账号/校区/班级边界、真实时间、明确确认与乐观版本，不新增模型调用或付费资源。字体沿用原始授权OPPO TTF，不做许可禁止的裁剪或修改，原22MB文件不塞进Mini主包；验证HTTPS网络加载、公开字体CORS和失败时可用性。四张公开头图自然3:1，其余首卡自适应左对齐；首页/账号资料与动态轮播保持原确认方案。
+
+精确写集：
+- CREATE apps/mini-program-taro/src/operations/campus-operations.ts、test/campus-operations.test.mjs
+- CREATE apps/mini-program-taro/src/pages/admin/operations/{index.tsx,index.config.ts,index.css}、src/pages/parent/privacy/{index.tsx,index.config.ts}
+- MODIFY apps/mini-program-taro/src/app.config.ts、src/auth/invite-session.ts、src/community/panel.tsx、src/pages/parent/binding/index.tsx、src/pages/parent/learning/index.tsx
+- MODIFY packages/contracts/src/consent.ts、apps/mini-program-taro/src/learning/parent-learning-sessions.ts、test/parent-learning-sessions.test.mjs（接受真实当前人工复核政策；旧原型仍仅为兼容）
+- MODIFY apps/mini-program-taro/src/app.tsx、src/app.css、config/index.ts、types/global.d.ts、src/pages/account/index.tsx
+- CREATE apps/mini-program-taro/src/brand-font.ts、test/brand-font.test.mjs、src/assets/brand-logo.png（指定原横版LOGO原字节）
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/{index.tsx,index.css}
+- MODIFY apps/user-web/next.config.ts（仅公开静态字体资源CORS，供小程序加载；无认证或私有图片暴露）
+- CREATE artifacts/rc-a1652/run/mini-completion/**（构建、类型、契约及同产物微信开发者工具检查；受限合成凭据另存）
+- TEMP_LINK原已核对40处依赖，仅workspace包指向本树；BUILD_ONLY packages/*/dist与Mini产物，依赖链接/构建产物不提交
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+
+先做契约/授权/路径反例与类型检查，再构建同一1.0.6候选并实际DevTools检查；最后封存全批15项门禁与准确SQL/权限/私有配置提案，取得新增远端变更的独立批准后执行既有GitHub/腾讯云/微信目标发布。此前现网只读。
+
 - MODIFY .gitattributes（008—010迁移明确LF，保持隔离树/后续Linux产物的SQL哈希一致）
 本批新增五项管理功能及账号安全审计已完成真实数据库与浏览器闭环：数据库5组PASS，HTTP2组PASS，严格同源/导航/错误反馈10项PASS，契约及OpenAPI固定路由检查PASS，双站构建和70个相关源码Lint PASS。网页练习另完成开始、先尝试、分层提示、巩固、完成及刷新读回；撤回真实进行中授权后会话关闭且作答被拒绝。五页390px无横向溢出，截图的抽屉过渡需等隐藏后拍摄，不把过渡中截图当成移动布局结果。账号审计仅新增事件，旧历史不回填。独立QA尚待本批封存后交接；Mini新增管理快捷页、授权/隐私与字体/头图同步、完整15项发布矩阵、老师学习人工摘要入口和最终远端精确迁移审批仍待处理，不冒称全批已完成。现网保持核心ebac版本，不执行003—010远端迁移。
 - MODIFY packages/contracts/openapi/v1.json、packages/contracts/test/schema.test.ts（新管理接口与账号审计来源的精确契约）；MODIFY tests/e2e/website-community.spec.mjs（去除已失效的13项未开通假设，保留同源、岗位和实际页面验证；完整新业务用真实数据库浏览器闭环验证）

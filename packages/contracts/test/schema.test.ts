@@ -999,6 +999,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/health-incidents/{incidentId}/revoke",
     "/staff/health-incidents/{incidentId}/submit",
     "/staff/health-incidents/{incidentId}/supplement",
+    "/staff/learning-review",
     "/staff/learning-summaries",
     "/staff/leave-requests",
     "/staff/leave-requests/{requestId}/review",
@@ -2738,7 +2739,7 @@ test("OpenAPI persisted governance and operations keep exact inputs, honest rece
  assert.equal(d.components.schemas.PlatformOperationsCatalog.properties.costAvailable.const,false);
  assert.deepEqual(d.components.schemas.CampusPrivacyRecord.properties.status.enum,["SUBMITTED","IN_REVIEW","RESPONDED","WITHDRAWN"]);
  assert.deepEqual(d.components.schemas.CampusLearningSafetyReport.properties.unrecorded.prefixItems.map((v:{const:string})=>v.const),["SEVERE_SAFETY_EVENTS","TEACHER_HANDOFFS"]);
- for(const source of ["ACCOUNT","ADMIN_OPERATIONS"])assert(d.paths["/admin/operation-audit"].get.parameters.find((v:{name:string})=>v.name==="source").schema.enum.includes(source));
+ for(const source of ["ACCOUNT","ADMIN_OPERATIONS","CONTENT"])assert(d.paths["/admin/operation-audit"].get.parameters.find((v:{name:string})=>v.name==="source").schema.enum.includes(source));
  const create=d.paths["/consents"].post.requestBody.content["application/json"].schema;
  assert.equal(create.additionalProperties,false);assert.equal(create.properties.confirmed.const,true);assert(!("tenantId" in create.properties));
 });

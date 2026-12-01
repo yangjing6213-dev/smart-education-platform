@@ -289,3 +289,5 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.itemCard .retentionNotes p { color: #44563f; }

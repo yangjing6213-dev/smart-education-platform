@@ -141,7 +141,7 @@ function staffView(record: HealthIncidentRow) {
     dispositionLabel: dispositionLabels[record.dispositionCode],
     summaryCode: record.summaryCode,
     reviewedBy: record.reviewedByMembershipId,
-    createdByLabel: "示例员工",
+    createdByLabel: "老师",
     updatedAt: record.updatedAt.toISOString(),
     synthetic: true as const,
   };

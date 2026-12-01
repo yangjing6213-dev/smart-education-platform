@@ -220,7 +220,7 @@ export function ParentLearningPanel() {
                     </button>
                   </form>
                   <div className={styles.contactRow}>
-                    <p>联系意向已记录；请通过机构联系方式与老师确认。</p>
+                    <p>{control.contactStatus === "RECORDED_LOCAL" ? "联系请求已记录，负责班级的老师可在学习跟进中查看；不会自动发送外部消息。" : "需要老师协助时，可记录联系请求，由负责班级的老师查看。"}</p>
                     <button
                       className={styles.secondaryButton}
                       data-parent-contact

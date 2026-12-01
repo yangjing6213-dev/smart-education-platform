@@ -299,13 +299,11 @@ export class ParentLearningInviteClient {
       {},
       (result) =>
         object(result) &&
-        hasExactKeys(result, ["id", "studentId", "studentLabel", "status", "createdAt"]) &&
+        hasExactKeys(result, ["studentId", "studentLabel", "status"]) &&
         result.studentId === studentId &&
         result.status === "RECORDED_LOCAL" &&
-        typeof result.id === "string" &&
-        typeof result.studentLabel === "string" &&
-        typeof result.createdAt === "string",
-      "联系意向已在本机记录，尚未发送消息。",
+        result.studentLabel === this.value.parentControls?.find((row) => row.studentId === studentId)?.studentLabel,
+      "联系请求已记录，负责班级的老师可在学习跟进中查看；不会自动发送外部消息。",
     );
   }
 

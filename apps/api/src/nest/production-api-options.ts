@@ -121,6 +121,7 @@ export function createProductionApiOptions(
     staffNoticeOperations: noticeService,
     parentNoticeOperations: noticeService,
     parentLearningOperations: new PrismaParentLearningSummaryService(prisma),
+    staffLearningReview: new PrismaStaffLearningReviewService(prisma),
     parentLearningSessionOperations: new PrismaParentLearningSessionService(prisma),
     learningInstitutionSettingOperations: new PrismaLearningInstitutionSettingService(prisma),
     feesOperations: new PrismaFeesService(prisma),
@@ -142,3 +143,4 @@ export function createProductionApiOptions(
     institutionService: new PrismaInstitutionService(prisma),
   };
 }
+import {PrismaStaffLearningReviewService} from "../modules/learning/prisma-staff-learning-review.service.js";

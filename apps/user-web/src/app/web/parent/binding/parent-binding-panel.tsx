@@ -278,15 +278,23 @@ export function ParentBindingPanel() {
                           涉及资料：{policy.dataClasses.join("、")}
                         </p>
                         <p className={styles.muted}>{policy.retentionNotice}</p>
-                        {activeConsent && consent ? (
-                          <>
-                            <p className={styles.stateLabel}>
-                              当前状态：已同意 · 版本 {consent.version}
+                        {consent && (
+                          <div className={styles.retentionNotes} data-parent-consent-retention={policy.key} data-retention-status={consent.retentionStatus}>
+                            <p className={styles.muted}>
+                              留存状态：{consent.retentionStatus === "REQUIRED_HOLD" ? "已记录保留复核" : consent.retentionStatus === "WITHIN_PERIOD" ? "复核周期内" : "待复核"}
                             </p>
                             <p className={styles.muted}>
                               留存复核周期 {consent.retentionDays} 天，下次复核 {consent.retainUntil.slice(0, 10)}
                             </p>
                             {consent.retentionOutcomeNotice && <p className={styles.muted}>{consent.retentionOutcomeNotice}</p>}
+                            {!activeConsent && <p className={styles.stateLabel}>当前状态：已撤回 · 版本 {consent.version}。留存复核不会恢复授权，本回执未更改业务资料。</p>}
+                          </div>
+                        )}
+                        {activeConsent && consent ? (
+                          <>
+                            <p className={styles.stateLabel}>
+                              当前状态：已同意 · 版本 {consent.version}
+                            </p>
                             <label className={styles.confirmation}>
                               <input
                                 checked={revokeConfirmations[index] ?? false}

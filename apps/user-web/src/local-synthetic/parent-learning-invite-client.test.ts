@@ -122,11 +122,9 @@ test("parent learning controls and contact use approved-child routes and never s
         control = { ...control, contactStatus: "RECORDED_LOCAL" };
         return envelope(
           {
-            id: "00000000-0000-4000-8000-0000000000c9",
             studentId,
             studentLabel: "示例学生甲",
             status: "RECORDED_LOCAL",
-            createdAt: "2026-10-19T00:01:00.000Z",
           },
           201,
         );
@@ -142,6 +140,9 @@ test("parent learning controls and contact use approved-child routes and never s
     maxHintLevel: 2,
   });
   await client.contactTeacher(studentId);
+
+  assert.equal(client.snapshot.status, "READY");
+  assert.match(client.snapshot.message, /已记录/u);
 
   assert.equal(client.snapshot.parentControls?.[0]?.enabled, false);
   assert.equal(client.snapshot.parentControls?.[0]?.maxDurationMinutes, 10);

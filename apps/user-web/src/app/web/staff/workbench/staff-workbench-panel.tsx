@@ -167,6 +167,7 @@ export function StaffWorkbenchPanel() {
             <DirectionIcon />
           </a>
         ) : null}
+        {services.includes("/web/staff/care") ? <a className={`${sharedStyles.secondaryButton} ${styles.actionButton}`} data-staff-learning-entry href="/web/staff/learning">学习跟进与摘要复核<DirectionIcon/></a> : null}
         {services.includes("/web/staff/daily") ? (
           <a
             className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}

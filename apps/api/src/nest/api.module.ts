@@ -122,6 +122,7 @@ export class ApiModule {
         ...(authOptions.campusOperations ? [CampusOperationsModule.register(authOptions)] : []),
         ...(authOptions.campusGovernanceOperations ? [CampusGovernanceModule.register(authOptions)] : []),
         ...(authOptions.campusStaffOperations ? [CampusStaffOperationsModule.register(authOptions)] : []),
+        ...(authOptions.staffLearningReview ? [StaffLearningReviewModule.register(authOptions)] : []),
         ...(authOptions.platformOperations ? [PlatformOperationsModule.register(authOptions)] : []),
         PublicContentModule.register(authOptions),
         PublicMealsModule.register(authOptions),
@@ -171,3 +172,4 @@ export class ApiModule {
     };
   }
 }
+import {StaffLearningReviewModule} from "./staff-learning-review.module.js";

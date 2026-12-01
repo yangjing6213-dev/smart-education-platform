@@ -357,7 +357,10 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version", "action"],
+                "required": [
+                  "version",
+                  "action"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -365,7 +368,11 @@
                   },
                   "action": {
                     "type": "string",
-                    "enum": ["CONFIRM", "RETURN", "ESCALATE"]
+                    "enum": [
+                      "CONFIRM",
+                      "RETURN",
+                      "ESCALATE"
+                    ]
                   }
                 }
               }
@@ -489,7 +496,10 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version", "dispositionCode"],
+                "required": [
+                  "version",
+                  "dispositionCode"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -560,7 +570,10 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version", "summaryCode"],
+                "required": [
+                  "version",
+                  "summaryCode"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -631,7 +644,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version"],
+                "required": [
+                  "version"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -675,7 +690,11 @@
         "description": "Requires care:write, care:review, or care:publish. Tenant, campus, and class access are resolved from trusted identity and server-side membership assignments.",
         "x-auth-required": true,
         "x-scope-required": true,
-        "x-required-capability": ["care:write", "care:review", "care:publish"],
+        "x-required-capability": [
+          "care:write",
+          "care:review",
+          "care:publish"
+        ],
         "responses": {
           "200": {
             "description": "Scoped staff records.",
@@ -765,7 +784,11 @@
         "summary": "Read a staff care record",
         "x-auth-required": true,
         "x-scope-required": true,
-        "x-required-capability": ["care:write", "care:review", "care:publish"],
+        "x-required-capability": [
+          "care:write",
+          "care:review",
+          "care:publish"
+        ],
         "responses": {
           "200": {
             "description": "Staff record.",
@@ -2328,11 +2351,18 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data", "request_id"],
+                  "required": [
+                    "data",
+                    "request_id"
+                  ],
                   "properties": {
                     "data": {
                       "type": "object",
-                      "required": ["bindingApplications", "documents", "ledger"],
+                      "required": [
+                        "bindingApplications",
+                        "documents",
+                        "ledger"
+                      ],
                       "properties": {
                         "bindingApplications": {
                           "type": "array",
@@ -2387,11 +2417,18 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data", "request_id"],
+                  "required": [
+                    "data",
+                    "request_id"
+                  ],
                   "properties": {
                     "data": {
                       "type": "object",
-                      "required": ["synthetic", "students", "documents"],
+                      "required": [
+                        "synthetic",
+                        "students",
+                        "documents"
+                      ],
                       "properties": {
                         "synthetic": {
                           "const": true
@@ -2461,7 +2498,11 @@
                   },
                   "document_type": {
                     "type": "string",
-                    "enum": ["FEE_ITEM", "BILL", "AGREEMENT"]
+                    "enum": [
+                      "FEE_ITEM",
+                      "BILL",
+                      "AGREEMENT"
+                    ]
                   },
                   "title": {
                     "type": "string",
@@ -2509,7 +2550,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data", "request_id"],
+                  "required": [
+                    "data",
+                    "request_id"
+                  ],
                   "properties": {
                     "data": {
                       "type": "object"
@@ -2564,7 +2608,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["expected_version"],
+                "required": [
+                  "expected_version"
+                ],
                 "properties": {
                   "expected_version": {
                     "type": "integer",
@@ -2582,11 +2628,19 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data", "request_id"],
+                  "required": [
+                    "data",
+                    "request_id"
+                  ],
                   "properties": {
                     "data": {
                       "type": "object",
-                      "required": ["id", "version", "status", "synthetic"],
+                      "required": [
+                        "id",
+                        "version",
+                        "status",
+                        "synthetic"
+                      ],
                       "properties": {
                         "id": {
                           "type": "string",
@@ -3589,7 +3643,10 @@
         "summary": "Read a staff attendance record",
         "x-auth-required": true,
         "x-scope-required": true,
-        "x-required-capability": ["attendance:write", "attendance:review"],
+        "x-required-capability": [
+          "attendance:write",
+          "attendance:review"
+        ],
         "responses": {
           "200": {
             "description": "Scoped attendance record.",
@@ -5037,7 +5094,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:read",
-        "x-required-capabilities": ["binding:read", "binding:apply"],
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
         "responses": {
           "200": {
             "description": "Safe pickup projection for the current guardian."
@@ -5068,7 +5128,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:apply",
-        "x-required-capabilities": ["binding:read", "binding:apply"],
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
         "responses": {
           "201": {
             "description": "The saved draft."
@@ -5112,11 +5175,17 @@
                   },
                   "recipient": {
                     "type": "string",
-                    "enum": ["pickup-alpha", "pickup-beta"]
+                    "enum": [
+                      "pickup-alpha",
+                      "pickup-beta"
+                    ]
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["REGULAR", "TEMPORARY"]
+                    "enum": [
+                      "REGULAR",
+                      "TEMPORARY"
+                    ]
                   },
                   "startDate": {
                     "type": "string",
@@ -5160,7 +5229,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:apply",
-        "x-required-capabilities": ["binding:read", "binding:apply"],
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
         "responses": {
           "200": {
             "description": "The active authorization."
@@ -5188,7 +5260,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version"],
+                "required": [
+                  "version"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -5220,7 +5294,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:apply",
-        "x-required-capabilities": ["binding:read", "binding:apply"],
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
         "responses": {
           "200": {
             "description": "The revoked authorization."
@@ -5248,7 +5325,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version"],
+                "required": [
+                  "version"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -5280,7 +5359,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:apply",
-        "x-required-capabilities": ["binding:read", "binding:apply"],
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
         "responses": {
           "200": {
             "description": "A single-use pickup credential and its expiry."
@@ -5308,7 +5390,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version"],
+                "required": [
+                  "version"
+                ],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -6245,7 +6329,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "attendance:write",
-        "x-required-capabilities": ["attendance:write"],
+        "x-required-capabilities": [
+          "attendance:write"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -6253,7 +6339,9 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["credential"],
+                "required": [
+                  "credential"
+                ],
                 "properties": {
                   "credential": {
                     "type": "string",
@@ -6296,7 +6384,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "attendance:write",
-        "x-required-capabilities": ["attendance:write"],
+        "x-required-capabilities": [
+          "attendance:write"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -6304,7 +6394,10 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["credential", "checks"],
+                "required": [
+                  "credential",
+                  "checks"
+                ],
                 "properties": {
                   "credential": {
                     "type": "string",
@@ -6315,7 +6408,11 @@
                   "checks": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["student", "recipient", "authorization"],
+                    "required": [
+                      "student",
+                      "recipient",
+                      "authorization"
+                    ],
                     "properties": {
                       "student": {
                         "type": "boolean",
@@ -6366,7 +6463,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:read",
-        "x-required-capabilities": ["feedback:read"],
+        "x-required-capabilities": [
+          "feedback:read"
+        ],
         "responses": {
           "200": {
             "description": "Child monthly report records within authorized assigned classes.",
@@ -6416,7 +6515,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:create",
-        "x-required-capabilities": ["feedback:create"],
+        "x-required-capabilities": [
+          "feedback:create"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -6478,7 +6579,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:create",
-        "x-required-capabilities": ["feedback:create"],
+        "x-required-capabilities": [
+          "feedback:create"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyReportId"
@@ -6545,7 +6648,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:submit",
-        "x-required-capabilities": ["feedback:submit"],
+        "x-required-capabilities": [
+          "feedback:submit"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyReportId"
@@ -6612,7 +6717,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:review",
-        "x-required-capabilities": ["feedback:read", "feedback:review"],
+        "x-required-capabilities": [
+          "feedback:read",
+          "feedback:review"
+        ],
         "responses": {
           "200": {
             "description": "Child monthly report records within authorized assigned classes.",
@@ -6664,7 +6772,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:review",
-        "x-required-capabilities": ["feedback:review"],
+        "x-required-capabilities": [
+          "feedback:review"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyReportId"
@@ -6731,7 +6841,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:publish",
-        "x-required-capabilities": ["feedback:publish"],
+        "x-required-capabilities": [
+          "feedback:publish"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyReportId"
@@ -6798,7 +6910,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:read",
-        "x-required-capabilities": ["binding:read"],
+        "x-required-capabilities": [
+          "binding:read"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyRelationshipId"
@@ -6855,7 +6969,9 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:read",
-        "x-required-capabilities": ["binding:read"],
+        "x-required-capabilities": [
+          "binding:read"
+        ],
         "parameters": [
           {
             "$ref": "#/components/parameters/ChildMonthlyRelationshipId"
@@ -7157,7 +7273,10 @@
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "feedback:review",
-        "x-required-capabilities": ["feedback:read", "feedback:review"],
+        "x-required-capabilities": [
+          "feedback:read",
+          "feedback:review"
+        ],
         "responses": {
           "200": {
             "description": "Internal class monthly summary only; publication does not distribute a parent report.",
@@ -7335,7 +7454,10 @@
         ],
         "x-auth-required": true,
         "x-scope-required": true,
-        "x-required-any-capability": ["students:transfer:request", "students:transfer:review"],
+        "x-required-any-capability": [
+          "students:transfer:request",
+          "students:transfer:review"
+        ],
         "responses": {
           "200": {
             "description": "List authorized student choices, transfer queue and audit history",
@@ -8779,7 +8901,7 @@
       "get": {
         "operationId": "readCampusOperationAudit",
         "summary": "Read current-campus persisted operation events",
-        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN. Inclusive Beijing dates, at most 31 days. Rejects unknown or duplicate query fields. Keyset pagination returns at most 50 records with all six timestamp microseconds preserved; cursor is bound to tenant/campus/filter and never authorizes access. The 16 fixed sources read stored event tables, not mutable snapshots. New account/security events snapshot the campus at event time, never reconstruct scope using current memberships. Excludes historical tenant-only account/security events, health/notice snapshots and institution events without historical campus. No record body, child data, contacts, raw actor IDs, credentials or arbitrary metadata. No total is claimed.",
+        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN. Inclusive Beijing dates, at most 31 days. Rejects unknown or duplicate query fields. Keyset pagination returns at most 50 records with all six timestamp microseconds preserved; cursor is bound to tenant/campus/filter and never authorizes access. The 17 fixed sources read stored event tables, not mutable snapshots. New account/security events snapshot the campus at event time, never reconstruct scope using current memberships. Excludes historical tenant-only account/security events, health/notice snapshots and institution events without historical campus. No record body, child data, contacts, raw actor IDs, credentials or arbitrary metadata. No total is claimed.",
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "memberships:manage",
@@ -8830,7 +8952,8 @@
                 "TRANSFER",
                 "INSTITUTION",
                 "ADMIN_OPERATIONS",
-                "ACCOUNT"
+                "ACCOUNT",
+                "CONTENT"
               ]
             }
           },
@@ -10280,6 +10403,111 @@
           }
         }
       }
+    },
+    "/staff/learning-review": {
+      "get": {
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "STAFF",
+        "x-required-capability": "care:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "readStaffLearningReview",
+        "summary": "Read assigned-class learning follow-up",
+        "description": "Persisted STAFF role, care:write and actual class assignment are all required. Shanghai date; ended fixed sessions only; current guardian consent required. Contact requests are visible to the assigned teacher without sending external messages. No raw answers or model logs. Explicit confirmation, exact source fingerprint, serializable transaction and unique child/date prevent stale or duplicate publication. Parent receives only the existing reviewed aggregate. No caller scope claims.",
+        "responses": {
+          "200": {
+            "description": "Strict scoped projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLearningReviewEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "$ref": "#/components/responses/ContentConflict"
+          }
+        },
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      },
+      "post": {
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "STAFF",
+        "x-required-capability": "care:write",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "publishStaffLearningReview",
+        "summary": "Publish a teacher-reviewed parent learning aggregate",
+        "description": "Persisted STAFF role, care:write and actual class assignment are all required. Shanghai date; ended fixed sessions only; current guardian consent required. Contact requests are visible to the assigned teacher without sending external messages. No raw answers or model logs. Explicit confirmation, exact source fingerprint, serializable transaction and unique child/date prevent stale or duplicate publication. Parent receives only the existing reviewed aggregate. No caller scope claims.",
+        "responses": {
+          "201": {
+            "description": "Strict scoped projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLearningReviewEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "$ref": "#/components/responses/ContentConflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLearningReviewInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10832,7 +11060,11 @@
       "GuardianBindingStudentOption": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "alias", "label"],
+        "required": [
+          "id",
+          "alias",
+          "label"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -10853,7 +11085,10 @@
       "GuardianBindingStudentOptionsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -10870,40 +11105,82 @@
       },
       "CareRecordStatus": {
         "type": "string",
-        "enum": ["DRAFT", "SUBMITTED", "RETURNED", "CONFIRMED", "CANCELLED", "EXCEPTION_PENDING"]
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "RETURNED",
+          "CONFIRMED",
+          "CANCELLED",
+          "EXCEPTION_PENDING"
+        ]
       },
       "CareArrival": {
         "type": "string",
-        "enum": ["ARRIVED_AS_PLANNED", "LATE", "ABSENT"]
+        "enum": [
+          "ARRIVED_AS_PLANNED",
+          "LATE",
+          "ABSENT"
+        ]
       },
       "CareHomework": {
         "type": "string",
-        "enum": ["COMPLETED", "IN_PROGRESS", "NEEDS_SUPPORT"]
+        "enum": [
+          "COMPLETED",
+          "IN_PROGRESS",
+          "NEEDS_SUPPORT"
+        ]
       },
       "CareMeal": {
         "type": "string",
-        "enum": ["FINISHED", "PARTIAL", "NOT_RECORDED"]
+        "enum": [
+          "FINISHED",
+          "PARTIAL",
+          "NOT_RECORDED"
+        ]
       },
       "CareRest": {
         "type": "string",
-        "enum": ["RESTED", "QUIET_ACTIVITY", "NOT_RECORDED"]
+        "enum": [
+          "RESTED",
+          "QUIET_ACTIVITY",
+          "NOT_RECORDED"
+        ]
       },
       "CareActivity": {
         "type": "string",
-        "enum": ["PARTICIPATED", "OBSERVED", "NOT_RECORDED"]
+        "enum": [
+          "PARTICIPATED",
+          "OBSERVED",
+          "NOT_RECORDED"
+        ]
       },
       "CareWellbeing": {
         "type": "string",
-        "enum": ["ROUTINE", "CHECK_IN", "FOLLOW_UP"]
+        "enum": [
+          "ROUTINE",
+          "CHECK_IN",
+          "FOLLOW_UP"
+        ]
       },
       "CareRecordReceiptStatus": {
         "type": "string",
-        "enum": ["UNREAD", "READ", "ACKNOWLEDGED"]
+        "enum": [
+          "UNREAD",
+          "READ",
+          "ACKNOWLEDGED"
+        ]
       },
       "CareRecordValues": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["arrival", "homework", "meal", "rest", "activity", "wellbeing"],
+        "required": [
+          "arrival",
+          "homework",
+          "meal",
+          "rest",
+          "activity",
+          "wellbeing"
+        ],
         "properties": {
           "arrival": {
             "$ref": "#/components/schemas/CareArrival"
@@ -10928,7 +11205,11 @@
       "CareRecordCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["student_id", "service_date", "values"],
+        "required": [
+          "student_id",
+          "service_date",
+          "values"
+        ],
         "properties": {
           "student_id": {
             "type": "string",
@@ -10946,7 +11227,10 @@
       "CareRecordUpdateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "values"],
+        "required": [
+          "version",
+          "values"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -10960,7 +11244,9 @@
       "CareRecordTransitionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -10971,7 +11257,10 @@
       "CareRecordReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -10979,14 +11268,21 @@
           },
           "action": {
             "type": "string",
-            "enum": ["confirm", "return"]
+            "enum": [
+              "confirm",
+              "return"
+            ]
           }
         }
       },
       "CareRecordReceiptInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "publication_version", "action"],
+        "required": [
+          "version",
+          "publication_version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -10998,7 +11294,10 @@
           },
           "action": {
             "type": "string",
-            "enum": ["read", "acknowledge"]
+            "enum": [
+              "read",
+              "acknowledge"
+            ]
           }
         }
       },
@@ -11080,7 +11379,11 @@
       "CareRecordStudentProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "student_display_ref", "class_ref"],
+        "required": [
+          "id",
+          "student_display_ref",
+          "class_ref"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -11097,7 +11400,10 @@
       "CareRecordStudentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11154,7 +11460,11 @@
       "HealthIncidentCreateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["studentId", "observationCode", "dispositionCode"],
+        "required": [
+          "studentId",
+          "observationCode",
+          "dispositionCode"
+        ],
         "properties": {
           "studentId": {
             "type": "string",
@@ -11162,18 +11472,29 @@
           },
           "observationCode": {
             "type": "string",
-            "enum": ["ROUTINE_OBSERVATION", "NEEDS_FOLLOW_UP", "URGENT_REVIEW"]
+            "enum": [
+              "ROUTINE_OBSERVATION",
+              "NEEDS_FOLLOW_UP",
+              "URGENT_REVIEW"
+            ]
           },
           "dispositionCode": {
             "type": "string",
-            "enum": ["OBSERVATION_RECHECKED", "FOLLOW_UP_SCHEDULED", "GUARDIAN_SUMMARY_PREPARED"]
+            "enum": [
+              "OBSERVATION_RECHECKED",
+              "FOLLOW_UP_SCHEDULED",
+              "GUARDIAN_SUMMARY_PREPARED"
+            ]
           }
         }
       },
       "HealthIncidentStudentOption": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "studentLabel"],
+        "required": [
+          "id",
+          "studentLabel"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -11189,7 +11510,10 @@
       "HealthIncidentStudentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11206,7 +11530,9 @@
       "HealthIncidentVersionRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -11238,7 +11564,9 @@
           },
           "status": {
             "type": "string",
-            "enum": ["PUBLISHED"]
+            "enum": [
+              "PUBLISHED"
+            ]
           },
           "studentLabel": {
             "type": "string",
@@ -11255,7 +11583,11 @@
           },
           "receiptStatus": {
             "type": "string",
-            "enum": ["UNREAD", "READ", "ACKNOWLEDGED"]
+            "enum": [
+              "UNREAD",
+              "READ",
+              "ACKNOWLEDGED"
+            ]
           },
           "updatedAt": {
             "type": "string",
@@ -11270,7 +11602,10 @@
       "HealthIncidentParentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/HealthIncidentParentProjection"
@@ -11284,7 +11619,10 @@
       "HealthIncidentParentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11386,7 +11724,11 @@
           },
           "observationCode": {
             "type": "string",
-            "enum": ["ROUTINE_OBSERVATION", "NEEDS_FOLLOW_UP", "URGENT_REVIEW"]
+            "enum": [
+              "ROUTINE_OBSERVATION",
+              "NEEDS_FOLLOW_UP",
+              "URGENT_REVIEW"
+            ]
           },
           "observationLabel": {
             "type": "string",
@@ -11394,7 +11736,10 @@
             "maxLength": 80
           },
           "dispositionCode": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "OBSERVATION_RECHECKED",
               "FOLLOW_UP_SCHEDULED",
@@ -11403,11 +11748,17 @@
             ]
           },
           "dispositionLabel": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 80
           },
           "summaryCode": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "FOLLOW_UP_IN_PROGRESS",
               "FOLLOW_UP_COMPLETED",
@@ -11416,7 +11767,10 @@
             ]
           },
           "reviewedBy": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "createdByLabel": {
@@ -11437,7 +11791,10 @@
       "HealthIncidentStaffEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/HealthIncidentStaffProjection"
@@ -11451,7 +11808,10 @@
       "HealthIncidentStaffListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11468,7 +11828,10 @@
       "CareRecordStaffEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/CareRecordStaffProjection"
@@ -11482,7 +11845,10 @@
       "CareRecordStaffListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11499,7 +11865,10 @@
       "CareRecordParentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/CareRecordParentProjection"
@@ -11513,7 +11882,10 @@
       "CareRecordParentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -11530,7 +11902,9 @@
       "HealthResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "properties": {
           "status": {
             "const": "ok"
@@ -11539,15 +11913,29 @@
       },
       "FilePurpose": {
         "type": "string",
-        "enum": ["ACTIVITY_MEDIA", "GUIDE_ATTACHMENT", "INSTITUTION_MEDIA"]
+        "enum": [
+          "ACTIVITY_MEDIA",
+          "GUIDE_ATTACHMENT",
+          "INSTITUTION_MEDIA"
+        ]
       },
       "FileMimeType": {
         "type": "string",
-        "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"]
+        "enum": [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "application/pdf"
+        ]
       },
       "FileScanState": {
         "type": "string",
-        "enum": ["PENDING", "SCANNING", "APPROVED", "REJECTED"]
+        "enum": [
+          "PENDING",
+          "SCANNING",
+          "APPROVED",
+          "REJECTED"
+        ]
       },
       "FileErrorCode": {
         "type": "string",
@@ -11572,7 +11960,12 @@
       "FileUploadIntentRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["declared_purpose", "mime_type", "size_bytes", "checksum"],
+        "required": [
+          "declared_purpose",
+          "mime_type",
+          "size_bytes",
+          "checksum"
+        ],
         "properties": {
           "declared_purpose": {
             "$ref": "#/components/schemas/FilePurpose"
@@ -11595,7 +11988,10 @@
       "FileCompleteRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["upload_intent", "bytes_base64"],
+        "required": [
+          "upload_intent",
+          "bytes_base64"
+        ],
         "properties": {
           "upload_intent": {
             "type": "string",
@@ -11672,7 +12068,12 @@
       "FileUploadIntentProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file_id", "token", "declared_purpose", "expires_at"],
+        "required": [
+          "file_id",
+          "token",
+          "declared_purpose",
+          "expires_at"
+        ],
         "properties": {
           "file_id": {
             "type": "string",
@@ -11694,7 +12095,10 @@
       "FileUploadIntentResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file", "intent"],
+        "required": [
+          "file",
+          "intent"
+        ],
         "properties": {
           "file": {
             "$ref": "#/components/schemas/FileRecordProjection"
@@ -11707,7 +12111,10 @@
       "FileUploadIntentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/FileUploadIntentResult"
@@ -11721,7 +12128,10 @@
       "FileRecordEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/FileRecordProjection"
@@ -11735,7 +12145,11 @@
       "FileReadLinkProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file_id", "read_link", "expires_at"],
+        "required": [
+          "file_id",
+          "read_link",
+          "expires_at"
+        ],
         "properties": {
           "file_id": {
             "type": "string",
@@ -11754,7 +12168,10 @@
       "FileReadLinkEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/FileReadLinkProjection"
@@ -11768,7 +12185,12 @@
       "FileReadProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file_id", "bytes_base64", "mime_type", "checksum"],
+        "required": [
+          "file_id",
+          "bytes_base64",
+          "mime_type",
+          "checksum"
+        ],
         "properties": {
           "file_id": {
             "type": "string",
@@ -11790,7 +12212,10 @@
       "FileReadEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/FileReadProjection"
@@ -11804,12 +12229,18 @@
       "FileErrorEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["error", "request_id"],
+        "required": [
+          "error",
+          "request_id"
+        ],
         "properties": {
           "error": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["code", "message"],
+            "required": [
+              "code",
+              "message"
+            ],
             "properties": {
               "code": {
                 "$ref": "#/components/schemas/FileErrorCode"
@@ -11840,20 +12271,34 @@
       },
       "PublicInstitutionRouteKind": {
         "type": "string",
-        "enum": ["profile", "home"]
+        "enum": [
+          "profile",
+          "home"
+        ]
       },
       "InstitutionAdminContentType": {
         "type": "string",
-        "enum": ["INSTITUTION", "HOME_BLOCK"]
+        "enum": [
+          "INSTITUTION",
+          "HOME_BLOCK"
+        ]
       },
       "InstitutionAdminContentStatus": {
         "type": "string",
-        "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED", "ARCHIVED"]
+        "enum": [
+          "DRAFT",
+          "PUBLISHED",
+          "UNPUBLISHED",
+          "ARCHIVED"
+        ]
       },
       "InstitutionContentBlock": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "text"],
+        "required": [
+          "kind",
+          "text"
+        ],
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/BlockKind"
@@ -11862,17 +12307,26 @@
             "type": "string"
           },
           "file_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "href": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
       "InstitutionContentBody": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["summary", "blocks"],
+        "required": [
+          "summary",
+          "blocks"
+        ],
         "properties": {
           "summary": {
             "type": "string"
@@ -11888,7 +12342,12 @@
       "InstitutionDraftPayload": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["title", "type", "visibility", "body"],
+        "required": [
+          "title",
+          "type",
+          "visibility",
+          "body"
+        ],
         "properties": {
           "title": {
             "type": "string"
@@ -11919,13 +12378,18 @@
       "InstitutionDraftRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["payload"],
+        "required": [
+          "payload"
+        ],
         "properties": {
           "payload": {
             "$ref": "#/components/schemas/InstitutionDraftPayload"
           },
           "expected_version": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 0
           }
         }
@@ -11933,7 +12397,10 @@
       "InstitutionDraftUpdateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["payload", "expected_version"],
+        "required": [
+          "payload",
+          "expected_version"
+        ],
         "properties": {
           "payload": {
             "$ref": "#/components/schemas/InstitutionDraftPayload"
@@ -11947,7 +12414,9 @@
       "InstitutionPublicationRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expected_version"],
+        "required": [
+          "expected_version"
+        ],
         "properties": {
           "expected_version": {
             "type": "integer",
@@ -11991,7 +12460,10 @@
             "format": "uuid"
           },
           "campus_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "type": {
@@ -12014,7 +12486,10 @@
             "$ref": "#/components/schemas/InstitutionContentBody"
           },
           "published_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "synthetic_data": {
@@ -12044,7 +12519,10 @@
       "InstitutionAdminContentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/InstitutionAdminContentRecord"
@@ -12057,16 +12535,30 @@
       },
       "ContentVisibility": {
         "type": "string",
-        "enum": ["PUBLIC", "MEMBERS", "STAFF", "ADMIN"]
+        "enum": [
+          "PUBLIC",
+          "MEMBERS",
+          "STAFF",
+          "ADMIN"
+        ]
       },
       "BlockKind": {
         "type": "string",
-        "enum": ["TEXT", "HEADING", "IMAGE_REF", "LINK_REF", "LIST"]
+        "enum": [
+          "TEXT",
+          "HEADING",
+          "IMAGE_REF",
+          "LINK_REF",
+          "LIST"
+        ]
       },
       "PublicContentBlock": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "text"],
+        "required": [
+          "kind",
+          "text"
+        ],
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/BlockKind"
@@ -12130,7 +12622,12 @@
       },
       "MembershipStatus": {
         "type": "string",
-        "enum": ["ACTIVE", "SUSPENDED", "REVOKED", "INVITED"]
+        "enum": [
+          "ACTIVE",
+          "SUSPENDED",
+          "REVOKED",
+          "INVITED"
+        ]
       },
       "IdentityCapability": {
         "type": "string",
@@ -12198,7 +12695,12 @@
       "MembershipDto": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["tenant_id", "campus_ids", "status", "capabilities"],
+        "required": [
+          "tenant_id",
+          "campus_ids",
+          "status",
+          "capabilities"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -12225,7 +12727,11 @@
       "MeResponseDto": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["actor_id", "display_name", "memberships"],
+        "required": [
+          "actor_id",
+          "display_name",
+          "memberships"
+        ],
         "properties": {
           "actor_id": {
             "type": "string",
@@ -12250,20 +12756,35 @@
       },
       "GuardianBindingApplicationStatus": {
         "type": "string",
-        "enum": ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "EXPIRED"]
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED",
+          "WITHDRAWN",
+          "EXPIRED"
+        ]
       },
       "GuardianRelationshipStatus": {
         "type": "string",
-        "enum": ["ACTIVE", "RELEASED"]
+        "enum": [
+          "ACTIVE",
+          "RELEASED"
+        ]
       },
       "GuardianRelationshipKind": {
         "type": "string",
-        "enum": ["GUARDIAN"]
+        "enum": [
+          "GUARDIAN"
+        ]
       },
       "GuardianBindingApplicationInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["student_candidate_ref", "relationship", "consent"],
+        "required": [
+          "student_candidate_ref",
+          "relationship",
+          "consent"
+        ],
         "properties": {
           "student_candidate_ref": {
             "type": "string",
@@ -12280,7 +12801,10 @@
       "GuardianBindingApplicationReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -12288,14 +12812,19 @@
           },
           "action": {
             "type": "string",
-            "enum": ["approve", "reject"]
+            "enum": [
+              "approve",
+              "reject"
+            ]
           }
         }
       },
       "GuardianRelationshipReleaseInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -12339,7 +12868,10 @@
             "format": "date-time"
           },
           "reviewed_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
@@ -12388,7 +12920,10 @@
       "GuardianBindingApplicationEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/GuardianBindingApplicationProjection"
@@ -12402,7 +12937,10 @@
       "GuardianBindingApplicationsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -12419,7 +12957,10 @@
       "GuardianRelationshipsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -12436,7 +12977,10 @@
       "GuardianRelationshipEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/GuardianRelationshipProjection"
@@ -12451,11 +12995,18 @@
         "type": "object",
         "description": "Knowledge point labels must be unique within each daily summary.",
         "additionalProperties": false,
-        "required": ["label", "sessionCount", "completedSessions"],
+        "required": [
+          "label",
+          "sessionCount",
+          "completedSessions"
+        ],
         "properties": {
           "label": {
             "type": "string",
-            "enum": ["两位数加法", "两位数加法与进位"]
+            "enum": [
+              "两位数加法",
+              "两位数加法与进位"
+            ]
           },
           "sessionCount": {
             "type": "integer",
@@ -12472,11 +13023,18 @@
       "ParentLearningKnowledgePointSummary": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["label", "sessionCount", "completedSessions"],
+        "required": [
+          "label",
+          "sessionCount",
+          "completedSessions"
+        ],
         "properties": {
           "label": {
             "type": "string",
-            "enum": ["两位数加法", "两位数加法与进位"]
+            "enum": [
+              "两位数加法",
+              "两位数加法与进位"
+            ]
           },
           "sessionCount": {
             "type": "integer",
@@ -12491,7 +13049,11 @@
       "ParentLearningStudent": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["studentId", "studentLabel", "classLabel"],
+        "required": [
+          "studentId",
+          "studentLabel",
+          "classLabel"
+        ],
         "properties": {
           "studentId": {
             "type": "string",
@@ -12532,7 +13094,11 @@
           },
           "maxDurationMinutes": {
             "type": "integer",
-            "enum": [5, 10, 15]
+            "enum": [
+              5,
+              10,
+              15
+            ]
           },
           "maxHintLevel": {
             "type": "integer",
@@ -12541,7 +13107,10 @@
           },
           "contactStatus": {
             "type": "string",
-            "enum": ["NOT_REQUESTED", "RECORDED_LOCAL"]
+            "enum": [
+              "NOT_REQUESTED",
+              "RECORDED_LOCAL"
+            ]
           }
         }
       },
@@ -12627,14 +13196,22 @@
       "ParentLearningControlsRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "maxDurationMinutes", "maxHintLevel"],
+        "required": [
+          "enabled",
+          "maxDurationMinutes",
+          "maxHintLevel"
+        ],
         "properties": {
           "enabled": {
             "type": "boolean"
           },
           "maxDurationMinutes": {
             "type": "integer",
-            "enum": [5, 10, 15]
+            "enum": [
+              5,
+              10,
+              15
+            ]
           },
           "maxHintLevel": {
             "type": "integer",
@@ -12700,7 +13277,12 @@
       "StaffLearningSummaryProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["studentId", "summaryDate", "reviewedByMembershipId", "reviewedAt"],
+        "required": [
+          "studentId",
+          "summaryDate",
+          "reviewedByMembershipId",
+          "reviewedAt"
+        ],
         "properties": {
           "studentId": {
             "type": "string",
@@ -12723,7 +13305,11 @@
       "ParentLearningSessionStartRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["questionId", "consentVersion", "durationMinutes"],
+        "required": [
+          "questionId",
+          "consentVersion",
+          "durationMinutes"
+        ],
         "properties": {
           "questionId": {
             "type": "string",
@@ -12735,22 +13321,38 @@
           },
           "durationMinutes": {
             "type": "integer",
-            "enum": [5, 10, 15]
+            "enum": [
+              5,
+              10,
+              15
+            ]
           }
         }
       },
       "ParentLearningSessionAnswerRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["itemId", "choice", "expectedVersion"],
+        "required": [
+          "itemId",
+          "choice",
+          "expectedVersion"
+        ],
         "properties": {
           "itemId": {
             "type": "string",
-            "enum": ["main", "practice-1", "practice-2"]
+            "enum": [
+              "main",
+              "practice-1",
+              "practice-2"
+            ]
           },
           "choice": {
             "type": "string",
-            "enum": ["A", "B", "C"]
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ]
           },
           "expectedVersion": {
             "type": "integer",
@@ -12761,7 +13363,10 @@
       "ParentLearningSessionHintRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["level", "expectedVersion"],
+        "required": [
+          "level",
+          "expectedVersion"
+        ],
         "properties": {
           "level": {
             "type": "integer",
@@ -12777,7 +13382,9 @@
       "ParentLearningSessionCloseRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expectedVersion"],
+        "required": [
+          "expectedVersion"
+        ],
         "properties": {
           "expectedVersion": {
             "type": "integer",
@@ -12788,11 +13395,18 @@
       "ParentLearningSessionChoice": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "label"],
+        "required": [
+          "id",
+          "label"
+        ],
         "properties": {
           "id": {
             "type": "string",
-            "enum": ["A", "B", "C"]
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ]
           },
           "label": {
             "type": "string",
@@ -12803,7 +13417,14 @@
       "ParentLearningSessionQuestion": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "grade", "subject", "prompt", "knowledgePoint", "choices"],
+        "required": [
+          "id",
+          "grade",
+          "subject",
+          "prompt",
+          "knowledgePoint",
+          "choices"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -12838,15 +13459,27 @@
       "ParentLearningSessionPractice": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "prompt", "choices", "answered", "correct"],
+        "required": [
+          "id",
+          "prompt",
+          "choices",
+          "answered",
+          "correct"
+        ],
         "properties": {
           "id": {
             "type": "string",
-            "enum": ["practice-1", "practice-2"]
+            "enum": [
+              "practice-1",
+              "practice-2"
+            ]
           },
           "prompt": {
             "type": "string",
-            "enum": ["326 + 47 = ？", "500 - 168 = ？"]
+            "enum": [
+              "326 + 47 = ？",
+              "500 - 168 = ？"
+            ]
           },
           "choices": {
             "type": "array",
@@ -12860,7 +13493,10 @@
             "type": "boolean"
           },
           "correct": {
-            "type": ["boolean", "null"]
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -12901,7 +13537,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "COMPLETED", "CLOSED", "EXPIRED"]
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "CLOSED",
+              "EXPIRED"
+            ]
           },
           "consentVersion": {
             "type": "string",
@@ -12928,7 +13569,11 @@
           },
           "durationMinutes": {
             "type": "integer",
-            "enum": [5, 10, 15]
+            "enum": [
+              5,
+              10,
+              15
+            ]
           },
           "startedAt": {
             "type": "string",
@@ -12964,9 +13609,15 @@
             "maximum": 3
           },
           "visibleHint": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": false,
-            "required": ["level", "text"],
+            "required": [
+              "level",
+              "text"
+            ],
             "properties": {
               "level": {
                 "type": "integer",
@@ -12994,7 +13645,10 @@
       "ParentLearningSessionEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ParentLearningSessionProjection"
@@ -13008,7 +13662,10 @@
       "ParentLearningSessionListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13026,7 +13683,10 @@
       "ParentLearningEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ParentLearningProjection"
@@ -13040,7 +13700,10 @@
       "ParentLearningControlEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ParentLearningControl"
@@ -13054,12 +13717,19 @@
       "ParentLearningContactEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["studentId", "studentLabel", "status"],
+            "required": [
+              "studentId",
+              "studentLabel",
+              "status"
+            ],
             "properties": {
               "studentId": {
                 "type": "string",
@@ -13084,7 +13754,10 @@
       "StaffLearningSummaryEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StaffLearningSummaryProjection"
@@ -13119,7 +13792,10 @@
       "ApiError": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message"],
+        "required": [
+          "code",
+          "message"
+        ],
         "properties": {
           "code": {
             "$ref": "#/components/schemas/ErrorCode"
@@ -13130,7 +13806,12 @@
           "details": {
             "type": "object",
             "additionalProperties": {
-              "type": ["string", "number", "boolean", "null"]
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
             }
           }
         }
@@ -13138,7 +13819,10 @@
       "ErrorEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["error", "request_id"],
+        "required": [
+          "error",
+          "request_id"
+        ],
         "properties": {
           "error": {
             "$ref": "#/components/schemas/ApiError"
@@ -13151,7 +13835,10 @@
       "InviteLoginRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["username", "password"],
+        "required": [
+          "username",
+          "password"
+        ],
         "properties": {
           "username": {
             "type": "string",
@@ -13168,7 +13855,11 @@
       "InviteLoginResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["access_token", "token_type", "expires_at"],
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_at"
+        ],
         "properties": {
           "access_token": {
             "type": "string",
@@ -13186,7 +13877,10 @@
       "InviteLoginEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/InviteLoginResponse"
@@ -13200,7 +13894,9 @@
       "InviteLogoutResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["logged_out"],
+        "required": [
+          "logged_out"
+        ],
         "properties": {
           "logged_out": {
             "const": true
@@ -13210,7 +13906,10 @@
       "InviteLogoutEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/InviteLogoutResponse"
@@ -13224,7 +13923,10 @@
       "MeEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/MeResponseDto"
@@ -13237,7 +13939,10 @@
       "MembershipsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/MembershipsResponseDto"
@@ -13250,7 +13955,10 @@
       "PublicContentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PublicContentResponseDto"
@@ -13263,7 +13971,14 @@
       "PublicTeacherCard": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "display_name", "headline", "subjects", "bio", "published_at"],
+        "required": [
+          "id",
+          "display_name",
+          "headline",
+          "subjects",
+          "bio",
+          "published_at"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -13295,7 +14010,10 @@
       "PublicTeacherEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PublicTeacherCard"
@@ -13350,7 +14068,10 @@
       "PublicActivitiesEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13366,7 +14087,12 @@
       "AdminMealDraftPayload": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["meal_date", "meal_type", "items", "notes"],
+        "required": [
+          "meal_date",
+          "meal_type",
+          "items",
+          "notes"
+        ],
         "properties": {
           "meal_date": {
             "type": "string",
@@ -13394,13 +14120,18 @@
       "AdminMealCreateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["payload"],
+        "required": [
+          "payload"
+        ],
         "properties": {
           "payload": {
             "$ref": "#/components/schemas/AdminMealDraftPayload"
           },
           "expected_version": {
-            "type": ["integer", "null"],
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1
           }
         }
@@ -13408,7 +14139,10 @@
       "AdminMealUpdateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["payload", "expected_version"],
+        "required": [
+          "payload",
+          "expected_version"
+        ],
         "properties": {
           "payload": {
             "$ref": "#/components/schemas/AdminMealDraftPayload"
@@ -13422,7 +14156,9 @@
       "AdminMealVersionRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expected_version"],
+        "required": [
+          "expected_version"
+        ],
         "properties": {
           "expected_version": {
             "type": "integer",
@@ -13473,14 +14209,21 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED"]
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "UNPUBLISHED"
+            ]
           },
           "version": {
             "type": "integer",
             "minimum": 1
           },
           "published_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "updated_at": {
@@ -13493,7 +14236,11 @@
             "maxItems": 2,
             "items": {
               "type": "string",
-              "enum": ["edit", "publish", "unpublish"]
+              "enum": [
+                "edit",
+                "publish",
+                "unpublish"
+              ]
             }
           }
         }
@@ -13501,7 +14248,10 @@
       "AdminMealEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/AdminMeal"
@@ -13514,7 +14264,10 @@
       "AdminMealListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13529,12 +14282,24 @@
       },
       "MealType": {
         "type": "string",
-        "enum": ["BREAKFAST", "LUNCH", "SNACK", "DINNER"]
+        "enum": [
+          "BREAKFAST",
+          "LUNCH",
+          "SNACK",
+          "DINNER"
+        ]
       },
       "PublicMeal": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "meal_date", "meal_type", "items", "notes", "published_at"],
+        "required": [
+          "id",
+          "meal_date",
+          "meal_type",
+          "items",
+          "notes",
+          "published_at"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -13567,7 +14332,10 @@
       "PublicMealsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13582,12 +14350,23 @@
       },
       "GuideCategory": {
         "type": "string",
-        "enum": ["ORIENTATION", "POLICY", "SAFETY"]
+        "enum": [
+          "ORIENTATION",
+          "POLICY",
+          "SAFETY"
+        ]
       },
       "GuideSearchProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "summary", "category", "tags", "version"],
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "category",
+          "tags",
+          "version"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -13616,7 +14395,10 @@
       "GuideSearchEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13632,7 +14414,10 @@
       "GuideFileProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["reference", "display_name"],
+        "required": [
+          "reference",
+          "display_name"
+        ],
         "properties": {
           "reference": {
             "type": "string"
@@ -13645,7 +14430,15 @@
       "GuideDetailProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "summary", "category", "tags", "version", "body"],
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "category",
+          "tags",
+          "version",
+          "body"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -13680,7 +14473,10 @@
       "GuideDetailEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/GuideDetailProjection"
@@ -13692,11 +14488,18 @@
       },
       "PartnerLinkPublicationStatus": {
         "type": "string",
-        "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED"]
+        "enum": [
+          "DRAFT",
+          "PUBLISHED",
+          "UNPUBLISHED"
+        ]
       },
       "PartnerLinkEnabledStatus": {
         "type": "string",
-        "enum": ["ENABLED", "DISABLED"]
+        "enum": [
+          "ENABLED",
+          "DISABLED"
+        ]
       },
       "PartnerLinkProjection": {
         "type": "object",
@@ -13821,7 +14624,10 @@
       "PartnerLinkSearchEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -13837,7 +14643,10 @@
       "PartnerLinkEntryEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PartnerLinkEntryProjection"
@@ -13849,7 +14658,13 @@
       },
       "ResourceCategory": {
         "type": "string",
-        "enum": ["LESSON", "EXERCISE", "READING", "REFERENCE", "WORKSHEET"]
+        "enum": [
+          "LESSON",
+          "EXERCISE",
+          "READING",
+          "REFERENCE",
+          "WORKSHEET"
+        ]
       },
       "ResourceErrorCode": {
         "type": "string",
@@ -13866,7 +14681,10 @@
       "ResourceError": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message"],
+        "required": [
+          "code",
+          "message"
+        ],
         "properties": {
           "code": {
             "$ref": "#/components/schemas/ResourceErrorCode"
@@ -13879,7 +14697,10 @@
       "ResourceErrorEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["error", "request_id"],
+        "required": [
+          "error",
+          "request_id"
+        ],
         "properties": {
           "error": {
             "$ref": "#/components/schemas/ResourceError"
@@ -13892,7 +14713,14 @@
       "ResourceSearchProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "summary", "category", "keywords", "version"],
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "category",
+          "keywords",
+          "version"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -13921,7 +14749,10 @@
       "ResourceSearchPage": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["items", "next_cursor"],
+        "required": [
+          "items",
+          "next_cursor"
+        ],
         "properties": {
           "items": {
             "type": "array",
@@ -13930,14 +14761,20 @@
             }
           },
           "next_cursor": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
       "ResourceSearchEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ResourceSearchPage"
@@ -13950,7 +14787,12 @@
       "ResourceFileProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["reference", "display_name", "read_intent", "expires_at"],
+        "required": [
+          "reference",
+          "display_name",
+          "read_intent",
+          "expires_at"
+        ],
         "properties": {
           "reference": {
             "type": "string"
@@ -13970,7 +14812,15 @@
       "ResourceDetailProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "summary", "category", "keywords", "version", "body"],
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "category",
+          "keywords",
+          "version",
+          "body"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -14005,7 +14855,10 @@
       "ResourceDetailEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ResourceDetailProjection"
@@ -14040,11 +14893,22 @@
           },
           "status": {
             "type": "string",
-            "enum": ["CREATED", "UPDATED", "PUBLISHED", "UNPUBLISHED", "COMPLETED"]
+            "enum": [
+              "CREATED",
+              "UPDATED",
+              "PUBLISHED",
+              "UNPUBLISHED",
+              "COMPLETED"
+            ]
           },
           "channel": {
             "type": "string",
-            "enum": ["ADMIN_WEB", "USER_WEB", "MINI_PROGRAM", "API"]
+            "enum": [
+              "ADMIN_WEB",
+              "USER_WEB",
+              "MINI_PROGRAM",
+              "API"
+            ]
           },
           "operation": {
             "type": "string",
@@ -14131,7 +14995,10 @@
       "AdminAuditLogsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14147,15 +15014,27 @@
       },
       "AttendanceStatus": {
         "type": "string",
-        "enum": ["NOT_ARRIVED", "ARRIVED", "DEPARTED"]
+        "enum": [
+          "NOT_ARRIVED",
+          "ARRIVED",
+          "DEPARTED"
+        ]
       },
       "AttendanceCorrectionStatus": {
         "type": "string",
-        "enum": ["PENDING", "APPROVED", "RETURNED"]
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "RETURNED"
+        ]
       },
       "AttendanceCorrectionReason": {
         "type": "string",
-        "enum": ["TIME_ENTRY_ERROR", "EVENT_ENTRY_ERROR", "LATE_ENTRY"]
+        "enum": [
+          "TIME_ENTRY_ERROR",
+          "EVENT_ENTRY_ERROR",
+          "LATE_ENTRY"
+        ]
       },
       "AttendanceRevisionAction": {
         "type": "string",
@@ -14171,22 +15050,39 @@
       },
       "AttendanceAction": {
         "type": "string",
-        "enum": ["create", "arrive", "depart", "correct", "approve", "return"]
+        "enum": [
+          "create",
+          "arrive",
+          "depart",
+          "correct",
+          "approve",
+          "return"
+        ]
       },
       "AttendanceValues": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["status", "arrival_time", "departure_time"],
+        "required": [
+          "status",
+          "arrival_time",
+          "departure_time"
+        ],
         "properties": {
           "status": {
             "$ref": "#/components/schemas/AttendanceStatus"
           },
           "arrival_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           },
           "departure_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           }
         }
@@ -14194,7 +15090,10 @@
       "AttendanceCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["student_id", "service_date"],
+        "required": [
+          "student_id",
+          "service_date"
+        ],
         "properties": {
           "student_id": {
             "type": "string",
@@ -14209,7 +15108,10 @@
       "AttendanceTransitionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "time"],
+        "required": [
+          "version",
+          "time"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14224,7 +15126,11 @@
       "AttendanceCorrectionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "reason", "proposed"],
+        "required": [
+          "version",
+          "reason",
+          "proposed"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14241,7 +15147,10 @@
       "AttendanceReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14249,14 +15158,21 @@
           },
           "action": {
             "type": "string",
-            "enum": ["approve", "return"]
+            "enum": [
+              "approve",
+              "return"
+            ]
           }
         }
       },
       "AttendanceStaffStudentProjection": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "student_display_ref", "class_ref"],
+        "required": [
+          "id",
+          "student_display_ref",
+          "class_ref"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -14310,11 +15226,17 @@
             "$ref": "#/components/schemas/AttendanceStatus"
           },
           "arrival_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           },
           "departure_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           },
           "corrected": {
@@ -14367,11 +15289,17 @@
             "$ref": "#/components/schemas/AttendanceStatus"
           },
           "arrival_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           },
           "departure_time": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
           },
           "corrected": {
@@ -14385,7 +15313,10 @@
       "AttendanceStaffEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/AttendanceStaffProjection"
@@ -14398,7 +15329,10 @@
       "AttendanceStaffListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14414,7 +15348,10 @@
       "AttendanceStudentsEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14430,7 +15367,10 @@
       "AttendanceParentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/AttendanceParentProjection"
@@ -14443,7 +15383,10 @@
       "AttendanceParentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14458,20 +15401,39 @@
       },
       "LeaveRequestStatus": {
         "type": "string",
-        "enum": ["SUBMITTED", "RETURNED", "CONFIRMED", "WITHDRAWN"]
+        "enum": [
+          "SUBMITTED",
+          "RETURNED",
+          "CONFIRMED",
+          "WITHDRAWN"
+        ]
       },
       "LeaveReasonCategory": {
         "type": "string",
-        "enum": ["FAMILY_ARRANGEMENT", "TEMPORARY_MATTER"]
+        "enum": [
+          "FAMILY_ARRANGEMENT",
+          "TEMPORARY_MATTER"
+        ]
       },
       "LeaveRequestAction": {
         "type": "string",
-        "enum": ["resubmit", "withdraw", "acknowledge", "confirm", "return"]
+        "enum": [
+          "resubmit",
+          "withdraw",
+          "acknowledge",
+          "confirm",
+          "return"
+        ]
       },
       "LeaveRequestCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["student_id", "start_date", "end_date", "reason_category"],
+        "required": [
+          "student_id",
+          "start_date",
+          "end_date",
+          "reason_category"
+        ],
         "properties": {
           "student_id": {
             "type": "string",
@@ -14493,7 +15455,12 @@
       "LeaveRequestResubmitInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "start_date", "end_date", "reason_category"],
+        "required": [
+          "version",
+          "start_date",
+          "end_date",
+          "reason_category"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14515,7 +15482,9 @@
       "LeaveRequestVersionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14526,7 +15495,10 @@
       "LeaveRequestReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14534,7 +15506,10 @@
           },
           "action": {
             "type": "string",
-            "enum": ["confirm", "return"]
+            "enum": [
+              "confirm",
+              "return"
+            ]
           }
         }
       },
@@ -14667,7 +15642,10 @@
       "LeaveRequestParentEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/LeaveRequestParentProjection"
@@ -14680,7 +15658,10 @@
       "LeaveRequestParentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14696,7 +15677,10 @@
       "LeaveRequestStaffEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/LeaveRequestStaffProjection"
@@ -14709,7 +15693,10 @@
       "LeaveRequestStaffListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14724,24 +15711,43 @@
       },
       "NoticeTemplateCode": {
         "type": "string",
-        "enum": ["INSTITUTION_ANNOUNCEMENT", "CLASS_ACTIVITY"]
+        "enum": [
+          "INSTITUTION_ANNOUNCEMENT",
+          "CLASS_ACTIVITY"
+        ]
       },
       "NoticeTarget": {
         "type": "string",
-        "enum": ["INSTITUTION", "CLASS"]
+        "enum": [
+          "INSTITUTION",
+          "CLASS"
+        ]
       },
       "NoticeStatus": {
         "type": "string",
-        "enum": ["DRAFT", "SUBMITTED", "RETURNED", "APPROVED", "PUBLISHED", "REVOKED"]
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "RETURNED",
+          "APPROVED",
+          "PUBLISHED",
+          "REVOKED"
+        ]
       },
       "NoticeReceiptStatus": {
         "type": "string",
-        "enum": ["UNREAD", "READ", "ACKNOWLEDGED"]
+        "enum": [
+          "UNREAD",
+          "READ",
+          "ACKNOWLEDGED"
+        ]
       },
       "InstitutionNoticeCreateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["templateCode"],
+        "required": [
+          "templateCode"
+        ],
         "properties": {
           "templateCode": {
             "const": "INSTITUTION_ANNOUNCEMENT"
@@ -14751,7 +15757,10 @@
       "ClassNoticeCreateRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["templateCode", "classRef"],
+        "required": [
+          "templateCode",
+          "classRef"
+        ],
         "properties": {
           "templateCode": {
             "const": "CLASS_ACTIVITY"
@@ -14776,7 +15785,9 @@
       "NoticeVersionRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14787,7 +15798,10 @@
       "NoticeReviewRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14795,7 +15809,10 @@
           },
           "action": {
             "type": "string",
-            "enum": ["APPROVE", "RETURN"]
+            "enum": [
+              "APPROVE",
+              "RETURN"
+            ]
           }
         }
       },
@@ -14914,7 +15931,10 @@
       "StaffNoticeEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StaffNoticeDto"
@@ -14928,7 +15948,10 @@
       "StaffNoticeListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14945,7 +15968,10 @@
       "ParentNoticeEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ParentNoticeDto"
@@ -14959,7 +15985,10 @@
       "ParentNoticeListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "array",
@@ -14976,7 +16005,10 @@
       "StaffDailyReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -14984,14 +16016,19 @@
           },
           "action": {
             "type": "string",
-            "enum": ["CONFIRM", "RETURN"]
+            "enum": [
+              "CONFIRM",
+              "RETURN"
+            ]
           }
         }
       },
       "StaffDailyWithdrawInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15028,39 +16065,75 @@
           },
           "status": {
             "type": "string",
-            "enum": ["SUBMITTED", "CONFIRMED", "RETURNED"]
+            "enum": [
+              "SUBMITTED",
+              "CONFIRMED",
+              "RETURNED"
+            ]
           },
           "values": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["arrival", "homework", "activity", "classroom", "followUp"],
+            "required": [
+              "arrival",
+              "homework",
+              "activity",
+              "classroom",
+              "followUp"
+            ],
             "properties": {
               "arrival": {
                 "type": "string",
-                "enum": ["ARRIVED_AS_PLANNED", "LATE", "ABSENT"]
+                "enum": [
+                  "ARRIVED_AS_PLANNED",
+                  "LATE",
+                  "ABSENT"
+                ]
               },
               "homework": {
                 "type": "string",
-                "enum": ["COMPLETED", "IN_PROGRESS", "NEEDS_SUPPORT"]
+                "enum": [
+                  "COMPLETED",
+                  "IN_PROGRESS",
+                  "NEEDS_SUPPORT"
+                ]
               },
               "activity": {
                 "type": "string",
-                "enum": ["PARTICIPATED", "OBSERVED", "NOT_RECORDED"]
+                "enum": [
+                  "PARTICIPATED",
+                  "OBSERVED",
+                  "NOT_RECORDED"
+                ]
               },
               "classroom": {
                 "type": "string",
-                "enum": ["ROUTINE", "NEEDS_ATTENTION", "NEEDS_FOLLOW_UP"]
+                "enum": [
+                  "ROUTINE",
+                  "NEEDS_ATTENTION",
+                  "NEEDS_FOLLOW_UP"
+                ]
               },
               "followUp": {
                 "type": "string",
-                "enum": ["NONE", "OBSERVE_TOMORROW", "OWNER_ATTENTION"]
+                "enum": [
+                  "NONE",
+                  "OBSERVE_TOMORROW",
+                  "OWNER_ATTENTION"
+                ]
               }
             }
           },
           "sourceCounts": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["TASK", "ATTENDANCE", "CARE_RECORD", "PICKUP", "PICKUP_EXCEPTION"],
+            "required": [
+              "TASK",
+              "ATTENDANCE",
+              "CARE_RECORD",
+              "PICKUP",
+              "PICKUP_EXCEPTION"
+            ],
             "properties": {
               "TASK": {
                 "type": "integer",
@@ -15092,7 +16165,11 @@
               {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["completedLearnerBand", "usedGuidance", "needsTeacherFollowUp"],
+                "required": [
+                  "completedLearnerBand",
+                  "usedGuidance",
+                  "needsTeacherFollowUp"
+                ],
                 "properties": {
                   "completedLearnerBand": {
                     "const": "2_PLUS"
@@ -15112,7 +16189,11 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["confirm", "return", "withdraw"]
+              "enum": [
+                "confirm",
+                "return",
+                "withdraw"
+              ]
             }
           },
           "authorLabel": {
@@ -15126,7 +16207,10 @@
       "StaffDailyReviewEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StaffDailyReviewRecord"
@@ -15139,12 +16223,17 @@
       "StaffDailyReviewListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["records"],
+            "required": [
+              "records"
+            ],
             "properties": {
               "records": {
                 "type": "array",
@@ -15206,7 +16295,12 @@
           },
           "targetType": {
             "type": "string",
-            "enum": ["CLASS", "STUDENT", "ACTIVITY", "CAMPUS"]
+            "enum": [
+              "CLASS",
+              "STUDENT",
+              "ACTIVITY",
+              "CAMPUS"
+            ]
           },
           "targetLabel": {
             "type": "string",
@@ -15219,7 +16313,11 @@
           },
           "priority": {
             "type": "string",
-            "enum": ["NORMAL", "IMPORTANT", "URGENT"]
+            "enum": [
+              "NORMAL",
+              "IMPORTANT",
+              "URGENT"
+            ]
           },
           "status": {
             "type": "string",
@@ -15234,8 +16332,16 @@
             ]
           },
           "result": {
-            "type": ["string", "null"],
-            "enum": ["COMPLETED_AS_PLANNED", "FOLLOW_UP_REQUIRED", "BLOCKED", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "COMPLETED_AS_PLANNED",
+              "FOLLOW_UP_REQUIRED",
+              "BLOCKED",
+              null
+            ]
           },
           "assigneeLabel": {
             "type": "string",
@@ -15271,7 +16377,13 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["claim", "start", "complete", "check", "cancel"]
+              "enum": [
+                "claim",
+                "start",
+                "complete",
+                "check",
+                "cancel"
+              ]
             }
           }
         }
@@ -15304,7 +16416,12 @@
           },
           "targetType": {
             "type": "string",
-            "enum": ["CLASS", "STUDENT", "ACTIVITY", "CAMPUS"]
+            "enum": [
+              "CLASS",
+              "STUDENT",
+              "ACTIVITY",
+              "CAMPUS"
+            ]
           },
           "targetRef": {
             "type": "string",
@@ -15352,7 +16469,12 @@
           },
           "targetType": {
             "type": "string",
-            "enum": ["CLASS", "STUDENT", "ACTIVITY", "CAMPUS"]
+            "enum": [
+              "CLASS",
+              "STUDENT",
+              "ACTIVITY",
+              "CAMPUS"
+            ]
           },
           "targetRef": {
             "type": "string",
@@ -15365,14 +16487,20 @@
           },
           "priority": {
             "type": "string",
-            "enum": ["NORMAL", "IMPORTANT", "URGENT"]
+            "enum": [
+              "NORMAL",
+              "IMPORTANT",
+              "URGENT"
+            ]
           }
         }
       },
       "StaffTaskVersionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15383,7 +16511,10 @@
       "StaffTaskCompleteInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "result"],
+        "required": [
+          "version",
+          "result"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15391,14 +16522,21 @@
           },
           "result": {
             "type": "string",
-            "enum": ["COMPLETED_AS_PLANNED", "FOLLOW_UP_REQUIRED", "BLOCKED"]
+            "enum": [
+              "COMPLETED_AS_PLANNED",
+              "FOLLOW_UP_REQUIRED",
+              "BLOCKED"
+            ]
           }
         }
       },
       "StaffTaskCheckInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15406,13 +16544,19 @@
           },
           "action": {
             "type": "string",
-            "enum": ["CONFIRM", "RETURN"]
+            "enum": [
+              "CONFIRM",
+              "RETURN"
+            ]
           }
         }
       },
       "StaffTaskEnvelope": {
         "type": "object",
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/InvitedStaffTaskView"
@@ -15425,12 +16569,17 @@
       },
       "StaffTaskListEnvelope": {
         "type": "object",
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["tasks"],
+            "required": [
+              "tasks"
+            ],
             "properties": {
               "tasks": {
                 "type": "array",
@@ -15448,12 +16597,19 @@
       },
       "AdminStaffTaskListEnvelope": {
         "type": "object",
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["tasks", "choices", "canAssign"],
+            "required": [
+              "tasks",
+              "choices",
+              "canAssign"
+            ],
             "properties": {
               "tasks": {
                 "type": "array",
@@ -15481,7 +16637,10 @@
       "LearningInstitutionSetting": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "version"],
+        "required": [
+          "enabled",
+          "version"
+        ],
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -15497,7 +16656,10 @@
       "LearningInstitutionSettingRequest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "expectedVersion"],
+        "required": [
+          "enabled",
+          "expectedVersion"
+        ],
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -15512,7 +16674,10 @@
       "LearningInstitutionSettingEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/LearningInstitutionSetting"
@@ -15525,7 +16690,11 @@
       "ChildMonthlyCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["studentId", "month", "supplements"],
+        "required": [
+          "studentId",
+          "month",
+          "supplements"
+        ],
         "properties": {
           "studentId": {
             "type": "string",
@@ -15544,7 +16713,10 @@
       "ChildMonthlyEditInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "supplements"],
+        "required": [
+          "version",
+          "supplements"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15559,7 +16731,9 @@
       "ChildMonthlyVersionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15571,7 +16745,10 @@
       "ChildMonthlyReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15580,14 +16757,20 @@
           },
           "action": {
             "type": "string",
-            "enum": ["CONFIRM", "RETURN"]
+            "enum": [
+              "CONFIRM",
+              "RETURN"
+            ]
           }
         }
       },
       "ChildMonthlyAcknowledgeInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["publicationVersion", "relationshipVersion"],
+        "required": [
+          "publicationVersion",
+          "relationshipVersion"
+        ],
         "properties": {
           "publicationVersion": {
             "type": "integer",
@@ -15604,7 +16787,10 @@
       "ChildMonthlySourceCounts": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["GROWTH_RECORD", "ATTENDANCE_OVERVIEW"],
+        "required": [
+          "GROWTH_RECORD",
+          "ATTENDANCE_OVERVIEW"
+        ],
         "properties": {
           "GROWTH_RECORD": {
             "type": "integer",
@@ -15659,7 +16845,14 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "SUBMITTED", "RETURNED", "CONFIRMED", "PUBLISHED", "REVIEW_REQUIRED"]
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "RETURNED",
+              "CONFIRMED",
+              "PUBLISHED",
+              "REVIEW_REQUIRED"
+            ]
           },
           "version": {
             "type": "integer",
@@ -15687,7 +16880,13 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["edit", "submit", "confirm", "return", "publish"]
+              "enum": [
+                "edit",
+                "submit",
+                "confirm",
+                "return",
+                "publish"
+              ]
             }
           }
         }
@@ -15695,7 +16894,11 @@
       "ChildMonthlyStudentOption": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "displayRef", "classRef"],
+        "required": [
+          "id",
+          "displayRef",
+          "classRef"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -15713,7 +16916,10 @@
       "ChildMonthlyStaffList": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["records", "students"],
+        "required": [
+          "records",
+          "students"
+        ],
         "properties": {
           "records": {
             "type": "array",
@@ -15785,7 +16991,9 @@
       "ChildMonthlyParentList": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["records"],
+        "required": [
+          "records"
+        ],
         "properties": {
           "records": {
             "type": "array",
@@ -15798,7 +17006,9 @@
       "ChildMonthlyAcknowledgement": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["acknowledged"],
+        "required": [
+          "acknowledged"
+        ],
         "properties": {
           "acknowledged": {
             "type": "boolean",
@@ -15809,7 +17019,10 @@
       "ChildMonthlyStaffReportEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ChildMonthlyStaffReport"
@@ -15823,7 +17036,10 @@
       "ChildMonthlyStaffListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ChildMonthlyStaffList"
@@ -15837,7 +17053,10 @@
       "ChildMonthlyParentListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ChildMonthlyParentList"
@@ -15851,7 +17070,10 @@
       "ChildMonthlyAcknowledgementEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ChildMonthlyAcknowledgement"
@@ -15874,26 +17096,45 @@
         "properties": {
           "learningParticipation": {
             "type": "string",
-            "enum": ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"]
+            "enum": [
+              "KEEP_WATCHING",
+              "PROGRESSING",
+              "FOLLOW_UP"
+            ]
           },
           "dailyHabits": {
             "type": "string",
-            "enum": ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"]
+            "enum": [
+              "KEEP_WATCHING",
+              "PROGRESSING",
+              "FOLLOW_UP"
+            ]
           },
           "activityParticipation": {
             "type": "string",
-            "enum": ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"]
+            "enum": [
+              "KEEP_WATCHING",
+              "PROGRESSING",
+              "FOLLOW_UP"
+            ]
           },
           "familySchoolCollaboration": {
             "type": "string",
-            "enum": ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"]
+            "enum": [
+              "KEEP_WATCHING",
+              "PROGRESSING",
+              "FOLLOW_UP"
+            ]
           }
         }
       },
       "MonthlyFeedbackCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["month", "supplements"],
+        "required": [
+          "month",
+          "supplements"
+        ],
         "properties": {
           "month": {
             "type": "string",
@@ -15907,7 +17148,10 @@
       "MonthlyFeedbackEditInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "supplements"],
+        "required": [
+          "version",
+          "supplements"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15922,7 +17166,9 @@
       "MonthlyFeedbackVersionInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version"],
+        "required": [
+          "version"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15934,7 +17180,10 @@
       "MonthlyFeedbackReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["version", "action"],
+        "required": [
+          "version",
+          "action"
+        ],
         "properties": {
           "version": {
             "type": "integer",
@@ -15943,7 +17192,10 @@
           },
           "action": {
             "type": "string",
-            "enum": ["CONFIRM", "RETURN"]
+            "enum": [
+              "CONFIRM",
+              "RETURN"
+            ]
           }
         }
       },
@@ -15980,7 +17232,14 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "SUBMITTED", "RETURNED", "CONFIRMED", "PUBLISHED", "REVIEW_REQUIRED"]
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "RETURNED",
+              "CONFIRMED",
+              "PUBLISHED",
+              "REVIEW_REQUIRED"
+            ]
           },
           "month": {
             "type": "string",
@@ -16000,7 +17259,11 @@
           "sourceCounts": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["GROWTH_RECORD", "ATTENDANCE_OVERVIEW", "STAFF_DAILY"],
+            "required": [
+              "GROWTH_RECORD",
+              "ATTENDANCE_OVERVIEW",
+              "STAFF_DAILY"
+            ],
             "properties": {
               "GROWTH_RECORD": {
                 "type": "integer",
@@ -16021,7 +17284,13 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "enum": ["edit", "submit", "confirm", "return", "publish"]
+              "enum": [
+                "edit",
+                "submit",
+                "confirm",
+                "return",
+                "publish"
+              ]
             }
           }
         }
@@ -16029,7 +17298,10 @@
       "MonthlyFeedbackRecordEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/MonthlyFeedbackRecord"
@@ -16042,12 +17314,18 @@
       "MonthlyFeedbackListEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["records", "canCreate"],
+            "required": [
+              "records",
+              "canCreate"
+            ],
             "properties": {
               "records": {
                 "type": "array",
@@ -16068,7 +17346,10 @@
       "StudentTransferCreateInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["student_id", "destination_class_ref"],
+        "required": [
+          "student_id",
+          "destination_class_ref"
+        ],
         "properties": {
           "student_id": {
             "type": "string",
@@ -16084,7 +17365,10 @@
       "StudentTransferReviewInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["expected_version", "decision"],
+        "required": [
+          "expected_version",
+          "decision"
+        ],
         "properties": {
           "expected_version": {
             "type": "integer",
@@ -16093,18 +17377,30 @@
           },
           "decision": {
             "type": "string",
-            "enum": ["APPROVE", "REJECT"]
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
           }
         }
       },
       "StudentTransferAudit": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["action", "actorId", "version", "occurredAt"],
+        "required": [
+          "action",
+          "actorId",
+          "version",
+          "occurredAt"
+        ],
         "properties": {
           "action": {
             "type": "string",
-            "enum": ["CREATED", "APPROVED", "REJECTED"]
+            "enum": [
+              "CREATED",
+              "APPROVED",
+              "REJECTED"
+            ]
           },
           "actorId": {
             "type": "string",
@@ -16163,7 +17459,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["PENDING", "APPROVED", "REJECTED"]
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
           },
           "version": {
             "type": "integer",
@@ -16175,7 +17475,10 @@
             "format": "date-time"
           },
           "reviewedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "isOwnRequest": {
@@ -16198,7 +17501,13 @@
       "StudentTransferListing": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["canRequest", "canReview", "students", "destinationClasses", "requests"],
+        "required": [
+          "canRequest",
+          "canReview",
+          "students",
+          "destinationClasses",
+          "requests"
+        ],
         "properties": {
           "canRequest": {
             "type": "boolean"
@@ -16211,7 +17520,11 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "label", "classRef"],
+              "required": [
+                "id",
+                "label",
+                "classRef"
+              ],
               "properties": {
                 "id": {
                   "type": "string",
@@ -16247,7 +17560,10 @@
       "StudentTransferEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StudentTransfer"
@@ -16261,7 +17577,10 @@
       "StudentTransferListingEnvelope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["data", "request_id"],
+        "required": [
+          "data",
+          "request_id"
+        ],
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StudentTransferListing"
@@ -18037,7 +19356,8 @@
               "TRANSFER",
               "INSTITUTION",
               "ADMIN_OPERATIONS",
-              "ACCOUNT"
+              "ACCOUNT",
+              "CONTENT"
             ]
           }
         }
@@ -18078,7 +19398,8 @@
               "TRANSFER",
               "INSTITUTION",
               "ADMIN_OPERATIONS",
-              "ACCOUNT"
+              "ACCOUNT",
+              "CONTENT"
             ]
           },
           "action": {
@@ -19853,6 +21174,184 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/PlatformSupportCase"
+          }
+        }
+      },
+      "StaffLearningReviewStudent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "studentId",
+          "studentLabel",
+          "classRef",
+          "usedMinutes",
+          "sessionCount",
+          "completedSessions",
+          "attentionCount",
+          "activeSessions",
+          "knowledgePoints",
+          "contactRequestedAt",
+          "publishedAt",
+          "canPublish",
+          "sourceFingerprint"
+        ],
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "classRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "usedMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "sessionCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "completedSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "attentionCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "activeSessions": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "knowledgePoints": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "sessionCount",
+                "completedSessions"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "enum": [
+                    "两位数加法",
+                    "两位数加法与进位"
+                  ]
+                },
+                "sessionCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "completedSessions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                }
+              }
+            }
+          },
+          "contactRequestedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "canPublish": {
+            "type": "boolean"
+          },
+          "sourceFingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "StaffLearningReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "assigned",
+          "students"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "assigned": {
+            "type": "boolean"
+          },
+          "students": {
+            "type": "array",
+            "maxItems": 10000,
+            "items": {
+              "$ref": "#/components/schemas/StaffLearningReviewStudent"
+            }
+          }
+        }
+      },
+      "StaffLearningReviewEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StaffLearningReview"
+          }
+        }
+      },
+      "StaffLearningReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "studentId",
+          "date",
+          "sourceFingerprint",
+          "confirmed"
+        ],
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sourceFingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "const": true
           }
         }
       }
