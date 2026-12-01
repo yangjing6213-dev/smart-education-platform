@@ -1,3 +1,4 @@
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
@@ -480,4 +481,3 @@ export default function StaffMonthlyPage() {
     </View>
   );
 }
-import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";

@@ -1,0 +1,383 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpException,
+  Inject,
+  Module,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+  type DynamicModule,
+} from "@nestjs/common";
+import { resolveAuthContext } from "@student-care/auth";
+import {
+  CAMPUS_MEDIA_MIMES,
+  campusContentUuid,
+  parseCampusMediaUpload,
+  parseCampusMediaMetadata,
+  parseCampusMediaCommand,
+  parseCampusActivityDraft,
+  parseCampusActivityCommand,
+  resolveWebsiteIdentity,
+} from "@student-care/contracts";
+import type { IncomingMessage } from "node:http";
+import type {
+  PrismaCampusMediaService,
+  CampusMediaContext,
+} from "../modules/campus-content/prisma-campus-media.service.js";
+import type { PrismaCampusActivityService } from "../modules/campus-content/prisma-campus-activity.service.js";
+import {
+  TRUSTED_AUTH_PROVIDER,
+  PUBLIC_MEAL_SCOPE_PROVIDER,
+  type ApiAppOptions,
+  type ApiHttpRequest,
+  type TrustedAuthProvider,
+  type PublicMealScopeProvider,
+} from "./api-tokens.js";
+export interface CampusContentOperations {
+  media: Pick<
+    PrismaCampusMediaService,
+    "list" | "upload" | "metadata" | "command" | "read" | "publicImage"
+  >;
+  activities: Pick<
+    PrismaCampusActivityService,
+    "list" | "save" | "command" | "publicList"
+  >;
+}
+const OPS = Symbol("CAMPUS_CONTENT_OPERATIONS"),
+  MAX_BYTES = 5 * 1024 * 1024;
+function rejected(status: number, code: string): HttpException {
+  return new HttpException(
+    {
+      error: {
+        code,
+        message:
+          status === 401
+            ? "登录已失效，请重新登录。"
+            : status === 403
+              ? "当前账号无权访问此校区或功能。"
+              : status === 404
+                ? "资料不存在或暂不可用。"
+                : status === 409
+                  ? "资料、版本或引用已变化，请刷新后核对。"
+                  : status === 413
+                    ? "文件不能超过5MB。"
+                    : status === 408
+                      ? "文件上传超时，请重试。"
+                      : status === 400
+                        ? "请核对填写内容或文件格式。"
+                        : "内容服务暂不可用，请稍后重试。",
+      },
+    },
+    status,
+  );
+}
+function reject(status: number, code: string): never {
+  throw rejected(status, code);
+}
+async function binaryBody(request: ApiHttpRequest): Promise<Buffer> {
+  const req = request as unknown as IncomingMessage,
+    length = request.headers["content-length"];
+  if (
+    length !== undefined &&
+    (typeof length !== "string" || !/^\d+$/u.test(length))
+  )
+    reject(400, "INVALID_CONTENT_LENGTH");
+  if (typeof length === "string" && Number(length) > MAX_BYTES) {
+    req.resume();
+    reject(413, "MEDIA_TOO_LARGE");
+  }
+  return new Promise<Buffer>((resolve, rejectPromise) => {
+    const chunks: Buffer[] = [];
+    let size = 0,
+      done = false;
+    const finish = (error?: HttpException) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      req.off("data", data);
+      req.off("end", end);
+      req.off("aborted", aborted);
+      req.off("error", aborted);
+      if (error) {
+        req.resume();
+        rejectPromise(error);
+      } else if (!size) rejectPromise(rejected(400, "EMPTY_MEDIA"));
+      else resolve(Buffer.concat(chunks));
+    };
+    const data = (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BYTES) finish(rejected(413, "MEDIA_TOO_LARGE"));
+      else chunks.push(chunk);
+    };
+    const end = () => finish(),
+      aborted = () => finish(rejected(400, "UPLOAD_INTERRUPTED"));
+    const timer = setTimeout(
+      () => finish(rejected(408, "UPLOAD_TIMEOUT")),
+      10000,
+    );
+    timer.unref();
+    req.on("data", data);
+    req.once("end", end);
+    req.once("aborted", aborted);
+    req.once("error", aborted);
+  });
+}
+type BinaryResponse = {
+  setHeader(name: string, value: string): void;
+  send(bytes: Buffer): unknown;
+};
+@Controller()
+class CampusContentController {
+  constructor(
+    @Inject(OPS) private readonly ops: CampusContentOperations,
+    @Inject(TRUSTED_AUTH_PROVIDER)
+    private readonly trusted: TrustedAuthProvider,
+    @Inject(PUBLIC_MEAL_SCOPE_PROVIDER)
+    private readonly publicScope: PublicMealScopeProvider,
+  ) {}
+  private clean(r: ApiHttpRequest, publicRead = false) {
+    const query = Object.keys(r.query);
+    if (
+      (publicRead
+        ? query.length !== 1 || query[0] !== "public_ref"
+        : query.length !== 0) ||
+      [
+        "x-tenant-id",
+        "x-campus-id",
+        "x-user-id",
+        "x-member-id",
+        "x-actor-id",
+        "x-role",
+      ].some((key) => r.headers[key] !== undefined)
+    )
+      reject(400, "INVALID_SCOPE");
+  }
+  private async context(
+    r: ApiHttpRequest,
+    required: string,
+  ): Promise<CampusMediaContext> {
+    this.clean(r);
+    const auth = resolveAuthContext(await this.trusted(r));
+    if (!auth.ok) reject(401, "UNAUTHENTICATED");
+    const identity = resolveWebsiteIdentity({
+      ...auth.context.identity,
+      memberships: auth.context.memberships,
+    });
+    if (identity?.role !== "admin") reject(403, "FORBIDDEN_ROLE");
+    const members = auth.context.memberships.filter(
+      (m) =>
+        m.status === "ACTIVE" &&
+        m.campus_ids.length === 1 &&
+        m.capabilities.includes("memberships:manage") &&
+        (m.capabilities as readonly string[]).includes(required),
+    );
+    if (members.length !== 1) reject(403, "FORBIDDEN_SCOPE");
+    const m = members[0]!;
+    return {
+      tenantId: m.tenant_id,
+      campusId: m.campus_ids[0]!,
+      actorId: auth.context.identity.actor_id,
+      capabilities: m.capabilities,
+    };
+  }
+  private async run<T>(operation: () => Promise<T>): Promise<T> {
+    try {
+      return await operation();
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "statusCode" in error &&
+        "code" in error &&
+        typeof error.code === "string" &&
+        /^[A-Z][A-Z0-9_]{1,63}$/u.test(error.code) &&
+        [400, 403, 404, 409, 413, 503].includes(Number(error.statusCode))
+      )
+        reject(Number(error.statusCode), error.code);
+      reject(503, "CAMPUS_CONTENT_UNAVAILABLE");
+    }
+  }
+  @Get("admin/content")
+  @Header("Cache-Control", "private, no-store")
+  async list(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "memberships:manage");
+    return {
+      data: await this.run(async () => ({
+        media: await this.ops.media.list(c),
+        activities: await this.ops.activities.list(c),
+      })),
+    };
+  }
+  @Post("admin/content/media")
+  @Header("Cache-Control", "private, no-store")
+  async upload(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "content:write"),
+      mime = r.headers["content-type"],
+      raw = r.headers["x-content-metadata"];
+    if (
+      typeof mime !== "string" ||
+      !(CAMPUS_MEDIA_MIMES as readonly string[]).includes(mime) ||
+      typeof raw !== "string" ||
+      raw.length > 2048
+    )
+      reject(400, "INVALID_MEDIA_INPUT");
+    let meta: unknown;
+    try {
+      meta = JSON.parse(decodeURIComponent(raw));
+    } catch {
+      reject(400, "INVALID_MEDIA_INPUT");
+    }
+    if (
+      typeof meta !== "object" ||
+      meta === null ||
+      Array.isArray(meta) ||
+      Object.keys(meta).length !== 3 ||
+      !["id", "title", "expiresOn"].every((key) => Object.hasOwn(meta, key))
+    )
+      reject(400, "INVALID_MEDIA_INPUT");
+    const candidate = { ...meta, mime, base64: "AAAA" };
+    if (!parseCampusMediaUpload(candidate)) reject(400, "INVALID_MEDIA_INPUT");
+    const bytes = await binaryBody(r);
+    return {
+      data: await this.run(() =>
+        this.ops.media.upload(c, {
+          ...candidate,
+          base64: bytes.toString("base64"),
+        }),
+      ),
+    };
+  }
+  @Patch("admin/content/media/:id")
+  @Header("Cache-Control", "private, no-store")
+  async metadata(
+    @Req() r: ApiHttpRequest,
+    @Param("id") id: string,
+    @Body() value: unknown,
+  ) {
+    const c = await this.context(r, "content:write"),
+      input = parseCampusMediaMetadata(value);
+    if (!campusContentUuid(id) || !input) reject(400, "INVALID_MEDIA_INPUT");
+    return {
+      data: await this.run(() => this.ops.media.metadata(c, id, input)),
+    };
+  }
+  @Post("admin/content/media/:id/command")
+  @Header("Cache-Control", "private, no-store")
+  async mediaCommand(
+    @Req() r: ApiHttpRequest,
+    @Param("id") id: string,
+    @Body() value: unknown,
+  ) {
+    const input = parseCampusMediaCommand(value);
+    if (!campusContentUuid(id) || !input) reject(400, "INVALID_MEDIA_INPUT");
+    const c = await this.context(
+      r,
+      input.action === "APPROVE" ? "content:publish" : "content:write",
+    );
+    return { data: await this.run(() => this.ops.media.command(c, id, input)) };
+  }
+  @Get("admin/content/media/:id/file")
+  async read(
+    @Req() r: ApiHttpRequest,
+    @Param("id") id: string,
+    @Res() res: BinaryResponse,
+  ) {
+    const c = await this.context(r, "memberships:manage");
+    if (!campusContentUuid(id)) reject(404, "MEDIA_NOT_FOUND");
+    const file = await this.run(() => this.ops.media.read(c, id));
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Content-Type", file.mime);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    const ext =
+      file.mime === "application/pdf"
+        ? "pdf"
+        : file.mime === "image/jpeg"
+          ? "jpg"
+          : file.mime === "image/webp"
+            ? "webp"
+            : "png";
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${id.toLowerCase()}.${ext}"`,
+    );
+    return res.send(file.bytes);
+  }
+  @Post("admin/content/activities")
+  @Header("Cache-Control", "private, no-store")
+  async save(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "content:write"),
+      input = parseCampusActivityDraft(value);
+    if (!input) reject(400, "INVALID_ACTIVITY_INPUT");
+    return { data: await this.run(() => this.ops.activities.save(c, input)) };
+  }
+  @Post("admin/content/activities/:id/command")
+  @Header("Cache-Control", "private, no-store")
+  async activityCommand(
+    @Req() r: ApiHttpRequest,
+    @Param("id") id: string,
+    @Body() value: unknown,
+  ) {
+    const c = await this.context(r, "content:publish"),
+      input = parseCampusActivityCommand(value);
+    if (!campusContentUuid(id) || !input) reject(400, "INVALID_ACTIVITY_INPUT");
+    return {
+      data: await this.run(() => this.ops.activities.command(c, id, input)),
+    };
+  }
+  @Get("public/content/activities")
+  @Header("Cache-Control", "no-store")
+  async publicList(@Req() r: ApiHttpRequest) {
+    this.clean(r, true);
+    const c = await this.publicScope(r);
+    if (!c) reject(403, "FORBIDDEN_SCOPE");
+    return {
+      data: {
+        activities: await this.run(() => this.ops.activities.publicList(c)),
+      },
+    };
+  }
+  @Get("public/content/media/:id")
+  async publicImage(
+    @Req() r: ApiHttpRequest,
+    @Param("id") id: string,
+    @Res() res: BinaryResponse,
+  ) {
+    this.clean(r, true);
+    if (!campusContentUuid(id)) reject(404, "MEDIA_NOT_FOUND");
+    const c = await this.publicScope(r);
+    if (!c) reject(403, "FORBIDDEN_SCOPE");
+    const file = await this.run(() => this.ops.media.publicImage(c, id));
+    if (file.mime === "application/pdf") reject(404, "MEDIA_NOT_FOUND");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", file.mime);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.send(file.bytes);
+  }
+}
+@Module({})
+export class CampusContentModule {
+  static register(options: ApiAppOptions): DynamicModule {
+    return {
+      module: CampusContentModule,
+      controllers: [CampusContentController],
+      providers: [
+        { provide: OPS, useValue: options.campusContentOperations },
+        {
+          provide: TRUSTED_AUTH_PROVIDER,
+          useValue: options.getTrustedAuthResult ?? (() => undefined),
+        },
+        {
+          provide: PUBLIC_MEAL_SCOPE_PROVIDER,
+          useValue: options.getPublicMealScope ?? (() => undefined),
+        },
+      ],
+    };
+  }
+}

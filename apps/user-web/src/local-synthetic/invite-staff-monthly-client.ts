@@ -1,3 +1,4 @@
+import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "@student-care/contracts";
 export type InviteStaffMonthlyStatus =
   "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED" | "PUBLISHED" | "REVIEW_REQUIRED";
 export type InviteStaffMonthlyAction = "edit" | "submit" | "confirm" | "return" | "publish";
@@ -339,4 +340,3 @@ export class InviteStaffMonthlyClient {
     return payload.data;
   }
 }
-import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "@student-care/contracts";

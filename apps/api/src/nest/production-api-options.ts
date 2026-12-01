@@ -1,3 +1,6 @@
+import {PrivateCampusMedia} from "../modules/campus-content/private-media.js";
+import {PrismaCampusMediaService} from "../modules/campus-content/prisma-campus-media.service.js";
+import {PrismaCampusActivityService} from "../modules/campus-content/prisma-campus-activity.service.js";
 import {PrismaOperationAuditService} from "../modules/audit/prisma-operation-audit.service.js";
 import { PrismaStaffCredentialsService } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import { readFileSync,lstatSync } from "node:fs";
@@ -13,6 +16,16 @@ function configuredDirectory():PrivateDirectory|undefined {
     if(key.length!==32||key.toString("base64")!==encoded)throw new Error();
     return new PrivateDirectory(key);
   } catch {throw new Error("Directory encryption configuration is unavailable.");}
+}
+function configuredCampusContent():PrivateCampusMedia|undefined {
+  const file=process.env.CAMPUS_CONTENT_PRIVATE_KEY_FILE;
+  if(!file)return;
+  try {
+    if(!isAbsolute(file)||!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())throw new Error();
+    const encoded=readFileSync(file,"utf8").trim(),key=Buffer.from(encoded,"base64");
+    if(key.length!==32||key.toString("base64")!==encoded)throw new Error();
+    return new PrivateCampusMedia(key);
+  }catch{throw new Error("Campus content encryption configuration is unavailable.");}
 }
 import { InviteAuthService, parseInviteAccountsJson, type PersistedAccountOwner } from "./invite-auth.service.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
@@ -53,9 +66,11 @@ export function createProductionApiOptions(
 ): ApiAppOptions {
   const operationAudit=new PrismaOperationAuditService(prisma);
   const directory = configuredDirectory();
+  const contentMedia = configuredCampusContent();
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
   return {
+    ...(contentMedia?{campusContentOperations:{media:new PrismaCampusMediaService(prisma,contentMedia),activities:new PrismaCampusActivityService(prisma)}}:{}),
     inviteAuthService: new InviteAuthService(
       inviteAccounts,
       undefined,

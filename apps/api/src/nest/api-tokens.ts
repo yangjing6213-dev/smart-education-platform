@@ -1,3 +1,4 @@
+import type {CampusContentOperations} from "./campus-content.module.js";
 import type {OperationAuditOperations} from "../modules/audit/prisma-operation-audit.service.js";
 import type {AuditReadContext} from "../modules/audit/audit.service.js";
 import type { StaffCredentialsOperations } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
@@ -658,6 +659,7 @@ export const STAFF_NOTICE_OPERATIONS = Symbol("STAFF_NOTICE_OPERATIONS");
 export const PARENT_NOTICE_OPERATIONS = Symbol("PARENT_NOTICE_OPERATIONS");
 
 export interface ApiAppOptions {
+  readonly campusContentOperations?: CampusContentOperations;
   readonly campusDirectoryOperations?: CampusDirectoryOperations;
 
   readonly learningInstitutionSettingOperations?: LearningInstitutionSettingOperations;

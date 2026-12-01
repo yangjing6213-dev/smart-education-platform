@@ -24,6 +24,25 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 内容接口第四步（仅本地）
+
+仅把本批新增导入放回源文件顶部（网页两个月报客户端、Mini两个月报页和本步API三文件）；不重排旧导入、不改原业务逻辑。两次HTTP启动缺失依赖已记为INFRASTRUCTURE_ISSUE，按声明闭包补齐contracts/auth/validation/tenant的现有TS编译产物后，HTTP及生产配置两个用例均通过。无安装或锁文件变化。
+
+负责人已确认微信线上版和开发版均1.0.5；本批下一次上传选1.0.6，审核状态尚未另行核实。不提前上传旧核心小程序来冒称包含本树新修复。原网站ebacfaab已上线；本树按完整候选门禁及单独数据库/私有配置审批后一起发布。
+
+活动/素材真实数据库三组闭环通过，继续接入同源HTTP边界。上传采用有界原始二进制和小型编码元信息，不放宽整个Nest的JSON解析限制；服务端核实真实字节/范围/版本，响应不返回私有载荷、密钥、SQL或原始异常。公开API仅暴露已发布快照及有效图片，PDF只供当前校区管理员下载。生产接口只在独立CAMPUS_CONTENT_PRIVATE_KEY_FILE已配置时注册；新表、必要权限及这个配置尚未获远端批准，本阶段不改云端。旧静态/原型模块与已上线包保持可回退，未接入的项目继续明确保留。
+
+精确补充写集：
+- CREATE apps/api/src/nest/campus-content.module.ts
+- CREATE apps/api/test/campus-content-http.test.ts
+- CREATE apps/api/test/campus-content-production-wiring.test.ts
+- MODIFY apps/api/src/nest/api-tokens.ts
+- MODIFY apps/api/src/nest/api.module.ts
+- MODIFY apps/api/src/nest/production-api-options.ts
+- MODIFY apps/api/package.json（仅追加本地HTTP/接线测试，不改依赖）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/**（本地验证、受限配置和交接）
+
 ### A1.652 活动草稿与发布快照第三步（仅本地）
 
 第二步真实素材服务/加密/契约已通过本地验证；尚未注册HTTP或管理页面，不计入已开通模块。继续实现当前校区活动的持久草稿、独立公开快照、单独发布/下架和真实素材引用。编辑草稿保留原公开快照；未确认/过期/跨校区素材不能发布；失败事务不移除原公开引用。只有已发布且全部公开图片仍有效的活动进入公开列表。老师/家长即使传入管理能力声明也须被持久角色校验拒绝。HTTP、教师照片/指南真实引用、统一发布页及移动端/小程序接入仍在后续实施，不提前标记可用。

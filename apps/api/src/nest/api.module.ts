@@ -1,3 +1,4 @@
+import {CampusContentModule} from "./campus-content.module.js";
 import {OperationAuditModule} from "./operation-audit.module.js";
 import { StaffCredentialsModule } from "./staff-credentials.module.js";
 import { resolveAuthContext } from "@student-care/auth";
@@ -113,6 +114,7 @@ export class ApiModule {
         AdminInstitutionModule.register(institutionOptions),
         PublicInstitutionModule.register(institutionOptions),
         PublicActivitiesModule.register(authOptions),
+        ...(authOptions.campusContentOperations ? [CampusContentModule.register(authOptions)] : []),
         PublicContentModule.register(authOptions),
         PublicMealsModule.register(authOptions),
         ...(authOptions.websiteCommunityOperations ? [WebsiteCommunityModule.register(authOptions)] : []),
