@@ -10,7 +10,7 @@ import test from "node:test";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/rc-a1652/run/audit");
+  run = resolve(root, "artifacts/rc-a1652/run/audit-retry");
 const load = (name) =>
   import(pathToFileURL(resolve(root, "apps/api/.dist-a1652-audit/src/" + name + ".js")).href);
 const requireApi = createRequire(resolve(root, "apps/api/package.json"));
@@ -28,7 +28,7 @@ test(
   async (t) => {
     const url = new URL(process.env.DATABASE_URL);
     assert.equal(url.hostname, "127.0.0.1");
-    assert.equal(url.port, "56528");
+    assert.equal(url.port, "56530");
     const callbacks = [];
     const owner = { after: (fn) => callbacks.push(fn) };
     t.after(async () => {
@@ -43,7 +43,7 @@ test(
     assert(privateRoot);
     assert.equal(
       dirname(resolve(privateRoot)),
-      resolve(root, "artifacts/rc-a1652/run/audit-private"),
+      resolve(root, "artifacts/rc-a1652/run/audit-retry-private"),
     );
     const keyFile = resolve(privateRoot, "directory.key");
     await writeFile(keyFile, randomBytes(32).toString("base64") + "\n", { flag: "wx" });
@@ -204,7 +204,7 @@ test(
         root,
         run,
         publicRef,
-        distDirs: { user: ".next-a1652-audit-user", admin: ".next-a1652-audit-admin" },
+        distDirs: { user: ".next-a1652-audit-user", admin: process.env.A1652_AUDIT_RETRY_ADMIN_DIST??".next-a1652-audit-retry-admin" },
       },
     );
     const browser = await chromium.launch({
@@ -241,6 +241,26 @@ test(
     await campus.waitFor();
     if ((await campus.inputValue()) !== campusId) await campus.selectOption(campusId);
     await admin.locator("[data-audit-record]").nth(49).waitFor();
+    await admin.route(url=>url.pathname==="/api/admin/operation-audit",route=>route.abort("failed"),{times:1});
+    await admin.getByRole("button",{name:"应用筛选",exact:true}).click();
+    await writeFile(resolve(run,"network-state-"+(process.env.A1652_AUDIT_RETRY_ADMIN_DIST?"red":"final")+".json"),JSON.stringify({messages:await admin.getByRole("status").allTextContents()},null,2)+"\n");
+    await admin.getByText("审计记录暂时无法读取，请检查网络后重试。",{exact:true}).waitFor();
+    assert.equal(await admin.locator("[data-audit-record]").count(),0);
+    await admin.getByRole("button",{name:"刷新记录",exact:true}).click();
+    await admin.locator("[data-audit-record]").nth(49).waitFor();
+    for(const [status,body,message] of [
+      [400,'{}',"查询条件无效，请核对校区和日期后重试。"],
+      [403,'{}',"当前账号无权查看所选校区的审计记录。"],
+      [401,'{}',"登录已过期，请重新登录。"],
+      [503,'{}',"审计记录暂时无法读取，请稍后重试。"],
+      [200,'{bad',"审计响应未能读取，请刷新后重试。"],
+      [200,'{"data":{}}',"查询响应不正确，请刷新核对。"]
+    ]){
+      await admin.route(url=>url.pathname==="/api/admin/operation-audit",route=>route.fulfill({status,body,contentType:"application/json"}),{times:1});
+      await admin.getByRole("button",{name:"刷新记录",exact:true}).click();
+      await admin.getByText(message,{exact:true}).waitFor();assert.equal(await admin.locator("[data-audit-record]").count(),0);
+    }
+    await admin.getByRole("button",{name:"刷新记录",exact:true}).click();await admin.locator("[data-audit-record]").nth(49).waitFor();
     const first = await service.list(context, filter);
     assert.deepEqual(
       await admin

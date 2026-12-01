@@ -2,6 +2,12 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
+### A1.652 独立复测WEB-10审计网络提示回修
+
+独立QA在baa9d46合成预览复现：审计页点击应用筛选且短时网络中断时直接显示浏览器Failed to fetch，刷新恢复200。原49306预览与数据保留。当前C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-content/source、codex/a1652-audit-retry仅回修这项，不启动内容模块产品修改。先补同一真实网页用例的单次请求中断、中文提示/清空旧列表/刷新恢复断言，再统一受控中文错误，保留401/403/400及响应异常区分。只重建受影响管理站；其余API、用户站和Mini与原封存源码逐文件一致，复制原产物并保留来源哈希，不冒称重建。新自测56530、独立预览56531；不改旧库、旧预览或远端。
+
+精确MODIFY：apps/admin-web/src/app/admin/audit-logs/persistent-audit-panel.tsx、tests/e2e/website-operation-audit.spec.mjs、PLANS.md、docs/exec-plans/active/project-completion.md。CREATE artifacts/rc-a1652/run/audit-retry/**、artifacts/rc-a1652/run/audit-retry-private/**仅本地回执/工具/受限合成数据库与凭据，排除Git/部署。TEMP 同样40依赖链接仅在本树、apps/api/.dist-a1652-audit/**和user-web/.next-a1652-audit-user/**复用复制，apps/admin-web/.next-a1652-audit-retry-admin/**新构建；next-env和tsbuildinfo排除。主题/字体不变，无依赖或能力/迁移变化。
+
 ### A1.652 持久化审计查询续作（证照独立预览保留）
 
 本项本地验证结果：双站/API/Mini均以985c87ef2bf5f9b1ca3273c05f8ce2af25c0601b构建通过；75项契约、264项Mini、443项API相关回归通过，8项既有需要独立数据库的API用例未在普通回归运行，本项PG56528闭环另有实际PASS。HTTP及BFF通过。真实三角色网页翻页/筛选/校区切换/刷新/无权/390px及两项证照补测PASS；公开页面有真实已发布的合成老师卡片，私有证照不在载荷；停用历史保留且直接编辑403。官方DevTools新9437端口实测8项PASS，模拟已移除，未读改真实存储，未调用真实API写入。构建后仅将E2E的业务下拉框改为可访问combobox定位、版本核对定位到历史listitem，不改产品，保留失败日志及同源复用证明。仍需独立QA复验；8项其他管理模块及无历史校区的账号审计尚未接通，整批发布保持PARTIAL。没有远端写入。

@@ -27,19 +27,24 @@ export function PersistentAuditPanel() {
     setBusy(true);
     setData(null);
     setMessage("正在读取…");
+    let failureMessage = "审计记录暂时无法读取，请检查网络后重试。";
     try {
       const response = await fetch(
         "/api/admin/operation-audit?" + new URLSearchParams({ ...filter }),
         { cache: "no-store" },
       );
-      if (!response.ok)
-        throw new Error(
+      if (!response.ok) {
+        failureMessage =
           response.status === 401
             ? "登录已过期，请重新登录。"
             : response.status === 403
               ? "当前账号无权查看所选校区的审计记录。"
-              : "审计记录暂时无法读取，请重试。",
-        );
+              : response.status === 400
+                ? "查询条件无效，请核对校区和日期后重试。"
+                : "审计记录暂时无法读取，请稍后重试。";
+        throw new Error();
+      }
+      failureMessage = "审计响应未能读取，请刷新后重试。";
       const payload: unknown = await response.json(),
         value = parseOperationAuditPage(
           typeof payload === "object" && payload !== null && "data" in payload
@@ -51,8 +56,10 @@ export function PersistentAuditPanel() {
         value.filters.from !== filter.from ||
         value.filters.to !== filter.to ||
         value.filters.source !== filter.source
-      )
-        throw new Error("查询响应不正确，请刷新核对。");
+      ) {
+        failureMessage = "查询响应不正确，请刷新核对。";
+        throw new Error();
+      }
       if (active.current) {
         applied.current = {
           from: filter.from,
@@ -62,8 +69,8 @@ export function PersistentAuditPanel() {
         setData(value);
         setMessage(value.records.length ? "" : "当前校区和筛选条件下暂无操作记录。");
       }
-    } catch (error) {
-      if (active.current) setMessage(error instanceof Error ? error.message : "暂时无法读取。");
+    } catch {
+      if (active.current) setMessage(failureMessage);
     } finally {
       flight.current = false;
       if (active.current) setBusy(false);
