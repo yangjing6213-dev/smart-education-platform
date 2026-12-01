@@ -4,6 +4,8 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 
 ### A1.652 运营统计本地续作（物资独立预览保留）
 
+原生工具连接恢复后发现 PRODUCT_ISSUE：Mini现有InviteSession仅允许无查询路径或考勤单日期，拦住新增统计日期筛选，请求未发送。失败证据native-first.log、native/receipt.json保留；停止盲试，按明确原因增加只限GET、固定统计路径、严格日期和编码班级的校验，不放宽其他路径。追加修改 src/auth/invite-session.ts 和现有统计集成测试；网页/API产品不变，只需重建Mini并重新原生复核。开发工具实际运行于F:/微信web开发者工具，插件旧C/D路径不可用，未改变全局配置或工具安装。
+
 跨日验证首次发现新建原生PG继承Windows Asia/Shanghai时区，锁定PrismaPg的时间绑定在该会话中把UTC时间误作本地时间；只将本批新建验证数据库启动参数固定为UTC，再明确按北京时间汇总，并断言实际存储瞬时及跨日结果。原预览与记录保持。目标既有腾讯云合成库已按已核对容器/镜像/卷身份只读查得UTC，回执 artifacts/rc-a1652/run/statistics/cloud-timezone.json；未执行迁移、数据库写入或时区更改。
 
 接送异常第五轮独立PASS；物资72b4932a7032c9979d148184728dd69d9c9bb608第六轮独立复测PASS，http://127.0.0.1:63885与精确输入保留运行，候选本地数据库/网页/Mini验证通过，不继承完整发布门禁。当前唯一活动批次仍A1.652，统计续作在 C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-statistics/source、codex/a1652-campus-statistics，不改先前预览与核心发布顺序。
@@ -37,6 +39,7 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=LOCAL_MANAGEMENT_CONTINUATION_SEALED_CORE_REL
 - MODIFY apps/admin-web/src/app/production-module-status.ts
 - CREATE apps/admin-web/test/campus-statistics-proxy.test.mjs
 - CREATE tests/e2e/website-campus-statistics.spec.mjs
+- MODIFY apps/mini-program-taro/src/auth/invite-session.ts
 - CREATE apps/mini-program-taro/src/statistics/campus-statistics.ts
 - CREATE apps/mini-program-taro/src/pages/admin/statistics/index.tsx
 - CREATE apps/mini-program-taro/src/pages/admin/statistics/index.config.ts

@@ -1,4 +1,4 @@
-/* global document, innerWidth, getComputedStyle */
+/* global document, window, innerWidth, getComputedStyle */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
@@ -374,6 +374,23 @@ test(
     await admin.waitForFunction(
       () => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden",
     );
+    await admin.getByRole("button", { name: "打开菜单", exact: true }).click();
+    assert.equal(
+      await admin
+        .getByRole("button", { name: "关闭菜单", exact: true })
+        .getAttribute("aria-expanded"),
+      "true",
+    );
+    await admin.keyboard.press("Escape");
+    await admin.waitForFunction(
+      () => getComputedStyle(document.querySelector(".admin-sidebar")).visibility === "hidden",
+    );
+    assert(
+      await admin
+        .getByRole("button", { name: "打开菜单", exact: true })
+        .evaluate((el) => el === document.activeElement),
+    );
+    await admin.evaluate(() => window.scrollTo(0, 0));
     assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await snapshot(), initial);
     assert.deepEqual(errors, []);
