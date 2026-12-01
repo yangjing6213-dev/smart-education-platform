@@ -2423,3 +2423,8 @@ Mini追加要求：负责人横版原LOGO与源码、已上传待审1.0.6内 min
 负责人本对话已明确批准202612010011_managed_account_edit，SQL SHA-256 2FE019096C05E2C8BEA578E9969C28A68E80E15C3C1AF9E0D4EA7231524846F6，仅扩充账号审计UPDATED动作。云端只读权限检查确认既有API权限已足够，无需新增授权。发布仍以15项门禁封存、同版源码/网站/API包和53项迁移哈希核对后执行；新包及旧版本均保留供回退。不修改待审Mini1.0.6产物，复核原产物、原生验证和上传目录一致性。
 
 最终可读性复查补充：新编辑按钮普通文本对比度实测4.38:1，低于4.5:1；将该按钮文字由#173b2d加深为#103024（5.06:1），字号、字体、背景和业务逻辑保持。精确写集仍为原允许的managed-accounts.module.css及两份共享计划；artifacts/rc-a1652/run/account-edit/contrast-fix/**保存补验。仅重新执行受影响的管理站Lint、Linux构建/封包、成品按钮样式检查及网站切换，API和已批准迁移不重复执行，其他原门禁按不变源码及哈希复用。
+
+
+2026-12-02 本批发布回执：产品提交 c51d04a23d1c4dfaf5c7d291e641946aa87ebcb1 已推送并部署。15项门禁PASS（核心阶段12项重跑、3项同源复用，原40份证据及Mini174文件核对；最终文字颜色另重跑Lint/构建和成品样式）；独立数据库、Windows/最终Linux同包浏览器、API主套件427用例及身份/校区/BFF回归通过。审批SQL 2FE019096C05E2C8BEA578E9969C28A68E80E15C3C1AF9E0D4EA7231524846F6 已执行，只扩充账号审计UPDATED动作，原52项迁移哈希保留；既有API权限足够，未新增权限、未修改现有账号或业务资料。双站新根目录/opt/enhe-trial/releases/a1652-account-edit-contrast，端口18401/18402；API归档 3724A92FF432DFCCB5AA8298468F90E7777A8BE31FCA483ADD78B51CD16CCFF9。实际部署逐项读回用户站2447文件、管理站1887文件及API/迁移380文件，公网15项PASS；原媒体和私有/Mini网关保持。旧网站包和API/contracts备份保留。侧栏/账号编辑/校区班级列表已生效，保存后被编辑账号旧会话失效并重新登录。Mini1.0.6待审包未覆盖；账号变更通过统一API读取。负责人原浏览器实点NOT_RUN（控制通道不可用），未做真实业务写入。独立预览及PG56543/55435停止、4个私有凭据文件清空、合成历史保留。具体证据 artifacts/rc-a1652/run/account-edit/{gates.json,remote-migrate.json,remote-activate-api.json,remote-deploy-sites.json,remote-readback.json,public-and-git.json,cleanup.json,report.md}。
+
+最终颜色回修对应证据补充：artifacts/rc-a1652/run/account-edit/contrast-fix/{gates.json,color-result.json,remote-deploy-sites.json,remote-readback.json,public-and-git.json}。当前网站产品提交c51d04a23d1c4dfaf5c7d291e641946aa87ebcb1；API保持7050857d88db98b5be05f63f86fdd6498329d486（API源码无后续变化），获批SQL只执行一次。文字对比度成品实测5.064:1。
