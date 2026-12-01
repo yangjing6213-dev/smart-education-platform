@@ -1,6 +1,7 @@
 export const OPERATION_AUDIT_SOURCES = {
   DIRECTORY: "校区与人员",
   COMMUNITY: "教师介绍与家长评价",
+  CONTENT: "素材、活动与首页动态",
   PICKUP: "接送异常",
   SUPPLY: "物资申请",
   CREDENTIAL: "老师资格证照",
@@ -57,6 +58,14 @@ export const OPERATION_AUDIT_ACTIONS = {
   EDIT: "修改",
   PUBLISH: "发布",
   REVOKED: "撤销",
+  UPLOADED: "上传素材",
+  ARCHIVED: "归档素材",
+  SOFT_DELETED: "软删除素材",
+  RESTORED: "恢复待核对",
+  REFERENCE_CHANGED: "变更素材引用",
+  FILE_READ: "读取文件",
+  ATTACHMENT_LINKED: "更新资料附件",
+  ATTACHMENT_UNLINKED: "解除资料附件",
 } as const;
 export type OperationAuditSource = keyof typeof OPERATION_AUDIT_SOURCES;
 export type OperationAuditFilter = {

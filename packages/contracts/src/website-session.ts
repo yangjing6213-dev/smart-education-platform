@@ -59,6 +59,11 @@ export function clearWebsiteSessionCookies(headers: Headers, requestUrl: string)
     "student_care_campus=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
       (new URL(requestUrl).protocol === "https:" ? "; Secure" : ""),
   );
+  headers.append(
+    "set-cookie",
+    "student_care_campus_v2=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
+      (new URL(requestUrl).protocol === "https:" ? "; Secure" : ""),
+  );
 }
 
 // Browser Origin and the validated Host are authoritative across our same-origin reverse proxy.

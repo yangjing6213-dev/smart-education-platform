@@ -1,5 +1,61 @@
 CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
 
+### A1.652 追加管理端校区回跳与导航布局修复
+
+本地检查进展：数据库两组（画廊、教师照片/指南附件）PASS，包含校区隔离、管理员无个人任教班级仍可管理本校区指南、老师伪造管理能力仍403、撤下后下载404、真实审计9条及匿名对象一致；双站及Mini类型检查、双站构建PASS。12项导航/校区/角色检查、11项内容代理/Mini回归PASS。实际双站浏览器149.8秒闭环PASS，覆盖重复旧作用域Cookie下4次切换并跨页刷新、菜单折叠与手机Escape、首页动态草稿/顺序/标题/发布/撤下、教师照片、老师PDF附件读回与撤下404、原活动/素材状态回归。首个浏览器前置缺本地TLS、重复登录辅助函数未退出旧合成会话两项已保留原日志并修正，不属于现网故障。最后仅补管理按钮和面包屑的同色系样式，并重建管理站；将用该最终产物再跑同一浏览器检查。源码与构建留在隔离树，所有本地数据库均关闭并保留，无临时明文密码残留。g树cc6的第十轮独立验收已另行PASS，预览58460仍保留。五项未开通管理功能和账号安全审计继续，不以本地功能checkpoint代替全批发布门禁。003—007远端迁移/新私有配置仍未批准和执行。
+
+负责人补充：校区选择后回跳；一级字号小于二级；二级箭头去除并按一级折叠，按日常/审核/月度/内容/账号频率排序；侧栏品牌改用指定横版原LOGO；管理布局参考ENHE后台，保留现有卡片样式、绿色及OPPO字体。继承先停止样板的要求，仅改实际产品。已只读核对ENHE本机src/app/admin/layout.tsx（260px侧栏及右侧内容布局）；公网后台读取不可用，不冒称已登录查看。线上既有Nginx三份目标配置只读核对，网站未配置Cookie改写或丢弃规则；实际回跳原因继续以可复现证据定位，不凭猜测改云端。
+
+精确追加写集：
+- MODIFY apps/admin-web/src/app/admin-shell-frame.tsx、admin-shell.css、admin-routes.ts
+- MODIFY apps/user-web/src/app/web/community-panel.tsx（家长评价审核的紧凑筛选栏、列表层级及中文错误反馈；审核/公开权限和原文不改）
+- MODIFY apps/user-web/src/app/web/campus-selector.tsx（选择后核对服务端读回，不把HTTP200冒称已保存）
+- MODIFY packages/contracts/src/website-campus.ts、website-session.ts
+- MODIFY packages/contracts/test/website-campus.test.ts、website-access.test.ts（现有会话测试位置）
+- MODIFY packages/brand-assets/website-campus-proxy.ts
+- CREATE apps/admin-web/public/assets/admin-brand-logo.png、apps/user-web/public/assets/admin-brand-logo.png（仅复制负责人指定原图，SHA-256 FD9201471DA20753A753A6DE08180647384B4CDD5B7281A7E3F2542C901EFED7；原图不改）
+- CREATE apps/admin-web/test/admin-navigation.test.mjs
+- MODIFY apps/user-web/test/campus-directory-proxy.test.mjs（现有校区切换同源代理测试）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/integration/**（隔离浏览器回跳复现、目标只读检查和新版实测；无真实凭据或现网业务写入）
+
+将校区选择留在“我的账号”资料卡，与之前已确认要求一致；选择只影响当前浏览会话，不改变任何成员校区范围。首先复现旧作用域Cookie冲突，再用当前候选重复切换并检查有记录的两校区、刷新、跨页面及退出登录。新旧Cookie都按服务端实际成员范围验证，不能借修复放宽校区隔离。侧栏只展开当前分组，所有分组均可键盘展开/关闭，移动抽屉继续有Escape和焦点返回；我的账号排在末位。
+
+### A1.652 最终整合续作：停止样板，补齐实际内容管理
+
+负责人最新要求为先不设计，先完成全部优化再推送部署。本地cc6b7dbaac4a8f7f4f0033aec3b21343ad162ccf及其双站浏览器证据保留；在隔离树C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-integration/source继续同一A1.652，不建立并行治理版本。样板预览已停止，不做样板修改。用户新增照片五张及品牌、字体、全部已验证角色隔离均保留。
+
+下一步补齐独立首页动态编排（顺序、逐图标题、草稿/明确发布/撤下），避免必须伪造一条带日期的校园活动才能更新首页。默认素材只在未配置时使用；已明确撤下时不得重新回退到默认照片。新增配置使用同校区素材实际引用，与活动、教师照片、指南附件共同防止删除仍在使用的素材。教师原照片保留，新增素材引用仅在明确选择后生效。普通老师/家长无管理权限。用户已授权本地功能开发；新的007迁移、云端权限和配置另列一次可审阅提案，本阶段不执行远端。
+
+精确写集：
+- CREATE apps/api/prisma/migrations/202612010007_content_links/migration.sql
+- CREATE packages/contracts/src/campus-gallery.ts
+- MODIFY packages/contracts/src/index.ts、packages/contracts/src/campus-content.ts
+- MODIFY packages/contracts/src/operation-audit.ts、apps/api/src/modules/audit/prisma-operation-audit.service.ts（真实内容事件进入既有校区审计；匿名对象引用保留）
+- CREATE packages/contracts/test/campus-gallery.test.ts
+- MODIFY packages/contracts/package.json（只将新画廊契约测试加入既有脚本，不改任何依赖或锁文件）
+- CREATE apps/api/src/modules/campus-content/prisma-campus-gallery.service.ts
+- MODIFY apps/api/src/modules/campus-content/prisma-campus-media.service.ts
+- MODIFY apps/api/src/nest/campus-content.module.ts、api-tokens.ts、production-api-options.ts
+- MODIFY apps/api/src/nest/website-community.module.ts
+- MODIFY apps/api/src/modules/staff-library/prisma-staff-library.ts、operations.ts
+- CREATE apps/api/test/prisma-campus-gallery.integration.test.ts、campus-content-links.integration.test.ts
+- MODIFY packages/brand-assets/website-campus-content-proxy.ts
+- MODIFY apps/admin-web/src/app/admin/content/content-panel.tsx、content-panel.module.css
+- CREATE apps/admin-web/src/app/admin/content/gallery-panel.tsx（独立首页动态编辑，复用既有绿色表单样式）
+- CREATE apps/admin-web/src/app/admin/content/links-panel.tsx（教师照片/老师资料附件的明确绑定与解除）
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts、src/app/web/staff/library-panel.tsx（老师附件列表与有界私有下载）
+- MODIFY apps/user-web/src/app/web/visitor/public-campus-content.ts、route-view.tsx、campus-carousel.tsx
+- MODIFY apps/mini-program-taro/src/public/campus-content-client.ts、use-campus-activities.ts、src/pages/visitor/home/index.tsx
+- MODIFY apps/admin-web/test/campus-content-proxy.test.mjs、apps/mini-program-taro/test/campus-content-client.test.mjs
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/integration/**（依赖链接清单、本地生成/编译/测试、合成预览与发布准备，无敏感值）
+- CREATE apps/api/.dist-a1652-integration/**、apps/{user-web,admin-web}/.next-a1652-integration/**（验证产物，不提交）
+- BUILD_ONLY apps/api/src/generated/prisma/**、packages/{contracts,auth,validation,tenant}/dist/**（现有生成工具，锁文件和依赖不改）
+- TEMP_LINK artifacts清单中的40处node_modules到原已核对依赖；仅workspace包指向本隔离树。保留被工具阻止清理的旧链接，排除所有链接及依赖目录于提交和部署。
+
+三步执行及检查：先用本地数据库证明配置与素材引用约束、版本冲突和校区隔离；再接HTTP及三端并跑真实浏览器发布/撤下回读；随后补齐仍未开通的五个模块和账号安全审计，稳定后封存同源候选做完整发布矩阵。已通过且源码未变的独立回执保留，新增行为需要实际验证。尚未完成项不提前宣称可用。
+
 ## A1.652 按角色登录、页面隔离及导航修复（2026-12-01）
 
 ### A1.652 现网角色范围诊断与月报提示修复

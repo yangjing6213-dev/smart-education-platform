@@ -92,6 +92,8 @@ a {
   color: #64786a;
   font-size: 13px;
 }
+.admin-brand-link { display:block; line-height:0; }
+.admin-brand-link img { display:block; width:100%; max-width:208px; height:auto; }
 
 .admin-brand .preview-badge {
   width: fit-content;
@@ -117,7 +119,7 @@ a {
 
 #admin-navigation {
   display: grid;
-  gap: 20px;
+  gap: 10px;
 }
 
 .admin-nav-group {
@@ -126,16 +128,32 @@ a {
 }
 
 .admin-nav-group h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   margin: 0;
-  padding: 2px 12px;
+  padding: 0;
   color: #405548;
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
 }
+.admin-nav-group h2 button {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr) 15px;
+  align-items:center;
+  gap:9px;
+  min-height:48px;
+  width:100%;
+  border:0;
+  border-radius:9px;
+  padding:10px 12px;
+  text-align:left;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  cursor:pointer;
+}
+.admin-nav-group h2 button:is(:hover,:focus-visible) { background:#f2f7e9; }
+.admin-nav-group h2 button:focus-visible { outline:2px solid #a8ce7a; outline-offset:1px; }
 
 .admin-nav-group h2 svg {
   flex: none;
@@ -146,19 +164,21 @@ a {
   display: grid;
   gap: 4px;
 }
+.admin-nav-links[hidden] { display:none; }
 
 .admin-nav-link {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 44px;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 36px;
   border-radius: 9px;
   color: #405548;
   text-decoration: none;
   line-height: 1.4;
+  font-size:15px;
   transition:
     background-color var(--tongxin-control-time) var(--tongxin-control-ease),
     color var(--tongxin-control-time) var(--tongxin-control-ease);
@@ -186,9 +206,31 @@ a {
 }
 
 .admin-main {
+  display:flex;
+  flex-direction:column;
+  gap:22px;
   min-width: 0;
-  padding: 36px clamp(20px, 4vw, 56px);
+  padding: 24px clamp(20px, 3vw, 40px);
 }
+.admin-workspace-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 20px; border:1px solid #d9e4d2; border-radius:12px; background:#fff; }
+.admin-workspace-bar > span { font-weight:600; }
+.admin-workspace-bar nav { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.admin-workspace-bar a { color:#275a3c; text-decoration:none; min-height:36px; display:inline-flex; align-items:center; }
+.admin-workspace-bar a[aria-current="page"] { font-weight:700; }
+.admin-workspace-bar a:focus-visible { outline:2px solid #a8ce7a; outline-offset:4px; }
+.admin-main > [data-page-hero] { min-height:0; height:auto; min-block-size:0; block-size:auto; text-align:left; align-items:flex-start; justify-content:flex-start; }
+.admin-main > .community-panel { width:100%; }
+.admin-main .community-review-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+.admin-main .community-review-toolbar h2 { margin:0; font-size:22px; }
+.admin-main .community-review-toolbar p { margin:8px 0 0; color:#64786a; }
+.admin-main .community-review-toolbar label { display:grid; gap:6px; font-size:14px; }
+.admin-main .community-review-toolbar select { min-height:44px; min-width:140px; padding:8px 12px; border:1px solid #d9e4d2; border-radius:9px; background:#fff; color:inherit; font:inherit; }
+.admin-main .community-review-toolbar .button { width:auto; }
+.admin-main .community-panel .button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 18px; border:1px solid #1c7039; border-radius:10px; color:#fff; background:#1c7039; font-weight:600; text-decoration:none; }
+.admin-main .community-panel .button-secondary { color:#275a3c; background:#fff; border-color:#d9e4d2; }
+.admin-main .community-panel .button:not(:disabled):hover { background:#215d38; color:#fff; }
+.admin-main .community-panel .button-secondary:not(:disabled):hover { background:#f2f7e9; color:#275a3c; }
+.admin-main .website-breadcrumb a { color:#64786a; text-decoration:none; }
 
 .institution-overview-panel {
   display: grid;

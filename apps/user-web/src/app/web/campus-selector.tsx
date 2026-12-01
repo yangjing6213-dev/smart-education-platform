@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseCampusCatalog, type CampusCatalog } from "@student-care/contracts";
 export function CampusSelector({ admin = false }: { admin?: boolean }) {
   const [catalog, setCatalog] = useState<CampusCatalog>(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const base = admin ? "/api/admin/" : "/api-local/";
+  const alive=useRef(false),switchRequest=useRef<AbortController|null>(null);
   useEffect(() => {
+    alive.current=true;
     const abort = new AbortController();
     void fetch(base + "identity/campuses", { cache: "no-store", signal: abort.signal })
       .then(async (r) => {
@@ -17,28 +19,39 @@ export function CampusSelector({ admin = false }: { admin?: boolean }) {
           typeof v === "object" && v !== null && "data" in v ? v.data : undefined,
         );
         if (!data) throw new Error();
-        setCatalog(data);
+        if(!abort.signal.aborted)setCatalog(data);
       })
       .catch(() => {
         if (!abort.signal.aborted) setMessage("校区暂时无法读取");
       });
-    return () => abort.abort();
+    return () => {alive.current=false;abort.abort();switchRequest.current?.abort();};
   }, [base]);
   async function select(id: string) {
     if (!catalog || busy || id === catalog.selected_id) return;
     setBusy(true);
     setMessage("");
+    const abort=new AbortController();switchRequest.current=abort;
     try {
       const response = await fetch(base + "identity/campus", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ campus_id: id }),
+        cache:"no-store",
+        credentials:"same-origin",
+        signal:abort.signal,
       });
       if (!response.ok) throw new Error();
+      const saved:unknown=await response.json();
+      if(typeof saved!=="object"||saved===null||!("data" in saved)||typeof saved.data!=="object"||saved.data===null||!("saved" in saved.data)||saved.data.saved!==true||!("selected_id" in saved.data)||saved.data.selected_id!==id)throw new Error();
+      const readback=await fetch(base+"identity/campuses",{cache:"no-store",credentials:"same-origin",signal:abort.signal});
+      if(!readback.ok)throw new Error();
+      const result:unknown=await readback.json(),verified=parseCampusCatalog(typeof result==="object"&&result!==null&&"data" in result?result.data:undefined);
+      if(!verified||verified.selected_id!==id)throw new Error();
+      if(!alive.current||abort.signal.aborted)return;
+      setCatalog(verified);
       window.location.reload();
     } catch {
-      setMessage("校区切换失败，请重试");
-      setBusy(false);
+      if(alive.current&&!abort.signal.aborted){setMessage("校区选择未能保存，请重新选择或刷新账号资料后重试。");setBusy(false);}
     }
   }
   if (!catalog)

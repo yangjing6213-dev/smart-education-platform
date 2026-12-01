@@ -4,6 +4,9 @@ import {
   parseCampusMediaUpload,
   parseCampusMediaCommand,
   parseCampusMediaMetadata,
+  parseCampusContentLink,
+  type CampusContentLinks,
+  type CampusLibraryAttachment,
   type CampusMediaRow,
   type CampusMediaReference,
   type CampusMediaMime,
@@ -164,11 +167,12 @@ export class PrismaCampusMediaService {
   ): Promise<Map<string, CampusMediaReference[]>> {
     const rows = await db.$queryRaw<
       ReferenceRow[]
-    >`SELECT r.asset_id,r.kind,coalesce(r.activity_id,r.teacher_id,r.library_id) AS reference_id,coalesce(a.draft_json->>'title',t.name,l.title,'未命名内容') AS title,coalesce(a.version,t.version,l.version) AS version,r.usage
+    >`SELECT r.asset_id,r.kind,coalesce(r.activity_id,r.teacher_id,r.library_id,r.gallery_id) AS reference_id,coalesce(a.draft_json->>'title',t.name,l.title,CASE WHEN g.id IS NOT NULL THEN '同芯学园动态' END,'未命名内容') AS title,coalesce(a.version,t.version,l.version,g.version) AS version,r.usage
    FROM campus_media_references r
    LEFT JOIN campus_activities a ON a.tenant_id=r.tenant_id AND a.campus_id=r.campus_id AND a.id=r.activity_id
    LEFT JOIN web_teacher_profiles t ON t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id
    LEFT JOIN staff_library_items l ON l.tenant_id=r.tenant_id AND l.campus_id=r.campus_id AND l.id=r.library_id
+   LEFT JOIN campus_home_galleries g ON g.tenant_id=r.tenant_id AND g.campus_id=r.campus_id AND g.id=r.gallery_id
    WHERE r.tenant_id=${c.tenantId}::uuid AND r.campus_id=${c.campusId}::uuid ORDER BY r.asset_id,r.kind,reference_id,r.usage`;
     return referenceMap(rows);
   }
@@ -216,6 +220,75 @@ export class PrismaCampusMediaService {
     action: string,
   ) {
     await db.$executeRaw`INSERT INTO campus_content_events(tenant_id,campus_id,id,kind,asset_id,actor_membership_id,record_version,action) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${randomUUID()}::uuid,'MEDIA',${row.id}::uuid,${member}::uuid,${row.version},${action})`;
+  }
+  public linkTargets(c:CampusMediaContext):Promise<CampusContentLinks>{
+    return this.transaction(async db=>{
+      await this.access(db,c,"memberships:manage");
+      const teachers=await db.$queryRaw<CampusContentLinks["teachers"]>`SELECT id,name,version,status,photo_asset_id AS "photoAssetId" FROM web_teacher_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY name,id LIMIT 100`;
+      const libraries=await db.$queryRaw<CampusContentLinks["libraries"]>`SELECT l.id,l.title,l.kind,l.version,l.status,ARRAY(SELECT r.asset_id::text FROM campus_media_references r WHERE r.tenant_id=l.tenant_id AND r.campus_id=l.campus_id AND r.library_id=l.id AND r.usage='DRAFT' ORDER BY r.asset_id) AS "assetIds" FROM staff_library_items l WHERE l.tenant_id=${c.tenantId}::uuid AND l.campus_id=${c.campusId}::uuid ORDER BY l.title,l.id LIMIT 1000`;
+      return {teachers,libraries};
+    });
+  }
+  public linkTeacher(c:CampusMediaContext,id:string,value:unknown):Promise<{id:string;version:number}>{
+    return this.transaction(async db=>{
+      const member=await this.access(db,c,"content:write"),input=parseCampusContentLink(value,"teacher");
+      if(!campusContentUuid(id)||!input||!("assetId" in input))fail(400,"INVALID_PHOTO_LINK");
+      const rows=await db.$queryRaw<{version:number;status:string}[]>`SELECT version,status FROM web_teacher_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid FOR UPDATE`;
+      const row=rows[0];if(!row)fail(404,"TEACHER_NOT_FOUND");
+      if(row.version!==input.version)fail(409,"TEACHER_VERSION_CONFLICT");
+      if(row.status==="PUBLISHED"&&!c.capabilities.includes("content:publish"))fail(403,"FORBIDDEN_SCOPE");
+      if(input.assetId){const asset=await this.asset(db,c,input.assetId,true);if(asset.mime!=="image/png"||!["PENDING","AVAILABLE"].includes(asset.state))fail(409,"PHOTO_UNAVAILABLE");}
+      await db.$executeRaw`UPDATE web_teacher_profiles SET photo_asset_id=${input.assetId}::uuid,version=version+1,updated_by=${c.actorId}::uuid,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid`;
+      await db.$executeRaw`INSERT INTO web_community_events(id,tenant_id,campus_id,record_id,kind,action,version,actor_id) VALUES(${randomUUID()}::uuid,${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,'TEACHER','PHOTO_SAVED',${row.version+1},${c.actorId}::uuid)`;
+      if(input.assetId)await this.event(db,c,member,{id:input.assetId,version:(await this.asset(db,c,input.assetId)).version},"REFERENCE_CHANGED");
+      return {id,version:row.version+1};
+    });
+  }
+  public linkLibrary(c:CampusMediaContext,id:string,value:unknown):Promise<{id:string;version:number}>{
+    return this.transaction(async db=>{
+      const member=await this.access(db,c,"library:manage"),input=parseCampusContentLink(value,"library");
+      if(!campusContentUuid(id)||!input||!("assetIds" in input))fail(400,"INVALID_ATTACHMENT_LINK");
+      const rows=await db.$queryRaw<{version:number;status:string}[]>`SELECT version,status FROM staff_library_items WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid FOR UPDATE`;
+      const row=rows[0];if(!row)fail(404,"LIBRARY_NOT_FOUND");
+      if(row.version!==input.version)fail(409,"LIBRARY_VERSION_CONFLICT");
+      for(const fileId of [...input.assetIds].sort()){const asset=await this.asset(db,c,fileId,true);if(asset.state!=="AVAILABLE"||asset.expired)fail(409,"ATTACHMENT_UNAVAILABLE");}
+      await db.$executeRaw`DELETE FROM campus_media_references WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND library_id=${id}::uuid`;
+      for(const fileId of input.assetIds){
+        for(const usage of row.status==="PUBLISHED"?["DRAFT","PUBLISHED"]:["DRAFT"])
+          await db.$executeRaw`INSERT INTO campus_media_references(tenant_id,campus_id,id,asset_id,kind,usage,library_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${randomUUID()}::uuid,${fileId}::uuid,'FAMILY_GUIDE',${usage},${id}::uuid)`;
+      }
+      await db.$executeRaw`UPDATE staff_library_items SET version=version+1 WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid`;
+      await db.$executeRaw`INSERT INTO campus_content_events(tenant_id,campus_id,id,kind,library_id,actor_membership_id,record_version,action) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${randomUUID()}::uuid,'LIBRARY',${id}::uuid,${member}::uuid,${row.version+1},'ATTACHMENT_LINKED')`;
+      return {id,version:row.version+1};
+    });
+  }
+  private async staffLibrary(db:Database,c:CampusMediaContext,id:string):Promise<string>{
+    if(![c.tenantId,c.campusId,c.actorId,id].every(campusContentUuid)||!c.capabilities.includes("library:read"))fail(403,"FORBIDDEN_SCOPE");
+    const members=await db.membershipCampus.findMany({where:{tenantId:c.tenantId,campusId:c.campusId,campus:{status:"ACTIVE"},membership:{userId:c.actorId,role:"STAFF",status:"ACTIVE",user:{status:"ACTIVE"},tenant:{status:"ACTIVE"}}},select:{membershipId:true},take:2});
+    if(members.length!==1)fail(403,"FORBIDDEN_SCOPE");
+    const membershipId=members[0]!.membershipId;
+    const rows=await db.$queryRaw<{id:string}[]>`SELECT l.id FROM staff_library_items l WHERE l.tenant_id=${c.tenantId}::uuid AND l.campus_id=${c.campusId}::uuid AND l.id=${id}::uuid AND l.status='PUBLISHED' AND l.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date AND (l.scope='CAMPUS' OR EXISTS(SELECT 1 FROM membership_classes mc WHERE mc.tenant_id=l.tenant_id AND mc.campus_id=l.campus_id AND mc.membership_id=${membershipId}::uuid AND mc.class_ref=l.class_ref)) FOR SHARE`;
+    if(rows.length!==1)fail(404,"LIBRARY_NOT_FOUND");
+    return membershipId;
+  }
+  public libraryAttachments(c:CampusMediaContext,id:string):Promise<CampusLibraryAttachment[]>{
+    return this.transaction(async db=>{
+      await this.staffLibrary(db,c,id);
+      return db.$queryRaw<CampusLibraryAttachment[]>`SELECT m.id,m.title,m.mime,m.size_bytes AS "sizeBytes" FROM campus_media_assets m JOIN campus_media_references r ON (r.tenant_id,r.campus_id,r.asset_id)=(m.tenant_id,m.campus_id,m.id) WHERE m.tenant_id=${c.tenantId}::uuid AND m.campus_id=${c.campusId}::uuid AND r.library_id=${id}::uuid AND r.usage='PUBLISHED' AND m.state='AVAILABLE' AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date) ORDER BY m.title,m.id LIMIT 8`;
+    });
+  }
+  public readLibraryAttachment(c:CampusMediaContext,id:string,fileId:string){
+    return this.transaction(async db=>{
+      const member=await this.staffLibrary(db,c,id);
+      if(!campusContentUuid(fileId))fail(404,"MEDIA_NOT_FOUND");
+      const refs=await db.$queryRaw<{id:string}[]>`SELECT id FROM campus_media_references WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND library_id=${id}::uuid AND asset_id=${fileId}::uuid AND usage='PUBLISHED'`;
+      if(refs.length!==1)fail(404,"MEDIA_NOT_FOUND");
+      const row=await this.asset(db,c,fileId,false,true);
+      if(row.state!=="AVAILABLE"||row.expired)fail(404,"MEDIA_NOT_FOUND");
+      const bytes=this.encryption.open(row.encrypted_payload!,{...c,fileId},row.checksum);
+      await this.event(db,c,member,row,"FILE_READ");
+      return {bytes,mime:row.mime,title:row.title,checksum:row.checksum};
+    });
   }
   public list(c: CampusMediaContext): Promise<CampusMediaRow[]> {
     return this.transaction(async (db) => {
@@ -403,7 +476,8 @@ export class PrismaCampusMediaService {
       >`SELECT m.id FROM campus_media_assets m WHERE m.tenant_id=${c.tenantId}::uuid AND m.campus_id=${c.campusId}::uuid AND m.id=${id}::uuid AND m.state='AVAILABLE' AND m.public_approved AND m.mime<>'application/pdf' AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date)
    AND EXISTS(SELECT 1 FROM campus_media_references r WHERE r.tenant_id=m.tenant_id AND r.campus_id=m.campus_id AND r.asset_id=m.id AND r.usage='PUBLISHED' AND (
     (r.kind='ACTIVITY' AND EXISTS(SELECT 1 FROM campus_activities a WHERE a.tenant_id=r.tenant_id AND a.campus_id=r.campus_id AND a.id=r.activity_id AND a.status='PUBLISHED' AND a.published_json @> ${JSON.stringify({ images: [{ id: id.toLowerCase() }] })}::jsonb))
-    OR (r.kind='TEACHER_INTRO' AND EXISTS(SELECT 1 FROM web_teacher_profiles t WHERE t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id AND t.status='PUBLISHED' AND t.photo_asset_id=m.id))))`;
+    OR (r.kind='TEACHER_INTRO' AND EXISTS(SELECT 1 FROM web_teacher_profiles t WHERE t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id AND t.status='PUBLISHED' AND t.photo_asset_id=m.id))
+    OR (r.kind='CAROUSEL' AND EXISTS(SELECT 1 FROM campus_home_galleries g WHERE g.tenant_id=r.tenant_id AND g.campus_id=r.campus_id AND g.id=r.gallery_id AND g.status='PUBLISHED' AND g.published_json @> ${JSON.stringify([{source:"media",id:id.toLowerCase()}])}::jsonb))))`;
       if (rows.length !== 1) fail(404, "MEDIA_NOT_FOUND");
       const row = await this.asset(db, c, id, false, true);
       return {

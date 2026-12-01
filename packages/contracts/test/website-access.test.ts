@@ -116,7 +116,9 @@ test("the current website session takes precedence over both legacy identities",
   );
   const headers = new Headers();
   clearWebsiteSessionCookies(headers, "https://care.example.invalid");
-  assert.equal(headers.getSetCookie().length, 4);
+  assert.equal(headers.getSetCookie().length, 5);
+  assert(headers.getSetCookie().some(item=>item.startsWith("student_care_campus_v2=")));
+  assert(headers.getSetCookie().some(item=>item.startsWith("student_care_campus=")));
   assert(
     headers.getSetCookie().every((item) => item.includes("Max-Age=0") && item.includes("HttpOnly")),
   );

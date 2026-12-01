@@ -5,6 +5,7 @@ import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../visitor/site-header";
 import shared from "../parent/binding/parent-binding-panel.module.css";
 import layout from "../parent/leave/leave-panel.module.css";
 import { StaffNavigation } from "./staff-navigation";
+import {parseCampusLibraryAttachments,type CampusLibraryAttachment} from "../../../../../../packages/contracts/src/campus-content";
 
 type Collection = "resources" | "guides";
 type Item = {
@@ -56,7 +57,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
   const title = libraryTitles[collection];
   const endpoint = "/api-local/staff/library/" + collection;
   const [items, setItems] = useState<Item[]>([]);
-  const [detail, setDetail] = useState<(Item & { body: string }) | null>(null);
+  const [detail, setDetail] = useState<(Item & { body: string;attachments?:CampusLibraryAttachment[];attachmentError?:string }) | null>(null);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(emptyFilters);
   const [view, setView] = useState<View>("全部");
@@ -117,7 +118,17 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
   function openItem(item: Item) {
     void run(async (signal) => {
       const selectedItem = await request<Item & { body: string }>(endpoint + "/" + item.id, signal);
-      if (!signal.aborted) setDetail(selectedItem);
+      let attachments:CampusLibraryAttachment[]=[],attachmentError="";
+      try {
+        const result=await request<unknown>("/api-local/staff/content/library/"+item.id+"/attachments",signal),parsed=parseCampusLibraryAttachments(result);
+        if(!parsed)throw new Error();
+        attachments=parsed;
+      } catch(cause) {
+        const status=cause instanceof Error&&"status" in cause?cause.status:0;
+        if(status===401||status===403)throw cause;
+        attachmentError="附件暂时无法读取，请刷新资料后重试。";
+      }
+      if (!signal.aborted) setDetail({...selectedItem,attachments,attachmentError});
     });
   }
   function save(item: Item, action: "favorite" | "use") {
@@ -278,6 +289,8 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                     <article className={shared.itemCard}>
                       <h2>{detail.title}</h2>
                       <p style={{ whiteSpace: "pre-wrap" }}>{detail.body}</p>
+                      {detail.attachmentError?<p role="status">{detail.attachmentError}</p>:null}
+                      {detail.attachments?.length?<section aria-label="资料附件"><h3>附件</h3><ul>{detail.attachments.map(file=><li key={file.id}><a download href={"/api-local/staff/content/library/"+detail.id+"/media/"+file.id}>{file.title}（{(file.sizeBytes/1024).toFixed(1)}KB）</a></li>)}</ul></section>:null}
                       <nav className="website-breadcrumb" aria-label="资料位置">
                         <ol><li><button type="button" onClick={() => setDetail(null)}>{title}</button></li>
                           <li aria-current="page"><span className="website-breadcrumb-separator" aria-hidden="true" />资料详情</li></ol>

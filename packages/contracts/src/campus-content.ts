@@ -56,7 +56,7 @@ export type CampusActivityCommand = {
   confirmed: true;
 };
 export type CampusMediaReference = {
-  kind: "ACTIVITY" | "TEACHER_INTRO" | "FAMILY_GUIDE";
+  kind: "ACTIVITY" | "TEACHER_INTRO" | "FAMILY_GUIDE" | "CAROUSEL";
   id: string;
   title: string;
   version: number;
@@ -102,6 +102,46 @@ export type CampusContentProjection = {
   media: CampusMediaRow[];
   activities: CampusActivityRow[];
 };
+export type CampusContentLinks = {
+  teachers: {id:string;name:string;version:number;status:string;photoAssetId:string|null}[];
+  libraries: {id:string;title:string;kind:"RESOURCE"|"GUIDE";version:number;status:string;assetIds:string[]}[];
+};
+export type CampusLibraryAttachment={id:string;title:string;mime:CampusMediaMime;sizeBytes:number};
+export function parseCampusLibraryAttachments(v:unknown):CampusLibraryAttachment[]|undefined{
+  if(!object(v)||Object.keys(v).length!==1||!Array.isArray(v.attachments)||v.attachments.length>8)return;
+  const rows:CampusLibraryAttachment[]=[],seen=new Set<string>();
+  for(const r of v.attachments){
+    if(!object(r)||Object.keys(r).length!==4||!campusContentUuid(r.id)||seen.has(r.id)||typeof r.title!=="string"||!r.title.trim()||r.title.length>160||!(CAMPUS_MEDIA_MIMES as readonly unknown[]).includes(r.mime)||!Number.isInteger(r.sizeBytes)||Number(r.sizeBytes)<1||Number(r.sizeBytes)>5242880)return;
+    seen.add(r.id);rows.push({id:r.id,title:r.title,mime:r.mime as CampusMediaMime,sizeBytes:Number(r.sizeBytes)});
+  }
+  return rows;
+}
+export function parseCampusContentLinks(v:unknown):CampusContentLinks|undefined{
+  if(!object(v)||Object.keys(v).length!==2||!Array.isArray(v.teachers)||v.teachers.length>100||!Array.isArray(v.libraries)||v.libraries.length>1000)return;
+  const teachers:CampusContentLinks["teachers"]=[],libraries:CampusContentLinks["libraries"]=[];
+  const ids=new Set<string>();
+  for(const r of v.teachers){
+    if(!object(r)||Object.keys(r).length!==5||!campusContentUuid(r.id)||ids.has(r.id)||typeof r.name!=="string"||!r.name.trim()||r.name.length>160||!Number.isInteger(r.version)||Number(r.version)<1||!["DRAFT","PUBLISHED","ARCHIVED"].includes(String(r.status))||(r.photoAssetId!==null&&!campusContentUuid(r.photoAssetId)))return;
+    ids.add(r.id);teachers.push({id:r.id,name:r.name,version:Number(r.version),status:String(r.status),photoAssetId:r.photoAssetId as string|null});
+  }
+  ids.clear();
+  for(const r of v.libraries){
+    if(!object(r)||Object.keys(r).length!==6||!campusContentUuid(r.id)||ids.has(r.id)||typeof r.title!=="string"||!r.title.trim()||r.title.length>160||!Number.isInteger(r.version)||Number(r.version)<1||!["RESOURCE","GUIDE"].includes(String(r.kind))||!["PUBLISHED","REVOKED"].includes(String(r.status))||!Array.isArray(r.assetIds)||r.assetIds.length>8||!r.assetIds.every(campusContentUuid)||new Set(r.assetIds).size!==r.assetIds.length)return;
+    ids.add(r.id);libraries.push({id:r.id,title:r.title,version:Number(r.version),kind:r.kind as "RESOURCE"|"GUIDE",status:String(r.status),assetIds:r.assetIds as string[]});
+  }
+  return {teachers,libraries};
+}
+export function parseCampusContentLink(value:unknown,kind:"teacher"|"library"): {version:number;confirmed:true;assetId:string|null}|{version:number;confirmed:true;assetIds:string[]}|undefined {
+  if(!object(value)||value.confirmed!==true||!Number.isInteger(value.version)||Number(value.version)<1||Number(value.version)>=2147483647)return;
+  if(kind==="teacher"){
+    if(Object.keys(value).length!==3||!("assetId" in value)||(value.assetId!==null&&!campusContentUuid(value.assetId)))return;
+    return {version:Number(value.version),confirmed:true,assetId:value.assetId===null?null:String(value.assetId).toLowerCase()};
+  }
+  if(Object.keys(value).length!==3||!Array.isArray(value.assetIds)||value.assetIds.length>8||!value.assetIds.every(campusContentUuid))return;
+  const assetIds=(value.assetIds as string[]).map(id=>id.toLowerCase());
+  if(new Set(assetIds).size!==assetIds.length)return;
+  return {version:Number(value.version),confirmed:true,assetIds};
+}
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const exact = (
@@ -348,7 +388,7 @@ export function parseCampusMediaRow(value: unknown): CampusMediaRow | null {
   for (const ref of value.references) {
     if (
       !exact(ref, ["kind", "id", "title", "version", "usage"]) ||
-      !["ACTIVITY", "TEACHER_INTRO", "FAMILY_GUIDE"].includes(
+      !["ACTIVITY", "TEACHER_INTRO", "FAMILY_GUIDE", "CAROUSEL"].includes(
         String(ref.kind),
       ) ||
       !campusContentUuid(ref.id) ||

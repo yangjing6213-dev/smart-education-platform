@@ -61,3 +61,4 @@ export * from "./staff-credentials.js";
 export * from "./operation-audit.js";
 
 export * from "./campus-content.js";
+export * from "./campus-gallery.js";

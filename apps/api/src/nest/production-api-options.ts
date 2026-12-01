@@ -1,6 +1,7 @@
 import {PrivateCampusMedia} from "../modules/campus-content/private-media.js";
 import {PrismaCampusMediaService} from "../modules/campus-content/prisma-campus-media.service.js";
 import {PrismaCampusActivityService} from "../modules/campus-content/prisma-campus-activity.service.js";
+import {PrismaCampusGalleryService} from "../modules/campus-content/prisma-campus-gallery.service.js";
 import {PrismaOperationAuditService} from "../modules/audit/prisma-operation-audit.service.js";
 import { PrismaStaffCredentialsService } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import { readFileSync,lstatSync } from "node:fs";
@@ -67,10 +68,11 @@ export function createProductionApiOptions(
   const operationAudit=new PrismaOperationAuditService(prisma);
   const directory = configuredDirectory();
   const contentMedia = configuredCampusContent();
+  const campusMediaService=contentMedia?new PrismaCampusMediaService(prisma,contentMedia):undefined;
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
   return {
-    ...(contentMedia?{campusContentOperations:{media:new PrismaCampusMediaService(prisma,contentMedia),activities:new PrismaCampusActivityService(prisma)}}:{}),
+    ...(campusMediaService?{campusContentOperations:{media:campusMediaService,links:campusMediaService,activities:new PrismaCampusActivityService(prisma),gallery:new PrismaCampusGalleryService(prisma)}}:{}),
     inviteAuthService: new InviteAuthService(
       inviteAccounts,
       undefined,
@@ -125,7 +127,7 @@ export function createProductionApiOptions(
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),
-    websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma),
+    websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma,campusMediaService),
     ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory) } : {}),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),
     mealPublicationAuditService: new PrismaMealPublicationAuditService(prisma),

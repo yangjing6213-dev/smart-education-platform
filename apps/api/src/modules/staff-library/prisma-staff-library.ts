@@ -78,8 +78,8 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
     return this.db
       .$transaction(
         async (tx) => {
-          const memberships = await tx.$queryRaw<{ id: string }[]>`
-        SELECT m.id FROM memberships m JOIN membership_campuses mc
+          const memberships = await tx.$queryRaw<{ id: string;role:string|null }[]>`
+        SELECT m.id,m.role FROM memberships m JOIN membership_campuses mc
           ON (mc.tenant_id,mc.membership_id)=(m.tenant_id,m.id)
         JOIN users u ON u.id=m.user_id JOIN tenants t ON t.id=m.tenant_id
         JOIN campuses c ON (c.tenant_id,c.id)=(mc.tenant_id,mc.campus_id)
@@ -88,7 +88,12 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
         LIMIT 2`;
           if (memberships.length !== 1) throw new LibraryError(403, "FORBIDDEN_SCOPE");
           const membershipId = memberships[0]!.id;
-          const assignments = await tx.$queryRaw<
+          const allClasses=memberships[0]!.role==="INSTITUTION_ADMIN";
+          if(!allClasses&&(memberships[0]!.role!=="STAFF"||capability!=="library:read"))throw new LibraryError(403,"FORBIDDEN_SCOPE");
+          const assignments = allClasses?await tx.$queryRaw<{class_ref:string}[]>`
+            SELECT class_ref FROM campus_classes WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND status='ACTIVE'
+            UNION SELECT class_ref FROM students WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid
+            ORDER BY class_ref`:await tx.$queryRaw<
             { class_ref: string }[]
           >`SELECT class_ref FROM membership_classes
         WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND membership_id=${membershipId}::uuid
@@ -100,7 +105,7 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
             where: {
               tenantId: ctx.tenantId,
               campusId: ctx.campusId,
-              OR: [{ scope: "CAMPUS" }, { scope: "CLASS", classId: { in: classIds } }],
+              ...(allClasses?{}:{OR: [{ scope: "CAMPUS" }, { scope: "CLASS", classId: { in: classIds } }]}),
             },
           });
         },

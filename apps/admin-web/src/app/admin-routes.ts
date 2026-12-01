@@ -39,63 +39,69 @@ export const ADMIN_ROUTES = [
 
 export const ADMIN_NAV_GROUPS = [
   {
-    id: "approvals",
-    label: "审批与审核",
-    hrefs: [
-      "/admin/parent-reviews",
-      "/admin/student-transfers",
-      "/admin/staff-daily-review",
-      "/admin/monthly-feedback-review",
-      "/admin/child-monthly-review",
-      "/admin/binding-review",
-      "/admin/consent-review",
-      "/admin/leave-review",
-      "/admin/care-record-review",
-      "/admin/notice-review",
-      "/admin/supply-request-review",
-      "/admin/pickup-review",
-      "/admin/health-incident-review",
-    ],
-  },
-  {
-    id: "operations",
-    label: "日常运营",
-    hrefs: [
+    "id": "operations",
+    "label": "日常运营",
+    "hrefs": [
       "/admin/institution",
+      "/admin/staff-tasks",
+      "/admin/campus-people",
       "/admin/fees",
       "/admin/resources",
-      "/admin/statistics",
-      "/admin/learning-safety",
-      "/admin/campus-people",
-      "/admin/staff",
-      "/admin/staff-credentials",
-      "/admin/staff-operations",
-      "/admin/staff-tasks",
-      "/admin/files",
-      "/admin/platform-operations",
-    ],
+      "/admin/files"
+    ]
   },
   {
-    id: "public-content",
-    label: "公开内容",
-    hrefs: [
-      "/admin/home-content",
+    "id": "approvals",
+    "label": "审批与审核",
+    "hrefs": [
+      "/admin/leave-review",
+      "/admin/staff-daily-review",
+      "/admin/care-record-review",
+      "/admin/pickup-review",
+      "/admin/health-incident-review",
+      "/admin/notice-review",
+      "/admin/binding-review",
+      "/admin/supply-request-review",
+      "/admin/parent-reviews",
+      "/admin/student-transfers"
+    ]
+  },
+  {
+    "id": "monthly",
+    "label": "月度与统计",
+    "hrefs": [
+      "/admin/monthly-feedback-review",
+      "/admin/child-monthly-review",
+      "/admin/statistics",
+      "/admin/learning-safety"
+    ]
+  },
+  {
+    "id": "public-content",
+    "label": "网站内容",
+    "hrefs": [
+      "/admin/activities",
       "/admin/public-teachers",
       "/admin/meals",
-      "/admin/activities",
+      "/admin/home-content",
       "/admin/guides",
-      "/admin/publishing",
-    ],
+      "/admin/publishing"
+    ]
   },
   {
-    id: "accounts-security",
-    label: "账号与安全",
-    hrefs: [
-      "/admin/audit-logs",
-      "/admin/privacy-requests",
+    "id": "accounts-security",
+    "label": "人员与安全",
+    "hrefs": [
+      "/admin/staff",
       "/admin/accounts",
+      "/admin/staff-credentials",
+      "/admin/staff-operations",
+      "/admin/consent-review",
+      "/admin/privacy-requests",
+      "/admin/audit-logs",
       "/admin/model-providers",
-      "/admin/account",
-    ],
-  },
+      "/admin/platform-operations",
+      "/admin/account"
+    ]
+  }
 ] as const;

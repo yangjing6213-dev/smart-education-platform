@@ -39,6 +39,7 @@ import {
   type TrustedAuthProvider,
 } from "./api-tokens.js";
 import type { MealScope } from "../modules/meals/meal.service.js";
+import type {PrismaCampusMediaService} from "../modules/campus-content/prisma-campus-media.service.js";
 
 export interface CommunityContext {
   actorId: string;
@@ -50,7 +51,7 @@ export interface WebsiteCommunityOperations {
   publicList(scope: MealScope): Promise<PublicCommunity>;
   teacher(ctx: CommunityContext, id: string, campus: string, input: TeacherInput): Promise<void>;
   photo(ctx: CommunityContext, id: string, version: number, photo: Buffer): Promise<void>;
-  readPhoto(scopes: MealScope[], id: string, published: boolean): Promise<Buffer | undefined>;
+  readPhoto(scopes: MealScope[], id: string, published: boolean, actorId?:string): Promise<Buffer | undefined>;
   review(
     ctx: CommunityContext,
     id: string,
@@ -255,7 +256,7 @@ class WebsiteCommunityController {
   ) {
     const ctx = await this.context(r, "admin");
     if (!communityUuid(id)) reject(404, "NOT_FOUND");
-    const b = await this.run(() => this.ops.readPhoto(ctx.scopes, id, false));
+    const b = await this.run(() => this.ops.readPhoto(ctx.scopes, id, false,ctx.actorId));
     if (!b) reject(404, "NOT_FOUND");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", "image/png");
@@ -304,7 +305,7 @@ type TeacherRow = {
   has_photo: boolean;
 };
 export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperations {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient,private readonly campusMedia?:PrismaCampusMediaService) {}
   async list(ctx: CommunityContext): Promise<ManagedCommunity> {
     const where = scopeFilter(ctx.scopes);
     const campuses = await this.prisma.$queryRaw<
@@ -318,7 +319,7 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
         ? []
         : await this.prisma.$queryRaw<
             TeacherRow[]
-          >`SELECT id,campus_id,name,education,position,specialties,status,version,photo IS NOT NULL AS has_photo FROM web_teacher_profiles WHERE ${where} ORDER BY updated_at DESC,id LIMIT 100`;
+          >`SELECT id,campus_id,name,education,position,specialties,status,version,(photo IS NOT NULL OR photo_asset_id IS NOT NULL) AS has_photo FROM web_teacher_profiles WHERE ${where} ORDER BY updated_at DESC,id LIMIT 100`;
     const rows = await this.prisma.$queryRaw<
       ReviewRow[]
     >`SELECT id,campus_id,body,rating,consent,status,featured,version,review_note,updated_at FROM web_parent_reviews WHERE ${where} AND ${ctx.role === "admin" ? Prisma.sql`true` : Prisma.sql`author_id=${ctx.actorId}::uuid`} ORDER BY updated_at DESC,id LIMIT 100`;
@@ -332,7 +333,7 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
     const where = scopeFilter([scope]);
     const teachers = await this.prisma.$queryRaw<
       TeacherRow[]
-    >`SELECT id,name,education,position,specialties,status,photo IS NOT NULL AS has_photo FROM web_teacher_profiles WHERE ${where} AND status='PUBLISHED' ORDER BY updated_at,id LIMIT 100`;
+    >`SELECT id,name,education,position,specialties,status,(photo IS NOT NULL OR photo_asset_id IS NOT NULL) AS has_photo FROM web_teacher_profiles WHERE ${where} AND status='PUBLISHED' ORDER BY updated_at,id LIMIT 100`;
     const reviews = await this.prisma.$queryRaw<
       ReviewRow[]
     >`SELECT id,body,rating,consent,status,featured FROM web_parent_reviews WHERE ${where} AND status='APPROVED' AND consent AND featured ORDER BY updated_at DESC,id LIMIT 12`;
@@ -385,7 +386,7 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
         { tenant_id: string; campus_id: string }[]
-      >`UPDATE web_teacher_profiles SET photo=${photo},version=version+1,updated_at=now(),updated_by=${ctx.actorId}::uuid WHERE ${scopeFilter(ctx.scopes)} AND id=${id}::uuid AND version=${v} RETURNING tenant_id,campus_id`;
+      >`UPDATE web_teacher_profiles SET photo=${photo},photo_asset_id=NULL,version=version+1,updated_at=now(),updated_by=${ctx.actorId}::uuid WHERE ${scopeFilter(ctx.scopes)} AND id=${id}::uuid AND version=${v} RETURNING tenant_id,campus_id`;
       const row = rows[0];
       if (!row || rows.length !== 1) reject(409, "VERSION_CONFLICT");
       await this.event(
@@ -399,11 +400,19 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
       );
     });
   }
-  async readPhoto(scopes: MealScope[], id: string, published: boolean) {
+  async readPhoto(scopes: MealScope[], id: string, published: boolean,actorId?:string) {
     const rows = await this.prisma.$queryRaw<
-      { photo: Uint8Array | null }[]
-    >`SELECT photo FROM web_teacher_profiles WHERE ${scopeFilter(scopes)} AND id=${id}::uuid AND ${published ? Prisma.sql`status='PUBLISHED'` : Prisma.sql`true`} LIMIT 1`;
-    return rows[0]?.photo ? Buffer.from(rows[0].photo) : undefined;
+      { photo: Uint8Array | null;photo_asset_id:string|null;tenant_id:string;campus_id:string }[]
+    >`SELECT photo,photo_asset_id,tenant_id,campus_id FROM web_teacher_profiles WHERE ${scopeFilter(scopes)} AND id=${id}::uuid AND ${published ? Prisma.sql`status='PUBLISHED'` : Prisma.sql`true`} LIMIT 1`;
+    const row=rows[0];
+    if(row?.photo_asset_id){
+      if(!this.campusMedia)return;
+      const scope={tenantId:row.tenant_id,campusId:row.campus_id};
+      if(published)return (await this.campusMedia.publicImage(scope,row.photo_asset_id)).bytes;
+      if(!actorId)return;
+      return (await this.campusMedia.read({...scope,actorId,capabilities:["memberships:manage"]},row.photo_asset_id)).bytes;
+    }
+    return row?.photo ? Buffer.from(row.photo) : undefined;
   }
   async review(ctx: CommunityContext, id: string, campus: string, i: ParentReviewInput) {
     const s = targetScope(ctx, campus);

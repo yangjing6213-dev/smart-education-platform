@@ -1,7 +1,7 @@
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
 import { useEffect,useRef, useState } from "react";
-import {usePublicCampusActivities} from "../../../public/use-campus-activities";
+import {usePublicCampusActivities,usePublicCampusGallery} from "../../../public/use-campus-activities";
 import {publicCampusContentUrl} from "../../../public/campus-content-client";
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 import teacherTeamCampus from "../../../assets/teacher-team-campus.jpg";
@@ -15,9 +15,9 @@ const go=(url:string)=>void Taro.navigateTo({url});
 export default function VisitorHome(){
   const [community,setCommunity]=useState<PublicCommunity|null>(null),[error,setError]=useState(""),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[current,setCurrent]=useState(0);
   const {activities,error:activityError,loading:activityLoading,reload}=usePublicCampusActivities();
-  const photos=activities?.slice(0,6).flatMap(activity=>activity.images.map(image=>[publicCampusContentUrl("media/"+image.id),image.alt] as const));
-  const slides=photos?.length?photos:defaultSlides;
-  const shown=current%slides.length,alive=useRef(false),generation=useRef(0),wasHidden=useRef(false);
+  const {gallery,error:galleryError,loading:galleryLoading,reload:reloadGallery}=usePublicCampusGallery();
+  const slides=gallery?.configured?gallery.photos.map(photo=>[photo.source==="preset"?"https://www.enhe-tongxin.com/assets/campus-dynamics/"+photo.id+".webp":publicCampusContentUrl("media/"+photo.id),photo.alt] as const):gallery?defaultSlides:[];
+  const shown=slides.length?current%slides.length:0,alive=useRef(false),generation=useRef(0),wasHidden=useRef(false);
   async function load(){const request=++generation.current;try{const value=await loadPublicCommunity();if(alive.current&&request===generation.current){setCommunity(value);setError("");}}catch{if(alive.current&&request===generation.current){setCommunity(null);setError("家长评价暂时无法读取，请稍后重试。");}}}
   useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;generation.current++;};},[]);
   useDidHide(()=>{setVisible(false);wasHidden.current=true;generation.current++;setCommunity(null);});
@@ -28,13 +28,14 @@ export default function VisitorHome(){
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button></View>
     <View className="mini-home-nav"><Button onClick={()=>go("/pages/visitor/institution/index")}>学园介绍</Button><Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务方向</Button><Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button><Button onClick={()=>go("/pages/auth/login/index")}>账号登录</Button></View>
     <Text className="mini-section-title">同芯学园动态</Text>
-    <Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
+    {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
+    {slides.length?<><Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
     <Swiper ariaLabel="校园活动与教师团队照片" className="mini-campus-swiper" current={shown} indicatorDots circular autoplay={!paused&&visible&&slides.length>1} interval={3000} duration={400} onChange={e=>setCurrent(e.detail.current)}>
       {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
     </Swiper>
     <View className="mini-home-nav"><Button ariaLabel="上一张照片" onClick={()=>{setCurrent((current+slides.length-1)%slides.length);setPaused(true);}}>◀</Button>
       <Button ariaLabel={paused?"播放照片":"暂停照片"} onClick={()=>setPaused(!paused)}>{paused?"▶":"Ⅱ"}</Button><Text>{shown+1} / {slides.length}</Text>
-      <Button ariaLabel="下一张照片" onClick={()=>{setCurrent((current+1)%slides.length);setPaused(true);}}>▶</Button></View>
+      <Button ariaLabel="下一张照片" onClick={()=>{setCurrent((current+1)%slides.length);setPaused(true);}}>▶</Button></View></>:null}
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
     {activityError?<><Text aria-live="polite">{activityError}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}

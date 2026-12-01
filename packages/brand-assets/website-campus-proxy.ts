@@ -162,7 +162,7 @@ export async function forwardWebsiteCampus(
           choices = parseCampusCatalog(directoryObject(payload) ? payload.data : undefined);
         if (!choices || !choices.campuses.some((c) => c.id === input.campus_id)) return fail(403);
         responseHeaders.append("set-cookie", websiteCampusCookie(input.campus_id, request.url));
-        return json({ data: { saved: true } }, 200, responseHeaders);
+        return json({ data: { saved: true,selected_id:input.campus_id } }, 200, responseHeaders);
       }
     }
     if (role) {

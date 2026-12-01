@@ -1,5 +1,7 @@
 import {readPublicCampusContent} from "./public-campus-content";
 import type {PublicCampusActivity} from "../../../../../../packages/contracts/src/campus-content";
+import type {PublicCampusGallery} from "../../../../../../packages/contracts/src/campus-gallery";
+import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 import { readPublicCommunity } from "./public-community";
 import { CampusCarousel } from "./campus-carousel";
 import type { ParentReviewCard } from "../../../../../../packages/contracts/src/website-community";
@@ -149,6 +151,8 @@ function publicHomePage(
   reviewError: boolean,
   activities:PublicCampusActivity[],
   activityError:boolean,
+  gallery:PublicCampusGallery|null,
+  galleryError:boolean,
 ): ReactNode {
   return (
     <main
@@ -208,7 +212,8 @@ function publicHomePage(
         aria-labelledby="visitor-home-activity-heading"
         tabIndex={-1}
       >
-        <CampusCarousel photos={activities.slice(0,6).flatMap(activity=>activity.images.map(image=>["/api-local/public/content/media/"+image.id,image.alt] as const))} />
+        <CampusCarousel photos={galleryError?[]:gallery?.configured?gallery.photos.map(photo=>[photo.source==="preset"?"/assets/campus-dynamics/"+photo.id+".webp":"/api-local/public/content/media/"+photo.id,photo.alt] as const):DEFAULT_CAMPUS_PHOTOS} />
+        {galleryError?<p role="status">动态照片暂时无法读取，请稍后刷新。</p>:null}
         {activityError?<p role="status">最新活动暂时无法读取，请稍后刷新。</p>:null}
         {activities.length?<div className="visitor-update-grid" aria-label="近期活动">{activities.slice(0,6).map(activity=><article className="content-card" data-public-activity={activity.id} key={activity.id}>
           <h3>{activity.title}</h3><p>{activity.summary}</p><p>{activity.startDate} 至 {activity.endDate} · {activity.location}</p><p style={{whiteSpace:"pre-wrap"}}>{activity.body}</p>
@@ -277,7 +282,7 @@ export async function VisitorRouteView({
         : unavailablePage("访客内容暂不可用", result.state);
   } else if (section === "home") {
     const [result,community,campusContent] = await Promise.all([institutionClient.list("home"),readPublicCommunity(),readPublicCampusContent()]);
-    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR",campusContent.activities,campusContent.state==="ERROR");
+    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR",campusContent.activities,campusContent.state==="ERROR",campusContent.gallery,campusContent.galleryState==="ERROR");
   } else if (section === "contact") {
     content = <ContactInformationPage />;
   } else if (section === "terms") {

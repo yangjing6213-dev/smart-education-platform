@@ -32,6 +32,14 @@ type Source = {
 // and mutable health/notice snapshots are deliberately not attributed to a campus.
 const sources: readonly Source[] = [
   {
+    source: "CONTENT",
+    table: "campus_content_events",
+    target: "subject_id",
+    version: "record_version",
+    time: "occurred_at",
+    actor: "actor_membership_id",
+  },
+  {
     source: "DIRECTORY",
     table: "campus_directory_events",
     target: "subject_id",

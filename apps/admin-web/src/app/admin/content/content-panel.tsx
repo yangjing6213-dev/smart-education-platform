@@ -15,6 +15,8 @@ import {
 } from "../../../../../../packages/contracts/src/campus-content";
 import { statisticsToday } from "../../../../../../packages/contracts/src/campus-statistics";
 import styles from "./content-panel.module.css";
+import {GalleryPanel} from "./gallery-panel";
+import {ContentLinksPanel} from "./links-panel";
 type Mode = "files" | "activities" | "publishing";
 type Confirmation =
   | { kind: "media"; row: CampusMediaRow; action: CampusMediaCommand["action"] }
@@ -441,6 +443,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
       ) : null}
       {data && mode === "files" ? (
         <>
+          <ContentLinksPanel media={data.media}/>
           <section className={styles.card}>
             <h2>上传素材</h2>
             <p>
@@ -509,7 +512,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                         <li key={ref.kind + ref.id}>
                           <a
                             href={
-                              ref.kind === "ACTIVITY"
+                              ref.kind === "ACTIVITY" || ref.kind === "CAROUSEL"
                                 ? "/admin/activities"
                                 : ref.kind === "TEACHER_INTRO"
                                   ? "/admin/public-teachers"
@@ -679,6 +682,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
       ) : null}
       {data && mode !== "files" ? (
         <>
+          <GalleryPanel media={data.media}/>
           <section className={styles.list} aria-label="校区活动">
             <div className={styles.row}>
               <h2>活动内容</h2>

@@ -7,6 +7,8 @@ import {
   type ManagedReview,
 } from "../../../../../packages/contracts/src/website-community";
 const labels = { SUBMITTED: "待审核", APPROVED: "已通过", REJECTED: "已退回", WITHDRAWN: "已撤回" };
+class CommunityFailure extends Error {}
+const communityError=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权访问此校区或功能。":status===409?"记录版本已变化，请重新读取后核对。":"暂时无法读取或保存，请稍后重试。";
 const empty = {
   name: "",
   education: "",
@@ -27,6 +29,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
   const [consent, setConsent] = useState(false),
     [rating, setRating] = useState(5),
     [body, setBody] = useState("");
+  const [reviewFilter,setReviewFilter]=useState("ALL");
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
@@ -34,12 +37,13 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
         const payload = await response.json(),
           projected = parseCommunityPayload(payload.data, admin ? "admin" : "parent");
         if (!response.ok || !projected || !("campuses" in projected))
-          throw new Error(payload.error?.message ?? "暂时无法读取，请重试。");
+          throw new CommunityFailure(communityError(response.status));
+        if(signal?.aborted)return;
         setData(projected);
         setCampus((current) => current || projected.campuses[0]?.id || "");
         setMessage("");
       } catch (e) {
-        if (!signal?.aborted) setMessage(e instanceof Error ? e.message : "暂时无法读取。");
+        if (!signal?.aborted){setData(null);setMessage(e instanceof CommunityFailure ? e.message : "暂时无法读取，请检查网络后重试。");}
       }
     },
     [base, admin],
@@ -62,12 +66,12 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
       });
       const result = await response.json();
       if (!response.ok || result.data?.saved !== true)
-        throw new Error(result.error?.message ?? "未能保存，请重试。");
+        throw new CommunityFailure(communityError(response.status));
       await load();
       setMessage("已保存。");
       return true;
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "未能保存，请重试。");
+      setMessage(e instanceof CommunityFailure ? e.message : "未能保存，请检查网络后重试。");
       return false;
     } finally {
       setBusy(false);
@@ -133,17 +137,17 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
           {message}
         </p>
       ) : null}
-      <button
+      {mode!=="reviews"?<button
         type="button"
         className="button button-secondary"
         disabled={busy}
         onClick={() => void load()}
       >
         重新读取
-      </button>
+      </button>:null}
       {!data ? null : (
         <>
-          {data.campuses.length ? (
+          {mode==="reviews"?null:data.campuses.length ? (
             <label>
               所属校区
               <select
@@ -361,14 +365,18 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
             </>
           ) : (
             <>
-              <h2>家长评价审核</h2>
+              <div className="community-review-toolbar">
+                <div><h2>评价列表</h2><p>共{data.reviews.length}条 · 待审核{data.reviews.filter(r=>r.status==="SUBMITTED").length}条 · 首页展示{data.reviews.filter(r=>r.featured).length}条</p></div>
+                <label>审核状态<select value={reviewFilter} onChange={e=>setReviewFilter(e.target.value)} disabled={busy}><option value="ALL">全部评价</option>{Object.entries(labels).map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>
+                <button type="button" className="button button-secondary" disabled={busy} onClick={()=>void load()}>重新读取</button>
+              </div>
               <p>
                 核对公开用途和隐私后再审核。通过审核和是否在首页展示可以分别决定，原评价内容不能由管理员改写。
               </p>
-              {!data.reviews.length ? (
-                <p>暂无家长评价。</p>
+              {!data.reviews.some(row=>reviewFilter==="ALL"||row.status===reviewFilter) ? (
+                <p>{data.reviews.length?"当前状态暂无评价。":"暂无家长评价。"}</p>
               ) : (
-                data.reviews.map((row) => (
+                data.reviews.filter(row=>reviewFilter==="ALL"||row.status===reviewFilter).map((row) => (
                   <article className="community-review-card" key={row.id} data-review-id={row.id}>
                     <h3>家长匿名评价</h3>
                     <p>{row.body}</p>

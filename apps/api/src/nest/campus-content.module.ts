@@ -22,6 +22,7 @@ import {
   parseCampusMediaCommand,
   parseCampusActivityDraft,
   parseCampusActivityCommand,
+  parseCampusContentLink,
   resolveWebsiteIdentity,
 } from "@student-care/contracts";
 import type { IncomingMessage } from "node:http";
@@ -30,6 +31,8 @@ import type {
   CampusMediaContext,
 } from "../modules/campus-content/prisma-campus-media.service.js";
 import type { PrismaCampusActivityService } from "../modules/campus-content/prisma-campus-activity.service.js";
+import type { PrismaCampusGalleryService } from "../modules/campus-content/prisma-campus-gallery.service.js";
+import { parseCampusGalleryDraft } from "@student-care/contracts";
 import {
   TRUSTED_AUTH_PROVIDER,
   PUBLIC_MEAL_SCOPE_PROVIDER,
@@ -39,6 +42,8 @@ import {
   type PublicMealScopeProvider,
 } from "./api-tokens.js";
 export interface CampusContentOperations {
+  links?:Pick<PrismaCampusMediaService,"linkTargets"|"linkTeacher"|"linkLibrary"|"libraryAttachments"|"readLibraryAttachment">;
+  gallery?: Pick<PrismaCampusGalleryService, "list" | "save" | "command" | "publicList">;
   media: Pick<
     PrismaCampusMediaService,
     "list" | "upload" | "metadata" | "command" | "read" | "publicImage"
@@ -185,6 +190,16 @@ class CampusContentController {
       capabilities: m.capabilities,
     };
   }
+  private async staffContext(r:ApiHttpRequest):Promise<CampusMediaContext>{
+    this.clean(r);
+    const auth=resolveAuthContext(await this.trusted(r));
+    if(!auth.ok)reject(401,"UNAUTHENTICATED");
+    const identity=resolveWebsiteIdentity({...auth.context.identity,memberships:auth.context.memberships});
+    if(identity?.role!=="staff")reject(403,"FORBIDDEN_ROLE");
+    const members=auth.context.memberships.filter(m=>m.status==="ACTIVE"&&m.campus_ids.length===1&&m.capabilities.includes("library:read"));
+    if(members.length!==1)reject(403,"FORBIDDEN_SCOPE");
+    return {tenantId:members[0]!.tenant_id,campusId:members[0]!.campus_ids[0]!,actorId:auth.context.identity.actor_id,capabilities:members[0]!.capabilities};
+  }
   private async run<T>(operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
@@ -213,6 +228,47 @@ class CampusContentController {
         activities: await this.ops.activities.list(c),
       })),
     };
+  }
+  @Get("admin/content/links")
+  @Header("Cache-Control","private, no-store")
+  async linkTargets(@Req() r:ApiHttpRequest){
+    const c=await this.context(r,"memberships:manage");
+    if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
+    return {data:await this.run(()=>this.ops.links!.linkTargets(c))};
+  }
+  @Post("admin/content/teachers/:id/link")
+  @Header("Cache-Control","private, no-store")
+  async linkTeacher(@Req() r:ApiHttpRequest,@Param("id") id:string,@Body() value:unknown){
+    const c=await this.context(r,"content:write"),input=parseCampusContentLink(value,"teacher");
+    if(!campusContentUuid(id)||!input)reject(400,"INVALID_PHOTO_LINK");
+    if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
+    return {data:await this.run(()=>this.ops.links!.linkTeacher(c,id,input))};
+  }
+  @Post("admin/content/library/:id/link")
+  @Header("Cache-Control","private, no-store")
+  async linkLibrary(@Req() r:ApiHttpRequest,@Param("id") id:string,@Body() value:unknown){
+    const c=await this.context(r,"library:manage"),input=parseCampusContentLink(value,"library");
+    if(!campusContentUuid(id)||!input)reject(400,"INVALID_ATTACHMENT_LINK");
+    if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
+    return {data:await this.run(()=>this.ops.links!.linkLibrary(c,id,input))};
+  }
+  @Get("staff/content/library/:id/attachments")
+  @Header("Cache-Control","private, no-store")
+  async libraryAttachments(@Req() r:ApiHttpRequest,@Param("id") id:string){
+    const c=await this.staffContext(r);
+    if(!campusContentUuid(id))reject(404,"LIBRARY_NOT_FOUND");
+    if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
+    return {data:{attachments:await this.run(()=>this.ops.links!.libraryAttachments(c,id))}};
+  }
+  @Get("staff/content/library/:id/media/:fileId")
+  async libraryFile(@Req() r:ApiHttpRequest,@Param("id") id:string,@Param("fileId") fileId:string,@Res() res:BinaryResponse){
+    const c=await this.staffContext(r);
+    if(!campusContentUuid(id)||!campusContentUuid(fileId))reject(404,"MEDIA_NOT_FOUND");
+    if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
+    const file=await this.run(()=>this.ops.links!.readLibraryAttachment(c,id,fileId));
+    const ext=file.mime==="application/pdf"?"pdf":file.mime==="image/jpeg"?"jpg":file.mime==="image/webp"?"webp":"png";
+    res.setHeader("Cache-Control","private, no-store");res.setHeader("Content-Type",file.mime);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; sandbox");res.setHeader("Content-Disposition",`attachment; filename="${fileId.toLowerCase()}.${ext}"`);
+    return res.send(file.bytes);
   }
   @Post("admin/content/media")
   @Header("Cache-Control", "private, no-store")
@@ -342,6 +398,38 @@ class CampusContentController {
         activities: await this.run(() => this.ops.activities.publicList(c)),
       },
     };
+  }
+  @Get("admin/content/gallery")
+  @Header("Cache-Control", "private, no-store")
+  async gallery(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "memberships:manage");
+    if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.gallery!.list(c)) };
+  }
+  @Post("admin/content/gallery")
+  @Header("Cache-Control", "private, no-store")
+  async gallerySave(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "content:write"), input = parseCampusGalleryDraft(value);
+    if (!input) reject(400, "INVALID_GALLERY_INPUT");
+    if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.gallery!.save(c,input)) };
+  }
+  @Post("admin/content/gallery/command")
+  @Header("Cache-Control", "private, no-store")
+  async galleryCommand(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "content:publish"), input = parseCampusActivityCommand(value);
+    if (!input) reject(400, "INVALID_GALLERY_INPUT");
+    if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.gallery!.command(c,input)) };
+  }
+  @Get("public/content/gallery")
+  @Header("Cache-Control", "no-store")
+  async publicGallery(@Req() r: ApiHttpRequest) {
+    this.clean(r,true);
+    const c = await this.publicScope(r);
+    if (!c) reject(403, "FORBIDDEN_SCOPE");
+    if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.gallery!.publicList(c)) };
   }
   @Get("public/content/media/:id")
   async publicImage(

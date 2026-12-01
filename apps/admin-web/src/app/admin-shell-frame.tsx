@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Files, LayoutGrid, Menu, ShieldCheck, Triangle, X } from "lucide-react";
+import { CalendarDays, ClipboardCheck, Files, LayoutGrid, Menu, Minus, Plus, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
@@ -16,6 +16,7 @@ const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
 const groupIcons = {
   approvals: ClipboardCheck,
   operations: LayoutGrid,
+  monthly: CalendarDays,
   "public-content": Files,
   "accounts-security": ShieldCheck,
 };
@@ -25,9 +26,11 @@ export function AdminShellFrame({
   children,
 }: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
+  const [openGroup,setOpenGroup]=useState<string|null>(()=>ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??"operations");
   const toggleRef = useRef<HTMLButtonElement>(null);
   const MenuIcon = isNavigationOpen ? X : Menu;
   const currentRoute = adminRoutesByHref.get(currentPath);
+  useEffect(()=>{setOpenGroup(ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??null);},[currentPath]);
 
   useEffect(() => {
     if (!isNavigationOpen) return;
@@ -81,16 +84,15 @@ export function AdminShellFrame({
       ) : null}
       <aside className="admin-sidebar">
         <header className="admin-brand">
-          <strong>
-            <Link href="/home" prefetch={false}>
-              同芯学园
-            </Link>
-          </strong>
-          <span>同芯学园 · 管理端</span>
+          <Link href="/home" prefetch={false} aria-label="同芯学园首页" className="admin-brand-link">
+            <img src="/assets/admin-brand-logo.png" alt="同芯学园 TONG XIN XUE YUAN" width={762} height={226}/>
+          </Link>
+          <span>机构管理工作台</span>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">
           {ADMIN_NAV_GROUPS.map(({ id, label, hrefs }) => {
             const GroupIcon = groupIcons[id];
+            const expanded=openGroup===id,DisclosureIcon=expanded?Minus:Plus;
             return (
               <section
                 aria-labelledby={`admin-navigation-${id}`}
@@ -99,10 +101,13 @@ export function AdminShellFrame({
                 key={id}
               >
                 <h2 id={`admin-navigation-${id}`}>
-                  <GroupIcon aria-hidden="true" focusable="false" size={16} />
-                  {label}
+                  <button type="button" data-admin-group-toggle={id} aria-expanded={expanded} aria-controls={`admin-group-${id}`} onClick={()=>setOpenGroup(expanded?null:id)}>
+                    <GroupIcon aria-hidden="true" focusable="false" size={18} />
+                    <span>{label}</span>
+                    <DisclosureIcon aria-hidden="true" focusable="false" size={15}/>
+                  </button>
                 </h2>
-                <div className="admin-nav-links">
+                <div className="admin-nav-links" id={`admin-group-${id}`} hidden={!expanded}>
                   {hrefs.map((href) => {
                     const route = adminRoutesByHref.get(href);
                     if (!route)
@@ -119,13 +124,6 @@ export function AdminShellFrame({
                         prefetch={false}
                       >
                         <span>{route.label}</span>
-                        <Triangle
-                          aria-hidden="true"
-                          className="tongxin-direction admin-nav-indicator"
-                          fill="currentColor"
-                          focusable="false"
-                          size={10}
-                        />
                       </Link>
                     );
                   })}
@@ -136,6 +134,10 @@ export function AdminShellFrame({
         </nav>
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
+        <div className="admin-workspace-bar">
+          <span>机构管理工作台</span>
+          <nav aria-label="管理快捷入口"><Link href="/home" prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
+        </div>
         {currentRoute && currentPath !== "/admin/institution" ? (
           <WebsiteBreadcrumb
             homeHref="/admin/institution"

@@ -1,4 +1,4 @@
-import {forwardWebsitePublicCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
+import {forwardWebsitePublicCampusContent,forwardWebsiteCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteSupply } from "../../../../../../packages/brand-assets/website-supply-proxy.ts";
 import { forwardWebsitePickupException } from "../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
@@ -655,6 +655,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const publicContent=await forwardWebsitePublicCampusContent(request,path,{publicOrigin:process.env.PUBLIC_API_BASE_URL,publicRef:process.env.PUBLIC_CAMPUS_REF});
   if(publicContent)return publicContent;
   const campus = await forwardWebsiteCampus(request, path, apiOrigin()?.toString(), false);
+  const attachments=path[0]==="staff"&&path[1]==="content"?await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString()):undefined;
+  if(attachments)return attachments;
   if (campus) return campus;
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString());
   if (supply) return supply;

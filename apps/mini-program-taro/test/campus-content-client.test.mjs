@@ -4,6 +4,7 @@ import {createRequire} from "node:module";
 import vm from "node:vm";
 import test from "node:test";
 import * as contracts from "../../../packages/contracts/src/campus-content.ts";
+import * as galleryContracts from "../../../packages/contracts/src/campus-gallery.ts";
 const require=createRequire(new URL("../package.json",import.meta.url)),ts=require("typescript");
 const source=await readFile(new URL("../src/public/campus-content-client.ts",import.meta.url),"utf8");
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
@@ -12,6 +13,7 @@ function client(request,publicUrl="https://site.example/public/community?public_
   vm.runInNewContext(compiled,{module,exports:module.exports,URL,require(name){
     if(name==="@tarojs/taro")return {request};
     if(name.includes("campus-content"))return contracts;
+    if(name.includes("campus-gallery"))return galleryContracts;
     if(name==="../community/client")return {publicCommunityUrl:()=>publicUrl};
     throw new Error("Unexpected import");
   }},{filename:"actual-campus-content-client.js"});
@@ -31,6 +33,14 @@ test("Mini public activity client uses only configured public scope and fresh va
   assert.equal(new URL(api.publicCampusContentUrl("media/"+row.id)).pathname,"/public/content/media/"+row.id);
   assert.throws(()=>api.publicCampusContentUrl("media/../../private"));
   assert.throws(()=>api.publicCampusContentUrl("activities?campusId=other"));
+});
+test("Mini public gallery preserves explicit withdrawal and rejects private data and outside presets",async()=>{
+  const hidden={configured:true,version:4,status:"UNPUBLISHED",photos:[]};
+  const api=client(async options=>{assert.equal(new URL(options.url).pathname,"/public/content/gallery");return{statusCode:200,data:{data:hidden}};});
+  assert.deepEqual(await api.loadPublicCampusGallery(),hidden);
+  for(const data of [{...hidden,privateNotes:"private"},{...hidden,status:"PUBLISHED",photos:[{source:"preset",id:"outside",alt:"照片"}]}])
+    await assert.rejects(client(async()=>({statusCode:200,data:{data}})).loadPublicCampusGallery(),/响应未能核对/u);
+  await assert.rejects(client(async()=>{throw new Error("PRIVATE");}).loadPublicCampusGallery(),e=>e.message==="动态照片暂时无法读取，请检查网络后重试。");
 });
 test("Mini rejects private or invalid responses and translates transport errors",async()=>{
   for(const data of [{data:{activities:[{...row,privateNotes:"private"}]}},{data:{activities:[]},key:"private"},{data:{activities:[row,row]}}]){

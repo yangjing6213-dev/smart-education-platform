@@ -17,7 +17,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test",
-    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 dist/test/schema.test.js dist/test/identity.test.js dist/test/pickup-exception.test.js dist/test/supply-workflow.test.js dist/test/campus-statistics.test.js dist/test/staff-credentials.test.js dist/test/operation-audit.test.js dist/test/campus-content.test.js",
+    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 dist/test/schema.test.js dist/test/identity.test.js dist/test/pickup-exception.test.js dist/test/supply-workflow.test.js dist/test/campus-statistics.test.js dist/test/staff-credentials.test.js dist/test/operation-audit.test.js dist/test/campus-content.test.js dist/test/campus-gallery.test.js",
     "build": "tsc -p tsconfig.json"
   }
 }

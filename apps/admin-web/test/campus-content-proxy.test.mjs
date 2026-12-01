@@ -36,6 +36,33 @@ function request(path = "", method = "GET", body, headers = {}) {
 const invoke = (req, path = ["content"], origin = "https://api.example") =>
   forwardWebsiteCampusContent(req, path, origin);
 
+test("gallery and content links BFF preserves null configuration, explicit withdrawal, role and response field boundaries",async()=>{
+  const original=globalThis.fetch;
+  const hidden={configured:true,version:4,status:"UNPUBLISHED",photos:[]};
+  try{
+    globalThis.fetch=fixtureFetch("admin",async(url,init)=>{
+      const target=new URL(url);assert.equal(target.pathname,"/admin/content/gallery");
+      if(init.method==="GET")return Response.json({data:null});
+      const input=JSON.parse(new TextDecoder().decode(init.body));assert.deepEqual(input,{version:0,photos:[{source:"preset",id:"encouragement",alt:"虚构标题"}]});
+      return Response.json({data:{id,version:1,status:"DRAFT",draft:{...input,version:1},published:null,publishedVersion:0,updatedAt:"2026-12-01T00:00:00Z"}});
+    });
+    assert.deepEqual(await (await invoke(request("/gallery"),["content","gallery"])).json(),{data:null});
+    assert.equal((await invoke(request("/gallery","POST",JSON.stringify({version:0,photos:[{source:"preset",id:"encouragement",alt:"虚构标题"}]})),["content","gallery"])).status,200);
+    assert.equal((await invoke(request("/gallery","POST",JSON.stringify({version:0,photos:[],campusId:"forged"})),["content","gallery"])).status,400);
+    globalThis.fetch=async(url,init)=>{assert.equal(new Headers(init.headers).get("authorization"),null);return Response.json({data:hidden});};
+    const result=await forwardWebsitePublicCampusContent(new Request("https://site.example/api-local/public/content/gallery"),["public","content","gallery"],{publicOrigin:"https://api.example",publicRef:"synthetic"});
+    assert.deepEqual(await result.json(),{data:hidden});
+    globalThis.fetch=fixtureFetch("staff",async url=>{assert.equal(new URL(url).pathname,"/staff/content/library/"+id+"/attachments");return Response.json({data:{attachments:[{id,title:"虚构私有PDF",mime:"application/pdf",sizeBytes:100}]}});});
+    const staff=await invoke(request(),["staff","content","library",id,"attachments"]);
+    assert.equal(staff.status,200);
+    assert.equal((await staff.json()).data.attachments[0].title,"虚构私有PDF");
+    globalThis.fetch=fixtureFetch("parent",async()=>{throw new Error("must not reach business API");});
+    assert.equal((await invoke(request(),["staff","content","library",id,"attachments"])).status,403);
+    globalThis.fetch=fixtureFetch("admin",async()=>Response.json({data:{teachers:[],libraries:[],privateKey:"never expose"}}));
+    assert.equal((await invoke(request("/links"),["content","links"])).status,502);
+  }finally{globalThis.fetch=original;}
+});
+
 test("public content proxy injects only configured public scope and never forwards sessions or PDF", async () => {
   const original = globalThis.fetch,
     options = {

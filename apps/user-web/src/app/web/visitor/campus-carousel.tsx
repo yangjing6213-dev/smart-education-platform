@@ -4,7 +4,7 @@ import { Pause, Play, Triangle } from "lucide-react";
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 const defaultSlides=DEFAULT_CAMPUS_PHOTOS;
 export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
-  const slides=photos?.length?photos:defaultSlides;
+  const slides=photos??defaultSlides;
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
     [focused, setFocused] = useState(false),
@@ -26,7 +26,7 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
     };
   }, []);
   useEffect(() => {
-    if (paused || focused || hovered || hidden || reduced) return;
+    if (paused || focused || hovered || hidden || reduced || slides.length<2) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), 3000);
     return () => clearInterval(id);
   }, [paused, focused, hovered, hidden, reduced,slides.length]);
@@ -34,7 +34,8 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
   }
-  const current=index%slides.length;
+  const current=slides.length?index%slides.length:0;
+  if (!slides.length) return <div className="campus-carousel"><div className="visitor-section-heading"><h2 id="visitor-home-activity-heading">同芯学园动态</h2></div><p role="status">动态照片暂未发布。</p></div>;
   return (
     <div
       className="campus-carousel"
