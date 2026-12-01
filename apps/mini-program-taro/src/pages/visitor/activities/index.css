@@ -5,6 +5,7 @@
   padding: 28rpx 28rpx 56rpx;
   background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.2), transparent 24%), #f5f8ec;
 }
+.activity-cover{display:block;width:100%;height:300rpx;border-radius:16rpx;margin:16rpx 0}
 
 .activities-page .activities-return-button,
 .activities-page .activities-clear-button,

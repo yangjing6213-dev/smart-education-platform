@@ -1,3 +1,4 @@
+import {forwardWebsitePublicCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteSupply } from "../../../../../../packages/brand-assets/website-supply-proxy.ts";
 import { forwardWebsitePickupException } from "../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
@@ -651,6 +652,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND");
   }
   if (request.headers.has("x-campus-selection")) return error(400, "QUERY_NOT_ALLOWED");
+  const publicContent=await forwardWebsitePublicCampusContent(request,path,{publicOrigin:process.env.PUBLIC_API_BASE_URL,publicRef:process.env.PUBLIC_CAMPUS_REF});
+  if(publicContent)return publicContent;
   const campus = await forwardWebsiteCampus(request, path, apiOrigin()?.toString(), false);
   if (campus) return campus;
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString());

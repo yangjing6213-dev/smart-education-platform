@@ -333,7 +333,10 @@ export function parseCampusMediaRow(value: unknown): CampusMediaRow | null {
     typeof value.checksum !== "string" ||
     !/^[a-f0-9]{64}$/u.test(value.checksum) ||
     typeof value.state !== "string" ||
-    !Object.hasOwn(CAMPUS_MEDIA_STATE_LABELS, value.state) ||
+    !Object.prototype.hasOwnProperty.call(
+      CAMPUS_MEDIA_STATE_LABELS,
+      value.state,
+    ) ||
     !version(value.version) ||
     !(value.expiresOn === null || campusContentDay(value.expiresOn)) ||
     !instant(value.updatedAt) ||
@@ -415,4 +418,18 @@ export function parseCampusContentProjection(
   )
     return null;
   return value as CampusContentProjection;
+}
+
+export function parsePublicCampusActivities(
+  value: unknown,
+): PublicCampusActivity[] | null {
+  if (
+    !exact(value, ["activities"]) ||
+    !Array.isArray(value.activities) ||
+    value.activities.length > 1000 ||
+    !value.activities.every(parsePublicCampusActivity) ||
+    !uniqueIds(value.activities)
+  )
+    return null;
+  return value.activities as PublicCampusActivity[];
 }

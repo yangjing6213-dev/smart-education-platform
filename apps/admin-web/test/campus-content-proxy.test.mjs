@@ -1,7 +1,10 @@
 /* global Request, Response, URL */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { forwardWebsiteCampusContent } from "../../../packages/brand-assets/website-campus-content-proxy.ts";
+import {
+  forwardWebsiteCampusContent,
+  forwardWebsitePublicCampusContent,
+} from "../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 const id = "a1652000-0000-4000-8000-000000000001";
 const row = {
@@ -32,6 +35,80 @@ function request(path = "", method = "GET", body, headers = {}) {
 }
 const invoke = (req, path = ["content"], origin = "https://api.example") =>
   forwardWebsiteCampusContent(req, path, origin);
+
+test("public content proxy injects only configured public scope and never forwards sessions or PDF", async () => {
+  const original = globalThis.fetch,
+    options = {
+      publicOrigin: "https://api.example",
+      publicRef: "public-synthetic-campus",
+    };
+  try {
+    let calls = 0;
+    globalThis.fetch = async (url, init) => {
+      calls++;
+      const target = new URL(url);
+      assert.equal(target.searchParams.get("public_ref"), options.publicRef);
+      const headers = new Headers(init.headers);
+      assert.equal(headers.get("cookie"), null);
+      assert.equal(headers.get("authorization"), null);
+      if (target.pathname.endsWith("/activities"))
+        return Response.json({ data: { activities: [] } });
+      return new Response(new Uint8Array([1, 2]), {
+        headers: { "content-type": "application/pdf" },
+      });
+    };
+    const req = new Request(
+      "https://site.example/api-local/public/content/activities",
+      { headers: { cookie: "private-session" } },
+    );
+    const result = await forwardWebsitePublicCampusContent(
+      req,
+      ["public", "content", "activities"],
+      options,
+    );
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), { data: { activities: [] } });
+    assert.equal(
+      (
+        await forwardWebsitePublicCampusContent(
+          new Request(
+            "https://site.example/api-local/public/content/activities?public_ref=other",
+          ),
+          ["public", "content", "activities"],
+          options,
+        )
+      ).status,
+      400,
+    );
+    assert.equal(
+      (
+        await forwardWebsitePublicCampusContent(
+          new Request(
+            "https://site.example/api-local/public/content/media/" + id,
+          ),
+          ["public", "content", "media", id],
+          options,
+        )
+      ).status,
+      502,
+    );
+    assert.equal(calls, 2);
+    globalThis.fetch = async () =>
+      Response.json({ data: { activities: [], privateNotes: "private" } });
+    assert.equal(
+      (
+        await forwardWebsitePublicCampusContent(
+          req,
+          ["public", "content", "activities"],
+          options,
+        )
+      ).status,
+      502,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 test("content BFF enforces role, exact routes, same-origin and server-selected campus", async () => {
   const original = globalThis.fetch;
   try {

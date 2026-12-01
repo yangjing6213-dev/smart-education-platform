@@ -52,11 +52,15 @@ test("visitor home and activity pages register list, date filtering, detail, and
   assert.match(home, /SwiperItem/u);
   assert.ok(home.includes('go("/pages/visitor/activities/index")'));
   assert.match(list, /mode="date"/u);
-  assert.match(list, /filterVisitorActivities/u);
+  assert.match(list, /filterPublishedCampusActivities/u);
   assert.match(list, /清除筛选/u);
   assert.match(list, /pages\/visitor\/activity-detail\/index\?id=/u);
-  assert.match(detail, /getVisitorActivity/u);
+  assert.match(detail, /getPublishedCampusActivity/u);
   assert.match(detail, /未找到这条活动/u);
   assert.match(detail, /Taro\.navigateBack/u);
-  assert.doesNotMatch(`${list}${detail}`, /fetch\(|request\(|inviteSession|https?:/iu);
+  assert.match(list, /usePublicCampusActivities/u);
+  assert.match(detail, /usePublicCampusActivities/u);
+  assert.match(list,/重新读取活动/u);
+  assert.match(detail,/这条活动可能已下架/u);
+  assert.doesNotMatch(`${list}${detail}`, /VISITOR_ACTIVITIES|getVisitorActivity|模拟数据|inviteSession/iu);
 });

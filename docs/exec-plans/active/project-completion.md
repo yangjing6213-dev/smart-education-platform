@@ -24,6 +24,26 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 公开活动与轮播第六步（仅本地）
+
+第五步保存3dc1470f5：管理页面/同源代理7项契约与边界测试、管理站类型检查通过；尚未进行本树浏览器/整体发布验收。继续把实际已发布活动同步网站、手机网页与Mini访客页。公开响应仅有白名单字段，私有备注/文件及未发布草稿不能进入前端；图片通过服务器已验证的public_ref和实际发布引用读取。网站和Mini在刷新/重新进入时重新读取，不用本地示例充当已发布活动。首页没有动态图片时仍保留原获准展示的三张机构照片，读取失败明确提示。轮播保留暂停、手动切换、失焦暂停和低动态偏好。图片URL从受控API和UUID生成，不允许自由外链。
+
+精确补充写集：
+- MODIFY packages/contracts/src/campus-content.ts、packages/contracts/test/campus-content.test.ts
+- MODIFY packages/brand-assets/website-campus-content-proxy.ts
+- MODIFY apps/admin-web/test/campus-content-proxy.test.mjs（公开边界测试）
+- CREATE apps/user-web/src/app/web/visitor/public-campus-content.ts
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts、apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/app/web/visitor/campus-carousel.tsx
+- CREATE apps/mini-program-taro/src/public/campus-content-client.ts、apps/mini-program-taro/test/campus-content-client.test.mjs
+- CREATE apps/mini-program-taro/src/public/use-campus-activities.ts（三个访客页共用的重新进入刷新/晚到请求隔离）
+- MODIFY apps/mini-program-taro/test/visitor-home-images.test.mjs（随首页新增发布轮播检查，不降低原图片保留要求）
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/index.tsx、apps/mini-program-taro/src/pages/visitor/activities/index.tsx、apps/mini-program-taro/src/pages/visitor/activity-detail/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/visitor/activities/index.css、apps/mini-program-taro/src/pages/visitor/activity-detail/index.css
+- MODIFY apps/mini-program-taro/test/visitor-activities.test.mjs（旧示例工具测试保留，正式页面断言改为持久数据和失败分支）
+- CREATE apps/user-web/.next-a1652-content/**；构建next-env.d.ts仅核对后恢复，不进入提交和包
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/content/**（本地构建/真实数据库浏览器/受限凭据与独立预览）
+
 ### A1.652 内容同源代理和管理页面第五步（仅本地）
 
 第四步HTTP与生产接线已保存2f328b120；上传/下载和角色边界两组用例、网页19项和Mini23项月报回归通过。下一步只接通素材、活动及发布三个页面：同源代理严格校验输入/输出，拒绝前端伪造范围及跨站写入，不放大旧代理的全局正文限制。管理员上传、确认素材、编辑草稿、核对后发布/撤下均用真实接口；仍被草稿或已发布内容引用的素材不能归档/删除，需先在相应内容中解除引用。草稿变更不自动覆盖公开快照。所有写操作保留版本冲突；切校区/退出/卸载后不得回显晚到的旧校区结果。现网、新006迁移及私有配置保持原授权边界。教师照片和指南引用、小程序和公开活动接入继续后续步骤，本步不宣称三项完整交付。

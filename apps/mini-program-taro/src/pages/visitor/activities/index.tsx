@@ -1,17 +1,18 @@
 import Taro from "@tarojs/taro";
 import { useMemo, useState } from "react";
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button,Image, Picker, Text, View } from "@tarojs/components";
 import {
-  filterVisitorActivities,
-  VISITOR_ACTIVITIES,
-} from "../../../public/visitor-activities";
+  filterPublishedCampusActivities,publicCampusContentUrl,
+} from "../../../public/campus-content-client";
+import {usePublicCampusActivities} from "../../../public/use-campus-activities";
 import "./index.css";
 
 export default function VisitorActivities() {
   const [selectedDate, setSelectedDate] = useState("");
+  const {activities:published,error,loading,reload}=usePublicCampusActivities();
   const activities = useMemo(
-    () => filterVisitorActivities(VISITOR_ACTIVITIES, selectedDate),
-    [selectedDate],
+    () => filterPublishedCampusActivities(published??[], selectedDate),
+    [published,selectedDate],
   );
 
   return (
@@ -22,7 +23,7 @@ export default function VisitorActivities() {
           void Taro.redirectTo({ url: "/pages/visitor/home/index" })
         }
       >
-        ‹ 返回访客首页
+        ◀ 访客首页
       </Button>
 
       <View className="activities-heading">
@@ -56,7 +57,8 @@ export default function VisitorActivities() {
         ) : null}
       </View>
 
-      <Text className="activities-sample-note">模拟数据 · 活动示例</Text>
+      {loading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
+      {error?<View><Text aria-live="polite">{error}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></View>:null}
 
       {activities.length > 0 ? (
         <View className="activities-list">
@@ -71,27 +73,24 @@ export default function VisitorActivities() {
               }
             >
               <View className="activity-card-topline">
-                <Text className="activity-category">{activity.category}</Text>
-                <Text className="activity-date">{activity.date}</Text>
+                <Text className="activity-category">校园活动</Text>
+                <Text className="activity-date">{activity.startDate} 至 {activity.endDate}</Text>
               </View>
+              {activity.images[0]?<Image src={publicCampusContentUrl("media/"+activity.images[0].id)} className="activity-cover" mode="aspectFill" ariaLabel={activity.images[0].alt}/>:null}
               <Text className="activity-title">{activity.title}</Text>
               <Text className="activity-summary">{activity.summary}</Text>
-              <Text className="activity-open">查看活动 ›</Text>
+              <Text className="activity-open">查看活动 ▶</Text>
             </Button>
           ))}
         </View>
-      ) : (
+      ) : !loading&&!error?(
         <View className="activities-empty-state">
-          <Text className="activities-empty-title">这一天暂无活动</Text>
+          <Text className="activities-empty-title">{selectedDate?"这一天暂无活动":"活动整理中"}</Text>
           <Text className="activities-empty-copy">
-            可更换日期，或清除筛选查看全部示例。
+            {selectedDate?"可更换日期，或清除筛选查看已发布活动。":"最新活动发布后会显示在这里。"}
           </Text>
         </View>
-      )}
-
-      <Text className="activities-disclaimer">
-        页面内容仅用于功能展示，不代表真实活动安排。
-      </Text>
+      ):null}
     </View>
   );
 }

@@ -43,6 +43,7 @@
 .activity-detail-note {
   display: block;
 }
+.activity-detail-image{display:block;width:100%;margin-top:24rpx;border-radius:16rpx}
 
 .activity-detail-eyebrow {
   color: #79a936;

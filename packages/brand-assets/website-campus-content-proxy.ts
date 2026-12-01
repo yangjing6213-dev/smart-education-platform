@@ -9,6 +9,8 @@ import {
   parseCampusContentProjection,
   parseCampusMediaRow,
   parseCampusActivityRow,
+  parsePublicCampusActivities,
+  type PublicCampusActivity,
 } from "../contracts/src/campus-content.ts";
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
 import {
@@ -351,5 +353,116 @@ export async function forwardWebsiteCampusContent(
     return json({ data: parsed }, upstream.status, responseHeaders);
   } catch {
     return failure(503);
+  }
+}
+
+type PublicOptions = {
+  publicOrigin?: string | undefined;
+  publicRef?: string | undefined;
+};
+class PublicContentFailure extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super("Public content unavailable");
+    this.status = status;
+  }
+}
+async function publicRequest(path: string, options: PublicOptions) {
+  const base = origin(options.publicOrigin);
+  if (
+    !base ||
+    !options.publicRef ||
+    !/^[A-Za-z0-9._~-]{1,128}$/u.test(options.publicRef)
+  )
+    throw new PublicContentFailure(503);
+  const url = new URL(path, base);
+  url.searchParams.set("public_ref", options.publicRef);
+  const response = await fetch(url, {
+    headers: {
+      accept: path.includes("/media/")
+        ? "image/png, image/jpeg, image/webp"
+        : "application/json",
+    },
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok)
+    throw new PublicContentFailure(response.status === 404 ? 404 : 503);
+  return response;
+}
+async function publicActivities(
+  options: PublicOptions,
+): Promise<PublicCampusActivity[]> {
+  const response = await publicRequest("/public/content/activities", options),
+    payload = await decoded(response, 8388608);
+  const data =
+    record(payload) && Object.keys(payload).length === 1
+      ? parsePublicCampusActivities(payload.data)
+      : null;
+  if (!data) throw new PublicContentFailure(502);
+  return data;
+}
+export async function readPublishedCampusActivities(
+  options: PublicOptions,
+): Promise<{
+  state: "READY" | "ERROR" | "NOT_CONFIGURED";
+  activities: PublicCampusActivity[];
+}> {
+  if (!options.publicOrigin || !options.publicRef)
+    return { state: "NOT_CONFIGURED", activities: [] };
+  try {
+    return { state: "READY", activities: await publicActivities(options) };
+  } catch {
+    return { state: "ERROR", activities: [] };
+  }
+}
+export async function forwardWebsitePublicCampusContent(
+  request: Request,
+  path: readonly string[],
+  options: PublicOptions,
+): Promise<Response | undefined> {
+  if (path[0] !== "public" || path[1] !== "content") return;
+  const list = path.length === 3 && path[2] === "activities",
+    image =
+      path.length === 4 && path[2] === "media" && campusContentUuid(path[3]);
+  if (request.method !== "GET" || (!list && !image)) return failure(404);
+  const url = new URL(request.url);
+  if (
+    url.search ||
+    url.hash ||
+    [
+      "x-tenant-id",
+      "x-campus-id",
+      "x-user-id",
+      "x-actor-id",
+      "x-member-id",
+      "x-role",
+      "x-roles",
+      "x-campus-selection",
+    ].some((h) => request.headers.has(h))
+  )
+    return failure(400);
+  try {
+    if (list)
+      return json({ data: { activities: await publicActivities(options) } });
+    const response = await publicRequest(
+        "/public/content/media/" + path[3],
+        options,
+      ),
+      mime = response.headers.get("content-type");
+    if (!mime || !["image/png", "image/jpeg", "image/webp"].includes(mime))
+      throw new PublicContentFailure(502);
+    const bytes = await bounded(response, MAX_FILE);
+    if (!bytes.length) throw new PublicContentFailure(502);
+    return new Response(bytes as BodyInit, {
+      headers: {
+        "content-type": mime,
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      },
+    });
+  } catch (error) {
+    return failure(error instanceof PublicContentFailure ? error.status : 503);
   }
 }

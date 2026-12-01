@@ -11,6 +11,7 @@ import {
   parseCampusMediaRow,
   parseCampusActivityRow,
   parseCampusContentProjection,
+  parsePublicCampusActivities,
 } from "../src/campus-content.js";
 
 test("administrative content projections reject private bytes, foreign scope, duplicate IDs and inconsistent versions", () => {
@@ -129,6 +130,17 @@ test("public activity projection has only bounded public fields and confirmed im
     publishedAt: "2026-12-01T00:00:00.000Z",
   };
   assert.deepEqual(parsePublicCampusActivity(value), value);
+  assert.deepEqual(parsePublicCampusActivities({ activities: [value] }), [
+    value,
+  ]);
+  assert.equal(
+    parsePublicCampusActivities({ activities: [value, value] }),
+    null,
+  );
+  assert.equal(
+    parsePublicCampusActivities({ activities: [value], tenantId: value.id }),
+    null,
+  );
   for (const change of [
     { privateNotes: "私有备注" },
     { actorId: value.id },

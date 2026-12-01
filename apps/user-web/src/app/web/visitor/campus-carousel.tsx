@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Triangle } from "lucide-react";
-const slides = [
+const defaultSlides = [
   ["/assets/institution-activity-visit.jpg", "同芯学园书香伴我行研学活动"],
   ["/assets/teacher-team-outdoor.jpg", "同芯学园教师团队户外合影"],
   ["/assets/teacher-team-campus.jpg", "同芯学园教师团队校区合影"],
 ] as const;
-export function CampusCarousel() {
+export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
+  const slides=photos?.length?photos:defaultSlides;
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
     [focused, setFocused] = useState(false);
@@ -30,11 +31,12 @@ export function CampusCarousel() {
     if (paused || focused || hidden || reduced) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), 6000);
     return () => clearInterval(id);
-  }, [paused, focused, hidden, reduced]);
+  }, [paused, focused, hidden, reduced,slides.length]);
   function move(offset: number) {
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
   }
+  const current=index%slides.length;
   return (
     <div
       className="campus-carousel"
@@ -61,8 +63,8 @@ export function CampusCarousel() {
           <div
             key={src}
             className="campus-carousel-slide"
-            aria-hidden={index !== i}
-            data-active={index === i}
+            aria-hidden={current !== i}
+            data-active={current === i}
           >
             <img
               className="visitor-home-activity-photo"
@@ -77,7 +79,7 @@ export function CampusCarousel() {
         ))}
       </div>
       <div className="campus-carousel-controls">
-        <button type="button" aria-label="上一张照片" onClick={() => move(-1)}>
+        <button type="button" aria-label="上一张照片" disabled={slides.length<2} onClick={() => move(-1)}>
           <Triangle size={14} fill="currentColor" className="triangle-previous" />
         </button>
         <div className="campus-carousel-dots">
@@ -86,7 +88,7 @@ export function CampusCarousel() {
               key={slide[0]}
               type="button"
               aria-label={"显示第 " + (i + 1) + " 张照片"}
-              aria-pressed={index === i}
+              aria-pressed={current === i}
               onClick={() => {
                 setIndex(i);
                 setPaused(true);
@@ -96,18 +98,19 @@ export function CampusCarousel() {
             </button>
           ))}
         </div>
-        <button type="button" aria-label="下一张照片" onClick={() => move(1)}>
+        <button type="button" aria-label="下一张照片" disabled={slides.length<2} onClick={() => move(1)}>
           <Triangle size={14} fill="currentColor" className="triangle-next" />
         </button>
         <button
           type="button"
-          aria-label={paused ? "播放照片" : "暂停照片"}
+          aria-label={reduced?"已按系统设置停止自动播放":paused ? "播放照片" : "暂停照片"}
+          disabled={reduced||slides.length<2}
           onClick={() => setPaused((p) => !p)}
         >
           {paused ? <Play size={17} /> : <Pause size={17} />}
         </button>
         <span className="campus-carousel-count" aria-live="polite">
-          {index + 1} / {slides.length}
+          {current + 1} / {slides.length}
         </span>
       </div>
     </div>
