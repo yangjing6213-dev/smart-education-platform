@@ -208,10 +208,6 @@ function publicHomePage(
         aria-labelledby="visitor-home-activity-heading"
         tabIndex={-1}
       >
-        <div className="visitor-section-heading">
-          <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
-          <p className="section-note">记录学园里的日常与成长。</p>
-        </div>
         <CampusCarousel photos={activities.slice(0,6).flatMap(activity=>activity.images.map(image=>["/api-local/public/content/media/"+image.id,image.alt] as const))} />
         {activityError?<p role="status">最新活动暂时无法读取，请稍后刷新。</p>:null}
         {activities.length?<div className="visitor-update-grid" aria-label="近期活动">{activities.slice(0,6).map(activity=><article className="content-card" data-public-activity={activity.id} key={activity.id}>

@@ -29,9 +29,10 @@ test("Taro visitor home shows owner-provided activity and teacher photos accessi
     ]);
 
   assert.match(page, /教师团队/u);
-  assert.match(page, /institution-activity-visit\.jpg/u);
+  assert.match(page, /DEFAULT_CAMPUS_PHOTOS/u);
   assert.match(page, /mini-campus-slide/u);
-  assert.match(page, /书香伴我行研学活动/u);
+  assert.match(page, /mini-activity-caption/u);
+  assert.match(page, /interval=\{3000\}/u);
   assert.match(page, /ariaLabel=\{alt\}/u);
   assert.match(page, /teacher-team-outdoor\.jpg/u);
   assert.match(page, /teacher-team-campus\.jpg/u);
@@ -49,4 +50,17 @@ test("Taro visitor home shows owner-provided activity and teacher photos accessi
   assert.deepEqual([...outdoorPhoto.subarray(0, 2)], [0xff, 0xd8]);
   assert.deepEqual([...campusPhoto.subarray(0, 2)], [0xff, 0xd8]);
   assert.deepEqual([...activityPhoto.subarray(0, 2)], [0xff, 0xd8]);
+});
+
+test("website and Mini default gallery share the five owner-selected photographs and titles",async()=>{
+  const {DEFAULT_CAMPUS_PHOTOS}=await import("../../../packages/brand-assets/campus-dynamics.ts");
+  assert.equal(DEFAULT_CAMPUS_PHOTOS.length,5);
+  assert.equal(new Set(DEFAULT_CAMPUS_PHOTOS.map(([path])=>path)).size,5);
+  assert.deepEqual(DEFAULT_CAMPUS_PHOTOS.map(([,title])=>title),["给予孩子最真诚的鼓励","光盘行动，培养孩子的德智体美劳","书香伴我行研学活动","同芯学园良好的学习环境","同芯学园秋日户外研学"]);
+  for(const [path] of DEFAULT_CAMPUS_PHOTOS){
+    const bytes=await readFile(new URL("../../user-web/public"+path,import.meta.url));
+    assert.equal(bytes.toString("ascii",0,4),"RIFF");
+    assert.equal(bytes.toString("ascii",8,12),"WEBP");
+    assert(bytes.length<5242880);
+  }
 });

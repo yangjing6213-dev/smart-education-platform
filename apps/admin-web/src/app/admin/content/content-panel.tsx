@@ -840,11 +840,11 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                 </label>
                 <fieldset disabled={busy}>
                   <legend>活动图片（最多8张）</legend>
-                  <p>素材需先上传；发布前每张图片都必须核对通过并保持有效。</p>
+                  <p>素材需先上传；发布前每张图片都必须核对通过并保持有效。发布后，照片及各自标题会同步到首页动态轮播。</p>
                   {edit.images.map((image, index) => (
                     <div key={image.id} className={styles.imageRow}>
                       <label>
-                        第{index + 1}张图片说明
+                        第{index + 1}张照片标题
                         <input
                           maxLength={120}
                           required

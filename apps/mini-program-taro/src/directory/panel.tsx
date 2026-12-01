@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { communityId } from "../community/client";
-import { CampusSelector } from "../components/campus-selector";
 import {
   parseDirectoryPayload,
   parseDirectoryStudentInput,
@@ -239,7 +238,6 @@ export function DirectoryPanel({
       ) : (
         <Text className="mini-section-title">孩子资料</Text>
       )}
-      {data ? <CampusSelector /> : null}
       <Text className="mini-status">{message}</Text>
       {arrivalMessage ? <Text className="mini-status">{arrivalMessage}</Text> : null}
       <Button

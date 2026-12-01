@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
 import { SiteBreadcrumb } from "../visitor/site-header";
+import {CampusSelector} from "../campus-selector";
+import {useWebsiteIdentity} from "../website-session-context";
 
 type Membership = {
   readonly tenant_id: string;
@@ -58,6 +60,7 @@ async function accountRequest(
 }
 
 export function AccountPanel() {
+  const identity=useWebsiteIdentity();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [tenantId, setTenantId] = useState("");
@@ -223,11 +226,12 @@ export function AccountPanel() {
         <>
           <section className={styles.card} aria-labelledby="account-profile-heading">
             <h2 id="account-profile-heading">账号资料</h2>
+            {identity?.campusDirectory?<CampusSelector/>:null}
             <dl className={styles.details}>
               <div><dt>登录用户名</dt><dd>{account.username}</dd></div>
               <div><dt>账号编号</dt><dd>{account.actor_id}</dd></div>
               <div><dt>账号状态</dt><dd>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</dd></div>
-              <div><dt>当前角色</dt><dd>{[isParent ? "家长" : "", hasOrganizationRole ? "机构成员" : ""].filter(Boolean).join(" · ") || "已登录账号"}</dd></div>
+              <div><dt>当前角色</dt><dd>{identity?.roleLabel??"已登录账号"}</dd></div>
               <div><dt>机构/校区成员关系</dt><dd>{memberships.length} 个有效机构范围，只读</dd></div>
             </dl>
           </section>

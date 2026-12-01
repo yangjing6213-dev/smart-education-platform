@@ -3576,22 +3576,23 @@ main [class*="login-panel_primary"]:hover {
 }
 
 .public-vertical-hero.banner-hero {
-  position: relative; min-block-size: var(--page-hero-height); background-color: #faf9ed;
-  background-repeat: no-repeat; background-position: center; background-size: contain;
-  justify-content: flex-end;
+  position: relative; min-block-size: 0; block-size:auto; aspect-ratio:3/1; padding:0; background-color: #faf9ed;
+  background-repeat: no-repeat; background-position: center; background-size:100% 100%;
+  justify-content: flex-end; overflow:clip;
 }
 .banner-home { background-image: url("/assets/banner-home.png"); }
 .banner-institution { background-image: url("/assets/banner-institution.png"); }
 .banner-day-flow { background-image: url("/assets/banner-day-flow.png"); }
 .banner-contact { background-image: url("/assets/banner-contact.png"); }
-.banner-home .hero-actions { margin: 0; }
+.banner-home .hero-actions { position:absolute; inset-inline-start:clamp(8px,4.3%,64px); inset-block-end:clamp(6px,1vw,20px); margin: 0; }
 .banner-home .banner-home-button { background: #a4d43e; color: #173d2b; border-color: #a4d43e; min-block-size: 44px; }
 .banner-home .banner-home-button:hover { background: #b6df61; }
 .campus-carousel { position: relative; }
+.campus-carousel-caption { margin:0; max-inline-size:42ch; }
 .campus-carousel-viewport { display: grid; overflow: hidden; border-radius: 8px; background: #f5f8ec; }
 .campus-carousel-slide { grid-area: 1/1; opacity: 0; visibility: hidden; transition: opacity 400ms ease-out, visibility 400ms; }
 .campus-carousel-slide[data-active=true] { opacity: 1; visibility: visible; }
-.campus-carousel-slide .visitor-home-activity-photo { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16/9; object-fit: cover; margin: 0; }
+.campus-carousel-slide .visitor-home-activity-photo { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1605/980; object-fit: cover; margin: 0; }
 .campus-carousel-controls { display: flex; justify-content: center; align-items: center; gap: 10px; padding-block-start: 16px; color: #245a34; }
 .campus-carousel-controls button { display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: #f2f6ea; color: inherit; cursor: pointer; }
 .campus-carousel-controls button:hover { background: #e2efc6; }

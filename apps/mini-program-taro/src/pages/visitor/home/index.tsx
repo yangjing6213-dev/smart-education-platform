@@ -3,14 +3,14 @@ import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/component
 import { useEffect,useRef, useState } from "react";
 import {usePublicCampusActivities} from "../../../public/use-campus-activities";
 import {publicCampusContentUrl} from "../../../public/campus-content-client";
-import institutionActivityPhoto from "../../../assets/institution-activity-visit.jpg";
+import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 import teacherTeamCampus from "../../../assets/teacher-team-campus.jpg";
 import teacherTeamOutdoor from "../../../assets/teacher-team-outdoor.jpg";
 import { INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import { loadPublicCommunity } from "../../../community/client";
 import type { PublicCommunity } from "../../../../../../packages/contracts/src/website-community";
 import "./index.css";
-const defaultSlides=[[institutionActivityPhoto,"书香伴我行研学活动"],[teacherTeamOutdoor,"教师团队户外合影"],[teacherTeamCampus,"教师团队校区合影"]];
+const defaultSlides=DEFAULT_CAMPUS_PHOTOS.map(([path,title])=>["https://www.enhe-tongxin.com"+path,title] as const);
 const go=(url:string)=>void Taro.navigateTo({url});
 export default function VisitorHome(){
   const [community,setCommunity]=useState<PublicCommunity|null>(null),[error,setError]=useState(""),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[current,setCurrent]=useState(0);
@@ -28,7 +28,8 @@ export default function VisitorHome(){
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button></View>
     <View className="mini-home-nav"><Button onClick={()=>go("/pages/visitor/institution/index")}>学园介绍</Button><Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务方向</Button><Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button><Button onClick={()=>go("/pages/auth/login/index")}>账号登录</Button></View>
     <Text className="mini-section-title">同芯学园动态</Text>
-    <Swiper ariaLabel="校园活动与教师团队照片" className="mini-campus-swiper" current={shown} indicatorDots circular autoplay={!paused&&visible&&slides.length>1} interval={6000} duration={400} onChange={e=>setCurrent(e.detail.current)}>
+    <Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
+    <Swiper ariaLabel="校园活动与教师团队照片" className="mini-campus-swiper" current={shown} indicatorDots circular autoplay={!paused&&visible&&slides.length>1} interval={3000} duration={400} onChange={e=>setCurrent(e.detail.current)}>
       {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
     </Swiper>
     <View className="mini-home-nav"><Button ariaLabel="上一张照片" onClick={()=>{setCurrent((current+slides.length-1)%slides.length);setPaused(true);}}>◀</Button>

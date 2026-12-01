@@ -257,8 +257,8 @@
 
 .footer-badge {
   display: block;
-  inline-size: 12rem;
-  block-size: 12rem;
+  inline-size: 6rem;
+  block-size: 6rem;
   object-fit: contain;
 }
 
@@ -281,24 +281,30 @@
 }
 
 @media (max-width: 600px) {
-  .footer-badge { inline-size: 9rem; block-size: 9rem; }
+  .footer-badge { inline-size: 4.5rem; block-size: 4.5rem; }
 }
 
 /* A1.652: shared title-card geometry, forms and photographic community content. */
-:root { --page-hero-height: clamp(168px, calc((100vw - 48px) / 3), 480px); }
+:root { --page-hero-height: auto; }
 [data-page-hero], .public-vertical-hero {
   box-sizing: border-box;
-  min-block-size: var(--page-hero-height);
+  min-block-size: 0;
+  block-size: auto;
   inline-size: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: start;
   gap: 16px;
   padding: clamp(24px,4vw,52px);
   border-radius: 8px;
   background-color: #f5f8ec;
 }
 [data-page-hero] > :is(h1,p) { margin-block: 0; }
+[data-tongxin-web] :is([data-page-hero],.public-vertical-hero):not(.banner-hero) {
+  min-block-size:0; block-size:auto; align-items:flex-start; justify-content:flex-start; text-align:start;
+}
 .visually-hidden { position: absolute !important; inline-size: 1px !important; block-size: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
 .community-panel { display: grid; gap: 24px; min-inline-size: 0; }
 .community-panel > label, .community-form label { display: grid; gap: 8px; font-weight: 500; }

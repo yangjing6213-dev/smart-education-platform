@@ -179,9 +179,13 @@
 
 .breadcrumb { width: min(100%, 1080px); margin: 0 auto; }
 
-.layout { grid-template-columns: minmax(0,1fr); width:100%; max-width:none; gap:32px; }
-.welcome { min-block-size:var(--page-hero-height); }
+.layout { grid-template-columns: minmax(0,1fr) minmax(320px,540px); width:100%; max-width:none; gap:clamp(24px,5vw,80px); align-items:center; }
+.welcome { min-block-size:0; align-self:center; }
 .welcome h1 { font-size:clamp(32px,4.5vw,54px); }
 .welcome > p:not(.eyebrow) { max-width:68ch; margin:0; color:#396244; }
-.card { width:min(100%,540px); justify-self:center; }
+.card { width:100%; max-width:540px; justify-self:end; align-self:center; }
 .breadcrumb { width:100%; max-width:none; }
+@media(max-width:840px) {
+  .layout { grid-template-columns:minmax(0,1fr); gap:24px; }
+  .card { justify-self:center; }
+}

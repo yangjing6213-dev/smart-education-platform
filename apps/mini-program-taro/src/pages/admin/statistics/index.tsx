@@ -3,7 +3,6 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { CampusSelector } from "../../../components/campus-selector";
 import { loadCampusStatistics } from "../../../statistics/campus-statistics";
 import {
   STATISTICS_KIND_LABELS,
@@ -109,7 +108,6 @@ export default function Page() {
   const classes = ["全部班级", ...(data?.classes ?? [])];
   return (
     <View className="mini-statistics-page">
-      {data ? <CampusSelector /> : null}
       <View className="mini-statistics-card">
         <Text className="mini-statistics-title">运营统计</Text>
         <Text>按当前校区、日期和班级核对任务、考勤、接送与健康异常。</Text>

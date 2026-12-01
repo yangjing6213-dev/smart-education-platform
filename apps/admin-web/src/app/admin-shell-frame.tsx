@@ -1,5 +1,4 @@
 "use client";
-import { CampusSelector } from "../../../user-web/src/app/web/campus-selector";
 
 import { ClipboardCheck, Files, LayoutGrid, Menu, ShieldCheck, Triangle, X } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +23,6 @@ const groupIcons = {
 export function AdminShellFrame({
   currentPath,
   children,
-  campusDirectory = false,
 }: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -138,7 +136,6 @@ export function AdminShellFrame({
         </nav>
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
-        {campusDirectory ? <CampusSelector admin /> : null}
         {currentRoute && currentPath !== "/admin/institution" ? (
           <WebsiteBreadcrumb
             homeHref="/admin/institution"

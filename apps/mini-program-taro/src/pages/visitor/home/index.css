@@ -3,6 +3,7 @@
   padding: 32rpx 28rpx 56rpx;
   background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.22), transparent 22%), #f5f8ec;
 }
+.mini-activity-caption {display:block;max-width:100%;margin:8rpx 0 20rpx;font-size:26rpx;line-height:1.6;overflow-wrap:anywhere}
 
 .brand {
   display: flex;

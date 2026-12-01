@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
+import {CampusSelector} from "../../../../../user-web/src/app/web/campus-selector";
 
 type Membership = {
   readonly tenant_id: string;
@@ -169,6 +170,7 @@ export function AccountPanel() {
         <>
           <section className={styles.card} aria-labelledby="profile-heading">
             <h2 id="profile-heading">账号资料</h2>
+            <CampusSelector admin/>
             <dl className={styles.details}>
               <div><dt>登录用户名</dt><dd>{account.username}</dd></div>
               <div><dt>账号编号</dt><dd>{account.actor_id}</dd></div>

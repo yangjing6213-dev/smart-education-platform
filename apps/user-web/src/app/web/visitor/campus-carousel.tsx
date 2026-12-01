@@ -1,16 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Triangle } from "lucide-react";
-const defaultSlides = [
-  ["/assets/institution-activity-visit.jpg", "同芯学园书香伴我行研学活动"],
-  ["/assets/teacher-team-outdoor.jpg", "同芯学园教师团队户外合影"],
-  ["/assets/teacher-team-campus.jpg", "同芯学园教师团队校区合影"],
-] as const;
+import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
+const defaultSlides=DEFAULT_CAMPUS_PHOTOS;
 export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
   const slides=photos?.length?photos:defaultSlides;
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
-    [focused, setFocused] = useState(false);
+    [focused, setFocused] = useState(false),
+    [hovered,setHovered]=useState(false);
   const [reduced, setReduced] = useState(true),
     [hidden, setHidden] = useState(false);
   const touch = useRef<number | null>(null);
@@ -28,10 +26,10 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
     };
   }, []);
   useEffect(() => {
-    if (paused || focused || hidden || reduced) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), 6000);
+    if (paused || focused || hovered || hidden || reduced) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), 3000);
     return () => clearInterval(id);
-  }, [paused, focused, hidden, reduced,slides.length]);
+  }, [paused, focused, hovered, hidden, reduced,slides.length]);
   function move(offset: number) {
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
@@ -40,10 +38,11 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
   return (
     <div
       className="campus-carousel"
+      role="region"
       aria-roledescription="轮播"
       aria-label="同芯学园动态照片"
-      onMouseEnter={() => setFocused(true)}
-      onMouseLeave={() => setFocused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
@@ -58,6 +57,10 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
         touch.current = null;
       }}
     >
+      <div className="visitor-section-heading">
+        <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
+        <p className="section-note campus-carousel-caption" data-carousel-caption>{slides[current]?.[1]}</p>
+      </div>
       <div className="campus-carousel-viewport">
         {slides.map(([src, alt], i) => (
           <div

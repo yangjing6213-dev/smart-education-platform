@@ -1,5 +1,4 @@
 "use client";
-import { CampusSelector } from "../campus-selector";
 
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -66,16 +65,16 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const currentHref = pathname;
-  const isParent = active.startsWith("parent-");
-  const isStaff = active.startsWith("staff-");
   const MenuIcon = open ? X : Menu;
   const identity = useWebsiteIdentity();
+  const isParent = active.startsWith("parent-")||(active==="account"&&identity?.role==="parent");
+  const isStaff = active.startsWith("staff-")||(active==="account"&&identity?.role==="staff");
   const roleHomeLabel = identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台";
-  const roleLinks = active === "account" ? [
+  const roleLinks = isParent ? parentLinks : isStaff ? staffLinks : active === "account" ? [
     { href: identity?.workbenchHref ?? "/web/workspace", label: roleHomeLabel },
     { href: "/web/account", label: "我的账号" },
-  ] : isParent ? parentLinks : isStaff ? staffLinks : visitorLinks;
-  const links = active === "account" || (!isParent && !isStaff) ? roleLinks : roleLinks.filter(link =>
+  ] : visitorLinks;
+  const links = !isParent && !isStaff ? roleLinks : roleLinks.filter(link =>
     link.href === "/web/account" || link.href === identity?.workbenchHref ||
     identity?.services.some(service => service.href === link.href));
   const inboxRole = isParent ? "parent" : isStaff ? "staff" :
@@ -145,7 +144,6 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
           </nav>
         </div>
       </header>
-      {identity?.campusDirectory && (isParent || isStaff || active==="account") ? <CampusSelector /> : null}
       {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
     </>
   );

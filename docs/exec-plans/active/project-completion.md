@@ -24,6 +24,29 @@ CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;B
 - MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
 - CREATE artifacts/rc-a1652/run/role-scope/**（本地验证及诊断，不含凭据）
 
+### A1.652 负责人新增版式与账号导航优先修复（2026-12-01）
+
+负责人追加素材目录：C:/Users/Administrator/Desktop/同芯学院资料/学园动态，已定向核到5张PNG。只用这5张替换首页动态默认照片，标题沿用文件所给文案；不读取其他资料、不生成替代照片、不增加人物信息。Web资产只做保持构图的等比例压缩并剥离附带元数据，原文件不改；Mini通过既有官网HTTPS读取，避免把大图塞入小程序包。增加精确写集：CREATE packages/brand-assets/campus-dynamics.ts；CREATE apps/user-web/public/assets/campus-dynamics/{encouragement,clean-plate,reading-trip,learning-environment,autumn-outing}.webp；MODIFY apps/mini-program-taro/test/visitor-home-images.test.mjs（原团队图片仍保留在教师区，动态区新增5图/3秒/逐图标题断言）。前端两端共用同一默认照片清单，管理活动已发布照片仍优先使用，确保管理员可以持续更新。
+
+
+eea0c07a0对应的双站构建、16项目标测试及真实数据库浏览器内容闭环PASS，证据run/content/browser-validation.json；仍仅本地，其他未接模块继续，不宣称全项目完成。负责人新增七项先处理，再与既有范围整合发布。已定位共用卡片min-height和column+align-items:end造成大空白/靠右，以及登录模块底部单列覆盖。四张原图均3:1，封面按同一固有比例无上下留白；其他标题卡片恢复内容自适应、左对齐。页尾徽章宽高减半，不换素材/主题色/字体。轮播普通情况下默认3秒循环，保持人工暂停、失焦/隐藏暂停和系统减少动效；照片标题复用持久images.alt作为轮播副标题和无障碍说明，由活动编辑页管理员编辑。校区选择只移动显示位置，不改服务端范围、成员关系或账号权力，切换后仍全页刷新。
+
+精确补充写集：
+- MODIFY packages/brand-assets/web-interface.css
+- MODIFY apps/user-web/src/styles/user-web.css、apps/user-web/src/app/web/login/login-panel.module.css
+- MODIFY apps/user-web/src/app/web/visitor/campus-carousel.tsx、route-view.tsx、site-header.tsx
+- MODIFY apps/user-web/src/app/web/account/account-panel.tsx、page.page.tsx
+- MODIFY apps/admin-web/src/app/admin-shell-frame.tsx、apps/admin-web/src/app/admin/account/account-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/content/content-panel.tsx（每张照片的标题编辑说明）
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/index.tsx
+- MODIFY apps/mini-program-taro/src/pages/visitor/home/index.css（轮播逐图标题排版）
+- MODIFY apps/mini-program-taro/src/directory/panel.tsx、src/community/panel.tsx、src/components/supply-panel.tsx
+- MODIFY apps/mini-program-taro/src/pages/admin/audit/index.tsx、src/pages/admin/staff-credentials/index.tsx、src/pages/admin/statistics/index.tsx、src/pages/staff/workbench/index.tsx、src/pages/account/index.tsx
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/priority-ui/**（版式回归、逐页截图及样板；构建仍用原已记录的隔离产物目录）
+- MODIFY artifacts/rc-a1652/run/content/**（浏览器对校区入口的新位置及版式检查，不削弱权限/版本断言）
+网站账号页继续同角色全导航且“我的账号”最后；老师按能力显示六个常用入口，家长仍只见家长入口，管理员统一进入/admin/account。Mini同步移动选择器到账号资料卡，不机械复制桌面管理布局。独立设计样板使用Hallmark，新主题仅做回环预览供负责人挑选，不替换现网；既有品牌绿、OPPO Sans和已授权真实素材保留。
+
 ### A1.652 公开活动与轮播第六步（仅本地）
 
 第五步保存3dc1470f5：管理页面/同源代理7项契约与边界测试、管理站类型检查通过；尚未进行本树浏览器/整体发布验收。继续把实际已发布活动同步网站、手机网页与Mini访客页。公开响应仅有白名单字段，私有备注/文件及未发布草稿不能进入前端；图片通过服务器已验证的public_ref和实际发布引用读取。网站和Mini在刷新/重新进入时重新读取，不用本地示例充当已发布活动。首页没有动态图片时仍保留原获准展示的三张机构照片，读取失败明确提示。轮播保留暂停、手动切换、失焦暂停和低动态偏好。图片URL从受控API和UUID生成，不允许自由外链。

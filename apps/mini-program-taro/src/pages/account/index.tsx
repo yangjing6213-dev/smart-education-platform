@@ -145,7 +145,7 @@ export default function AccountPage() {
   }
 
   return (
-    <View className="account-page" aria-busy={busy}><CampusSelector/>
+    <View className="account-page" aria-busy={busy}>
       <View className="account-brand"><Text className="account-brand-name">同芯学园</Text><Text className="account-brand-subtitle">TONG XIN XUE YUAN</Text></View>
       <View className="account-card account-heading">
         <Text className="account-eyebrow">账号安全 · 个人资料</Text>
@@ -155,6 +155,7 @@ export default function AccountPage() {
       {account ? <>
         <View className="account-card">
           <Text className="account-section-title">账号资料</Text>
+          <CampusSelector/>
           <View className="account-detail"><Text>登录用户名</Text><Text>{account.username}</Text></View>
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>
           <View className="account-detail"><Text>账号状态</Text><Text>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</Text></View>

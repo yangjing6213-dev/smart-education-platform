@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {redirect} from "next/navigation";
 import { SiteFooter, SiteHeader } from "../visitor/site-header";
 import { AccountPanel } from "./account-panel";
 import { requireWebsiteIdentity } from "../../website-session";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function AccountPage() {
   const identity = await requireWebsiteIdentity();
+  if(identity.role==="admin")redirect("/admin/account");
   return (
     <WebsiteIdentityProvider value={identity}>
       <SiteHeader active="account" />

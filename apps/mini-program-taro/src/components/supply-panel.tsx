@@ -3,7 +3,6 @@ import { Button, Input, Picker, Text, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
-import { CampusSelector } from "./campus-selector";
 import { loadSupplies, saveSupply, actSupply } from "../supplies/supply-workflow";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role";
 import {
@@ -197,7 +196,6 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 1 && Number(quantity) <= 20;
   return (
     <View className="mini-supply-page">
-      {data ? <CampusSelector /> : null}
       <View className="mini-supply-heading">
         <Text className="mini-supply-title">{admin ? "物资申请审核" : "物资申请"}</Text>
         <Text>

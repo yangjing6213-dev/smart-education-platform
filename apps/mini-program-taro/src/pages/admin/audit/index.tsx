@@ -3,7 +3,6 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { CampusSelector } from "../../../components/campus-selector";
 import { loadOperationAudit } from "../../../audit/client";
 import {
   OPERATION_AUDIT_SOURCES,
@@ -101,7 +100,6 @@ export default function Page() {
   }
   return (
     <View className="mini-audit-page">
-      {data ? <CampusSelector /> : null}
       <View className="mini-audit-card">
         <Text className="mini-audit-title">审计日志</Text>
         <Text>核对当前校区的操作者、时间和记录版本。</Text>

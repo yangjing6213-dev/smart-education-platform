@@ -3,7 +3,6 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { CampusSelector } from "../../../components/campus-selector";
 import { loadStaffCredentials, saveStaffCredential } from "../../../staff-credentials/client";
 import {
   STAFF_CREDENTIAL_CATEGORY_LABELS,
@@ -127,7 +126,6 @@ export default function Page() {
   const staff = data?.staff.filter((s) => s.status === "ACTIVE") ?? [];
   return (
     <View className="mini-credentials-page">
-      {data ? <CampusSelector /> : null}
       <View className="mini-credentials-card">
         <Text className="mini-credentials-title">老师资格证照</Text>
         <Text>管理当前校区资格材料，保留每次修改历史。</Text>

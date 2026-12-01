@@ -1,5 +1,4 @@
 import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
-import { CampusSelector } from "../../../components/campus-selector";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
@@ -145,7 +144,6 @@ export default function StaffWorkbenchPage() {
 
   return (
     <View className="staff-workbench-page">
-      <CampusSelector/>
       <View className="staff-brand">
         <View className="staff-brand-mark">心</View>
         <View>
