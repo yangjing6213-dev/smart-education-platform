@@ -9,6 +9,7 @@ import {
   WebsiteFooterLinks,
 } from "../../../../packages/brand-assets/website-navigation";
 import { AdminSiteInbox } from "./admin-site-inbox";
+import { CampusSelector } from "../../../user-web/src/app/web/campus-selector";
 
 const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
   ADMIN_ROUTES.map((route) => [route.href, route]),
@@ -25,6 +26,7 @@ export function AdminShellFrame({
   currentPath,
   children,
   platformOperations=false,
+  campusDirectory=false,
 }: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean; platformOperations?:boolean }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const [openGroup,setOpenGroup]=useState<string|null>(()=>ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??"operations");
@@ -134,6 +136,7 @@ export function AdminShellFrame({
             );
           })}
         </nav>
+        {campusDirectory ? <div className="admin-sidebar-campus"><CampusSelector admin /></div> : null}
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
         <div className="admin-workspace-bar">

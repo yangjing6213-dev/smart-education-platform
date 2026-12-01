@@ -12900,3 +12900,18 @@ API 候选包生成和独立审计通过（6,368 项归档成员、231 个生产
 Mini追加要求：负责人横版原LOGO与源码、已上传待审1.0.6内 miniprogram/assets/brand-logo.png 的字节与哈希完全一致（20621字节、FD9201471DA20753A753A6DE08180647384B4CDD5B7281A7E3F2542C901EFED7），顶部实际代码引用此图并按比例展示。保留正在审核的1.0.6，审核通过发布后生效，不重复上传覆盖。
 
 登录页回修本地复查：限定1080px、文案透明背景、弹性页尾通过10组尺寸/状态（1920、1366、2560、390、768、683及管理员/老师/家长），键盘输入、登录和退出通过；同一Linux独立发布包再跑10组通过，1920×1080下页尾底边=1080，保留原OPPO字体。用户站全量Lint、类型、Linux正式构建/归档、首页/咨询/原视频封面与跳转烟雾通过；设计扫描无发现。其余API/管理站/Mini源码未变，复用已有对应门禁并逐项验证原证据和产物哈希。新登录包SHA-256为1BAB196BEA6480CB04B3C991B1CD1CDDCA18311D14AC8D2998C6ACB4CF1903E7。拟使用既有腾讯云主机的单用户站蓝绿切换，旧包保留；API、管理站和网关不变。脚本早期路径和匿名状态名误写均已按实际源码修正；未配置API的隔离静态预览返回503属于未配置分支，正式部署仍必须验证未登录接口401。以上原失败回执保留，不当作产品PASS。
+
+
+### A1.652 校区切换与账号归类回修（2026-12-01）
+
+负责人新增要求：解决 tongxin-owner 校区切换保存失败；账号管理及老师账号显示全部已授权校区，选择后加载该校区账号/班级/学生，创建账号归入所选校区；管理员校区切换器移至菜单底部，桌面及手机同步。
+
+已只读确认该最高管理员有五校区 ACTIVE 范围，无需修改账号权限。线上 /etc/nginx/enhe-contact-a1646/candidate-internal.conf 在 proxy_pass_request_headers off 下遗漏 X-Campus-Selection，浏览器 Cookie 到后台的校区字段丢失。账号创建界面另有仅保留 selected_id 的主动过滤。按现有发布授权完成修复、全部相关门禁后推送既有远端分支及部署既有腾讯云双站；不修改 API 源码、数据库、账号权限、依赖或已上传的 Mini 1.0.6。
+
+精确写集：MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/campus-selector.tsx、apps/admin-web/src/app/admin-shell-frame.tsx、apps/admin-web/src/app/admin-shell.css、apps/admin-web/src/app/admin/account/account-panel.tsx、apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx；CREATE scripts/web-campus-gateway.mjs、scripts/web-campus-gateway.test.mjs、apps/admin-web/test/campus-selection-browser.mjs；CREATE artifacts/rc-a1652/run/campus-switch-fix/**（根因复现、五校区 UI/数据库闭环、15 项门禁的重新执行或同源哈希复用、双站 Linux 构建与部署回执）。若必须扩大产品写集，先更新本段。
+
+验证：先保留线上代理原配置及哈希，复现代理遗漏校区、账号下拉框只显示一个校区、菜单底部缺少切换器；再修复并验证五校区来回切换、刷新/跨页保持、账号和班级隔离、新账号归类、失败恢复、越权拒绝及 390/1366 布局。新网关只增加已授权校区标头透传；租户/校区授权仍由后台验证，不新增公开路径，不重启 API，不访问儿童/家庭真实记录。部署前核对原分支和目标身份、完整门禁及同版包哈希；网关和双站保留旧版本供回退。
+
+本地合成验证另新增 artifacts/rc-a1652/run/campus-switch-private/**，用于新建独立 PostgreSQL 56542 的随机凭据、加密测试密钥和本机 TLS；使用 ACL 限制，不暂存、不提交，停止时清空测试凭据。保留其他已运行验收环境。
+
+本地回修结果：旧代理丢失校区及旧下拉只显示一个校区均先复现失败。新代理回读及两项约束测试通过；真实独立 PostgreSQL/Nest/双站浏览器完成五校区切换、刷新保持、五次账号创建，涵盖老师、家长、机构管理员，新会话精确读回校区/班级/绑定；单校区、伪造校区头及跨源请求拒绝通过。36 个管理页面均 200；1366/390 菜单底部定位、滚动及失败重试通过。双站类型、Lint、Linux 正式构建和同包浏览器检查通过，设计扫描无发现。两个 Linux 包分别为 user 5F05E80901812206346BEC7F7C3F2390C36860B7A4BDBE3829BD8E3A2FA655E4、admin 4F0CAA9CC7F0B29E08B4033EA4888442721207C0C626B80891A044CBBFFF087A。早期纯 UI 预览配置误用 HTTP 被正式管理站拒绝，已改用可信本机 TLS 后通过，不修改产品安全条件。远端预检只读通过；15 项门禁封存后执行既有授权的推送和双站/私有网关切换，保留旧包与配置供回退，API/Mini/数据库/权限不变。

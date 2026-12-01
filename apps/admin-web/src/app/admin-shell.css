@@ -68,7 +68,7 @@ a {
   width: 264px;
   height: 100vh;
   padding: 24px 16px;
-  overflow-y: auto;
+  overflow: hidden;
   border-right: 1px solid #d9e4d2;
   background: #fff;
 }
@@ -119,7 +119,43 @@ a {
 
 #admin-navigation {
   display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
   gap: 10px;
+}
+
+.admin-sidebar-campus {
+  flex-shrink: 0;
+  padding-top: 16px;
+  border-top: 1px solid #d9e4d2;
+}
+.admin-sidebar-campus .campus-selector label {
+  display: grid;
+  gap: 8px;
+  color: #173b2d;
+  font-size: 14px;
+  font-weight: 600;
+}
+.admin-sidebar-campus select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbdcbd;
+  border-radius: 8px;
+  color: #173b2d;
+  background: #fafbf6;
+  font: inherit;
+}
+.admin-sidebar-campus [role="alert"],
+.admin-sidebar-campus [role="status"] {
+  display: block;
+  margin-top: 8px;
+  color: #405548;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .admin-nav-group {

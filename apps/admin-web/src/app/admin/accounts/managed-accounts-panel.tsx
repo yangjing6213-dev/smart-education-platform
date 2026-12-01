@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { parseCampusCatalog,parseDirectoryPayload,type CampusCatalog,type DirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
 import styles from "./managed-accounts.module.css";
+import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
 
 type Membership = Readonly<{
   tenant_id: string;
@@ -134,7 +135,7 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
       const catalog=parseCampusCatalog(await request("identity/campuses","GET"));
       const roster=parseDirectoryPayload(await request("directory","GET"));
       if(!catalog||!roster||catalog.selected_id!==roster.campus.id)throw new Error("请先选择有权管理的校区。");
-      setCampuses(catalog);setDirectory(roster);setCampusId("");setClassRefs([]);setStudentId("");setConfirmed(false);
+      setCampuses(catalog);setDirectory(roster);setCampusId(catalog.selected_id);setClassRefs([]);setStudentId("");setConfirmed(false);
       await loadRows(selected.tenant_id);
       setMessage("账号列表已加载。账号范围由登录身份和机构成员关系确定。");
     } catch (error) {
@@ -145,6 +146,21 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
   }
 
   useEffect(() => { void loadAccount(); }, []);
+
+  async function selectCampus(id: string) {
+    if (busy || !id || id === campusId || !campuses?.campuses.some(c => c.id === id && c.tenant_id === tenantId)) return;
+    setBusy(true);
+    setMessage("正在切换校区并重新读取账号名单…");
+    setDirectory(undefined);setRows([]);setClassRefs([]);setStudentId("");setRelation("");setPhone("");setConfirmed(false);setPassword("");
+    try {
+      await switchWebsiteCampus(true, id);
+      window.location.reload();
+    } catch (error) {
+      await loadAccount();
+      setMessage(error instanceof Error ? error.message : "校区切换未完成，请重试。");
+      setBusy(false);
+    }
+  }
 
   async function selectTenant(nextTenant: string) {
     setTenantId(nextTenant);
@@ -236,12 +252,12 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
 
           <section className={styles.card} aria-labelledby="managed-account-create-title">
             <h2 id="managed-account-create-title">创建账号</h2>
-            <p>账号仅属于所选校区。创建其他校区的账号，请先切换工作台校区。</p>
+            <p>选择校区后显示对应的账号、班级和学生。新账号将归入所选校区。</p>
             <form className={styles.form} onSubmit={(event) => void createAccount(event)}>
               <label htmlFor="managed-account-campus">所属校区</label>
-              <select id="managed-account-campus" value={campusId} onChange={e=>setCampusId(e.currentTarget.value)} required disabled={busy}>
+              <select id="managed-account-campus" value={campusId} onChange={e=>void selectCampus(e.currentTarget.value)} required disabled={busy}>
                 <option value="">请选择校区</option>
-                {campuses?.campuses.filter(c=>c.id===campuses.selected_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                {campuses?.campuses.filter(c=>c.tenant_id===tenantId).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <label htmlFor="managed-account-username">登录用户名</label>
               <input id="managed-account-username" autoComplete="off" pattern="\s*\S.{4,}\S\s*" title="用户名至少 6 个字符" value={username} onChange={(event) => setUsername(event.currentTarget.value)} required />
