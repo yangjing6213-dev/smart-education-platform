@@ -32,5 +32,10 @@ export async function requireAdminWebsiteIdentity(): Promise<WebsiteIdentity> {
   const identity = resolveWebsiteIdentity(value);
   if (!identity) redirect("/admin/login");
   if (identity.role !== "admin") redirect(identity.workbenchHref);
-  return identity;
+  let platformOperations=false;
+  try {
+    const access=await fetch(new URL("/admin/platform-operations/access",origin),{headers:{authorization:"Bearer "+session.token,accept:"application/json",...websiteCampusHeaders(cookieStore.toString())},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
+    if(access.ok){const value:unknown=await access.json();platformOperations=typeof value==="object"&&value!==null&&"data" in value&&typeof value.data==="object"&&value.data!==null&&"enabled" in value.data&&value.data.enabled===true;}
+  }catch{/* Hide platform-only navigation when its independent role check is unavailable. */}
+  return {...identity,platformOperations};
 }

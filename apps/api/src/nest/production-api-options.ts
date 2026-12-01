@@ -1,3 +1,7 @@
+import {PrismaCampusOperationsService} from "../modules/campus-operations/prisma-campus-operations.service.js";
+import {PrismaCampusGovernanceService} from "../modules/campus-operations/prisma-campus-governance.service.js";
+import {PrismaCampusStaffOperationsService} from "../modules/campus-operations/prisma-campus-staff-operations.service.js";
+import {PrismaPlatformOperationsService} from "../modules/campus-operations/prisma-platform-operations.service.js";
 import {PrivateCampusMedia} from "../modules/campus-content/private-media.js";
 import {PrismaCampusMediaService} from "../modules/campus-content/prisma-campus-media.service.js";
 import {PrismaCampusActivityService} from "../modules/campus-content/prisma-campus-activity.service.js";
@@ -72,6 +76,10 @@ export function createProductionApiOptions(
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
   return {
+    campusOperations:new PrismaCampusOperationsService(prisma),
+    campusStaffOperations:new PrismaCampusStaffOperationsService(prisma),
+    platformOperations:new PrismaPlatformOperationsService(prisma),
+    ...(directory?{campusGovernanceOperations:new PrismaCampusGovernanceService(prisma,directory)}:{}),
     ...(campusMediaService?{campusContentOperations:{media:campusMediaService,links:campusMediaService,activities:new PrismaCampusActivityService(prisma),gallery:new PrismaCampusGalleryService(prisma)}}:{}),
     inviteAuthService: new InviteAuthService(
       inviteAccounts,

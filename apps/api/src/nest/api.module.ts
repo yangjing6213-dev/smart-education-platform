@@ -1,3 +1,7 @@
+import {CampusOperationsModule} from "./campus-operations.module.js";
+import {CampusGovernanceModule} from "./campus-governance.module.js";
+import {CampusStaffOperationsModule} from "./campus-staff-operations.module.js";
+import {PlatformOperationsModule} from "./platform-operations.module.js";
 import {CampusContentModule} from "./campus-content.module.js";
 import {OperationAuditModule} from "./operation-audit.module.js";
 import { StaffCredentialsModule } from "./staff-credentials.module.js";
@@ -115,6 +119,10 @@ export class ApiModule {
         PublicInstitutionModule.register(institutionOptions),
         PublicActivitiesModule.register(authOptions),
         ...(authOptions.campusContentOperations ? [CampusContentModule.register(authOptions)] : []),
+        ...(authOptions.campusOperations ? [CampusOperationsModule.register(authOptions)] : []),
+        ...(authOptions.campusGovernanceOperations ? [CampusGovernanceModule.register(authOptions)] : []),
+        ...(authOptions.campusStaffOperations ? [CampusStaffOperationsModule.register(authOptions)] : []),
+        ...(authOptions.platformOperations ? [PlatformOperationsModule.register(authOptions)] : []),
         PublicContentModule.register(authOptions),
         PublicMealsModule.register(authOptions),
         ...(authOptions.websiteCommunityOperations ? [WebsiteCommunityModule.register(authOptions)] : []),

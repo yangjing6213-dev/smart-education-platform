@@ -1,5 +1,80 @@
 CURRENT_ACTIVE_BATCH=A1.652;STATUS=CORE_RELEASED_LOCAL_MANAGEMENT_CONTINUATION;BASE=533e3adf90d0ade69082d357554e2e590cd88ac1
 
+### A1.652 学习网页链路与双端契约补齐
+- MODIFY .gitattributes（008—010迁移明确LF，保持隔离树/后续Linux产物的SQL哈希一致）
+本批新增五项管理功能及账号安全审计已完成真实数据库与浏览器闭环：数据库5组PASS，HTTP2组PASS，严格同源/导航/错误反馈10项PASS，契约及OpenAPI固定路由检查PASS，双站构建和70个相关源码Lint PASS。网页练习另完成开始、先尝试、分层提示、巩固、完成及刷新读回；撤回真实进行中授权后会话关闭且作答被拒绝。五页390px无横向溢出，截图的抽屉过渡需等隐藏后拍摄，不把过渡中截图当成移动布局结果。账号审计仅新增事件，旧历史不回填。独立QA尚待本批封存后交接；Mini新增管理快捷页、授权/隐私与字体/头图同步、完整15项发布矩阵、老师学习人工摘要入口和最终远端精确迁移审批仍待处理，不冒称全批已完成。现网保持核心ebac版本，不执行003—010远端迁移。
+- MODIFY packages/contracts/openapi/v1.json、packages/contracts/test/schema.test.ts（新管理接口与账号审计来源的精确契约）；MODIFY tests/e2e/website-community.spec.mjs（去除已失效的13项未开通假设，保留同源、岗位和实际页面验证；完整新业务用真实数据库浏览器闭环验证）
+
+实际管理浏览器验收已通过授权、隐私反馈和撤回关闭会话的前半链；补测发现网页BFF未转发既有持久学习会话，GET实际返回404，不能用隐藏直连接口绕过。保留三次原始验收回执，补齐严格同源家长练习入口及与Mini共用的版本投影；已有监护、校区、人工同意、监督开关和逐层提示限制保持。仍使用固定题目，不调用模型或产生费用。移除家长摘要中已不符合持久服务的“重启清空”文案。
+
+精确追加写集：
+- MODIFY packages/contracts/src/learning-session.ts、campus-governance.ts；CREATE packages/contracts/test/learning-session.test.ts（严格会话/输入投影和版本字段）
+- MODIFY apps/api/src/modules/campus-operations/prisma-campus-governance.service.ts（学习用途的同意/政策版本投影）
+- CREATE packages/brand-assets/website-learning-session-proxy.ts、apps/user-web/test/learning-session-proxy.test.mjs
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts
+- CREATE apps/user-web/src/app/web/parent/practice/page.page.tsx、practice-panel.tsx；复用既有learning-panel.module.css
+- MODIFY apps/user-web/src/app/web/parent/learning/page.page.tsx、learning-panel.tsx、learning-panel.module.css（练习入口、状态和相称移动布局）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md；验证脚本与原始回执仍在已有admin-completion写集
+
+先执行严格投影/来源/角色及负面测试，再用真实持久网页在撤回前读取200、撤回后拒绝作答，完成固定练习、保存后刷新和监督开关分支。不得为测试放宽能力或改现网家庭关系。
+
+### A1.652 管理功能持续化续作：授权、隐私、老师支持、平台与账号审计
+
+学习安全契约、HTTP及数据库计数已通过；数据库首轮夹具使用了既有约束不接受的20分钟和缺少结束时间，已按真实约束改为15分钟并补结束时间，复验PASS，不改数据库约束。后续在同一隔离树继续：成长/健康用途授权记录新增独立持久表，学习用途沿用既有guardian_consents，不更改既有同意版本；复核只记录人工处理，不自动删除、延期授权或作法律结论。家长隐私申请支持提交、受理、明确反馈、撤回，反馈不伪称资料已删除。老师支持/招聘只存实际本校区老师引用及固定分类，不自动决定用工权益。平台操作仅供独立持久授权表中的PLATFORM_ADMIN（保留原成员岗位约束），机构管理员不得获得跨租户权限；不新增现网平台账号或授权。账号审计只从新事件发生时封存校区，不按当前成员关系倒推旧事件。
+
+追加精确写集：
+- CREATE packages/brand-assets/website-feedback.ts、apps/admin-web/test/website-feedback.test.mjs（统一新五页的中文错误反馈，不显示原生网络/JSON错误）
+- MODIFY apps/admin-web/test/production-module-status.test.mjs（已接入模块进入实际权限/服务状态；不能沿用早期13模块未开通断言）
+- MODIFY apps/admin-web/test/admin-navigation.test.mjs（机构35项、平台36项的岗位边界；不是放宽导航验证）
+- CREATE apps/api/prisma/migrations/202612010010_platform_operations/migration.sql（仅平台套餐计划、支持工单及其操作历史；无租户个人资料或云端资源购买）
+- MODIFY apps/admin-web/src/app/website-session.ts、admin-shell.tsx、packages/contracts/src/website-role.ts（平台菜单仅由服务端持久岗位判断）
+- CREATE apps/api/test/helpers/campus-operations-fixture.ts（专用明显合成机构、校区及批准家庭关系，只在127.0.0.1测试数据库使用）
+- CREATE packages/contracts/src/campus-governance.ts、campus-staff-operations.ts、platform-operations.ts及对应test/*.test.ts；MODIFY contracts/src/index.ts、package.json（测试脚本，无依赖变更）
+- CREATE apps/api/prisma/migrations/202612010008_campus_operations/migration.sql、202612010009_account_scope_audit/migration.sql
+- CREATE apps/api/src/modules/campus-operations/prisma-campus-governance.service.ts、prisma-campus-staff-operations.service.ts、prisma-platform-operations.service.ts
+- CREATE apps/api/src/nest/campus-governance.module.ts、campus-staff-operations.module.ts、platform-operations.module.ts
+- MODIFY apps/api/src/nest/{api-tokens,api.module,production-api-options}.ts
+- CREATE apps/api/test/campus-governance-http.test.ts、prisma-campus-governance.integration.test.ts、prisma-campus-staff-operations.integration.test.ts、prisma-platform-operations.integration.test.ts、campus-account-audit.integration.test.ts
+- CREATE packages/brand-assets/website-campus-governance-proxy.ts、website-campus-staff-operations-proxy.ts、website-platform-operations-proxy.ts
+- MODIFY apps/{admin-web,user-web}/src/app/{api/admin,api-local}/[...path]/handler.ts（各自实际路径）
+- CREATE apps/admin-web/src/app/admin/consent-review/campus-consent-panel.tsx、privacy-requests/campus-privacy-panel.tsx、staff-operations/campus-staff-operations-panel.tsx、platform-operations/persistent-platform-panel.tsx
+- MODIFY上述四页page.page.tsx及各既有CSS；MODIFY production-module-status.ts（验证后移除已接通项）、admin-shell-frame.tsx、admin-routes.ts（平台专有入口能力判断）
+- MODIFY apps/user-web/src/pages/parent-consent.ts、src/app/web/parent/binding/parent-binding-panel.tsx（正式持久回执、保留旧原型兼容，无测试备注）
+- MODIFY packages/contracts/src/operation-audit.ts、apps/api/src/modules/audit/prisma-operation-audit.service.ts（真实ADMIN_OPERATIONS/ACCOUNT新事件，历史范围不倒推）
+- CREATE apps/{admin-web,user-web}/test/campus-governance-proxy.test.mjs、apps/admin-web/test/campus-staff-operations-proxy.test.mjs、platform-operations-proxy.test.mjs
+- CREATE artifacts/rc-a1652/run/admin-completion/**（本地验证及受限合成数据；不含公开凭据）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+
+008/009仅在本地新合成数据库执行；全部实现和门禁稳定后统一提供003—010准确SQL、权限及私有配置的最终范围，等待单独批准再操作远端。无需负责人操作本地步骤。
+
+
+### A1.652 余下管理功能续作：第一步接真实学习安全汇总
+
+c47b6a488c30dfa626df7ff58001b64ece4e4090封存首页编排、内容引用、旧作用域Cookie回跳与管理导航修复，隔离树保留供独立复测。继续同一A1.652，在C:/Users/Administrator/AppData/Local/Temp/tongxin-a1652-admin-completion/source补齐学习安全、数据授权、隐私申请、老师支持与招聘、平台运营及账号安全审计。不创建新治理版本；现网仍只读，不替普通老师分班或替家长绑定。设计样板继续停止，主题色和字体不变。
+
+本步先接学习安全真实数据库汇总：只读当前已验证校区内、按北京时间开始日期筛选的学习会话；机构管理员权限和实际持久角色都须通过。统计仅取实际已有的会话状态、提示层级、作答、巩固及待跟进字段，不暴露孩子、题目正文、模型内部信息。未持久记录的安全事件/实际教师接手不编成0或虚构通过率。数据授权仍由后续实际授权服务处理，不把统计页面当成该模块完成。其余模块继续按现有顺序开发及合成闭环，未接入的不标记可用。
+
+精确第一步写集：
+- CREATE packages/contracts/src/campus-operations.ts、packages/contracts/test/campus-operations.test.ts
+- MODIFY packages/contracts/src/index.ts、packages/contracts/package.json
+- CREATE apps/api/src/modules/campus-operations/prisma-campus-operations.service.ts
+- CREATE apps/api/src/nest/campus-operations.module.ts
+- MODIFY apps/api/src/nest/api-tokens.ts、api.module.ts、production-api-options.ts
+- CREATE apps/api/test/campus-operations-http.test.ts、prisma-campus-operations.integration.test.ts
+- CREATE packages/brand-assets/website-campus-operations-proxy.ts
+- MODIFY apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- CREATE apps/admin-web/test/campus-operations-proxy.test.mjs
+- CREATE apps/admin-web/src/app/admin/learning-safety/campus-learning-safety-panel.tsx
+- MODIFY apps/admin-web/src/app/admin/learning-safety/page.page.tsx、learning-safety.module.css
+- MODIFY apps/admin-web/src/app/production-module-status.ts（实际接通并验证后只移除此项）
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md
+- CREATE artifacts/rc-a1652/run/admin-completion/**（本地回执、精确依赖链接及后续完整集成合成预览；凭据只在受限目录）
+- CREATE apps/api/.dist-a1652-admin-completion/**、apps/{user-web,admin-web}/.next-a1652-admin-completion/**（本地构建产物，不提交）
+- BUILD_ONLY packages/{contracts,validation,auth,tenant}/dist/**（已有依赖，不安装或改锁文件）
+- TEMP_LINK沿用c47本地已核对的40处依赖，只有workspace包改指本隔离树。所有依赖链接和node_modules排除提交和部署。
+
+三步：契约与数据库隔离/准确计数测试；接同源API与网页/移动显示并检查错误恢复；随后补Mini快捷查看和其他管理模块，最后做同版完整发布矩阵。远端新迁移、配置和权限仅在全部本地实现与验证稳定后形成一份可审阅的精确提案，不提前扩大旧C981审批范围。
+
 ### A1.652 追加管理端校区回跳与导航布局修复
 
 本地检查进展：数据库两组（画廊、教师照片/指南附件）PASS，包含校区隔离、管理员无个人任教班级仍可管理本校区指南、老师伪造管理能力仍403、撤下后下载404、真实审计9条及匿名对象一致；双站及Mini类型检查、双站构建PASS。12项导航/校区/角色检查、11项内容代理/Mini回归PASS。实际双站浏览器149.8秒闭环PASS，覆盖重复旧作用域Cookie下4次切换并跨页刷新、菜单折叠与手机Escape、首页动态草稿/顺序/标题/发布/撤下、教师照片、老师PDF附件读回与撤下404、原活动/素材状态回归。首个浏览器前置缺本地TLS、重复登录辅助函数未退出旧合成会话两项已保留原日志并修正，不属于现网故障。最后仅补管理按钮和面包屑的同色系样式，并重建管理站；将用该最终产物再跑同一浏览器检查。源码与构建留在隔离树，所有本地数据库均关闭并保留，无临时明文密码残留。g树cc6的第十轮独立验收已另行PASS，预览58460仍保留。五项未开通管理功能和账号安全审计继续，不以本地功能checkpoint代替全批发布门禁。003—007远端迁移/新私有配置仍未批准和执行。

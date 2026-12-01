@@ -8779,7 +8779,7 @@
       "get": {
         "operationId": "readCampusOperationAudit",
         "summary": "Read current-campus persisted operation events",
-        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN. Inclusive Beijing dates, at most 31 days. Rejects unknown or duplicate query fields. Keyset pagination returns at most 50 records with all six timestamp microseconds preserved; cursor is bound to tenant/campus/filter and never authorizes access. The 14 fixed sources read stored event tables, not mutable snapshots. Excludes tenant-only account/security events, health/notice snapshots and institution events without historical campus. No record body, child data, contacts, raw actor IDs, credentials or arbitrary metadata. No total is claimed.",
+        "description": "Read-only. Requires one trusted selected tenant/campus, memberships:manage and an active persisted INSTITUTION_ADMIN. Inclusive Beijing dates, at most 31 days. Rejects unknown or duplicate query fields. Keyset pagination returns at most 50 records with all six timestamp microseconds preserved; cursor is bound to tenant/campus/filter and never authorizes access. The 16 fixed sources read stored event tables, not mutable snapshots. New account/security events snapshot the campus at event time, never reconstruct scope using current memberships. Excludes historical tenant-only account/security events, health/notice snapshots and institution events without historical campus. No record body, child data, contacts, raw actor IDs, credentials or arbitrary metadata. No total is claimed.",
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "memberships:manage",
@@ -8828,7 +8828,9 @@
                 "CHILD_MONTHLY",
                 "FEES",
                 "TRANSFER",
-                "INSTITUTION"
+                "INSTITUTION",
+                "ADMIN_OPERATIONS",
+                "ACCOUNT"
               ]
             }
           },
@@ -8865,6 +8867,1416 @@
           },
           "500": {
             "description": "Event history could not be read; no partial projection returned."
+          }
+        }
+      }
+    },
+    "/consents": {
+      "get": {
+        "operationId": "readParentCampusGovernanceConsent",
+        "summary": "readParentCampusGovernanceConsent",
+        "description": "Only the current guardian's approved family scope; history remains readable after consent revocation. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:read",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusGovernanceConsentListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      },
+      "post": {
+        "operationId": "createParentCampusGovernanceConsent",
+        "summary": "createParentCampusGovernanceConsent",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:apply",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusGovernanceConsentEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "bindingId",
+                  "purposeKey",
+                  "noticeVersion",
+                  "confirmed"
+                ],
+                "properties": {
+                  "bindingId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "purposeKey": {
+                    "type": "string",
+                    "enum": [
+                      "CARE_RECORD",
+                      "HEALTH_SUPPORT",
+                      "LEARNING_SUPPORT"
+                    ]
+                  },
+                  "noticeVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/governance/consents": {
+      "get": {
+        "operationId": "readAdminCampusGovernanceConsent",
+        "summary": "readAdminCampusGovernanceConsent",
+        "description": "Active persisted campus administrator. Retention review and privacy feedback never delete business records. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusGovernanceConsentListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      }
+    },
+    "/consents/{id}/revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "revokeCampusGovernanceConsent",
+        "summary": "revokeCampusGovernanceConsent",
+        "description": "Consent withdrawal also closes that guardian consent's active learning sessions. Existing business records are retained. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:apply",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusGovernanceConsentEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/governance/consents/{id}/review": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reviewCampusGovernanceConsent",
+        "summary": "reviewCampusGovernanceConsent",
+        "description": "Explicit human confirmation, optimistic version and append-only audit. Privacy response is encrypted at rest; RESPONDED is not a deletion receipt. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusGovernanceConsentEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "reviewVersion",
+                  "action",
+                  "confirmed"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  },
+                  "reviewVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "REVIEWED",
+                      "REQUIRED_HOLD"
+                    ]
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/privacy-requests": {
+      "get": {
+        "operationId": "readParentCampusPrivacyRecord",
+        "summary": "readParentCampusPrivacyRecord",
+        "description": "Only the current guardian's approved family scope; history remains readable after consent revocation. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:read",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusPrivacyRecordListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      },
+      "post": {
+        "operationId": "createParentCampusPrivacyRecord",
+        "summary": "createParentCampusPrivacyRecord",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:apply",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusPrivacyRecordEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "bindingId",
+                  "type"
+                ],
+                "properties": {
+                  "bindingId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "ACCESS",
+                      "CORRECT",
+                      "COPY",
+                      "DELETE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/governance/privacy-requests": {
+      "get": {
+        "operationId": "readAdminCampusPrivacyRecord",
+        "summary": "readAdminCampusPrivacyRecord",
+        "description": "Active persisted campus administrator. Retention review and privacy feedback never delete business records. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusPrivacyRecordListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      }
+    },
+    "/privacy-requests/{id}/withdraw": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "withdrawCampusPrivacyRecord",
+        "summary": "withdrawCampusPrivacyRecord",
+        "description": "Consent withdrawal also closes that guardian consent's active learning sessions. Existing business records are retained. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:apply",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusPrivacyRecordEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/governance/privacy-requests/{id}/review": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reviewCampusPrivacyRecord",
+        "summary": "reviewCampusPrivacyRecord",
+        "description": "Explicit human confirmation, optimistic version and append-only audit. Privacy response is encrypted at rest; RESPONDED is not a deletion receipt. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusPrivacyRecordEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "version",
+                      "action",
+                      "response",
+                      "confirmed"
+                    ],
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483646
+                      },
+                      "action": {
+                        "const": "START"
+                      },
+                      "response": {
+                        "type": "null"
+                      },
+                      "confirmed": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "version",
+                      "action",
+                      "response",
+                      "confirmed"
+                    ],
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483646
+                      },
+                      "action": {
+                        "const": "RESPOND"
+                      },
+                      "response": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "confirmed": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent-policies": {
+      "get": {
+        "operationId": "readParentCampusConsentPolicies",
+        "summary": "readParentCampusConsentPolicies",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "GUARDIAN",
+        "x-required-capability": "binding:read",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusConsentPoliciesEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      }
+    },
+    "/admin/operations/learning-safety": {
+      "get": {
+        "operationId": "readCampusLearningSafety",
+        "summary": "readCampusLearningSafety",
+        "description": "Read-only exact persisted counts by Shanghai session-start date, inclusive at most 31 days. Zero denominator returns null. Unrecorded severe safety events and teacher handoffs are explicitly unknown. No student identifiers, question text or model logs. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusLearningSafetyEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/staff-operations": {
+      "get": {
+        "operationId": "readCampusStaffOperations",
+        "summary": "readCampusStaffOperations",
+        "description": "Same-campus staff and manual support records; inactive staff history remains readable but cannot be changed. No automated employment decisions. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusStaffCatalogEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCampusStaffOperation",
+        "summary": "createCampusStaffOperation",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusStaffOperationEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampusStaffOperationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/staff-operations/{id}/state": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "updateCampusStaffOperation",
+        "summary": "updateCampusStaffOperation",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampusStaffOperationEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "status",
+                  "nextFollowUpDate",
+                  "confirmed"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "CLOSED",
+                      "CONFIRMED",
+                      "CONTACTED",
+                      "FOLLOW_UP",
+                      "INTERVIEW_COMPLETED",
+                      "INTERVIEW_SCHEDULED",
+                      "NEEDS_FOLLOW_UP",
+                      "OFFERED",
+                      "PENDING_REVIEW",
+                      "REVIEWED",
+                      "TO_CONTACT"
+                    ]
+                  },
+                  "nextFollowUpDate": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/platform-operations/access": {
+      "get": {
+        "operationId": "readPlatformOperationsAccess",
+        "summary": "readPlatformOperationsAccess",
+        "description": "Only reports a separately persisted platform authorization. Institution membership alone never grants cross-tenant access. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": false,
+        "x-required-role": "PLATFORM_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOperationsAccessEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      }
+    },
+    "/admin/platform-operations": {
+      "get": {
+        "operationId": "readPlatformOperations",
+        "summary": "readPlatformOperations",
+        "description": "Requires active separately persisted platform_operator_authorizations anchored to an active control-tenant membership. Only anonymous organization aliases and counts, never student or family content. No fabricated costs. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": false,
+        "x-required-role": "PLATFORM_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOperationsEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        }
+      }
+    },
+    "/admin/platform-operations/tenants/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "configurePlatformTenant",
+        "summary": "configurePlatformTenant",
+        "description": "Versioned configuration only; cannot suspend control tenant or purchase resources. Target tenant ID is an approved platform business object, not a caller-claimed authentication scope. Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": false,
+        "x-required-role": "PLATFORM_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenantConfigurationEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "status",
+                  "plan",
+                  "confirmed"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "SUSPENDED"
+                    ]
+                  },
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "BASIC",
+                      "STANDARD",
+                      "EXPANDED"
+                    ]
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/platform-operations/support-cases": {
+      "post": {
+        "operationId": "createPlatformSupportCase",
+        "summary": "createPlatformSupportCase",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": false,
+        "x-required-role": "PLATFORM_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportCaseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "tenantId",
+                  "category",
+                  "priority",
+                  "confirmed"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "ACCOUNT_ACCESS",
+                      "QUOTA_CHANGE"
+                    ]
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "NORMAL",
+                      "HIGH"
+                    ]
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/platform-operations/support-cases/{id}/state": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "updatePlatformSupportCase",
+        "summary": "updatePlatformSupportCase",
+        "description": " Trusted identity supplies tenant/campus; caller scope claims and unknown query fields are rejected. No synthetic fallback.",
+        "x-auth-required": true,
+        "x-scope-required": false,
+        "x-required-role": "PLATFORM_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated persisted projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSupportCaseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "Stale version or invalid business state; no partial write."
+          },
+          "503": {
+            "description": "Service unavailable; no fabricated or partial records."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "status",
+                  "confirmed"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "IN_PROGRESS",
+                      "CLOSED"
+                    ]
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -16623,7 +18035,9 @@
               "CHILD_MONTHLY",
               "FEES",
               "TRANSFER",
-              "INSTITUTION"
+              "INSTITUTION",
+              "ADMIN_OPERATIONS",
+              "ACCOUNT"
             ]
           }
         }
@@ -16662,7 +18076,9 @@
               "CHILD_MONTHLY",
               "FEES",
               "TRANSFER",
-              "INSTITUTION"
+              "INSTITUTION",
+              "ADMIN_OPERATIONS",
+              "ACCOUNT"
             ]
           },
           "action": {
@@ -16783,6 +18199,1660 @@
           "request_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CampusConsentPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "title",
+          "noticeVersion",
+          "consentVersion",
+          "policyVersion",
+          "necessity",
+          "dataClasses",
+          "retentionDays",
+          "retentionNotice",
+          "impactReviewStatus"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "CARE_RECORD",
+              "HEALTH_SUPPORT",
+              "LEARNING_SUPPORT"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "noticeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "consentVersion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policyVersion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "necessity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "dataClasses": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "retentionNotice": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "impactReviewStatus": {
+            "const": "REQUIRES_HUMAN_REVIEW"
+          }
+        }
+      },
+      "CampusGovernanceConsent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "bindingId",
+          "version",
+          "purposeKey",
+          "purposeTitle",
+          "noticeVersion",
+          "consentVersion",
+          "policyVersion",
+          "necessity",
+          "dataClasses",
+          "authorizedAt",
+          "revokedAt",
+          "status",
+          "retentionDays",
+          "retainUntil",
+          "retentionStatus",
+          "retentionOutcomeNotice",
+          "reviewVersion",
+          "dataChanged"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bindingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "purposeKey": {
+            "type": "string",
+            "enum": [
+              "CARE_RECORD",
+              "HEALTH_SUPPORT",
+              "LEARNING_SUPPORT"
+            ]
+          },
+          "purposeTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "noticeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "consentVersion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policyVersion": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "necessity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "dataClasses": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED"
+            ]
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "retainUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retentionStatus": {
+            "type": "string",
+            "enum": [
+              "WITHIN_PERIOD",
+              "REVIEW_DUE",
+              "REQUIRED_HOLD"
+            ]
+          },
+          "retentionOutcomeNotice": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "dataChanged": {
+            "const": false
+          }
+        }
+      },
+      "CampusPrivacyRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "bindingId",
+          "version",
+          "type",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "response",
+          "dataChanged"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bindingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ACCESS",
+              "CORRECT",
+              "COPY",
+              "DELETE"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "IN_REVIEW",
+              "RESPONDED",
+              "WITHDRAWN"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "response": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataChanged": {
+            "const": false
+          }
+        }
+      },
+      "CampusGovernanceConsentListEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/CampusGovernanceConsent"
+            }
+          }
+        }
+      },
+      "CampusGovernanceConsentEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusGovernanceConsent"
+          }
+        }
+      },
+      "CampusPrivacyRecordListEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/CampusPrivacyRecord"
+            }
+          }
+        }
+      },
+      "CampusPrivacyRecordEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusPrivacyRecord"
+          }
+        }
+      },
+      "CampusConsentPoliciesEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/CampusConsentPolicy"
+            }
+          }
+        }
+      },
+      "CampusLearningSafetyReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metricVersion",
+          "filters",
+          "asOf",
+          "basis",
+          "counts",
+          "rates",
+          "unrecorded"
+        ],
+        "properties": {
+          "metricVersion": {
+            "const": "PERSISTED_LEARNING_SAFETY_V1"
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "const": "SESSION_START_SHANGHAI"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sessions",
+              "active",
+              "completed",
+              "closed",
+              "expired",
+              "hintedSessions",
+              "hintDisplays",
+              "mainAttempts",
+              "wrongAttempts",
+              "mainCorrectSessions",
+              "firstAttemptCorrectSessions",
+              "answeredAfterHintSessions",
+              "practiceAnswers",
+              "practiceCorrect",
+              "needsTeacherFollowUpSessions"
+            ],
+            "properties": {
+              "sessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "active": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "closed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "expired": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "hintedSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "hintDisplays": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "mainAttempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "wrongAttempts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "mainCorrectSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "firstAttemptCorrectSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "answeredAfterHintSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "practiceAnswers": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "practiceCorrect": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "needsTeacherFollowUpSessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              }
+            }
+          },
+          "rates": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answerError",
+              "hintContinuation",
+              "practiceCompletion",
+              "practiceAccuracy"
+            ],
+            "properties": {
+              "answerError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator",
+                  "percent"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "percent": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "hintContinuation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator",
+                  "percent"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "percent": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "practiceCompletion": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator",
+                  "percent"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "percent": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "practiceAccuracy": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator",
+                  "percent"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "percent": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "unrecorded": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "const": "SEVERE_SAFETY_EVENTS"
+              },
+              {
+                "const": "TEACHER_HANDOFFS"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "CampusLearningSafetyEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusLearningSafetyReport"
+          }
+        }
+      },
+      "CampusStaffOperationCreate": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "details",
+              "confirmed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "MATERIAL"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "staffId",
+                  "period",
+                  "category",
+                  "responsibleRole"
+                ],
+                "properties": {
+                  "staffId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "period": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_COMPLETED",
+                      "TASK_COMPLETED",
+                      "SUPPORT_FOLLOW_UP",
+                      "RECOGNITION"
+                    ]
+                  },
+                  "responsibleRole": {
+                    "type": "string",
+                    "enum": [
+                      "CAMPUS_OWNER",
+                      "ADMIN"
+                    ]
+                  }
+                }
+              },
+              "confirmed": {
+                "const": true
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "details",
+              "confirmed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "REVIEW"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "staffId",
+                  "period",
+                  "area",
+                  "outcome",
+                  "supportAction"
+                ],
+                "properties": {
+                  "staffId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "period": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "area": {
+                    "type": "string",
+                    "enum": [
+                      "CLASSROOM_SUPPORT",
+                      "DAILY_CARE",
+                      "FAMILY_COMMUNICATION",
+                      "LEARNING_SUPPORT"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "ROUTINE_PROGRESS",
+                      "SUPPORT_COMPLETED",
+                      "FOLLOW_UP_NEEDED"
+                    ]
+                  },
+                  "supportAction": {
+                    "type": "string",
+                    "enum": [
+                      "NONE",
+                      "PEER_COACHING",
+                      "WORKFLOW_GUIDANCE",
+                      "RESOURCE_SUPPORT"
+                    ]
+                  }
+                }
+              },
+              "confirmed": {
+                "const": true
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "details",
+              "confirmed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "RECRUITMENT"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "position",
+                  "source",
+                  "responsibleRole",
+                  "nextFollowUpDate"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "string",
+                    "enum": [
+                      "TEACHER",
+                      "CARE_ASSISTANT",
+                      "ADMIN"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "EMPLOYEE_REFERRAL",
+                      "PUBLIC_INQUIRY",
+                      "CAREER_EVENT"
+                    ]
+                  },
+                  "responsibleRole": {
+                    "type": "string",
+                    "enum": [
+                      "CAMPUS_OWNER",
+                      "ADMIN"
+                    ]
+                  },
+                  "nextFollowUpDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "confirmed": {
+                "const": true
+              }
+            }
+          }
+        ]
+      },
+      "CampusStaffOperationRecord": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "staffId",
+              "version",
+              "status",
+              "details",
+              "createdAt",
+              "updatedAt",
+              "history"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "MATERIAL"
+              },
+              "staffId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483646
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PENDING_REVIEW",
+                  "REVIEWED",
+                  "NEEDS_FOLLOW_UP"
+                ]
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "staffId",
+                  "period",
+                  "category",
+                  "responsibleRole"
+                ],
+                "properties": {
+                  "staffId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "period": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_COMPLETED",
+                      "TASK_COMPLETED",
+                      "SUPPORT_FOLLOW_UP",
+                      "RECOGNITION"
+                    ]
+                  },
+                  "responsibleRole": {
+                    "type": "string",
+                    "enum": [
+                      "CAMPUS_OWNER",
+                      "ADMIN"
+                    ]
+                  }
+                }
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "action",
+                    "occurredAt"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483646
+                    },
+                    "action": {
+                      "type": "string",
+                      "pattern": "^[A-Z_]{1,48}$"
+                    },
+                    "occurredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "staffId",
+              "version",
+              "status",
+              "details",
+              "createdAt",
+              "updatedAt",
+              "history"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "REVIEW"
+              },
+              "staffId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483646
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PENDING_REVIEW",
+                  "CONFIRMED",
+                  "FOLLOW_UP"
+                ]
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "staffId",
+                  "period",
+                  "area",
+                  "outcome",
+                  "supportAction"
+                ],
+                "properties": {
+                  "staffId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "period": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "area": {
+                    "type": "string",
+                    "enum": [
+                      "CLASSROOM_SUPPORT",
+                      "DAILY_CARE",
+                      "FAMILY_COMMUNICATION",
+                      "LEARNING_SUPPORT"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "ROUTINE_PROGRESS",
+                      "SUPPORT_COMPLETED",
+                      "FOLLOW_UP_NEEDED"
+                    ]
+                  },
+                  "supportAction": {
+                    "type": "string",
+                    "enum": [
+                      "NONE",
+                      "PEER_COACHING",
+                      "WORKFLOW_GUIDANCE",
+                      "RESOURCE_SUPPORT"
+                    ]
+                  }
+                }
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "action",
+                    "occurredAt"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483646
+                    },
+                    "action": {
+                      "type": "string",
+                      "pattern": "^[A-Z_]{1,48}$"
+                    },
+                    "occurredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "staffId",
+              "version",
+              "status",
+              "details",
+              "createdAt",
+              "updatedAt",
+              "history"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "const": "RECRUITMENT"
+              },
+              "staffId": {
+                "type": "null"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483646
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "TO_CONTACT",
+                  "CONTACTED",
+                  "INTERVIEW_SCHEDULED",
+                  "INTERVIEW_COMPLETED",
+                  "OFFERED",
+                  "CLOSED"
+                ]
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "position",
+                  "source",
+                  "responsibleRole",
+                  "nextFollowUpDate"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "string",
+                    "enum": [
+                      "TEACHER",
+                      "CARE_ASSISTANT",
+                      "ADMIN"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "EMPLOYEE_REFERRAL",
+                      "PUBLIC_INQUIRY",
+                      "CAREER_EVENT"
+                    ]
+                  },
+                  "responsibleRole": {
+                    "type": "string",
+                    "enum": [
+                      "CAMPUS_OWNER",
+                      "ADMIN"
+                    ]
+                  },
+                  "nextFollowUpDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "history": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version",
+                    "action",
+                    "occurredAt"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483646
+                    },
+                    "action": {
+                      "type": "string",
+                      "pattern": "^[A-Z_]{1,48}$"
+                    },
+                    "occurredAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CampusStaffCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "staff",
+          "records"
+        ],
+        "properties": {
+          "staff": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "active"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/CampusStaffOperationRecord"
+            }
+          }
+        }
+      },
+      "CampusStaffOperationEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusStaffOperationRecord"
+          }
+        }
+      },
+      "CampusStaffCatalogEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampusStaffCatalog"
+          }
+        }
+      },
+      "PlatformTenantConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "alias",
+          "status",
+          "isControlTenant",
+          "version",
+          "plan",
+          "staffSeatLimit",
+          "storageLimitGb",
+          "staffSeats",
+          "campuses",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alias": {
+            "type": "string",
+            "pattern": "^机构[a-f0-9]{8}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "OTHER"
+            ]
+          },
+          "isControlTenant": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BASIC",
+                  "STANDARD",
+                  "EXPANDED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "staffSeatLimit": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storageLimitGb": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "staffSeats": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "campuses": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version",
+                "action",
+                "occurredAt"
+              ],
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483646
+                },
+                "action": {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{1,48}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlatformSupportCase": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tenantId",
+          "category",
+          "priority",
+          "status",
+          "version",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT_ACCESS",
+              "QUOTA_CHANGE"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "HIGH"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "CLOSED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version",
+                "action",
+                "occurredAt"
+              ],
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483646
+                },
+                "action": {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{1,48}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlatformOperationsCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metricVersion",
+          "asOf",
+          "tenants",
+          "supportCases",
+          "totals",
+          "costAvailable"
+        ],
+        "properties": {
+          "metricVersion": {
+            "const": "PERSISTED_PLATFORM_V1"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tenants": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "$ref": "#/components/schemas/PlatformTenantConfiguration"
+            }
+          },
+          "supportCases": {
+            "type": "array",
+            "maxItems": 1000,
+            "items": {
+              "$ref": "#/components/schemas/PlatformSupportCase"
+            }
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tenants",
+              "activeTenants",
+              "campuses",
+              "staffSeats",
+              "openCases"
+            ],
+            "properties": {
+              "tenants": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "activeTenants": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "campuses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "staffSeats": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "openCases": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              }
+            }
+          },
+          "costAvailable": {
+            "const": false
+          }
+        }
+      },
+      "PlatformOperationsAccessEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "PlatformOperationsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlatformOperationsCatalog"
+          }
+        }
+      },
+      "PlatformTenantConfigurationEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlatformTenantConfiguration"
+          }
+        }
+      },
+      "PlatformSupportCaseEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlatformSupportCase"
           }
         }
       }

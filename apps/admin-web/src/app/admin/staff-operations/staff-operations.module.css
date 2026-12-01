@@ -230,3 +230,7 @@
     width: 100%;
   }
 }
+
+.stackedRecord { grid-template-columns:minmax(0,1fr); }
+.stackedRecord label {display:grid;gap:.4rem;}
+.stackedRecord textarea {min-height:6rem;max-width:100%;padding:.75rem;font:inherit;border:1px solid #dfead1;border-radius:.75rem;}

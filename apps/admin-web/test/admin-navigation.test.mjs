@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {URL} from "node:url";
 import test from "node:test";
 import {createRequire} from "node:module";
 import {readFile} from "node:fs/promises";
@@ -19,7 +20,7 @@ test("actual shell renders accessible group controls and source logo without sec
   const module={exports:{}};
   vm.runInNewContext(code,{module,exports:module.exports,Map,require(name){
     if(name==="react"||name==="react/jsx-runtime"||name==="lucide-react")return require(name);
-    if(name==="next/link")return {__esModule:true,default:({prefetch,...props})=>React.createElement("a",props)};
+    if(name==="next/link")return {__esModule:true,default:({prefetch,...props})=>{void prefetch;return React.createElement("a",props);}};
     if(name==="./admin-routes")return {ADMIN_NAV_GROUPS,ADMIN_ROUTES};
     if(name.includes("website-navigation"))return {WebsiteBreadcrumb:()=>null,WebsiteFooterLinks:()=>null};
     if(name==="./admin-site-inbox")return {AdminSiteInbox:()=>null};
@@ -31,5 +32,9 @@ test("actual shell renders accessible group controls and source logo without sec
   assert.equal((html.match(/data-admin-group-toggle="[^"]+"[^>]*aria-expanded="true"/gu)||[]).length,1);
   assert.match(html,/aria-controls="admin-group-approvals"/u);
   const links=html.match(/<a[^>]+class="admin-nav-link[^"]*"[^>]*>[\s\S]*?<\/a>/gu)??[];
-  assert.equal(links.length,36);assert(links.every(link=>!link.includes("<svg")));
+  assert.equal(links.length,35);assert(links.every(link=>!link.includes("<svg")));
+  assert(!links.some(link=>link.includes("/admin/platform-operations")));
+  const platformHtml=renderToStaticMarkup(React.createElement(module.exports.AdminShellFrame,{currentPath:"/admin/platform-operations",platformOperations:true},null));
+  assert.match(platformHtml,/href="\/admin\/platform-operations"/u);
+  assert.equal((platformHtml.match(/<a[^>]+class="admin-nav-link/gu)||[]).length,36);
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "../../admin-shell";
 import { LearningSafetyPanel } from "./learning-safety-panel";
+import {CampusLearningSafetyPanel} from "./campus-learning-safety-panel";
 import styles from "./learning-safety.module.css";
 
 export const metadata: Metadata = { title: "学习安全汇总" };
@@ -21,9 +22,7 @@ export default function LearningSafetyPage() {
         {servicePort ? (
           <LearningSafetyPanel baseUrl={`http://127.0.0.1:${servicePort}`} />
         ) : (
-          <p className={styles.status} role="status">
-            汇总服务暂不可用；未显示任何学习指标。
-          </p>
+          <CampusLearningSafetyPanel />
         )}
       </div>
     </AdminShell>

@@ -18,6 +18,10 @@
 *.webp binary
 *.zip binary
 
+/apps/api/prisma/migrations/202612010008_campus_operations/migration.sql text eol=lf
+/apps/api/prisma/migrations/202612010009_account_scope_audit/migration.sql text eol=lf
+/apps/api/prisma/migrations/202612010010_platform_operations/migration.sql text eol=lf
+
 /apps/api/prisma/migrations/202610160001_org_scope_foundation/migration.sql -text
 /apps/api/prisma/migrations/202610160005_meal_plan_scope/migration.sql -text
 /apps/api/prisma/migrations/202610170004_guardian_consent_scope/migration.sql -text

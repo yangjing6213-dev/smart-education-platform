@@ -188,6 +188,7 @@ export function ParentLearningPanel() {
                   className={styles.controls}
                 >
                   <h3>学习监督设置</h3>
+                  <a className={styles.primaryButton} href={"/web/parent/practice?student="+encodeURIComponent(student.studentId)}>进入陪伴练习</a>
                   <form
                     className={styles.controlsForm}
                     data-parent-controls-form

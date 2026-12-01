@@ -27,10 +27,13 @@ type Source = {
   actor: string;
   user?: boolean;
   composite?: boolean;
+  missingActorLabel?: string;
 };
 // Only append-event tables with an explicit historical campus. Tenant-only account events
 // and mutable health/notice snapshots are deliberately not attributed to a campus.
 const sources: readonly Source[] = [
+  {source:"ACCOUNT",table:"campus_account_security_events",target:"subject_id",version:"version",time:"occurred_at",actor:"actor_user_id",user:true,missingActorLabel:"未记录操作者"},
+  {source:"ADMIN_OPERATIONS",table:"campus_admin_operation_events",target:"subject_id",version:"version",time:"occurred_at",actor:"actor_membership_id"},
   {
     source: "CONTENT",
     table: "campus_content_events",
@@ -272,6 +275,6 @@ export class PrismaOperationAuditService {
     const joins = s.user
       ? Prisma.sql`LEFT JOIN invite_auth_accounts a ON a.user_id::text=${actor}::text`
       : Prisma.sql`LEFT JOIN memberships m ON m.tenant_id=e.tenant_id AND m.id=${actor} LEFT JOIN invite_auth_accounts a ON a.user_id=m.user_id`;
-    return Prisma.sql`(SELECT ${key} AS id,${s.source}::text AS source,e.action::text AS action,${version} AS version,coalesce(a.display_name,CASE WHEN ${actor} IS NULL THEN '系统' ELSE '历史账号' END) AS "actorLabel",${resolvedActor} AS actor,${target}::text AS target,to_char(${time} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "occurredAt" FROM ${Prisma.raw(s.table)} e ${joins} WHERE e.tenant_id=${c.tenantId}::uuid AND e.campus_id=${c.campusId}::uuid AND ${time}>=${f.from + "T00:00:00+08:00"}::timestamptz AND ${time}<${f.to + "T00:00:00+08:00"}::timestamptz+interval '1 day' ${cursor ? Prisma.sql`AND (${time}<${cursor.time}::timestamptz OR (${time}=${cursor.time}::timestamptz AND ${key} COLLATE "C"<${cursor.key} COLLATE "C"))` : Prisma.empty} ORDER BY ${time} DESC,${key} COLLATE "C" DESC LIMIT 51)`;
+    return Prisma.sql`(SELECT ${key} AS id,${s.source}::text AS source,e.action::text AS action,${version} AS version,coalesce(a.display_name,CASE WHEN ${actor} IS NULL THEN ${s.missingActorLabel??'系统'} ELSE '历史账号' END) AS "actorLabel",${resolvedActor} AS actor,${target}::text AS target,to_char(${time} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "occurredAt" FROM ${Prisma.raw(s.table)} e ${joins} WHERE e.tenant_id=${c.tenantId}::uuid AND e.campus_id=${c.campusId}::uuid AND ${time}>=${f.from + "T00:00:00+08:00"}::timestamptz AND ${time}<${f.to + "T00:00:00+08:00"}::timestamptz+interval '1 day' ${cursor ? Prisma.sql`AND (${time}<${cursor.time}::timestamptz OR (${time}=${cursor.time}::timestamptz AND ${key} COLLATE "C"<${cursor.key} COLLATE "C"))` : Prisma.empty} ORDER BY ${time} DESC,${key} COLLATE "C" DESC LIMIT 51)`;
   }
 }

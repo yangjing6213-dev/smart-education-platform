@@ -5,7 +5,7 @@ export type ParentRetentionStatus =
   "WITHIN_PERIOD" | "REVIEW_DUE" | "REQUIRED_HOLD" | "SIMULATED_EXPIRED";
 export type ParentPrivacyRequestType = "ACCESS" | "CORRECT" | "COPY" | "DELETE";
 export type ParentPrivacyRequestStatus =
-  "SUBMITTED" | "IN_REVIEW" | "SIMULATED_COMPLETE" | "WITHDRAWN";
+  "SUBMITTED" | "IN_REVIEW" | "SIMULATED_COMPLETE" | "RESPONDED" | "WITHDRAWN";
 
 export interface ConsentPolicyView {
   readonly key: ConsentPurposeKey;
@@ -39,6 +39,8 @@ export interface ParentPrivacyRequestView {
   readonly status: ParentPrivacyRequestStatus;
   readonly updatedAt: string;
   readonly dataChanged: false;
+  readonly response?: string | null;
+  readonly bindingId?: string;
 }
 
 export interface ParentRelationshipView {
@@ -93,6 +95,7 @@ const PRIVACY_REQUEST_STATUSES: readonly ParentPrivacyRequestStatus[] = [
   "SUBMITTED",
   "IN_REVIEW",
   "SIMULATED_COMPLETE",
+  "RESPONDED",
   "WITHDRAWN",
 ];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -143,7 +146,7 @@ function projectPolicies(value: unknown): ConsentPolicyView[] {
       !Number.isSafeInteger(row.retentionDays) ||
       Number(row.retentionDays) < 1 ||
       typeof row.retentionNotice !== "string" ||
-      row.impactReviewStatus !== "DEMO_ONLY_PENDING_HUMAN_REVIEW"
+      (row.impactReviewStatus !== "DEMO_ONLY_PENDING_HUMAN_REVIEW" && row.impactReviewStatus !== "REQUIRES_HUMAN_REVIEW")
     )
       return null;
     return {
@@ -388,10 +391,14 @@ function projectPrivacyRequests(value: unknown): ParentPrivacyRequestView[] {
       !PRIVACY_REQUEST_TYPES.includes(row.type as ParentPrivacyRequestType) ||
       !PRIVACY_REQUEST_STATUSES.includes(row.status as ParentPrivacyRequestStatus) ||
       !dateTime(row.updatedAt) ||
-      row.dataChanged !== false
+      row.dataChanged !== false ||
+      ("bindingId" in row && !UUID.test(String(row.bindingId))) ||
+      ("response" in row && row.response !== null && (typeof row.response !== "string" || row.response.length > 500))
     )
       return null;
     return {
+      ...(typeof row.bindingId === "string" ? { bindingId: row.bindingId } : {}),
+      ...("response" in row ? { response: row.response as string | null } : {}),
       id: row.id,
       version: Number(row.version),
       type: row.type as ParentPrivacyRequestType,
@@ -632,7 +639,7 @@ export class ParentConsentClient {
       !PRIVACY_REQUEST_TYPES.includes(type) ||
       this.value.privacyRequests.some(
         (row) =>
-          row.type === type && row.status !== "SIMULATED_COMPLETE" && row.status !== "WITHDRAWN",
+          row.type === type && row.status !== "SIMULATED_COMPLETE" && row.status !== "RESPONDED" && row.status !== "WITHDRAWN",
       )
     )
       return;
@@ -961,7 +968,7 @@ export class ParentInviteConsentClient {
           confirmed: true,
         }),
       },
-      "本机授权状态已更新；没有读取或改变真实资料。dataChanged=false。",
+      "授权已保存。",
     );
   }
 
@@ -972,7 +979,7 @@ export class ParentInviteConsentClient {
     await this.mutateConsent(
       `/api-local/consents/${row.id}/revoke`,
       { method: "POST", body: JSON.stringify({ version: row.version }) },
-      "授权已撤回；本机没有访问或改变真实资料。dataChanged=false。",
+      "授权已撤回。",
     );
   }
 
@@ -985,7 +992,7 @@ export class ParentInviteConsentClient {
       !PRIVACY_REQUEST_TYPES.includes(type) ||
       this.value.privacyRequests.some(
         (row) =>
-          row.type === type && row.status !== "SIMULATED_COMPLETE" && row.status !== "WITHDRAWN",
+          row.type === type && row.status !== "SIMULATED_COMPLETE" && row.status !== "RESPONDED" && row.status !== "WITHDRAWN",
       )
     )
       return;
@@ -993,7 +1000,7 @@ export class ParentInviteConsentClient {
       "/api-local/privacy-requests",
       { method: "POST", body: JSON.stringify({ bindingId: this.bindingId, type }) },
       "SUBMITTED",
-      "申请已提交至本机审核队列；没有读取或改变真实资料。dataChanged=false。",
+      "申请已提交至机构审核队列。",
     );
   }
 
@@ -1005,7 +1012,7 @@ export class ParentInviteConsentClient {
       `/api-local/privacy-requests/${row.id}/withdraw`,
       { method: "POST", body: JSON.stringify({ version: row.version }) },
       "WITHDRAWN",
-      "申请已撤回；本机没有访问或改变真实资料。dataChanged=false。",
+      "申请已撤回。",
     );
   }
 
@@ -1101,7 +1108,7 @@ export class ParentInviteConsentClient {
     const consents = projectConsents(this.dataOf(consentValue)).filter(
       (row) => row.bindingId === activeBindingId,
     );
-    const privacyRequests = projectPrivacyRequests(this.dataOf(privacyRequestValue));
+    const privacyRequests = projectPrivacyRequests(this.dataOf(privacyRequestValue)).filter(row=>row.bindingId===undefined||row.bindingId===activeBindingId);
     if (generation !== this.generation) return;
     this.candidates = candidates;
     this.selectedStudentId = selectedStudentId;
@@ -1220,6 +1227,7 @@ export function renderParentConsentPage(snapshot: ParentConsentSnapshot): string
     DELETE: "删除申请",
   };
   const privacyStatusLabels: Record<ParentPrivacyRequestStatus, string> = {
+    RESPONDED: "机构已反馈",
     SUBMITTED: "等待负责人查看",
     IN_REVIEW: "负责人处理中",
     SIMULATED_COMPLETE: "本机处理演示完成",

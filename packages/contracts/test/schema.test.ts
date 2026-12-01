@@ -875,6 +875,10 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/daily-reports/{reportId}/withdraw",
     "/admin/fees",
     "/admin/fees/{feeId}/revoke",
+    "/admin/governance/consents",
+    "/admin/governance/consents/{id}/review",
+    "/admin/governance/privacy-requests",
+    "/admin/governance/privacy-requests/{id}/review",
     "/admin/institution/{kind}/{contentKey}/draft",
     "/admin/institution/{kind}/{contentKey}/publish",
     "/admin/institution/{kind}/{contentKey}/unpublish",
@@ -891,10 +895,18 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/monthly-feedback/{id}/publish",
     "/admin/monthly-feedback/{id}/review",
     "/admin/operation-audit",
+    "/admin/operations/learning-safety",
     "/admin/pickup-exceptions",
     "/admin/pickup-exceptions/{id}/review",
+    "/admin/platform-operations",
+    "/admin/platform-operations/access",
+    "/admin/platform-operations/support-cases",
+    "/admin/platform-operations/support-cases/{id}/state",
+    "/admin/platform-operations/tenants/{id}",
     "/admin/staff-credentials",
     "/admin/staff-credentials/{id}/edit",
+    "/admin/staff-operations",
+    "/admin/staff-operations/{id}/state",
     "/admin/student-transfers",
     "/admin/student-transfers/{id}/review",
     "/admin/supply-requests",
@@ -902,6 +914,9 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/tasks",
     "/admin/tasks/{taskId}/cancel",
     "/admin/tasks/{taskId}/check",
+    "/consent-policies",
+    "/consents",
+    "/consents/{id}/revoke",
     "/files/intents",
     "/files/{fileId}/complete",
     "/files/{fileId}/read",
@@ -946,6 +961,8 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/parent/relationships/{relationshipId}/monthly-reports/{id}/ack",
     "/parent/student-options",
     "/parent/students/{studentId}/learning-sessions",
+    "/privacy-requests",
+    "/privacy-requests/{id}/withdraw",
     "/public-content/{contentKey}",
     "/public/activities",
     "/public/contact-requests",
@@ -1014,8 +1031,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/tasks/{taskId}/claim",
     "/staff/tasks/{taskId}/complete",
     "/staff/tasks/{taskId}/start",
-  ]);
-  assert.deepEqual(document.components.schemas.MembershipStatus?.enum, MEMBERSHIP_STATUSES);
+  ]);  assert.deepEqual(document.components.schemas.MembershipStatus?.enum, MEMBERSHIP_STATUSES);
   assert.deepEqual(document.components.schemas.IdentityCapability?.enum, IDENTITY_CAPABILITIES);
 
   const parentLearning = document.paths["/parent/learning"]?.get;
@@ -2710,4 +2726,19 @@ test("OpenAPI private staff credentials are manual campus-scoped metadata and im
 test("OpenAPI operation audit is read-only, redacted, bounded and campus-admin only",()=>{
  const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8")),r=d.paths["/admin/operation-audit"];assert.deepEqual(Object.keys(r),["get"]);assert.equal(r.get["x-required-capability"],"memberships:manage");assert.equal(r.get["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(r.get.security,[{bearerAuth:[]}]);assert.deepEqual(r.get.parameters.map((p:{name:string})=>p.name),["from","to","source","cursor"]);
  for(const key of ["OperationAuditFilter","OperationAuditRow","OperationAuditPage","OperationAuditEnvelope"])assert.equal(d.components.schemas[key].additionalProperties,false);assert.equal(d.components.schemas.OperationAuditPage.properties.records.maxItems,50);assert(!("metadata" in d.components.schemas.OperationAuditRow.properties));assert(!("actorId" in d.components.schemas.OperationAuditRow.properties));
+});
+
+test("OpenAPI persisted governance and operations keep exact inputs, honest receipts and separately authorized platform scope",()=>{
+ const d=JSON.parse(readFileSync(openApiDocumentUrl,"utf8"));
+ for(const path of ["/admin/operations/learning-safety","/admin/governance/consents","/admin/governance/privacy-requests","/admin/staff-operations"]){assert.equal(d.paths[path].get["x-required-role"],"INSTITUTION_ADMIN");assert.deepEqual(d.paths[path].get.security,[{bearerAuth:[]}]);}
+ for(const path of ["/consent-policies","/consents","/privacy-requests"])assert.equal(d.paths[path].get["x-required-role"],"GUARDIAN");
+ for(const path of ["/admin/platform-operations","/admin/platform-operations/access"])assert.equal(d.paths[path].get["x-required-role"],"PLATFORM_ADMIN");
+ for(const key of ["CampusGovernanceConsent","CampusPrivacyRecord","CampusLearningSafetyReport","PlatformTenantConfiguration","PlatformOperationsCatalog"])assert.equal(d.components.schemas[key].additionalProperties,false);
+ assert.equal(d.components.schemas.CampusPrivacyRecord.properties.dataChanged.const,false);
+ assert.equal(d.components.schemas.PlatformOperationsCatalog.properties.costAvailable.const,false);
+ assert.deepEqual(d.components.schemas.CampusPrivacyRecord.properties.status.enum,["SUBMITTED","IN_REVIEW","RESPONDED","WITHDRAWN"]);
+ assert.deepEqual(d.components.schemas.CampusLearningSafetyReport.properties.unrecorded.prefixItems.map((v:{const:string})=>v.const),["SEVERE_SAFETY_EVENTS","TEACHER_HANDOFFS"]);
+ for(const source of ["ACCOUNT","ADMIN_OPERATIONS"])assert(d.paths["/admin/operation-audit"].get.parameters.find((v:{name:string})=>v.name==="source").schema.enum.includes(source));
+ const create=d.paths["/consents"].post.requestBody.content["application/json"].schema;
+ assert.equal(create.additionalProperties,false);assert.equal(create.properties.confirmed.const,true);assert(!("tenantId" in create.properties));
 });

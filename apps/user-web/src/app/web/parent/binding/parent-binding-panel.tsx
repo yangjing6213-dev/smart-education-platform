@@ -39,6 +39,7 @@ const requestStatusLabels = {
   IN_REVIEW: "负责人处理中",
   SIMULATED_COMPLETE: "申请处理状态已更新",
   WITHDRAWN: "已撤回",
+  RESPONDED: "机构已反馈",
 } as const;
 
 export function ParentBindingPanel() {
@@ -151,7 +152,7 @@ export function ParentBindingPanel() {
         <div className={styles.stateCard}>
           <p className={styles.kicker}>关系状态 · 尚未申请</p>
           <h2>先提交监护关系申请</h2>
-          <p>请从当前账号可见的合成学生中选择申请对象，提交后由老师审核。</p>
+          <p>请从当前账号可见的学生中选择申请对象，提交后由老师审核。</p>
           <button
             className={styles.primaryButton}
             data-parent-binding-submit
@@ -167,15 +168,15 @@ export function ParentBindingPanel() {
           <p className={styles.kicker}>关系状态 · 待审核</p>
           <h2>申请已提交，等待机构审核</h2>
           <p>审核通过后，可在家长首页查看已发布的成长记录。</p>
-          <p className={styles.syntheticNote}>{selectedStudent?.label} · 监护人 · 合成申请</p>
+          <p className={styles.syntheticNote}>{selectedStudent?.label} · 监护人</p>
         </div>
       ) : snapshot.bindingStatus === "ENDED" && snapshot.relationship?.status === "RELEASED" ? (
         <div className={styles.stateCard} data-parent-relationship-released>
           <p className={styles.kicker}>关系状态 · 已解除</p>
           <h2>监护关系已结束</h2>
-          <p>这项关系已在当前试用服务中解除。固定用途和个人信息申请入口已关闭。</p>
+          <p>这项监护关系已解除。固定用途和个人信息申请入口已关闭。</p>
           <p className={styles.syntheticNote}>
-            解除记录版本 {snapshot.relationship.version} · 示例数据
+            解除记录版本 {snapshot.relationship.version}
           </p>
           <button
             className={styles.primaryButton}
@@ -193,7 +194,7 @@ export function ParentBindingPanel() {
             关系状态 · {snapshot.bindingStatus === "REJECTED" ? "未通过" : "已结束"}
           </p>
           <h2>当前没有有效的监护关系</h2>
-          <p>如需继续，请重新提交合成关系申请。</p>
+          <p>如需继续，请重新提交关系申请。</p>
           <button
             className={styles.primaryButton}
             data-parent-binding-submit
@@ -213,13 +214,13 @@ export function ParentBindingPanel() {
             <a className={styles.primaryButton} href="/web/parent/home">
               查看成长记录
             </a>
-            <p className={styles.syntheticNote}>仅显示当前账号审核通过的合成关系。</p>
+            <p className={styles.syntheticNote}>仅显示当前账号审核通过的监护关系。</p>
           </div>
 
           <div className={styles.releaseCard} data-parent-relationship-release>
             <p className={styles.kicker}>关系管理</p>
             <h2>解除监护关系</h2>
-            <p>解除后将关闭本页的用途授权和个人信息申请入口。此操作只作用于当前合成数据。</p>
+            <p>解除后将关闭本页的用途授权和个人信息申请入口。请确认后再解除。</p>
             <label className={styles.confirmation}>
               <input
                 checked={releaseConfirmation}
@@ -274,7 +275,7 @@ export function ParentBindingPanel() {
                         <h3>{purposeLabels[policy.key]}</h3>
                         <p>{policy.necessity}</p>
                         <p className={styles.muted}>
-                          涉及示例资料：{policy.dataClasses.join("、")}
+                          涉及资料：{policy.dataClasses.join("、")}
                         </p>
                         <p className={styles.muted}>{policy.retentionNotice}</p>
                         {activeConsent && consent ? (
@@ -283,8 +284,9 @@ export function ParentBindingPanel() {
                               当前状态：已同意 · 版本 {consent.version}
                             </p>
                             <p className={styles.muted}>
-                              期限 {consent.retentionDays} 天，至 {consent.retainUntil.slice(0, 10)}
+                              留存复核周期 {consent.retentionDays} 天，下次复核 {consent.retainUntil.slice(0, 10)}
                             </p>
+                            {consent.retentionOutcomeNotice && <p className={styles.muted}>{consent.retentionOutcomeNotice}</p>}
                             <label className={styles.confirmation}>
                               <input
                                 checked={revokeConfirmations[index] ?? false}
@@ -364,7 +366,7 @@ export function ParentBindingPanel() {
                     const canSubmit =
                       !request ||
                       request.status === "WITHDRAWN" ||
-                      request.status === "SIMULATED_COMPLETE";
+                      request.status === "SIMULATED_COMPLETE" || request.status === "RESPONDED";
                     return (
                       <article
                         className={styles.requestRow}
@@ -377,6 +379,7 @@ export function ParentBindingPanel() {
                           <p className={styles.muted}>
                             {request ? requestStatusLabels[request.status] : "尚未提交"}
                           </p>
+                          {request?.response && <p className={styles.muted}>机构反馈：{request.response}</p>}
                         </div>
                         {canWithdraw ? (
                           <button

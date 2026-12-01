@@ -4,7 +4,7 @@ import { randomUUID, createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
@@ -127,10 +127,12 @@ test(
       "/admin/publishing",
     ]) {
       await admin.goto(origin + route);
-      await admin.locator('[data-module-status="NOT_ENABLED"]').waitFor();
-      assert.equal(await admin.getByText("这项功能尚未开通。", { exact: true }).isVisible(), true);
+      await admin.getByRole("heading", { level: 1 }).first().waitFor();
+      assert.equal(await admin.locator('[data-module-status="NOT_ENABLED"]').count(), 0);
+      if (route === "/admin/platform-operations")
+        assert.equal(new URL(admin.url()).pathname, "/admin/institution", "机构管理员不得进入独立平台岗位页面");
     }
-    assert.deepEqual(loopbackCalls, [], "未开通功能不应访问用户电脑上的本机服务");
+    assert.deepEqual(loopbackCalls, [], "管理页面只访问同源服务，不能访问用户电脑上的旧本机接口");
 
     await admin.goto(origin + "/admin/public-teachers");
     await admin.locator("[data-community-state=READY]").waitFor();

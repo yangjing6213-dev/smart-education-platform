@@ -100,6 +100,7 @@ export type WebsiteService = {
   readonly label: string;
 };
 export type WebsiteIdentity = {
+  readonly platformOperations?: boolean;
   readonly role: WebsiteRole;
   readonly campusDirectory?: boolean;
   readonly roleLabel: "老师" | "家长" | "管理员";

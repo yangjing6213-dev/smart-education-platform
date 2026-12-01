@@ -62,3 +62,7 @@ export * from "./operation-audit.js";
 
 export * from "./campus-content.js";
 export * from "./campus-gallery.js";
+export * from "./campus-operations.js";
+export * from "./campus-governance.js";
+export * from "./campus-staff-operations.js";
+export * from "./platform-operations.js";

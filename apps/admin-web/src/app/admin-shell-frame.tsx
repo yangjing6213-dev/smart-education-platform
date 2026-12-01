@@ -24,7 +24,8 @@ const groupIcons = {
 export function AdminShellFrame({
   currentPath,
   children,
-}: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean }>) {
+  platformOperations=false,
+}: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean; platformOperations?:boolean }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const [openGroup,setOpenGroup]=useState<string|null>(()=>ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??"operations");
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -109,6 +110,7 @@ export function AdminShellFrame({
                 </h2>
                 <div className="admin-nav-links" id={`admin-group-${id}`} hidden={!expanded}>
                   {hrefs.map((href) => {
+                    if(href==="/admin/platform-operations"&&!platformOperations)return null;
                     const route = adminRoutesByHref.get(href);
                     if (!route)
                       throw new Error(`Admin navigation references an unknown route: ${href}`);

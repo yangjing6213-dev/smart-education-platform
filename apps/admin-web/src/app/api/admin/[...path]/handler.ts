@@ -1,3 +1,7 @@
+import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
+import {forwardWebsiteGovernance} from "../../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
+import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand-assets/website-campus-staff-operations-proxy.ts";
+import {forwardWebsitePlatformOperations} from "../../../../../../../packages/brand-assets/website-platform-operations-proxy.ts";
 import {forwardWebsiteCampusContent} from "../../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
 import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy";
@@ -1810,6 +1814,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND", "未找到该服务。");
 
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  const operations=await forwardWebsiteCampusOperations(request,path,apiOrigin()?.toString());
+  if(operations)return operations;
+  const governance=await forwardWebsiteGovernance(request,path,apiOrigin()?.toString(),true);
+  if(governance)return governance;
+  const staffOperations=await forwardWebsiteStaffOperations(request,path,apiOrigin()?.toString());
+  if(staffOperations)return staffOperations;
+  const platformOperations=await forwardWebsitePlatformOperations(request,path,apiOrigin()?.toString());
+  if(platformOperations)return platformOperations;
   const content=await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString());
   if(content)return content;
   const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);
