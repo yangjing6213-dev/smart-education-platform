@@ -43,7 +43,7 @@ test(
     assert(privateRoot);
     assert.equal(
       dirname(resolve(privateRoot)),
-      resolve(root, "artifacts/rc-a1652/run/staff-credentials-private"),
+      resolve(root, "artifacts/rc-a1652/run/credentials-private"),
     );
     const keyFile = resolve(privateRoot, "directory.key");
     await writeFile(keyFile, randomBytes(32).toString("base64") + "\n", { flag: "wx" });
@@ -217,7 +217,7 @@ test(
         "1",
       );
     const create = admin.locator("[data-credential-create]");
-    await create.getByLabel("所属老师", { exact: true }).selectOption(roleData.admin.member);
+    await create.getByRole("combobox", { name: "所属老师", exact: true }).selectOption(roleData.admin.member);
     await create.getByLabel("签发日期", { exact: true }).fill(shift(-30));
     await create.getByLabel("到期日期", { exact: true }).fill(shift(90));
     const createdResponse = admin.waitForResponse(
