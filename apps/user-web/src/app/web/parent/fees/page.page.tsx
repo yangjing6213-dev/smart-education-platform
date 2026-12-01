@@ -15,9 +15,7 @@ export default function ParentFeesPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
           <SiteBreadcrumb current="费用资料" />
-          <p className={styles.eyebrow}>家长服务</p>
-          <header data-page-hero><h1>费用资料</h1></header>
-          <p className={styles.intro}>查看已审核关系内的费用资料与流水，了解各项记录和核对摘要。</p>
+          <header data-page-hero><p className={styles.eyebrow}>家长服务</p><h1>费用资料</h1><p className={styles.intro}>查看已审核关系内的费用资料与流水，了解各项记录和核对摘要。</p></header>
 
           <ParentFeesPanel />
         </div>

@@ -258,7 +258,7 @@ export function StudentTransfersPanel() {
           {!snapshot.students.length && (
             <p className={styles.muted}>当前没有可申请转班的学生，请检查负责班级的分配。</p>
           )}
-          <p className={styles.muted}>目标班级需在本校区有在读学生。</p>
+          <p className={styles.muted}>目标班级可为本校区已创建的空班。</p>
         </section>
       )}
       <section className={styles.card} aria-label="待审核申请">

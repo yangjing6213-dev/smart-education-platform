@@ -208,6 +208,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
     <section className={styles.panel} aria-busy={busy}>
       <header className={styles.header} data-page-hero>
         <h1>{label}</h1>
+        <p>维护当前授权范围内的{kind === "RESOURCE" ? "教学资源" : "内部指南"}，查看发布与附件状态。</p>
         <button
           className={styles.secondaryButton}
           type="button"

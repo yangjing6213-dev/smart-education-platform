@@ -286,6 +286,7 @@ export function HealthIncidentReviewPanel() {
           审核范围由当前登录账号的有效成员与校区权限确定 · 合成数据
         </p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="pickup-review-toolbar">
         {snapshot.status === "UNAUTHENTICATED" ? (
@@ -522,6 +523,6 @@ export function HealthIncidentReviewPanel() {
         )}
       </section>
 
-    </section>
+    </div></section>
   );
 }

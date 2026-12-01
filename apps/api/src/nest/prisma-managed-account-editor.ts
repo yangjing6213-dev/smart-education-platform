@@ -28,11 +28,11 @@ async function load(tx: Tx, scope: ManagedAccountAccessScope, targetActorId: str
   const campuses = await tx.campus.findMany({ where: { tenantId: scope.tenant_id, status: "ACTIVE", id: { in: role === "GUARDIAN" ? [campusId] : allowed } }, orderBy: { createdAt: "asc" } });
   const choices: ManagedAccountEditDetail["campus_choices"] = [];
   for (const campus of campuses) {
-    const registered = await tx.$queryRaw<{ class_ref: string }[]>`SELECT class_ref FROM campus_classes WHERE tenant_id=${scope.tenant_id}::uuid AND campus_id=${campus.id}::uuid AND status='ACTIVE' ORDER BY class_ref LIMIT 1001`;
+    const registered = await tx.$queryRaw<{ class_ref: string; display_name: string | null }[]>`SELECT class_ref,display_name FROM campus_classes WHERE tenant_id=${scope.tenant_id}::uuid AND campus_id=${campus.id}::uuid AND status='ACTIVE' ORDER BY class_ref LIMIT 1001`;
     const legacy = await tx.student.findMany({ where: { tenantId: scope.tenant_id, campusId: campus.id, status: "ACTIVE" }, select: { classRef: true }, distinct: ["classRef"], take: 1001 });
     const refs = [...new Set([...registered.map(c => c.class_ref), ...legacy.map(c => c.classRef)])].sort();
     if (refs.length > 1000) reject("ACCOUNT_SCOPE_CONFLICT");
-    choices.push({ id: campus.id, name: campus.name, class_refs: refs });
+    choices.push({ id: campus.id, name: campus.name, class_refs: refs, class_labels:Object.fromEntries(registered.map(c=>[c.class_ref,c.display_name??c.class_ref])) });
   }
   if (!choices.some(c => c.id === campusId)) reject("FORBIDDEN_SCOPE");
   const assignments = await tx.membershipClass.findMany({ where: { tenantId: scope.tenant_id, membershipId: membership.id, campusId }, select: { classRef: true } });

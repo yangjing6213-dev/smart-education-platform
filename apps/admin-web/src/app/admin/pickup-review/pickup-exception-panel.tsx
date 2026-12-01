@@ -76,6 +76,7 @@ export function PickupExceptionPanel() {
         <h1 id="pickup-exception-heading">接送异常处理</h1>
         <p>查看当前校区的异常，核对现场情况后人工跟进或结案。</p>
       </header>
+<div className="workspace-card workspace-panel-body">
       <p>异常处理不会替代一次性凭证核验，也不会自动办理学生离校。</p>
       <button
         className="pickup-review-secondary"
@@ -163,6 +164,6 @@ export function PickupExceptionPanel() {
           ) : null}
         </div>
       ) : null}
-    </section>
+    </div></section>
   );
 }

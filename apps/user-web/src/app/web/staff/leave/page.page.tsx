@@ -17,11 +17,9 @@ export default function StaffLeavePage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${styles.staffContainer}`}>
           <SiteBreadcrumb current="请假审核" />
-          <p className={sharedStyles.eyebrow}>老师任务</p>
-          <header data-page-hero><h1>请假审核</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务</p><h1>请假审核</h1><p className={sharedStyles.intro}>
             使用机构邀请的老师账号登录后，查看服务端按授权校区和班级筛选的申请，再逐项确认或退回。
-          </p>
+          </p></header>
 
           <div className={styles.staffLayout}>
             <StaffNavigation active="leave" />

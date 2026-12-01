@@ -15,11 +15,9 @@ export default function ParentLearningPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
           <SiteBreadcrumb current="家长学习摘要" />
-          <p className={styles.eyebrow}>家长服务</p>
-          <header data-page-hero><h1>孩子学习摘要</h1></header>
-          <p className={styles.intro}>
+          <header data-page-hero><p className={styles.eyebrow}>家长服务</p><h1>孩子学习摘要</h1><p className={styles.intro}>
             仅汇总已审核关系下的练习时长、完成情况和知识点，方便家长陪伴孩子继续学习。
-          </p>
+          </p></header>
           <ParentLearningPanel />
         </div>
       </main>

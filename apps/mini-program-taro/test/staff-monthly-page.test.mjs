@@ -42,7 +42,7 @@ test("monthly route preserves every existing route and provides a permission-gat
   const config = fs.readFileSync(new URL("../src/app.config.ts", import.meta.url), "utf8");
   const paths = [...config.matchAll(/"(pages\/[^"]+)"/gu)].map((match) => match[1]);
   const previous = [
-    "admin/community", "admin/campus-people", "staff/students", "parent/reviews", "visitor/teachers", "visitor/contact",
+    "admin/community", "admin/campus-people", "admin/classes", "staff/students", "parent/reviews", "visitor/teachers", "visitor/contact",
     "visitor/home",
     "visitor/meals",
     "visitor/institution",

@@ -14,12 +14,12 @@ export default async function AccountPage() {
   const identity = await requireWebsiteIdentity();
   if(identity.role==="admin")redirect("/admin/account");
   return (
-    <WebsiteIdentityProvider value={identity}>
+    <WebsiteIdentityProvider value={identity}><div className="workspace-standard" data-workspace-role={identity.role}>
       <SiteHeader active="account" />
       <main id="main-content" className="page-shell">
         <AccountPanel />
       </main>
       <SiteFooter />
-    </WebsiteIdentityProvider>
+    </div></WebsiteIdentityProvider>
   );
 }

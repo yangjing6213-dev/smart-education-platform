@@ -95,6 +95,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
         <h1 id="privacy-review-title">隐私申请审核</h1>
         <p>只显示当前负责校区和班级范围内的申请摘要，不显示申请人或学生的内部编号。</p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="pickup-review-toolbar">
         <label className="pickup-review-role" htmlFor="privacy-review-profile">
@@ -173,6 +174,6 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
       <p className="pickup-review-footnote">
         本页记录申请处理进度，不执行资料删除；处理结果由机构核实。
       </p>
-    </section>
+    </div></section>
   );
 }

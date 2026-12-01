@@ -3,6 +3,7 @@ import {
   directoryUuid,
   parseCampusCatalog,
   parseDirectoryPayload,
+  parseDirectoryClassList,
 } from "../contracts/src/campus-directory.ts";
 import {
   readWebsiteSession,
@@ -68,18 +69,31 @@ export async function forwardWebsiteCampus(
   )
     return fail(400);
   if (method !== "GET" && !websiteSameOrigin(request)) return fail(403);
+  const classList = role === "admin" && tail.join("/") === "classes" && method === "GET";
   const list = role && tail.length === 0 && method === "GET",
     write =
       role &&
       method === "POST" &&
       ((role === "admin" && tail.length === 1 && ["classes", "accounts"].includes(tail[0] ?? "")) ||
+        (role === "admin" && tail.join("/") === "classes/rename") ||
+        (role !== "parent" &&
+          tail.length === 3 &&
+          tail[0] === "students" &&
+          directoryUuid(tail[1]) &&
+          tail[2] === "transfer") ||
         (role !== "parent" &&
           tail.length === 2 &&
           tail[0] === "students" &&
           directoryUuid(tail[1])) ||
         (role === "admin" && tail.length === 2 && tail[0] === "staff" && directoryUuid(tail[1])) ||
         (role === "parent" && tail.length === 1 && tail[0] === "contact"));
-  if (!((catalog && method === "GET") || (switching && method === "POST") || list || write))
+  if (!(
+    (catalog && method === "GET") ||
+    (switching && method === "POST") ||
+    list ||
+    classList ||
+    write
+  ))
     return fail(404);
   let base: URL;
   try {
@@ -162,7 +176,7 @@ export async function forwardWebsiteCampus(
           choices = parseCampusCatalog(directoryObject(payload) ? payload.data : undefined);
         if (!choices || !choices.campuses.some((c) => c.id === input.campus_id)) return fail(403);
         responseHeaders.append("set-cookie", websiteCampusCookie(input.campus_id, request.url));
-        return json({ data: { saved: true,selected_id:input.campus_id } }, 200, responseHeaders);
+        return json({ data: { saved: true, selected_id: input.campus_id } }, 200, responseHeaders);
       }
     }
     if (role) {
@@ -196,7 +210,11 @@ export async function forwardWebsiteCampus(
       return directoryObject(payload.data) && payload.data.saved === true
         ? json({ data: { saved: true } }, upstream.status)
         : fail(502);
-    const data = catalog ? parseCampusCatalog(payload.data) : parseDirectoryPayload(payload.data);
+    const data = catalog
+      ? parseCampusCatalog(payload.data)
+      : classList
+        ? parseDirectoryClassList(payload.data)
+        : parseDirectoryPayload(payload.data);
     return data ? json({ data }) : fail(502);
   } catch {
     return fail(503);

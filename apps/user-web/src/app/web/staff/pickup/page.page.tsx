@@ -17,11 +17,9 @@ export default function StaffPickupPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <SiteBreadcrumb current="老师接送核验" />
-          <p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p>
-          <header data-page-hero><h1>老师接送核验</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>老师接送核验</h1><p className={sharedStyles.intro}>
             核对家长出示的一次性凭证、学生和接送人信息后，再确认学生离校。
-          </p>
+          </p></header>
           <p className={sharedStyles.notice}>
             凭证只在本次核验中暂时使用，不会保存到浏览器；现场信息不一致时请停止核验并联系家长。
           </p>

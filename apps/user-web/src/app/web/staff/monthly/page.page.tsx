@@ -16,11 +16,9 @@ export default function StaffMonthlyPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <SiteBreadcrumb current="班级月度总结" />
-          <p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p>
-          <header data-page-hero><h1>班级月度总结</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>班级月度总结</h1><p className={sharedStyles.intro}>
             按月份选择四项工作反馈，保存后提交负责人审核；退回或来源变化的总结需要重新核对。
-          </p>
+          </p></header>
 
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="monthly" />

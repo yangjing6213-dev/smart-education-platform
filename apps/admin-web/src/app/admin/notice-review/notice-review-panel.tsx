@@ -153,6 +153,7 @@ export function NoticeReviewPanel() {
         </p>
         <p>审核通过和发布是两个步骤。家长打开页面后可查看并确认。</p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="notice-review-toolbar">
         <span>{ready ? snapshot.notices.length : 0} 条待处理通知</span>
@@ -220,6 +221,6 @@ export function NoticeReviewPanel() {
       <p className="notice-review-footnote">
         通知记录在本系统中查看，不通过外部短信或消息服务发送。
       </p>
-    </section>
+    </div></section>
   );
 }

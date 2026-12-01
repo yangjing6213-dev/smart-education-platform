@@ -28,3 +28,16 @@ text {
 .mini-status { display:block; line-height:1.7; }
 
 .mini-directory .mini-community-row{display:flex;flex-direction:column;gap:16rpx}.mini-campus-selector{margin:20rpx 0}.mini-directory .mini-field{width:100%;box-sizing:border-box}
+
+/* Approved workspace density; Mini keeps native controls and vertical cards. */
+.mini-workspace{background:#f4f7ed;color:#173b2d;font-size:32px;line-height:1.5;gap:32px;padding:32px}
+.mini-workspace .mini-page-hero,.mini-workspace .mini-community-row{padding:32px;border:1px solid #d9e3d0;border-radius:24px;background:#fff;gap:20px}
+.mini-workspace .mini-title{font-size:44px;font-weight:700;color:#173b2d;line-height:1.4}
+.mini-workspace .mini-section-title{font-size:36px;font-weight:600;color:#173b2d}
+.mini-workspace .mini-status{color:#53685a;font-size:28px}
+.mini-workspace .mini-actions{flex-wrap:wrap;gap:16px}
+.mini-workspace .mini-actions button{width:auto;flex:1;min-width:140px}
+.mini-workspace button.mini-primary{background:#477b21;color:#fff}
+.mini-class-group{display:flex;flex-direction:column;gap:24px}
+.mini-class-group:empty{display:none}
+.mini-class-choice{display:flex;justify-content:space-between;align-items:center;min-height:88px;padding:16px 0;border-bottom:1px solid #d9e3d0}

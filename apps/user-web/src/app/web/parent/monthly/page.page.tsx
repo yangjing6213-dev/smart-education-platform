@@ -15,11 +15,9 @@ export default function ParentMonthlyPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
           <SiteBreadcrumb current="孩子个人月报" />
-          <p className={styles.eyebrow}>家长服务</p>
-          <header data-page-hero><h1>孩子个人月报</h1></header>
-          <p className={styles.intro}>
+          <header data-page-hero><p className={styles.eyebrow}>家长服务</p><h1>孩子个人月报</h1><p className={styles.intro}>
             选择已批准绑定的孩子，回顾机构审核发布的个人月度摘要，并确认知悉。
-          </p>
+          </p></header>
 
           <ParentMonthlyPanel />
         </div>

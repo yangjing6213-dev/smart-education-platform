@@ -62,7 +62,13 @@ export interface CampusCatalog {
 }
 export interface DirectoryPayload {
   campus: CampusChoice;
-  classes: { name: string; status: "ACTIVE" | "ARCHIVED"; version: number }[];
+  classes: {
+    name: string;
+    display_name?: string;
+    status: "ACTIVE" | "ARCHIVED";
+    version: number;
+  }[];
+  transfer_classes?: { name: string; display_name?: string }[];
   students: DirectoryStudent[];
   staff: DirectoryStaff[];
   guardian_contact?: { phone: string; version: number };
@@ -77,7 +83,7 @@ const text = (v: unknown, max: number, empty = false): v is string =>
   v === v.trim() &&
   (empty || v.length > 0) &&
   v.length <= max &&
-  ![...v].some(c=>c.charCodeAt(0)<32||c==="<"||c===">");
+  ![...v].some((c) => c.charCodeAt(0) < 32 || c === "<" || c === ">");
 export const directoryPhone = (v: unknown): v is string =>
   typeof v === "string" && v === v.trim() && (v === "" || /^[+0-9][0-9 ()-]{4,29}$/u.test(v));
 const version = (v: unknown): v is number =>
@@ -236,7 +242,13 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
       !version(c.version)
     )
       return;
-    classes.push({ name: c.name, status: c.status as "ACTIVE" | "ARCHIVED", version: c.version });
+    if (c.display_name !== undefined && !text(c.display_name, 80)) return;
+    classes.push({
+      name: c.name,
+      ...(c.display_name ? { display_name: c.display_name as string } : {}),
+      status: c.status as "ACTIVE" | "ARCHIVED",
+      version: c.version,
+    });
   }
   for (const s of v.students) {
     if (!directoryObject(s)) return;
@@ -323,11 +335,75 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
       return;
     guardian_contact = { phone: v.guardian_contact.phone, version: v.guardian_contact.version };
   }
+  if (
+    v.transfer_classes !== undefined &&
+    (!Array.isArray(v.transfer_classes) ||
+      !v.transfer_classes.every(
+        (c) =>
+          directoryObject(c) &&
+          text(c.name, 80) &&
+          (c.display_name === undefined || text(c.display_name, 80)),
+      ))
+  )
+    return;
   return {
     campus: catalog.campuses[0]!,
+    ...(v.transfer_classes
+      ? {
+          transfer_classes: v.transfer_classes as NonNullable<DirectoryPayload["transfer_classes"]>,
+        }
+      : {}),
     classes,
     students,
     staff,
     ...(guardian_contact ? { guardian_contact } : {}),
   };
+}
+
+export interface DirectoryClassRow {
+  ref: string;
+  name: string;
+  version: number;
+  status: "ACTIVE" | "ARCHIVED";
+  teachers: { actor_id: string; name: string }[];
+  students: number;
+  normal: number;
+  on_leave: number;
+  withdrawn: number;
+}
+export interface DirectoryClassList {
+  campus: CampusChoice;
+  classes: DirectoryClassRow[];
+}
+export function directoryClassLabel(data: Pick<DirectoryPayload, "classes">, ref: string): string {
+  return data.classes.find((c) => c.name === ref)?.display_name ?? ref;
+}
+export function parseDirectoryClassList(v: unknown): DirectoryClassList | undefined {
+  if (!directoryObject(v) || !directoryObject(v.campus) || !Array.isArray(v.classes)) return;
+  const campus = parseCampusCatalog({ campuses: [v.campus], selected_id: v.campus.id })
+    ?.campuses[0];
+  if (!campus) return;
+  const rows: DirectoryClassRow[] = [];
+  for (const c of v.classes) {
+    if (
+      !directoryObject(c) ||
+      !text(c.ref, 80) ||
+      !text(c.name, 80) ||
+      !version(c.version) ||
+      c.version === 0 ||
+      !["ACTIVE", "ARCHIVED"].includes(String(c.status)) ||
+      !Array.isArray(c.teachers) ||
+      !c.teachers.every(
+        (t) => directoryObject(t) && directoryUuid(t.actor_id) && text(t.name, 80),
+      ) ||
+      ![c.students, c.normal, c.on_leave, c.withdrawn].every(
+        (n) => Number.isSafeInteger(n) && Number(n) >= 0,
+      ) ||
+      Number(c.normal) + Number(c.on_leave) !== c.students ||
+      rows.some((r) => r.ref === c.ref)
+    )
+      return;
+    rows.push(c as unknown as DirectoryClassRow);
+  }
+  return { campus, classes: rows };
 }

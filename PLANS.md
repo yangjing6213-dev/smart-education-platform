@@ -2428,3 +2428,31 @@ Mini追加要求：负责人横版原LOGO与源码、已上传待审1.0.6内 min
 2026-12-02 本批发布回执：产品提交 c51d04a23d1c4dfaf5c7d291e641946aa87ebcb1 已推送并部署。15项门禁PASS（核心阶段12项重跑、3项同源复用，原40份证据及Mini174文件核对；最终文字颜色另重跑Lint/构建和成品样式）；独立数据库、Windows/最终Linux同包浏览器、API主套件427用例及身份/校区/BFF回归通过。审批SQL 2FE019096C05E2C8BEA578E9969C28A68E80E15C3C1AF9E0D4EA7231524846F6 已执行，只扩充账号审计UPDATED动作，原52项迁移哈希保留；既有API权限足够，未新增权限、未修改现有账号或业务资料。双站新根目录/opt/enhe-trial/releases/a1652-account-edit-contrast，端口18401/18402；API归档 3724A92FF432DFCCB5AA8298468F90E7777A8BE31FCA483ADD78B51CD16CCFF9。实际部署逐项读回用户站2447文件、管理站1887文件及API/迁移380文件，公网15项PASS；原媒体和私有/Mini网关保持。旧网站包和API/contracts备份保留。侧栏/账号编辑/校区班级列表已生效，保存后被编辑账号旧会话失效并重新登录。Mini1.0.6待审包未覆盖；账号变更通过统一API读取。负责人原浏览器实点NOT_RUN（控制通道不可用），未做真实业务写入。独立预览及PG56543/55435停止、4个私有凭据文件清空、合成历史保留。具体证据 artifacts/rc-a1652/run/account-edit/{gates.json,remote-migrate.json,remote-activate-api.json,remote-deploy-sites.json,remote-readback.json,public-and-git.json,cleanup.json,report.md}。
 
 最终颜色回修对应证据补充：artifacts/rc-a1652/run/account-edit/contrast-fix/{gates.json,color-result.json,remote-deploy-sites.json,remote-readback.json,public-and-git.json}。当前网站产品提交c51d04a23d1c4dfaf5c7d291e641946aa87ebcb1；API保持7050857d88db98b5be05f63f86fdd6498329d486（API源码无后续变化），获批SQL只执行一次。文字对比度成品实测5.064:1。
+
+### A1.652 双端调校区复验与工作台标准模板（2026-12-02）
+
+当前边界由负责人明确限定为：先复验老师校区/班级调整的网站和Mini同步及隔离，再提供一套标准页面模板，待确认后才开发新增功能、全站改造、推送及部署。本轮禁止修改apps/packages产品源码、数据库结构或云端业务资料；不推送、不部署、不覆盖原已上传Mini产物。
+
+允许写集：本节及docs/exec-plans/active/project-completion.md同一边界；CREATE artifacts/rc-a1652/run/workspace-standard/**（复用已验证源码/产物的隔离测试夹具、原生Mini副本、页面审查记录、标准模板HTML/CSS/JS及桌面/手机截图、验收说明）；CREATE workspace-standard-private/**（ACL受限的本地合成数据库56544随机凭据及私有测试文件，不暂存、不提交，结束后清空）。原工作根目录现场保留。
+
+复验：实际网站账号编辑来源校区/负责班级，网页及Mini旧会话拒绝，新登录读回目的校区和精确班级；同校区未负责班级、原校区、其他机构与家长身份的名单接口拒绝，历史保留。原生验证优先使用原已上传1.0.6同版的独立副本和本地真实API/数据库转接；转接不伪造业务响应、不访问真实供应商或家庭资料。手机端实际版本和原生开发工具证据分开记录。
+
+模板沿用OPPO Sans 4.0、浅绿背景、白卡及学生转班页的表单密度；统一内容宽度、标题/副标题左边线、卡片间距、字体层级、按钮和状态。提供班级清单、人员按班级归类/编辑及状态、双列和审核页、老师/家长视图与390px适配。机构管理员模板移除页尾，人员页去除重复校区标题，刷新紧随老师名单标签。班级重命名须更新关联而保留历史；学生班级变更沿用另一审核人批准生效的规则，退园为保留历史的状态，页面应明确这些语义，不绕过审批。模板仅内存示例数据，等待负责人确认后才开展业务实施。
+
+### A1.652 工作台模板已确认，进入业务实施（2026-12-02）
+
+负责人已在本对话明确选择“按这套标准实施（推荐）”。该确认替代上一节“等待模板确认”的停止点；标准以 artifacts/rc-a1652/run/workspace-standard/approved-template.json 的冻结文件和哈希为准。实施班级清单/创建/改名、名单按班级分类、学生转班申请与正常/请假/退园显示、三角色工作台统一，并复验老师改校区和班级后网页与Mini共用数据和隔离。保留现有角色、两人转班审核、历史资料、私有网关及发布目标；不修改真实家庭资料。
+
+首次产品修改前的精确写集已记录在 artifacts/rc-a1652/run/workspace-standard/write-set.json（MODIFY 104条，CREATE 8条；另含本计划、活动计划和本批验证产物）。新增路径发现时先补同一清单再修改。不安装或升级依赖；使用既有Node/pnpm/PG及Next/Taro工具链。班级采用稳定引用与可变显示名分离，旧端原有字段保持兼容。学生转班复用既有申请与独立审核，不直接覆盖班级。
+
+验证：先最小数据库行为失败用例，再实现并复查；五校区/其他租户/三角色隔离、人数与会话失效、并发旧版本拒绝；各页桌面和390px布局，双列与全宽同边、白标题卡、字体和无管理员页尾；网站与Mini实际运行及原生同包核验；最后15项门禁和最终产物核对。新增SQL/必要DB授权仍须本地验证后单独批准；推送/网站部署/Mini上传沿用已有条件授权，门禁未全通过前不执行远端写入。
+
+模板复查补充写集：apps/admin-web/test/admin-navigation.test.mjs，更新真实侧栏已有 CampusSelector 的测试依赖、按现有路由核对全部导航及无管理页尾；保留平台权限边界。实际封包复现标题/内容卡间距 0px 与班级请求网络中断英文提示，使用原写集内共享 CSS/班级面板修正，并在发布包重跑。
+
+Mini 路由回归写集补充：apps/mini-program-taro/test/staff-monthly-page.test.mjs，把本次新增的 admin/classes 纳入完整路由集合断言；保留旧页面及无重复断言。原生同一 176 文件产物已验证班级页及跨端读回，不改产物或页面权限。
+
+2026-12-02 标准模板实施本地收尾：班级清单/创建/稳定引用改名、教师显示名称映射、人员按班级分组、独立转班审核及正常/请假/退园联动已实现。当前同版 Linux 双站和真实 PG 合成验收通过：64个角色入口128次桌面/手机检查，另8个访客入口16次；1440/1920同边、390/768/900菜单及键盘焦点、24px卡片间距、中文网络重试、管理无页尾均通过。班级浏览器闭环与本地数据库集成通过，API主套件427例、8组固定端口回归、契约70例、Mini281例及三端类型/网站Lint通过。176文件/42页Mini同包原生检查完成：网页改老师班级和校区均撤销旧会话，网站与Mini新登录读回一致，其他四校区403，Mini新建班级由网站读回。手机原1.0.5不冒称已更新。Mini网关仅拟新增三条精确方法/路径规则，本地真实Nginx验证新路由、校区头、身份头和拒绝分支通过，无远端配置更改。
+
+本地补充全旧套件检查另行保留：user-web旧模拟服务入口断言8项与既有导航不符；admin旧library本机模拟1项503、1项预置skip；它们的产品处理器/断言与基线相同，未削弱。源码公共页测试所需esbuild本机版本错配、Linux测试依赖缺失，按INFRASTRUCTURE_ISSUE记录并停止该补充套件试错；实际Linux产品构建和72入口144次浏览器结果分列。此类结果不伪称为通过，也不替代本批真实产品门禁。当前为单代理自检，不称独立QA。
+
+LOCAL_IMPLEMENTATION_AND_TARGETED_VALIDATION=PASS；新增迁移202612020001_class_directory及三列UPDATE授权仍PENDING_OWNER_APPROVAL（说明artifacts/rc-a1652/run/workspace-standard/implementation/migration-approval.md，SQL 665DD6370503E81C0AFC4C4F7AAACBD7AAC363EF3600E957CAB548E0D97449C6）。本次PUSH/WEBSITE_DEPLOY/MINI_UPLOAD=NOT_EXECUTED，数据库迁移/授权/远端写入均未执行。后续批准后按既有目标、全部门禁与同包哈希执行，不覆盖正在审核的Mini1.0.6。

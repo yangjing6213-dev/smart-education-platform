@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./admin-shell.css";
 import "../../../../packages/brand-assets/web-interface.css";
+import "../../../../packages/brand-assets/workspace-standard.css";
 
 export const metadata: Metadata = {
   title: {

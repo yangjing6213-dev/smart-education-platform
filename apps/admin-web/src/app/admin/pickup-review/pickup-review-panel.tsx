@@ -138,6 +138,7 @@ export function PickupReviewPanel({ baseUrl }: PanelProps) {
         <h1 id="pickup-review-title">接送异常处理</h1>
         <p>负责人可记录异常跟进结果。页面记录不代表已经现场核验或完成交接。</p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="pickup-review-toolbar">
         <label className="pickup-review-role" htmlFor="pickup-review-profile">
@@ -331,6 +332,6 @@ export function PickupReviewPanel({ baseUrl }: PanelProps) {
           ) : null}
         </>
       ) : null}
-    </section>
+    </div></section>
   );
 }

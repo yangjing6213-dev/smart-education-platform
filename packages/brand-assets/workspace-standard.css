@@ -1,0 +1,510 @@
+/* Approved workspace template: scoped to authenticated workspaces, public pages unchanged. */
+.workspace-standard {
+  --ws-ink: #173b2d;
+  --ws-muted: #53685a;
+  --ws-line: #d9e3d0;
+  --ws-action: #477b21;
+  color: var(--ws-ink);
+  background: #f4f7ed;
+  font-family: "OPPO Sans 4.0", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  min-block-size: 100dvh;
+}
+[data-tongxin-web] .workspace-standard :is(h1, h2, h3, h4, p, ul, ol, dl, figure) {
+  max-inline-size: 100%;
+}
+[data-tongxin-web] .workspace-standard h1 {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ws-ink);
+  margin: 0;
+}
+[data-tongxin-web] .workspace-standard h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--ws-ink);
+}
+[data-tongxin-web] .workspace-standard h3 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ws-ink);
+}
+[data-tongxin-web] .workspace-standard :is(p, label, dt, dd, li, input, select, textarea) {
+  font-size: 16px;
+  line-height: 24px;
+}
+[data-tongxin-web] .workspace-standard :is(p, dt) {
+  color: var(--ws-muted);
+}
+[data-tongxin-web]
+  .workspace-standard
+  :is(
+    [data-page-hero],
+    .workspace-card,
+    .directory-person,
+    [class*="_card__"],
+    [class*="_section__"],
+    .institution-overview-scope > div
+  ) {
+  border: 1px solid var(--ws-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+  padding: 32px;
+  min-inline-size: 0;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  inline-size: 100%;
+  max-inline-size: none;
+  min-block-size: 0;
+  block-size: auto;
+  margin: 0;
+  text-align: start;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] > div {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] :is(h1, p) {
+  margin: 0;
+  padding-inline: 0;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] h1 + p {
+  margin-block-start: 12px;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] [class*="eyebrow"] {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ws-action);
+  font-weight: 600;
+  margin-block-end: 8px;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] [class*="notice"] {
+  margin-block-start: 8px;
+}
+[data-tongxin-web] .workspace-standard [data-page-hero] > button {
+  align-self: flex-start;
+}
+.workspace-standard .workspace-card-heading,
+.workspace-standard .workspace-toolbar,
+.workspace-standard .workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.workspace-standard .workspace-actions {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.workspace-standard .workspace-card-heading h2,
+.workspace-standard .directory-group h2 {
+  margin: 0;
+}
+.workspace-standard .workspace-card-heading p {
+  margin: 8px 0 0;
+}
+.workspace-standard .workspace-toolbar {
+  margin-block: 24px;
+  align-items: end;
+}
+.workspace-standard :is(.workspace-toolbar, .workspace-edit-form, .class-create) label {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.workspace-standard .workspace-edit-form {
+  display: grid;
+  gap: 16px;
+  border-block-start: 1px solid var(--ws-line);
+  margin-block-start: 24px;
+  padding-block-start: 24px;
+}
+.workspace-standard .workspace-edit-form :is(h2, h3, p) {
+  margin: 0;
+}
+.workspace-standard .workspace-table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+.workspace-standard .workspace-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.workspace-standard .workspace-table :is(td, th) {
+  padding: 18px 12px;
+  border-block-end: 1px solid var(--ws-line);
+  vertical-align: top;
+  font-size: 16px;
+  line-height: 24px;
+}
+.workspace-standard .workspace-table thead {
+  background: #f4f7ed;
+}
+.workspace-standard .workspace-table th {
+  font-weight: 600;
+}
+.workspace-standard .workspace-empty {
+  padding: 24px;
+  border: 1px dashed var(--ws-line);
+  border-radius: 12px;
+}
+[data-tongxin-web]
+  .workspace-standard
+  :is(button, a.button, a[class*="Button"], a[class*="button"]) {
+  min-block-size: 44px;
+  padding: 10px 16px;
+  border: 1px solid #b5cba2;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ws-action);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-tongxin-web]
+  .workspace-standard
+  :is(
+    button[class*="primary" i],
+    a[class*="primary" i],
+    button[type="submit"],
+    .workspace-primary
+  ) {
+  color: #fff;
+  background: var(--ws-action);
+  border-color: var(--ws-action);
+}
+[data-tongxin-web] .workspace-standard :is(button, a.button):hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+[data-tongxin-web]
+  .workspace-standard
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border: 1px solid #bdcbb0;
+  border-radius: 8px;
+  color: var(--ws-ink);
+  background: #fff;
+  font: inherit;
+}
+[data-tongxin-web] .workspace-standard input:is([type="checkbox"], [type="radio"]) {
+  inline-size: 20px;
+  block-size: 20px;
+  min-block-size: 20px;
+  flex-shrink: 0;
+  accent-color: var(--ws-action);
+}
+[data-tongxin-web] .workspace-standard :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+[data-tongxin-web]
+  .workspace-standard
+  :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #477b21;
+  outline-offset: 3px;
+}
+.workspace-standard .workspace-content {
+  display: grid;
+  gap: 24px;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.workspace-standard .workspace-content > *,
+.workspace-standard .institution-overview-panel {
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-inline: 0;
+  min-inline-size: 0;
+}
+.workspace-standard.admin-layout {
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+.workspace-standard .admin-sidebar {
+  inline-size: 248px;
+}
+.workspace-standard .admin-main {
+  inline-size: 100%;
+  max-inline-size: 1344px;
+  padding: 32px;
+  margin-inline: auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.workspace-standard .admin-workspace-bar {
+  margin: 0;
+  padding: 16px 24px;
+  border-radius: 16px;
+}
+.workspace-standard .website-breadcrumb {
+  margin: 0;
+}
+.workspace-standard .admin-nav-group h2 {
+  font-size: 18px;
+  line-height: 26px;
+}
+[data-tongxin-web] .workspace-standard .admin-nav-group h2 button {
+  background: transparent;
+  border: 0;
+  padding: 10px 8px;
+  font-size: 18px;
+  line-height: 26px;
+  color: var(--ws-ink);
+}
+.workspace-standard .admin-nav-link {
+  font-size: 15px;
+  line-height: 24px;
+}
+.workspace-standard .institution-overview-note:empty {
+  display: none;
+}
+.workspace-standard .institution-overview-panel {
+  display: grid;
+  gap: 24px;
+}
+.workspace-standard .institution-overview-scope,
+.workspace-standard .institution-overview-links {
+  margin: 0;
+  gap: 24px;
+}
+.workspace-standard .institution-overview-link {
+  block-size: 100%;
+  padding: 24px;
+  border-radius: 16px;
+}
+.workspace-standard .directory-panel {
+  gap: 24px;
+}
+.workspace-standard .directory-tabs {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.workspace-standard .directory-class-filter {
+  display: grid;
+  gap: 8px;
+  max-inline-size: 360px;
+}
+.workspace-standard .directory-groups {
+  display: grid;
+  gap: 32px;
+}
+.workspace-standard .directory-group {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.workspace-standard .directory-group > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.workspace-standard .directory-group > header p {
+  margin: 0;
+}
+.workspace-standard .directory-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.workspace-standard .directory-person dl {
+  font-size: 16px;
+  line-height: 24px;
+}
+.workspace-standard .directory-tabs button[aria-pressed="true"] {
+  background: #e4f0c6;
+  color: var(--ws-ink);
+}
+.workspace-standard[data-workspace-role] {
+  display: flex;
+  flex-direction: column;
+}
+[data-tongxin-web] .workspace-standard[data-workspace-role] > main {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 1344px;
+  padding: 32px;
+  margin-inline: auto;
+  background: transparent;
+  min-block-size: 0;
+}
+.workspace-standard[data-workspace-role] main > [class*="_container__"] {
+  inline-size: 100%;
+  max-inline-size: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 24px;
+}
+.workspace-standard[data-workspace-role] main > section {
+  max-inline-size: none;
+  margin-inline: 0;
+}
+.workspace-standard :is([class*="_staffLayout__"], .directory-staff-layout) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.workspace-standard [aria-label="老师任务"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ws-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.workspace-standard [aria-label="老师任务"] > p {
+  display: none;
+}
+.workspace-standard [aria-label="老师任务"] > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.workspace-standard [aria-label="老师任务"] > a > svg:last-child {
+  display: none;
+}
+.workspace-standard .site-footer {
+  padding: 24px 32px;
+  margin: 32px 0 0;
+  background: #fff;
+}
+.workspace-standard .site-footer-inner {
+  max-inline-size: 1280px;
+  margin-inline: auto;
+}
+.workspace-standard .site-footer .footer-badge {
+  inline-size: 48px;
+  block-size: 48px;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .workspace-standard.admin-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .workspace-standard .admin-sidebar {
+    inline-size: 220px;
+  }
+  .workspace-standard .admin-main {
+    padding: 24px;
+  }
+  .workspace-standard .directory-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .workspace-standard.admin-layout {
+    display: block;
+  }
+  .workspace-standard .admin-sidebar {
+    inline-size: min(320px, 88vw);
+  }
+  .workspace-standard .admin-main {
+    padding: 20px;
+  }
+  .workspace-standard .admin-workspace-bar {
+    padding: 16px;
+  }
+  .workspace-standard .directory-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  [data-tongxin-web] .workspace-standard h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  [data-tongxin-web]
+    .workspace-standard
+    :is(
+      [data-page-hero],
+      .workspace-card,
+      .directory-person,
+      [class*="_card__"],
+      [class*="_section__"],
+      .institution-overview-scope > div
+    ) {
+    padding: 20px;
+  }
+  [data-tongxin-web] .workspace-standard[data-workspace-role] > main {
+    padding: 20px;
+  }
+  .workspace-standard .directory-grid {
+    grid-template-columns: 1fr;
+  }
+  .workspace-standard .workspace-table,
+  .workspace-standard .workspace-table :is(tbody, tr, td, th) {
+    display: block;
+  }
+  .workspace-standard .workspace-table thead {
+    display: none;
+  }
+  .workspace-standard .workspace-table tr {
+    padding-block: 12px;
+    border-block-end: 1px solid var(--ws-line);
+  }
+  .workspace-standard .workspace-table :is(td, th) {
+    padding: 8px 0;
+    border: 0;
+  }
+  .workspace-standard .workspace-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 14px;
+    color: var(--ws-muted);
+    margin-block-end: 4px;
+  }
+  .workspace-standard .workspace-table .workspace-actions {
+    gap: 12px;
+  }
+  .workspace-standard .workspace-toolbar {
+    align-items: stretch;
+  }
+  .workspace-standard .workspace-card-heading {
+    align-items: flex-start;
+  }
+  .workspace-standard .workspace-table-scroll {
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-standard * {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
+
+[data-tongxin-web] .workspace-standard [data-page-hero] h1 {font-size:30px;line-height:36px;color:#173b2d;}
+@media(max-width:600px){[data-tongxin-web] .workspace-standard [data-page-hero] h1{font-size:24px;line-height:32px;}}
+
+/* The page container owns layout; a title never nests inside a padded cover. */
+[data-tongxin-web] .workspace-standard .workspace-content>:has([data-page-hero]),[data-tongxin-web] .workspace-standard[data-workspace-role] main>[class*="_container__"]{padding:0;border:0;box-shadow:none;background:transparent;max-inline-size:none;inline-size:100%;margin-inline:0;border-radius:0}
+[data-tongxin-web] .workspace-standard .workspace-content>:has(>[data-page-hero]){display:grid;gap:24px}
+[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){border:1px solid #d9e3d0;border-radius:16px;background:#fff;box-shadow:none;padding:32px;min-inline-size:0}
+.workspace-standard .workspace-panel-body{display:grid;gap:20px}
+.workspace-standard .workspace-actions a{color:#477b21;text-underline-offset:3px;min-block-size:44px;display:inline-flex;align-items:center}
+@media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(320px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
+@media(max-width:600px){[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){padding:20px}}

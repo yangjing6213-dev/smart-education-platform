@@ -190,6 +190,7 @@ export function AdminBindingReviewPanel() {
         <h1 id="binding-review-title">家长关系审核</h1>
         <p>审核范围由当前账号的校区权限决定，不显示学生内部编号或其他校区申请。</p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="binding-review-actions">
         {state === "UNAUTHENTICATED" ? (
@@ -284,6 +285,6 @@ export function AdminBindingReviewPanel() {
       <p className="binding-review-footnote">
         每次处理均由服务器重新核对账号权限和申请版本；页面不保存审核身份或申请资料。
       </p>
-    </section>
+    </div></section>
   );
 }

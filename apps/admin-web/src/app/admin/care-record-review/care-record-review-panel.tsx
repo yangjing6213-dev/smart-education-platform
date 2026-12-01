@@ -88,6 +88,7 @@ export function CareRecordReviewPanel() {
             : "审核范围由当前登录账号的校区权限确定。"}
         </p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="care-record-review-controls">
         {snapshot.status === "UNAUTHENTICATED" ? (
@@ -251,6 +252,6 @@ export function CareRecordReviewPanel() {
       <p className="care-record-review-footnote">
         只有审核通过并单独发布的记录会显示给已绑定的家长；记录范围由服务端校区权限控制。
       </p>
-    </section>
+    </div></section>
   );
 }

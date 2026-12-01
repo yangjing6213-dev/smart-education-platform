@@ -86,10 +86,10 @@ const ROLE_LABEL: Readonly<Record<ManagedRole, string>> = {
   INSTITUTION_ADMIN: "机构管理员",
 };
 
-function ClassChoices({ id, classes, value, disabled, onChange }: { readonly id: string; readonly classes: readonly string[]; readonly value: readonly string[]; readonly disabled: boolean; readonly onChange: (value: string[]) => void }) {
+function ClassChoices({ id, classes, labels = {}, value, disabled, onChange }: { readonly id: string; readonly classes: readonly string[]; readonly labels?: Readonly<Record<string,string>>; readonly value: readonly string[]; readonly disabled: boolean; readonly onChange: (value: string[]) => void }) {
   return <fieldset className={styles.classChoices} disabled={disabled}>
     <legend>负责班级（可多选）</legend>
-    {classes.length ? <ul>{classes.map((name, index) => <li key={name}><label htmlFor={`${id}-${index}`}><span>{name}</span><input id={`${id}-${index}`} type="checkbox" checked={value.includes(name)} onChange={e => onChange(e.currentTarget.checked ? [...value, name] : value.filter(c => c !== name))} /></label></li>)}</ul> : <p>当前校区暂无可选班级，请先在“校区人员名单”创建班级。</p>}
+    {classes.length ? <ul>{classes.map((name, index) => <li key={name}><label htmlFor={`${id}-${index}`}><span>{labels[name]??name}</span><input id={`${id}-${index}`} type="checkbox" checked={value.includes(name)} onChange={e => onChange(e.currentTarget.checked ? [...value, name] : value.filter(c => c !== name))} /></label></li>)}</ul> : <p>当前校区暂无可选班级，请先在“班级清单”创建班级。</p>}
   </fieldset>;
 }
 
@@ -314,7 +314,7 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
                 <option value="STAFF">老师</option>
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
               </select>
-              {role === "STAFF" ? <ClassChoices id="create-class" classes={directory?.classes.filter(c => c.status === "ACTIVE").map(c => c.name) ?? []} value={classRefs} disabled={busy} onChange={setClassRefs} /> : null}
+              {role === "STAFF" ? <ClassChoices id="create-class" labels={Object.fromEntries((directory?.classes??[]).map(c=>[c.name,c.display_name??c.name]))} classes={directory?.classes.filter(c => c.status === "ACTIVE").map(c => c.name) ?? []} value={classRefs} disabled={busy} onChange={setClassRefs} /> : null}
               {role==="GUARDIAN"?<>
                 <label htmlFor="managed-account-student">绑定学生</label>
                 <select id="managed-account-student" value={studentId} onChange={e=>setStudentId(e.currentTarget.value)} required><option value="">请选择同校区学生</option>
@@ -339,7 +339,7 @@ export function ManagedAccountsPanel({ roleFilter }: { readonly roleFilter?: Man
                 {editDetail.campus_choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               {editDetail.role === "GUARDIAN" ? <p className={styles.help}>家长所属校区与学生绑定关联；如需调整，请通过学生名单和关系审核办理，此处不会迁移孩子或解除监护关系。</p> : null}
-              {editDetail.role === "STAFF" ? <ClassChoices id="edit-class" classes={editDetail.campus_choices.find(c => c.id === editCampusId)?.class_refs ?? []} value={editClasses} disabled={editBusy} onChange={setEditClasses} /> : null}
+              {editDetail.role === "STAFF" ? <ClassChoices id="edit-class" labels={editDetail.campus_choices.find(c=>c.id===editCampusId)?.class_labels??{}} classes={editDetail.campus_choices.find(c => c.id === editCampusId)?.class_refs ?? []} value={editClasses} disabled={editBusy} onChange={setEditClasses} /> : null}
               <p className={styles.editNote} role={editMessage ? "alert" : "status"}>{editMessage}</p>
               <div className={styles.editActions}><button className={styles.primary} type="submit" disabled={editBusy || !editName.trim() || editDetail.role === "STAFF" && !editClasses.length}>保存修改</button><button className={styles.secondary} type="button" disabled={editBusy} onClick={() => { setEditDetail(undefined); setEditMessage(""); }}>取消编辑</button><button className={styles.secondary} type="button" disabled={editBusy} onClick={() => void openEditor(editDetail)}>重新读取资料</button></div>
             </form>

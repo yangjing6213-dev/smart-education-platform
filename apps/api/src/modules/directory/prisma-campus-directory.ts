@@ -5,6 +5,7 @@ import {
   parseDirectoryStaffInput,
   CAMPUS_NAMES,
   type DirectoryPayload,
+  type DirectoryClassList,
   type DirectoryStudentInput,
   type DirectoryStaffInput,
   type CampusChoice,
@@ -102,6 +103,9 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         });
         if (!campus || campus.status !== "ACTIVE") directoryReject(403, "FORBIDDEN_SCOPE");
         const classes = await allowedClasses(tx, c);
+        const labels = await tx.$queryRaw<
+          { class_ref: string; display_name: string | null; version: number }[]
+        >`SELECT class_ref,display_name,version FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND status='ACTIVE'`;
         const relationships = await tx.guardianRelationship.findMany({
           where: {
             tenantId: c.tenantId,
@@ -172,7 +176,23 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         >`SELECT DISTINCT student_id FROM leave_requests WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND status='CONFIRMED' AND start_date<=(now() AT TIME ZONE 'Asia/Shanghai')::date AND end_date>=(now() AT TIME ZONE 'Asia/Shanghai')::date`;
         const output: DirectoryPayload = {
           campus: { id: campus.id, tenant_id: campus.tenantId, name: campus.name },
-          classes: classes.map((name) => ({ name, status: "ACTIVE", version: 1 })),
+          classes: (c.role === "parent"
+            ? [...new Set(students.map((s) => s.classRef))]
+            : classes
+          ).map((name) => ({
+            name,
+            display_name: labels.find((r) => r.class_ref === name)?.display_name ?? name,
+            status: "ACTIVE",
+            version: labels.find((r) => r.class_ref === name)?.version ?? 1,
+          })),
+          ...(c.role === "staff"
+            ? {
+                transfer_classes: labels.map((r) => ({
+                  name: r.class_ref,
+                  display_name: r.display_name ?? r.class_ref,
+                })),
+              }
+            : {}),
           students: [],
           staff: [],
         };
@@ -270,10 +290,117 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         await membership(tx, c);
         const existing = await tx.$queryRaw<
           { class_ref: string }[]
-        >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${name}`;
+        >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND (class_ref=${name} OR COALESCE(display_name,class_ref)=${name})`;
         if (existing.length) directoryReject(409, "CLASS_EXISTS");
         await tx.$executeRaw`INSERT INTO campus_classes(tenant_id,campus_id,class_ref) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${name})`;
         await event(tx, c, name, "CLASS_CREATED", 1);
+      },
+      { isolationLevel: "Serializable" },
+    );
+  }
+  async classList(c: DirectoryContext): Promise<DirectoryClassList> {
+    if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
+    const data = await this.list(c);
+    return {
+      campus: data.campus,
+      classes: data.classes.map((cls) => {
+        const students = data.students.filter((s) => s.class_ref === cls.name),
+          active = students.filter((s) => s.record_status === "ACTIVE"),
+          onLeave = active.filter((s) => s.attendance_status === "LEAVE").length;
+        return {
+          ref: cls.name,
+          name: cls.display_name ?? cls.name,
+          status: cls.status,
+          version: cls.version,
+          teachers: data.staff
+            .filter((s) => s.account_status === "ACTIVE" && s.classes.includes(cls.name))
+            .map((s) => ({ actor_id: s.actor_id, name: s.name })),
+          students: active.length,
+          normal: active.length - onLeave,
+          on_leave: onLeave,
+          withdrawn: students.length - active.length,
+        };
+      }),
+    };
+  }
+  async renameClass(c: DirectoryContext, ref: string, input: { name: string; version: number }) {
+    if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
+    if (
+      !input.name ||
+      input.name.trim() !== input.name ||
+      input.name.length > 80 ||
+      [...input.name].some((ch) => ch.charCodeAt(0) < 32 || ch === "<" || ch === ">") ||
+      !Number.isSafeInteger(input.version) ||
+      input.version < 1 ||
+      input.version >= 2147483647
+    )
+      directoryReject(400, "INVALID_INPUT");
+    await this.db.$transaction(
+      async (tx) => {
+        const refs = await allowedClasses(tx, c);
+        if (!refs.includes(ref)) directoryReject(404, "CLASS_NOT_FOUND");
+        if (refs.some((r) => r !== ref && r === input.name)) directoryReject(409, "CLASS_EXISTS");
+        const conflicts = await tx.$queryRaw<
+          { class_ref: string }[]
+        >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref<>${ref} AND COALESCE(display_name,class_ref)=${input.name}`;
+        if (conflicts.length) directoryReject(409, "CLASS_EXISTS");
+        await tx.$executeRaw`INSERT INTO campus_classes(tenant_id,campus_id,class_ref) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${ref}) ON CONFLICT DO NOTHING`;
+        const changed =
+          await tx.$executeRaw`UPDATE campus_classes SET display_name=${input.name},version=version+1,updated_at=now() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${ref} AND status='ACTIVE' AND version=${input.version}`;
+        if (changed !== 1) directoryReject(409, "VERSION_CONFLICT");
+        await event(tx, c, ref, "CLASS_RENAMED", input.version + 1);
+      },
+      { isolationLevel: "Serializable" },
+    );
+  }
+  async requestTransfer(
+    c: DirectoryContext,
+    id: string,
+    destination: string,
+  ): Promise<{ request_id: string; status: "PENDING" }> {
+    if (c.role === "parent") directoryReject(403, "FORBIDDEN_ROLE");
+    return this.db.$transaction(
+      async (tx) => {
+        const refs = await allowedClasses(tx, c),
+          m = await membership(tx, c);
+        const scope = { tenantId: c.tenantId, campusId: c.campusId };
+        const student = await tx.student.findFirst({ where: { ...scope, id, status: "ACTIVE" } });
+        if (!student || !refs.includes(student.classRef)) directoryReject(404, "STUDENT_NOT_FOUND");
+        const targets = await tx.$queryRaw<
+          { class_ref: string }[]
+        >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${destination} AND status='ACTIVE'`;
+        if (!targets.length || destination === student.classRef)
+          directoryReject(409, "INVALID_DESTINATION");
+        if (
+          await tx.studentTransferRequest.findFirst({
+            where: { ...scope, studentId: id, status: "PENDING" },
+          })
+        )
+          directoryReject(409, "TRANSFER_PENDING");
+        const at = new Date(),
+          request = await tx.studentTransferRequest.create({
+            data: {
+              ...scope,
+              studentId: id,
+              sourceClassRef: student.classRef,
+              destinationClassRef: destination,
+              requestedByMembershipId: m.id,
+              requestedByUserId: c.actorId,
+              requestedAt: at,
+            },
+          });
+        await tx.studentTransferAuditEvent.create({
+          data: {
+            ...scope,
+            requestId: request.id,
+            actorMembershipId: m.id,
+            actorUserId: c.actorId,
+            action: "CREATED",
+            requestVersion: 1,
+            occurredAt: at,
+          },
+        });
+        return { request_id: request.id, status: "PENDING" };
       },
       { isolationLevel: "Serializable" },
     );

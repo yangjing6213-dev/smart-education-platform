@@ -106,6 +106,7 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
           仅显示当前负责校区的必要摘要。复核只更新处理状态，资料处理结果需另行核实。
         </p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="pickup-review-toolbar">
         <label className="pickup-review-role" htmlFor="consent-review-profile">
@@ -224,6 +225,6 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
       <p className="pickup-review-footnote">
         示例期限不是法律结论；此页面不执行真实删除或资料变更。
       </p>
-    </section>
+    </div></section>
   );
 }

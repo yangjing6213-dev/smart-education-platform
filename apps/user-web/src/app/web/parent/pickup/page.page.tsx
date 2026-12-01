@@ -15,9 +15,7 @@ export default function ParentPickupPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
           <SiteBreadcrumb current="接送安排" />
-          <p className={styles.eyebrow}>家长服务 · 邀请账号</p>
-          <header data-page-hero><h1>接送安排</h1></header>
-          <p className={styles.intro}>提前安排接送人，管理临时或常用授权，查看已完成的接送记录。</p>
+          <header data-page-hero><p className={styles.eyebrow}>家长服务 · 邀请账号</p><h1>接送安排</h1><p className={styles.intro}>提前安排接送人，管理临时或常用授权，查看已完成的接送记录。</p></header>
 
           <ParentPickupPanel />
         </div>

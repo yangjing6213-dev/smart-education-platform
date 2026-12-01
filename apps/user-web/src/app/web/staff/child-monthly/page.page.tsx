@@ -16,11 +16,9 @@ export default function StaffChildMonthlyPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <SiteBreadcrumb current="孩子个人月报" />
-          <p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p>
-          <header data-page-hero><h1>孩子个人月报</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>孩子个人月报</h1><p className={sharedStyles.intro}>
             选择孩子和月份，保存四项反馈，再提交负责人审核。审核通过后仍需单独发布，家长才能查看。
-          </p>
+          </p></header>
 
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="child-monthly" />

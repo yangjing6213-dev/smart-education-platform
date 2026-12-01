@@ -290,6 +290,7 @@ export function LeaveReviewPanel() {
           审核范围由服务端权限确定 · 合成数据
         </p>
       </header>
+<div className="workspace-card workspace-panel-body">
 
       <div className="pickup-review-toolbar">
         {snapshot.status === "UNAUTHENTICATED" ? (
@@ -397,6 +398,6 @@ export function LeaveReviewPanel() {
       ) : null}
 
 
-    </section>
+    </div></section>
   );
 }

@@ -24,6 +24,7 @@ test("actual shell renders accessible group controls and source logo without sec
     if(name==="./admin-routes")return {ADMIN_NAV_GROUPS,ADMIN_ROUTES};
     if(name.includes("website-navigation"))return {WebsiteBreadcrumb:()=>null,WebsiteFooterLinks:()=>null};
     if(name==="./admin-site-inbox")return {AdminSiteInbox:()=>null};
+    if(name.includes("campus-selector"))return {CampusSelector:()=>React.createElement("select",{"aria-label":"当前校区"})};
     throw new Error("Unexpected shell import");
   }});
   const html=renderToStaticMarkup(React.createElement(module.exports.AdminShellFrame,{currentPath:"/admin/parent-reviews"},React.createElement("p",null,"内容")));
@@ -32,9 +33,11 @@ test("actual shell renders accessible group controls and source logo without sec
   assert.equal((html.match(/data-admin-group-toggle="[^"]+"[^>]*aria-expanded="true"/gu)||[]).length,1);
   assert.match(html,/aria-controls="admin-group-approvals"/u);
   const links=html.match(/<a[^>]+class="admin-nav-link[^"]*"[^>]*>[\s\S]*?<\/a>/gu)??[];
-  assert.equal(links.length,35);assert(links.every(link=>!link.includes("<svg")));
+  assert.equal(links.length,ADMIN_ROUTES.length-1);assert(links.every(link=>!link.includes("<svg")));
+  assert(links.some(link=>link.includes('href="/admin/classes"')));
+  assert(!html.includes("<footer"));
   assert(!links.some(link=>link.includes("/admin/platform-operations")));
   const platformHtml=renderToStaticMarkup(React.createElement(module.exports.AdminShellFrame,{currentPath:"/admin/platform-operations",platformOperations:true},null));
   assert.match(platformHtml,/href="\/admin\/platform-operations"/u);
-  assert.equal((platformHtml.match(/<a[^>]+class="admin-nav-link/gu)||[]).length,36);
+  assert.equal((platformHtml.match(/<a[^>]+class="admin-nav-link/gu)||[]).length,ADMIN_ROUTES.length);
 });

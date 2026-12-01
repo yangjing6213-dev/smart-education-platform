@@ -15,6 +15,7 @@ export default defineAppConfig({
     "pages/parent/reviews/index",
     "pages/admin/community/index",
     "pages/admin/operations/index",
+    "pages/admin/classes/index",
     "pages/admin/campus-people/index",
     "pages/staff/students/index",
     "pages/parent/notices/index",

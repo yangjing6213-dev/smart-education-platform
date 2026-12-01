@@ -45,7 +45,7 @@ async function call(base: string, path = "", body?: unknown) {
       typeof v.error.message === "string"
         ? v.error.message
         : "名单暂时无法读取，请重试。";
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: r.status });
   }
   return typeof v === "object" && v !== null && "data" in v ? v.data : undefined;
 }
@@ -58,6 +58,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取名单…"),
     [search, setSearch] = useState(""),
+    [classFilter, setClassFilter] = useState(""),
     [archived, setArchived] = useState(false),
     [tab, setTab] = useState<"students" | "staff">("students");
   const [arrivals, setArrivals] = useState<readonly AttendanceStaffProjection[]>(),
@@ -126,15 +127,17 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       alive = false;
     };
   }, [base]);
-  async function save(path: string, input: unknown) {
+  async function save(path: string, input: unknown, successMessage = "已保存，相关名单已同步。") {
     setBusy(true);
     setMessage("");
     try {
       await call(base, path, input);
       await reload();
-      setMessage("已保存，相关名单已同步。");
+      setMessage(successMessage);
       return true;
     } catch (e) {
+      if (e && typeof e === "object" && "status" in e && [401, 403].includes(Number(e.status)))
+        setData(undefined);
       setMessage(e instanceof Error ? e.message : "保存失败，请重试。");
       return false;
     } finally {
@@ -179,43 +182,66 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       setBusy(false);
     }
   }
+  useEffect(() => {
+    setClassFilter(new URLSearchParams(window.location.search).get("class") ?? "");
+  }, []);
+  const labels = Object.fromEntries(
+    (data?.classes ?? []).map((c) => [c.name, c.display_name ?? c.name]),
+  );
   const q = search.trim().toLowerCase(),
     students = (data?.students ?? []).filter(
       (s) =>
         (archived || s.record_status === "ACTIVE") &&
+        (!classFilter || s.class_ref === classFilter) &&
         (!q ||
-          [s.name, s.class_ref, s.school, s.grade, ...s.bound_guardians.map((g) => g.name)].some(
-            (v) => v.toLowerCase().includes(q),
-          )),
+          [
+            s.name,
+            labels[s.class_ref] ?? s.class_ref,
+            s.school,
+            s.grade,
+            ...s.bound_guardians.map((g) => g.name),
+          ].some((v) => v.toLowerCase().includes(q))),
     );
+  const studentGroups = [...new Set(students.map((s) => s.class_ref))].map((ref) => ({
+    ref,
+    students: students.filter((s) => s.class_ref === ref),
+  }));
+  const staffGroups = [
+    ...(data?.classes ?? []).map((c) => c.name),
+    ...(data?.staff.some((s) => s.classes.length === 0) ? ["__unassigned"] : []),
+  ]
+    .filter((ref) => !classFilter || classFilter === ref)
+    .map((ref) => ({
+      ref,
+      staff: (data?.staff ?? []).filter((s) =>
+        ref === "__unassigned" ? s.classes.length === 0 : s.classes.includes(ref),
+      ),
+    }));
+  const refreshButton = (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true);
+        void reload()
+          .then(() => setMessage("名单已更新。"))
+          .catch((e) => {
+            setData(undefined);
+            setMessage(e instanceof Error ? e.message : "名单暂时无法读取，请重试。");
+          })
+          .finally(() => setBusy(false));
+      }}
+    >
+      刷新名单
+    </button>
+  );
   return (
     <section
       className="directory-panel"
       data-directory-state={data ? "READY" : busy ? "LOADING" : "ERROR"}
       aria-busy={busy}
     >
-      <div className="directory-toolbar">
-        <h2>
-          {data?.campus.name ?? "当前校区"}
-          {role === "parent" ? " · 孩子资料" : ""}
-        </h2>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void reload()
-              .then(() => setMessage("名单已更新。"))
-              .catch((e) => {
-                setData(undefined);
-                setMessage(e.message);
-              })
-              .finally(() => setBusy(false));
-          }}
-        >
-          刷新名单
-        </button>
-      </div>
+      {role !== "admin" ? <div className="directory-toolbar">{refreshButton}</div> : null}
       <p role="status" aria-live="polite">
         {message}
       </p>
@@ -223,43 +249,33 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       {!data ? null : (
         <>
           {role === "admin" ? (
-            <>
-              <div className="directory-tabs" aria-label="名单类型">
-                <button
-                  type="button"
-                  aria-pressed={tab === "students"}
-                  onClick={() => setTab("students")}
-                >
-                  学生名单
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={tab === "staff"}
-                  onClick={() => setTab("staff")}
-                >
-                  老师名单
-                </button>
-              </div>
-              <form
-                className="directory-class-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = e.currentTarget;
-                  const name = String(new FormData(f).get("class_name") ?? "").trim();
-                  void save("/classes", { name }).then((ok) => {
-                    if (ok) f.reset();
-                  });
-                }}
+            <div className="directory-tabs" aria-label="名单类型">
+              <button
+                type="button"
+                aria-pressed={tab === "students"}
+                onClick={() => setTab("students")}
               >
-                <label>
-                  新增班级 <input name="class_name" required maxLength={80} disabled={busy} />
-                </label>
-                <button type="submit" disabled={busy}>
-                  创建班级
-                </button>
-              </form>
-              <p>老师由账号管理页面创建并分配负责班级；老师名单与账号姓名同步。</p>
-            </>
+                学生名单
+              </button>
+              <button type="button" aria-pressed={tab === "staff"} onClick={() => setTab("staff")}>
+                老师名单
+              </button>
+              {refreshButton}
+            </div>
+          ) : null}
+          {role !== "parent" ? (
+            <label className="directory-class-filter">
+              按班级筛选
+              <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+                <option value="">全部班级</option>
+                {data.classes.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.display_name ?? c.name}
+                  </option>
+                ))}
+                {role === "admin" && <option value="__unassigned">未分班老师</option>}
+              </select>
+            </label>
           ) : null}
           {tab === "students" || role !== "admin" ? (
             <>
@@ -280,164 +296,191 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                       checked={archived}
                       onChange={(e) => setArchived(e.currentTarget.checked)}
                     />
-                    显示已移出学生
+                    显示退园学生
                   </label>
                 </div>
               ) : null}
-              <div className="directory-grid">
-                {students.map((s) => (
-                  <article className="directory-person" key={s.id} data-student-id={s.id}>
+              <div className="directory-groups">
+                {studentGroups.map((group) => (
+                  <section className="directory-group" key={group.ref} data-class-group={group.ref}>
                     <header>
-                      <h3>{s.name}</h3>
-                      <span>
-                        {s.record_status === "ARCHIVED"
-                          ? "已移出"
-                          : s.attendance_status === "LEAVE"
-                            ? "请假"
-                            : "正常"}
-                      </span>
+                      <h2>{labels[group.ref] ?? group.ref}</h2>
+                      <p>
+                        {group.students.filter((s) => s.record_status === "ACTIVE").length} 人在园
+                      </p>
                     </header>
-                    <dl>
-                      <dt>班级</dt>
-                      <dd>{s.class_ref}</dd>
-                      <dt>年龄 / 性别</dt>
-                      <dd>
-                        {s.age === null ? "未填写" : s.age + " 岁"} / {GENDERS[s.gender]}
-                      </dd>
-                      <dt>学校 / 年级</dt>
-                      <dd>
-                        {s.school || "未填写"} / {s.grade || "未填写"}
-                      </dd>
-                      <dt>托管类型</dt>
-                      <dd>{CARE_TYPES[s.care_type]}</dd>
-                      {role !== "parent" ? (
-                        <>
-                          <dt>家长及联系人</dt>
-                          <dd>
-                            {s.contacts.length
-                              ? s.contacts.map((c, i) => (
-                                  <p key={i}>
-                                    {c.relation} · {c.name} ·{" "}
-                                    <a href={"tel:" + c.phone}>{c.phone}</a>
-                                  </p>
-                                ))
-                              : "未填写"}
-                          </dd>
-                        </>
-                      ) : null}
-                      <dt>已绑定家长</dt>
-                      <dd>
-                        {s.bound_guardians.length
-                          ? s.bound_guardians.map((g) => (
-                              <p key={g.actor_id}>
-                                {g.relation ? g.relation + " · " : ""}
-                                {g.name}
-                                {g.phone ? " · " + g.phone : " · 尚未填写电话"}
-                                {g.account_status !== "ACTIVE" ? "（账号已停用）" : ""}
-                              </p>
-                            ))
-                          : "尚未绑定账号"}
-                      </dd>
-                      <dt>紧急联系人</dt>
-                      <dd>
-                        {s.emergency_contact.name
-                          ? s.emergency_contact.name + " · " + s.emergency_contact.phone
-                          : "未填写"}
-                      </dd>
-                    </dl>
-                    {role === "staff" && arrivals && s.record_status === "ACTIVE"
-                      ? (() => {
-                          const row = arrivals.find((v) => v.student_id === s.id);
-                          const eligible =
-                            !row ||
-                            (row.status === "NOT_ARRIVED" &&
-                              row.correction_status !== "PENDING" &&
-                              row.actions.includes("arrive"));
-                          return (
-                            <div
-                              className="directory-arrival"
-                              data-arrival-state={row?.status ?? "NOT_ARRIVED"}
-                            >
-                              <p>
-                                今日到校：
-                                {row?.status === "DEPARTED"
-                                  ? "已离校 " + row.departure_time
-                                  : row?.status === "ARRIVED"
-                                    ? "已到校 " + row.arrival_time
-                                    : "未登记"}
-                                {row?.correction_status === "PENDING" ? "（更正待审核）" : ""}
-                              </p>
-                              {eligible ? (
-                                confirmArrival === s.id ? (
-                                  <div className="directory-toolbar">
-                                    <p>请确认学生已实际到校，再完成登记。</p>
-                                    <button
-                                      type="button"
-                                      disabled={busy}
-                                      onClick={() => void markArrival(s)}
-                                    >
-                                      确认到校
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={busy}
-                                      onClick={() => setConfirmArrival(undefined)}
-                                    >
-                                      取消
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => setConfirmArrival(s.id)}
+                    <div className="directory-grid">
+                      {group.students.map((s) => (
+                        <article className="directory-person" key={s.id} data-student-id={s.id}>
+                          <header>
+                            <h3>{s.name}</h3>
+                            <span>
+                              {s.record_status === "ARCHIVED"
+                                ? "退园"
+                                : s.attendance_status === "LEAVE"
+                                  ? "请假"
+                                  : "正常"}
+                            </span>
+                          </header>
+                          <dl>
+                            <dt>班级</dt>
+                            <dd>{labels[s.class_ref] ?? s.class_ref}</dd>
+                            <dt>年龄 / 性别</dt>
+                            <dd>
+                              {s.age === null ? "未填写" : s.age + " 岁"} / {GENDERS[s.gender]}
+                            </dd>
+                            <dt>学校 / 年级</dt>
+                            <dd>
+                              {s.school || "未填写"} / {s.grade || "未填写"}
+                            </dd>
+                            <dt>托管类型</dt>
+                            <dd>{CARE_TYPES[s.care_type]}</dd>
+                            {role !== "parent" ? (
+                              <>
+                                <dt>家长及联系人</dt>
+                                <dd>
+                                  {s.contacts.length
+                                    ? s.contacts.map((c, i) => (
+                                        <p key={i}>
+                                          {c.relation} · {c.name} ·{" "}
+                                          <a href={"tel:" + c.phone}>{c.phone}</a>
+                                        </p>
+                                      ))
+                                    : "未填写"}
+                                </dd>
+                              </>
+                            ) : null}
+                            <dt>已绑定家长</dt>
+                            <dd>
+                              {s.bound_guardians.length
+                                ? s.bound_guardians.map((g) => (
+                                    <p key={g.actor_id}>
+                                      {g.relation ? g.relation + " · " : ""}
+                                      {g.name}
+                                      {g.phone ? " · " + g.phone : " · 尚未填写电话"}
+                                      {g.account_status !== "ACTIVE" ? "（账号已停用）" : ""}
+                                    </p>
+                                  ))
+                                : "尚未绑定账号"}
+                            </dd>
+                            <dt>紧急联系人</dt>
+                            <dd>
+                              {s.emergency_contact.name
+                                ? s.emergency_contact.name + " · " + s.emergency_contact.phone
+                                : "未填写"}
+                            </dd>
+                          </dl>
+                          {role === "staff" && arrivals && s.record_status === "ACTIVE"
+                            ? (() => {
+                                const row = arrivals.find((v) => v.student_id === s.id);
+                                const eligible =
+                                  !row ||
+                                  (row.status === "NOT_ARRIVED" &&
+                                    row.correction_status !== "PENDING" &&
+                                    row.actions.includes("arrive"));
+                                return (
+                                  <div
+                                    className="directory-arrival"
+                                    data-arrival-state={row?.status ?? "NOT_ARRIVED"}
                                   >
-                                    登记到校
-                                  </button>
-                                )
-                              ) : null}
-                            </div>
-                          );
-                        })()
-                      : null}
-                    {role !== "parent" ? (
-                      <>
-                        <details>
-                          <summary>编辑资料</summary>
-                          <StudentForm
-                            key={s.version}
-                            initial={s}
-                            classes={data.classes.map((c) => c.name)}
-                            busy={busy}
-                            onSave={(v) => save("/students/" + s.id, v)}
-                          />
-                        </details>
-                        <button
-                          type="button"
-                          className="directory-secondary"
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                s.record_status === "ACTIVE"
-                                  ? "将这名学生移出当前名单？已有记录和家长绑定会保留，可以恢复。"
-                                  : "恢复这名学生到当前班级？",
-                              )
-                            )
-                              void save(
-                                "/students/" + s.id,
-                                studentInput(
-                                  s,
-                                  s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
-                                ),
-                              );
-                          }}
-                        >
-                          {s.record_status === "ACTIVE" ? "移出名单" : "恢复学生"}
-                        </button>
-                      </>
-                    ) : null}
-                  </article>
+                                    <p>
+                                      今日到校：
+                                      {row?.status === "DEPARTED"
+                                        ? "已离校 " + row.departure_time
+                                        : row?.status === "ARRIVED"
+                                          ? "已到校 " + row.arrival_time
+                                          : "未登记"}
+                                      {row?.correction_status === "PENDING" ? "（更正待审核）" : ""}
+                                    </p>
+                                    {eligible ? (
+                                      confirmArrival === s.id ? (
+                                        <div className="directory-toolbar">
+                                          <p>请确认学生已实际到校，再完成登记。</p>
+                                          <button
+                                            type="button"
+                                            disabled={busy}
+                                            onClick={() => void markArrival(s)}
+                                          >
+                                            确认到校
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={busy}
+                                            onClick={() => setConfirmArrival(undefined)}
+                                          >
+                                            取消
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={busy}
+                                          onClick={() => setConfirmArrival(s.id)}
+                                        >
+                                          登记到校
+                                        </button>
+                                      )
+                                    ) : null}
+                                  </div>
+                                );
+                              })()
+                            : null}
+                          {role !== "parent" ? (
+                            <>
+                              <details>
+                                <summary>编辑资料</summary>
+                                <StudentForm
+                                  key={s.version}
+                                  initial={s}
+                                  classes={data.classes.map((c) => c.name)}
+                                  labels={labels}
+                                  busy={busy}
+                                  onSave={(v) => save("/students/" + s.id, v)}
+                                />
+                                {s.record_status === "ACTIVE" ? (
+                                  <TransferForm
+                                    student={s}
+                                    classes={data.transfer_classes ?? data.classes}
+                                    busy={busy}
+                                    onSave={(destination) =>
+                                      save(
+                                        "/students/" + s.id + "/transfer",
+                                        { destination_class_ref: destination },
+                                        "转班申请已提交，另一位审核人批准后名单和人数会同步更新。",
+                                      )
+                                    }
+                                  />
+                                ) : null}
+                              </details>
+                              <button
+                                type="button"
+                                className="directory-secondary"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      s.record_status === "ACTIVE"
+                                        ? "将这名学生标为退园？已有记录和家长绑定会保留，当前班级在园人数将减少，可以恢复。"
+                                        : "恢复这名学生到当前班级？",
+                                    )
+                                  )
+                                    void save(
+                                      "/students/" + s.id,
+                                      studentInput(
+                                        s,
+                                        s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
+                                      ),
+                                    );
+                                }}
+                              >
+                                {s.record_status === "ACTIVE" ? "办理退园" : "恢复学生"}
+                              </button>
+                            </>
+                          ) : null}
+                        </article>
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </div>
               {!students.length ? (
@@ -457,13 +500,14 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                       key={data.classes.map((c) => c.name).join("|")}
                       initial={fresh(data.classes[0]!.name)}
                       classes={data.classes.map((c) => c.name)}
+                      labels={labels}
                       busy={busy}
                       onSave={(v) => save("/students/" + crypto.randomUUID(), v)}
                     />
                   ) : (
                     <p>
                       {role === "admin"
-                        ? "请先创建班级，再增加学生。"
+                        ? "请先在班级清单创建班级，再增加学生。"
                         : "当前账号尚未分配班级，请联系校区管理员。"}
                     </p>
                   )}
@@ -500,17 +544,36 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
               ) : null}
             </>
           ) : (
-            <div className="directory-grid">
-              {data.staff.map((s) => (
-                <StaffCard
-                  key={s.actor_id + "-" + s.version}
-                  staff={s}
-                  classes={data.classes.map((c) => c.name)}
-                  busy={busy}
-                  save={(v) => save("/staff/" + s.actor_id, v)}
-                />
-              ))}
-              {!data.staff.length ? <p>当前校区暂无老师账号，请前往账号管理创建。</p> : null}
+            <div className="directory-groups">
+              {staffGroups
+                .filter((g) => g.staff.length > 0)
+                .map((group) => (
+                  <section className="directory-group" key={group.ref} data-class-group={group.ref}>
+                    <header>
+                      <h2>
+                        {group.ref === "__unassigned"
+                          ? "未分班老师"
+                          : (labels[group.ref] ?? group.ref)}
+                      </h2>
+                      <p>{group.staff.length} 位老师</p>
+                    </header>
+                    <div className="directory-grid">
+                      {group.staff.map((s) => (
+                        <StaffCard
+                          key={s.actor_id + "-" + s.version}
+                          staff={s}
+                          classes={data.classes.map((c) => c.name)}
+                          labels={labels}
+                          busy={busy}
+                          save={(v) => save("/staff/" + s.actor_id, v)}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              {!staffGroups.some((g) => g.staff.length > 0) && (
+                <p className="workspace-empty">当前班级暂无老师，可在账号管理中分配。</p>
+              )}
             </div>
           )}
         </>
@@ -536,11 +599,13 @@ function studentInput(s: DirectoryStudent, record_status = s.record_status): Dir
 function StudentForm({
   initial,
   classes,
+  labels,
   busy,
   onSave,
 }: {
   initial: DirectoryStudentInput;
   classes: string[];
+  labels: Record<string, string>;
   busy: boolean;
   onSave: (v: DirectoryStudentInput) => Promise<boolean>;
 }) {
@@ -610,18 +675,25 @@ function StudentForm({
             maxLength={40}
           />
         </label>
-        <label>
-          班级
-          <select
-            value={draft.class_ref}
-            disabled={"id" in initial}
-            onChange={(e) => set("class_ref", e.currentTarget.value)}
-          >
-            {classes.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        {!("id" in initial) ? (
+          <label>
+            班级
+            <select
+              value={draft.class_ref}
+              onChange={(e) => set("class_ref", e.currentTarget.value)}
+            >
+              {classes.map((c) => (
+                <option key={c} value={c}>
+                  {labels[c] ?? c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>
+            当前班级：{labels[draft.class_ref] ?? draft.class_ref}（变更班级请在下方单独提交申请）
+          </p>
+        )}
         <label>
           托管类型
           <select
@@ -712,11 +784,13 @@ function StudentForm({
 function StaffCard({
   staff: s,
   classes,
+  labels,
   busy,
   save,
 }: {
   staff: DirectoryStaff;
   classes: string[];
+  labels: Record<string, string>;
   busy: boolean;
   save: (v: unknown) => Promise<boolean>;
 }) {
@@ -724,7 +798,8 @@ function StaffCard({
     <article className="directory-person" data-directory-staff={s.actor_id}>
       <h3>{s.name}</h3>
       <p>
-        负责班级：{s.classes.join("、") || "尚未分配"} · {WORK_STATUSES[s.work_status]}
+        负责班级：{s.classes.map((c) => labels[c] ?? c).join("、") || "尚未分配"} ·{" "}
+        {WORK_STATUSES[s.work_status]}
       </p>
       <form
         className="directory-form"
@@ -755,7 +830,7 @@ function StaffCard({
                   value={cls}
                   defaultChecked={s.classes.includes(cls)}
                 />
-                {cls}
+                {labels[cls] ?? cls}
               </label>
             ))}
           </div>
@@ -794,5 +869,59 @@ function StaffCard({
         </fieldset>
       </form>
     </article>
+  );
+}
+
+function TransferForm({
+  student,
+  classes,
+  busy,
+  onSave,
+}: {
+  student: DirectoryStudent;
+  classes: { name: string; display_name?: string }[];
+  busy: boolean;
+  onSave: (destination: string) => Promise<boolean>;
+}) {
+  const [destination, setDestination] = useState("");
+  return (
+    <form
+      className="workspace-edit-form"
+      aria-label={student.name + "变更班级"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onSave(destination).then((ok) => {
+          if (ok) setDestination("");
+        });
+      }}
+    >
+      <h3>变更班级</h3>
+      <p>班级变更单独送审；其他资料请使用上方保存按钮。另一位审核人批准后生效。</p>
+      <label>
+        目标班级
+        <select
+          required
+          value={destination}
+          disabled={busy}
+          onChange={(e) => setDestination(e.target.value)}
+        >
+          <option value="">请选择同校区班级</option>
+          {classes
+            .filter((c) => c.name !== student.class_ref)
+            .map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.display_name ?? c.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label className="directory-check">
+        <input type="checkbox" required disabled={busy} />
+        已核对目标班级
+      </label>
+      <button type="submit" disabled={busy || !destination}>
+        提交转班申请
+      </button>
+    </form>
   );
 }

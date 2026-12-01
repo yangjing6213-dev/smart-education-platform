@@ -17,11 +17,9 @@ export default function StaffBindingPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <SiteBreadcrumb current="家长关系审核" />
-          <p className={sharedStyles.eyebrow}>老师任务</p>
-          <header data-page-hero><h1>家长关系审核</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务</p><h1>家长关系审核</h1><p className={sharedStyles.intro}>
             查看当前授权校区的待审核申请，批准或退回后，家长可以在自己的页面查看结果。
-          </p>
+          </p></header>
 
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="binding" />

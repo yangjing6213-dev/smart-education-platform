@@ -24,7 +24,7 @@ export default async function PickupReviewPage({ searchParams }: PageProps) {
             <h1 id="pickup-review-unavailable">无法连接接送处理服务</h1>
             <p>服务地址不在允许范围内，请从管理工作台重新打开此页面。</p>
           </header>
-        </section>
+</section>
       )}
     </AdminShell>
   );

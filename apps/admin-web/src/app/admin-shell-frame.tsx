@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
 import {
   WebsiteBreadcrumb,
-  WebsiteFooterLinks,
 } from "../../../../packages/brand-assets/website-navigation";
 import { AdminSiteInbox } from "./admin-site-inbox";
 import { CampusSelector } from "../../../user-web/src/app/web/campus-selector";
@@ -31,6 +30,7 @@ export function AdminShellFrame({
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const [openGroup,setOpenGroup]=useState<string|null>(()=>ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??"operations");
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const MenuIcon = isNavigationOpen ? X : Menu;
   const currentRoute = adminRoutesByHref.get(currentPath);
   useEffect(()=>{setOpenGroup(ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??null);},[currentPath]);
@@ -38,11 +38,14 @@ export function AdminShellFrame({
   useEffect(() => {
     if (!isNavigationOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
+      if(event.key === "Tab"){const controls=[...(sidebarRef.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),select:not(:disabled),input:not(:disabled)')??[])].filter(el=>el.getClientRects().length>0);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}return;}
       if (event.key !== "Escape") return;
       setNavigationOpen(false);
       toggleRef.current?.focus();
     };
-    const mobileLayout = window.matchMedia("(max-width: 760px)");
+    const selected=sidebarRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    (selected??sidebarRef.current?.querySelector<HTMLElement>("a[href]"))?.focus();
+    const mobileLayout = window.matchMedia("(max-width: 900px)");
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (!event.matches) setNavigationOpen(false);
     };
@@ -55,7 +58,7 @@ export function AdminShellFrame({
   }, [isNavigationOpen]);
 
   return (
-    <div className={`admin-layout${isNavigationOpen ? " nav-open" : ""}`}>
+    <div className={`admin-layout workspace-standard${isNavigationOpen ? " nav-open" : ""}`}>
       <div className="mobile-navigation-bar">
         <button
           aria-controls="admin-navigation"
@@ -85,7 +88,7 @@ export function AdminShellFrame({
           type="button"
         />
       ) : null}
-      <aside className="admin-sidebar">
+      <aside className="admin-sidebar" ref={sidebarRef}>
         <header className="admin-brand">
           <Link href="/home" prefetch={false} aria-label="同芯学园首页" className="admin-brand-link">
             <img src="/assets/admin-brand-logo.png" alt="同芯学园 TONG XIN XUE YUAN" width={762} height={226}/>
@@ -149,14 +152,8 @@ export function AdminShellFrame({
             current={currentRoute.label}
           />
         ) : null}
-        {children}
+        <div className="workspace-content">{children}</div>
         <AdminSiteInbox />
-        <footer className="admin-page-footer">
-          <a href="/home" aria-label="同芯学园首页">
-            <img className="footer-badge" src="/assets/footer-badge.png" alt="同芯学园" />
-          </a>
-          <WebsiteFooterLinks />
-        </footer>
       </main>
     </div>
   );

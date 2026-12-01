@@ -175,6 +175,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
         <Text className="mini-title">{admin ? "机构管理" : "我的评价"}</Text>
         <Text>{admin ? "维护教师团队和家长评价。" : "分享真实体验，让陪伴更好。"}</Text>
       </View>
+      {admin ? <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/classes/index"})}>班级清单</Button> : null}
       {admin ? (
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/admin/campus-people/index" })}>
           校区人员与账号管理

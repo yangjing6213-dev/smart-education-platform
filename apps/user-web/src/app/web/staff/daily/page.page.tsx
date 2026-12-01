@@ -17,11 +17,9 @@ export default function StaffDailyPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <SiteBreadcrumb current="老师工作日报" />
-          <p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p>
-          <header data-page-hero><h1>老师工作日报</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>老师工作日报</h1><p className={sharedStyles.intro}>
             按固定选项记录当日工作，提交后由负责人审核；退回的日报可以修改后重新提交。
-          </p>
+          </p></header>
           <p className={sharedStyles.notice}>
             日报供授权老师与管理人员查看，不向家长开放。
           </p>

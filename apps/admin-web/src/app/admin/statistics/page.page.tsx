@@ -21,7 +21,7 @@ export default function StatisticsPage() {
             <h1 id="statistics-unavailable-title">运营统计暂不可用</h1>
             <p>当前服务地址不在允许范围内，请从管理工作台重新打开此页面。</p>
           </header>
-        </section>
+</section>
       )}
     </AdminShell>
   );

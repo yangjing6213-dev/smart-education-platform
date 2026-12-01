@@ -11,6 +11,7 @@ export const ADMIN_ROUTES = [
   { href: "/admin/resources", label: "资源" },
   { href: "/admin/statistics", label: "运营统计" },
   { href: "/admin/learning-safety", label: "学习安全汇总" },
+  { href: "/admin/classes", label: "班级清单" },
   { href: "/admin/campus-people", label: "校区人员名单" },
   { href: "/admin/staff", label: "老师账号" },
   { href: "/admin/staff-credentials", label: "老师资格证照" },
@@ -44,6 +45,7 @@ export const ADMIN_NAV_GROUPS = [
     "hrefs": [
       "/admin/institution",
       "/admin/staff-tasks",
+      "/admin/classes",
       "/admin/campus-people",
       "/admin/fees",
       "/admin/resources",

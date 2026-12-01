@@ -22,6 +22,7 @@ import {
   resolveWebsiteIdentity,
   type CampusChoice,
   type DirectoryPayload,
+  type DirectoryClassList,
   type DirectoryStudentInput,
   type DirectoryStaffInput,
 } from "@student-care/contracts";
@@ -45,6 +46,17 @@ export interface CampusDirectoryOperations {
   campuses(scopes: DirectoryScope[]): Promise<CampusChoice[]>;
   list(ctx: DirectoryContext): Promise<DirectoryPayload>;
   createClass(ctx: DirectoryContext, name: string): Promise<void>;
+  classList(ctx: DirectoryContext): Promise<DirectoryClassList>;
+  renameClass(
+    ctx: DirectoryContext,
+    ref: string,
+    input: { name: string; version: number },
+  ): Promise<void>;
+  requestTransfer(
+    ctx: DirectoryContext,
+    id: string,
+    destination: string,
+  ): Promise<{ request_id: string; status: "PENDING" }>;
   student(ctx: DirectoryContext, id: string, input: DirectoryStudentInput): Promise<void>;
   staff(ctx: DirectoryContext, id: string, input: DirectoryStaffInput): Promise<void>;
   contact(ctx: DirectoryContext, phone: string, version: number): Promise<void>;
@@ -114,7 +126,13 @@ class CampusDirectoryController {
       return await fn();
     } catch (e) {
       if (e instanceof HttpException) throw e;
-      if (directoryObject(e) && e.code === "P2034") directoryReject(409, "VERSION_CONFLICT");
+      if (
+        directoryObject(e) &&
+        (e.code === "P2034" ||
+          e.code === "P2002" ||
+          (e.code === "P2010" && directoryObject(e.meta) && e.meta.code === "23505"))
+      )
+        directoryReject(409, "VERSION_CONFLICT");
       directoryReject(503, "DIRECTORY_UNAVAILABLE");
     }
   }
@@ -212,6 +230,67 @@ class CampusDirectoryController {
       );
     return { data: { saved: true } };
   }
+  @Get("admin/directory/classes")
+  @Header("Cache-Control", "private, no-store")
+  async classes(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "admin");
+    return { data: await this.run(() => this.ops.classList(c)) };
+  }
+  @Post("admin/directory/classes/rename")
+  @Header("Cache-Control", "private, no-store")
+  async rename(@Req() r: ApiHttpRequest, @Body() v: unknown) {
+    const c = await this.context(r, "admin");
+    if (
+      !directoryObject(v) ||
+      Object.keys(v).sort().join(",") !== "class_ref,name,version" ||
+      ![v.name, v.class_ref].every(
+        (n) =>
+          typeof n === "string" &&
+          n === n.trim() &&
+          n.length > 0 &&
+          n.length <= 80 &&
+          ![...n].some((ch) => ch.charCodeAt(0) < 32 || ch === "<" || ch === ">"),
+      ) ||
+      !Number.isSafeInteger(v.version) ||
+      Number(v.version) < 1 ||
+      Number(v.version) >= 2147483647
+    )
+      directoryReject(400, "INVALID_INPUT");
+    await this.run(() =>
+      this.ops.renameClass(c, v.class_ref as string, {
+        name: v.name as string,
+        version: v.version as number,
+      }),
+    );
+    return { data: { saved: true } };
+  }
+  @Post("admin/directory/students/:id/transfer")
+  @Header("Cache-Control", "private, no-store")
+  async adminTransfer(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.transfer(r, id, v, "admin");
+  }
+  @Post("staff/directory/students/:id/transfer")
+  @Header("Cache-Control", "private, no-store")
+  async staffTransfer(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.transfer(r, id, v, "staff");
+  }
+  private async transfer(r: ApiHttpRequest, id: string, v: unknown, role: string) {
+    const c = await this.context(r, role);
+    if (
+      !directoryUuid(id) ||
+      !directoryObject(v) ||
+      Object.keys(v).join(",") !== "destination_class_ref" ||
+      typeof v.destination_class_ref !== "string" ||
+      v.destination_class_ref.trim() !== v.destination_class_ref ||
+      !v.destination_class_ref ||
+      v.destination_class_ref.length > 80
+    )
+      directoryReject(400, "INVALID_INPUT");
+    const receipt = await this.run(() =>
+      this.ops.requestTransfer(c, id, v.destination_class_ref as string),
+    );
+    return { data: { saved: true, ...receipt } };
+  }
   @Post("admin/directory/classes")
   @Header("Cache-Control", "private, no-store")
   async createClass(@Req() r: ApiHttpRequest, @Body() v: unknown) {
@@ -223,7 +302,7 @@ class CampusDirectoryController {
       v.name !== v.name.trim() ||
       !v.name ||
       v.name.length > 80 ||
-      [...v.name].some(c=>c.charCodeAt(0)<32||c==="<"||c===">")
+      [...v.name].some((c) => c.charCodeAt(0) < 32 || c === "<" || c === ">")
     )
       directoryReject(400, "INVALID_INPUT");
     await this.run(() => this.ops.createClass(c, v.name as string));

@@ -90,7 +90,8 @@ async function classes(db: Database, context: StudentTransferContext): Promise<S
     distinct: ["classRef"],
     orderBy: { classRef: "asc" },
   });
-  return new Set(rows.map((row) => row.classRef));
+  const registered=await db.$queryRaw<{class_ref:string}[]>`SELECT class_ref FROM campus_classes WHERE tenant_id=${context.tenantId}::uuid AND campus_id=${context.campusId}::uuid AND status='ACTIVE'`;
+  return new Set([...rows.map(row=>row.classRef),...registered.map(row=>row.class_ref)]);
 }
 
 export class PrismaStudentTransferService implements StudentTransferOperations {

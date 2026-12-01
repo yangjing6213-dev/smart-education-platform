@@ -15,11 +15,9 @@ export default function ParentLeavePage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={sharedStyles.container}>
           <SiteBreadcrumb current="请假申请" />
-          <p className={sharedStyles.eyebrow}>家长服务</p>
-          <header data-page-hero><h1>请假申请</h1></header>
-          <p className={sharedStyles.intro}>
+          <header data-page-hero><p className={sharedStyles.eyebrow}>家长服务</p><h1>请假申请</h1><p className={sharedStyles.intro}>
             提交孩子的请假日期和原因，查看机构处理结果；被退回后可修改并重新提交。
-          </p>
+          </p></header>
           <p className={sharedStyles.notice}>
             在这里提交请假申请，由负责班级的老师审核；请假结果请与老师确认。
           </p>

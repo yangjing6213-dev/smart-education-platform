@@ -171,7 +171,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       <main id="main-content" className={shared.main}>
         <div className={shared.container + " " + layout.staffContainer}>
           <SiteBreadcrumb current={title} />
-          <header data-page-hero><h1>{title}</h1></header>
+          <header data-page-hero><h1>{title}</h1><p>查看、搜索和收藏当前授权范围内的{title}。</p></header>
           <div className={layout.staffLayout}>
             <aside aria-label="老师资料导航">
               <StaffNavigation active={collection} />
