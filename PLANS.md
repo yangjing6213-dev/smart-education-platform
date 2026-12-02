@@ -2456,3 +2456,14 @@ Mini 路由回归写集补充：apps/mini-program-taro/test/staff-monthly-page.t
 本地补充全旧套件检查另行保留：user-web旧模拟服务入口断言8项与既有导航不符；admin旧library本机模拟1项503、1项预置skip；它们的产品处理器/断言与基线相同，未削弱。源码公共页测试所需esbuild本机版本错配、Linux测试依赖缺失，按INFRASTRUCTURE_ISSUE记录并停止该补充套件试错；实际Linux产品构建和72入口144次浏览器结果分列。此类结果不伪称为通过，也不替代本批真实产品门禁。当前为单代理自检，不称独立QA。
 
 LOCAL_IMPLEMENTATION_AND_TARGETED_VALIDATION=PASS；新增迁移202612020001_class_directory及三列UPDATE授权仍PENDING_OWNER_APPROVAL（说明artifacts/rc-a1652/run/workspace-standard/implementation/migration-approval.md，SQL 665DD6370503E81C0AFC4C4F7AAACBD7AAC363EF3600E957CAB548E0D97449C6）。本次PUSH/WEBSITE_DEPLOY/MINI_UPLOAD=NOT_EXECUTED，数据库迁移/授权/远端写入均未执行。后续批准后按既有目标、全部门禁与同包哈希执行，不覆盖正在审核的Mini1.0.6。
+
+
+### 2026-12-02 工作台标准模板实际发布（替代上节等待授权状态）
+
+负责人已明确批准本次班级数据库迁移及三列更新权限，原SQL 665DD6370503E81C0AFC4C4F7AAACBD7AAC363EF3600E957CAB548E0D97449C6 和列权限22C2AFB1239AC5830A30A680AFEA944763D8A7BDD1867DFD5CDFDE26550747CA保持。15项本地门禁与同包原生验证通过后，产品提交5290a4ccd870eaec0e224826578d7f4611b5331e已推送至原GitHub目标分支；获批迁移执行成功、原53项哈希保持、54项目录一致，临时迁移身份撤销且复验不存在，仅新增display_name/version/updated_at列UPDATE，未写入账号或业务资料。
+
+网站和共享API已部署、逐文件核对用户站2448、管理站2417、API/目录381文件；网站根/opt/enhe-trial/releases/a1652-workspace-standard，端口18411/18412，API保留既有14646服务。Mini网关三个精确路由规则已接通，原网页私有网关保持。公网登录/访客/匿名权限、新样式哈希、桌面和手机登录布局及页尾通过。旧包和API备份保留，未新建付费资源。
+
+Mini1.0.7官方CLI上传成功（1490852字节、42页、176文件），上传及预览后仍与原生验收副本同哈希；官方成员预览码已保存。负责人本轮说明线上1.0.5、审核1.0.6仍在审核。1.0.6未撤回，1.0.7尚未提交审核或正式发布；平台页面因Edge通道超时未直接读回，手机正式版不冒称已更新。剩余边界为保留现有审核，待其结果后提交1.0.7审核并在通过后发布。此前本地验证期间的合成进程/临时凭据已清理，历史保留。
+
+当前真实状态：WEBSITE_DEPLOYED_AND_VERIFIED=YES；SHARED_API_DEPLOYED_AND_VERIFIED=YES；MINI_1_0_7_DEVELOPMENT_UPLOADED=YES；MINI_1_0_7_AUDIT_SUBMITTED=NO_WAIT_EXISTING_REVIEW；MINI_PRODUCTION_PUBLISHED=NO。整体PARTIAL，不能写成三端正式发布完成。回执artifacts/rc-a1652/run/workspace-standard/implementation/release/{release-final.json,report.md,gates-approved.json,remote-migrate.json,remote-deploy-sites.json,remote-readback.json,mini-gateway-apply.json,public-and-git.json,mini-upload-command.json}。
