@@ -1,0 +1,88 @@
+{
+  "status": "PASS_DEVTOOLS_SOFTWARE_ACCEPTANCE_PHONE_PENDING",
+  "artifact": "1bac5df5061bbdeef1ad72f9b93aeca7a24c2e14186d96eb03c6c67cacb1e6d4",
+  "pages": 42,
+  "passRecordsIncludingPageChecksAndRetests": 108,
+  "automatedTests": 284,
+  "stages": 15,
+  "productIssuesClosed": [
+    "MINI-01",
+    "MINI-02",
+    "MINI-03",
+    "MINI-04",
+    "MINI-05"
+  ],
+  "physicalCamera": "NOT_RUN",
+  "physicalFilePicker": "NOT_RUN",
+  "productionWrites": 0,
+  "testsAreSynthetic": true,
+  "reviewer": "single agent with a separate self-check; not independent QA",
+  "sourceWriteSet": [
+    "PLANS.md",
+    "apps/mini-program-taro/src/auth/invite-session.ts",
+    "apps/mini-program-taro/src/pages/admin/audit/index.tsx",
+    "apps/mini-program-taro/src/pages/parent/learning/index.tsx",
+    "apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx",
+    "apps/mini-program-taro/src/pickup/parent-pickup.ts",
+    "apps/mini-program-taro/test/child-monthly-pages.test.mjs",
+    "apps/mini-program-taro/test/invite-session.test.mjs",
+    "apps/mini-program-taro/test/pickup-client.test.mjs",
+    "apps/mini-program-taro/test/pickup-pages.test.mjs",
+    "docs/exec-plans/active/project-completion.md"
+  ],
+  "evidence": [
+    {
+      "path": "acceptance-report.md",
+      "sha256": "710a35da4e9540272cb2c87914f3fc585c15e20da3a878433ca1289648a760b0"
+    },
+    {
+      "path": "acceptance-matrix.json",
+      "sha256": "cd4497acb523de0ee3e0d77b7825affaa0293dbe4ac029a56ead1983439fab92"
+    },
+    {
+      "path": "artifact-v3.json",
+      "sha256": "d2d37923211d04407c82a5bdec305d10241a09916891d86fe795c6b5ee8c829f"
+    },
+    {
+      "path": "gates-v3.json",
+      "sha256": "24b250162ed854baf78a31f5503b7e2eb2dfbfdc5b63b030d1754ddc6e739434"
+    },
+    {
+      "path": "source-inputs-v3.json",
+      "sha256": "77310ea51c18389826615ca70afbaa4e4b6a7aae415df70998f2a58e8eb289f3"
+    },
+    {
+      "path": "native-progress-final.json",
+      "sha256": "c0c2551a6a113aa0a7d22e7f59ceff10a194ef0f74c0602c2d699cc550bdf8f0"
+    },
+    {
+      "path": "native-progress-v3.json",
+      "sha256": "c6f5ccf329279e9de2d4df69a523603f2ec210ed2eb572d88b2f1e25d4832d32"
+    },
+    {
+      "path": "native-qr-decoding.json",
+      "sha256": "7e41e8feeba5b53aaa525944f3d5edaa274818b4838c4824fe323f487f98c1fb"
+    },
+    {
+      "path": "native-photo-decoding.json",
+      "sha256": "d6ad79958fb91af598626a254051963aee4f02fcb010a1050d89da1e4e28f9da"
+    },
+    {
+      "path": "runtime-attestation.json",
+      "sha256": "214f6381684b29fe4f33e3dd5d51b94387a97f48a97660f6c4caab6e846b65bc"
+    },
+    {
+      "path": "full-mini-tests-v3.log",
+      "sha256": "592b608715205b2707a18534337c9eb04deebb113f208c3b0bb99c125305f3dd"
+    },
+    {
+      "path": "mini-typecheck-v3.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build-v3-command.log",
+      "sha256": "611cf82324917d47ce6008ed79a7b04e867aeb2f6480262179a83f26d62ae7b4"
+    }
+  ],
+  "evidenceStorage": "Detailed runtime evidence retained in local task artifacts; no credentials or screenshots of pickup QR are committed."
+}

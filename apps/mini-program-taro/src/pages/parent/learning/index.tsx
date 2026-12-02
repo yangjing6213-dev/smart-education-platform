@@ -572,7 +572,7 @@ export default function ParentFixedLearningPage() {
                         loading={pending === "hint"}
                         onClick={() => void requestHint()}
                       >
-                        查看第 {nextHint + 1} 层提示
+                        查看第 {nextHint} 层提示
                       </Button>
                     ) : null}
 

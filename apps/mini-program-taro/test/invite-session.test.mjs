@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { URL } from "node:url";
+import { runInNewContext } from "node:vm";
 
 const inviteSessionModule = await import("../src/auth/invite-session.ts").catch((error) => {
   if (error?.code === "ERR_MODULE_NOT_FOUND") return null;
@@ -996,6 +997,23 @@ test("image uploads keep bearer private, enforce admin role, safe path and size"
   await assert.rejects(parent.postPhotoAuthenticated(path,new ArrayBuffer(33),2),e=>e.statusCode===403);
 });
 
+
+test("photo upload accepts actual cross-realm buffers but rejects spoofed buffer objects", async () => {
+  const bytes=runInNewContext("new ArrayBuffer(70)");
+  assert.equal(bytes instanceof ArrayBuffer,false);
+  let uploads=0;
+  const identity={...parentIdentity,memberships:[{status:"ACTIVE",capabilities:["memberships:manage","content:publish"]}]};
+  const {session}=createHarness({storedSession:{accessToken:token,expiresAt},request:async(url,options)=>{
+    if(new URL(url).pathname==="/me")return{statusCode:200,data:{data:identity}};
+    uploads++;assert.equal(options.data,bytes);return{statusCode:201,data:{data:{saved:true}}};
+  }});
+  await session.restore();
+  const path="/admin/community/teachers/00000000-0000-4000-8000-000000000001/photo";
+  assert.deepEqual(await session.postPhotoAuthenticated(path,bytes,1),{saved:true});
+  for(const invalid of [runInNewContext("new ArrayBuffer(32)"),runInNewContext("new ArrayBuffer(3145729)"),new Uint8Array(70),{byteLength:70,[Symbol.toStringTag]:"ArrayBuffer"},null])
+    await assert.rejects(session.postPhotoAuthenticated(path,invalid,1));
+  assert.equal(uploads,1);
+});
 
 test("concurrent page components share one verified restore result", async () => {
   let release, reads=0;

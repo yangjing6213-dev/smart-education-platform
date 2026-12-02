@@ -167,7 +167,7 @@ export default function Page() {
         </>
       ) : null}
       <Text className="mini-audit-message">
-        此处不含健康、通知和账号安全记录；历史事件未记录校区时不归入任一校区。
+        此处包含发生时校区归属明确的账号与会话安全事件，不含健康和通知记录；历史事件未记录校区时不归入任一校区。
       </Text>
       <View className="mini-audit-footer">
         <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>

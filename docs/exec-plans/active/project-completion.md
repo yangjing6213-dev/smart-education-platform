@@ -12975,3 +12975,26 @@ LOCAL_IMPLEMENTATION_AND_TARGETED_VALIDATION=PASS；新增迁移202612020001_cla
 Mini1.0.7官方CLI上传成功（1490852字节、42页、176文件），上传及预览后仍与原生验收副本同哈希；官方成员预览码已保存。负责人本轮说明线上1.0.5、审核1.0.6仍在审核。1.0.6未撤回，1.0.7尚未提交审核或正式发布；平台页面因Edge通道超时未直接读回，手机正式版不冒称已更新。剩余边界为保留现有审核，待其结果后提交1.0.7审核并在通过后发布。此前本地验证期间的合成进程/临时凭据已清理，历史保留。
 
 当前真实状态：WEBSITE_DEPLOYED_AND_VERIFIED=YES；SHARED_API_DEPLOYED_AND_VERIFIED=YES；MINI_1_0_7_DEVELOPMENT_UPLOADED=YES；MINI_1_0_7_AUDIT_SUBMITTED=NO_WAIT_EXISTING_REVIEW；MINI_PRODUCTION_PUBLISHED=NO。整体PARTIAL，不能写成三端正式发布完成。回执artifacts/rc-a1652/run/workspace-standard/implementation/release/{release-final.json,report.md,gates-approved.json,remote-migrate.json,remote-deploy-sites.json,remote-readback.json,mini-gateway-apply.json,public-and-git.json,mini-upload-command.json}。
+
+
+### 2026-12-02 Mini1.0.7逐项全流程验收
+
+负责人明确要求完成小程序全部功能的逐项全流程验收。以已上传1.0.7（42页/176文件，artifact a41f4a0062ff81a5672ef57b6bf30500e13cf8d9df305f4445bf7e25d6e519e9）为候选，在独立PostgreSQL56546及真实Nest API执行原生页面操作、持久化读回、三角色交接、失败重试及校区/班级隔离。开发工具原生运行、自动化组件测试和手机真机分别记载，不能互相替代。保留审核中1.0.6及所有现网业务资料，不执行生产业务写入。
+
+本轮初始写集仅MODIFY PLANS.md、docs/exec-plans/active/project-completion.md；CREATE artifacts/rc-a1652/run/mini-full-flow-107/** 和ACL受限 mini-full-flow-107-private/**（随机本地合成凭据，结束清空）。产品写集初始为空，发现缺陷时先补精确路径再修复。复用既有依赖，不安装/升级。先盘点42页和实际操作，再逐项原生验收及跨端回读，最后修复复测并交付一份完整矩阵和证据。不得将局部PASS写成全部功能PASS；手机/平台未执行项如实保留。
+
+
+本轮验收缺陷补充精确写集（先记录后修复）：MODIFY apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx、src/pages/admin/audit/index.tsx、test/child-monthly-pages.test.mjs。MINI-01为零来源月报显示可提交但API409，界面需禁用并说明前置；MINI-02为审计已展示账号安全事件但页尾仍宣称不含。无数据库/权限变化；新旧Mini产物独立封存，复用全部不变测试并对新包重跑相关原生及发布门禁。
+
+
+MINI-03真实原生缺陷：生成接送凭证HTTP200但Mini仍按旧两字段解析，页面进入ERROR。补充MODIFY apps/mini-program-taro/src/pickup/parent-pickup.ts、test/pickup-client.test.mjs；严格接收后端四字段并核对当前授权ID/版本，拒绝错配和多余字段，返回页面只需的临时凭证/期限。共享API及数据库不变。
+
+
+MINI-03回归写集补充MODIFY apps/mini-program-taro/test/pickup-pages.test.mjs：保留原二维码清除/身份切换/过期断言，将合成服务回执改为现行四字段契约。
+
+
+MINI-04显示修正写集：MODIFY apps/mini-program-taro/src/pages/parent/learning/index.tsx。原生已验证请求层级0至3，但按钮显示1至4，与家长设置的第3层上限不一致；改为显示实际0至3，不更改提示内容、学习流程或服务端限制，最终新包重新实点验证。
+
+MINI-05原生文件缺陷写集：MODIFY apps/mini-program-taro/src/auth/invite-session.ts、test/invite-session.test.mjs。官方开发者工具实际wx文件读取返回跨JavaScript上下文的ArrayBuffer，instanceof误判；用原生byteLength getter核实真实缓冲区及33字节至3MB范围，拒绝伪造对象、TypedArray和越界尺寸。保留路径、版本、角色和后端PNG校验；不改数据库、API或权限。先增加跨上下文失败用例再修复，重新构建封包并实测原生上传/发布/撤回。
+
+小程序逐项验收阶段回执（2026-12-02）：官方微信开发者工具42页与各业务主链、五校区切换及老师调岗跨端失效、角色/租户隔离均已执行。修复MINI-01至05，自动回归284/284且无跳过；TypeScript/Taro构建exit 0，15项本地发布门禁PASS（12项API/网站同源证据经哈希复核复用）。最后包1bac5df5061bbdeef1ad72f9b93aeca7a24c2e14186d96eb03c6c67cacb1e6d4，42页176文件，源码输入215条匹配；与前业务候选仅common.js中的文件校验变化。最后包重跑所有页面、修复路径和新孩子完整到离校；真实二维码画布解码、PNG字节原生解码及撤回404通过。证据与一份有效矩阵在artifacts/rc-a1652/run/mini-full-flow-107/{acceptance-report.md,acceptance-matrix.json,gates-v3.json,native-progress-v3.json}。手机摄像头及微信文件选择NOT_RUN，已打开专用二维码等负责人扫码，不能当作真机完成。没有API/网站/数据库变更或现网业务写入，不重部署相同网站；已在审核版本不撤回或覆盖。推送和开发包上传沿用已获批范围，均须核对具体回执后报告，未上传不得称已上传。

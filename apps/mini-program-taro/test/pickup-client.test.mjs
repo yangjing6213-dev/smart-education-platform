@@ -27,6 +27,20 @@ const authorization = {
   endTime: "19:00",
 };
 
+test("凭证回执必须匹配所选授权和版本，拒绝旧版及额外私有字段", async () => {
+  const response = { authorizationId: id, authorizationVersion: 2, credential, expiresAt: "2099-10-25T06:05:00.000Z" };
+  assert.deepEqual(await pickup.issueParentPickupCredential(async () => response, id, 2), {
+    credential, expiresAt: response.expiresAt,
+  });
+  for (const wrong of [
+    { ...response, authorizationId: bindingId },
+    { ...response, authorizationVersion: 3 },
+    { ...response, authorizationVersion: "2" },
+    { credential, expiresAt: response.expiresAt },
+    { ...response, guardianPhone: "private" },
+  ]) await assert.rejects(pickup.issueParentPickupCredential(async () => wrong, id, 2), /凭证/u);
+});
+
 test("parent pickup reader accepts only the scoped API projection", async () => {
   assert.ok(pickup?.loadParentPickup, "parent pickup reader must exist");
   const projection = {
@@ -71,7 +85,7 @@ test("parent pickup actions send selected version and return only credential dat
   const calls = [];
   const post = async (path, body) => {
     calls.push({ path, body });
-    if (path.endsWith("/credential")) return { credential, expiresAt: "2026-10-25T06:05:00.000Z" };
+    if (path.endsWith("/credential")) return { authorizationId: id, authorizationVersion: 2, credential, expiresAt: "2026-10-25T06:05:00.000Z" };
     return authorization;
   };
   const input = {

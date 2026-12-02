@@ -1,0 +1,458 @@
+{
+  "summary": {
+    "status": "PASS_DEVTOOLS_FULL_FUNCTIONAL_SCOPE",
+    "hardwareStatus": "WAITING_FOR_PHYSICAL_PHONE",
+    "artifact": "1bac5df5061bbdeef1ad72f9b93aeca7a24c2e14186d96eb03c6c67cacb1e6d4",
+    "pages": 42,
+    "sourceFiles": 215,
+    "automatedTests": {
+      "pass": 284,
+      "fail": 0,
+      "skipped": 0
+    },
+    "localReleaseStages": 15,
+    "productDefectsFixed": 5,
+    "productionWrites": 0,
+    "physicalCamera": "NOT_RUN",
+    "physicalWeChatFilePicker": "NOT_RUN",
+    "fixtureAreas": [
+      "bind/release/reapply",
+      "leave return/resubmit/approve",
+      "daily/care/monthlies review/publish",
+      "learning controls/hints/human summary",
+      "health/notice read+ack+revoke",
+      "arrival/pickup/replay refusal",
+      "supply requests",
+      "class/student/account linkage",
+      "campus/tenant/role isolation"
+    ],
+    "method": "Single-agent verification using native UI events in official DevTools and actual isolated Nest/PostgreSQL; no canned business responses. Website approvals use sealed Linux website packages.",
+    "candidateRelation": "Original functional flows used 6b8ec99f. Final 1bac5df5 differs only in common.js for cross-realm photo-buffer validation; all 42 pages, five campuses, role denials, repaired paths, a new full arrival/pickup chain, actual QR bitmap and PNG decoding reverified on final package."
+  },
+  "matrix": [
+    {
+      "path": "pages/visitor/home/index",
+      "name": "首页、轮播、菜单",
+      "behavior": "自动轮播/标题、暂停恢复、原生LOGO解码、真实导航",
+      "status": "PASS",
+      "evidence": [
+        "V03-native-gallery-observed-cycle-pause-resume",
+        "V3-V00-nine-visitor-pages-brand-logo-and-navigation"
+      ]
+    },
+    {
+      "path": "pages/visitor/institution/index",
+      "name": "学园介绍",
+      "behavior": "内容加载与站内导航",
+      "status": "PASS",
+      "evidence": [
+        "V3-V00-nine-visitor-pages-brand-logo-and-navigation"
+      ]
+    },
+    {
+      "path": "pages/visitor/teachers/index",
+      "name": "教师团队",
+      "behavior": "新增/编辑/公开/撤下、真实PNG上传和原生解码、旧链接404",
+      "status": "PASS",
+      "evidence": [
+        "C02-native-teacher-profile-save-publish-public-withdraw",
+        "C03-native-synthetic-PNG-file-read-upload-publish-withdraw",
+        "V3-C04-native-photo-public-bytes-native-decoder-and-withdraw-404"
+      ]
+    },
+    {
+      "path": "pages/visitor/contact/index",
+      "name": "预约咨询",
+      "behavior": "授权开关、空输入拒绝、提交、管理站收件读回",
+      "status": "PASS",
+      "evidence": [
+        "V04-native-contact-validation-consent-submit-admin-inbox"
+      ]
+    },
+    {
+      "path": "pages/visitor/home-school/index",
+      "name": "家校共育",
+      "behavior": "公开说明与入口，不把示例当真实消息",
+      "status": "PASS",
+      "evidence": [
+        "V3-V00-nine-visitor-pages-brand-logo-and-navigation"
+      ]
+    },
+    {
+      "path": "pages/visitor/day-flow/index",
+      "name": "服务方向",
+      "behavior": "公开内容与导航",
+      "status": "PASS",
+      "evidence": [
+        "V3-V00-nine-visitor-pages-brand-logo-and-navigation"
+      ]
+    },
+    {
+      "path": "pages/visitor/activities/index",
+      "name": "活动列表",
+      "behavior": "已发布可见、日期空态、清筛选、进入详情",
+      "status": "PASS",
+      "evidence": [
+        "V02-native-published-activity-list-filter-detail-and-back"
+      ]
+    },
+    {
+      "path": "pages/visitor/activity-detail/index",
+      "name": "活动详情",
+      "behavior": "实际发布活动详情与返回",
+      "status": "PASS",
+      "evidence": [
+        "V02-native-published-activity-list-filter-detail-and-back",
+        "V3-V00-nine-visitor-pages-brand-logo-and-navigation"
+      ]
+    },
+    {
+      "path": "pages/visitor/meals/index",
+      "name": "餐食安排",
+      "behavior": "网页草稿不公开/发布后原生读回/日期切换/下架隐藏，校区隔离",
+      "status": "PASS",
+      "evidence": [
+        "V3-V01-website-meal-draft-publish-native-date-read-withdraw-hide"
+      ]
+    },
+    {
+      "path": "pages/auth/login/index",
+      "name": "受邀登录",
+      "behavior": "三角色登录/退出、错误角色与匿名拒绝、新账号登录、旧凭据失效",
+      "status": "PASS",
+      "evidence": [
+        "R02-native-cross-role-and-anonymous-entry-no-prior-data",
+        "R04-final-native-three-role-login-logout",
+        "U02-native-change-username-password-relogin-and-logout-all"
+      ]
+    },
+    {
+      "path": "pages/account/index",
+      "name": "我的账号",
+      "behavior": "家长更名、老师更名审核、改用户名/密码、全设备退出、五校区切换",
+      "status": "PASS",
+      "evidence": [
+        "U01-native-parent-name-and-teacher-name-request-reviewed-on-web",
+        "U02-native-change-username-password-relogin-and-logout-all",
+        "D03-native-owner-five-campus-select-refresh-and-record-isolation"
+      ]
+    },
+    {
+      "path": "pages/parent/home/index",
+      "name": "家长首页",
+      "behavior": "已批准孩子、设置保存、联系意向立即成功与刷新、限定人工发布摘要",
+      "status": "PASS",
+      "evidence": [
+        "P01-native-learning-settings-contact-and-same-class-teacher-followup",
+        "P03-native-teacher-human-summary-publish-parent-limited-read"
+      ]
+    },
+    {
+      "path": "pages/parent/reviews/index",
+      "name": "我的评价",
+      "behavior": "提交、管理员审核不展示/展示、家长撤回后公开消失",
+      "status": "PASS",
+      "evidence": [
+        "C01-parent-native-review-admin-not-featured-featured-parent-withdraw"
+      ]
+    },
+    {
+      "path": "pages/admin/community/index",
+      "name": "教师和评价管理",
+      "behavior": "教师保存/公开/撤下、评价审核、文件上传、管理导航",
+      "status": "PASS",
+      "evidence": [
+        "C01-parent-native-review-admin-not-featured-featured-parent-withdraw",
+        "C02-native-teacher-profile-save-publish-public-withdraw",
+        "C03-native-synthetic-PNG-file-read-upload-publish-withdraw"
+      ]
+    },
+    {
+      "path": "pages/admin/operations/index",
+      "name": "管理与复核",
+      "behavior": "三用途授权留存复核、隐私受理反馈、老师支持材料/人工复核/招聘、独立平台支持事项",
+      "status": "PASS",
+      "evidence": [
+        "G03-native-admin-retention-review-parent-only-read-no-regrant",
+        "G04-native-delete-request-admin-receive-feedback-parent-read-no-business-delete",
+        "A04-native-support-material-review-and-recruitment-state",
+        "A07-platform-web-create-native-accept-close-role-isolation"
+      ]
+    },
+    {
+      "path": "pages/admin/classes/index",
+      "name": "班级清单",
+      "behavior": "创建、修改显示名、人数与名单联动、切校区",
+      "status": "PASS",
+      "evidence": [
+        "A01-native-create-rename-class-persistent-directory-readback",
+        "D01-native-create-edit-archive-restore-student-and-class-counts",
+        "D02-native-class-transfer-request-separate-website-review-roster-counts"
+      ]
+    },
+    {
+      "path": "pages/admin/campus-people/index",
+      "name": "校区人员与账号",
+      "behavior": "新增/编辑/退园/恢复、转班独立审批、三角色账号创建、老师调岗跨端失效",
+      "status": "PASS",
+      "evidence": [
+        "D01-native-create-edit-archive-restore-student-and-class-counts",
+        "D02-native-class-transfer-request-separate-website-review-roster-counts",
+        "U03-native-create-teacher-parent-admin-campus-class-and-binding",
+        "D04-website-change-teacher-class-and-campus-native-session-revocation-and-new-scope"
+      ]
+    },
+    {
+      "path": "pages/staff/students/index",
+      "name": "班级学生名单",
+      "behavior": "负责班级范围、转班后消失、到校登记、离校后不可重复到校、调岗新范围",
+      "status": "PASS",
+      "evidence": [
+        "V3-K01-native-teacher-confirm-arrival-persisted",
+        "V3-K03-native-used-credential-rejected-no-second-departure-or-arrival",
+        "D04-website-change-teacher-class-and-campus-native-session-revocation-and-new-scope"
+      ]
+    },
+    {
+      "path": "pages/parent/notices/index",
+      "name": "站内通知",
+      "behavior": "独立审核和发布、家长已读/确认、刷新、撤回隐藏",
+      "status": "PASS",
+      "evidence": [
+        "N01-website-class-notice-review-publish-native-parent-read-ack-revoke"
+      ]
+    },
+    {
+      "path": "pages/parent/fees/index",
+      "name": "费用记录",
+      "behavior": "网页0元保存、原生读回、撤回隐藏",
+      "status": "PASS",
+      "evidence": [
+        "F01-website-zero-fee-native-parent-read-refresh-and-withdraw"
+      ]
+    },
+    {
+      "path": "pages/parent/child-monthly/index",
+      "name": "孩子个人月报",
+      "behavior": "负责人审核与单独发布、家长确认、来源变化重审后新回执",
+      "status": "PASS",
+      "evidence": [
+        "S08-child-monthly-website-review-publish-native-parent-confirm",
+        "S10-source-change-daily-and-two-monthlies-recheck-not-auto-publish"
+      ]
+    },
+    {
+      "path": "pages/parent/learning/index",
+      "name": "学习与监督",
+      "behavior": "固定练习、0至3层提示、巩固、完成读回、撤回后原会话不可继续",
+      "status": "PASS",
+      "evidence": [
+        "V3-MINI04-native-hint-labels-zero-through-three-and-completion",
+        "G02-native-three-purpose-consent-withdrawal-closes-active-session"
+      ]
+    },
+    {
+      "path": "pages/parent/binding/index",
+      "name": "绑定与用途授权",
+      "behavior": "申请/审核/解除/重新申请、三用途独立授权撤回、留存说明仅本人",
+      "status": "PASS",
+      "evidence": [
+        "B01-native-apply-review-release-reapply-persisted",
+        "G01-native-purpose-specific-consent-main-care",
+        "G02-native-three-purpose-consent-withdrawal-closes-active-session",
+        "G03-native-admin-retention-review-parent-only-read-no-regrant"
+      ]
+    },
+    {
+      "path": "pages/parent/privacy/index",
+      "name": "隐私申请",
+      "behavior": "删除申请受理/反馈并明确未删除、复制申请撤回、业务记录保持",
+      "status": "PASS",
+      "evidence": [
+        "G04-native-delete-request-admin-receive-feedback-parent-read-no-business-delete"
+      ]
+    },
+    {
+      "path": "pages/parent/pickup/index",
+      "name": "接送授权与记录",
+      "behavior": "授权草稿/启用/签发、真实画布解码、老师核验离校、家长唯一回执",
+      "status": "PASS",
+      "evidence": [
+        "V3-K02-native-parent-authorization-qr-teacher-scan-checks-depart-parent-read",
+        "V3-K05-actual-native-canvas-decodes-to-issued-credential-without-storage"
+      ]
+    },
+    {
+      "path": "pages/parent/care-record/index",
+      "name": "成长记录",
+      "behavior": "用途授权后可见、打开标记已读/知悉、撤回隐藏、重新发布需新回执",
+      "status": "PASS",
+      "evidence": [
+        "S06-parent-native-open-care-and-ack-after-website-publish",
+        "S09-care-revoke-republish-requires-new-parent-receipt"
+      ]
+    },
+    {
+      "path": "pages/parent/leave/index",
+      "name": "请假申请",
+      "behavior": "提交/退回/修改重提/老师批准/家长确认；已确认记录无撤回入口",
+      "status": "PASS",
+      "evidence": [
+        "L01-parent-submit-teacher-return-resubmit-approve-parent-acknowledge-withdraw"
+      ]
+    },
+    {
+      "path": "pages/parent/health-notices/index",
+      "name": "健康消息",
+      "behavior": "有效健康授权、审核与单独发布、已读知悉、撤回隐藏",
+      "status": "PASS",
+      "evidence": [
+        "H01-dedicated-health-author-native-draft-submit-website-review-publish-parent-read-ack",
+        "H02-health-revoke-hides-native-parent-not-other-family-data"
+      ]
+    },
+    {
+      "path": "pages/staff/workbench/index",
+      "name": "老师工作台",
+      "behavior": "岗位能力一致的入口、正常老师和健康作者入口、无班级反例",
+      "status": "PASS",
+      "evidence": [
+        "H01-dedicated-health-author-native-draft-submit-website-review-publish-parent-read-ack",
+        "U02-native-change-username-password-relogin-and-logout-all",
+        "R02-native-cross-role-and-anonymous-entry-no-prior-data"
+      ]
+    },
+    {
+      "path": "pages/staff/learning/index",
+      "name": "学习跟进与复核",
+      "behavior": "班级联系意向和教学摘要、老师人工发布、家长限定摘要",
+      "status": "PASS",
+      "evidence": [
+        "P01-native-learning-settings-contact-and-same-class-teacher-followup",
+        "P03-native-teacher-human-summary-publish-parent-limited-read"
+      ]
+    },
+    {
+      "path": "pages/staff/supplies/index",
+      "name": "物资申请",
+      "behavior": "草稿/修改/提交/退回重提/可领/本人领取/刷新、缺货与取消、非法数量",
+      "status": "PASS",
+      "evidence": [
+        "M01-supply-native-draft-submit-return-edit-approve-claim-readback",
+        "M02-native-invalid-quantity-missing-stock-draft-and-submitted-cancel"
+      ]
+    },
+    {
+      "path": "pages/admin/supplies/index",
+      "name": "物资审核",
+      "behavior": "退回、确认可领、缺货、老师领取回读",
+      "status": "PASS",
+      "evidence": [
+        "M01-supply-native-draft-submit-return-edit-approve-claim-readback",
+        "M02-native-invalid-quantity-missing-stock-draft-and-submitted-cancel"
+      ]
+    },
+    {
+      "path": "pages/admin/statistics/index",
+      "name": "运营统计",
+      "behavior": "日期/班级筛选、非零四类合计、空态、刷新稳定与同API一致",
+      "status": "PASS",
+      "evidence": [
+        "A06-native-statistics-filter-and-same-api-sums",
+        "V3-A06-native-nonzero-statistics-classes-date-sums-and-refresh"
+      ]
+    },
+    {
+      "path": "pages/admin/staff-credentials/index",
+      "name": "老师资格证照",
+      "behavior": "登记/修改/历史版本、到期信息、角色拒绝",
+      "status": "PASS",
+      "evidence": [
+        "A03-native-staff-credential-register-edit-history",
+        "R03-real-service-campus-tenant-and-role-denials"
+      ]
+    },
+    {
+      "path": "pages/admin/audit/index",
+      "name": "审计日志",
+      "behavior": "真实账号事件、翻页、非法日期不请求、断网中文提示与刷新恢复、页尾真实边界",
+      "status": "PASS",
+      "evidence": [
+        "A05-native-audit-pagination-invalid-date-network-retry",
+        "V3-MINI02-audit-footer-matches-account-security-boundary"
+      ]
+    },
+    {
+      "path": "pages/staff/pickup/index",
+      "name": "接送核验与异常",
+      "behavior": "扫码结果进表单、查询、三项核对、确认离校、凭证重放409、异常登记/重复409/网站跟进结案/原生回读",
+      "status": "PASS",
+      "evidence": [
+        "V3-K02-native-parent-authorization-qr-teacher-scan-checks-depart-parent-read",
+        "V3-K03-native-used-credential-rejected-no-second-departure-or-arrival",
+        "K04-native-report-duplicate-web-follow-close-native-read"
+      ]
+    },
+    {
+      "path": "pages/staff/care-record/index",
+      "name": "成长记录填写",
+      "behavior": "草稿提交、网页退回、原生修改重提、网页审核/发布、家长知悉",
+      "status": "PASS",
+      "evidence": [
+        "S02-native-care-draft-submit-persistence",
+        "S06-care-return-native-correction-review-separate-publish"
+      ]
+    },
+    {
+      "path": "pages/staff/daily-report/index",
+      "name": "工作日报",
+      "behavior": "草稿/修改/提交/退回/重提/确认/原生读回、来源变化需重审",
+      "status": "PASS",
+      "evidence": [
+        "S01-native-daily-draft-edit-submit-persistence",
+        "S05-daily-website-return-native-resubmit-confirm-native-read",
+        "S10-source-change-daily-and-two-monthlies-recheck-not-auto-publish"
+      ]
+    },
+    {
+      "path": "pages/staff/monthly/index",
+      "name": "班级月度总结",
+      "behavior": "草稿/修改/提交/负责人确认/内部发布、来源变化重审，家长不开放内部总结",
+      "status": "PASS",
+      "evidence": [
+        "S03-native-class-monthly-draft-edit-submit",
+        "S07-native-class-monthly-after-website-review",
+        "S10-source-change-daily-and-two-monthlies-recheck-not-auto-publish"
+      ]
+    },
+    {
+      "path": "pages/staff/child-monthly/index",
+      "name": "孩子个人月报填写",
+      "behavior": "无来源禁交、有来源草稿/修改/提交、退回重提、审核单独发布",
+      "status": "PASS",
+      "evidence": [
+        "V3-MINI01-empty-source-monthly-disabled-and-no-submit-request",
+        "S04-child-monthly-submit-after-native-sourced-care",
+        "S10-source-change-daily-and-two-monthlies-recheck-not-auto-publish"
+      ]
+    },
+    {
+      "path": "pages/staff/leave/index",
+      "name": "请假审核",
+      "behavior": "仅负责班级、退回及批准、家长回读和确认",
+      "status": "PASS",
+      "evidence": [
+        "L01-parent-submit-teacher-return-resubmit-approve-parent-acknowledge-withdraw"
+      ]
+    },
+    {
+      "path": "pages/staff/health-report/index",
+      "name": "健康事项上报",
+      "behavior": "专用被授权作者草稿/提交，另一审核人确认/发布，家长知悉；普通岗位不额外补权",
+      "status": "PASS",
+      "evidence": [
+        "H01-dedicated-health-author-native-draft-submit-website-review-publish-parent-read-ack"
+      ]
+    }
+  ]
+}

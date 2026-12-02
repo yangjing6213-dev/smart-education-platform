@@ -37,6 +37,18 @@ const staffDraft = {
   actions: ["edit", "submit"],
 };
 
+test("没有成长或考勤来源的孩子月报显示说明并禁止提交，不发送写请求", async () => {
+  const page = await mountChildMonthlyPage("staff", {
+    get: async () => ({
+      students: [{ id: studentId, displayRef: "合成学生-0353", classRef: "合成三年级甲班" }],
+      records: [{ ...staffDraft, sourceCounts: { GROWTH_RECORD: 0, ATTENDANCE_OVERVIEW: 0 } }],
+    }),
+  });
+  assert.equal(page.button("提交负责人审核").props.disabled, true);
+  assert.match(page.text(), /暂无已发布成长记录或已确认考勤/u);
+  assert.equal(page.calls.filter((call) => call[0] === "POST").length, 0);
+});
+
 test("两个月报页面已注册，员工工作台与家长首页提供入口", () => {
   assert.match(appConfig, /pages\/staff\/child-monthly\/index/u);
   assert.match(appConfig, /pages\/parent\/child-monthly\/index/u);

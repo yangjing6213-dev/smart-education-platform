@@ -332,9 +332,17 @@ export class InviteSession {
   }
 
   public postPhotoAuthenticated(path: string, bytes: ArrayBuffer, version: number): Promise<unknown> {
+    let byteLength = 0;
+    try {
+      // wx file reads can return buffers from another JavaScript context.
+      // The native getter checks the buffer's internal slot without trusting a tag.
+      byteLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get?.call(bytes) ?? 0;
+    } catch {
+      return Promise.reject(new Error("请选择不超过 3 MB 的 PNG 照片。"));
+    }
     if (!/^\/admin\/community\/teachers\/[0-9a-f-]{36}\/photo$/iu.test(path) ||
-        !Number.isSafeInteger(version) || version < 1 || !(bytes instanceof ArrayBuffer) ||
-        bytes.byteLength < 33 || bytes.byteLength > 3145728)
+        !Number.isSafeInteger(version) || version < 1 ||
+        byteLength < 33 || byteLength > 3145728)
       return Promise.reject(new Error("请选择不超过 3 MB 的 PNG 照片。"));
     return this.authenticated(path, "POST", bytes, version);
   }

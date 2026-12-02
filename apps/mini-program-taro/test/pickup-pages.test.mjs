@@ -89,6 +89,8 @@ const staffPage = compilePage(await read("../src/pages/staff/pickup/index.tsx"))
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const uuid = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const credential = () => ({
+  authorizationId: uuid(102),
+  authorizationVersion: 3,
   credential: "S".repeat(43),
   expiresAt: new Date(Date.now() + 120000).toISOString(),
 });

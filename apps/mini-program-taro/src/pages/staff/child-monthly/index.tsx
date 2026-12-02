@@ -307,6 +307,10 @@ export default function StaffChildMonthlyPage() {
 
   async function submit(record: ChildMonthlyStaffReport) {
     if (context.current.busy || !record.actions.includes("submit")) return;
+    if (record.sourceCounts.GROWTH_RECORD + record.sourceCounts.ATTENDANCE_OVERVIEW === 0) {
+      updateView({ ...view, message: "暂无已发布成长记录或已确认考勤，补齐来源并刷新后再提交。" });
+      return;
+    }
     const confirmation = await Taro.showModal({
       title: "提交月报审核",
       content: `提交${record.studentLabel} ${record.month}的月报，交由负责人审核？`,
@@ -452,6 +456,9 @@ export default function StaffChildMonthlyPage() {
               <Text className="child-monthly-copy">
                 来源汇总：成长记录 {record.sourceCounts.GROWTH_RECORD} 条，到校记录 {record.sourceCounts.ATTENDANCE_OVERVIEW} 条。
               </Text>
+              {record.actions.includes("submit") && record.sourceCounts.GROWTH_RECORD + record.sourceCounts.ATTENDANCE_OVERVIEW === 0 ? (
+                <Text className="child-monthly-copy">暂无已发布成长记录或已确认考勤，补齐来源并刷新后再提交。</Text>
+              ) : null}
               <View className="child-monthly-actions">
                 {record.actions.includes("edit") ? (
                   <Button className="child-monthly-button child-monthly-secondary" disabled={!!editing || context.current.busy} onClick={() => startEditing(record)}>
@@ -459,7 +466,7 @@ export default function StaffChildMonthlyPage() {
                   </Button>
                 ) : null}
                 {record.actions.includes("submit") ? (
-                  <Button className="child-monthly-button" disabled={!!editing || context.current.busy} onClick={() => void submit(record)}>
+                  <Button className="child-monthly-button" disabled={!!editing || context.current.busy || record.sourceCounts.GROWTH_RECORD + record.sourceCounts.ATTENDANCE_OVERVIEW === 0} onClick={() => void submit(record)}>
                     提交负责人审核
                   </Button>
                 ) : null}

@@ -251,9 +251,11 @@ function parseCredential(value: unknown): string {
   return value;
 }
 
-function parseCredentialResponse(value: unknown): PickupCredential {
-  const item = requireObject(value, ["credential", "expiresAt"], "接送凭证信息格式不正确。");
-  if (!CREDENTIAL.test(String(item.credential)) || !validTimestamp(item.expiresAt)) {
+function parseCredentialResponse(value: unknown, id: string, version: number): PickupCredential {
+  const item = requireObject(value, ["authorizationId", "authorizationVersion", "credential", "expiresAt"], "接送凭证信息格式不正确。");
+  if (!validId(item.authorizationId) || item.authorizationId !== id ||
+    !validVersion(item.authorizationVersion) || item.authorizationVersion !== version ||
+    !CREDENTIAL.test(String(item.credential)) || !validTimestamp(item.expiresAt)) {
     throw new Error("接送凭证信息格式不正确。");
   }
   return { credential: item.credential as string, expiresAt: item.expiresAt };
@@ -363,6 +365,8 @@ export async function issueParentPickupCredential(
   validateActionTarget(id, version);
   return parseCredentialResponse(
     await post(`/parent/pickup/authorizations/${id}/credential`, { version }),
+    id,
+    version,
   );
 }
 
