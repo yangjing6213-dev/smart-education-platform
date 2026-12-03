@@ -3,6 +3,7 @@ export const SUPPLY_CATALOG_LABELS = {
   ART_ACTIVITY_SET: "美术活动包",
   CLEANING_SET: "清洁用品包",
   FIRST_AID_SET: "基础急救包",
+  CUSTOM: "自定义物资",
 } as const;
 export const SUPPLY_PURPOSE_LABELS = {
   CLASS_ACTIVITY: "班级活动",
@@ -27,13 +28,15 @@ export const SUPPLY_ACTION_LABELS = {
   OUT_OF_STOCK: "标记缺货",
 } as const;
 export type SupplyAction = keyof typeof SUPPLY_ACTION_LABELS;
-export type SupplyDraft = {
+export type SupplyItem =
+  | { catalog: Exclude<keyof typeof SUPPLY_CATALOG_LABELS, "CUSTOM"> }
+  | { catalog: "CUSTOM"; customName: string };
+export type SupplyDraft = SupplyItem & {
   classRef: string;
-  catalog: keyof typeof SUPPLY_CATALOG_LABELS;
   quantity: number;
   purpose: keyof typeof SUPPLY_PURPOSE_LABELS;
 };
-export type SupplyEdit = Omit<SupplyDraft, "classRef"> & { version: number };
+export type SupplyEdit = SupplyItem & Pick<SupplyDraft, "quantity" | "purpose"> & { version: number };
 export type SupplyCommand = { version: number; action: SupplyAction };
 export type SupplyView = SupplyDraft & {
   id: string;
@@ -77,12 +80,13 @@ const time = (v: unknown): v is string =>
 function fields(v: Record<string, unknown>) {
   return (
     own(SUPPLY_CATALOG_LABELS, v.catalog) &&
+    (v.catalog === "CUSTOM" ? text(v.customName) && v.customName.length <= 80 && !/[\u007f-\u009f]/u.test(v.customName) : !own(v, "customName")) &&
     own(SUPPLY_PURPOSE_LABELS, v.purpose) &&
     quantity(v.quantity)
   );
 }
 export function parseSupplyDraft(v: unknown): SupplyDraft | null {
-  return exact(v, ["classRef", "catalog", "quantity", "purpose"]) &&
+  return object(v) && exact(v, ["classRef", "catalog", "quantity", "purpose", ...(v.catalog === "CUSTOM" ? ["customName"] : [])]) &&
     text(v.classRef) &&
     v.classRef.length <= 80 &&
     fields(v)
@@ -90,7 +94,7 @@ export function parseSupplyDraft(v: unknown): SupplyDraft | null {
     : null;
 }
 export function parseSupplyEdit(v: unknown): SupplyEdit | null {
-  return exact(v, ["version", "catalog", "quantity", "purpose"]) && version(v.version) && fields(v)
+  return object(v) && exact(v, ["version", "catalog", "quantity", "purpose", ...(v.catalog === "CUSTOM" ? ["customName"] : [])]) && version(v.version) && fields(v)
     ? (v as SupplyEdit)
     : null;
 }
@@ -119,7 +123,7 @@ export function parseSupplyProjection(v: unknown): SupplyProjection | null {
   const seen = new Set<string>();
   for (const row of v.records) {
     if (
-      !exact(row, [
+      !object(row) || !exact(row, [
         "id",
         "version",
         "classRef",
@@ -132,6 +136,7 @@ export function parseSupplyProjection(v: unknown): SupplyProjection | null {
         "claimerLabel",
         "createdAt",
         "updatedAt",
+        ...(row.catalog === "CUSTOM" ? ["customName"] : []),
       ]) ||
       !uuid(row.id) ||
       seen.has(row.id) ||
@@ -156,4 +161,8 @@ export function parseSupplyProjection(v: unknown): SupplyProjection | null {
     seen.add(row.id);
   }
   return v as SupplyProjection;
+}
+
+export function supplyItemLabel(item: SupplyItem): string {
+  return item.catalog === "CUSTOM" ? item.customName : SUPPLY_CATALOG_LABELS[item.catalog];
 }

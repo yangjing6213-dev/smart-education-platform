@@ -248,6 +248,13 @@ export function DirectoryPanel({
   return (
     <View className="community-mini mini-directory mini-workspace">
       {role !== "parent" ? (
+        <View className="mini-home-header">
+          <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+            返回首页
+          </Button>
+        </View>
+      ) : null}
+      {role !== "parent" ? (
         <View className="mini-page-hero">
           <Text className="mini-title">{role === "admin" ? "校区人员名单" : "班级学生名单"}</Text>
           <Text>
@@ -598,9 +605,6 @@ export function DirectoryPanel({
             }
           >
             {role === "admin" ? "机构管理工作台" : "老师工作台"}
-          </Button>
-          <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-            首页
           </Button>
           <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
             我的账号

@@ -1,4 +1,5 @@
-import { Button, Checkbox, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Checkbox, Picker, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useLoad } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -318,11 +319,8 @@ export default function ParentFixedLearningPage() {
         </Button>
       </View>
       <View className="parent-fixed-learning-brand">
-        <View className="parent-fixed-learning-mark">心</View>
-        <View>
-          <Text className="parent-fixed-learning-brand-name">同芯学园</Text>
-          <Text className="parent-fixed-learning-brand-caption">家长服务 · 学习成长</Text>
-        </View>
+        <Image className="parent-fixed-learning-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        <Text className="parent-fixed-learning-brand-caption">家长服务 · 学习成长</Text>
       </View>
 
       <View className="parent-fixed-learning-card parent-fixed-learning-intro">

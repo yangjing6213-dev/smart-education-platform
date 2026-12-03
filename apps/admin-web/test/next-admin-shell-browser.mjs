@@ -17,104 +17,231 @@ const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const routesPath = resolve(packageRoot, "src/app/admin-routes.ts");
 const catchAllPagePath = resolve(packageRoot, "src/app/admin/[[...segments]]/page.page.tsx");
 const expectedRoutes = [
-  ["/admin/institution", "机构概览"],
-  ["/admin/home-content", "首页内容", "首页内容管理"],
-  ["/admin/parent-reviews", "家长评价审核"],
-  ["/admin/public-teachers", "教师团队"],
-  ["/admin/meals", "餐食", "餐食内容管理"],
-  ["/admin/fees", "费用管理"],
-  ["/admin/student-transfers", "学生转班审核"],
-  ["/admin/activities", "活动"],
-  ["/admin/guides", "内部指南"],
-  ["/admin/resources", "资源", "资源管理"],
-  ["/admin/statistics", "运营统计"],
-  ["/admin/learning-safety", "学习安全汇总"],
-  ["/admin/campus-people", "校区人员名单"],
-  ["/admin/staff", "老师账号"],
-  ["/admin/staff-credentials", "老师资格证照"],
-  ["/admin/staff-operations", "老师支持与招聘"],
-  ["/admin/staff-tasks", "任务分派与检查"],
-  ["/admin/staff-daily-review", "老师工作日报"],
-  ["/admin/monthly-feedback-review", "班级月度总结审核"],
-  ["/admin/child-monthly-review", "孩子月报审核"],
-  ["/admin/files", "文件", "文件与引用管理"],
-  ["/admin/publishing", "发布与下架", "发布与下架管理"],
-  ["/admin/audit-logs", "审计日志"],
-  ["/admin/privacy-requests", "隐私申请审核"],
-  ["/admin/binding-review", "家长关系审核"],
-  ["/admin/consent-review", "数据授权复核", "数据授权与期限复核"],
-  ["/admin/leave-review", "请假审核"],
-  ["/admin/care-record-review", "成长日报审核", "成长记录审核与发布"],
-  ["/admin/notice-review", "通知审核", "通知审核与发布"],
-  ["/admin/supply-request-review", "物资申请审核"],
-  ["/admin/pickup-review", "接送异常处理"],
-  ["/admin/health-incident-review", "健康异常审核", "健康异常审核与发布"],
-  ["/admin/platform-operations", "平台运营"],
-  ["/admin/accounts", "账号管理"],
-  ["/admin/model-providers", "模型供应商"],
-  ["/admin/account", "我的账号"],
+  [
+    "/admin/institution",
+    "机构概览"
+  ],
+  [
+    "/admin/home-content",
+    "首页内容",
+    "首页内容管理"
+  ],
+  [
+    "/admin/parent-reviews",
+    "家长评价审核"
+  ],
+  [
+    "/admin/public-teachers",
+    "教师团队"
+  ],
+  [
+    "/admin/meals",
+    "餐食",
+    "餐食内容管理"
+  ],
+  [
+    "/admin/fees",
+    "费用管理"
+  ],
+  [
+    "/admin/student-transfers",
+    "学生转班审核"
+  ],
+  [
+    "/admin/activities",
+    "活动"
+  ],
+  [
+    "/admin/guides",
+    "内部指南"
+  ],
+  [
+    "/admin/resources",
+    "资源",
+    "资源管理"
+  ],
+  [
+    "/admin/statistics",
+    "运营统计"
+  ],
+  [
+    "/admin/learning-safety",
+    "学习安全汇总"
+  ],
+  [
+    "/admin/classes",
+    "班级清单"
+  ],
+  [
+    "/admin/campus-people",
+    "校区人员名单"
+  ],
+  [
+    "/admin/staff",
+    "老师账号"
+  ],
+  [
+    "/admin/staff-credentials",
+    "老师资格证照"
+  ],
+  [
+    "/admin/staff-operations",
+    "老师支持与招聘"
+  ],
+  [
+    "/admin/staff-tasks",
+    "任务分派与检查"
+  ],
+  [
+    "/admin/staff-daily-review",
+    "老师工作日报"
+  ],
+  [
+    "/admin/monthly-feedback-review",
+    "班级月度总结审核"
+  ],
+  [
+    "/admin/child-monthly-review",
+    "孩子月报审核"
+  ],
+  [
+    "/admin/files",
+    "文件",
+    "文件与引用管理"
+  ],
+  [
+    "/admin/publishing",
+    "发布与下架",
+    "发布与下架管理"
+  ],
+  [
+    "/admin/audit-logs",
+    "审计日志"
+  ],
+  [
+    "/admin/privacy-requests",
+    "隐私申请审核"
+  ],
+  [
+    "/admin/binding-review",
+    "家长关系审核"
+  ],
+  [
+    "/admin/consent-review",
+    "数据授权复核",
+    "数据授权与留存复核"
+  ],
+  [
+    "/admin/leave-review",
+    "请假审核"
+  ],
+  [
+    "/admin/care-record-review",
+    "成长日报审核",
+    "成长记录审核与发布"
+  ],
+  [
+    "/admin/notice-review",
+    "通知审核",
+    "通知审核与发布"
+  ],
+  [
+    "/admin/supply-request-review",
+    "物资申请审核"
+  ],
+  [
+    "/admin/pickup-review",
+    "接送异常处理"
+  ],
+  [
+    "/admin/health-incident-review",
+    "健康异常审核",
+    "健康异常审核与发布"
+  ],
+  [
+    "/admin/platform-operations",
+    "平台运营"
+  ],
+  [
+    "/admin/accounts",
+    "账号管理"
+  ],
+  [
+    "/admin/model-providers",
+    "模型供应商"
+  ],
+  [
+    "/admin/account",
+    "我的账号"
+  ]
 ];
 const expectedNavigationGroups = [
   {
-    label: "审批与审核",
-    hrefs: [
-      "/admin/parent-reviews",
-      "/admin/student-transfers",
-      "/admin/staff-daily-review",
-      "/admin/monthly-feedback-review",
-      "/admin/child-monthly-review",
-      "/admin/binding-review",
-      "/admin/consent-review",
-      "/admin/leave-review",
-      "/admin/care-record-review",
-      "/admin/notice-review",
-      "/admin/supply-request-review",
-      "/admin/pickup-review",
-      "/admin/health-incident-review",
-    ],
-  },
-  {
-    label: "日常运营",
-    hrefs: [
+    "label": "日常运营",
+    "hrefs": [
       "/admin/institution",
+      "/admin/staff-tasks",
+      "/admin/classes",
+      "/admin/campus-people",
       "/admin/fees",
       "/admin/resources",
-      "/admin/statistics",
-      "/admin/learning-safety",
-      "/admin/campus-people",
-      "/admin/staff",
-      "/admin/staff-credentials",
-      "/admin/staff-operations",
-      "/admin/staff-tasks",
-      "/admin/files",
-      "/admin/platform-operations",
-    ],
+      "/admin/files"
+    ]
   },
   {
-    label: "公开内容",
-    hrefs: [
-      "/admin/home-content",
+    "label": "审批与审核",
+    "hrefs": [
+      "/admin/leave-review",
+      "/admin/staff-daily-review",
+      "/admin/care-record-review",
+      "/admin/pickup-review",
+      "/admin/health-incident-review",
+      "/admin/notice-review",
+      "/admin/binding-review",
+      "/admin/supply-request-review",
+      "/admin/parent-reviews",
+      "/admin/student-transfers"
+    ]
+  },
+  {
+    "label": "月度与统计",
+    "hrefs": [
+      "/admin/monthly-feedback-review",
+      "/admin/child-monthly-review",
+      "/admin/statistics",
+      "/admin/learning-safety"
+    ]
+  },
+  {
+    "label": "网站内容",
+    "hrefs": [
+      "/admin/activities",
       "/admin/public-teachers",
       "/admin/meals",
-      "/admin/activities",
+      "/admin/home-content",
       "/admin/guides",
-      "/admin/publishing",
-    ],
+      "/admin/publishing"
+    ]
   },
   {
-    label: "账号与安全",
-    hrefs: [
-      "/admin/audit-logs",
-      "/admin/privacy-requests",
+    "label": "人员与安全",
+    "hrefs": [
+      "/admin/staff",
       "/admin/accounts",
+      "/admin/staff-credentials",
+      "/admin/staff-operations",
+      "/admin/consent-review",
+      "/admin/privacy-requests",
+      "/admin/audit-logs",
       "/admin/model-providers",
-      "/admin/account",
-    ],
-  },
+      "/admin/platform-operations",
+      "/admin/account"
+    ]
+  }
 ];
 const browserRouteOrder = [
   expectedRoutes.find(([href]) => href === "/admin/monthly-feedback-review"),
-  ...expectedRoutes.filter(([href]) => href !== "/admin/monthly-feedback-review"),
+  ...expectedRoutes.filter(([href]) => href !== "/admin/monthly-feedback-review" && href !== "/admin/platform-operations"),
 ];
 
 test("Next admin navigation preserves existing destinations and adds migrated staff workflows", async () => {
@@ -175,10 +302,27 @@ async function stopChild(child) {
 
 async function launchAdminBrowser(t) {
   const token = "u".repeat(43);
+  let platformUpstreamEndRows = 0;
   const upstream = createHttpServer((req, res) => {
+    if (req.method === "GET" && req.url === "/admin/platform-operations") {
+      const started = Date.now();
+      const observeEnd = event => {
+        if (platformUpstreamEndRows >= 64) return;
+        platformUpstreamEndRows += 1;
+        console.log("[admin-platform-upstream-end] " + JSON.stringify({
+          method: "GET", pathname: "/admin/platform-operations", event,
+          elapsedMs: Math.max(0, Date.now() - started),
+          writableEnded: res.writableEnded, writableFinished: res.writableFinished,
+        }));
+      };
+      res.once("finish", () => observeEnd("finish"));
+      res.once("close", () => observeEnd("close"));
+    }
     res.setHeader("content-type", "application/json");
     if (req.url === "/me" && req.headers.authorization === "Bearer " + token) {
       res.writeHead(200); res.end(JSON.stringify({ data: websiteRoleFixture("admin") }));
+    } else if (["/admin/platform-operations/access", "/admin/platform-operations"].includes(req.url) && req.headers.authorization === "Bearer " + token) {
+      res.writeHead(403); res.end(JSON.stringify({ error: { code: "FORBIDDEN" } }));
     } else if (req.url === "/identity/account" && req.headers.authorization === "Bearer " + token) {
       res.writeHead(200); res.end(JSON.stringify({data:{
         actor_id:"00000000-0000-4000-8000-000000000041",username:"fixture.admin",display_name:"虚构受限管理员",account_status:"ACTIVE",
@@ -205,7 +349,7 @@ async function launchAdminBrowser(t) {
   return { browser, baseUrl, nextMode: "dev" };
 }
 
-test("OPPO Sans loads across the admin workspace and standalone login with its license notice", { timeout: 90000 }, async (t) => {
+test("OPPO Sans loads across admin pages, retaining the login license link and a footer-free workspace", { timeout: 90000 }, async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   const screenshots = process.env.ADMIN_WEB_FONT_EVIDENCE_DIR
@@ -238,7 +382,9 @@ test("OPPO Sans loads across the admin workspace and standalone login with its l
     assert.match(workspaceFont.family, /^"OPPO Sans 4\.0"/u);
     assert.equal(workspaceFont.loaded, true, "Admin workspace must load the local OPPO Sans font.");
     assert.ok(workspaceFont.faces.includes("loaded"), "Admin workspace must finish loading the bundled OPPO Sans face.");
-    assert.equal(workspaceFont.attribution, true, "Admin workspace must link to its font attribution and license.");
+    assert.equal(workspaceFont.attribution, false, "The approved admin workspace omits the public footer; the standalone login retains the license link.");
+    assert.equal(await page.locator(".site-footer").count(), 0, "Admin workspace must not render a footer.");
+    assert.equal(await page.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0, "An ordinary institution administrator must not receive platform-only navigation.");
     const license = await page.evaluate(async () => {
       const response = await fetch("/fonts/OPPO Sans 4.0 License Notice.txt");
       return { ok: response.ok, text: await response.text() };
@@ -255,6 +401,92 @@ test("OPPO Sans loads across the admin workspace and standalone login with its l
     assert.equal(mobileFont.loaded, true, "Admin workspace must retain OPPO Sans on mobile.");
     await page.screenshot({ path: resolve(screenshots, "admin-workspace-mobile.png"), fullPage: true });
   } finally {
+    await page.close();
+  }
+});
+
+test("ordinary institution admin has no platform navigation or platform configuration", { timeout: 90000 }, async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t);
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const { createHash } = await import("node:crypto");
+  function createPlatformReadinessWitness(ownedPage, ownOrigin, now = () => Date.now()) {
+    const started = now(), rows = [], byRequest = new WeakMap();
+    let phase = "SETUP", droppedRequests = 0, diagnosticErrors = 0, failureHash = null;
+    const elapsed = () => Math.max(0, Math.round(now() - started));
+    const digest = value => createHash("sha256").update(String(value)).digest("hex");
+    const rowFor = request => {
+      if (byRequest.has(request)) return byRequest.get(request);
+      const url = new URL(request.url());
+      if (url.origin !== ownOrigin || url.hostname !== "127.0.0.1") return null;
+      const method = request.method(), resourceType = request.resourceType();
+      if (rows.length === 64 || url.pathname.length > 256 || !/^[A-Z]{1,16}$/.test(method) || !/^[a-z]{1,24}$/.test(resourceType)) {
+        droppedRequests += 1; byRequest.set(request, null); return null;
+      }
+      const row = { method, pathname: url.pathname, resourceType, elapsedMs: elapsed(), status: null, finished: false, failureHash: null };
+      rows.push(row); byRequest.set(request, row); return row;
+    };
+    const safe = action => value => { try { action(value); } catch { diagnosticErrors += 1; } };
+    const listeners = [
+      ["request", safe(request => { rowFor(request); })],
+      ["response", safe(response => {
+        const row = rowFor(response.request());
+        if (row) {
+          row.status = response.status();
+          if (response.url() === ownOrigin + "/api/admin/platform-operations" && response.request().method() === "GET") {
+            row.responseElapsedMs = elapsed();
+            const headers = response.headers();
+            row.responseHeaders = Object.fromEntries(["content-type", "content-length", "transfer-encoding", "content-encoding", "connection"].map(name =>
+              [name, headers[name] === undefined ? null : String(headers[name]).slice(0, 256)]));
+          }
+        }
+      })],
+      ["requestfinished", safe(request => { const row = rowFor(request); if (row) row.finished = true; })],
+      ["requestfailed", safe(request => { const row = rowFor(request); if (row) row.failureHash = digest(request.failure()?.errorText ?? "UNAVAILABLE"); })],
+    ];
+    for (const [event, listener] of listeners) ownedPage.on(event, listener);
+    return {
+      phase(value) {
+        if (!["GOTO_DOMCONTENTLOADED", "EXPECTED_403", "DENIED_UI", "WAIT_NETWORKIDLE", "COMPLETE"].includes(value)) throw new Error("UNKNOWN_DIAGNOSTIC_PHASE");
+        phase = value;
+      },
+      failed(error) { failureHash = digest(error?.message ?? error); },
+      selectedByAssertion(response) {
+        try {
+          if (response.url() !== ownOrigin + "/api/admin/platform-operations" || response.request().method() !== "GET") return;
+          const row = rowFor(response.request());
+          if (row) { row.selectedByAssertion = true; row.selectedElapsedMs = elapsed(); }
+        } catch { diagnosticErrors += 1; }
+      },
+      stop() {
+        for (const [event, listener] of listeners) { try { ownedPage.off(event, listener); } catch { diagnosticErrors += 1; } }
+        return { phase, elapsedMs: elapsed(), failureHash, droppedRequests, diagnosticErrors, requests: rows.map(row => ({ ...row })) };
+      },
+    };
+  }
+  const readinessWitness = createPlatformReadinessWitness(page, new URL(baseUrl).origin);
+  try {
+    const denied = page.waitForResponse((response) => response.url() === `${baseUrl}/api/admin/platform-operations` && response.request().method() === "GET");
+    readinessWitness.phase("GOTO_DOMCONTENTLOADED");
+    await page.goto(`${baseUrl}/admin/platform-operations`, { waitUntil: "domcontentloaded" });
+    readinessWitness.phase("EXPECTED_403");
+    const response = await denied;
+    readinessWitness.selectedByAssertion(response);
+    assert.equal(response.status(), 403);
+    assert.equal("data" in await response.json(), false);
+    readinessWitness.phase("DENIED_UI");
+    await page.getByRole("status").filter({ hasText: "此功能仅供获授权的平台管理员使用，机构管理员无权访问。" }).waitFor();
+    assert.equal(await page.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0);
+    assert.equal(await page.locator("[data-platform-tenant], [data-platform-case]").count(), 0);
+    // The shared inbox has a dialog-close form even when platform access is denied.
+    assert.equal(await page.locator('form:not(dialog.website-inbox-dialog > header > form[method="dialog"])').count(), 0);
+    readinessWitness.phase("WAIT_NETWORKIDLE");
+    await page.waitForLoadState("networkidle", { timeout: 30000 });
+    readinessWitness.phase("COMPLETE");
+  } catch (error) {
+    readinessWitness.failed(error);
+    throw error;
+  } finally {
+    console.log("[admin-platform-readiness] " + JSON.stringify(readinessWitness.stop()));
     await page.close();
   }
 });
@@ -899,6 +1131,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     return route.fallback();
   });
   await page.route("**/api/admin/directory",route=>fulfillJson(route,{data:{campus:communityCampus,classes:[],students:[],staff:[]}}));
+  await page.route("**/api/admin/directory/classes",route=>{
+    assert.equal(route.request().method(), "GET", "This navigation fixture only reads the current class list.");
+    return fulfillJson(route,{data:{campus:communityCampus,classes:[]}});
+  });
   await page.route("**/api/admin/identity/campuses",route=>fulfillJson(route,{data:{campuses:[communityCampus],selected_id:communityCampus.id}}));
   let managedTeacherStatus="ACTIVE";
   await page.route("**/api/admin/identity/**",async route=>{
@@ -916,14 +1152,185 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     }
     return route.fallback();
   });
-  const communityRequestStarts = new Map(), communityResponseStatuses = new Map(), communityFinished = [];
+  // UI contract mocks only. readScope is a declared fixture view, not evidence of backend authorization.
+  const currentAdminStaffApi = await import("../../../packages/contracts/src/campus-staff-operations.ts");
+  const currentAdminGovernanceApi = await import("../../../packages/contracts/src/campus-governance.ts");
+  const currentAdminPolicies = currentAdminGovernanceApi.governancePolicies();
+  const currentAdminStamp = () => new Date().toISOString();
+  const currentAdminStaffId = "50000000-0000-4000-8000-000000000461";
+  const currentAdminBindingId = "54000000-0000-4000-8000-000000000461";
+  const currentAdminFixture = {
+    scopeDeclaration: { tenant_id: communityCampus.tenant_id, campus_id: communityCampus.id },
+    readScope: "PRIMARY",
+    staffCatalog: { staff: [{ id: currentAdminStaffId, name: "模拟老师·当前校区", active: true }], records: [] },
+    consents: currentAdminPolicies.map((policy, index) => {
+      const authorizedAt = new Date(Date.now() - (policy.retentionDays + 1) * 86400000).toISOString();
+      return {
+        id: `${51 + index}000000-0000-4000-8000-000000000461`, bindingId: currentAdminBindingId, version: 1,
+        purposeKey: policy.key, purposeTitle: policy.title, noticeVersion: policy.noticeVersion,
+        consentVersion: policy.consentVersion, policyVersion: policy.policyVersion,
+        necessity: policy.necessity, dataClasses: [...policy.dataClasses], authorizedAt, revokedAt: null,
+        status: "ACTIVE", retentionDays: policy.retentionDays,
+        retainUntil: new Date(Date.parse(authorizedAt) + policy.retentionDays * 86400000).toISOString(),
+        retentionStatus: "REVIEW_DUE", retentionOutcomeNotice: null, reviewVersion: 0, dataChanged: false,
+      };
+    }),
+    privacyRequests: [{
+      id: "55000000-0000-4000-8000-000000000461", bindingId: currentAdminBindingId, version: 1,
+      type: "DELETE", status: "SUBMITTED", createdAt: currentAdminStamp(), updatedAt: currentAdminStamp(),
+      response: null, dataChanged: false,
+    }],
+    consentReviewActions: {},
+    requests: [],
+  };
+  assert(currentAdminStaffApi.parseCampusStaffCatalog(currentAdminFixture.staffCatalog));
+  assert(currentAdminFixture.consents.every(currentAdminGovernanceApi.parseGovernanceConsent));
+  assert(currentAdminFixture.privacyRequests.every(currentAdminGovernanceApi.parsePrivacyRecord));
+  function currentAdminBegin(route) {
+    const request = route.request(), url = new URL(request.url()), method = request.method(), headers = request.headers();
+    const entry = { method, path: url.pathname, body: null, scope: currentAdminFixture.readScope, status: null };
+    currentAdminFixture.requests.push(entry);
+    let invalid = !!url.search || !!url.hash || Object.keys(headers).some(name =>
+      ["x-tenant-id", "x-campus-id", "x-user-id", "x-actor-id", "x-member-id", "x-role", "x-roles", "x-campus-selection"].includes(name.toLowerCase()));
+    if (method === "POST") {
+      if (!headers["content-type"]?.startsWith("application/json")) invalid = true;
+      try { entry.body = request.postDataJSON(); } catch { invalid = true; }
+    }
+    const reply = (body, status = 200) => { entry.status = status; return fulfillJson(route, body, status); };
+    const reject = (status, code) => reply({ error: { code, message: "模拟接口拒绝该请求。" } }, status);
+    return { url, method, body: entry.body, invalid, reply, reject };
+  }
+  function currentAdminScopeResult(call, empty, primary, code) {
+    if (currentAdminFixture.readScope === "DENIED") return call.reject(403, code);
+    if (currentAdminFixture.readScope === "EMPTY_OTHER_CAMPUS") return call.reply({ data: empty });
+    if (currentAdminFixture.readScope !== "PRIMARY") return call.reject(400, code);
+    return call.reply({ data: primary });
+  }
+  await page.route("**/api/admin/staff-operations**", async route => {
+    const call = currentAdminBegin(route), base = "/api/admin/staff-operations", code = "STAFF_OPERATIONS_REQUEST_FAILED";
+    if (call.invalid) return call.reject(400, code);
+    if (call.url.pathname === base && call.method === "GET")
+      return currentAdminScopeResult(call, { staff: [], records: [] }, currentAdminFixture.staffCatalog, code);
+    const update = /^\/api\/admin\/staff-operations\/([0-9a-f-]+)\/state$/iu.exec(call.url.pathname);
+    if (call.url.pathname !== base && !(update && currentAdminGovernanceApi.governanceUuid(update[1]))) return call.reject(404, code);
+    if (call.method !== "POST") return call.reject(405, code);
+    if (currentAdminFixture.readScope !== "PRIMARY") return call.reject(403, code);
+    if (!update) {
+      const input = currentAdminStaffApi.parseStaffOperationCreate(call.body);
+      if (!input) return call.reject(400, code);
+      if (currentAdminFixture.staffCatalog.records.some(row => row.id === input.id)) return call.reject(409, code);
+      const staffId = input.kind === "RECRUITMENT" ? null : input.details.staffId;
+      if (staffId && !currentAdminFixture.staffCatalog.staff.some(row => row.id === staffId && row.active)) return call.reject(403, code);
+      const stamp = currentAdminStamp(), record = {
+        id: input.id, kind: input.kind, staffId, version: 1,
+        status: input.kind === "RECRUITMENT" ? "TO_CONTACT" : "PENDING_REVIEW",
+        details: { ...input.details }, createdAt: stamp, updatedAt: stamp,
+        history: [{ version: 1, action: "STAFF_OPERATION_CREATED", occurredAt: stamp }],
+      };
+      assert(currentAdminStaffApi.parseStaffOperationRecord(record));
+      currentAdminFixture.staffCatalog.records.push(record);
+      return call.reply({ data: record }, 201);
+    }
+    const body = call.body;
+    if (!currentAdminGovernanceApi.governanceExact(body, ["version", "status", "nextFollowUpDate", "confirmed"]) ||
+        !currentAdminGovernanceApi.governanceVersion(body.version) || body.confirmed !== true || typeof body.status !== "string") return call.reject(400, code);
+    const index = currentAdminFixture.staffCatalog.records.findIndex(row => row.id === update[1]), prior = currentAdminFixture.staffCatalog.records[index];
+    if (!prior) return call.reject(404, code);
+    if (prior.version !== body.version || prior.status === body.status) return call.reject(409, code);
+    if (prior.staffId && !currentAdminFixture.staffCatalog.staff.some(row => row.id === prior.staffId && row.active)) return call.reject(403, code);
+    const states = Object.keys(currentAdminStaffApi.STAFF_OPERATION_STATES[prior.kind]);
+    if (!states.includes(body.status)) return call.reject(400, code);
+    if (prior.kind === "RECRUITMENT") {
+      if (typeof body.nextFollowUpDate !== "string" || !/^\d{4}-\d\d-\d\d$/u.test(body.nextFollowUpDate) ||
+          !Number.isFinite(Date.parse(body.nextFollowUpDate)) || new Date(body.nextFollowUpDate).toISOString().slice(0, 10) !== body.nextFollowUpDate) return call.reject(400, code);
+    } else if (body.nextFollowUpDate !== null) return call.reject(400, code);
+    const allowed = prior.kind === "RECRUITMENT"
+      ? prior.status !== "CLOSED" && (body.status === "CLOSED" || states.indexOf(body.status) === states.indexOf(prior.status) + 1)
+      : prior.kind === "MATERIAL"
+        ? prior.status === "PENDING_REVIEW" && ["REVIEWED", "NEEDS_FOLLOW_UP"].includes(body.status) || prior.status === "NEEDS_FOLLOW_UP" && body.status === "REVIEWED"
+        : prior.status === "PENDING_REVIEW" && ["CONFIRMED", "FOLLOW_UP"].includes(body.status) || prior.status === "FOLLOW_UP" && body.status === "CONFIRMED";
+    if (!allowed) return call.reject(409, code);
+    const stamp = currentAdminStamp(), record = {
+      ...prior, version: prior.version + 1, status: body.status, updatedAt: stamp,
+      details: prior.kind === "RECRUITMENT" ? { ...prior.details, nextFollowUpDate: body.nextFollowUpDate } : { ...prior.details },
+      history: [...prior.history, { version: prior.version + 1, action: "STAFF_OPERATION_" + body.status, occurredAt: stamp }],
+    };
+    assert(currentAdminStaffApi.parseStaffOperationRecord(record));
+    currentAdminFixture.staffCatalog.records[index] = record;
+    return call.reply({ data: record });
+  });
+  await page.route("**/api/admin/governance/consents**", async route => {
+    const call = currentAdminBegin(route), base = "/api/admin/governance/consents", code = "GOVERNANCE_REQUEST_FAILED";
+    if (call.invalid) return call.reject(400, code);
+    if (call.url.pathname === base && call.method === "GET") return currentAdminScopeResult(call, [], currentAdminFixture.consents, code);
+    const review = /^\/api\/admin\/governance\/consents\/([0-9a-f-]+)\/review$/iu.exec(call.url.pathname);
+    if (!review || !currentAdminGovernanceApi.governanceUuid(review[1])) return call.reject(call.url.pathname === base ? 405 : 404, code);
+    if (call.method !== "POST") return call.reject(405, code);
+    if (currentAdminFixture.readScope !== "PRIMARY") return call.reject(403, code);
+    const body = call.body;
+    if (!currentAdminGovernanceApi.governanceExact(body, ["version", "reviewVersion", "action", "confirmed"]) ||
+        !currentAdminGovernanceApi.governanceVersion(body.version) || !Number.isSafeInteger(body.reviewVersion) || body.reviewVersion < 0 ||
+        !["REVIEWED", "REQUIRED_HOLD"].includes(body.action) || body.confirmed !== true) return call.reject(400, code);
+    const index = currentAdminFixture.consents.findIndex(row => row.id === review[1]), prior = currentAdminFixture.consents[index];
+    if (!prior) return call.reject(404, code);
+    if (prior.version !== body.version || prior.reviewVersion !== body.reviewVersion || currentAdminFixture.consentReviewActions[prior.id] === body.action) return call.reject(409, code);
+    const record = {
+      ...prior, reviewVersion: prior.reviewVersion + 1,
+      retainUntil: new Date(Date.now() + prior.retentionDays * 86400000).toISOString(),
+      retentionStatus: body.action === "REQUIRED_HOLD" ? "REQUIRED_HOLD" : "WITHIN_PERIOD",
+      retentionOutcomeNotice: body.action === "REQUIRED_HOLD"
+        ? "已记录人工保留复核；不延长家长授权，不自动删除资料。"
+        : "负责人已核对留存事项；不代表资料已删除。",
+      dataChanged: false,
+    };
+    assert(currentAdminGovernanceApi.parseGovernanceConsent(record));
+    currentAdminFixture.consents[index] = record;
+    currentAdminFixture.consentReviewActions[prior.id] = body.action;
+    return call.reply({ data: record });
+  });
+  await page.route("**/api/admin/governance/privacy-requests**", async route => {
+    const call = currentAdminBegin(route), base = "/api/admin/governance/privacy-requests", code = "GOVERNANCE_REQUEST_FAILED";
+    if (call.invalid) return call.reject(400, code);
+    if (call.url.pathname === base && call.method === "GET") return currentAdminScopeResult(call, [], currentAdminFixture.privacyRequests, code);
+    const review = /^\/api\/admin\/governance\/privacy-requests\/([0-9a-f-]+)\/review$/iu.exec(call.url.pathname);
+    if (!review || !currentAdminGovernanceApi.governanceUuid(review[1])) return call.reject(call.url.pathname === base ? 405 : 404, code);
+    if (call.method !== "POST") return call.reject(405, code);
+    if (currentAdminFixture.readScope !== "PRIMARY") return call.reject(403, code);
+    const body = call.body;
+    if (!currentAdminGovernanceApi.governanceExact(body, ["version", "action", "response", "confirmed"]) ||
+        !currentAdminGovernanceApi.governanceVersion(body.version) || body.confirmed !== true ||
+        !(body.action === "START" ? body.response === null : body.action === "RESPOND" && currentAdminGovernanceApi.governanceText(body.response, 500))) return call.reject(400, code);
+    const index = currentAdminFixture.privacyRequests.findIndex(row => row.id === review[1]), prior = currentAdminFixture.privacyRequests[index];
+    if (!prior) return call.reject(404, code);
+    if (prior.version !== body.version || (body.action === "START" ? prior.status !== "SUBMITTED" : prior.status !== "IN_REVIEW")) return call.reject(409, code);
+    const record = { ...prior, version: prior.version + 1, status: body.action === "START" ? "IN_REVIEW" : "RESPONDED", response: body.response, updatedAt: currentAdminStamp(), dataChanged: false };
+    assert(currentAdminGovernanceApi.parsePrivacyRecord(record));
+    currentAdminFixture.privacyRequests[index] = record;
+    return call.reply({ data: record });
+  });
+  let privacyDeniedPhase = "INACTIVE", privacyDeniedUiVerified = false;
+  const privacyDeniedResponses = [], privacyDeniedConsoleErrors = [];
+  const replayEndpointByPage = new Map([
+    [baseUrl + "/admin/public-teachers", baseUrl + "/api/admin/community"],
+    [baseUrl + "/admin/parent-reviews", baseUrl + "/api/admin/community"],
+    [baseUrl + "/admin/staff-operations", baseUrl + "/api/admin/staff-operations"],
+    [baseUrl + "/admin/consent-review", baseUrl + "/api/admin/governance/consents"],
+    [baseUrl + "/admin/privacy-requests", baseUrl + "/api/admin/governance/privacy-requests"],
+  ]);
+  const replayRequestStarts = new WeakMap(), replayResponseStatuses = new WeakMap();
+  const readCountByVisit = new Map(), completedSecondReadByVisit = new Map();
   page.on("response", (response) => {
     const url = new URL(response.url());
-    if (url.origin === baseUrl && url.pathname === "/api/admin/community") communityResponseStatuses.set(response.request(), response.status());
+    if (replayRequestStarts.has(response.request())) replayResponseStatuses.set(response.request(), response.status());
     if (url.origin === baseUrl && response.status() === 404)
       notFoundResponses.push({ method: response.request().method(), path: url.pathname });
     if (url.origin === baseUrl && url.pathname === "/api/admin/model-providers" && response.request().method() === "GET" && response.status() === 403)
       providerDeniedResponses.push(response.status());
+    if (privacyDeniedPhase === "DENIED_REFRESH" && currentAdminFixture.readScope === "DENIED" &&
+        page.url() === baseUrl + "/admin/privacy-requests" &&
+        response.url() === baseUrl + "/api/admin/governance/privacy-requests" &&
+        response.request().method() === "GET" && response.status() === 403)
+      privacyDeniedResponses.push({ request: response.request(), phase: privacyDeniedPhase });
     if (url.origin === baseUrl && url.pathname === "/api/admin/me") {
       adminMeResponseStatuses.set(response.request(), response.status());
       adminMeResponseEvents.push({
@@ -943,9 +1350,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   });
   page.on("requestfinished", (request) => {
     const url = new URL(request.url());
-    if (url.origin === baseUrl && url.pathname === "/api/admin/community") communityFinished.push({
-      sequence: ++diagnosticSequence, status: communityResponseStatuses.get(request), start: communityRequestStarts.get(request),
-    });
+    const start = replayRequestStarts.get(request);
+    if (start?.attempt === 2 && replayResponseStatuses.get(request) === 200 &&
+        page.url() === start.pageUrl && mainFrameNavigations.at(-1)?.sequence === start.navigationSequence) {
+      completedSecondReadByVisit.set(start.navigationSequence, ++diagnosticSequence);
+    }
     if (url.origin !== baseUrl || url.pathname !== "/api/admin/me") return;
     adminMeFinishedEvents.push({
       sequence: ++diagnosticSequence,
@@ -959,6 +1368,13 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
+    if (privacyDeniedPhase === "DENIED_REFRESH" && currentAdminFixture.readScope === "DENIED" &&
+        page.url() === baseUrl + "/admin/privacy-requests" &&
+        text === "Failed to load resource: the server responded with a status of 403 (Forbidden)" &&
+        message.location().url === baseUrl + "/api/admin/governance/privacy-requests") {
+      privacyDeniedConsoleErrors.push({ phase: privacyDeniedPhase, responseIndex: privacyDeniedResponses.length - 1 });
+      return;
+    }
     if (text.includes("403 (Forbidden)") && message.location().url === `${baseUrl}/api/admin/model-providers`) {
       providerDeniedConsoleErrors.push(text);
       return;
@@ -997,10 +1413,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         pageUrl: page.url(),
       });
     }
-    if (requestUrl.origin === baseUrl && requestUrl.pathname === "/api/admin/community") communityRequestStarts.set(request, {
-      sequence: ++diagnosticSequence, method: request.method(), pageUrl: page.url(),
-      navigationSequence: mainFrameNavigations.at(-1)?.sequence ?? 0,
-    });
+    const visit = mainFrameNavigations.at(-1);
+    if (nextMode === "dev" && visit?.url === page.url() &&
+        replayEndpointByPage.get(visit.url) === request.url() && request.method() === "GET" &&
+        request.resourceType() === "fetch" && !request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      const attempt = (readCountByVisit.get(visit.sequence) ?? 0) + 1;
+      readCountByVisit.set(visit.sequence, attempt);
+      replayRequestStarts.set(request, { attempt, pageUrl: visit.url, navigationSequence: visit.sequence });
+    }
     if (new URL(request.url()).pathname !== "/api/admin/me") return;
     let frameUrl = "unavailable";
     try {
@@ -1044,7 +1464,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       isNavigationRequest: request.isNavigationRequest(),
       pageUrl: page.url(),
       requestStart:
-        adminMeRequestStarts.get(request) ?? modelProviderRequestStarts.get(request) ?? communityRequestStarts.get(request) ?? null,
+        adminMeRequestStarts.get(request) ?? modelProviderRequestStarts.get(request) ?? replayRequestStarts.get(request) ?? null,
       failureSequence: ++diagnosticSequence,
       failedAt: Date.now(),
     });
@@ -1496,7 +1916,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       externalRequests.push(url.origin);
       return route.abort();
     }
-    if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory")
+    if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory" || url.pathname === "/api/admin/directory/classes" || url.pathname.startsWith("/api/admin/staff-operations") || url.pathname.startsWith("/api/admin/governance/consents") || url.pathname.startsWith("/api/admin/governance/privacy-requests"))
       return route.fallback();
     return route.continue();
   });
@@ -1674,8 +2094,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     `机构概览小字对比度必须至少为4.5:1：${JSON.stringify(overviewContrast)}`,
   );
   const navigation = page.locator("#admin-navigation");
-  assert.equal(await navigation.locator("a").count(), expectedRoutes.length);
-  assert.equal(await navigation.locator('a svg.lucide-triangle[aria-hidden="true"]').count(), expectedRoutes.length);
+  assert.equal(await navigation.locator("a").count(), browserRouteOrder.length);
+  assert.equal(await navigation.locator('a[href="/admin/platform-operations"]').count(), 0, "Platform access is independently authorized, not granted to the institution fixture.");
+  assert.equal(await navigation.locator('a svg.lucide-triangle[aria-hidden="true"]').count(), 0, "Second-level menu links must not show disclosure triangles.");
   const groups = navigation.locator("[data-admin-nav-group]");
   assert.equal(await groups.count(), expectedNavigationGroups.length);
   for (const [index, expectedGroup] of expectedNavigationGroups.entries()) {
@@ -1685,9 +2106,27 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await group.locator("a").evaluateAll((anchors) =>
         anchors.map((anchor) => anchor.getAttribute("href")),
       ),
-      expectedGroup.hrefs,
+      expectedGroup.hrefs.filter((href) => href !== "/admin/platform-operations"),
     );
+    const toggle = group.locator("[data-admin-group-toggle]");
+    assert.equal(await toggle.count(), 1);
+    const expectedExpanded = expectedGroup.hrefs.includes("/admin/institution");
+    assert.equal(await toggle.getAttribute("aria-expanded"), String(expectedExpanded));
+    assert.equal(await group.locator(".admin-nav-links").isVisible(), expectedExpanded);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), String(!expectedExpanded));
+    assert.equal(await group.locator(".admin-nav-links").isVisible(), !expectedExpanded);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), String(expectedExpanded));
+    assert.equal(await group.locator(".admin-nav-links").isVisible(), expectedExpanded);
+    const sizes = await group.evaluate((element) => ({
+      primary: Number.parseFloat(getComputedStyle(element.querySelector("h2 button")).fontSize),
+      secondary: Number.parseFloat(getComputedStyle(element.querySelector("a")).fontSize),
+    }));
+    assert.ok(sizes.primary > sizes.secondary, "First-level menu typography must be larger than second-level links.");
   }
+  const operationsToggle = navigation.locator('[data-admin-nav-group="operations"] [data-admin-group-toggle]');
+  if (await operationsToggle.getAttribute("aria-expanded") === "false") await operationsToggle.click();
   const institutionSettingPanel = page.locator("[data-learning-institution-setting]");
   await institutionSettingPanel.waitFor();
   await page.getByText("已关闭", { exact: true }).waitFor();
@@ -1697,6 +2136,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.getByText("本校区已保存关闭设置。", { exact: true }).waitFor();
   for (const [href, label, pageTitle = label] of browserRouteOrder) {
     const link = page.locator(`#admin-navigation a[href="${href}"]`);
+    const group = link.locator("xpath=ancestor::section[@data-admin-nav-group]");
+    const groupToggle = group.locator("[data-admin-group-toggle]");
+    if (await groupToggle.getAttribute("aria-expanded") === "false") await groupToggle.click();
+    await link.waitFor({ state: "visible" });
     assert.equal(await link.innerText(), label);
     if (href === "/admin/staff-credentials") {
       // Reset this shared fixture before page load so the client reads the active membership.
@@ -2054,16 +2497,67 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         1,
       );
     } else if (href === "/admin/staff-operations") {
-      const panel = page.locator("[data-staff-operations]");
-      assert.equal(await panel.count(), 1);
-      assert.match(
-        await page.locator("#main-content").innerText(),
-        /本页变更保存在当前页面，离开或刷新后重置。/u,
-      );
-      assert.equal(await page.locator("[data-work-material-row]").count(), 1);
-      assert.equal(await page.locator("[data-performance-review-row]").count(), 1);
-      assert.equal(await page.locator("[data-recruitment-row]").count(), 1);
-
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      await page.getByRole("status").filter({ hasText: "已读取当前校区资料。" }).waitFor();
+      for (const kind of ["MATERIAL", "REVIEW", "RECRUITMENT"])
+        assert.equal(await page.locator("section[data-staff-operation-kind='" + kind + "'] form").count(), 1);
+      assert.equal(await page.locator("article[data-staff-operation-id]").count(), 0);
+      const beforeCalls = localApiCalls.length;
+      const staffOperationLabels = {
+        REVIEWED: "已核对", NEEDS_FOLLOW_UP: "需跟进", CONFIRMED: "负责人已确认", FOLLOW_UP: "需持续跟进",
+        CONTACTED: "已沟通", INTERVIEW_SCHEDULED: "待面试", INTERVIEW_COMPLETED: "面试已完成", OFFERED: "进入录用流程", CLOSED: "已结束跟进",
+      };
+      const operationMonth = new Date().toISOString().slice(0, 7);
+      const operationFollowUpDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const operationArticle = id => page.locator("article[data-staff-operation-id='" + id + "']");
+      const createOperation = async (kind, overrides = {}) => {
+        const section = page.locator("section[data-staff-operation-kind='" + kind + "']"), form = section.locator("form");
+        const details = kind === "MATERIAL"
+          ? { staffId: currentAdminFixture.staffCatalog.staff[0].id, period: operationMonth, category: "TRAINING_COMPLETED", responsibleRole: "CAMPUS_OWNER", ...overrides }
+          : kind === "REVIEW"
+            ? { staffId: currentAdminFixture.staffCatalog.staff[0].id, period: operationMonth, area: "CLASSROOM_SUPPORT", outcome: "ROUTINE_PROGRESS", supportAction: "NONE", ...overrides }
+            : { position: "TEACHER", source: "PUBLIC_INQUIRY", responsibleRole: "ADMIN", nextFollowUpDate: operationFollowUpDate, ...overrides };
+        for (const [name, value] of Object.entries(details)) {
+          const field = form.locator("[name='" + name + "']");
+          if (await field.evaluate(element => element.tagName === "SELECT")) await field.selectOption(value);
+          else await field.fill(value);
+        }
+        const confirmation = form.locator("input[name='confirmed']");
+        assert.equal(await confirmation.isChecked(), false);
+        await confirmation.check();
+        const previousIds = new Set(currentAdminFixture.staffCatalog.records.map(row => row.id));
+        const responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/staff-operations" && response.request().method() === "POST");
+        await form.getByRole("button", { name: "保存记录", exact: true }).click();
+        const response = await responseWait; assert.equal(response.status(), 201);
+        const saved = (await response.json()).data;
+        assert.equal(previousIds.has(saved.id), false); assert.equal(saved.kind, kind); assert.equal(saved.version, 1);
+        assert.deepEqual(saved.details, details); assert.equal(saved.history.length, 1);
+        const article = operationArticle(saved.id); await article.waitFor();
+        await article.getByText("查看 1 条处理记录", { exact: true }).waitFor();
+        assert.equal(currentAdminFixture.staffCatalog.records.find(row => row.id === saved.id).version, 1);
+        return saved.id;
+      };
+      const advanceOperation = async (id, status, nextFollowUpDate) => {
+        const prior = currentAdminFixture.staffCatalog.records.find(row => row.id === id), version = prior.version;
+        const article = operationArticle(id), button = article.getByRole("button", { name: staffOperationLabels[status], exact: true });
+        assert.equal(await button.isEnabled(), false);
+        if (nextFollowUpDate !== undefined) await article.getByLabel("下次跟进日期", { exact: true }).fill(nextFollowUpDate);
+        await article.getByLabel("已人工核对本次处理", { exact: true }).check();
+        assert.equal(await button.isEnabled(), true);
+        const responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/staff-operations/" + id + "/state" && response.request().method() === "POST");
+        await button.click(); const response = await responseWait; assert.equal(response.status(), 200);
+        const saved = (await response.json()).data; assert.equal(saved.id, id); assert.equal(saved.version, version + 1); assert.equal(saved.status, status);
+        if (saved.kind === "RECRUITMENT") {
+          assert.equal(saved.details.nextFollowUpDate, nextFollowUpDate ?? prior.details.nextFollowUpDate);
+          await article.getByText("版本 " + saved.version + " · " + saved.details.nextFollowUpDate, { exact: true }).waitFor();
+        }
+        assert.equal(saved.history.length, saved.version); assert.deepEqual(saved.history.map(row => row.version), Array.from({ length: saved.version }, (_, index) => index + 1));
+        await article.getByText("查看 " + saved.version + " 条处理记录", { exact: true }).waitFor();
+        assert.match(await article.getByRole("heading", { level: 3 }).innerText(), new RegExp(staffOperationLabels[status]));
+        assert.equal(currentAdminFixture.staffCatalog.records.find(row => row.id === id).version, saved.version);
+      };
+      const firstMaterialId = await createOperation("MATERIAL"), firstReviewId = await createOperation("REVIEW"), firstRecruitmentId = await createOperation("RECRUITMENT");
+      assert.equal(await page.locator("article[data-staff-operation-id]").count(), 3);
       const layout = await page.evaluate(() => {
         const sidebar = document.querySelector(".admin-sidebar").getBoundingClientRect();
         const content = document.querySelector(".admin-main").getBoundingClientRect();
@@ -2099,60 +2593,37 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         }
         await page.setViewportSize({ width: 1365, height: 900 });
       }
-
-      const beforeCalls = localApiCalls.length;
-      const firstMaterial = page.locator("[data-work-material-row='0']");
-      await firstMaterial.getByRole("button", { name: "标记需跟进" }).click();
-      await firstMaterial.locator("[data-material-status='NEEDS_FOLLOW_UP']").waitFor();
-
-      const materialForm = page.locator("[data-work-material-form]");
-      await materialForm.locator("select[name='staffId']").selectOption("synthetic-staff-east-002");
-      await materialForm.locator("input[name='period']").fill("2026-10");
-      await materialForm.getByRole("button", { name: "新增工作材料" }).click();
-      await page.waitForFunction(
-        () => document.querySelectorAll("[data-work-material-row]").length === 2,
-      );
-      const secondMaterial = page.locator("[data-work-material-row='1']");
-      await secondMaterial.getByRole("button", { name: "确认已核对" }).click();
-      await secondMaterial.locator("[data-material-status='REVIEWED']").waitFor();
-
-      const firstReview = page.locator("[data-performance-review-row='0']");
-      await firstReview.getByRole("button", { name: "确认记录" }).click();
-      await firstReview.locator("[data-performance-status='CONFIRMED']").waitFor();
-      const reviewForm = page.locator("[data-performance-review-form]");
-      await reviewForm.locator("select[name='area']").selectOption("FAMILY_COMMUNICATION");
-      await reviewForm.getByRole("button", { name: "新增工作回顾" }).click();
-      await page.waitForFunction(
-        () => document.querySelectorAll("[data-performance-review-row]").length === 2,
-      );
-      const secondReview = page.locator("[data-performance-review-row='1']");
-      await secondReview.getByRole("button", { name: "标记需持续跟进" }).click();
-      await secondReview.locator("[data-performance-status='FOLLOW_UP']").waitFor();
-
-      const recruitment = page.locator("[data-recruitment-row='0']");
-      await recruitment.locator("select[name='stage']").selectOption("INTERVIEW_SCHEDULED");
-      await recruitment.locator("input[name='nextFollowUpDate']").fill("2026-10-25");
-      await recruitment.getByRole("button", { name: "保存跟进" }).click();
-      const recruitmentSummary = recruitment.locator(
-        "span[data-recruitment-stage='INTERVIEW_SCHEDULED']",
-      );
-      await recruitmentSummary.waitFor();
-      assert.match(await recruitmentSummary.innerText(), /2026-10-25/u);
-      const recruitmentForm = page.locator("[data-recruitment-form]");
-      await recruitmentForm.getByRole("button", { name: "新增跟进对象" }).click();
-      await page.waitForFunction(
-        () => document.querySelectorAll("[data-recruitment-row]").length === 2,
-      );
-      assert.equal(await page.getByText("模拟候选人02", { exact: true }).count(), 1);
-
-      const renderedText = await page.locator("body").innerText();
-      const renderedHtml = await page.locator("body").evaluate((body) => body.innerHTML);
-      assert.doesNotMatch(renderedText, /00000000-0000-4000|66666666|88888888/u);
-      assert.doesNotMatch(
-        renderedHtml,
-        /work-material-synthetic|performance-review-synthetic|recruitment-lead-synthetic|00000000-0000-4000/u,
-      );
-      assert.equal(localApiCalls.length, beforeCalls);
+      await advanceOperation(firstMaterialId, "NEEDS_FOLLOW_UP");
+      await advanceOperation(firstMaterialId, "REVIEWED");
+      const secondMaterialId = await createOperation("MATERIAL");
+      await advanceOperation(secondMaterialId, "REVIEWED");
+      await advanceOperation(firstReviewId, "CONFIRMED");
+      const secondReviewId = await createOperation("REVIEW", { area: "FAMILY_COMMUNICATION" });
+      await advanceOperation(secondReviewId, "FOLLOW_UP");
+      await advanceOperation(secondReviewId, "CONFIRMED");
+      const updatedOperationFollowUpDate = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+      await advanceOperation(firstRecruitmentId, "CONTACTED", updatedOperationFollowUpDate);
+      for (const status of ["INTERVIEW_SCHEDULED", "INTERVIEW_COMPLETED", "OFFERED", "CLOSED"])
+        await advanceOperation(firstRecruitmentId, status);
+      const secondRecruitmentId = await createOperation("RECRUITMENT");
+      await advanceOperation(secondRecruitmentId, "CLOSED");
+      assert.equal(await page.locator("article[data-staff-operation-id]").count(), 6);
+      for (const kind of ["MATERIAL", "REVIEW", "RECRUITMENT"])
+        assert.equal(currentAdminFixture.staffCatalog.records.filter(row => row.kind === kind).length, 2);
+      const persistedOperations = structuredClone(currentAdminFixture.staffCatalog);
+      await page.getByRole("button", { name: "刷新资料", exact: true }).click();
+      await page.getByRole("status").filter({ hasText: "已读取当前校区资料。" }).waitFor();
+      for (const row of persistedOperations.records) await operationArticle(row.id).getByText("查看 " + row.version + " 条处理记录", { exact: true }).waitFor();
+      assert.deepEqual(currentAdminFixture.staffCatalog, persistedOperations);
+      for (const row of currentAdminFixture.staffCatalog.records.filter(row => row.kind === "RECRUITMENT"))
+        assert.equal(row.details.nextFollowUpDate, row.id === firstRecruitmentId ? updatedOperationFollowUpDate : operationFollowUpDate);
+      const renderedText = await page.locator("body").innerText(), renderedHtml = await page.locator("body").innerHTML();
+      assert.equal(renderedText.includes(currentAdminFixture.staffCatalog.staff[0].id), false, "Internal membership ids are not visible teacher labels.");
+      assert.doesNotMatch(renderedHtml, /work-material-synthetic|performance-review-synthetic|recruitment-lead-synthetic/u);
+      assert.equal(localApiCalls.length, beforeCalls, "Current persistent UI must use its scoped BFF endpoints, not the obsolete direct local API.");
+      assert.equal(currentAdminFixture.requests.filter(row => row.method === "POST" && row.path === "/api/admin/staff-operations").length, 6);
+      assert.equal(currentAdminFixture.requests.filter(row => row.method === "POST" && row.path.endsWith("/state")).length, 12);
+      assert.equal(currentAdminFixture.requests.some(row => row.method === "DELETE"), false);
     } else if (href === "/admin/child-monthly-review") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.locator("[data-child-monthly-review-state='UNAUTHENTICATED']").waitFor();
@@ -2374,12 +2845,38 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByRole("link", { name: "前往账号登录" }).waitFor();
     } else if (href === "/admin/consent-review") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
-      assert.equal(await page.locator(".consent-review").count(), 1);
-      await page.getByRole("button", { name: "连接并刷新" }).waitFor();
+      const consentId = currentAdminFixture.consents[0].id, consentPurpose = currentAdminFixture.consents[0].purposeTitle;
+      const consentArticle = () => page.locator("article").filter({ has: page.getByRole("heading", { level: 3, name: consentPurpose + " · " + (currentAdminFixture.consents[0].status === "ACTIVE" ? "已授权" : "已撤回"), exact: true }) });
+      await consentArticle().waitFor(); assert.equal(await consentArticle().count(), 1);
+      await page.getByRole("button", { name: "刷新记录", exact: true }).waitFor();
+      const authorizationBeforeReview = structuredClone(currentAdminFixture.consents[0]);
+      for (const [action, label] of [["REVIEWED", "记录已复核"], ["REQUIRED_HOLD", "记录保留复核"]]) {
+        const article = consentArticle(), button = article.getByRole("button", { name: label, exact: true }), priorReviewVersion = currentAdminFixture.consents[0].reviewVersion;
+        assert.equal(await button.isEnabled(), false);
+        await article.getByLabel("我已人工核对用途与留存事项", { exact: true }).check();
+        assert.equal(await button.isEnabled(), true);
+        const responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/consents/" + consentId + "/review" && response.request().method() === "POST");
+        await button.click(); const response = await responseWait; assert.equal(response.status(), 200);
+        const saved = (await response.json()).data;
+        assert.equal(saved.id, consentId); assert.equal(saved.version, authorizationBeforeReview.version);
+        assert.equal(saved.reviewVersion, priorReviewVersion + 1); assert.equal(saved.dataChanged, false);
+        assert.equal(saved.retentionStatus, action === "REVIEWED" ? "WITHIN_PERIOD" : "REQUIRED_HOLD");
+        await consentArticle().getByText(saved.retentionOutcomeNotice, { exact: true }).waitFor();
+        assert.equal(await consentArticle().getByLabel("我已人工核对用途与留存事项", { exact: true }).isChecked(), false);
+      }
+      const reviewedConsent = structuredClone(currentAdminFixture.consents[0]);
+      for (const key of ["id", "bindingId", "version", "authorizedAt", "revokedAt", "status", "consentVersion", "policyVersion"])
+        assert.equal(reviewedConsent[key], authorizationBeforeReview[key], "Retention review must not create or extend guardian authorization.");
+      await page.getByRole("button", { name: "刷新记录", exact: true }).click();
+      await consentArticle().getByText(reviewedConsent.retentionOutcomeNotice, { exact: true }).waitFor();
+      assert.deepEqual(currentAdminFixture.consents[0], reviewedConsent);
+      assert.equal((await page.locator("body").innerText()).includes(reviewedConsent.bindingId), false);
+      assert.equal(currentAdminFixture.requests.filter(row => row.method === "POST" && row.path.startsWith("/api/admin/governance/consents/")).length, 2);
     } else if (href === "/admin/privacy-requests") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
-      assert.equal(await page.locator(".privacy-review").count(), 1);
-      await page.getByRole("button", { name: "连接并刷新" }).waitFor();
+      await page.getByRole("button", { name: "刷新申请", exact: true }).waitFor();
+      await page.locator("article[data-privacy-id='" + currentAdminFixture.privacyRequests[0].id + "']").waitFor();
+      assert.equal(await page.locator("article[data-privacy-id]").count(), 1);
     } else if (href === "/admin/audit-logs") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.locator(".audit-logs").count(), 1);
@@ -2526,12 +3023,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         await page.locator("[data-media-assets]").innerHTML(),
         /00000000-0000-4000/u,
       );
-    } else if (href === "/admin/platform-operations") {
+    } else if (href === "/admin/classes") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
-      assert.equal(await page.locator("[data-platform-operations]").count(), 1);
-      await page.locator('[data-platform-fee-status="READY"]').waitFor();
-      assert.match(await page.locator("body").innerText(), /费用资料：9 项/u);
-      assert.match(await page.locator("body").innerText(), /费用流水：4 笔/u);
+      await page.locator('[data-class-list-state="READY"]').waitFor();
+      assert.equal(await page.locator("[data-class-ref]").count(), 0);
+      await page.getByText("当前校区暂无班级，可先创建班级。", { exact: true }).waitFor();
     } else if (href === "/admin/account") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.getByRole("heading", { name: "我的账号" }).count(), 1);
@@ -2772,20 +3268,35 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     await page.setViewportSize({ width: 1365, height: 900 });
   }
   if (nextMode !== "start") {
-    await page.goto(`${baseUrl}/admin/privacy-requests`, {
-      waitUntil: "networkidle",
-    });
-    await page.getByRole("button", { name: "连接并刷新" }).click();
-    const privacyRow = page.locator(".privacy-review-row");
-    await privacyRow.waitFor();
-    assert.equal(await privacyRow.count(), 1);
-    await privacyRow.getByRole("button", { name: "开始处理" }).click();
-    await privacyRow.getByText("处理中", { exact: true }).waitFor();
-    await privacyRow.getByRole("button", { name: "标记处理完成" }).click();
-    await privacyRow.getByText("处理状态已更新", { exact: true }).waitFor();
-    assert.equal(privacyRows.get("owner-east")?.[0]?.dataChanged, false);
-    assert.doesNotMatch(await page.locator("body").innerText(), /77777777-7777-4777-8777/u);
-    assert.match(await page.locator("body").innerText(), /dataChanged=false/u);
+    await page.goto(baseUrl + "/admin/privacy-requests", { waitUntil: "networkidle" });
+    const originalPrivacy = structuredClone(currentAdminFixture.privacyRequests[0]), privacyId = originalPrivacy.id;
+    const privacyArticle = () => page.locator("article[data-privacy-id='" + privacyId + "']");
+    await privacyArticle().waitFor(); assert.equal(await page.locator("article[data-privacy-id]").count(), 1);
+    assert.equal(await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).isEnabled(), false);
+    await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).check();
+    let responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests/" + privacyId + "/review" && response.request().method() === "POST");
+    await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).click();
+    let reviewResponse = await responseWait; assert.equal(reviewResponse.status(), 200);
+    let reviewedPrivacy = (await reviewResponse.json()).data;
+    assert.equal(reviewedPrivacy.status, "IN_REVIEW"); assert.equal(reviewedPrivacy.version, originalPrivacy.version + 1); assert.equal(reviewedPrivacy.dataChanged, false);
+    await privacyArticle().getByLabel("给申请人的反馈", { exact: true }).waitFor();
+    assert.equal(await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).isChecked(), false);
+    const privacyReply = "模拟反馈：已核对本项申请，未执行任何资料删除。";
+    await privacyArticle().getByLabel("给申请人的反馈", { exact: true }).fill(privacyReply);
+    assert.equal(await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).isEnabled(), false);
+    await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).check();
+    responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests/" + privacyId + "/review" && response.request().method() === "POST");
+    await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).click();
+    reviewResponse = await responseWait; assert.equal(reviewResponse.status(), 200); reviewedPrivacy = (await reviewResponse.json()).data;
+    assert.equal(reviewedPrivacy.status, "RESPONDED"); assert.equal(reviewedPrivacy.version, originalPrivacy.version + 2); assert.equal(reviewedPrivacy.response, privacyReply); assert.equal(reviewedPrivacy.dataChanged, false);
+    await privacyArticle().getByText("机构反馈：" + privacyReply, { exact: true }).waitFor();
+    assert.equal(await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).count(), 0);
+    assert.equal(await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).count(), 0);
+    assert.equal(await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).count(), 0);
+    assert.equal((await privacyArticle().innerText()).includes(privacyId), true, "The current UI intentionally displays the public application number.");
+    assert.equal((await page.locator("body").innerText()).includes(originalPrivacy.bindingId), false);
+    assert.equal((await page.locator("body").innerHTML()).includes(originalPrivacy.bindingId), false);
+    assert.equal(currentAdminFixture.privacyRequests[0].dataChanged, false);
     if (process.env.ADMIN_PRIVACY_EVIDENCE_DIR) {
       const evidenceDir = resolve(process.env.ADMIN_PRIVACY_EVIDENCE_DIR);
       await mkdir(evidenceDir, { recursive: true });
@@ -2801,10 +3312,37 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       });
       await page.setViewportSize({ width: 1365, height: 900 });
     }
-    await page.locator("#privacy-review-profile").selectOption("owner-west");
-    await page.getByRole("button", { name: "连接并刷新" }).click();
-    await page.locator(".privacy-review-empty").waitFor();
-    assert.equal(await page.locator(".privacy-review-row").count(), 0);
+    const unchangedBusinessSnapshot = structuredClone({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests });
+    // These are UI mock response-scope boundaries, not proof of real backend campus authorization.
+    for (const [scope, expectedStatus, statusText] of [["EMPTY_OTHER_CAMPUS", 200, "当前校区暂无申请。"], ["DENIED", 403, "当前账号无权审核此校区隐私申请。"]]) {
+      currentAdminFixture.readScope = scope;
+      if (scope === "DENIED") {
+        assert.equal(privacyDeniedPhase, "INACTIVE");
+        privacyDeniedPhase = "DENIED_REFRESH";
+      }
+      const scopeResponseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests" && response.request().method() === "GET");
+      await page.getByRole("button", { name: "刷新申请", exact: true }).click();
+      const scopeResponse = await scopeResponseWait; assert.equal(scopeResponse.status(), expectedStatus);
+      const scopeReply = await scopeResponse.json();
+      if (expectedStatus === 200) assert.deepEqual(scopeReply.data, []);
+      else assert.equal("data" in scopeReply, false);
+      await page.getByRole("status").filter({ hasText: statusText }).waitFor();
+      assert.equal(await page.locator("article[data-privacy-id]").count(), 0);
+      assert.equal(await page.getByLabel("给申请人的反馈", { exact: true }).count(), 0);
+      assert.deepEqual({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests }, unchangedBusinessSnapshot);
+      if (scope === "DENIED") {
+        assert.equal(privacyDeniedResponses.length, 1);
+        assert.equal(privacyDeniedResponses[0].request, scopeResponse.request());
+        privacyDeniedUiVerified = true;
+      }
+    }
+    privacyDeniedPhase = "COMPLETE";
+    currentAdminFixture.readScope = "PRIMARY";
+    await page.getByRole("button", { name: "刷新申请", exact: true }).click();
+    await privacyArticle().getByText("机构反馈：" + privacyReply, { exact: true }).waitFor();
+    assert.deepEqual({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests }, unchangedBusinessSnapshot);
+    assert.equal(currentAdminFixture.requests.some(row => row.method === "DELETE"), false);
+    assert.equal(currentAdminFixture.requests.filter(row => row.method === "POST" && row.path.startsWith("/api/admin/governance/privacy-requests/")).length, 2);
   }
 
   let bindingIdentity = null;
@@ -3398,30 +3936,23 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     expectedModelProviderStrictModeCancellations.length <= 1,
     `模型供应商页 Strict Mode 取消次数超出预期：${JSON.stringify(expectedModelProviderStrictModeCancellations)}`,
   );
-  // React Strict Mode replays this read effect in the dev-only legacy fixture.
-  // A cancellation is accepted only with a completed successful read in the
-  // same page visit; writes, production mode and arbitrary aborts remain errors.
-  const communityCancellationVisits = new Set();
-  const expectedCommunityReplayCancellations = failedRequests.filter((request) => {
-    const url = new URL(request.url), begin = request.requestStart;
-    if (nextMode !== "dev" || request.error !== "net::ERR_ABORTED" || request.isNavigationRequest ||
-        request.resourceType !== "fetch" || url.origin !== baseUrl || url.pathname !== "/api/admin/community" ||
-        begin?.method !== "GET" || !["/admin/public-teachers", "/admin/parent-reviews"].includes(new URL(begin.pageUrl).pathname)) return false;
-    const key = begin.pageUrl + ":" + begin.navigationSequence;
-    if (communityCancellationVisits.has(key) || !communityFinished.some((row) => row.status === 200 &&
-        row.start?.pageUrl === begin.pageUrl && row.start.navigationSequence === begin.navigationSequence &&
-        row.start.sequence > begin.sequence && row.sequence > request.failureSequence)) return false;
-    communityCancellationVisits.add(key);
-    return true;
+  // During development Strict Mode can cancel the mount GET and start it again.
+  // Only the second GET of that same visit can witness the replacement.
+  const expectedReadReplays = failedRequests.filter((request) => {
+    const start = request.requestStart;
+    return nextMode === "dev" && request.error === "net::ERR_ABORTED" && start?.attempt === 1 &&
+      request.pageUrl === start.pageUrl && replayEndpointByPage.get(start.pageUrl) === request.url &&
+      completedSecondReadByVisit.get(start.navigationSequence) > request.failureSequence;
   });
-  assert.ok(expectedCommunityReplayCancellations.length <= 4, "only one replay for each of the four community page visits");
+  const communityReplays = expectedReadReplays.filter(request => request.url === baseUrl + "/api/admin/community");
+  assert.ok(communityReplays.length <= 4, "only one replay for each of the four community page visits");
   const unexpectedFailedRequests = failedRequests.filter(
     (request) =>
       !cancelledNavigationRequests.includes(request) &&
       !expectedLocalConnectionCancellations.includes(request) &&
       !expectedAdminMeNavigationCancellations.includes(request) &&
       !expectedModelProviderStrictModeCancellations.includes(request) &&
-      !expectedCommunityReplayCancellations.includes(request),
+      !expectedReadReplays.includes(request),
   );
 
   const adminMeFailedRequests = failedRequests
@@ -3477,6 +4008,17 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   assert.deepEqual(unexpectedBrowserErrors, []);
   assert.ok(providerDeniedResponses.length >= 1 && providerDeniedResponses.length <= 2);
   assert.equal(providerDeniedConsoleErrors.length, providerDeniedResponses.length, "only the exact authenticated non-operator GET may log its expected 403");
+  if (nextMode !== "start") {
+    assert.equal(privacyDeniedPhase, "COMPLETE");
+    assert.equal(privacyDeniedUiVerified, true);
+    assert.equal(privacyDeniedResponses.length, 1);
+    assert.equal(privacyDeniedConsoleErrors.length, privacyDeniedResponses.length, "Only the exact privacy DENIED refresh GET may log this expected 403.");
+    assert.equal(privacyDeniedConsoleErrors[0].responseIndex, 0);
+    assert.equal(privacyDeniedConsoleErrors[0].phase, privacyDeniedResponses[0].phase);
+  } else {
+    assert.deepEqual(privacyDeniedResponses, []);
+    assert.deepEqual(privacyDeniedConsoleErrors, []);
+  }
   assert.equal(expectedAuthenticationErrors.length, expectedAdminUnauthorizedResponses);
   if (unexpectedFailedRequests.length > 0) {
     console.error(
@@ -3519,6 +4061,6 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     `本机初始化会话取消次数超出新增平台页后的上限：${JSON.stringify(expectedLocalConnectionCancellations)}`,
   );
   console.info(
-    `已逐项复核 ${expectedRoutes.length} 个管理端导航目标与页面标题；Next 导航中止 ${cancelledNavigationRequests.length} 条，审核页当前用户请求中止 ${expectedAdminMeNavigationCancellations.length} 条，本机初始化会话取消 ${expectedLocalConnectionCancellations.length} 条（均已单独识别）。`,
+    `已逐项复核 ${browserRouteOrder.length} 个机构管理端导航目标与页面标题；平台专用入口另行验证机构角色403。Next 导航中止 ${cancelledNavigationRequests.length} 条，审核页当前用户请求中止 ${expectedAdminMeNavigationCancellations.length} 条，本机初始化会话取消 ${expectedLocalConnectionCancellations.length} 条（均已单独识别）。`,
   );
 });

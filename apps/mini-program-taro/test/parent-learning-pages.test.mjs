@@ -61,7 +61,7 @@ test("learning actions use compact centered brand buttons with room to wrap", as
   );
   assert.match(
     styles,
-    /\.parent-button\s*\{[^}]*align-items: center;[^}]*justify-content: center;[^}]*background: #82b435;/u,
+    /\.parent-button\s*\{[^}]*align-items: center;[^}]*justify-content: center;[^}]*background: #1c7039;/u,
   );
 });
 

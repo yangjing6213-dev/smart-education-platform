@@ -3,24 +3,25 @@
   min-height: 100vh;
   flex-direction: column;
   padding: 28rpx 28rpx 56rpx;
-  background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.2), transparent 24%), #f5f8ec;
+  background: #f4f7ed;
 }
 
 .activity-detail-page .activity-detail-return {
   display: flex;
   width: auto;
-  height: 72rpx;
+  height: auto;
+  min-height: 104rpx;
   align-self: flex-start;
   align-items: center;
   justify-content: flex-start;
   margin: 0 0 24rpx;
-  padding: 0 22rpx;
+  padding: 20rpx 22rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.74);
+  border-radius: 24rpx;
+  background: #fff;
   color: #4c762b;
-  font-size: 24rpx;
-  line-height: 1;
+  font-size: 28rpx;
+  line-height: 1.45;
   text-align: left;
 }
 
@@ -30,10 +31,10 @@
 
 .activity-detail-card {
   padding: 30rpx 28rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.92);
-  border-radius: 32rpx;
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.07);
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
+  overflow-wrap: anywhere;
 }
 
 .activity-detail-eyebrow,
@@ -46,8 +47,8 @@
 .activity-detail-image{display:block;width:100%;margin-top:24rpx;border-radius:16rpx}
 
 .activity-detail-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 26rpx;
   font-weight: 700;
 }
 
@@ -61,8 +62,8 @@
 
 .activity-detail-summary {
   margin-top: 12rpx;
-  color: #667864;
-  font-size: 24rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.7;
 }
 
@@ -75,7 +76,7 @@
 
 .activity-detail-paragraph {
   color: #52674e;
-  font-size: 22rpx;
+  font-size: 26rpx;
   line-height: 1.75;
 }
 
@@ -85,7 +86,7 @@
 
 .activity-detail-note {
   margin-top: 22rpx;
-  color: #83a64b;
-  font-size: 20rpx;
+  color: #477b21;
+  font-size: 26rpx;
   font-weight: 700;
 }

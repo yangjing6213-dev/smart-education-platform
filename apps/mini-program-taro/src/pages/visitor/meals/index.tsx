@@ -61,12 +61,14 @@ export default function VisitorMeals() {
 
   return (
     <View className="visitor-meals-page">
-      <Button
-        className="visitor-meals-return"
+      <View className="mini-home-header">
+        <Button
+        className="visitor-meals-return mini-home-return"
         onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
       >
-        ‹ 返回访客首页
+        返回首页
       </Button>
+      </View>
 
       <View className="visitor-meals-heading">
         <Text className="visitor-meals-eyebrow">同芯学园 · 访客公开信息</Text>

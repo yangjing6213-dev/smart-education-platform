@@ -155,7 +155,7 @@ export default function Page() {
             void load();
           }}
         >
-          <Text>统计日期（北京时间）：{date}</Text>
+          <View className="mini-field">统计日期（北京时间）：{date}</View>
         </Picker>
         <Button disabled={busy} onClick={() => void load()}>
           刷新学习跟进

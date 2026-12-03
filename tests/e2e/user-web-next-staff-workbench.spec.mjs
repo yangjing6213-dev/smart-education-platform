@@ -3,14 +3,16 @@ import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, mkdtemp, mkdir, rm } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createServer as createNetServer } from "node:net";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { governancePolicies } from "../../packages/contracts/src/campus-governance.ts";
+import { watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from "./helpers/owned-local-lifecycle.mjs";
 import {
   capture,
   clickParentControl,
@@ -212,16 +214,7 @@ async function createSyntheticApi() {
       if (url.pathname === "/consent-policies" && request.method === "GET") {
         if (role !== "parent") return reply(response, 403, { error: { code: "FORBIDDEN" } });
         return reply(response, 200, {
-          data: ["CARE_RECORD", "HEALTH_SUPPORT", "LEARNING_SUPPORT"].map((key) => ({
-            key,
-            title: key,
-            noticeVersion: `${key}_NOTICE_V1`,
-            necessity: "合成用途说明",
-            dataClasses: ["合成成长记录"],
-            retentionDays: 90,
-            retentionNotice: "仅用于本地浏览器验证",
-            impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW",
-          })),
+          data: governancePolicies(),
         });
       }
       if (url.pathname === "/consents" && request.method === "GET") {
@@ -455,6 +448,7 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  const nextOwned = watchOwnedChild(nextProcess, "workbench-next");
   let nextOutput = "";
   nextProcess.stdout.on("data", (chunk) => {
     nextOutput += chunk.toString("utf8");
@@ -466,12 +460,27 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
   let browserCdp;
   let pageCdp;
   let profilePath;
+  let browserOwned, profileOwned, browserOrigin, browserPortClosed = false, cleanupPromise;
   const tempRoot = resolve(tmpdir());
   const profilePrefix = "task20-a1-131-browser-";
+  const cleanup = () => cleanupPromise ??= cleanupOwned([
+    async () => { pageCdp?.close(); },
+    async () => { if (browserCdp) await closePublicResource({ close: () => browserCdp.send("Browser.close") }, "workbench-browser-CDP"); },
+    async () => { browserCdp?.close(); },
+    async () => { await stopOwnedChild(browserOwned); },
+    async () => { await stopOwnedChild(nextOwned); },
+    async () => { if (browserOrigin) { await assertLoopbackClosed(browserOrigin); browserPortClosed = true; } },
+    () => assertLoopbackClosed(baseUrl),
+    async () => { if (profileOwned) await removeOwnedProfile(profileOwned, browserOwned?.closed === true && browserPortClosed); },
+  ]);
+  // Register before any awaited readiness step, including failed startup.
+  t.after(cleanup);
   try {
     await waitForHttp(baseUrl + "/web/visitor/home", nextProcess, () => nextOutput);
     const browserPort = await freePort();
-    profilePath = await mkdtemp(join(tempRoot, profilePrefix));
+    browserOrigin = `http://127.0.0.1:${browserPort}`;
+    profileOwned = await createOwnedProfile(tempRoot, profilePrefix);
+    profilePath = profileOwned.path;
     browserProcess = spawn(
       browserPath,
       [
@@ -487,6 +496,7 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
       ],
       { stdio: "ignore", windowsHide: true },
     );
+    browserOwned = watchOwnedChild(browserProcess, "workbench-browser");
     const browserVersion = await waitForJson(`http://127.0.0.1:${browserPort}/json/version`);
     browserCdp = connectCdp(browserVersion.webSocketDebuggerUrl);
     await browserCdp.ready;
@@ -506,38 +516,8 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
     await pageCdp.send("Runtime.enable");
     await pageCdp.send("Network.enable");
   } catch (error) {
-    pageCdp?.close();
-    browserCdp?.close();
-    browserProcess?.kill();
-    nextProcess.kill();
-    throw error;
+    await cleanupOwned([cleanup], error);
   }
-  t.after(async () => {
-    pageCdp?.close();
-    if (browserCdp) {
-      try {
-        await browserCdp.send("Browser.close");
-      } catch {
-        browserCdp.close();
-      }
-    }
-    for (const child of [browserProcess, nextProcess]) {
-      if (child.exitCode === null) {
-        child.kill();
-        await Promise.race([
-          new Promise((resolvePromise) => child.once("exit", resolvePromise)),
-          delay(4000),
-        ]);
-        if (child.exitCode === null) child.kill("SIGKILL");
-      }
-    }
-    if (profilePath) {
-      const resolved = resolve(profilePath);
-      assert.equal(dirname(resolved), tempRoot);
-      assert.ok(basename(resolved).startsWith(profilePrefix));
-      await rm(resolved, { recursive: true, force: true });
-    }
-  });
   return { baseUrl, page: pageCdp };
 }
 

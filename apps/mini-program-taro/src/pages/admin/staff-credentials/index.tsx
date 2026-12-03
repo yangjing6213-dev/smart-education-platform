@@ -126,6 +126,11 @@ export default function Page() {
   const staff = data?.staff.filter((s) => s.status === "ACTIVE") ?? [];
   return (
     <View className="mini-credentials-page">
+      <View className="mini-home-header">
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+          返回首页
+        </Button>
+      </View>
       <View className="mini-credentials-card">
         <Text className="mini-credentials-title">老师资格证照</Text>
         <Text>管理当前校区资格材料，保留每次修改历史。</Text>
@@ -256,9 +261,6 @@ export default function Page() {
       <View className="mini-credentials-footer">
         <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>
           机构管理工作台
-        </Button>
-        <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-          首页
         </Button>
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
           我的账号

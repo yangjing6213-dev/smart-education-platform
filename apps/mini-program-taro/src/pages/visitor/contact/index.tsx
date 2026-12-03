@@ -74,7 +74,7 @@ export default function ContactPage() {
   ];
   return (
     <View className="community-mini">
-      <View><Button onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}>首页</Button></View>
+      <View className="mini-home-header"><Button className="mini-home-return" onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}>返回首页</Button></View>
       <Image
         className="mini-page-banner"
         src="https://www.enhe-tongxin.com/assets/banner-contact.png"

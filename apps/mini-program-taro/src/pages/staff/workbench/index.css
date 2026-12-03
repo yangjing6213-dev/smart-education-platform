@@ -7,26 +7,30 @@
 .staff-brand {
   display: flex;
   align-items: center;
-  margin: 8rpx 8rpx 28rpx;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin: 8rpx 0 28rpx;
 }
 
-.staff-brand-mark {
-  display: flex;
-  width: 70rpx;
-  height: 70rpx;
-  align-items: center;
-  justify-content: center;
-  margin-right: 15rpx;
-  border-radius: 50%;
-  background: #9bcf42;
-  color: #fff;
-  font-size: 40rpx;
-  font-weight: 800;
+.staff-brand-logo {
+  display: block;
+  width: 340rpx;
+  min-width: 0;
+  height: 100rpx;
 }
 
-.staff-brand-name,
-.staff-brand-subtitle,
-.staff-eyebrow,
+.staff-workbench-page .staff-brand .staff-home-button {
+  width: auto;
+  max-width: 100%;
+  min-width: 104rpx;
+  min-height: 104rpx;
+  height: auto;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 16rpx 22rpx;
+  line-height: 1.45;
+}
+
 .staff-title,
 .staff-copy,
 .staff-section-title,
@@ -39,39 +43,24 @@
   display: block;
 }
 
-.staff-brand-name {
-  color: #8fc735;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 4rpx;
-}
-
-.staff-brand-subtitle {
-  color: #75a932;
-  font-size: 15rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-}
-
 .staff-intro,
 .staff-state-card,
 .staff-application-card {
   padding: 30rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.94);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
-.staff-eyebrow,
 .staff-application-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
 .staff-title {
-  margin-top: 10rpx;
+  margin-top: 0;
   color: #244b32;
   font-size: 38rpx;
   font-weight: 800;
@@ -80,8 +69,8 @@
 .staff-copy,
 .staff-message {
   margin-top: 10rpx;
-  color: #71806c;
-  font-size: 22rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.65;
 }
 
@@ -92,6 +81,11 @@
   margin: 24rpx 4rpx 16rpx;
 }
 
+.staff-section-heading > view {
+  flex: 1;
+  min-width: 0;
+}
+
 .staff-section-title,
 .staff-state-title,
 .staff-application-title {
@@ -100,19 +94,22 @@
   font-weight: 800;
 }
 
-.staff-refresh-button {
+.staff-workbench-page .staff-refresh-button {
   display: flex;
+  width: 104rpx;
   min-width: 104rpx;
-  height: 62rpx;
+  min-height: 104rpx;
+  height: auto;
+  flex: 0 0 104rpx;
   align-items: center;
   justify-content: center;
   margin: 0 0 0 14rpx;
   padding: 0 20rpx;
   border: 0;
   border-radius: 21rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
   line-height: 1;
 }
@@ -128,12 +125,11 @@
 
 .staff-application-date {
   margin-top: 16rpx;
-  color: #87927e;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
 }
 
-.staff-decision-row,
-.staff-footer-actions {
+.staff-decision-row {
   display: flex;
   align-items: center;
   gap: 14rpx;
@@ -150,9 +146,9 @@
   padding: 0 24rpx;
   border: 0;
   border-radius: 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
@@ -167,7 +163,7 @@
 
 .staff-secondary-button {
   border: 1rpx solid rgba(125, 174, 59, 0.26);
-  background: rgba(255, 255, 255, 0.76);
+  background: #fff;
   color: #4c762b;
 }
 
@@ -178,24 +174,48 @@
 }
 
 .staff-footer-actions {
-  flex-wrap: wrap;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+  margin-top: 24rpx;
 }
 
-.staff-footer-actions .staff-secondary-button {
-  min-height: 68rpx;
+.staff-footer-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 112rpx;
+  height: auto;
   margin: 0;
+  padding: 20rpx;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
+  color: #244b32;
+  box-shadow: none;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.staff-footer-actions .staff-primary-button {
-  min-height: 68rpx;
+.staff-utility-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #d9e3d0;
+}
+
+.staff-utility-actions button {
+  width: 100%;
+  min-width: 0;
   margin: 0;
 }
 
 .staff-footnote {
   margin: 24rpx 8rpx 0;
-  color: #8a9782;
-  font-size: 18rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

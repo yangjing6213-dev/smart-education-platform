@@ -1,5 +1,6 @@
 import { CampusSelector } from "../../components/campus-selector";
-import { Button, Input, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Input, Picker, Text, View } from "@tarojs/components";
+import brandLogo from "../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useMemo, useState } from "react";
 import { inviteSession } from "../../auth/runtime-session";
@@ -146,9 +147,8 @@ export default function AccountPage() {
 
   return (
     <View className="account-page" aria-busy={busy}>
-      <View className="account-brand"><Text className="account-brand-name">同芯学园</Text><Text className="account-brand-subtitle">TONG XIN XUE YUAN</Text></View>
+      <View className="account-brand"><Image className="account-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" /></View>
       <View className="account-card account-heading">
-        <Text className="account-eyebrow">账号安全 · 个人资料</Text>
         <Text className="account-title">我的账号</Text>
         <Text className="account-message" aria-live="polite">{message}</Text>
       </View>
@@ -184,8 +184,10 @@ export default function AccountPage() {
             <Input className="account-input" value={newPassword} password maxlength={-1} onInput={(event) => setNewPassword(event.detail.value)} placeholder="新密码（含英文字母和数字）" />
             <Button className="account-secondary" disabled={busy || !passwordCurrentPassword || !isNewPasswordValid(newPassword)} onClick={() => void changePassword()}>修改密码并重新登录</Button>
           </View>
-          <Button className="account-secondary" disabled={busy} onClick={() => void logoutAll()}>退出所有设备</Button>
-          <Button className="account-secondary" disabled={busy} onClick={() => void logout()}>退出当前设备</Button>
+          <View className="account-session-actions">
+            <Button className="account-secondary" disabled={busy} onClick={() => void logoutAll()}>退出所有设备</Button>
+            <Button className="account-secondary" disabled={busy} onClick={() => void logout()}>退出当前设备</Button>
+          </View>
         </View>
       </> : <View className="account-card"><Text className="account-copy">正在读取或无法读取账号资料，请重新登录后再试。</Text><Button className="account-secondary" onClick={() => void Taro.redirectTo({ url: "/pages/auth/login/index" })}>前往登录</Button></View>}
       <Button className="account-secondary account-home" onClick={() =>

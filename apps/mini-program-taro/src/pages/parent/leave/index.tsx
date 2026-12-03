@@ -1,4 +1,5 @@
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -237,11 +238,7 @@ export default function ParentLeavePage() {
   return (
     <View className="parent-leave-page">
       <View className="leave-brand">
-        <View className="leave-brand-mark">心</View>
-        <View>
-          <Text className="leave-brand-name">同芯学园</Text>
-          <Text className="leave-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="leave-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
       </View>
 
       <View className="leave-card">

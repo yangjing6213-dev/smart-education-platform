@@ -20,12 +20,14 @@ const HOME_SCHOOL_TOPICS = [
 export default function VisitorHomeSchool() {
   return (
     <View className="public-info-page">
-      <Button
-        className="return-button"
+      <View className="mini-home-header">
+        <Button
+        className="return-button mini-home-return"
         onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
       >
-        ‹ 返回访客首页
+        返回首页
       </Button>
+      </View>
 
       <View className="public-info-hero public-info-hero-warm">
         <Text className="public-info-eyebrow">同芯学园 · 访客公开信息</Text>

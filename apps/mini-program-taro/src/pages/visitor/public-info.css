@@ -3,25 +3,42 @@
   flex-direction: column;
   min-height: 100vh;
   padding: 28rpx 28rpx 56rpx;
-  background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.2), transparent 24%), #f5f8ec;
+  background: #f4f7ed;
+  color: #173b2d;
+}
+
+.public-info-page button {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 104rpx;
+  margin: 24rpx 0 0;
+  padding: 20rpx 24rpx;
+  border: 1rpx solid #cbd8c0;
+  border-radius: 20rpx;
+  background: #fff;
+  color: #244b32;
+  font-size: 28rpx;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .public-info-page .return-button {
   display: flex;
   width: auto;
-  height: 72rpx;
+  height: auto;
+  min-height: 104rpx;
+  box-sizing: border-box;
   align-self: flex-start;
   align-items: center;
   justify-content: flex-start;
   margin: 0 0 24rpx;
-  padding: 0 22rpx;
+  padding: 20rpx 24rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.22);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10rpx 28rpx rgba(75, 105, 47, 0.06);
-  color: #4c762b;
-  font-size: 24rpx;
-  line-height: 1;
+  border-radius: 20rpx;
+  background: #fff;
+  color: #244b32;
+  font-size: 28rpx;
+  line-height: 1.45;
   text-align: left;
 }
 
@@ -33,10 +50,9 @@
 .public-info-section,
 .public-info-card,
 .public-info-note {
-  border: 1rpx solid rgba(255, 255, 255, 0.92);
-  border-radius: 32rpx;
-  background: rgba(255, 255, 255, 0.76);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.07);
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
 }
 
 .public-info-hero {
@@ -65,25 +81,27 @@
 .public-info-section-kicker,
 .public-info-card-index,
 .public-info-note-title {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 26rpx;
   font-weight: 800;
 }
 
 .public-info-title {
   margin-top: 14rpx;
   color: #244b32;
-  font-size: 46rpx;
+  font-size: 42rpx;
   font-weight: 800;
+  line-height: 1.4;
 }
 
 .public-info-summary,
 .public-info-copy,
 .public-info-card-copy,
 .public-info-note-copy {
-  color: #667864;
-  font-size: 23rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .public-info-summary {
@@ -98,7 +116,7 @@
 .public-info-section-title {
   margin-top: 8rpx;
   color: #31583a;
-  font-size: 29rpx;
+  font-size: 32rpx;
   font-weight: 800;
 }
 
@@ -120,7 +138,7 @@
 .public-info-card-title {
   margin-top: 8rpx;
   color: #31583a;
-  font-size: 26rpx;
+  font-size: 30rpx;
   font-weight: 800;
 }
 
@@ -138,26 +156,31 @@
 
 .public-info-page .public-info-action {
   display: flex;
-  min-width: 240rpx;
-  height: 76rpx;
-  flex: 1 1 260rpx;
+  box-sizing: border-box;
+  width: calc(50% - 7rpx);
+  min-width: 0;
+  height: auto;
+  min-height: 104rpx;
+  flex: 1 1 calc(50% - 7rpx);
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 0 18rpx;
+  padding: 20rpx 18rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 26rpx;
-  background: rgba(255, 255, 255, 0.78);
-  color: #4c762b;
-  font-size: 23rpx;
+  border-radius: 20rpx;
+  background: #fff;
+  color: #244b32;
+  font-size: 28rpx;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
 .public-info-page .public-info-action-primary {
-  border-color: rgba(125, 174, 59, 0.7);
-  background: rgba(155, 207, 66, 0.24);
+  border-color: #1c7039;
+  background: #1c7039;
+  color: #fff;
 }
 
 .public-info-note {
@@ -168,5 +191,5 @@
 
 .public-info-note-copy {
   margin-top: 6rpx;
-  font-size: 20rpx;
+  font-size: 26rpx;
 }

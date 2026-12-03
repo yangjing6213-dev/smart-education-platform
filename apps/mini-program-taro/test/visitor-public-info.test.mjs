@@ -27,9 +27,11 @@ test("Taro visitor home exposes institution and home-school public pages", async
   assert.match(institution, /家校共育/u);
   assert.match(institution, /pages\/visitor\/home-school\/index/u);
   const flow = await read("../src/pages/visitor/day-flow/index.tsx");
-  assert.match(flow, /餐食安排/u);
-  assert.match(flow, /pages\/visitor\/meals\/index/u);
-  assert.match(homeStyle, /mini-home-nav/u);
+  assert.doesNotMatch(flow, /餐食安排|pages\/visitor\/meals\/index/u);
+  assert.match(institution, /查看餐食安排/u);
+  assert.match(institution, /pages\/visitor\/meals\/index/u);
+  assert.match(home, /className="mini-home-footer"/u);
+  assert.match(homeStyle, /\.mini-home-footer\s*\{[^}]*flex-direction:\s*column/u);
 
 });
 
@@ -92,15 +94,15 @@ test("public detail pages keep local navigation and mark the home-school example
   assert.match(homeSchool, /沟通方式/u);
   assert.match(homeSchool, /模拟数据/u);
   assert.match(homeSchoolConfig, /navigationBarTitleText:\s*["']家校共育/u);
-  assert.equal((pages.match(/返回访客首页/gu) ?? []).length, 2);
+  assert.equal((pages.match(/返回首页/gu) ?? []).length, 2);
   assert.equal(
     (pages.match(/Taro\.redirectTo\(\{\s*url:\s*["']\/pages\/visitor\/home\/index/gu) ?? []).length,
     2,
   );
   assert.match(pages, /pages\/visitor\/day-flow\/index/u);
   assert.match(pages, /pages\/visitor\/institution\/index/u);
-  assert.match(styles, /align-self:\s*flex-start/u);
-  assert.match(styles, /justify-content:\s*flex-start/u);
+  assert.equal((pages.match(/className="mini-home-header"/gu) ?? []).length, 2);
+  assert.match(await read("../src/app.config.ts"), /pages\/visitor\/teachers\/index/u);
   assert.match(styles, /\.public-info-actions[\s\S]*?flex-direction:\s*row/u);
   assert.match(styles, /flex-wrap:\s*wrap/u);
   assert.doesNotMatch(`${pages}${styles}`, /fetch\(|Taro\.request|request\(|wx\.request/iu);

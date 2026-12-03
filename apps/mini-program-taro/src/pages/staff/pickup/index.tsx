@@ -3,6 +3,7 @@ import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { selectedCampus } from "../../../campus/current-campus";
 import { navigateBackOrRedirect } from "../../../navigation";
 import {
   confirmStaffPickupCredential,
@@ -47,6 +48,13 @@ type PickupForm = {
   action: "IDLE" | "SCAN" | "PREVIEW" | "CONFIRM";
 };
 
+type CameraScan = {
+  pending: PickupForm;
+  campus: ReturnType<typeof selectedCampus>;
+  finished: boolean;
+  value: string | null;
+};
+
 function emptyForm(session: StaffSession | null = null, credential = ""): PickupForm {
   return {
     session,
@@ -65,6 +73,8 @@ export default function StaffPickupPage() {
   const live = useRef(form);
   const active = useRef(false);
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
+  const camera = useRef<CameraScan | null>(null);
+  const scannedCampus = useRef<ReturnType<typeof selectedCampus> | null>(null);
   const signedIn = form.session !== null && form.session === inviteSession.snapshot;
   const accountChanged = status === "READY" && !signedIn;
   const ready = status === "READY" && signedIn;
@@ -74,10 +84,12 @@ export default function StaffPickupPage() {
   const busy = form.action !== "IDLE";
 
   function display(next: PickupForm) {
+    scannedCampus.current = null;
     live.current = next;
     setForm(next);
   }
   function clear(next: PageStatus, text: string) {
+    camera.current = null;
     display(emptyForm());
     setStatus(next);
     setMessage(text);
@@ -88,10 +100,36 @@ export default function StaffPickupPage() {
   }
 
   useDidShow(() => {
+    // WeChat may show the already-visible page again after delivering a camera result.
+    if (
+      active.current &&
+      scannedCampus.current !== null &&
+      scannedCampus.current === selectedCampus() &&
+      current(live.current)
+    ) return;
     active.current = true;
+    const scan = camera.current;
+    if (
+      scan &&
+      live.current === scan.pending &&
+      scan.campus === selectedCampus() &&
+      current(scan.pending)
+    ) {
+      setStatus("READY");
+      finishCamera(scan);
+      return;
+    }
     void loadInitial();
   });
-  useDidHide(leave);
+  useDidHide(() => {
+    active.current = false;
+    // A native camera roundtrip may hide this page. Its form contains no preview or credential.
+    if (camera.current && live.current === camera.current.pending) {
+      setStatus("LOADING");
+      return;
+    }
+    leave();
+  });
   useUnload(leave);
 
   async function loadInitial() {
@@ -173,18 +211,43 @@ export default function StaffPickupPage() {
     }
   }
 
+  function finishCamera(scan: CameraScan) {
+    if (!scan.finished || !active.current || camera.current !== scan) return;
+    if (scan.campus !== selectedCampus()) {
+      clear("ERROR", "校区已变化，请重新确认老师账号后扫码。");
+      return;
+    }
+    if (!current(scan.pending)) return;
+    camera.current = null;
+    display(emptyForm(scan.pending.session, scan.value ?? ""));
+    if (scan.value && /^[A-Za-z0-9_-]{43}$/u.test(scan.value)) scannedCampus.current = scan.campus;
+    setMessage(
+      scan.value === null
+        ? "扫码已取消或相机不可用，可手动输入接送凭证。"
+        : "已读取二维码，请查询并核对接送信息。",
+    );
+  }
+
   async function scanCredential() {
     const pending = begin("SCAN");
     if (!pending) return;
+    const scan: CameraScan = {
+      pending,
+      campus: selectedCampus(),
+      finished: false,
+      value: null,
+    };
+    camera.current = scan;
     try {
       const result = await Taro.scanCode({ onlyFromCamera: true, scanType: ["qrCode"] });
-      if (!current(pending)) return;
-      display(emptyForm(pending.session, result.result.trim()));
-      setMessage("已读取二维码，请查询并核对接送信息。");
+      if (camera.current !== scan) return;
+      scan.value = result.result.trim();
     } catch {
-      if (!current(pending)) return;
-      display(emptyForm(pending.session));
-      setMessage("扫码已取消或相机不可用，可手动输入接送凭证。");
+      if (camera.current !== scan) return;
+    }
+    if (camera.current === scan) {
+      scan.finished = true;
+      finishCamera(scan);
     }
   }
 

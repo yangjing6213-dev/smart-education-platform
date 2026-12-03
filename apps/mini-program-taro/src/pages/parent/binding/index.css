@@ -15,7 +15,7 @@
   border: 0;
   background: transparent;
   color: #4c762b;
-  font-size: 23rpx;
+  font-size: 28rpx;
   text-align: left;
 }
 
@@ -29,25 +29,17 @@
 .binding-brand {
   display: flex;
   align-items: center;
-  margin: 4rpx 8rpx 30rpx;
+  margin: 8rpx 0 28rpx;
 }
 
-.binding-brand-mark {
-  display: flex;
-  width: 70rpx;
-  height: 70rpx;
-  align-items: center;
-  justify-content: center;
-  margin-right: 15rpx;
-  border-radius: 50%;
-  background: #9bcf42;
-  color: #fff;
-  font-size: 40rpx;
-  font-weight: 800;
+.binding-brand-logo {
+  display: block;
+  width: 340rpx;
+  max-width: 100%;
+  height: 100rpx;
+  flex-shrink: 0;
 }
 
-.binding-brand-name,
-.binding-brand-subtitle,
 .binding-eyebrow,
 .binding-title,
 .binding-copy,
@@ -62,32 +54,18 @@
   display: block;
 }
 
-.binding-brand-name {
-  color: #8fc735;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 4rpx;
-}
-
-.binding-brand-subtitle {
-  color: #75a932;
-  font-size: 15rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
-}
-
 .binding-intro,
 .binding-card {
   padding: 30rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.94);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .binding-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -101,8 +79,8 @@
 .binding-copy,
 .binding-message {
   margin-top: 12rpx;
-  color: #71806c;
-  font-size: 22rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.65;
 }
 
@@ -131,11 +109,11 @@
 
 .binding-picker-label {
   color: #31583a;
-  font-size: 24rpx;
+  font-size: 28rpx;
 }
 
 .binding-picker-arrow {
-  color: #79a936;
+  color: #477b21;
   font-size: 30rpx;
 }
 
@@ -154,8 +132,8 @@
 .binding-consent-copy {
   flex: 1;
   margin-left: 12rpx;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
 }
 
@@ -168,18 +146,18 @@
   justify-content: center;
   margin: 22rpx 0 0;
   border-radius: 23rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 25rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
 
 .binding-secondary-button {
   min-height: 70rpx;
-  background: rgba(255, 255, 255, 0.72);
+  background: #fff;
   color: #4c762b;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .binding-receipt {
@@ -199,6 +177,7 @@
 
 .binding-relationship-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16rpx;
   margin-top: 16rpx;
@@ -209,32 +188,33 @@
 }
 
 .binding-relationship-summary {
-  flex: 1;
+  flex: 1 1 280rpx;
   min-width: 0;
 }
 
-.binding-release-button {
+.binding-relationship-row .binding-release-button {
   display: flex;
   width: auto;
   min-width: 132rpx;
-  min-height: 64rpx;
+  min-height: 104rpx;
+  height: auto;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   margin: 0;
   padding: 0 20rpx;
   border-radius: 18rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 800;
   line-height: 1;
 }
 
 .binding-ended-label {
   flex-shrink: 0;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
 }
 
 .binding-application-row {
@@ -244,14 +224,14 @@
 
 .binding-application-name {
   color: #31583a;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 700;
 }
 
 .binding-footnote {
   margin: 24rpx 8rpx 0;
-  color: #8a9782;
-  font-size: 18rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

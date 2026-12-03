@@ -1,4 +1,5 @@
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -126,11 +127,7 @@ export default function StaffLeavePage() {
   return (
     <View className="staff-leave-page">
       <View className="staff-leave-brand">
-        <View className="staff-leave-brand-mark">心</View>
-        <View>
-          <Text className="staff-leave-brand-name">同芯学园</Text>
-          <Text className="staff-leave-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="staff-leave-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
       </View>
 
       <View className="staff-leave-card">

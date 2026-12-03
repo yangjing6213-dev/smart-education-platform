@@ -24,9 +24,9 @@
   padding: 12rpx 24rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
   border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.78);
+  background: #fff;
   color: #4c762b;
-  font-size: 24rpx;
+  font-size: 28rpx;
   line-height: 1.4;
   text-align: left;
 }
@@ -39,15 +39,15 @@
   border-radius: 24rpx;
   background: #eef6df;
   color: #4c762b;
-  font-size: 20rpx;
+  font-size: 24rpx;
 }
 .staff-monthly-card {
   margin-top: 18rpx;
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.96);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
   overflow-wrap: anywhere;
 }
 .staff-monthly-eyebrow,
@@ -60,8 +60,8 @@
   display: block;
 }
 .staff-monthly-eyebrow {
-  color: #5e8a32;
-  font-size: 22rpx;
+  color: #477b21;
+  font-size: 28rpx;
   font-weight: 700;
 }
 .staff-monthly-title {
@@ -79,13 +79,13 @@
 .staff-monthly-label {
   margin-top: 14rpx;
   color: #52664a;
-  font-size: 24rpx;
+  font-size: 28rpx;
   line-height: 1.7;
 }
 .staff-monthly-status {
   margin-top: 12rpx;
-  color: #5e8a32;
-  font-size: 23rpx;
+  color: #477b21;
+  font-size: 28rpx;
   line-height: 1.6;
 }
 .staff-monthly-picker {
@@ -99,7 +99,7 @@
   border-radius: 20rpx;
   background: rgba(248, 250, 243, 0.9);
   color: #416341;
-  font-size: 24rpx;
+  font-size: 28rpx;
 }
 .staff-monthly-actions {
   margin-top: 22rpx;
@@ -110,32 +110,33 @@
   flex: 0 1 auto;
   width: auto;
   max-width: 100%;
-  min-height: 78rpx;
+  min-width: 104rpx;
+  min-height: 104rpx;
   align-items: center;
   justify-content: center;
   margin: 0;
   padding: 16rpx 24rpx;
   border: 0;
   border-radius: 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 24rpx;
+  font-size: 28rpx;
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
 }
 .staff-monthly-actions .staff-monthly-secondary {
   border: 1rpx solid rgba(125, 174, 59, 0.26);
-  background: rgba(255, 255, 255, 0.76);
+  background: #fff;
   color: #4c762b;
 }
 .staff-monthly-actions .staff-monthly-button[disabled] {
-  opacity: 0.55;
+  opacity: 1;
 }
 .staff-monthly-footnote {
   margin: 24rpx 8rpx 0;
-  color: #71806c;
-  font-size: 20rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.7;
   text-align: center;
 }

@@ -72,3 +72,22 @@ test("supply projections reject private fields, duplicate records and invalid st
     { records: [], classes: [], canCreate: false, canReview: true },
   );
 });
+
+test("custom supply names are independent bounded fields and fixed choices keep their exact shape", () => {
+  const draft = { classRef: "虚构一班", catalog: "CUSTOM", customName: "合成拼图", quantity: 2, purpose: "CLASS_ACTIVITY" };
+  assert.deepEqual(parseSupplyDraft(draft), draft);
+  const edit = { version: 2, catalog: "CUSTOM", customName: "合成拼图补充件", quantity: 3, purpose: "DAILY_OPERATION" };
+  assert.deepEqual(parseSupplyEdit(edit), edit);
+  for (const customName of ["", " ", " 合成拼图", "合成拼图 ", "合成\n拼图", "合成\u007f拼图", "合成\u0085拼图", "物".repeat(81)])
+    assert.equal(parseSupplyDraft({ ...draft, customName }), null);
+  assert.equal(parseSupplyDraft({ ...draft, customName: undefined }), null);
+  assert.equal(parseSupplyDraft({ ...draft, catalog: "STATIONERY_SET" }), null);
+  assert.equal(parseSupplyDraft({ ...draft, tenantId: "foreign" }), null);
+  assert.equal(parseSupplyEdit({ ...edit, classRef: draft.classRef }), null);
+  const row = { ...draft, id: "a1652000-0000-4000-8000-000000000001", version: 1, status: "DRAFT", authorLabel: "虚构老师",
+    reviewerLabel: null, claimerLabel: null, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z" };
+  const data = { records: [row], classes: [draft.classRef], canCreate: true, canReview: false };
+  assert.deepEqual(parseSupplyProjection(data), data);
+  assert.equal(parseSupplyProjection({ ...data, records: [{ ...row, customName: "" }] }), null);
+  assert.equal(parseSupplyProjection({ ...data, records: [{ ...row, catalog: "STATIONERY_SET" }] }), null);
+});

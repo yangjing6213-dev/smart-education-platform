@@ -171,7 +171,8 @@ async function mountHealth({ role = "PARENT", pauseIdentity = false } = {}) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
-      if (name === "@tarojs/components") return { Button: "Button", View: "View", Text: "Text" };
+      if (name === "@tarojs/components") return { Button: "Button", Image: "Image", View: "View", Text: "Text" };
+      if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith("/runtime-session")) return { inviteSession: session };
       if (name.endsWith("/role-gate")) return roles;
       if (name.endsWith("/health-incidents")) return health;
@@ -312,7 +313,8 @@ async function mountStaffHealthReport() {
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
       if (name === "@tarojs/components")
-        return { Button: "Button", Picker: "Picker", Text: "Text", View: "View" };
+        return { Button: "Button", Image: "Image", Picker: "Picker", Text: "Text", View: "View" };
+      if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith("/runtime-session")) return { inviteSession: session };
       if (name.endsWith("/role-gate")) return roles;
       if (name.endsWith("/health-incidents")) return health;

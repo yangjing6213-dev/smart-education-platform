@@ -1,6 +1,7 @@
 import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -145,15 +146,11 @@ export default function StaffWorkbenchPage() {
   return (
     <View className="staff-workbench-page">
       <View className="staff-brand">
-        <View className="staff-brand-mark">心</View>
-        <View>
-          <Text className="staff-brand-name">同芯学园</Text>
-          <Text className="staff-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="staff-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" />
+        <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>返回首页</Button>
       </View>
 
       <View className="staff-intro">
-        <Text className="staff-eyebrow">同芯学园 · 老师任务</Text>
         <Text className="staff-title">老师工作台</Text>
         <Text className="staff-copy">
           查看当前校区、负责班级和已开通的工作任务。
@@ -242,10 +239,11 @@ export default function StaffWorkbenchPage() {
         ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
        ].filter(([service])=>services.includes(service!)).map(([,url,label])=><Button className="staff-primary-button" key={url} onClick={()=>void Taro.navigateTo({url:url!})}>{label}</Button>)}
        {canReportHealth?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/health-report/index"})}>健康事项上报</Button>:null}
-       <Button className="staff-secondary-button" onClick={()=>void switchAccount()}>退出登录</Button>
        {services.includes("/web/staff/care")?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/learning/index"})}>学习跟进与摘要复核</Button>:null}
-       <Button className="staff-secondary-button" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>首页</Button>
+      </View>
+      <View className="staff-utility-actions">
        <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
+       <Button className="staff-secondary-button staff-signout-button" onClick={()=>void switchAccount()}>退出登录</Button>
       </View>
       <Text className="staff-footnote">
         所有操作按当前校区和负责班级确认范围。

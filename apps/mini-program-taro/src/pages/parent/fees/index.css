@@ -26,9 +26,9 @@
   padding: 0 24rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
   border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.78);
+  background: #fff;
   color: #4c762b;
-  font-size: 22rpx;
+  font-size: 28rpx;
   font-weight: 700;
   line-height: 1;
   text-align: left;
@@ -43,8 +43,8 @@
   padding: 12rpx 18rpx;
   border-radius: 24rpx;
   background: rgba(232, 244, 216, 0.9);
-  color: #5e8a32;
-  font-size: 19rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -55,9 +55,9 @@
 .parent-fees-card {
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.96);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .parent-fees-eyebrow,
@@ -78,8 +78,8 @@
 }
 
 .parent-fees-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -95,8 +95,8 @@
 .parent-fees-muted,
 .parent-fees-summary {
   margin-top: 10rpx;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.65;
 }
 
@@ -116,9 +116,9 @@
   padding: 0 24rpx;
   border: 0;
   border-radius: 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 22rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
@@ -130,7 +130,7 @@
 .parent-fees-balance-label {
   margin-top: 16rpx;
   color: #52664a;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .parent-fees-balance-value {
@@ -143,7 +143,7 @@
 .parent-fees-section-title,
 .parent-fees-card-title {
   color: #31583a;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -164,15 +164,15 @@
   padding: 9rpx 13rpx;
   border-radius: 22rpx;
   background: #eef6df;
-  color: #59802e;
-  font-size: 18rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
 .parent-fees-student {
   margin-top: 14rpx;
   color: #52664a;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -193,8 +193,8 @@
 
 .parent-fees-footnote {
   margin: 24rpx 8rpx 0;
-  color: #83917b;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

@@ -26,9 +26,9 @@
   padding: 12rpx 24rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
   border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.78);
+  background: #fff;
   color: #4c762b;
-  font-size: 24rpx;
+  font-size: 28rpx;
   line-height: 1.4;
   text-align: left;
 }
@@ -43,7 +43,7 @@
   border-radius: 24rpx;
   background: #eef6df;
   color: #4c762b;
-  font-size: 20rpx;
+  font-size: 24rpx;
 }
 .parent-notices-intro,
 .parent-notices-state,
@@ -51,9 +51,9 @@
   margin-top: 18rpx;
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.96);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 .parent-notices-eyebrow,
 .parent-notices-title,
@@ -65,8 +65,8 @@
   display: block;
 }
 .parent-notices-eyebrow {
-  color: #5e8a32;
-  font-size: 22rpx;
+  color: #477b21;
+  font-size: 28rpx;
   font-weight: 700;
 }
 .parent-notices-title {
@@ -80,7 +80,7 @@
 .parent-notices-body {
   margin-top: 12rpx;
   color: #52664a;
-  font-size: 24rpx;
+  font-size: 28rpx;
   line-height: 1.7;
 }
 .parent-notices-heading {
@@ -112,23 +112,24 @@
   padding: 14rpx 32rpx;
   border: 0;
   border-radius: 24rpx;
-  background: #82b435;
-  color: #183d22;
-  font-size: 26rpx;
+  background: #1c7039;
+  color: #fff;
+  font-size: 28rpx;
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
 }
 .parent-notices-button[disabled] {
-  opacity: 0.65;
+  opacity: 1;
 }
 .parent-notices-secondary {
   background: #eef6df;
+  color: #183d22;
 }
 .parent-notices-footnote {
   margin: 26rpx 8rpx 0;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

@@ -1,4 +1,5 @@
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -188,11 +189,7 @@ export default function StaffHealthReportPage() {
   return (
     <View className="health-report-page">
       <View className="health-report-brand">
-        <View className="health-report-brand-mark">心</View>
-        <View>
-          <Text className="health-report-brand-name">同芯学园</Text>
-          <Text className="health-report-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="health-report-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
       </View>
 
       <View className="health-report-card">

@@ -53,9 +53,9 @@
 .role-card {
   padding: 38rpx 32rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.96);
-  border-radius: 34rpx;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 18rpx 46rpx rgba(75, 105, 47, 0.09);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .role-checking {
@@ -63,8 +63,8 @@
 }
 
 .role-eyebrow {
-  color: #79a936;
-  font-size: 22rpx;
+  color: #477b21;
+  font-size: 28rpx;
   font-weight: 700;
 }
 
@@ -78,15 +78,15 @@
 .role-name {
   margin-top: 22rpx;
   color: #4c762b;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 700;
 }
 
 .role-copy,
 .role-notice-copy {
   margin-top: 14rpx;
-  color: #71806c;
-  font-size: 22rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.7;
 }
 
@@ -98,8 +98,8 @@
 }
 
 .role-notice-title {
-  color: #5e8a32;
-  font-size: 22rpx;
+  color: #477b21;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -112,17 +112,17 @@
   padding: 0 28rpx;
   border: 0;
   border-radius: 26rpx;
-  background: #82b435;
-  box-shadow: 0 12rpx 28rpx rgba(94, 137, 41, 0.18);
+  background: #1c7039;
+  box-shadow: none;
   color: #fff;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
 
 .role-action-secondary {
   border: 1rpx solid rgba(125, 174, 59, 0.24);
-  background: rgba(255, 255, 255, 0.72);
+  background: #fff;
   box-shadow: none;
   color: #4c762b;
 }

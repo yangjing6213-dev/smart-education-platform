@@ -17,7 +17,7 @@
   border: 0;
   background: transparent;
   color: #4c762b;
-  font-size: 22rpx;
+  font-size: 28rpx;
   text-align: left;
 }
 
@@ -32,15 +32,15 @@
 .pickup-card {
   padding: 28rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 12rpx 28rpx rgba(80, 111, 53, 0.07);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .pickup-eyebrow {
   display: block;
-  color: #76a638;
-  font-size: 20rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -55,8 +55,8 @@
 .pickup-copy,
 .pickup-muted {
   display: block;
-  color: #74836e;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.65;
 }
 
@@ -86,9 +86,9 @@
   padding: 0 18rpx;
   border: 0;
   border-radius: 18rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 20rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -101,15 +101,15 @@
 .pickup-record-title {
   display: block;
   color: #31583a;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
 .pickup-field-label {
   display: block;
   margin: 20rpx 0 8rpx;
-  color: #5e8a32;
-  font-size: 20rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -119,9 +119,9 @@
   padding: 20rpx 22rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.26);
   border-radius: 18rpx;
-  background: rgba(255, 255, 255, 0.8);
+  background: #fff;
   color: #31583a;
-  font-size: 22rpx;
+  font-size: 28rpx;
   line-height: 1.55;
 }
 
@@ -149,16 +149,16 @@
   padding: 0 22rpx;
   border: 0;
   border-radius: 21rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1.2;
 }
 
 .pickup-secondary-button {
   border: 1rpx solid rgba(125, 174, 59, 0.26);
-  background: rgba(255, 255, 255, 0.76);
+  background: #fff;
   color: #4c762b;
 }
 
@@ -167,9 +167,9 @@
   flex: 1;
   width: auto;
   min-width: 0;
-  min-height: 70rpx;
+  min-height: 104rpx;
   margin-top: 16rpx;
-  font-size: 20rpx;
+  font-size: 24rpx;
 }
 
 .pickup-section-heading {
@@ -199,8 +199,8 @@
 .pickup-qr-caption {
   display: block;
   margin-top: 12rpx;
-  color: #74836e;
-  font-size: 18rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.5;
   text-align: center;
 }
@@ -210,7 +210,7 @@
   padding: 20rpx 22rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.16);
   border-radius: 20rpx;
-  background: rgba(255, 255, 255, 0.74);
+  background: #fff;
 }
 
 .pickup-record-row .pickup-muted {
@@ -225,8 +225,8 @@
 .pickup-empty-records,
 .pickup-footnote {
   margin: 16rpx 6rpx 0;
-  color: #87927e;
-  font-size: 18rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
 }
 

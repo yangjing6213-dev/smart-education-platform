@@ -420,7 +420,7 @@
     display: block;
   }
   .workspace-standard .admin-sidebar {
-    inline-size: min(320px, 88vw);
+    inline-size: min(280px, 88vw);
   }
   .workspace-standard .admin-main {
     padding: 20px;
@@ -506,5 +506,5 @@
 [data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){border:1px solid #d9e3d0;border-radius:16px;background:#fff;box-shadow:none;padding:32px;min-inline-size:0}
 .workspace-standard .workspace-panel-body{display:grid;gap:20px}
 .workspace-standard .workspace-actions a{color:#477b21;text-underline-offset:3px;min-block-size:44px;display:inline-flex;align-items:center}
-@media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(320px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
+@media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(280px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
 @media(max-width:600px){[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){padding:20px}}

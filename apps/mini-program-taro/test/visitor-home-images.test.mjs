@@ -39,7 +39,7 @@ test("Taro visitor home shows owner-provided activity and teacher photos accessi
   assert.match(page, /ariaLabel=\{index===0\?"教师团队户外合影":"教师团队校区合影"\}/u);
   assert.match(page, /mode="aspectFill"/u);
   assert.match(style, /\.teacher-team-photo\s*\{/u);
-  assert.match(style, /\.institution-activity-photo\s*\{/u);
+  assert.match(style, /\.mini-campus-slide\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%/u);
   assert.match(imageModuleTypes, /declare module ["']\*\.jpg["']/u);
   assert.ok(
     activityPhoto,

@@ -18,7 +18,7 @@
   justify-content: center;
   border: 0;
   border-radius: 22rpx;
-  font-size: 25rpx;
+  font-size: 28rpx;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -35,32 +35,26 @@
   height: 68rpx;
   margin: 0;
   padding: 0 28rpx;
-  background: rgba(255, 255, 255, 0.88);
+  background: #fff;
   color: #50752f;
-  box-shadow: 0 8rpx 22rpx rgba(75, 105, 47, 0.08);
+  box-shadow: none;
 }
 
 .parent-fixed-learning-brand {
   display: flex;
-  align-items: center;
-  margin: 8rpx 6rpx 26rpx;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 8rpx 0 28rpx;
 }
 
-.parent-fixed-learning-mark {
-  display: flex;
-  width: 70rpx;
-  height: 70rpx;
-  align-items: center;
-  justify-content: center;
-  margin-right: 15rpx;
-  border-radius: 50%;
-  background: #9bcf42;
-  color: #fff;
-  font-size: 38rpx;
-  font-weight: 800;
+.parent-fixed-learning-brand-logo {
+  display: block;
+  width: 340rpx;
+  max-width: 100%;
+  height: 100rpx;
+  flex-shrink: 0;
 }
 
-.parent-fixed-learning-brand-name,
 .parent-fixed-learning-brand-caption,
 .parent-fixed-learning-eyebrow,
 .parent-fixed-learning-title,
@@ -77,26 +71,19 @@
   display: block;
 }
 
-.parent-fixed-learning-brand-name {
-  color: #8fc735;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 5rpx;
-}
-
 .parent-fixed-learning-brand-caption {
   margin-top: 4rpx;
   color: #789f43;
-  font-size: 20rpx;
+  font-size: 24rpx;
 }
 
 .parent-fixed-learning-card {
   margin-bottom: 18rpx;
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.96);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 14rpx 34rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .parent-fixed-learning-intro {
@@ -104,8 +91,8 @@
 }
 
 .parent-fixed-learning-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -125,8 +112,8 @@
 .parent-fixed-learning-copy,
 .parent-fixed-learning-muted {
   margin-top: 12rpx;
-  color: #71806c;
-  font-size: 22rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.65;
 }
 
@@ -135,7 +122,7 @@
   min-height: 76rpx;
   margin: 18rpx 0 0;
   padding: 12rpx 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
 }
 
@@ -154,7 +141,7 @@
 
 .parent-fixed-learning-consent-label {
   color: #4d7a2c;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -167,14 +154,14 @@
 .parent-fixed-learning-checkbox-copy {
   margin-left: 14rpx;
   color: #31583a;
-  font-size: 22rpx;
+  font-size: 28rpx;
   line-height: 1.5;
 }
 
 .parent-fixed-learning-warning {
   margin-top: 12rpx;
   color: #9a6c17;
-  font-size: 22rpx;
+  font-size: 28rpx;
   line-height: 1.6;
 }
 
@@ -188,8 +175,8 @@
   padding: 8rpx 14rpx;
   border-radius: 18rpx;
   background: #f0f6df;
-  color: #557b31;
-  font-size: 19rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -200,13 +187,13 @@
   border-radius: 18rpx;
   background: #f8faef;
   color: #50752f;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .parent-fixed-learning-question {
   margin-top: 14rpx;
   color: #244b32;
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 700;
   line-height: 1.65;
 }
@@ -240,14 +227,14 @@
 .parent-fixed-learning-feedback {
   margin: 10rpx 8rpx;
   color: #50752f;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.6;
 }
 
 .parent-fixed-learning-footnote {
   margin: 22rpx 10rpx 0;
-  color: #829071;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

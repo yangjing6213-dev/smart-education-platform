@@ -19,7 +19,7 @@ export default function TeachersPage() {
   }, []);
   return (
     <View className="community-mini">
-      <View><Button onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}>首页</Button></View>
+      <View className="mini-home-header"><Button className="mini-home-return" onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}>返回首页</Button></View>
       <View className="mini-page-hero">
         <Text className="mini-title">教师团队</Text>
         <Text>用心陪伴孩子成长。</Text>

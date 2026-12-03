@@ -88,6 +88,16 @@ test("supply HTTP routes reject forged scopes and roles before invoking operatio
     ).status,
     409,
   );
+  const custom = { classRef: "虚构一班", catalog: "CUSTOM", customName: "合成拼图", quantity: 2, purpose: "CLASS_ACTIVITY" };
+  const beforeCustom = calls.length;
+  for (const body of [{ ...custom, customName: "" }, { ...custom, customName: " 非规范名称 " },
+    { ...custom, catalog: "STATIONERY_SET" }, { ...custom, tenantId: tenant }])
+    assert.equal((await fetch(base + "/staff/supply-requests", { method: "POST",
+      headers: { authorization: "staff", "content-type": "application/json" }, body: JSON.stringify(body) })).status, 400);
+  assert.equal(calls.length, beforeCustom);
+  assert.equal((await fetch(base + "/staff/supply-requests", { method: "POST",
+    headers: { authorization: "staff", "content-type": "application/json" }, body: JSON.stringify(custom) })).status, 409);
+  assert.equal(calls.length, beforeCustom + 1, "a valid custom draft reaches the same scoped service operation");
   assert.equal(
     (
       await fetch(base + "/admin/supply-requests/" + id + "/review", {

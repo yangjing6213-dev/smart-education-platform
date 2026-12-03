@@ -22,6 +22,7 @@ export type SupplyOperations = Pick<
 >;
 type Database = PrismaClient | Prisma.TransactionClient;
 type Row = Omit<SupplyView, "createdAt" | "updatedAt"> & {
+  customName: string | null;
   creatorId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -55,7 +56,7 @@ const view = (r: Row): SupplyView => ({
   id: r.id,
   version: r.version,
   classRef: r.classRef,
-  catalog: r.catalog,
+  ...(r.catalog === "CUSTOM" ? { catalog: r.catalog, customName: r.customName! } : { catalog: r.catalog }),
   quantity: r.quantity,
   purpose: r.purpose,
   status: r.status,
@@ -87,7 +88,7 @@ async function rows(
 ): Promise<Row[]> {
   return db.$queryRaw<
     Row[]
-  >`SELECT r.id,r.version,r.class_ref AS "classRef",r.catalog,r.quantity,r.purpose,r.status,
+  >`SELECT r.id,r.version,r.class_ref AS "classRef",r.catalog,r.custom_name AS "customName",r.quantity,r.purpose,r.status,
     r.created_by_membership_id AS "creatorId",coalesce(a.display_name,'老师') AS "authorLabel",
     CASE WHEN r.reviewed_by_membership_id IS NULL THEN NULL ELSE coalesce(b.display_name,'管理员') END AS "reviewerLabel",
     CASE WHEN r.claimed_by_membership_id IS NULL THEN NULL ELSE coalesce(d.display_name,'老师') END AS "claimerLabel",
@@ -162,7 +163,7 @@ export class PrismaSupplyRequestService {
       >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${input.classRef} AND status='ACTIVE'`;
       if (classes.length !== 1) throw forbidden();
       const id = randomUUID();
-      await db.$executeRaw`INSERT INTO supply_requests(tenant_id,campus_id,id,class_ref,catalog,quantity,purpose,created_by_membership_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${input.classRef},${input.catalog},${input.quantity},${input.purpose},${member.membershipId}::uuid)`;
+      await db.$executeRaw`INSERT INTO supply_requests(tenant_id,campus_id,id,class_ref,catalog,custom_name,quantity,purpose,created_by_membership_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${input.classRef},${input.catalog},${input.catalog === "CUSTOM" ? input.customName : null},${input.quantity},${input.purpose},${member.membershipId}::uuid)`;
       await audit(db, c, member.membershipId, id, 1, "CREATED");
       return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!);
     });
@@ -193,7 +194,7 @@ export class PrismaSupplyRequestService {
       if (row.version !== input.version || !["DRAFT", "RETURNED"].includes(row.status))
         throw conflict();
       const count =
-        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},quantity=${input.quantity},purpose=${input.purpose},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
+        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},custom_name=${input.catalog === "CUSTOM" ? input.customName : null},quantity=${input.quantity},purpose=${input.purpose},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
       if (count !== 1) throw conflict();
       await audit(db, c, member.membershipId, id, input.version + 1, "EDITED");
       return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!);

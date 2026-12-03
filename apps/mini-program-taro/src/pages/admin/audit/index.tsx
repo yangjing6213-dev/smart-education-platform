@@ -100,6 +100,11 @@ export default function Page() {
   }
   return (
     <View className="mini-audit-page">
+      <View className="mini-home-header">
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+          返回首页
+        </Button>
+      </View>
       <View className="mini-audit-card">
         <Text className="mini-audit-title">审计日志</Text>
         <Text>核对当前校区的操作者、时间和记录版本。</Text>
@@ -172,9 +177,6 @@ export default function Page() {
       <View className="mini-audit-footer">
         <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>
           机构管理工作台
-        </Button>
-        <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-          首页
         </Button>
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
           我的账号

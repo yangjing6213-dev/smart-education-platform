@@ -1,16 +1,16 @@
 /* global fetch, AbortSignal */
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
-import { access, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { access, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL, URL } from "node:url";
-import { promisify } from "node:util";
 import { assertTaskOwnedDirectory, resolveReleaseBrowserPaths } from "./release-browser-paths.mjs";
 import { startNextBrowser } from "./user-web-next-browser.mjs";
+import { watchOwnedChild, stopOwnedChild, closePublicResource, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from "./owned-local-lifecycle.mjs";
 
 export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const paths = resolveReleaseBrowserPaths(repositoryRoot);
@@ -19,7 +19,6 @@ const matrixCandidate = process.env.TASK20_BROWSER_API_MODE === "preflight-candi
 const adminRequire = createRequire(resolve(repositoryRoot, "apps/admin-web/package.json"));
 const { chromium } = adminRequire("playwright");
 const profileRoot = resolve(artifactRoot, "browser-profiles");
-const executeFile = promisify(execFile);
 
 function within(parent, child) {
   assertTaskOwnedDirectory(parent, child);
@@ -63,24 +62,6 @@ async function browserPath() {
   throw new Error("缺少已安装的Edge/Chrome；本任务不安装浏览器。");
 }
 
-async function stop(child) {
-  if (!child || child.exitCode !== null) return;
-  if (process.platform === "win32" && Number.isInteger(child.pid)) {
-    try {
-      await executeFile("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
-    } catch (error) {
-      if (child.exitCode === null)
-        throw new Error(`本任务网页进程树停止失败：${error.code ?? "PROCESS_ERROR"}`);
-    }
-  } else child.kill();
-  if (child.exitCode !== null) return;
-  await Promise.race([new Promise((done) => child.once("exit", done)), delay(4000)]);
-  if (child.exitCode === null) {
-    child.kill("SIGKILL");
-    await Promise.race([new Promise((done) => child.once("exit", done)), delay(2000)]);
-  }
-}
-
 async function launchNext(app, origin, apiOrigin, legacyOrigin, children) {
   const appRoot = resolve(
     process.env[app === "user-web" ? "TASK20_USER_WEB_APP_ROOT" : "TASK20_ADMIN_WEB_APP_ROOT"] ??
@@ -104,13 +85,9 @@ async function launchNext(app, origin, apiOrigin, legacyOrigin, children) {
   const child = spawn(
     process.execPath,
     [
-      next,
-      adminDevelopment ? "dev" : "start",
-      ...(adminDevelopment ? ["--webpack"] : []),
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      new URL(origin).port,
+      ...(adminDevelopment
+        ? [resolve(repositoryRoot, "scripts/start-next-admin-local.mjs"), "--next-worker", new URL(origin).port]
+        : [next, "start", "--hostname", "127.0.0.1", "--port", new URL(origin).port]),
     ],
     {
       cwd: appRoot,
@@ -127,11 +104,11 @@ async function launchNext(app, origin, apiOrigin, legacyOrigin, children) {
         ADMIN_WEB_LOCAL_NEST_API: apiOrigin ?? "",
         ADMIN_WEB_NEST_API_BASE_URL: "",
       },
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: adminDevelopment ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "pipe", "pipe"],
       windowsHide: true,
     },
   );
-  children.push(child);
+  children.push({ child, owned: watchOwnedChild(child, `${app}-next`), origin, disconnect: adminDevelopment });
   child.taskOrigin = origin;
   child.on("error", (error) => {
     failure = error.code ?? error.name;
@@ -166,40 +143,31 @@ export async function startIsolatedBrowser(
   { apiOrigin, legacyOrigin, withAdmin = false, userOrigin } = {},
 ) {
   const children = [];
-  let context, profile;
+  let context, profile, profileOwned, browserClosed = false;
   t.after(async () => {
     const cleanupErrors = [];
     try {
-      await context?.close();
+      const outcome = await closePublicResource(context, "monthly-browser-context");
+      browserClosed = outcome.status === "CLOSED";
     } catch (error) {
       cleanupErrors.push(error);
     }
-    for (const child of children.reverse()) {
+    for (const entry of children.slice().reverse()) {
       try {
-        await stop(child);
+        await stopOwnedChild(entry.owned, { disconnect: entry.disconnect });
       } catch (error) {
         cleanupErrors.push(error);
       }
     }
-    for (const child of children) {
-      let reachable = true;
-      for (let attempt = 0; attempt < 10 && reachable; attempt++) {
-        try {
-          const response = await fetch(child.taskOrigin, { signal: AbortSignal.timeout(500) });
-          await response.body?.cancel();
-        } catch {
-          reachable = false;
-        }
-        if (reachable) await delay(100);
-      }
-      if (reachable) cleanupErrors.push(new Error(`本任务网页端口应已关闭：${child.taskOrigin}`));
+    for (const entry of children) {
+      try { await assertLoopbackClosed(entry.origin); } catch (error) { cleanupErrors.push(error); }
     }
     if (profile) {
       const checked = resolve(profile);
       assert.equal(dirname(checked), profileRoot);
       assert.ok(basename(checked).startsWith(`${basename(artifactRoot)}-browser-`));
       try {
-        await rm(checked, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+        await removeOwnedProfile(profileOwned, browserClosed);
       } catch (error) {
         cleanupErrors.push(error);
       }
@@ -223,13 +191,14 @@ export async function startIsolatedBrowser(
     await launchNext("user-web", baseUrl, apiOrigin, legacyOrigin, children);
   if (withAdmin && !process.env.TASK20_ADMIN_WEB_ORIGIN)
     await launchNext("admin-web", adminBaseUrl, apiOrigin, legacyOrigin, children);
-  for (const child of children)
-    t.diagnostic(`本任务网页服务 PID=${child.pid}, origin=${child.taskOrigin}`);
+  for (const entry of children)
+    t.diagnostic(`本任务网页服务 PID=${entry.child.pid}, origin=${entry.origin}`);
   within(artifactRoot, resolve(artifactRoot, "screenshots"));
   within(artifactRoot, profileRoot);
   await mkdir(resolve(artifactRoot, "screenshots"), { recursive: true });
   await mkdir(profileRoot, { recursive: true });
-  profile = await mkdtemp(join(profileRoot, `${basename(artifactRoot)}-browser-`));
+  profileOwned = await createOwnedProfile(profileRoot, `${basename(artifactRoot)}-browser-`);
+  profile = profileOwned.path;
   context = await chromium.launchPersistentContext(profile, {
     executablePath: await browserPath(),
     headless: true,

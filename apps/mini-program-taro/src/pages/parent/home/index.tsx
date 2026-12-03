@@ -1,5 +1,6 @@
 import { DirectoryPanel } from "../../../directory/panel";
-import { Button, Picker, Switch, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Switch, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -400,15 +401,13 @@ export default function ParentHomePage() {
   return (
     <View className="parent-learning-page">
       <View className="parent-brand">
-        <View className="parent-brand-mark">心</View>
-        <View>
-          <Text className="parent-brand-name">同芯学园</Text>
-          <Text className="parent-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="parent-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" />
+        <Button className="parent-button parent-button-secondary parent-home-button mini-home-return" onClick={returnToVisitor}>
+          返回首页
+        </Button>
       </View>
 
       <View className="parent-intro">
-        <Text className="parent-eyebrow">家长服务 · 学习成长</Text>
         <Text className="parent-title">孩子学习摘要</Text>
         <Text className="parent-copy">{displayName ? `${displayName.endsWith("家长")?displayName:displayName+"家长"}，你好！` : "你好。"}</Text>
         <Text className="parent-copy">
@@ -546,6 +545,7 @@ export default function ParentHomePage() {
         </View>
       ) : null}
 
+      <View className="parent-task-actions">
       <Button className="parent-button" onClick={openBinding}>
         申请关联学生
       </Button>
@@ -570,9 +570,8 @@ export default function ParentHomePage() {
       <Button className="parent-button parent-button-secondary" onClick={openPickup}>
         接送授权
       </Button>
-      <Button className="parent-button parent-button-secondary" onClick={returnToVisitor}>
-        返回访客首页
-      </Button>
+      </View>
+      <View className="parent-utility-actions">
       <Button
         className="parent-button parent-button-secondary"
         onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}
@@ -580,11 +579,12 @@ export default function ParentHomePage() {
         我的账号
       </Button>
       <Button
-        className="parent-button parent-button-secondary"
+        className="parent-button parent-button-secondary parent-switch-account"
         onClick={() => void switchAccount()}
       >
         切换账号
       </Button>
+      </View>
       <Text className="parent-footnote">
         学习摘要由机构服务提供；本页不展示练习原题或教师待复核内容。
       </Text>

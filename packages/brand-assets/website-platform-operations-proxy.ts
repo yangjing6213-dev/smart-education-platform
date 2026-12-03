@@ -60,6 +60,13 @@ async function bounded(source: Request | Response, max: number): Promise<unknown
   }
   return JSON.parse(new TextDecoder().decode(result));
 }
+async function discardBody(source: Response) {
+  try {
+    await source.body?.cancel();
+  } catch {
+    // Local error responses intentionally do not expose upstream bodies.
+  }
+}
 export async function forwardWebsitePlatformOperations(
   request: Request,
   path: readonly string[],
@@ -111,22 +118,27 @@ export async function forwardWebsitePlatformOperations(
   try {
     const identity = await invoke("/me");
     if (identity.status === 401) {
+      await discardBody(identity);
       clearWebsiteSessionCookies(responseHeaders, request.url);
       return failure(401, responseHeaders);
     }
-    if (!identity.ok) return failure(503);
+    if (!identity.ok) {
+      await discardBody(identity);
+      return failure(503);
+    }
     const me = await bounded(identity, 262144);
     if (resolveWebsiteIdentity(record(me) ? me.data : undefined)?.role !== "admin")
       return failure(403);
     const response=await fetch(new URL("/admin/"+path.join("/"),base),{headers:new Headers([...headers,...(read?[]:[["content-type","application/json"]] as [string,string][])]),method:request.method,...(read?{}:{body:JSON.stringify(input)}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
     if (!response.ok) {
+      await discardBody(response);
       if (response.status === 401) clearWebsiteSessionCookies(responseHeaders, request.url);
       return failure(
         [400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 503,
         responseHeaders,
       );
     }
-    const expected=create?201:200;if(response.status!==expected)return failure(502);
+    const expected=create?201:200;if(response.status!==expected){await discardBody(response);return failure(502);}
     const payload=await bounded(response,2097152),data=record(payload)?payload.data:undefined;
     if(access){if(!governanceExact(data,["enabled"])||typeof data.enabled!=="boolean")return failure(502);return json({data},200,responseHeaders);}
     const parsed=read?parsePlatformCatalog(data):configure?parsePlatformTenant(data):parsePlatformCase(data);if(!parsed)return failure(502);

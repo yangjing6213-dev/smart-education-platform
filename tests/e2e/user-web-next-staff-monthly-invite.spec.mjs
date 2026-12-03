@@ -1,4 +1,5 @@
 import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
+import { watchOwnedChild, stopOwnedChild, assertLoopbackClosed, cleanupOwned } from "./helpers/owned-local-lifecycle.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -61,23 +62,6 @@ async function reservePort() {
     if (address.port >= 49152) return address.port;
   }
   throw new Error("未能分配本机浏览器可用端口。");
-}
-
-async function stopOwnedChild(child) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === "win32") {
-    assert.ok(Number.isSafeInteger(child.pid) && child.pid > 0);
-    try {
-      execFileSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], {
-        windowsHide: true,
-        stdio: "ignore",
-      });
-    } catch {
-      if (child.exitCode === null && child.signalCode === null) child.kill();
-    }
-  } else child.kill();
-  await Promise.race([new Promise((accept) => child.once("exit", accept)), delay(5000)]);
-  assert.ok(child.exitCode !== null || child.signalCode !== null, "本次管理 Next 进程必须退出。");
 }
 
 // Scrolling uses CDP DOM commands; interaction uses real browser mouse/keyboard events.
@@ -290,7 +274,10 @@ test(
     let created = false,
       prisma,
       api,
-      adminProcess;
+      adminProcess,
+      adminOwned,
+      ownedAdminOrigin,
+      bodyError;
     const changedEnv = [
       "USER_WEB_LOCAL_NEST_API",
       "USER_WEB_LOCAL_PREVIEW",
@@ -430,18 +417,14 @@ test(
       adminProcess = spawn(
         process.execPath,
         [
-          join(adminPackage, "node_modules/next/dist/bin/next"),
-          "dev",
-          "--webpack",
-          "--hostname",
-          "127.0.0.1",
-          "--port",
+          join(repositoryRoot, "scripts/start-next-admin-local.mjs"),
+          "--next-worker",
           String(adminPort),
         ],
         {
           cwd: adminPackage,
           windowsHide: true,
-          stdio: ["ignore", "pipe", "pipe"],
+          stdio: ["ignore", "pipe", "pipe", "ipc"],
           env: {
             ...process.env,
             NODE_ENV: "development",
@@ -453,6 +436,8 @@ test(
           },
         },
       );
+      adminOwned = watchOwnedChild(adminProcess, "monthly-admin-next");
+      ownedAdminOrigin = adminOrigin;
       adminProcess.stdout.on("data", (chunk) => {
         adminOutput += chunk.toString();
       });
@@ -799,31 +784,21 @@ test(
           );
         },
       );
+    } catch (error) {
+      bodyError = error;
     } finally {
       for (const name of changedEnv) {
         if (priorEnv[name] === undefined) delete process.env[name];
         else process.env[name] = priorEnv[name];
       }
-      try {
-        await stopOwnedChild(adminProcess);
-      } finally {
-        try {
-          await api?.close();
-        } finally {
-          try {
-            await prisma?.$disconnect();
-          } finally {
-            try {
-              if (created)
-                await adminDatabase.$executeRawUnsafe(
-                  `DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`,
-                );
-            } finally {
-              await adminDatabase.$disconnect();
-            }
-          }
-        }
-      }
+      await cleanupOwned([
+        () => stopOwnedChild(adminOwned, { disconnect: true }),
+        async () => { if (ownedAdminOrigin) await assertLoopbackClosed(ownedAdminOrigin); },
+        async () => { await api?.close(); },
+        async () => { await prisma?.$disconnect(); },
+        async () => { if (created) await adminDatabase.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`); },
+        () => adminDatabase.$disconnect(),
+      ], bodyError);
     }
   },
 );

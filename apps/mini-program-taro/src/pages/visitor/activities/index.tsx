@@ -17,14 +17,16 @@ export default function VisitorActivities() {
 
   return (
     <View className="activities-page">
-      <Button
-        className="activities-return-button"
+      <View className="mini-home-header">
+        <Button
+        className="activities-return-button mini-home-return"
         onClick={() =>
           void Taro.redirectTo({ url: "/pages/visitor/home/index" })
         }
       >
-        ◀ 访客首页
+        返回首页
       </Button>
+      </View>
 
       <View className="activities-heading">
         <Text className="activities-eyebrow">同芯学园 · 访客公开信息</Text>

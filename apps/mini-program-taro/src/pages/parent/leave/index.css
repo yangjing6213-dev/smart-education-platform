@@ -6,8 +6,6 @@
 }
 
 .leave-brand,
-.leave-brand-name,
-.leave-brand-subtitle,
 .leave-eyebrow,
 .leave-title,
 .leave-copy,
@@ -25,51 +23,30 @@
 .leave-brand {
   display: flex;
   align-items: center;
-  margin: 6rpx 8rpx 30rpx;
+  margin: 8rpx 0 28rpx;
 }
 
-.leave-brand-mark {
-  display: flex;
-  width: 72rpx;
-  height: 72rpx;
-  align-items: center;
-  justify-content: center;
-  margin-right: 16rpx;
-  border-radius: 50%;
-  background: #9bcf42;
-  color: #fff;
-  font-size: 40rpx;
-  font-weight: 800;
-}
-
-.leave-brand-name {
-  color: #8fc735;
-  font-size: 34rpx;
-  font-weight: 800;
-  letter-spacing: 4rpx;
-}
-
-.leave-brand-subtitle {
-  margin-top: 2rpx;
-  color: #75a932;
-  font-size: 15rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
+.leave-brand-logo {
+  display: block;
+  width: 340rpx;
+  max-width: 100%;
+  height: 100rpx;
+  flex-shrink: 0;
 }
 
 .leave-card {
   margin-bottom: 22rpx;
   padding: 28rpx;
   border: 1rpx solid rgba(124, 174, 56, 0.18);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 12rpx 30rpx rgba(65, 100, 48, 0.07);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .leave-eyebrow {
   margin-bottom: 10rpx;
-  color: #78ad37;
-  font-size: 22rpx;
+  color: #477b21;
+  font-size: 28rpx;
   font-weight: 700;
 }
 
@@ -84,8 +61,8 @@
 .leave-message,
 .leave-meta,
 .leave-footnote {
-  color: #71836f;
-  font-size: 24rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.7;
 }
 
@@ -103,7 +80,7 @@
 .leave-field-label {
   margin-bottom: 10rpx;
   color: #637b60;
-  font-size: 23rpx;
+  font-size: 28rpx;
 }
 
 .leave-picker {
@@ -114,7 +91,7 @@
   border-radius: 18rpx;
   background: rgba(250, 252, 245, 0.92);
   color: #365a3c;
-  font-size: 26rpx;
+  font-size: 28rpx;
 }
 
 .leave-date-row,
@@ -137,7 +114,7 @@
   margin: 18rpx 0 0;
   border: 0;
   border-radius: 22rpx;
-  background: #7ead34;
+  background: #1c7039;
   color: #fff;
   font-size: 28rpx;
   font-weight: 750;
@@ -158,7 +135,7 @@
   flex: 1;
   min-width: 0;
   padding: 0 12rpx;
-  font-size: 24rpx;
+  font-size: 28rpx;
 }
 
 .leave-student {
@@ -171,7 +148,7 @@
 .leave-request-title {
   margin-bottom: 10rpx;
   color: #36593b;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 750;
 }
 
@@ -186,5 +163,5 @@
 .leave-footnote {
   padding: 8rpx 10rpx;
   text-align: center;
-  font-size: 21rpx;
+  font-size: 24rpx;
 }

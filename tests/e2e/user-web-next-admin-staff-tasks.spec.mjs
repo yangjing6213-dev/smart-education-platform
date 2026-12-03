@@ -303,16 +303,19 @@ async function screenshots(view, name) {
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
         JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师任务]") +
-        ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navRight:nav.right,navBottom:nav.bottom,panelLeft:panel.left,panelTop:panel.top};})()",
+        ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navLeft:nav.left,navRight:nav.right,navBottom:nav.bottom,navWidth:nav.width,navHeight:nav.height,panelLeft:panel.left,panelRight:panel.right,panelTop:panel.top,panelWidth:panel.width,panelHeight:panel.height};})()",
     );
     assert.equal(layout.overflow, false, view.role + "在" + width + "px不能横向溢出。");
-    if (width === 1365)
+    if (view.role === "admin" && width === 1365)
       assert.ok(
         layout.navRight > 0 && layout.navRight <= layout.panelLeft + 1,
-        "桌面必须左导航右内容。",
+        "管理员桌面必须左导航右内容。",
       );
-    else if (view.role === "staff")
-      assert.ok(layout.navBottom <= layout.panelTop + 1, "老师手机导航与内容应顺排。");
+    else if (view.role === "staff") {
+      assert.ok(layout.navWidth > 0 && layout.navHeight >= 44 && layout.panelWidth > 0 && layout.panelHeight > 0, "老师导航与任务内容必须实际可见。");
+      assert.ok(layout.navBottom <= layout.panelTop + 1, "老师导航应在任务内容上方，不能重叠。");
+      assert.ok(Math.abs(layout.navLeft - layout.panelLeft) <= 1 && Math.abs(layout.navRight - layout.panelRight) <= 1, "老师导航与内容应按已批准模板共享左右边线。");
+    }
     const point = await evaluate(
       view.page,
       "(() => {const scopes=[document.querySelector(" +

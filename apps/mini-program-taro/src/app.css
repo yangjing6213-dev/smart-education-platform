@@ -6,8 +6,102 @@ page {
 }
 
 view,
-text {
+text,
+button,
+input,
+textarea {
   box-sizing: border-box;
+}
+
+/* Override style:v2's intrinsic button width and fixed height on every route. */
+page button:not([size="mini"]) {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 104rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 18rpx 24rpx;
+  border-radius: 24rpx;
+  font-family: inherit;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+page button[disabled]:not([size="mini"]) {
+  border-color: #cbd8c0;
+  background: #e8eee0;
+  color: #52634b;
+  opacity: 1;
+  box-shadow: none;
+}
+
+/* Utility controls stay compact beside a heading instead of filling its row. */
+page button[class*="refresh"]:not([size="mini"]),
+page button[class*="-back"]:not([size="mini"]) {
+  width: auto;
+  min-width: 104rpx;
+  max-width: 100%;
+  min-height: 104rpx;
+  height: auto;
+  flex: 0 0 auto;
+  line-height: 1.45;
+}
+
+page button::after {
+  border: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #53685a;
+}
+
+page input {
+  min-height: 104rpx;
+  line-height: normal;
+  text-align: left;
+}
+
+page view.mini-field {
+  display: flex;
+  min-height: 104rpx;
+  align-items: center;
+  text-align: left;
+  line-height: 1.5;
+}
+
+/* Native single-line inputs center their content when height excludes vertical padding. */
+page input.mini-field,
+page .mini-supply-card input.mini-field {
+  height: 104rpx;
+  min-height: 104rpx;
+  padding: 0 22rpx;
+  line-height: normal;
+}
+
+/* The direct child is each native Picker's visible control surface. */
+page picker {
+  height: auto !important;
+  min-height: 104rpx !important;
+}
+
+page picker view {
+  box-sizing: border-box;
+  display: flex !important;
+  height: auto !important;
+  min-height: 104rpx !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  text-align: left !important;
+  line-height: normal !important;
 }
 
 .community-mini { padding: 28px; display:flex; flex-direction:column; gap:24px; }
@@ -19,11 +113,12 @@ text {
 .mini-textarea { min-height:240px; box-sizing:border-box; }
 .mini-switch { display:flex; align-items:flex-start; gap:18px; line-height:1.7; }
 .mini-switch switch { flex-shrink:0; }
-.community-mini button { width:100%; min-height:88px; font-size:30px; margin:0; border-radius:12px; color:#244b32; }
+.community-mini button { margin:0; border:1px solid #d9e3d0; background:#fff; color:#244b32; }
 .community-mini button.mini-primary { background:#1c7039; color:white; }
 .mini-community-row { display:flex; flex-direction:column; gap:16px; padding:28px 0; border-top:1px solid #d2ddc9; line-height:1.7; }
 .mini-community-row text { display:block; overflow-wrap:anywhere; }
-.mini-actions { display:flex; gap:16px; }
+.mini-actions { display:flex; flex-wrap:wrap; gap:16px; }
+.community-mini .mini-actions button { flex:1 1 220rpx; width:auto; margin:0; }
 .mini-teacher-photo { width:360px; height:480px; }
 .mini-status { display:block; line-height:1.7; }
 
@@ -36,8 +131,39 @@ text {
 .mini-workspace .mini-section-title{font-size:36px;font-weight:600;color:#173b2d}
 .mini-workspace .mini-status{color:#53685a;font-size:28px}
 .mini-workspace .mini-actions{flex-wrap:wrap;gap:16px}
-.mini-workspace .mini-actions button{width:auto;flex:1;min-width:140px}
+.mini-workspace .mini-actions button{width:auto;flex:1 1 220rpx;min-width:0}
 .mini-workspace button.mini-primary{background:#477b21;color:#fff}
 .mini-class-group{display:flex;flex-direction:column;gap:24px}
 .mini-class-group:empty{display:none}
 .mini-class-choice{display:flex;justify-content:space-between;align-items:center;min-height:88px;padding:16px 0;border-bottom:1px solid #d9e3d0}
+
+/* Existing visitor-home actions use document flow, below the native navigation bar. */
+page .mini-home-header {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 0 24rpx;
+}
+
+page .mini-home-brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+page button.mini-home-return:not([size="mini"]) {
+  width: auto;
+  max-width: 100%;
+  min-width: 104rpx;
+  min-height: 104rpx;
+  height: auto;
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0;
+  padding: 18rpx 24rpx;
+  line-height: 1.45;
+}

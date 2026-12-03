@@ -88,6 +88,24 @@ test("supply proxy derives server session and strictly validates write receipts"
     globalThis.fetch = original;
   }
 });
+
+test("shared website supply proxy preserves custom names and rejects mismatched receipts", async () => {
+  const original = globalThis.fetch;
+  const input = { classRef: row.classRef, catalog: "CUSTOM", customName: "合成拼图", quantity: 2, purpose: "CLASS_ACTIVITY" };
+  const customRow = { ...row, ...input };
+  try {
+    globalThis.fetch = fixtureFetch("staff", async (_url, init) => {
+      assert.deepEqual(JSON.parse(init.body), input); return Response.json({ data: customRow }, { status: 201 });
+    });
+    const response = await forwardWebsiteSupply(request("staff/supply-requests", input), ["staff", "supply-requests"], "https://api.example");
+    assert.equal(response.status, 201); assert.deepEqual((await response.json()).data, customRow);
+    globalThis.fetch = fixtureFetch("staff", async () => Response.json({ data: { ...customRow, customName: "错误物资" } }, { status: 201 }));
+    assert.equal((await forwardWebsiteSupply(request("staff/supply-requests", input), ["staff", "supply-requests"], "https://api.example")).status, 502);
+    globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data: { records: [customRow], classes: [], canCreate: false, canReview: true } }));
+    const list = await forwardWebsiteSupply(request("supply-requests", undefined, { cookie: "student_care_admin_session=" + "a".repeat(64) }), ["supply-requests"], "https://api.example", true);
+    assert.equal(list.status, 200); assert.equal((await list.json()).data.records[0].customName, input.customName);
+  } finally { globalThis.fetch = original; }
+});
 test("parent and role-mismatched supply projections fail closed", async () => {
   const original = globalThis.fetch;
   try {

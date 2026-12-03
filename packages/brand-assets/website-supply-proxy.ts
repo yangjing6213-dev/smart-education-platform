@@ -209,6 +209,7 @@ export async function forwardWebsiteSupply(
         const draft = create ? parseSupplyDraft(input)! : parseSupplyEdit(input)!;
         if (
           row.catalog !== draft.catalog ||
+          (row.catalog === "CUSTOM" && (draft.catalog !== "CUSTOM" || row.customName !== draft.customName)) ||
           row.quantity !== draft.quantity ||
           row.purpose !== draft.purpose ||
           row.status !== "DRAFT" ||

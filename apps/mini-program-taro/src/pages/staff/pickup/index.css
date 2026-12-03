@@ -17,7 +17,7 @@
   border: 0;
   background: transparent;
   color: #4c762b;
-  font-size: 22rpx;
+  font-size: 28rpx;
   text-align: left;
 }
 
@@ -32,15 +32,15 @@
 .staff-pickup-card {
   padding: 28rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 12rpx 28rpx rgba(80, 111, 53, 0.07);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .staff-pickup-eyebrow {
   display: block;
-  color: #76a638;
-  font-size: 20rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -56,8 +56,8 @@
 .staff-pickup-message,
 .staff-pickup-muted {
   display: block;
-  color: #74836e;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.65;
 }
 
@@ -73,7 +73,7 @@
 .staff-pickup-card-title {
   display: block;
   color: #31583a;
-  font-size: 27rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -94,16 +94,16 @@
   padding: 0 22rpx;
   border: 0;
   border-radius: 21rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1.2;
 }
 
 .staff-pickup-secondary-button {
   border: 1rpx solid rgba(125, 174, 59, 0.26);
-  background: rgba(255, 255, 255, 0.76);
+  background: #fff;
   color: #4c762b;
 }
 
@@ -114,27 +114,29 @@
   min-width: 0;
   min-height: 68rpx;
   margin-top: 0;
-  font-size: 20rpx;
+  font-size: 24rpx;
 }
 
 .staff-pickup-field-label {
   display: block;
   margin: 20rpx 0 8rpx;
-  color: #5e8a32;
-  font-size: 20rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
 .staff-pickup-input {
   box-sizing: border-box;
   width: 100%;
-  min-height: 78rpx;
-  padding: 18rpx 22rpx;
+  height: 104rpx;
+  min-height: 104rpx;
+  padding: 0 22rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.26);
   border-radius: 18rpx;
-  background: rgba(255, 255, 255, 0.8);
+  background: #fff;
   color: #31583a;
-  font-size: 21rpx;
+  font-size: 24rpx;
+  line-height: normal;
 }
 
 .staff-pickup-preview-row {
@@ -147,7 +149,7 @@
 .staff-pickup-preview-value {
   display: block;
   color: #31583a;
-  font-size: 25rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -174,7 +176,7 @@ button.staff-pickup-check-row {
   border-radius: 18rpx;
   background: #fff;
   color: #31583a;
-  font-size: 24rpx;
+  font-size: 28rpx;
   line-height: 1.4;
   text-align: left;
 }
@@ -187,7 +189,7 @@ button.staff-pickup-check-row {
 .staff-pickup-check-state {
   flex-shrink: 0;
   color: #525f49;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .is-checked .staff-pickup-check-state {
@@ -198,8 +200,8 @@ button.staff-pickup-check-row {
 .staff-pickup-footnote {
   display: block;
   margin: 26rpx 6rpx 0;
-  color: #87927e;
-  font-size: 18rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

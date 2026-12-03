@@ -10,9 +10,9 @@
 .staff-care-card {
   padding: 30rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.95);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .staff-care-eyebrow,
@@ -33,8 +33,8 @@
 }
 
 .staff-care-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -48,8 +48,8 @@
 .staff-care-copy,
 .staff-care-message {
   margin-top: 10rpx;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.65;
 }
 
@@ -83,9 +83,9 @@
   padding: 0 24rpx;
   border: 0;
   border-radius: 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 22rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
@@ -103,7 +103,7 @@
 
 .staff-care-button-secondary {
   border: 1rpx solid rgba(125, 174, 59, 0.26);
-  background: rgba(255, 255, 255, 0.8);
+  background: #fff;
   color: #4c762b;
 }
 
@@ -124,7 +124,7 @@
 .staff-care-field-label {
   margin-bottom: 8rpx;
   color: #52664a;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -138,7 +138,7 @@
   border-radius: 18rpx;
   background: rgba(245, 248, 236, 0.72);
   color: #4e6546;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .staff-care-picker-arrow {
@@ -169,15 +169,15 @@
 }
 
 .staff-care-record-title {
-  font-size: 27rpx;
+  font-size: 28rpx;
 }
 
 .staff-care-meta,
 .staff-care-status,
 .staff-care-no-action {
   margin-top: 7rpx;
-  color: #7a8873;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
 }
 
 .staff-care-status {
@@ -185,7 +185,7 @@
   padding: 10rpx 14rpx;
   border-radius: 24rpx;
   background: #f1f7e6;
-  color: #59802e;
+  color: #477b21;
 }
 
 .staff-care-status-submitted {
@@ -200,6 +200,7 @@
 
 .staff-care-status-confirmed {
   background: #e8f4d8;
+  color: #1c7039;
 }
 
 .staff-care-values {
@@ -216,7 +217,7 @@
   width: 50%;
   padding: 6rpx 4rpx;
   color: #52664a;
-  font-size: 19rpx;
+  font-size: 24rpx;
   line-height: 1.55;
 }
 

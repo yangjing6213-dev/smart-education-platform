@@ -1,8 +1,9 @@
-import Taro, { useDidShow } from "@tarojs/taro";
+import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { Button, Input, Picker, Switch, Text, Textarea, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
+import { selectedCampus } from "../campus/current-campus";
 import { communityId } from "./client";
 import {
   parseCommunityPayload,
@@ -12,6 +13,18 @@ import {
 } from "../../../../packages/contracts/src/website-community";
 const labels = { SUBMITTED: "待审核", APPROVED: "已通过", REJECTED: "已退回", WITHDRAWN: "已撤回" };
 const blank = { name: "", education: "", position: "", specialties: "" };
+type PhotoSelection = {
+  session: typeof inviteSession.snapshot;
+  campus: ReturnType<typeof selectedCampus>;
+  panelCampus: string;
+  page: ReturnType<typeof Taro.getCurrentPages>[number];
+  choosing: boolean;
+  resume?: () => void;
+};
+function visiblePage() {
+  const pages = Taro.getCurrentPages();
+  return pages[pages.length - 1];
+}
 export function CommunityPanel({ admin = false }: { admin?: boolean }) {
   const [data, setData] = useState<ManagedCommunity | null>(null),
     [message, setMessage] = useState("正在读取…"),
@@ -29,7 +42,24 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
   const mounted = useRef(false),
     loading = useRef(false),
     shown = useRef(false);
+  const active = useRef(false),
+    photoSelection = useRef<PhotoSelection | null>(null),
+    visibleCampus = useRef(campus);
+  visibleCampus.current = campus;
   const base = admin ? "/admin/community" : "/parent/community";
+  function ownsPhoto(selection: PhotoSelection) {
+    const session = inviteSession.snapshot;
+    return mounted.current && photoSelection.current === selection &&
+      visiblePage() === selection.page &&
+      visibleCampus.current === selection.panelCampus && selectedCampus() === selection.campus &&
+      session === selection.session && hasRoleAccess(session, "ADMIN");
+  }
+  function discardPhoto() {
+    const selection = photoSelection.current;
+    photoSelection.current = null;
+    selection?.resume?.();
+    if (mounted.current) setBusy(false);
+  }
   async function load() {
     if (loading.current) return;
     loading.current = true;
@@ -60,11 +90,30 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     void load();
     return () => {
       mounted.current = false;
+      active.current = false;
+      discardPhoto();
     };
   }, []);
   useDidShow(() => {
+    active.current = true;
+    const selection = photoSelection.current;
+    if (selection && ownsPhoto(selection)) {
+      selection.resume?.();
+      return;
+    }
+    if (selection) discardPhoto();
     if (shown.current) void load();
     shown.current = true;
+  });
+  useDidHide(() => {
+    active.current = false;
+    const selection = photoSelection.current;
+    if (selection && (!selection.choosing || visiblePage() !== selection.page))
+      discardPhoto();
+  });
+  useUnload(() => {
+    active.current = false;
+    discardPhoto();
   });
   async function action(path: string, value: unknown) {
     if (busy) return false;
@@ -122,20 +171,29 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     }
   }
   async function upload(row: ManagedTeacher) {
-    if (busy) return;
-    const choice = await Taro.chooseMessageFile({
-        count: 1,
-        type: "file",
-        extension: ["png"],
-      }).catch(() => undefined),
-      file = choice?.tempFiles[0];
-    if (!file) return;
-    if (file.size > 3145728) {
-      setMessage("请选择不超过 3 MB 的 PNG 照片。");
-      return;
-    }
+    if (busy || photoSelection.current) return;
+    const session = inviteSession.snapshot, page = visiblePage();
+    if (!mounted.current || !active.current || loading.current || !page ||
+        !hasRoleAccess(session, "ADMIN") || row.campus_id !== visibleCampus.current) return;
+    const selection: PhotoSelection = {
+      session, page, campus: selectedCampus(), panelCampus: visibleCampus.current, choosing: true,
+    };
+    photoSelection.current = selection;
     setBusy(true);
     try {
+      const choice = await Taro.chooseMessageFile({
+        count: 1,
+        type: "all",
+      }).catch(() => undefined),
+      file = choice?.tempFiles[0];
+      selection.choosing = false;
+      if (!ownsPhoto(selection)) return;
+      if (!active.current) await new Promise<void>((resolve) => { selection.resume = resolve; });
+      if (!ownsPhoto(selection) || !active.current || !file) return;
+      if (file.size > 3145728) {
+        setMessage("请选择不超过 3 MB 的 PNG 照片。");
+        return;
+      }
       const bytes = await new Promise<ArrayBuffer>((resolve, reject) =>
         Taro.getFileSystemManager().readFile({
           filePath: file.path,
@@ -146,19 +204,25 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           fail: () => reject(new Error("照片读取失败，请重试。")),
         }),
       );
+      if (!ownsPhoto(selection) || !active.current) return;
       await inviteSession.postPhotoAuthenticated(
         base + "/teachers/" + row.id + "/photo",
         bytes,
         row.version,
       );
-      await load();
+      if (!ownsPhoto(selection) || !active.current) return;
+      const projected = parseCommunityPayload(await inviteSession.getAuthenticated(base), "admin");
+      if (!projected) throw new Error("资料响应不正确。");
+      if (!ownsPhoto(selection) || !active.current) return;
+      setData(projected);
       setTeacher(null);
       setFields(blank);
       setMessage("照片已保存。");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "照片未能保存，请重试。");
+      if (ownsPhoto(selection) && active.current)
+        setMessage(e instanceof Error ? e.message : "照片未能保存，请重试。");
     } finally {
-      setBusy(false);
+      if (photoSelection.current === selection) discardPhoto();
     }
   }
   async function decide(row: ManagedReview, status: "APPROVED" | "REJECTED", featured: boolean) {
@@ -171,6 +235,11 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
   }
   return (
     <View className="community-mini">
+      <View className="mini-home-header">
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+        返回首页
+      </Button>
+      </View>
       <View className="mini-page-hero">
         <Text className="mini-title">{admin ? "机构管理" : "我的评价"}</Text>
         <Text>{admin ? "维护教师团队和家长评价。" : "分享真实体验，让陪伴更好。"}</Text>
@@ -280,8 +349,9 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
                     编辑资料
                   </Button>
                   <Button disabled={busy} onClick={() => void upload(row)}>
-                    选择 PNG 照片
+                    从微信聊天选PNG
                   </Button>
+                  <Text>支持 PNG 图片或文件，最大 3 MB。</Text>
                   {row.status === "PUBLISHED" ? (
                     <Button
                       disabled={busy}
@@ -422,9 +492,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
         </>
       )}
       {admin && data ? <><Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/operations/index"})}>管理与复核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/statistics/index"})}>运营统计</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/staff-credentials/index"})}>老师资格证照</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
-      <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-        首页
-      </Button>
       <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
         我的账号
       </Button>

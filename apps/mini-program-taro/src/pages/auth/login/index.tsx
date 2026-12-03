@@ -1,4 +1,5 @@
-import { Button, Input, Text, View } from "@tarojs/components";
+import { Button, Image, Input, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -56,12 +57,14 @@ export default function InviteLoginPage() {
 
   return (
     <View className="auth-page">
-      <View className="auth-brand">
-        <View className="auth-brand-mark">心</View>
-        <View>
-          <Text className="auth-brand-name">同芯学园</Text>
-          <Text className="auth-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+      <View className="auth-brand mini-home-brand-header">
+        <Image className="auth-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        <Button
+          className="auth-back mini-home-return"
+          onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}
+        >
+          返回首页
+        </Button>
       </View>
 
       <View className="auth-card">
@@ -129,12 +132,6 @@ export default function InviteLoginPage() {
         <Text className="auth-footnote">账号由机构邀请开通；本页面不提供自行注册。</Text>
       </View>
 
-      <Button
-        className="auth-back"
-        onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}
-      >
-        返回访客首页
-      </Button>
     </View>
   );
 }

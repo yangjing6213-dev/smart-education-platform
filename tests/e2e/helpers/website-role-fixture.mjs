@@ -1,4 +1,5 @@
 /* global Response, Headers, URL, process, fetch, AbortSignal */
+import { watchOwnedChild, stopOwnedChild, assertLoopbackClosed, cleanupOwned } from "./owned-local-lifecycle.mjs";
 export function websiteRoleFixture(role, actorId = "00000000-0000-4000-8000-000000000041") {
   return {
     actor_id: actorId,
@@ -62,8 +63,7 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
   const { readFile } = await import("node:fs/promises");
   const { resolve } = await import("node:path");
   const { pathToFileURL } = await import("node:url");
-  const { spawn, execFile } = await import("node:child_process");
-  const { promisify } = await import("node:util");
+  const { spawn } = await import("node:child_process");
   const { setTimeout: delay } = await import("node:timers/promises");
   const listen = async (server) => {
     await new Promise((ok, fail) => server.listen(0, "127.0.0.1", ok).once("error", fail));
@@ -116,17 +116,14 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
       [
         "--import",
         pathToFileURL(resolve(run, "tls/dns.mjs")).href,
-        "node_modules/next/dist/bin/next",
-        ...(legacy ? ["dev", "--webpack"] : ["start"]),
-        "-H",
-        "127.0.0.1",
-        "-p",
-        String(port),
+        ...(legacy
+          ? [resolve(root, "scripts/start-next-admin-local.mjs"), "--next-worker", String(port)]
+          : ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)]),
       ],
       {
         cwd,
         windowsHide: true,
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: legacy ? ["ignore", "pipe", "pipe", "ipc"] : ["ignore", "pipe", "pipe"],
         env: {
           ...process.env,
           NODE_ENV: legacy ? "development" : "production",
@@ -144,6 +141,7 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
         },
       },
     );
+    const owned = watchOwnedChild(child, `role-${role}-next`);
     let bytes = 0;
     child.stdout.on("data", (chunk) => {
       bytes += chunk.length;
@@ -152,16 +150,10 @@ export async function startRoleSites(t, apiOrigin, { root, run, legacyAdmin = fa
       bytes += chunk.length;
     });
     t.after(async () => {
-      if (child.exitCode !== null) return;
-      const stopped = new Promise((ok) => child.once("close", ok));
-      if (process.platform === "win32") {
-        await promisify(execFile)("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
-          windowsHide: true,
-        }).catch((error) => {
-          if (error.code !== 255) throw error;
-        });
-      } else child.kill();
-      await stopped;
+      await cleanupOwned([
+        () => stopOwnedChild(owned, { disconnect: legacy }),
+        () => assertLoopbackClosed("http://127.0.0.1:" + port),
+      ]);
     });
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {

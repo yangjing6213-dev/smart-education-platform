@@ -5,7 +5,32 @@ import {parsePlatformCatalog,parsePlatformTenant,parsePlatformCase,PLATFORM_PLAN
 import styles from "../staff-operations/staff-operations.module.css";
 export function PersistentPlatformPanel(){
  const [data,setData]=useState<PlatformCatalog|null>(null),[message,setMessage]=useState("正在核对平台权限…"),[busy,setBusy]=useState(false),[confirmed,setConfirmed]=useState<Record<string,boolean>>({}),pending=useRef<AbortController|null>(null);
- const load=useCallback(async()=>{pending.current?.abort();const controller=new AbortController();pending.current=controller;setBusy(true);setData(null);setConfirmed({});try{const r=await fetch("/api/admin/platform-operations",{cache:"no-store",signal:controller.signal});if(!r.ok)throw new WebsiteFeedbackError(r.status===401?"登录已失效，请重新登录。":r.status===403?"此功能仅供获授权的平台管理员使用，机构管理员无权访问。":"平台服务暂不可用，请稍后刷新重试。");const value=parsePlatformCatalog((await r.json()).data);if(!value)throw new WebsiteFeedbackError("平台资料不完整，请刷新核对。");if(!controller.signal.aborted){setData(value);setMessage("已读取平台匿名汇总和配置记录，不含学生或家庭内容。");}}catch(e){if(!controller.signal.aborted)setMessage(websiteFeedbackMessage(e));}finally{if(!controller.signal.aborted)setBusy(false);}},[]);
+ const load=useCallback(async()=>{
+  pending.current?.abort();
+  const controller=new AbortController();
+  pending.current=controller;
+  setBusy(true);
+  setData(null);
+  setConfirmed({});
+  try {
+   const r=await fetch("/api/admin/platform-operations",{cache:"no-store",signal:controller.signal});
+   if(!r.ok){
+    // Finish the response without showing server error details to the user.
+    await r.text().catch(()=>undefined);
+    throw new WebsiteFeedbackError(r.status===401?"登录已失效，请重新登录。":r.status===403?"此功能仅供获授权的平台管理员使用，机构管理员无权访问。":"平台服务暂不可用，请稍后刷新重试。");
+   }
+   const value=parsePlatformCatalog((await r.json()).data);
+   if(!value)throw new WebsiteFeedbackError("平台资料不完整，请刷新核对。");
+   if(!controller.signal.aborted){
+    setData(value);
+    setMessage("已读取平台匿名汇总和配置记录，不含学生或家庭内容。");
+   }
+  } catch(e){
+   if(!controller.signal.aborted)setMessage(websiteFeedbackMessage(e));
+  } finally {
+   if(!controller.signal.aborted)setBusy(false);
+  }
+ },[]);
  useEffect(()=>{void load();return()=>pending.current?.abort();},[load]);
  async function save(path:string,input:unknown,id:string,version:number,tenant=false){setBusy(true);try{const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)});if(!r.ok)throw new WebsiteFeedbackError(r.status===409?"状态、版本或保护条件不允许本次操作，请刷新核对。":r.status===403?"当前账号无平台管理权限。":"配置未保存，请刷新后重试。");const value=(await r.json()).data,parsed=tenant?parsePlatformTenant(value):parsePlatformCase(value);if(!parsed||parsed.id!==id||parsed.version!==version)throw new WebsiteFeedbackError("配置回执不完整，请刷新核对。");await load();return true;}catch(e){setData(null);setConfirmed({});setMessage(websiteFeedbackMessage(e));return false;}finally{setBusy(false);}}
  async function configure(e:FormEvent<HTMLFormElement>,t:PlatformTenantView){e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);if(form.get("confirmed")!=="on")return;await save(`/api/admin/platform-operations/tenants/${t.id}`,{version:t.version,status:form.get("status"),plan:form.get("plan"),confirmed:true},t.id,t.version+1,true);}

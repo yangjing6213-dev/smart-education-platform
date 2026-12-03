@@ -476,7 +476,7 @@ test("monthly page keeps a left back button and centered wrapping brand-green ac
   assert.match(css, /\.staff-monthly-topbar \.staff-monthly-back\s*\{[^}]*margin:\s*0 auto 0 0/su);
   assert.match(css, /flex-wrap:\s*wrap/u);
   assert.match(css, /justify-content:\s*center/u);
-  assert.match(css, /#82b435/u);
+  assert.match(css, /background:\s*#1c7039/u);
 });
 
 

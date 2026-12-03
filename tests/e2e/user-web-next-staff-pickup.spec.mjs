@@ -1,5 +1,6 @@
 import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
+import { parsePickupExceptionProjection } from "../../packages/contracts/src/pickup-exception.ts";
 import test from "node:test";
 import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -123,8 +124,29 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     start: () => undefined,
     complete: () => undefined,
   };
+  const exceptionReadCalls = [];
+  const pickupExceptionProjection = {
+    records: [],
+    candidates: [{ id: "00000000-0000-4000-8000-000000000609", label: "A1.609 模拟学生甲", classRef: "模拟三年级甲班" }],
+    canReport: true,
+    canReview: false,
+  };
+  assert.deepEqual(parsePickupExceptionProjection(pickupExceptionProjection), pickupExceptionProjection);
+  const pickupExceptionOperations = {
+    async list(context) {
+      assert.equal(context.actorId, authorizedActorId);
+      assert.equal(context.tenantId, tenantId);
+      assert.equal(context.campusId, campusId);
+      assert.deepEqual(context.capabilities, authorizedAccount.capabilities);
+      exceptionReadCalls.push({ actorId: context.actorId, tenantId: context.tenantId, campusId: context.campusId });
+      return structuredClone(pickupExceptionProjection);
+    },
+    async report() { assert.fail("本凭证核验流程不得登记接送异常。"); },
+    async review() { assert.fail("本老师凭证核验流程不得审核接送异常。"); },
+  };
   const api = await createApiApp({
     inviteAuthService,
+    pickupExceptionOperations,
     parentPickupOperations,
     staffTaskWorkbenchOperations,
   });
@@ -204,6 +226,15 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     "location.pathname === '/web/staff/pickup' && document.querySelector('[data-staff-pickup-state=IDLE]')",
     "工作台入口应打开老师接送核验页面。",
   );
+
+  await waitForExpression(
+    page,
+    "document.querySelector('[data-pickup-incidents] select')?.options.length === 2 && document.querySelector('[data-pickup-incidents] [role=status]')?.textContent.trim() === ''",
+    "接送异常只读区应从当前老师范围读取有效合成候选与空记录。",
+  );
+  assert.ok(exceptionReadCalls.length > 0);
+  assert.deepEqual(await evaluate(page, "Array.from(document.querySelector('[data-pickup-incidents] select').options).slice(1).map(option => ({value:option.value,label:option.textContent}))"),
+    pickupExceptionProjection.candidates.map(row => ({ value: row.id, label: row.label + " · " + row.classRef })));
 
   const setCredential = async (value) =>
     (async () => {
@@ -386,6 +417,13 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   });
   assert.equal(denied.status, 403);
   assert.equal(operationCalls.length, 3, "无权限老师的凭证请求不得到达接送操作层。");
+  const exceptionReadsBeforeDenial = exceptionReadCalls.length;
+  const deniedExceptionRead = await fetch(`${apiUrl}/staff/pickup-exceptions`, {
+    headers: { authorization: `Bearer ${unprivilegedSession}` },
+  });
+  assert.equal(deniedExceptionRead.status, 403);
+  await deniedExceptionRead.body?.cancel();
+  assert.equal(exceptionReadCalls.length, exceptionReadsBeforeDenial, "无权限账号的异常读取不得到达操作层。");
 
   assert.equal(postLoginFailures.filter(({ status }) => status === 409).length, 1);
   assert.equal(
@@ -393,6 +431,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     true,
     "登录后的唯一预期失败是一次无效凭证预览。",
   );
+  assert.deepEqual(postLoginFailures, [{ url: `${runtime.baseUrl}/api-local/staff/pickup/credentials/preview`, status: 409 }], "必须精确保留一次无效凭证预览，不能忽略其他失败请求。");
   assert.deepEqual(pageErrors, []);
   const browserOrigins = [
     ...new Set(

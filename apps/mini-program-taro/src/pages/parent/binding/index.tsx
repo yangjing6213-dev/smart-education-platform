@@ -1,4 +1,5 @@
-import { Button, Checkbox, CheckboxGroup, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Checkbox, CheckboxGroup, Picker, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -225,11 +226,7 @@ export default function ParentBindingPage() {
         ‹ 返回家长首页
       </Button>
       <View className="binding-brand">
-        <View className="binding-brand-mark">心</View>
-        <View>
-          <Text className="binding-brand-name">同芯学园</Text>
-          <Text className="binding-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="binding-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
       </View>
 
       <View className="binding-intro">

@@ -10,6 +10,8 @@ import {
   SUPPLY_CATALOG_LABELS,
   SUPPLY_PURPOSE_LABELS,
   SUPPLY_STATUS_LABELS,
+  parseSupplyDraft,
+  supplyItemLabel,
   type SupplyAction,
   type SupplyDraft,
   type SupplyProjection,
@@ -24,6 +26,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     [busy, setBusy] = useState(false);
   const [classRef, setClassRef] = useState(""),
     [catalog, setCatalog] = useState(0),
+    [customName, setCustomName] = useState(""),
     [purpose, setPurpose] = useState(0),
     [quantity, setQuantity] = useState("1"),
     [editing, setEditing] = useState<SupplyView | null>(null);
@@ -52,6 +55,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     setData(value);
     setClassRef(value.classes[0] ?? "");
     setCatalog(0);
+    setCustomName("");
     setPurpose(0);
     setQuantity("1");
     setEditing(null);
@@ -111,12 +115,14 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       Number(quantity) > 20
     )
       return;
-    const draft = {
+    const draft = parseSupplyDraft({
       classRef,
       catalog: catalogs[catalog]!,
+      ...(catalogs[catalog] === "CUSTOM" ? { customName: customName.trim() } : {}),
       purpose: purposes[purpose]!,
       quantity: Number(quantity),
-    };
+    });
+    if (!draft) return;
     inFlight.current = true;
     setBusy(true);
     try {
@@ -125,7 +131,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         content:
           draft.classRef +
           " · " +
-          SUPPLY_CATALOG_LABELS[draft.catalog] +
+          supplyItemLabel(draft) +
           " · " +
           draft.quantity +
           "份。保存草稿后需要另行提交审核。",
@@ -163,7 +169,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         content:
           row.classRef +
           " · " +
-          SUPPLY_CATALOG_LABELS[row.catalog] +
+          supplyItemLabel(row) +
           " · " +
           row.quantity +
           "份。请确认已核对申请及本次操作。",
@@ -194,8 +200,15 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   }
   const validQuantity =
     Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 1 && Number(quantity) <= 20;
+  const validName = catalogs[catalog] !== "CUSTOM" ||
+    !!parseSupplyDraft({ classRef, catalog: "CUSTOM", customName: customName.trim(), quantity: 1, purpose: purposes[purpose]! });
   return (
     <View className="mini-supply-page">
+      <View className="mini-home-header">
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+          返回首页
+        </Button>
+      </View>
       <View className="mini-supply-heading">
         <Text className="mini-supply-title">{admin ? "物资申请审核" : "物资申请"}</Text>
         <Text>
@@ -225,10 +238,29 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             range={catalogs.map((k) => SUPPLY_CATALOG_LABELS[k])}
             value={catalog}
             disabled={busy}
-            onChange={(e) => setCatalog(Number(e.detail.value))}
+            onChange={(e) => {
+              const next = Number(e.detail.value);
+              setCatalog(next);
+              if (catalogs[next] !== "CUSTOM") setCustomName("");
+            }}
           >
             <View className="mini-field">物资：{SUPPLY_CATALOG_LABELS[catalogs[catalog]!]}</View>
           </Picker>
+          {catalogs[catalog] === "CUSTOM" ? (
+            <>
+              <Text>自定义物资名称（1至80字）</Text>
+              <Input
+                className="mini-field"
+                ariaLabel="自定义物资名称"
+                maxlength={80}
+                placeholder="例如彩色卡纸"
+                placeholderStyle="color:#53685a;text-align:left"
+                value={customName}
+                disabled={busy}
+                onInput={(e) => setCustomName(e.detail.value)}
+              />
+            </>
+          ) : null}
           <Text>数量（1至20份）</Text>
           <Input
             className="mini-field"
@@ -249,7 +281,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           </Picker>
           <Button
             className="mini-supply-primary"
-            disabled={busy || !classRef || !data.classes.length || !validQuantity}
+            disabled={busy || !classRef || !data.classes.length || !validQuantity || !validName}
             onClick={() => void save()}
           >
             {editing ? "保存修改" : "保存草稿"}
@@ -262,6 +294,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
                 setClassRef(data.classes[0] ?? "");
                 setQuantity("1");
                 setCatalog(0);
+                setCustomName("");
                 setPurpose(0);
               }}
             >
@@ -285,7 +318,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         return (
           <View className="mini-supply-card" key={row.id} data-supply-id={row.id}>
             <Text className="mini-supply-subtitle">
-              {SUPPLY_CATALOG_LABELS[row.catalog]} · {SUPPLY_STATUS_LABELS[row.status]}
+              {supplyItemLabel(row)} · {SUPPLY_STATUS_LABELS[row.status]}
             </Text>
             <Text>
               {row.classRef} · {row.quantity}份 · {SUPPLY_PURPOSE_LABELS[row.purpose]}
@@ -302,6 +335,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
                   setEditing(row);
                   setClassRef(row.classRef);
                   setCatalog(catalogs.indexOf(row.catalog));
+                  setCustomName(row.catalog === "CUSTOM" ? row.customName : "");
                   setPurpose(purposes.indexOf(row.purpose));
                   setQuantity(String(row.quantity));
                   void Taro.pageScrollTo({ scrollTop: 0, duration: 180 });
@@ -330,9 +364,6 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           }
         >
           {admin ? "机构管理工作台" : "老师工作台"}
-        </Button>
-        <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-          首页
         </Button>
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
           我的账号

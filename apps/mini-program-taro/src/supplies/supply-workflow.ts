@@ -42,6 +42,7 @@ export async function saveSupply(
     body = editing
       ? {
           catalog: input.catalog,
+          ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
           quantity: input.quantity,
           purpose: input.purpose,
           version: editing.version,
@@ -50,6 +51,7 @@ export async function saveSupply(
   const result = row(await post(path, body));
   if (
     result.catalog !== input.catalog ||
+    (result.catalog === "CUSTOM" && (input.catalog !== "CUSTOM" || result.customName !== input.customName)) ||
     result.quantity !== input.quantity ||
     result.purpose !== input.purpose ||
     result.classRef !== input.classRef ||

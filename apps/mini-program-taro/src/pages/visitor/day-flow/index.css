@@ -3,26 +3,27 @@
   flex-direction: column;
   min-height: 100vh;
   padding: 28rpx 28rpx 56rpx;
-  background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.2), transparent 24%), #f5f8ec;
+  background: #f4f7ed;
+  color: #173b2d;
 }
 
 .day-flow-page .return-button {
   display: flex;
+  box-sizing: border-box;
   width: auto;
-  height: 72rpx;
+  height: auto;
+  min-height: 104rpx;
   align-self: flex-start;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   margin: 0 0 24rpx;
-  padding: 0 22rpx;
-  border: 1rpx solid rgba(125, 174, 59, 0.22);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10rpx 28rpx rgba(75, 105, 47, 0.06);
-  color: #4c762b;
-  font-size: 24rpx;
-  line-height: 1;
-  text-align: left;
+  padding: 20rpx 24rpx;
+  border: 1rpx solid #cbd8c0;
+  border-radius: 20rpx;
+  background: #fff;
+  color: #244b32;
+  font-size: 28rpx;
+  line-height: 1.45;
 }
 
 .day-flow-page .return-button::after,
@@ -30,121 +31,95 @@
   border: 0;
 }
 
-.day-flow-hero,
-.day-flow-note {
-  border: 1rpx solid rgba(255, 255, 255, 0.92);
-  border-radius: 32rpx;
-  background: rgba(255, 255, 255, 0.76);
-  box-shadow: 0 14rpx 36rpx rgba(75, 105, 47, 0.07);
+.day-flow-introduction {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
 }
 
-.day-flow-hero {
-  padding: 32rpx 28rpx;
-}
-
-.day-flow-eyebrow,
 .day-flow-title,
 .day-flow-intro,
 .flow-time,
 .flow-step-title,
-.flow-step-description,
-.day-flow-note-title,
-.day-flow-note-copy {
+.flow-step-description {
   display: block;
 }
 
-.day-flow-eyebrow {
-  color: #79a936;
-  font-size: 21rpx;
-  font-weight: 700;
-}
-
 .day-flow-title {
-  margin-top: 14rpx;
-  color: #244b32;
-  font-size: 46rpx;
-  font-weight: 800;
+  color: #173b2d;
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .day-flow-intro {
   margin-top: 12rpx;
-  color: #667864;
-  font-size: 24rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.65;
 }
 
 .day-flow-list {
-  margin-top: 28rpx;
+  margin-top: 24rpx;
 }
 
 .day-flow-page .flow-step {
   display: flex;
+  box-sizing: border-box;
   width: 100%;
+  height: auto;
+  min-width: 0;
   min-height: 112rpx;
   align-items: center;
+  gap: 16rpx;
   margin: 0 0 16rpx;
-  padding: 22rpx 24rpx;
-  border: 1rpx solid rgba(125, 174, 59, 0.18);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.78);
-  color: #31583a;
+  padding: 24rpx;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
+  color: #244b32;
   text-align: left;
-  box-shadow: 0 10rpx 26rpx rgba(75, 105, 47, 0.05);
+  line-height: 1.5;
 }
 
 .day-flow-page .flow-step-active {
-  border-color: rgba(255, 210, 57, 0.82);
-  background: rgba(255, 253, 240, 0.92);
+  border-color: #8eb64f;
+  background: #edf4e3;
 }
 
 .flow-time {
-  width: 100rpx;
+  width: 104rpx;
   flex-shrink: 0;
-  color: #78a936;
-  font-size: 25rpx;
-  font-weight: 800;
+  color: #477b21;
+  font-size: 28rpx;
+  font-weight: 700;
 }
 
 .flow-step-copy {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .flow-step-title {
-  color: #31583a;
-  font-size: 26rpx;
-  font-weight: 800;
+  color: #173b2d;
+  font-size: 30rpx;
+  font-weight: 700;
 }
 
 .flow-step-description {
   margin-top: 8rpx;
-  color: #71806c;
-  font-size: 21rpx;
-  line-height: 1.55;
+  color: #53685a;
+  font-size: 26rpx;
+  font-weight: 400;
+  line-height: 1.6;
 }
 
 .flow-step-marker {
-  margin-left: 12rpx;
-  color: #83b83a;
-  font-size: 34rpx;
+  flex-shrink: 0;
+  color: #477b21;
+  font-size: 32rpx;
   font-weight: 700;
-}
-
-.day-flow-note {
-  margin-top: 26rpx;
-  padding: 22rpx 24rpx;
-  background: rgba(155, 207, 66, 0.1);
-}
-
-.day-flow-note-title {
-  color: #638e30;
-  font-size: 20rpx;
-  font-weight: 800;
-}
-
-.day-flow-note-copy {
-  margin-top: 8rpx;
-  color: #71806c;
-  font-size: 20rpx;
-  line-height: 1.6;
 }

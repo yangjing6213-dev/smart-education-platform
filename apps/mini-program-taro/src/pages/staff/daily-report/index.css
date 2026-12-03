@@ -10,9 +10,9 @@
 .daily-record-card {
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.95);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 12rpx 34rpx rgba(75, 105, 47, 0.08);
+  border-radius: 24rpx;
+  background: #fff;
+  box-shadow: none;
 }
 
 .daily-eyebrow,
@@ -33,8 +33,8 @@
 }
 
 .daily-eyebrow {
-  color: #78a936;
-  font-size: 21rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -47,8 +47,8 @@
 
 .daily-copy {
   margin-top: 10rpx;
-  color: #71806c;
-  font-size: 22rpx;
+  color: #53685a;
+  font-size: 28rpx;
   line-height: 1.65;
 }
 
@@ -77,9 +77,9 @@
   padding: 0 18rpx;
   border: 0;
   border-radius: 20rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
   line-height: 1;
 }
@@ -100,8 +100,8 @@
 
 .daily-field-label {
   margin: 0 0 9rpx;
-  color: #71806c;
-  font-size: 21rpx;
+  color: #53685a;
+  font-size: 24rpx;
 }
 
 .daily-picker-value {
@@ -114,12 +114,12 @@
   border-radius: 20rpx;
   background: rgba(248, 250, 243, 0.9);
   color: #416341;
-  font-size: 22rpx;
+  font-size: 28rpx;
 }
 
 .daily-picker-chevron {
   margin-left: 14rpx;
-  color: #82b435;
+  color: #477b21;
   font-size: 30rpx;
   line-height: 1;
 }
@@ -143,9 +143,9 @@
   padding: 0 22rpx;
   border: 0;
   border-radius: 22rpx;
-  background: #82b435;
+  background: #1c7039;
   color: #fff;
-  font-size: 23rpx;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1;
 }
@@ -158,8 +158,8 @@
 
 .daily-permission-hint {
   margin-top: 16rpx;
-  color: #87927d;
-  font-size: 20rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.5;
 }
 
@@ -182,7 +182,7 @@
 
 .daily-record-title {
   color: #31583a;
-  font-size: 25rpx;
+  font-size: 28rpx;
   font-weight: 800;
 }
 
@@ -191,14 +191,14 @@
   padding: 8rpx 14rpx;
   border-radius: 99rpx;
   background: #eef5de;
-  color: #638d32;
-  font-size: 19rpx;
+  color: #477b21;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
 .daily-status-submitted {
   background: #fff4cf;
-  color: #97720a;
+  color: #705308;
 }
 
 .daily-status-returned {
@@ -208,26 +208,26 @@
 
 .daily-status-confirmed {
   background: #eaf5eb;
-  color: #397d4a;
+  color: #2e653b;
 }
 
 .daily-record-value,
 .daily-record-meta {
   margin-top: 9rpx;
   color: #5e715b;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.55;
 }
 
 .daily-record-meta {
-  color: #87927d;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
 }
 
 .daily-footnote {
   margin: 24rpx 8rpx 0;
-  color: #87927d;
-  font-size: 19rpx;
+  color: #53685a;
+  font-size: 24rpx;
   line-height: 1.6;
   text-align: center;
 }

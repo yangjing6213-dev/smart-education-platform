@@ -104,7 +104,7 @@ export async function mountParentBindingPage(options = {}) {
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/components") {
         return Object.fromEntries(
-          ["Button", "Checkbox", "CheckboxGroup", "Picker", "Text", "View"].map((name) => [name, name]),
+          ["Button", "Checkbox", "CheckboxGroup", "Image", "Picker", "Text", "View"].map((name) => [name, name]),
         );
       }
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
@@ -112,6 +112,7 @@ export async function mountParentBindingPage(options = {}) {
       if (name.endsWith("role-gate")) return roleGate;
       if (name === "../../../navigation") return navigation;
       if (name.endsWith("parent-binding")) return binding;
+      if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith(".css")) return {};
       throw new Error(`Unexpected page import: ${name}`);
     },

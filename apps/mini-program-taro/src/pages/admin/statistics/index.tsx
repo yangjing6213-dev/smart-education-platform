@@ -108,6 +108,11 @@ export default function Page() {
   const classes = ["全部班级", ...(data?.classes ?? [])];
   return (
     <View className="mini-statistics-page">
+      <View className="mini-home-header">
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+          返回首页
+        </Button>
+      </View>
       <View className="mini-statistics-card">
         <Text className="mini-statistics-title">运营统计</Text>
         <Text>按当前校区、日期和班级核对任务、考勤、接送与健康异常。</Text>
@@ -178,9 +183,6 @@ export default function Page() {
       <View className="mini-statistics-footer">
         <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>
           机构管理工作台
-        </Button>
-        <Button onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
-          首页
         </Button>
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
           我的账号

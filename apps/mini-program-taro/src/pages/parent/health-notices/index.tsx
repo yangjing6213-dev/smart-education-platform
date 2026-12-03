@@ -1,4 +1,5 @@
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
+import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -148,11 +149,7 @@ export default function ParentHealthNoticesPage() {
   return (
     <View className="parent-health-page">
       <View className="parent-health-brand">
-        <View className="parent-health-brand-mark">心</View>
-        <View>
-          <Text className="parent-health-brand-name">同芯学园</Text>
-          <Text className="parent-health-brand-subtitle">TONG XIN XUE YUAN</Text>
-        </View>
+        <Image className="parent-health-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
       </View>
 
       <View className="parent-health-card">

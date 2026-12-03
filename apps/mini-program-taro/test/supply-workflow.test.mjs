@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadSupplies, saveSupply, actSupply } from "../src/supplies/supply-workflow.ts";
 const id = "a1652000-0000-4000-8000-000000000001",
@@ -87,4 +88,32 @@ test("Mini supply writes verify exact version, identity and resulting state", as
     ),
   );
   assert.equal(sent, false);
+});
+
+test("Mini custom supply creation and editing preserve and verify the actual item name", async () => {
+  const custom = { ...draft, catalog: "CUSTOM", customName: "合成拼图" }, customRow = { ...row, ...custom };
+  assert.deepEqual(await saveSupply(async (path, body) => {
+    assert.equal(path, "/staff/supply-requests"); assert.deepEqual(body, custom); return customRow;
+  }, custom), customRow);
+  const changed = { ...custom, customName: "合成拼图补充件" };
+  assert.deepEqual(await saveSupply(async (path, body) => {
+    assert.equal(path, "/staff/supply-requests/" + id + "/edit");
+    assert.deepEqual(body, { catalog: "CUSTOM", customName: changed.customName, quantity: 2, purpose: "CLASS_ACTIVITY", version: 1 });
+    return { ...customRow, customName: changed.customName, version: 2 };
+  }, changed, { id, version: 1 }), { ...customRow, customName: changed.customName, version: 2 });
+  await assert.rejects(saveSupply(async () => ({ ...customRow, customName: "错误物资" }), custom));
+  assert.deepEqual(await loadSupplies(async () => ({ records: [customRow], classes: [draft.classRef], canCreate: true, canReview: false })),
+    { records: [customRow], classes: [draft.classRef], canCreate: true, canReview: false });
+  let sent = false;
+  await assert.rejects(saveSupply(async () => { sent = true; }, { ...draft, customName: "不可混入固定物资" }));
+  assert.equal(sent, false);
+});
+
+test("Mini custom supply input shows a native example when empty", async () => {
+  const source = await readFile(new URL("../src/components/supply-panel.tsx", import.meta.url), "utf8");
+  const nameInput = source.match(/<Input\b[^>]*ariaLabel="自定义物资名称"[\s\S]*?\/>/)?.[0];
+  assert(nameInput, "The custom supply name has a native Input");
+  assert.match(nameInput, /\bplaceholder="例如彩色卡纸"/);
+  assert.match(nameInput, /\bplaceholderStyle="[^"]*color:\s*#53685a[^"]*"/);
+  assert.match(nameInput, /\bvalue=\{customName\}/);
 });

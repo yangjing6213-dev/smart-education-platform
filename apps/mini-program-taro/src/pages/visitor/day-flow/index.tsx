@@ -26,18 +26,22 @@ export default function VisitorDayFlow() {
 
   return (
     <View className="day-flow-page">
-      <Button
-        className="return-button"
+      <View className="mini-home-header">
+        <Button
+        className="return-button mini-home-return"
         onClick={() =>
           void Taro.redirectTo({ url: "/pages/visitor/home/index" })
         }
       >
-        首页
+        返回首页
       </Button>
+      </View>
 
       <Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-day-flow.png" mode="widthFix" ariaLabel="同芯学园的一日陪伴" />
-      <Text>每一步都有老师的呵护陪伴</Text>
-      <Text>每个校区具体安排时间可能存在差异，以每个校区实际信息为准。</Text>
+      <View className="day-flow-introduction">
+        <Text className="day-flow-title">每一步都有老师的呵护陪伴</Text>
+        <Text className="day-flow-intro">每个校区具体安排时间可能存在差异，以每个校区实际信息为准。</Text>
+      </View>
 
       <View className="day-flow-list">
         {DAY_FLOW_STEPS.map((step, index) => (
@@ -62,13 +66,6 @@ export default function VisitorDayFlow() {
         ))}
       </View>
 
-      <View className="day-flow-note">
-        <Text className="day-flow-note-title">每一步都有老师的呵护陪伴</Text>
-        <Text className="day-flow-note-copy">
-          每个校区具体安排时间可能存在差异，以每个校区实际信息为准。
-        </Text>
-      </View>
-      <Button onClick={() => void Taro.navigateTo({ url: "/pages/visitor/meals/index" })}>餐食安排</Button>
     </View>
   );
 }

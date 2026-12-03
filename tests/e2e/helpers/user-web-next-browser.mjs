@@ -2,15 +2,16 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
-import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import process from "node:process";
 import { clearTimeout, setTimeout } from "node:timers";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL, URL } from "node:url";
 import { browserApiModuleUrl } from "./release-browser-paths.mjs";
+import { watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from "./owned-local-lifecycle.mjs";
 
 async function findBrowser() {
   const candidates = [
@@ -247,22 +248,6 @@ export async function capture(page, path, fullPage = false) {
   await writeFile(path, Buffer.from(result.data, "base64"));
 }
 
-async function stopChild(child) {
-  if (!child || child.exitCode !== null) return;
-  child.kill();
-  await Promise.race([
-    new Promise((resolvePromise) => child.once("exit", resolvePromise)),
-    delay(4000),
-  ]);
-  if (child.exitCode === null) {
-    child.kill("SIGKILL");
-    await Promise.race([
-      new Promise((resolvePromise) => child.once("exit", resolvePromise)),
-      delay(2000),
-    ]);
-  }
-}
-
 export async function startNextBrowser(
   t,
   { repositoryRoot, fixedNow, withAdmin = false, skipLegacyApi = false, startInviteApi } = {},
@@ -279,6 +264,7 @@ export async function startNextBrowser(
   let browserCdp;
   let pageCdp;
   let profilePath;
+  let nextOwned, browserOwned, profileOwned, nextOrigin, browserOrigin, browserPortClosed = false;
   const extraPages = [];
   const isolatedContexts = [];
   const profileTempRoot = resolve(tmpdir());
@@ -286,46 +272,22 @@ export async function startNextBrowser(
   let nextOutput = "";
   let apiOutput = "";
   t.after(async () => {
-    for (const page of extraPages) page.connection?.close();
-    for (const context of isolatedContexts) context.connection?.close();
-    pageCdp?.close();
-    if (browserCdp) {
-      try {
-        for (const page of extraPages)
-          await browserCdp.send("Target.closeTarget", { targetId: page.targetId });
-        for (const context of isolatedContexts) {
-          if (context.disposed) continue;
-          if (context.targetId) {
-            await browserCdp
-              .send("Target.closeTarget", { targetId: context.targetId })
-              .catch(() => undefined);
-          }
-          try {
-            await browserCdp.send("Target.disposeBrowserContext", {
-              browserContextId: context.browserContextId,
-            });
-            context.disposed = true;
-          } catch {
-            // Browser.close below still owns the final cleanup fallback.
-          }
-        }
-        await browserCdp.send("Browser.close");
-      } catch {
-        browserCdp.close();
-      }
-    }
-    await stopChild(browserProcess);
-    await stopChild(nextProcess);
-    await apiRuntime?.close();
-    await adminRuntime?.close();
-    if (profilePath) {
-      assert.ok(isAbsolute(profilePath), "仅可清理本次创建的绝对路径浏览器临时目录。");
-      const resolvedProfilePath = resolve(profilePath);
-      assert.equal(dirname(resolvedProfilePath), profileTempRoot);
-      assert.ok(basename(resolvedProfilePath).startsWith(profilePrefix));
-      assert.ok(basename(resolvedProfilePath).length > profilePrefix.length);
-      await rm(resolvedProfilePath, { recursive: true, force: true });
-    }
+    // Browser.close owns every page/context in this uniquely created browser.
+    // A rejected close is retained even if the original process subsequently exits.
+    await cleanupOwned([
+      ...extraPages.map(page => async () => { page.connection?.close(); }),
+      ...isolatedContexts.map(context => async () => { context.connection?.close(); }),
+      async () => { pageCdp?.close(); },
+      async () => { if (browserCdp) await closePublicResource({ close: () => browserCdp.send("Browser.close") }, "user-browser-CDP"); },
+      async () => { browserCdp?.close(); },
+      async () => { await stopOwnedChild(browserOwned); },
+      async () => { await stopOwnedChild(nextOwned); },
+      async () => { if (browserOrigin) { await assertLoopbackClosed(browserOrigin); browserPortClosed = true; } },
+      async () => { if (nextOrigin) await assertLoopbackClosed(nextOrigin); },
+      async () => { await apiRuntime?.close(); },
+      async () => { await adminRuntime?.close(); },
+      async () => { if (profileOwned) await removeOwnedProfile(profileOwned, browserOwned?.closed === true && browserPortClosed); },
+    ]);
   });
 
   const packageRoot = resolve(repositoryRoot, "apps/user-web");
@@ -411,6 +373,8 @@ export async function startNextBrowser(
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  nextOwned = watchOwnedChild(nextProcess, "user-next");
+  nextOrigin = baseUrl;
   nextProcess.stdout.on("data", (chunk) => {
     nextOutput += chunk.toString("utf8");
   });
@@ -426,7 +390,9 @@ export async function startNextBrowser(
   assert.equal(firstResponse.status, 200, "Next 首页必须返回 200。");
   await firstResponse.body?.cancel();
   const browserPort = await reservePort();
-  profilePath = await mkdtemp(join(profileTempRoot, profilePrefix));
+  browserOrigin = "http://127.0.0.1:" + browserPort;
+  profileOwned = await createOwnedProfile(profileTempRoot, profilePrefix);
+  profilePath = profileOwned.path;
   browserProcess = spawn(
     browserPath,
     [
@@ -442,6 +408,7 @@ export async function startNextBrowser(
     ],
     { stdio: "ignore", windowsHide: true },
   );
+  browserOwned = watchOwnedChild(browserProcess, "user-browser");
 
   const browserVersion = await waitForJson("http://127.0.0.1:" + browserPort + "/json/version");
   browserCdp = connectCdp(browserVersion.webSocketDebuggerUrl);

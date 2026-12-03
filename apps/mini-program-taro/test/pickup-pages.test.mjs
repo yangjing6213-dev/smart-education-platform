@@ -150,6 +150,7 @@ function mountPickup({
     expiresAt: new Date(Date.now() + 3600000).toISOString(),
   });
   let stored = tokenFor("A"),
+    campus = uuid(901),
     cursor,
     tree,
     draws = 0,
@@ -267,6 +268,7 @@ function mountPickup({
     ),
     "@tarojs/taro": taro,
     "../../../auth/runtime-session": { inviteSession: session },
+    "../../../campus/current-campus": { selectedCampus: () => campus },
     "../../../auth/role-gate": roles,
     "../../../navigation": navigation,
     "../../../pickup/parent-pickup": pickup,
@@ -339,6 +341,9 @@ function mountPickup({
     },
     setStoredAccount(account) {
       stored = tokenFor(account);
+    },
+    setCampus(value) {
+      campus = value;
     },
     async switchAccount() {
       stored = tokenFor("B");
@@ -576,6 +581,122 @@ async function preview(p, child = "甲", code = syntheticCode("X")) {
   p.writes.at(-1).reply(staffLabels(child));
   await p.flush();
 }
+
+test("native camera hide/show roundtrip retains this employee's scan in either callback order", async () => {
+  for (const callbackBeforeShow of [false, true]) {
+    const p = await staffReady();
+    p.click("扫描接送二维码");
+    p.events.hide();
+    p.render();
+    if (callbackBeforeShow) {
+      p.scans[0].resolve({ result: syntheticCode("X") });
+      await p.flush();
+      assert.equal(p.control("Input")?.props.value ?? "", "", "hidden page cannot expose a scan");
+    }
+    p.events.show();
+    await p.flush();
+    if (!callbackBeforeShow) {
+      p.scans[0].resolve({ result: syntheticCode("X") });
+      await p.flush();
+    }
+    assert.equal(p.control("Input")?.props.value, syntheticCode("X"));
+    assert.equal(p.writes.length, 0, "scanning never previews or confirms automatically");
+    p.click("查询接送信息");
+    assert.equal(p.writes.length, 1);
+    assert.equal(p.writes[0].body.credential, syntheticCode("X"));
+  }
+});
+
+test("duplicate show on a visible staff page retains only the scan awaiting explicit lookup", async () => {
+  const p = await staffReady();
+  p.click("扫描接送二维码");
+  p.scans[0].resolve({ result: syntheticCode("X") });
+  await p.flush();
+  assert.ok(p.control("Input").props.value === syntheticCode("X"));
+
+  for (let i = 0; i < 2; i++) {
+    p.events.show();
+    await p.flush();
+    assert.ok(p.control("Input").props.value === syntheticCode("X"), "visible page lost its scan");
+    assert.equal(p.button("查询接送信息").props.disabled, false);
+    assert.equal(p.writes.length, 0);
+  }
+  p.click("查询接送信息");
+  assert.equal(p.writes.length, 1);
+  assert.match(p.writes[0].path, /\/preview$/u);
+  assert.ok(p.writes[0].body.credential === syntheticCode("X"));
+  p.writes[0].reply(staffLabels("甲"));
+  await p.flush();
+  assert.match(p.text(), /合成学生甲/u);
+  p.events.show();
+  await p.flush();
+  assert.doesNotMatch(p.text(), /合成学生甲|合成接送人甲/u);
+  assert.equal(p.control("Input").props.value, "");
+  assert.equal(p.writes.length, 1);
+});
+
+test("staff scan retention ends on hide, unload, identity or campus change, and manual edit", async () => {
+  for (const [name, change] of [
+    ["hide", (p) => p.events.hide()],
+    ["unload", (p) => p.events.unload()],
+    ["account", (p) => p.setStoredAccount("B")],
+    ["campus", (p) => p.setCampus(uuid(902))],
+    ["edit", (p) => enterCode(p, syntheticCode("Y"))],
+  ]) {
+    const p = await staffReady();
+    p.click("扫描接送二维码");
+    p.scans[0].resolve({ result: syntheticCode("X") });
+    await p.flush();
+    assert.ok(p.control("Input").props.value === syntheticCode("X"), name);
+    change(p);
+    p.events.show();
+    await p.flush();
+    assert.equal(p.control("Input").props.value, "", name);
+    assert.equal(p.button("查询接送信息").props.disabled, true, name);
+    assert.equal(p.writes.length, 0, name);
+  }
+});
+
+test("duplicate show discards unrecognized QR content and restores after cancellation", async () => {
+  for (const result of ["unrecognized synthetic QR", null]) {
+    const p = await staffReady();
+    p.click("扫描接送二维码");
+    if (result === null) p.scans[0].reject(Error("cancel"));
+    else p.scans[0].resolve({ result });
+    await p.flush();
+    p.events.show();
+    await p.flush();
+    assert.equal(p.control("Input").props.value, "");
+    assert.equal(p.button("查询接送信息").props.disabled, true);
+    assert.equal(p.button("扫描接送二维码").props.disabled, false);
+    assert.equal(p.writes.length, 0);
+  }
+});
+
+test("native camera cancellation recovers the form and campus changes discard its result", async () => {
+  const cancelled = await staffReady();
+  cancelled.click("扫描接送二维码");
+  cancelled.events.hide();
+  cancelled.scans[0].reject(Error("cancel"));
+  await cancelled.flush();
+  cancelled.events.show();
+  await cancelled.flush();
+  assert.match(cancelled.text(), /扫码已取消/u);
+  assert.equal(cancelled.control("Input")?.props.value, "");
+  cancelled.click("扫描接送二维码");
+  assert.equal(cancelled.scans.length, 2);
+
+  const moved = await staffReady();
+  moved.click("扫描接送二维码");
+  moved.events.hide();
+  moved.setCampus(uuid(902));
+  moved.events.show();
+  await moved.flush();
+  moved.scans[0].resolve({ result: syntheticCode("X") });
+  await moved.flush();
+  assert.equal(moved.control("Input")?.props.value ?? "", "");
+  assert.equal(moved.writes.length, 0);
+});
 
 test("staff credential input retains the last native edit before a render", async () => {
   const p = await staffReady();

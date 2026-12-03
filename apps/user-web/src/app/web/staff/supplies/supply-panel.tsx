@@ -6,6 +6,8 @@ import {
   SUPPLY_STATUS_LABELS,
   SUPPLY_ACTION_LABELS,
   parseSupplyProjection,
+  parseSupplyDraft,
+  supplyItemLabel,
   type SupplyAction,
   type SupplyDraft,
   type SupplyProjection,
@@ -151,16 +153,19 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
   function save(event: FormEvent) {
     event.preventDefault();
     if (!saveChecked || !data?.canCreate || !draft.classRef || busy) return;
+    const input = parseSupplyDraft(draft.catalog === "CUSTOM" ? { ...draft, customName: draft.customName.trim() } : draft);
+    if (!input) return;
     void mutate(
       editing ? "/" + editing.id + "/edit" : "",
       editing
         ? {
             version: editing.version,
-            catalog: draft.catalog,
-            quantity: draft.quantity,
-            purpose: draft.purpose,
+            catalog: input.catalog,
+            ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
+            quantity: input.quantity,
+            purpose: input.purpose,
           }
-        : draft,
+        : input,
       {
         ...(editing ? { id: editing.id } : {}),
         version: editing ? editing.version + 1 : 1,
@@ -233,7 +238,9 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 aria-labelledby={id + "-catalog"}
                 value={draft.catalog}
                 onChange={(e) => {
-                  setDraft({ ...draft, catalog: e.target.value as SupplyDraft["catalog"] });
+                  const catalog = e.target.value as SupplyDraft["catalog"],
+                    common = { classRef: draft.classRef, quantity: draft.quantity, purpose: draft.purpose };
+                  setDraft(catalog === "CUSTOM" ? { ...common, catalog, customName: "" } : { ...common, catalog });
                   setSaveChecked(false);
                 }}
               >
@@ -244,6 +251,13 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 ))}
               </select>
             </label>
+            {draft.catalog === "CUSTOM" ? (
+              <label>
+                <span>自定义物资名称（1至80字）</span>
+                <input aria-label="自定义物资名称" maxLength={80} required value={draft.customName}
+                  onChange={(e) => { setDraft({ ...draft, customName: e.target.value }); setSaveChecked(false); }} />
+              </label>
+            ) : null}
             <label>
               <span>数量（份）</span>
               <input
@@ -297,7 +311,8 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 !data.classes.length ||
                 !Number.isSafeInteger(draft.quantity) ||
                 draft.quantity < 1 ||
-                draft.quantity > 20
+                draft.quantity > 20 ||
+                !parseSupplyDraft(draft.catalog === "CUSTOM" ? { ...draft, customName: draft.customName.trim() } : draft)
               }
             >
               {editing ? "保存修改" : "保存草稿"}
@@ -338,7 +353,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
             return (
               <article className={styles.card} key={row.id} data-supply-request={row.id}>
                 <div className={styles.rowHeading}>
-                  <h2>{SUPPLY_CATALOG_LABELS[row.catalog]}</h2>
+                  <h2>{supplyItemLabel(row)}</h2>
                   <strong>{SUPPLY_STATUS_LABELS[row.status]}</strong>
                 </div>
                 <p>
@@ -355,9 +370,10 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                     disabled={busy}
                     onClick={() => {
                       setEditing(row);
+                      const item = row.catalog === "CUSTOM" ? { catalog: row.catalog, customName: row.customName } : { catalog: row.catalog };
                       setDraft({
                         classRef: row.classRef,
-                        catalog: row.catalog,
+                        ...item,
                         quantity: row.quantity,
                         purpose: row.purpose,
                       });

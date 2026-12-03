@@ -6,12 +6,14 @@ import "../public-info.css";
 export default function VisitorInstitution() {
   return (
     <View className="public-info-page">
-      <Button
-        className="return-button"
+      <View className="mini-home-header">
+        <Button
+        className="return-button mini-home-return"
         onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
       >
-        ‹ 返回访客首页
+        返回首页
       </Button>
+      </View>
 
       <Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-institution.png" mode="widthFix" ariaLabel="学园介绍" />
       <View className="public-info-section"><Text className="public-info-summary">{INSTITUTION_INTRODUCTION}</Text></View>
@@ -30,6 +32,12 @@ export default function VisitorInstitution() {
       </View>
 
       <View className="public-info-actions">
+        <Button
+          className="public-info-action"
+          onClick={() => void Taro.navigateTo({ url: "/pages/visitor/meals/index" })}
+        >
+          查看餐食安排
+        </Button>
         <Button
           className="public-info-action public-info-action-primary"
           onClick={() => void Taro.navigateTo({ url: "/pages/visitor/day-flow/index" })}

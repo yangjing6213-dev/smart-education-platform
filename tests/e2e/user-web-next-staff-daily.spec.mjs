@@ -521,7 +521,7 @@ test(
     assert.equal(
       await evaluate(
         managerPage,
-        "(() => { const shell = document.querySelector('.admin-layout'); const nav = document.querySelector('.admin-sidebar'); const main = document.querySelector('.admin-main'); return Boolean(shell && nav && main && getComputedStyle(shell).gridTemplateColumns.startsWith('264px') && nav.getBoundingClientRect().right <= main.getBoundingClientRect().left); })()",
+        "(() => { const shell = document.querySelector('.admin-layout'); const nav = document.querySelector('.admin-sidebar'); const main = document.querySelector('.admin-main'); return Boolean(shell && nav && main && getComputedStyle(shell).gridTemplateColumns.startsWith('248px') && nav.getBoundingClientRect().right <= main.getBoundingClientRect().left); })()",
       ),
       true,
       "管理工作台桌面布局必须将导航放在左侧、页面内容放在右侧。",

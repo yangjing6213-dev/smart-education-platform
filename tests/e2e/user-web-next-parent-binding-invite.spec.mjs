@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { GOVERNANCE_PURPOSES, governancePolicies } from "../../packages/contracts/src/campus-governance.ts";
 import {
   capture,
   clickParentControl,
@@ -27,6 +28,7 @@ const nextApplicationId = "00000000-0000-4000-8000-000000000112";
 const relationshipId = "00000000-0000-4000-8000-000000000111";
 const consentId = "00000000-0000-4000-8000-000000000102";
 const privacyId = "00000000-0000-4000-8000-000000000103";
+const carePolicy = GOVERNANCE_PURPOSES.CARE_RECORD;
 
 async function readBody(request) {
   const chunks = [];
@@ -228,16 +230,7 @@ async function createSyntheticApi() {
       }
       if (path === "/consent-policies" && request.method === "GET")
         return reply(response, 200, {
-          data: ["CARE_RECORD", "HEALTH_SUPPORT", "LEARNING_SUPPORT"].map((key) => ({
-            key,
-            title: key,
-            noticeVersion: `${key}_NOTICE_V1`,
-            necessity: "合成用途说明",
-            dataClasses: ["合成成长记录"],
-            retentionDays: 30,
-            retentionNotice: "仅本地演示",
-            impactReviewStatus: "DEMO_ONLY_PENDING_HUMAN_REVIEW",
-          })),
+          data: governancePolicies(),
         });
       if (path === "/consents" && request.method === "GET")
         return reply(response, 200, {
@@ -249,12 +242,19 @@ async function createSyntheticApi() {
                   version: consentStatus === "ACTIVE" ? 1 : 2,
                   purposeKey: "CARE_RECORD",
                   purposeTitle: "成长记录",
-                  noticeVersion: "CARE_RECORD_NOTICE_V1",
+                  noticeVersion: carePolicy.noticeVersion,
+                  consentVersion: null,
+                  policyVersion: null,
+                  necessity: carePolicy.necessity,
+                  dataClasses: [...carePolicy.dataClasses],
+                  authorizedAt: "2026-10-19T00:00:00.000Z",
+                  revokedAt: consentStatus === "REVOKED" ? "2026-10-19T00:01:00.000Z" : null,
                   status: consentStatus,
                   retentionStatus: "WITHIN_PERIOD",
                   retentionDays: 30,
                   retainUntil: "2026-11-18T00:00:00.000Z",
                   retentionOutcomeNotice: null,
+                  reviewVersion: 0,
                   dataChanged: false,
                 },
               ]
@@ -269,12 +269,19 @@ async function createSyntheticApi() {
             version: 1,
             purposeKey: "CARE_RECORD",
             purposeTitle: "成长记录",
-            noticeVersion: "CARE_RECORD_NOTICE_V1",
+            noticeVersion: carePolicy.noticeVersion,
+            consentVersion: null,
+            policyVersion: null,
+            necessity: carePolicy.necessity,
+            dataClasses: [...carePolicy.dataClasses],
+            authorizedAt: "2026-10-19T00:00:00.000Z",
+            revokedAt: consentStatus === "REVOKED" ? "2026-10-19T00:01:00.000Z" : null,
             status: consentStatus,
             retentionStatus: "WITHIN_PERIOD",
             retentionDays: 30,
             retainUntil: "2026-11-18T00:00:00.000Z",
             retentionOutcomeNotice: null,
+            reviewVersion: 0,
             dataChanged: false,
           },
         });
@@ -288,12 +295,19 @@ async function createSyntheticApi() {
             version: 2,
             purposeKey: "CARE_RECORD",
             purposeTitle: "成长记录",
-            noticeVersion: "CARE_RECORD_NOTICE_V1",
+            noticeVersion: carePolicy.noticeVersion,
+            consentVersion: null,
+            policyVersion: null,
+            necessity: carePolicy.necessity,
+            dataClasses: [...carePolicy.dataClasses],
+            authorizedAt: "2026-10-19T00:00:00.000Z",
+            revokedAt: consentStatus === "REVOKED" ? "2026-10-19T00:01:00.000Z" : null,
             status: consentStatus,
             retentionStatus: "WITHIN_PERIOD",
             retentionDays: 30,
             retainUntil: "2026-11-18T00:00:00.000Z",
             retentionOutcomeNotice: null,
+            reviewVersion: 0,
             dataChanged: false,
           },
         });
@@ -304,10 +318,13 @@ async function createSyntheticApi() {
             ? [
                 {
                   id: privacyId,
+                  bindingId: applicationId,
                   version: privacyStatus === "SUBMITTED" ? 1 : 2,
                   type: "ACCESS",
                   status: privacyStatus,
+                  createdAt: "2026-10-19T00:00:00.000Z",
                   updatedAt: "2026-10-19T00:00:00.000Z",
+                  response: null,
                   dataChanged: false,
                 },
               ]
@@ -318,10 +335,13 @@ async function createSyntheticApi() {
         return reply(response, 201, {
           data: {
             id: privacyId,
+            bindingId: applicationId,
             version: 1,
             type: "ACCESS",
             status: privacyStatus,
+            createdAt: "2026-10-19T00:00:00.000Z",
             updatedAt: "2026-10-19T00:00:00.000Z",
+            response: null,
             dataChanged: false,
           },
         });
@@ -331,10 +351,13 @@ async function createSyntheticApi() {
         return reply(response, 200, {
           data: {
             id: privacyId,
+            bindingId: applicationId,
             version: 2,
             type: "ACCESS",
             status: privacyStatus,
+            createdAt: "2026-10-19T00:00:00.000Z",
             updatedAt: "2026-10-19T00:01:00.000Z",
+            response: null,
             dataChanged: false,
           },
         });
