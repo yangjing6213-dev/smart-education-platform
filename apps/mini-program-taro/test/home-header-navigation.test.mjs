@@ -127,7 +127,7 @@ test("parent home moves its safe visitor action beside the logo and preserves sw
   assert.deepEqual(p.sessionCalls, ["logout"]);
 });
 
-test("visitor login stays beside the logo and four full-width actions follow the content", async () => {
+test("visitor login stays beside the logo and three full-width actions follow the content", async () => {
   const p = mountHome("visitor/home"), header = p.findClass("brand");
   assert.equal(p.within(header, "Image")[0]?.props.src, "brand-logo.png");
   const login = p.button("登录", header);
@@ -136,7 +136,8 @@ test("visitor login stays beside the logo and four full-width actions follow the
   const footer = p.findClass("mini-home-footer");
   assert(footer);
   assert.equal(p.tree.props.children.at(-1), footer, "Public entries must follow all home content");
-  const labels = ["了解同芯学园", "服务理念", "联系我们", "预约咨询"];
+  assert.equal(p.button("预约咨询", footer), undefined);
+  const labels = ["了解同芯学园", "服务理念", "联系我们"];
   assert.deepEqual(Array.from(footer.props.children, p.text), labels);
   assert.deepEqual(p.within(footer, "Button").map(p.text), labels);
   for (const label of labels) {
@@ -152,7 +153,6 @@ test("visitor login stays beside the logo and four full-width actions follow the
   assert.deepEqual(p.routes.slice(1), [
     { method: "navigateTo", url: "/pages/visitor/institution/index" },
     { method: "navigateTo", url: "/pages/visitor/day-flow/index" },
-    { method: "navigateTo", url: "/pages/visitor/contact/index" },
     { method: "navigateTo", url: "/pages/visitor/contact/index" },
   ]);
 });

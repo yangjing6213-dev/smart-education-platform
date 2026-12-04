@@ -60,7 +60,6 @@ export default function VisitorHome(){
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
       <Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务理念</Button>
       <Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button>
-      <Button onClick={()=>go("/pages/visitor/contact/index")}>预约咨询</Button>
     </View>
   </View>;
 }
