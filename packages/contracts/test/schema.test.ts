@@ -855,6 +855,48 @@ test("partner-link shared projections include only the safe synthetic fields", (
   assert.equal(typeof entry.handoffToken, "string");
 });
 
+test("teacher attendance publishes only role-scoped routes and keeps teacher coordinates out of personal records", () => {
+  const { paths, components } = JSON.parse(readFileSync(openApiDocumentUrl, "utf8"));
+  const endpoints = [
+    ["/staff/teacher-attendance", "get", "StaffTeacherAttendanceEnvelope"],
+    ["/staff/teacher-attendance/punch", "post", "TeacherAttendancePunchInput"],
+    ["/staff/teacher-attendance/corrections", "post", "TeacherAttendanceCorrectionInput"],
+    ["/admin/teacher-attendance", "get", "AdminTeacherAttendanceEnvelope"],
+    ["/admin/teacher-attendance/corrections/{id}/review", "post", "TeacherAttendanceReviewInput"],
+    ["/admin/teacher-attendance/enrollments", "post", "TeacherAttendanceEnrollmentInput"],
+    ["/admin/teacher-attendance/exceptions", "post", "TeacherAttendanceExceptionInput"],
+    ["/admin/teacher-attendance/rules", "post", "TeacherAttendanceRuleInput"],
+  ] as const;
+  for (const [path, method, schema] of endpoints) {
+    assert.deepEqual(Object.keys(paths[path]), [method]);
+    const op = paths[path][method];
+    const isAdmin = path.startsWith("/admin/");
+    assert.deepEqual(op.security, [{ bearerAuth: [] }]);
+    assert.equal(op["x-auth-required"], true);
+    assert.equal(op["x-scope-required"], true);
+    assert.equal(op["x-required-role"], isAdmin ? "INSTITUTION_ADMIN" : "STAFF");
+    assert.equal(op["x-required-capability"], isAdmin ? "memberships:manage" : undefined);
+    const response = op.responses[method === "get" ? "200" : "201"];
+    const expectedResponse = method === "get" ? schema : "TeacherAttendanceSavedEnvelope";
+    assert.equal(response.content["application/json"].schema.$ref, "#/components/schemas/" + expectedResponse);
+    if (method === "post") {
+      assert.equal(
+        op.requestBody.content["application/json"].schema.$ref,
+        "#/components/schemas/" + schema,
+      );
+      assert.equal(components.schemas[schema].additionalProperties, false);
+    }
+    for (const code of ["400", "401", "403", "503"]) assert.ok(op.responses[code]);
+  }
+  assert.ok(paths["/staff/teacher-attendance/punch"].post.responses["422"]);
+  assert.deepEqual(Object.keys(components.schemas.TeacherAttendancePunchInput.properties).sort(), [
+    "accuracy", "date", "latitude", "located_at", "longitude", "slot", "source",
+  ]);
+  assert.equal(components.schemas.TeacherAttendanceSlotRecord.additionalProperties, false);
+  assert.equal("latitude" in components.schemas.TeacherAttendanceSlotRecord.properties, false);
+  assert.equal("longitude" in components.schemas.TeacherAttendanceSlotRecord.properties, false);
+});
+
 test("OpenAPI document matches the shared identity and error enums", () => {
   const document = JSON.parse(readFileSync(openApiDocumentUrl, "utf8")) as {
     openapi: string;
@@ -914,6 +956,11 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/admin/tasks",
     "/admin/tasks/{taskId}/cancel",
     "/admin/tasks/{taskId}/check",
+    "/admin/teacher-attendance",
+    "/admin/teacher-attendance/corrections/{id}/review",
+    "/admin/teacher-attendance/enrollments",
+    "/admin/teacher-attendance/exceptions",
+    "/admin/teacher-attendance/rules",
     "/consent-policies",
     "/consents",
     "/consents/{id}/revoke",
@@ -1032,6 +1079,9 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/tasks/{taskId}/claim",
     "/staff/tasks/{taskId}/complete",
     "/staff/tasks/{taskId}/start",
+    "/staff/teacher-attendance",
+    "/staff/teacher-attendance/corrections",
+    "/staff/teacher-attendance/punch",
   ]);  assert.deepEqual(document.components.schemas.MembershipStatus?.enum, MEMBERSHIP_STATUSES);
   assert.deepEqual(document.components.schemas.IdentityCapability?.enum, IDENTITY_CAPABILITIES);
 

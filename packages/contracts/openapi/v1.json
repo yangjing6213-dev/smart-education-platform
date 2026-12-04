@@ -10508,6 +10508,740 @@
           }
         }
       }
+    },
+    "/staff/teacher-attendance": {
+      "get": {
+        "operationId": "readStaffTeacherAttendance",
+        "summary": "Read my teacher attendance",
+        "description": "Requires a staff identity and an active STAFF membership at the selected campus. Returns only the signed-in teacher's schedule, original and corrected times, monthly totals and correction decisions. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "description": "Defaults to the current month in Asia/Shanghai.",
+            "schema": {
+              "type": "string",
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized monthly attendance projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffTeacherAttendanceEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/teacher-attendance/punch": {
+      "post": {
+        "operationId": "punchTeacherAttendance",
+        "summary": "Record a teacher's onsite punch",
+        "description": "Requires a staff identity and an active STAFF membership at the selected campus. Server time determines the business date and window. A fresh location fix must be within 200 metres of the configured campus point, with accuracy at most 50 metres; raw teacher coordinates are never stored. A repeat of an already completed slot preserves the first record. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendancePunchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT, LOCATION_ACCURACY or LOCATION_STALE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_SCHEDULED, WINDOW_CLOSED, REVIEW_REQUIRED or CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OUTSIDE_RADIUS; error.distance_m is the rounded distance in metres.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/teacher-attendance/corrections": {
+      "post": {
+        "operationId": "requestTeacherAttendanceCorrection",
+        "summary": "Request a manual correction",
+        "description": "Requires a staff identity and an active STAFF membership at the selected campus. Only an eligible slot belonging to the caller can be requested, from seven calendar days before today through today in Asia/Shanghai. A pending request requires administrator review. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "STAFF",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendanceCorrectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_SCHEDULED, WINDOW_CLOSED, TOO_OLD, ALREADY_PENDING or CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/teacher-attendance": {
+      "get": {
+        "operationId": "readAdminTeacherAttendance",
+        "summary": "Read campus teacher attendance",
+        "description": "Requires the selected tenant and campus, administrator identity, an active INSTITUTION_ADMIN membership and memberships:manage. Returns attendance details and campus summaries. Rules, exceptions, roster, and correction review remain tied to the selected campus even when scope=all. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "description": "Defaults to the current month in Asia/Shanghai.",
+            "schema": {
+              "type": "string",
+              "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Omit for the selected campus. all includes only campuses authorized for this administrator in the same tenant.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized monthly attendance projection.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeacherAttendanceEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/teacher-attendance/corrections/{id}/review": {
+      "post": {
+        "operationId": "reviewTeacherAttendanceCorrection",
+        "summary": "Review a teacher's correction",
+        "description": "Requires the selected tenant and campus, administrator identity, an active INSTITUTION_ADMIN membership and memberships:manage. Only another person's pending correction in the selected campus may be reviewed. The decision preserves the original onsite punch. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendanceReviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT: no reviewable pending request or the record changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/teacher-attendance/enrollments": {
+      "post": {
+        "operationId": "enrollTeacherAttendance",
+        "summary": "Set a teacher's attendance start date",
+        "description": "Requires the selected tenant and campus, administrator identity, an active INSTITUTION_ADMIN membership and memberships:manage. Only an active teacher in the selected campus can be enrolled. Start dates must be in the future; enrollment already in effect cannot be changed. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendanceEnrollmentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/teacher-attendance/exceptions": {
+      "post": {
+        "operationId": "setTeacherAttendanceException",
+        "summary": "Set a campus or individual schedule exception",
+        "description": "Requires the selected tenant and campus, administrator identity, an active INSTITUTION_ADMIN membership and memberships:manage. A null teacher_id applies to the campus. Replaces required slots for today or a future day; changes for today must preserve slots already opened. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendanceExceptionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_SCHEDULED, WINDOW_CLOSED or CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/teacher-attendance/rules": {
+      "post": {
+        "operationId": "setTeacherAttendanceRule",
+        "summary": "Schedule a campus attendance rule",
+        "description": "Requires the selected tenant and campus, administrator identity, an active INSTITUTION_ADMIN membership and memberships:manage. Sets a future-effective campus WGS84 point, weekdays and windows. Set enabled to false to suspend the rule. Historical versions are preserved. Identity and scope are verified server-side.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-role": "INSTITUTION_ADMIN",
+        "x-required-capability": "memberships:manage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherAttendanceRuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Change saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceSavedEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_SCOPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21352,6 +22086,885 @@
           "confirmed": {
             "type": "boolean",
             "const": true
+          }
+        }
+      },
+      "TeacherAttendanceSlot": {
+        "type": "string",
+        "enum": [
+          "AM_IN",
+          "AM_OUT",
+          "PM_IN",
+          "PM_OUT"
+        ]
+      },
+      "TeacherAttendanceSlotDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "enabled",
+          "target",
+          "open",
+          "close",
+          "grace"
+        ],
+        "properties": {
+          "slot": {
+            "$ref": "#/components/schemas/TeacherAttendanceSlot"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "open": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "close": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "grace": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 180,
+            "description": "Grace period in minutes."
+          }
+        }
+      },
+      "TeacherAttendanceRuleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "effective_date",
+          "point_name",
+          "latitude",
+          "longitude",
+          "accuracy",
+          "weekdays",
+          "slots"
+        ],
+        "properties": {
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "point_name": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracy": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "description": "Horizontal accuracy in metres."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "description": "ISO weekday numbers, Monday = 1."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherAttendanceSlotDefinition"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "One definition per slot. Each target is within its own window. At least one slot is enabled, and enabled windows cannot overlap."
+          }
+        }
+      },
+      "TeacherAttendanceRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "effective_date",
+          "point_name",
+          "latitude",
+          "longitude",
+          "accuracy",
+          "weekdays",
+          "slots"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "point_name": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracy": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "description": "Horizontal accuracy in metres."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "description": "ISO weekday numbers, Monday = 1."
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherAttendanceSlotDefinition"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "One definition per slot. Each target is within its own window. At least one slot is enabled, and enabled windows cannot overlap."
+          }
+        }
+      },
+      "TeacherAttendanceExceptionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "teacher_id",
+          "slots",
+          "reason"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "teacher_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherAttendanceSlot"
+            },
+            "uniqueItems": true,
+            "maxItems": 4,
+            "description": "The complete set of required slots. Empty means exempt for the day."
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "TeacherAttendanceEnrollmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "teacher_id",
+          "start_date"
+        ],
+        "properties": {
+          "teacher_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "TeacherAttendancePunchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "slot",
+          "latitude",
+          "longitude",
+          "accuracy",
+          "located_at",
+          "source"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/TeacherAttendanceSlot"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracy": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "description": "Horizontal accuracy in metres."
+          },
+          "located_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Capture time of a foreground WGS84 fix; server checks freshness."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "WEB",
+              "MINI"
+            ]
+          }
+        }
+      },
+      "TeacherAttendanceCorrectionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "slot",
+          "actual_time",
+          "reason"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/TeacherAttendanceSlot"
+          },
+          "actual_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "TeacherAttendanceReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "RETURNED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
+      "TeacherAttendanceCorrection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "date",
+          "slot",
+          "actual_time",
+          "reason",
+          "campus_id",
+          "teacher_id",
+          "teacher_name",
+          "status",
+          "review_reason",
+          "can_review"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/TeacherAttendanceSlot"
+          },
+          "actual_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "campus_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacher_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacher_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "RETURNED"
+            ]
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_review": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TeacherAttendanceSlotRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "campus_id",
+          "campus_name",
+          "target",
+          "open",
+          "close",
+          "status",
+          "actual_time",
+          "source",
+          "can_correct"
+        ],
+        "properties": {
+          "slot": {
+            "$ref": "#/components/schemas/TeacherAttendanceSlot"
+          },
+          "campus_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campus_name": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "open": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "close": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "NORMAL",
+              "LATE",
+              "EARLY",
+              "MISSING",
+              "REVIEW",
+              "EXEMPT"
+            ]
+          },
+          "onsite_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "onsite_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WEB",
+                  "MINI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actual_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WEB",
+                  "MINI",
+                  "MANUAL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_correct": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TeacherAttendanceDay": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "teacher_id",
+          "teacher_name",
+          "slots"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "teacher_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacher_name": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherAttendanceSlotRecord"
+            }
+          }
+        }
+      },
+      "TeacherAttendanceSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scheduled_days",
+          "due_days",
+          "punched_days",
+          "onsite_days",
+          "complete_days",
+          "abnormal_days",
+          "late_count",
+          "early_count",
+          "missing_count",
+          "manual_count"
+        ],
+        "properties": {
+          "scheduled_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "due_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "punched_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "onsite_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "complete_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "abnormal_days": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "late_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "early_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "manual_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StaffTeacherAttendanceEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "today",
+              "month",
+              "campus_id",
+              "campus_name",
+              "summary",
+              "days",
+              "corrections",
+              "current_slot",
+              "enrolled_from"
+            ],
+            "properties": {
+              "today": {
+                "type": "string",
+                "format": "date"
+              },
+              "month": {
+                "type": "string",
+                "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+              },
+              "campus_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "campus_name": {
+                "type": "string"
+              },
+              "summary": {
+                "$ref": "#/components/schemas/TeacherAttendanceSummary"
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceDay"
+                }
+              },
+              "corrections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceCorrection"
+                }
+              },
+              "current_slot": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TeacherAttendanceSlot"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "enrolled_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "AdminTeacherAttendanceEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "today",
+              "month",
+              "campus_id",
+              "campus_name",
+              "summary",
+              "days",
+              "corrections",
+              "teachers",
+              "rules",
+              "exceptions",
+              "campus_reports"
+            ],
+            "properties": {
+              "today": {
+                "type": "string",
+                "format": "date"
+              },
+              "month": {
+                "type": "string",
+                "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+              },
+              "campus_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "campus_name": {
+                "type": "string"
+              },
+              "summary": {
+                "$ref": "#/components/schemas/TeacherAttendanceSummary"
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceDay"
+                }
+              },
+              "corrections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceCorrection"
+                }
+              },
+              "teachers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name",
+                    "start_date"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "start_date": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceRule"
+                }
+              },
+              "exceptions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TeacherAttendanceExceptionInput"
+                }
+              },
+              "campus_reports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "campus_id",
+                    "campus_name",
+                    "summary"
+                  ],
+                  "properties": {
+                    "campus_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "campus_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "$ref": "#/components/schemas/TeacherAttendanceSummary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "TeacherAttendanceSavedEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "saved"
+            ],
+            "properties": {
+              "saved": {
+                "type": "boolean",
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "TeacherAttendanceErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_INPUT",
+                  "UNAUTHENTICATED",
+                  "FORBIDDEN_SCOPE",
+                  "NOT_SCHEDULED",
+                  "OUTSIDE_RADIUS",
+                  "LOCATION_ACCURACY",
+                  "LOCATION_STALE",
+                  "WINDOW_CLOSED",
+                  "ALREADY_PENDING",
+                  "CONFLICT",
+                  "REVIEW_REQUIRED",
+                  "TOO_OLD",
+                  "UNAVAILABLE"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "distance_m": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Rounded metres to the configured campus point, returned only for OUTSIDE_RADIUS."
+              }
+            }
           }
         }
       }
