@@ -73,6 +73,10 @@ const expectedRoutes = [
     "班级清单"
   ],
   [
+    "/admin/teacher-attendance",
+    "考勤管理"
+  ],
+  [
     "/admin/campus-people",
     "校区人员名单"
   ],
@@ -182,6 +186,7 @@ const expectedNavigationGroups = [
       "/admin/institution",
       "/admin/staff-tasks",
       "/admin/classes",
+      "/admin/teacher-attendance",
       "/admin/campus-people",
       "/admin/fees",
       "/admin/resources",
@@ -2134,6 +2139,91 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.getByText("本校区已保存开启设置。", { exact: true }).waitFor();
   await institutionSettingPanel.getByRole("button", { name: "关闭学习辅助" }).click();
   await page.getByText("本校区已保存关闭设置。", { exact: true }).waitFor();
+  const teacherAttendanceSample = {
+    teacher_id: "00000000-0000-4000-8000-000000000081",
+    campus_id: "00000000-0000-4000-8000-000000000082",
+    correction_id: "00000000-0000-4000-8000-000000000083",
+    reviewed: false,
+  };
+  await page.route("**/api/admin/teacher-attendance**", async (route) => {
+    const url = new URL(route.request().url());
+    const { teacher_id, campus_id, correction_id, reviewed } = teacherAttendanceSample;
+    if (url.pathname.endsWith("/corrections/" + correction_id + "/review")) {
+      assert.equal(route.request().method(), "POST");
+      assert.deepEqual(route.request().postDataJSON(), {
+        decision: "APPROVED",
+        reason: "已核对模拟班表",
+      });
+      teacherAttendanceSample.reviewed = true;
+      return fulfillJson(route, { data: { saved: true } });
+    }
+    assert.equal(route.request().method(), "GET");
+    const month = url.searchParams.get("month");
+    const date = month + "-01",
+      campus_name = "模拟考勤校区",
+      teacher_name = "模拟考勤老师";
+    const summary = {
+      scheduled_days: 1,
+      due_days: 1,
+      punched_days: Number(reviewed),
+      onsite_days: 0,
+      complete_days: Number(reviewed),
+      abnormal_days: Number(!reviewed),
+      late_count: 0,
+      early_count: 0,
+      missing_count: Number(!reviewed),
+      manual_count: Number(reviewed),
+    };
+    return fulfillJson(route, {
+      data: {
+        today: date,
+        month,
+        campus_id,
+        campus_name,
+        summary,
+        days: [
+          {
+            date,
+            teacher_name,
+            teacher_id,
+            slots: [
+              {
+                slot: "AM_IN",
+                campus_id,
+                campus_name,
+                target: "08:30",
+                open: "07:30",
+                close: "10:00",
+                status: reviewed ? "NORMAL" : "MISSING",
+                actual_time: reviewed ? "08:27" : null,
+                source: reviewed ? "MANUAL" : null,
+                can_correct: false,
+              },
+            ],
+          },
+        ],
+        corrections: [
+          {
+            id: correction_id,
+            date,
+            campus_id,
+            teacher_id,
+            teacher_name,
+            slot: "AM_IN",
+            actual_time: "08:27",
+            reason: "模拟漏卡",
+            status: reviewed ? "APPROVED" : "PENDING",
+            review_reason: reviewed ? "已核对模拟班表" : null,
+            can_review: !reviewed,
+          },
+        ],
+        teachers: [{ id: teacher_id, name: teacher_name, start_date: date }],
+        rules: [],
+        exceptions: [],
+        campus_reports: [{ campus_id, campus_name, summary }],
+      },
+    });
+  });
   for (const [href, label, pageTitle = label] of browserRouteOrder) {
     const link = page.locator(`#admin-navigation a[href="${href}"]`);
     const group = link.locator("xpath=ancestor::section[@data-admin-nav-group]");
@@ -3023,6 +3113,32 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         await page.locator("[data-media-assets]").innerHTML(),
         /00000000-0000-4000/u,
       );
+    } else if (href === "/admin/teacher-attendance") {
+      await page.locator('[data-teacher-attendance-state="READY"]').waitFor();
+      await page.getByRole("heading", { name: "模拟考勤校区今日考勤" }).waitFor();
+      await page.getByRole("button", { name: "异常复核", exact: true }).click();
+      await page.getByLabel("处理原因").fill("已核对模拟班表");
+      await page.getByRole("button", { name: "通过申请", exact: true }).click();
+      await page.getByText("所选月份和状态下没有申请。", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "校区月报", exact: true }).click();
+      await page.getByLabel("统计校区").selectOption(teacherAttendanceSample.campus_id);
+      await page
+        .getByLabel("老师", { exact: true })
+        .selectOption(teacherAttendanceSample.teacher_id);
+      await page.locator("details summary").filter({ hasText: "模拟考勤老师" }).click();
+      await page.getByText("实打 08:27 · 人工补卡", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "考勤规则", exact: true }).click();
+      await page.getByRole("button", { name: "在当前位置采点" }).waitFor();
+      const enabled = page.getByRole("checkbox", { name: "启用考勤", exact: true });
+      await enabled.uncheck();
+      await page.getByText(/校区考勤将从.+起停用/u).waitFor();
+      await enabled.check();
+      await page.getByRole("heading", { name: "考勤日历例外", exact: true }).waitFor();
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      );
+      await page.setViewportSize({ width: 1365, height: 900 });
     } else if (href === "/admin/classes") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.locator('[data-class-list-state="READY"]').waitFor();

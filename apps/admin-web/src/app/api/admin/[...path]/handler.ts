@@ -1,4 +1,5 @@
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
+import {forwardWebsiteTeacherAttendance} from "../../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
 import { parseManagedAccountEditInput, parseManagedAccountEditDetail, parseManagedAccountEditReceipt } from "../../../../../../../packages/contracts/src/managed-account-edit.ts";
 import {forwardWebsiteGovernance} from "../../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand-assets/website-campus-staff-operations-proxy.ts";
@@ -1817,6 +1818,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND", "未找到该服务。");
 
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  const attendance = await forwardWebsiteTeacherAttendance(request, path, apiOrigin()?.toString(), true);
+  if (attendance) return attendance;
   const operations=await forwardWebsiteCampusOperations(request,path,apiOrigin()?.toString());
   if(operations)return operations;
   const governance=await forwardWebsiteGovernance(request,path,apiOrigin()?.toString(),true);
