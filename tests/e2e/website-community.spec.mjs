@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
+import { DEFAULT_CAMPUS_PHOTOS } from "../../packages/brand-assets/campus-dynamics.ts";
 import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
 const root = fileURLToPath(new URL("../..", import.meta.url)),
@@ -26,6 +27,15 @@ const { managedAccountCapabilities } = await import(
 const { PrismaWebsiteCommunityOperations } = await import(
   browserApiModuleUrl(root, "nest/website-community.module.js")
 );
+const { PrismaPlatformOperationsService } = await import(
+  browserApiModuleUrl(root, "modules/campus-operations/prisma-platform-operations.service.js")
+);
+const { PrismaCampusActivityService } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/prisma-campus-activity.service.js")
+);
+const { PrismaCampusGalleryService } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/prisma-campus-gallery.service.js")
+);
 test(
   "production browsers publish teacher photos and only explicitly approved, selected parent reviews across responsive pages",
   { timeout: 240000 },
@@ -34,6 +44,7 @@ test(
     await mkdir(evidence, { recursive: true });
     const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: config.href }) });
     t.after(() => db.$disconnect());
+    const publicRef = "community-browser";
     const tenant = randomUUID(),
       campus = randomUUID(),
       west = randomUUID();
@@ -42,7 +53,7 @@ test(
     });
     await db.campus.createMany({
       data: [
-        { id: campus, tenantId: tenant, name: "虚构一校区", status: "ACTIVE" },
+        { id: campus, tenantId: tenant, name: "虚构一校区", status: "ACTIVE", publicProfileRef: publicRef },
         { id: west, tenantId: tenant, name: "虚构二校区", status: "ACTIVE" },
       ],
     });
@@ -71,17 +82,26 @@ test(
     const api = await createApiApp({
       inviteAuthService,
       websiteCommunityOperations: new PrismaWebsiteCommunityOperations(db),
+      platformOperations: new PrismaPlatformOperationsService(db),
+      campusContentOperations: {
+        activities: new PrismaCampusActivityService(db),
+        gallery: new PrismaCampusGalleryService(db),
+      },
       getPublicMealScope: (r) =>
-        r.query.public_ref === "community-browser"
+        r.query.public_ref === publicRef
           ? { tenantId: tenant, campusId: campus }
           : undefined,
     });
     await api.listen(0, "127.0.0.1");
     t.after(() => api.close());
+    const apiOrigin = "http://127.0.0.1:" + api.getHttpServer().address().port;
+    const galleryResponse = await fetch(apiOrigin + "/public/content/gallery?public_ref=" + publicRef);
+    assert.equal(galleryResponse.status, 200, "本机公开校区的相册接口必须可用。");
+    assert.equal((await galleryResponse.json()).data.configured, false);
     const origin = await startRoleSites(
       t,
-      "http://127.0.0.1:" + api.getHttpServer().address().port,
-      { root, run, publicRef: "community-browser" },
+      apiOrigin,
+      { root, run, publicRef },
     );
     const browser = await chromium.launch({
       headless: true,
@@ -126,11 +146,28 @@ test(
       "/admin/platform-operations",
       "/admin/publishing",
     ]) {
+      const denied =
+        route === "/admin/platform-operations"
+          ? admin.waitForResponse(
+              (response) =>
+                response.url() === origin + "/api/admin/platform-operations" &&
+                response.request().method() === "GET",
+            )
+          : null;
       await admin.goto(origin + route);
       await admin.getByRole("heading", { level: 1 }).first().waitFor();
       assert.equal(await admin.locator('[data-module-status="NOT_ENABLED"]').count(), 0);
-      if (route === "/admin/platform-operations")
-        assert.equal(new URL(admin.url()).pathname, "/admin/institution", "机构管理员不得进入独立平台岗位页面");
+      if (denied) {
+        const response = await denied;
+        assert.equal(response.status(), 403, "机构管理员不得取得平台资料。");
+        assert.equal("data" in await response.json(), false);
+        await admin
+          .getByRole("status")
+          .filter({ hasText: "此功能仅供获授权的平台管理员使用，机构管理员无权访问。" })
+          .waitFor();
+        assert.equal(await admin.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0);
+        assert.equal(await admin.locator("[data-platform-tenant], [data-platform-case]").count(), 0);
+      }
     }
     assert.deepEqual(loopbackCalls, [], "管理页面只访问同源服务，不能访问用户电脑上的旧本机接口");
 
@@ -164,7 +201,7 @@ test(
     await card.locator("input[type=file]").setInputFiles(pngPath);
     assert.equal((await photoResponse).status(), 201);
     await card.locator("img").waitFor();
-    const visitor = await browser.newContext();
+    const visitor = await browser.newContext({ reducedMotion: "reduce" });
     t.after(() => visitor.close());
     const publicPage = await visitor.newPage();
     await publicPage.goto(origin + "/web/visitor/institution/teachers");
@@ -232,14 +269,12 @@ test(
       assert.equal(new Set(heights).size, 1, "four public hero cards share height at " + width);
       await publicPage.goto(origin + "/home");
       await publicPage.getByText(text, { exact: true }).waitFor();
-      // Semantic carousel is a labelled group, buttons work with keyboard and pointer.
-      await publicPage.getByRole("button", { name: "下一张照片", exact: true }).click();
-      assert.equal(
-        await publicPage
-          .locator(".campus-carousel-slide[data-active=true] img")
-          .getAttribute("src"),
-        "/assets/teacher-team-outdoor.jpg",
-      );
+      const gallery = publicPage.locator(".campus-carousel");
+      assert.equal(await gallery.getByRole("button").count(), 0);
+      await gallery.locator(".campus-carousel-viewport").press("ArrowRight");
+      await gallery
+        .locator(`.campus-carousel-slide[data-active=true] img[src="${DEFAULT_CAMPUS_PHOTOS[1][0]}"]`)
+        .waitFor();
       await publicPage.screenshot({
         path: resolve(evidence, "home-" + width + ".png"),
         fullPage: width === 1365,

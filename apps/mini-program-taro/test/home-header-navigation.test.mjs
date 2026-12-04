@@ -50,7 +50,7 @@ function mountHome(route) {
       };
       if (name.endsWith("use-campus-activities")) return {
         usePublicCampusActivities: () => ({ activities: [], error: "", loading: false, reload: unused }),
-        usePublicCampusGallery: () => ({ gallery: { configured: true, photos: [] }, error: "", loading: false, reload: unused }),
+        usePublicCampusGallery: () => ({ gallery: { configured: true, photos: [{ source: "preset", id: "photo-one", alt: "合成照片一" }, { source: "preset", id: "photo-two", alt: "合成照片二" }] }, error: "", loading: false, reload: unused }),
       };
       if (name.endsWith("campus-content-client")) return { publicCampusContentUrl: unused };
       if (name.endsWith("campus-dynamics")) return { DEFAULT_CAMPUS_PHOTOS: [] };
@@ -136,7 +136,7 @@ test("visitor login stays beside the logo and four full-width actions follow the
   const footer = p.findClass("mini-home-footer");
   assert(footer);
   assert.equal(p.tree.props.children.at(-1), footer, "Public entries must follow all home content");
-  const labels = ["预约咨询", "了解同芯学园", "服务理念", "联系我们"];
+  const labels = ["了解同芯学园", "服务理念", "联系我们", "预约咨询"];
   assert.deepEqual(Array.from(footer.props.children, p.text), labels);
   assert.deepEqual(p.within(footer, "Button").map(p.text), labels);
   for (const label of labels) {
@@ -150,11 +150,32 @@ test("visitor login stays beside the logo and four full-width actions follow the
   assert.deepEqual(p.routes, [{ method: "navigateTo", url: "/pages/auth/login/index" }], "Login must not also trigger the logo home action");
   for (const label of labels) await p.click(p.button(label, footer));
   assert.deepEqual(p.routes.slice(1), [
-    { method: "navigateTo", url: "/pages/visitor/contact/index" },
     { method: "navigateTo", url: "/pages/visitor/institution/index" },
     { method: "navigateTo", url: "/pages/visitor/day-flow/index" },
     { method: "navigateTo", url: "/pages/visitor/contact/index" },
+    { method: "navigateTo", url: "/pages/visitor/contact/index" },
   ]);
+});
+
+test("visitor home photos rotate and stay swipeable without visible navigation controls", async () => {
+  const p = mountHome("visitor/home");
+  const swiper = p.within(p.tree, "Swiper")[0];
+  assert.equal(swiper.props.autoplay, true);
+  assert.notEqual(swiper.props.indicatorDots, true);
+  assert.equal(p.findClass("mini-gallery-controls"), undefined);
+  assert.equal(p.within(swiper, "Image").length, 2);
+  await p.click(p.within(swiper, "SwiperItem")[0]);
+  assert.deepEqual(p.routes, [{ method: "navigateTo", url: "/pages/visitor/activities/index" }]);
+});
+
+test("login-page workbench entry shares the full-width logout button dimensions", () => {
+  const css = readFileSync(new URL("../src/pages/auth/login/index.css", import.meta.url), "utf8");
+  for (const property of [/\bheight:\s*88rpx/u, /\bwidth:\s*100%/u]) {
+    assert(css.split("}").some(rule => {
+      const [selectors, declarations] = rule.split("{");
+      return selectors.includes(".auth-submit") && selectors.includes(".auth-role-button") && property.test(declarations ?? "");
+    }), "Workbench and logout must use the same " + property.source);
+  }
 });
 
 test("login return stays with its logo and preserves reLaunch without signing out", async () => {

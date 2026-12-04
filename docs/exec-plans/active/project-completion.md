@@ -13276,3 +13276,15 @@ iPhone 已完成 42 个页面和五个重点场景的布局检查。真机原始
 - MODIFY apps/mini-program-taro/src/components/supply-panel.tsx、apps/mini-program-taro/test/supply-workflow.test.mjs，沿用原生单行输入的左对齐与居中样式，在空白状态展示物资名称示例。
 - CREATE artifacts/rc-a1652/run/mini-full-flow-107/supply-hint/**，用于提取封存输入、隔离构建、验证新候选与记录实际 iPhone 视觉检查。原 80fd87b1 候选和已归档回执保持可追溯。
 - 用现有物资测试先复现提示缺失，再运行小程序测试、类型检查、构建和新候选发布门禁。真机截图保留设备输出的文件字节、格式与哈希。完成 110 项及其余既定门禁后按负责人授权上传、推送、部署。
+
+### 2026-12-04 首页轮播与小程序登录按钮
+
+按负责人当前指令，以已发布提交 2f57a3e83f09ef0c78922a314de63f22ab66266d 为基线，登录页工作台入口沿用退出登录尺寸，首页预约咨询移至四个入口的末位，双端首页去除照片轮播控制区。
+
+- MODIFY: apps/mini-program-taro/src/pages/auth/login/index.css、apps/mini-program-taro/src/pages/visitor/home/index.tsx、apps/mini-program-taro/src/pages/visitor/home/index.css、apps/mini-program-taro/test/home-header-navigation.test.mjs。
+- MODIFY: apps/user-web/src/app/web/visitor/campus-carousel.tsx、apps/user-web/src/styles/user-web.css、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/website-community.spec.mjs、PLANS.md、docs/exec-plans/active/project-completion.md。
+- CREATE: artifacts/rc-a1652/run/20261204-home-carousel/**，记录合成验证、两端构建、新产物的微信开发者工具复核和发布回执。代码改动前记录写集，沿用精确未变输入对应的 API 和管理端回执。
+
+Web 构建在指定构建发行版的 /var/tmp/tongxin-20261204-home-carousel* 本轮隔离目录进行，继续校验旧封包中已授权的封面和开场影片。合同 JSON 的 LF 与 CRLF 字节差异按相同正文复核，生效配置和数据库无需迁移。
+
+用户端生产包类型检查、Lint 与构建通过，Edge 回归 65/65。另以真实本机 API 和合成库通过社区回归 1/1，校验机构管理员收到平台资料接口的 403，且页面隐藏平台资料和入口。用户端改动在 1365、390、320 像素宽度核对轮播，保留自动播放、触屏滑动和键盘切换。小程序 306/306 和类型检查通过，42 路由、176 文件的新包在微信开发者工具测得两个登录按钮同宽同高，首页四个入口尺寸一致且预约咨询在末位。沿用输入完全一致的 API 和管理端发布检查。此前真机全流程证据对应先前产物，本候选的界面已由微信开发者工具复核。回执位于 artifacts/rc-a1652/run/20261204-home-carousel/。微信版本由负责人回报线上和最新开发均为 1.0.7，本次使用独立版本 1.0.8。

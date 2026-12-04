@@ -12,7 +12,6 @@ import test from "node:test";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import {
   capture,
-  clickParentControl,
   createLocalProfile,
   evaluate,
   localApiRequest,
@@ -512,6 +511,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "/home",
     "一日流程返回应指向可访问的访客首页。",
   );
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await navigate(
     page,
     baseUrl + "/web/visitor/home",
@@ -527,10 +527,17 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "校园活动照片没有成功加载。",
   );
   assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-carousel-slide img')).map(image => ({src:image.getAttribute('src'),alt:image.getAttribute('alt')}))"), expectedGalleryImages);
+  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-carousel button, .campus-carousel-controls').length"), 0);
+  await evaluate(page, "document.querySelector('.campus-carousel-viewport').focus()");
+  assert.equal(await evaluate(page, "document.activeElement?.classList.contains('campus-carousel-viewport')"), true);
+  const pressNextPhoto = async () => {
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  };
   let galleryGeometry;
   for (const [index, image] of expectedGalleryImages.entries()) {
-    await clickParentControl(page, `.campus-carousel button[aria-label="显示第 ${index + 1} 张照片"]`);
-    await waitForExpression(page, `document.querySelector('.campus-carousel-slide[data-active=true] img')?.getAttribute('src') === ${JSON.stringify(image.src)} && document.querySelector('.campus-carousel-slide[data-active=true] img')?.complete && document.querySelector('.campus-carousel-slide[data-active=true] img')?.naturalWidth > 0`, "已发布相册中的每张照片都必须通过正常轮播按钮加载。");
+    if (index > 0) await pressNextPhoto();
+    await waitForExpression(page, `document.querySelector('.campus-carousel-slide[data-active=true] img')?.getAttribute('src') === ${JSON.stringify(image.src)} && document.querySelector('.campus-carousel-slide[data-active=true] img')?.complete && document.querySelector('.campus-carousel-slide[data-active=true] img')?.naturalWidth > 0`, "已发布相册中的每张照片都必须通过键盘切换加载。");
     assert.equal(await evaluate(page, "document.querySelector('[data-carousel-caption]')?.textContent"), image.alt);
     galleryGeometry = await assertHomepagePhotoLayout(page, galleryGeometry);
     const asset = await fetch(baseUrl + image.src);
@@ -538,7 +545,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     assert.match(asset.headers.get("content-type") ?? "", /^image\/webp(?:;|$)/u);
     assert.deepEqual(Buffer.from(await asset.arrayBuffer()), expectedGalleryBytes.get(image.src), "公开素材响应必须与本次source资产字节一致。");
   }
-  await clickParentControl(page, '.campus-carousel button[aria-label="显示第 1 张照片"]');
+  await pressNextPhoto();
   await waitForExpression(page, `document.querySelector('.campus-carousel-slide[data-active=true] img')?.getAttribute('src') === ${JSON.stringify(expectedGalleryImages[0].src)}`, "轮播应能正常回到已发布相册首图。");
   assert.ok(publicContentReads.includes("gallery") && publicContentReads.includes("activities"));
   assert.deepEqual(unexpectedContentOperations, []);

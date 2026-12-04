@@ -33,12 +33,21 @@ export default function VisitorHome(){
     <Text className="mini-section-title">同芯学园动态</Text>
     {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
     {slides.length?<><Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
-    <Swiper ariaLabel="校园活动与教师团队照片" className="mini-campus-swiper" current={shown} indicatorDots circular autoplay={!paused&&visible&&slides.length>1} interval={3000} duration={400} onChange={e=>setCurrent(e.detail.current)}>
+    <Swiper
+      ariaLabel="校园活动与教师团队照片"
+      className="mini-campus-swiper"
+      current={shown}
+      circular={slides.length > 1}
+      autoplay={!paused && visible && slides.length > 1}
+      interval={3000}
+      duration={400}
+      onChange={event => {
+        setCurrent(event.detail.current);
+        if (event.detail.source === "touch") setPaused(true);
+      }}
+    >
       {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
-    </Swiper>
-    <View className="mini-gallery-controls"><Button ariaLabel="上一张照片" onClick={()=>{setCurrent((current+slides.length-1)%slides.length);setPaused(true);}}>◀</Button>
-      <Button ariaLabel={paused?"播放照片":"暂停照片"} onClick={()=>setPaused(!paused)}>{paused?"▶":"Ⅱ"}</Button><Text className="mini-gallery-count">{shown+1} / {slides.length}</Text>
-      <Button ariaLabel="下一张照片" onClick={()=>{setCurrent((current+1)%slides.length);setPaused(true);}}>▶</Button></View></>:null}
+    </Swiper></>:null}
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
     {activityError?<><Text aria-live="polite">{activityError}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}
@@ -48,10 +57,10 @@ export default function VisitorHome(){
     {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
     {error?<><Text aria-live="polite">{error}</Text><Button onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}
     <View className="mini-home-footer">
-      <Button onClick={()=>go("/pages/visitor/contact/index")}>预约咨询</Button>
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
       <Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务理念</Button>
       <Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button>
+      <Button onClick={()=>go("/pages/visitor/contact/index")}>预约咨询</Button>
     </View>
   </View>;
 }

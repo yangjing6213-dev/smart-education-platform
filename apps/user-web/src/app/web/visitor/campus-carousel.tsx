@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Triangle } from "lucide-react";
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 const defaultSlides=DEFAULT_CAMPUS_PHOTOS;
 export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
@@ -11,7 +10,7 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
     [hovered,setHovered]=useState(false);
   const [reduced, setReduced] = useState(true),
     [hidden, setHidden] = useState(false);
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const motion = () => setReduced(media.matches),
@@ -31,6 +30,7 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
     return () => clearInterval(id);
   }, [paused, focused, hovered, hidden, reduced,slides.length]);
   function move(offset: number) {
+    if (slides.length < 2) return;
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
   }
@@ -48,21 +48,42 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
-      onTouchStart={(e) => {
-        touch.current = e.touches[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(e) => {
-        const x = e.changedTouches[0]?.clientX;
-        if (touch.current !== null && x !== undefined && Math.abs(x - touch.current) > 40)
-          move(x < touch.current ? 1 : -1);
-        touch.current = null;
-      }}
     >
       <div className="visitor-section-heading">
         <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
-        <p className="section-note campus-carousel-caption" data-carousel-caption>{slides[current]?.[1]}</p>
+        <p className="section-note campus-carousel-caption" data-carousel-caption aria-live={focused || paused ? "polite" : "off"}>
+          {slides[current]?.[1]}
+        </p>
       </div>
-      <div className="campus-carousel-viewport">
+      <div
+        className="campus-carousel-viewport"
+        role="group"
+        aria-label="动态照片"
+        tabIndex={slides.length > 1 ? 0 : undefined}
+        aria-keyshortcuts={slides.length > 1 ? "ArrowLeft ArrowRight Space" : undefined}
+        onKeyDown={(event) => {
+          if (slides.length < 2) return;
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            move(event.key === "ArrowRight" ? 1 : -1);
+          } else if (event.key === " " && !reduced) {
+            event.preventDefault();
+            if (!event.repeat) setPaused((value) => !value);
+          }
+        }}
+        onTouchStart={(event) => {
+          const point = event.touches.length === 1 ? event.touches[0] : undefined;
+          touch.current = point ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touch.current, end = event.changedTouches[0];
+          touch.current = null;
+          if (!start || !end) return;
+          const x = end.clientX - start.x, y = end.clientY - start.y;
+          if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y)) move(x < 0 ? 1 : -1);
+        }}
+        onTouchCancel={() => { touch.current = null; }}
+      >
         {slides.map(([src, alt], i) => (
           <div
             key={src}
@@ -81,41 +102,6 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
             />
           </div>
         ))}
-      </div>
-      <div className="campus-carousel-controls">
-        <button type="button" aria-label="上一张照片" disabled={slides.length<2} onClick={() => move(-1)}>
-          <Triangle size={14} fill="currentColor" className="triangle-previous" />
-        </button>
-        <div className="campus-carousel-dots">
-          {slides.map((slide, i) => (
-            <button
-              key={slide[0]}
-              type="button"
-              aria-label={"显示第 " + (i + 1) + " 张照片"}
-              aria-pressed={current === i}
-              onClick={() => {
-                setIndex(i);
-                setPaused(true);
-              }}
-            >
-              <span />
-            </button>
-          ))}
-        </div>
-        <button type="button" aria-label="下一张照片" disabled={slides.length<2} onClick={() => move(1)}>
-          <Triangle size={14} fill="currentColor" className="triangle-next" />
-        </button>
-        <button
-          type="button"
-          aria-label={reduced?"已按系统设置停止自动播放":paused ? "播放照片" : "暂停照片"}
-          disabled={reduced||slides.length<2}
-          onClick={() => setPaused((p) => !p)}
-        >
-          {paused ? <Play size={17} /> : <Pause size={17} />}
-        </button>
-        <span className="campus-carousel-count" aria-live="polite">
-          {current + 1} / {slides.length}
-        </span>
       </div>
     </div>
   );

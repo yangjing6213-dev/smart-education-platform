@@ -112,27 +112,6 @@
   height: 100%;
 }
 
-.mini-gallery-controls {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
-.community-mini-home .mini-gallery-controls button {
-  width: 104rpx;
-  flex: 0 0 104rpx;
-  padding: 16rpx;
-  background: #edf4e3;
-}
-
-.mini-gallery-count {
-  flex: 1;
-  min-width: 0;
-  color: #53685a;
-  font-size: 26rpx;
-  text-align: center;
-}
-
 .community-mini-home .mini-community-row {
   display: flex;
   flex-direction: column;
