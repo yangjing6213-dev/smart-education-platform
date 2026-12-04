@@ -1,4 +1,5 @@
 import { startRoleSites, websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { beijingMonth } from "../src/app/admin/teacher-attendance/attendance-client.ts";
 import { createServer as createHttpServer } from "node:http";
 /* global AbortSignal, console, document, fetch, getComputedStyle, HTMLElement, process, URL, window */
 
@@ -1316,6 +1317,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   let privacyDeniedPhase = "INACTIVE", privacyDeniedUiVerified = false;
   const privacyDeniedResponses = [], privacyDeniedConsoleErrors = [];
   const replayEndpointByPage = new Map([
+    [baseUrl + "/admin/teacher-attendance", baseUrl + "/api/admin/teacher-attendance?month=" + beijingMonth()],
     [baseUrl + "/admin/public-teachers", baseUrl + "/api/admin/community"],
     [baseUrl + "/admin/parent-reviews", baseUrl + "/api/admin/community"],
     [baseUrl + "/admin/staff-operations", baseUrl + "/api/admin/staff-operations"],

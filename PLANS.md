@@ -4,6 +4,8 @@
 
 MODIFY `scripts/local-release-preflight.test.mjs`，精确检查当前 51 个小程序测试文件，原 36 文件断言已落后于分支。
 
+MODIFY `apps/admin-web/test/next-admin-shell-browser.mjs`，把考勤月查询纳入现有 React Strict Mode 检查。仅在同一访问的第二次同月查询实际完成后识别第一次中止。
+
 本次发布准备写集为 `.gitattributes`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/admin-web/test/invited-staff-library.test.mjs`、`docs/operations/teacher-attendance-release-privileges.sql`，以及独立目录 `artifacts/teacher-attendance-release/` 中的合成测试、打包及验收输出。资料库回归补齐现有身份读取的合成模拟，保留原业务断言。
 
 ### 教师考勤 · 已确认方案的本地开发（2026-12-04）
