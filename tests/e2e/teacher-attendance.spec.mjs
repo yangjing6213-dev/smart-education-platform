@@ -225,7 +225,9 @@ test(
       new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 2)),
     ).slice(0, 7);
     await admin.getByRole("button", { name: "考勤规则" }).click();
-    const radius = admin.getByLabel("打卡范围", { exact: true });
+    const radius = admin.getByRole("group", { name: "考勤点", exact: true })
+      .getByRole("combobox", { name: /打卡范围/ });
+    await radius.waitFor();
     assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
     assert.equal(await radius.inputValue(), "100");
     await radius.selectOption("50");
