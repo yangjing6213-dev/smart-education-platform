@@ -15,6 +15,7 @@ import {
   parseWebContactInput,
   readWebsiteSession,
   websiteSessionCookie,
+  websiteLoginCookie,
   clearWebsiteSessionCookies,
   clearLegacyWebsiteSessionCookies,
   resolveWebsiteIdentity,
@@ -569,10 +570,6 @@ function cookieToken(request: Request): string | undefined {
   return readWebsiteSession(request.headers.get("cookie"), COOKIE)?.token;
 }
 
-function cookieHeader(value: string, maxAge: number, request: Request): string {
-  return websiteSessionCookie(value, maxAge, request.url);
-}
-
 function trustedRequestOrigin(request: Request, url: URL): boolean {
   const origin = request.headers.get("origin");
   if (origin === null) return request.method === "GET";
@@ -966,7 +963,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
         Math.floor((Date.parse(data.expires_at as string) - Date.now()) / 1000),
       );
       if (!Number.isFinite(maxAge) || maxAge < 1) return error(502, "INVALID_LOCAL_API_RESPONSE");
-      responseHeaders.set("set-cookie", cookieHeader(data.access_token as string, maxAge, request));
+      responseHeaders.set("set-cookie", websiteLoginCookie(data.access_token as string, maxAge, request));
       responseHeaders.append("set-cookie", websiteCampusCookie("", request.url));
       clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
       const safeData = { ...data };

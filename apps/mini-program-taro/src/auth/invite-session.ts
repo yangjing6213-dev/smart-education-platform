@@ -189,6 +189,7 @@ export class InviteSession {
   private readonly request: InviteRequest;
   private readonly sessionStore: InviteSessionStore;
   private credential: StoredInviteSession | null = null;
+  private temporarySession: StoredInviteSession | null = null;
   private current: InviteSessionSnapshot = signedOut();
   private busy = false;
   private restoring: Promise<InviteSessionSnapshot> | null = null;
@@ -208,13 +209,23 @@ export class InviteSession {
     return `${this.baseUrl}\n${token}`;
   }
 
+  private loadSession(): unknown {
+    const stored = this.sessionStore.load();
+    if (stored === null || stored === undefined || stored === "") {
+      return this.temporarySession ?? stored;
+    }
+    this.temporarySession = null;
+    return stored;
+  }
+
   // A different page or session instance may have replaced or removed the saved account.
   // Discard this instance's authority without clearing or verifying the replacement implicitly.
   private matchesStorage(expected: StoredInviteSession | null): boolean {
     let saved: unknown;
     try {
-      saved = this.sessionStore.load();
+      saved = this.loadSession();
     } catch {
+      this.temporarySession = null;
       this.credential = null;
       this.current = { ...signedOut("登录状态暂时无法读取，请重试。"), status: "ERROR" };
       return false;
@@ -236,6 +247,7 @@ export class InviteSession {
     )
       return true;
     this.credential = null;
+    this.temporarySession = null;
     this.current = valid
       ? { ...signedOut("账号已变化，请重新核对登录状态。"), status: "ERROR" }
       : signedOut("登录已过期或已退出，请重新登录。");
@@ -244,6 +256,7 @@ export class InviteSession {
 
   private clearStoredSession(): void {
     this.credential = null;
+    this.temporarySession = null;
     try {
       this.sessionStore.clear();
     } catch {
@@ -361,7 +374,7 @@ export class InviteSession {
     return identity(await this.send("/me", { method: "GET", accessToken }));
   }
 
-  public async login(username: string, password: string): Promise<InviteSessionSnapshot> {
+  public async login(username: string, password: string, keepLogin = true): Promise<InviteSessionSnapshot> {
     if (this.busy) return this.current;
     this.clearStoredSession();
     if (!username.trim() || !password) {
@@ -397,7 +410,8 @@ export class InviteSession {
         throw Object.assign(new Error("登录已过期。"), { statusCode: 401 });
       const credential = { accessToken, expiresAt };
       try {
-        this.sessionStore.save(credential);
+        if (keepLogin) this.sessionStore.save(credential);
+        else this.temporarySession = credential;
       } catch (cause) {
         if (this.matchesStorage(credential)) this.clearStoredSession();
         throw cause;
@@ -436,8 +450,9 @@ export class InviteSession {
     if (this.busy) return this.current;
     let stored: unknown;
     try {
-      stored = this.sessionStore.load();
+      stored = this.loadSession();
     } catch {
+      this.temporarySession = null;
       this.credential = null;
       this.current = { ...signedOut("登录状态暂时无法读取，请重新登录。"), status: "ERROR" };
       return this.current;
@@ -495,7 +510,7 @@ export class InviteSession {
     this.clearStoredSession();
     let removed = false;
     try {
-      const saved = this.sessionStore.load();
+      const saved = this.loadSession();
       removed =
         !storedSession(saved) ||
         (credential

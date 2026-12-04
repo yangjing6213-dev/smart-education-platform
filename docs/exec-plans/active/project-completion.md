@@ -1,3 +1,16 @@
+### 网站和小程序保持登录（2026-12-04）
+
+负责人要求登录时可选择记住登录，随考勤月历同批发布。网站登录表单兼容浏览器密码填充，勾选后保存服务端现有期限内的 HttpOnly 会话，常规浏览器会话模式用于未勾选时。小程序勾选后保存已验证的会话和账号名，未选时只在小程序运行会话内使用临时凭证。退出、过期、撤销仍沿用既有校验。账号认证、授权规则和 8 小时服务端期限沿用现行实现。
+
+MODIFY `packages/contracts/src/website-session.ts`、`apps/user-web/src/local-synthetic/invite-session.ts`、`apps/user-web/src/app/api-local/[...path]/handler.ts`、`apps/user-web/src/app/web/login/login-panel.tsx`、`apps/user-web/src/app/web/login/login-panel.module.css`、`apps/user-web/src/app/web/parent/home/parent-home-panel.tsx`、`apps/user-web/src/app/web/parent/home/parent-home.module.css`、`apps/admin-web/src/app/api/admin/[...path]/handler.ts`、`apps/admin-web/src/app/admin/login/login-panel.tsx`、`apps/admin-web/src/app/admin/login/login-panel.module.css`、`apps/mini-program-taro/src/auth/invite-session.ts`、`apps/mini-program-taro/src/auth/runtime-session.ts`、`apps/mini-program-taro/src/pages/auth/login/index.tsx`、`apps/mini-program-taro/src/pages/auth/login/index.css`、`apps/user-web/test/api-local-proxy.test.mjs`、`apps/admin-web/test/admin-auth-route.test.mjs`、`apps/mini-program-taro/test/invite-session.test.mjs`。验收覆盖勾选与不勾选、关闭后恢复、过期、退出、网页两种入口以及小程序仅存会话和账号。
+
+### 老师考勤月历（2026-12-04）
+
+负责人确认在老师网页和小程序的「我的记录」中加入月历，与考勤及记住登录合并验收发布。按服务端北京时间和现有班次数据归并日期。迟到、早退或缺卡优先显示红色。全部应打班次正常显示绿色。待打、待复核、免打和未排班显示中性样式。选择日期复用已有班次记录和补卡，补卡通过后的颜色按重新读取的班次状态计算。
+
+CREATE `packages/contracts/src/teacher-attendance-calendar.ts`。MODIFY `apps/user-web/src/app/web/staff/attendance/attendance-panel.tsx`、`apps/user-web/src/app/web/staff/attendance/attendance.module.css`、`apps/mini-program-taro/src/pages/staff/attendance/index.tsx`、`apps/mini-program-taro/src/pages/staff/attendance/index.css`、`apps/mini-program-taro/test/staff-attendance.test.mjs`、`tests/e2e/teacher-attendance.spec.mjs`。复用现有月查询、账号和权限，数据库迁移及权限仍沿用已批准的两份考勤脚本。合版检查周一对齐、日期状态、跨月、选中班次、补卡、长字及窄屏交互、同包开发者工具验证和网页端回归。
+
+
 ### 教师考勤上线（2026-12-04）
 
 负责人已批准本处列明的迁移和 11 列更新权限。剩余回归、微信定位权限及真机验收通过后，按既有目标推送并部署网站，上传小程序 1.0.9 提审，审核通过后发布。

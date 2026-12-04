@@ -7,6 +7,12 @@ import type {
   TeacherCorrectionInput,
 } from "../../../../../../packages/contracts/src/teacher-attendance";
 import {
+  attendanceCalendar,
+  attendanceDayLabels,
+  attendanceWeekdays,
+  selectedAttendanceDay,
+} from "../../../../../../packages/contracts/src/teacher-attendance-calendar";
+import {
   ATTENDANCE_PATH,
   describeAttendanceError,
   isAbnormal,
@@ -181,11 +187,10 @@ export default function StaffAttendancePage() {
     (row) => row.slot === report?.current_slot && row.status === "PENDING",
   );
   const upcoming = today?.slots.find((row) => row.status === "PENDING");
-  const recordDays = report
-    ? report.days
-        .filter((day) => day.date <= report.today && (!onlyIssues || day.slots.some(isAbnormal)))
-        .sort((a, b) => b.date.localeCompare(a.date))
-    : [];
+  const calendar = report && tab === "history" ? attendanceCalendar(report) : null;
+  const day = calendar && report
+    ? selectedAttendanceDay(calendar.days, report.today, expandedDate, onlyIssues)
+    : undefined;
 
   function slotRow(date: string, row: AttendanceSlotRecord, history: boolean) {
     return (
@@ -324,7 +329,7 @@ export default function StaffAttendancePage() {
           )}
         </>
       )}
-      {report && tab === "history" && (
+      {report && calendar && (
         <>
           <View className="att-panel">
             <Text className="att-heading">我的月度考勤</Text>
@@ -374,65 +379,83 @@ export default function StaffAttendancePage() {
             </Button>
           </View>
           <View className="att-panel">
-            <Text className="att-heading">{onlyIssues ? "异常日期" : "每日记录"}</Text>
-            {recordDays.length === 0 && (
-              <Text className="att-note">
-                {onlyIssues ? "当月暂无异常。" : "当月暂无排班记录。"}
-              </Text>
-            )}
-            {recordDays.map((day) => (
-              <View key={day.date}>
+            <Text className="att-heading">考勤日历</Text>
+            <View className="att-calendar">
+              {attendanceWeekdays.map((name) => (
+                <Text key={name} className="att-weekday">周{name}</Text>
+              ))}
+              {Array.from({ length: calendar.firstWeekday }, (_, index) => (
+                <View key={index} />
+              ))}
+              {calendar.days.map((cell) => (
                 <Button
-                  className="att-day"
+                  key={cell.date}
+                  className={
+                    "att-calendar-day att-calendar-" + cell.status +
+                    (day?.date === cell.date ? " att-calendar-selected" : "") +
+                    (report.today === cell.date ? " att-calendar-today" : "")
+                  }
+                  ariaLabel={cell.date + " " + attendanceDayLabels[cell.status]}
+                  disabled={busy || (onlyIssues && cell.status !== "abnormal")}
                   onClick={() => {
-                    setExpandedDate(expandedDate === day.date ? "" : day.date);
+                    setExpandedDate(cell.date);
                     setDraft(null);
                   }}
                 >
-                  {day.date}　
-                  {day.slots.some(isAbnormal)
-                    ? "有异常"
-                    : day.slots.filter((r) => r.actual_time).length + " 次打卡"}
-                  　{expandedDate === day.date ? "收起" : "展开"}
+                  <Text className="att-calendar-number">{Number(cell.date.slice(8))}</Text>
+                  <Text className="att-calendar-status">{attendanceDayLabels[cell.status]}</Text>
                 </Button>
-                {expandedDate === day.date && day.slots.map((row) => slotRow(day.date, row, true))}
-                {draft?.date === day.date && (
-                  <View className="att-editor">
-                    <Text className="att-label">{slotNames[draft.slot]} · 补卡或纠错</Text>
-                    <Text className="att-note">实际打卡时间（北京时间）</Text>
-                    <Picker
-                      mode="time"
-                      value={draft.actual_time}
-                      disabled={busy}
-                      onChange={(e) => setDraft({ ...draft, actual_time: String(e.detail.value) })}
-                    >
-                      <View className="att-picker">{draft.actual_time}</View>
-                    </Picker>
-                    <Text className="att-note">申请原因</Text>
-                    <Textarea
-                      className="att-reason"
-                      maxlength={200}
-                      value={draft.reason}
-                      disabled={busy}
-                      placeholder="请说明需要补卡或纠错的原因"
-                      onInput={(e) => setDraft({ ...draft, reason: e.detail.value })}
-                    />
-                    <View className="att-tabs">
-                      <Button disabled={busy} onClick={() => setDraft(null)}>
-                        取消
-                      </Button>
-                      <Button
-                        className="att-selected"
-                        disabled={busy || !draft.reason.trim() || !draft.actual_time}
-                        onClick={() => void mutate("correct")}
-                      >
-                        提交申请
-                      </Button>
-                    </View>
-                  </View>
-                )}
-              </View>
+              ))}
+            </View>
+          </View>
+          <View className="att-panel">
+            <Text className="att-heading">班次明细</Text>
+            {day && <Text className="att-note">{day.date} · {attendanceDayLabels[day.status]}</Text>}
+            {day?.slots.length ? day.slots.map((row) => slotRow(day.date, row, true)) : (
+              <Text className="att-note">
+                {onlyIssues ? "当月暂无异常。" : "该日期暂无排班。"}
+              </Text>
+            )}
+            {day && report.corrections.filter((item) => item.date === day.date).map((item) => (
+              <Text key={item.id} className="att-note">
+                {slotNames[item.slot]} · 补卡申请{reviewLabels[item.status]}
+              </Text>
             ))}
+            {draft && draft.date === day?.date && (
+              <View className="att-editor">
+                <Text className="att-label">{slotNames[draft.slot]} · 补卡或纠错</Text>
+                <Text className="att-note">实际打卡时间（北京时间）</Text>
+                <Picker
+                  mode="time"
+                  value={draft.actual_time}
+                  disabled={busy}
+                  onChange={(e) => setDraft({ ...draft, actual_time: String(e.detail.value) })}
+                >
+                  <View className="att-picker">{draft.actual_time}</View>
+                </Picker>
+                <Text className="att-note">申请原因</Text>
+                <Textarea
+                  className="att-reason"
+                  maxlength={200}
+                  value={draft.reason}
+                  disabled={busy}
+                  placeholder="请说明需要补卡或纠错的原因"
+                  onInput={(e) => setDraft({ ...draft, reason: e.detail.value })}
+                />
+                <View className="att-tabs">
+                  <Button disabled={busy} onClick={() => setDraft(null)}>
+                    取消
+                  </Button>
+                  <Button
+                    className="att-selected"
+                    disabled={busy || !draft.reason.trim() || !draft.actual_time}
+                    onClick={() => void mutate("correct")}
+                  >
+                    提交申请
+                  </Button>
+                </View>
+              </View>
+            )}
           </View>
           <View className="att-panel">
             <Text className="att-heading">本月补卡申请</Text>

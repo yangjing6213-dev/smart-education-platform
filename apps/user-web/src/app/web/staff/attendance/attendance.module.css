@@ -82,6 +82,78 @@
   font-size: 1.5rem;
   font-weight: 700;
 }
+.calendarLayout {
+  display: grid;
+  align-items: start;
+  gap: 14px;
+}
+.calendarHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.calendarHeader h2,
+.shell .calendarFilter {
+  margin: 0;
+}
+.shell .calendarFilter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 0.6vw, 6px);
+}
+.weekday {
+  color: #526558;
+  text-align: center;
+  font-size: 0.8125rem;
+}
+.shell .calendarGrid button {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 3px 0;
+  border-color: #d9e3d5;
+  background: #f5f7f4;
+  color: #4a5d52;
+  line-height: 1.2;
+}
+.calendarGrid button small {
+  color: inherit;
+  white-space: nowrap;
+  font-size: clamp(0.66rem, 1.4vw, 0.82rem);
+  font-weight: 500;
+}
+.shell .calendarGrid button[data-status="normal"] {
+  background: #edf5e9;
+  color: #275e35;
+}
+.shell .calendarGrid button[data-status="abnormal"] {
+  background: #fbecea;
+  color: #922e2d;
+}
+.shell .calendarGrid button[aria-pressed="true"],
+.shell .calendarGrid button:focus-visible {
+  outline: 2px solid #345f38;
+  outline-offset: -2px;
+}
+.shell .calendarGrid button[aria-current="date"] > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 1100px) {
+  .calendarLayout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr);
+  }
+}
 .rows {
   list-style: none;
   margin: 0;

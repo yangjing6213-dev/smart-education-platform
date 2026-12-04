@@ -1,4 +1,5 @@
 import { WEBSITE_SERVICES, resolveWebsiteIdentity, type WebsiteService, type WebsiteRole, type WebsiteIdentity } from "@student-care/contracts";
+import { WEBSITE_KEEP_LOGIN_HEADER } from "../../../../packages/contracts/src/website-session.ts";
 
 export type InviteService = WebsiteService;
 export type InviteSessionSnapshot = {
@@ -118,7 +119,7 @@ export class InviteSessionClient {
     }
   }
 
-  async login(username: string, password: string): Promise<void> {
+  async login(username: string, password: string, keepLogin?: boolean): Promise<void> {
     if (this.busy) return;
     if (!username.trim() || !password) {
       this.value = { ...empty, status: "ERROR", message: "请填写受邀账号和密码。" };
@@ -128,10 +129,11 @@ export class InviteSessionClient {
     this.busy = true;
     this.value = { ...empty, status: "BUSY", message: "正在验证账号…" };
     try {
-      const result = await this.request("/api-local/identity/login", {
-        username: username.trim(),
-        password,
-      });
+      const result = await this.request(
+        "/api-local/identity/login",
+        { username: username.trim(), password },
+        keepLogin,
+      );
       if (generation !== this.generation) return;
       if (
         !object(result) ||
@@ -189,6 +191,7 @@ export class InviteSessionClient {
   private async request(
     path: "/api-local/me" | "/api/admin/me" | "/api-local/identity/login" | "/api-local/identity/logout",
     body?: object,
+    keepLogin?: boolean,
   ): Promise<unknown> {
     const response = await this.fetcher(new URL(path, this.base).href, {
       method: body === undefined ? "GET" : "POST",
@@ -198,7 +201,13 @@ export class InviteSessionClient {
       signal: AbortSignal.timeout(5000),
       ...(body === undefined
         ? {}
-        : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+        : {
+            headers: {
+              "content-type": "application/json",
+              ...(keepLogin === undefined ? {} : { [WEBSITE_KEEP_LOGIN_HEADER]: keepLogin ? "1" : "0" }),
+            },
+            body: JSON.stringify(body),
+          }),
     });
     if (!response.ok) {
       await response.arrayBuffer().catch(() => undefined);

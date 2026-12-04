@@ -1,8 +1,10 @@
-import { Button, Image, Input, Text, View } from "@tarojs/components";
+import { Button, Checkbox, CheckboxGroup, Image, Input, Label, Text, View } from "@tarojs/components";
 import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
-import { useEffect, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useEffect, useRef, useState } from "react";
+import {
+  inviteSession, rememberedInviteUsername, saveRememberedInviteUsername,
+} from "../../../auth/runtime-session";
 import type { InviteRole, InviteSessionSnapshot } from "../../../auth/invite-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import "./index.css";
@@ -24,8 +26,11 @@ function isBusy(snapshot: InviteSessionSnapshot): boolean {
 }
 
 export default function InviteLoginPage() {
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(rememberedInviteUsername);
   const [password, setPassword] = useState("");
+  const [keepLogin, setKeepLogin] = useState(Boolean(username));
+  const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [snapshot, setSnapshot] = useState<InviteSessionSnapshot>(inviteSession.snapshot);
 
   useEffect(() => {
@@ -39,9 +44,26 @@ export default function InviteLoginPage() {
   }, []);
 
   async function submitLogin() {
-    const next = await inviteSession.login(username, password);
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setSubmitting(true);
+    const pending = inviteSession.login(username, password, keepLogin);
     setPassword("");
-    setSnapshot(next);
+    try {
+      const next = await pending;
+      if (next.status === "READY") {
+        try {
+          saveRememberedInviteUsername(keepLogin ? username.trim() : "");
+        } catch {
+          setSnapshot({ ...next, message: "已登录，本机的记住账号设置暂未保存。" });
+          return;
+        }
+      }
+      setSnapshot(next);
+    } finally {
+      setSubmitting(false);
+      submitLock.current = false;
+    }
   }
 
   async function signOut() {
@@ -53,7 +75,7 @@ export default function InviteLoginPage() {
     void Taro.redirectTo({ url: rolePages[role] });
   }
 
-  const busy = isBusy(snapshot);
+  const busy = submitting || isBusy(snapshot);
 
   return (
     <View className="auth-page">
@@ -105,6 +127,7 @@ export default function InviteLoginPage() {
               placeholder="受邀账号"
               placeholderClass="auth-placeholder"
               onInput={(event) => setUsername(event.detail.value)}
+              disabled={busy}
             />
             <Input
               className="auth-input"
@@ -114,7 +137,14 @@ export default function InviteLoginPage() {
               placeholder="登录密码"
               placeholderClass="auth-placeholder"
               onInput={(event) => setPassword(event.detail.value)}
+              disabled={busy}
             />
+            <CheckboxGroup onChange={(event) => setKeepLogin(event.detail.value.includes("keep"))}>
+              <Label className="auth-keep-login">
+                <Checkbox value="keep" checked={keepLogin} disabled={busy} color="#345f38" />
+                <Text>在此设备记住账号并保持登录</Text>
+              </Label>
+            </CheckboxGroup>
             <Button
               className="auth-submit"
               disabled={busy}

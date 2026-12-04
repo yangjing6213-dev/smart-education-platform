@@ -102,8 +102,7 @@
   gap: 12rpx;
   margin-top: 18rpx;
 }
-.att-tabs button,
-.att-page button.att-day {
+.att-tabs button {
   width: 100%;
 }
 .att-metric {
@@ -114,9 +113,60 @@
 .att-count {
   font-size: 36rpx;
 }
-.att-page button.att-day {
-  margin-top: 12rpx;
-  text-align: left;
+.att-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7rpx;
+  margin-top: 14rpx;
+}
+.att-weekday {
+  color: #53685a;
+  font-size: 22rpx;
+  text-align: center;
+}
+.att-page button.att-calendar-day {
+  width: 100%;
+  min-width: 0;
+  min-height: 88rpx;
+  padding: 4rpx 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3rpx;
+  border-color: #d9e3d0;
+  border-radius: 12rpx;
+  background: #f5f7f4;
+  color: #475a4e;
+  line-height: 1.2;
+}
+.att-page button.att-calendar-day::after {
+  border: 0;
+}
+.att-page button.att-calendar-normal {
+  background: #edf5e9;
+  color: #275e35;
+}
+.att-page button.att-calendar-abnormal {
+  background: #fbecea;
+  color: #922e2d;
+}
+.att-page button.att-calendar-selected {
+  border: 3rpx solid #27663a;
+}
+.att-calendar-today .att-calendar-number {
+  text-decoration: underline;
+}
+.att-calendar-number {
+  font-weight: 700;
+}
+.att-calendar-status {
+  font-size: 22rpx;
+  white-space: nowrap;
+}
+.att-page button.att-calendar-day[disabled] {
+  background: #f7f8f5;
+  color: #627267;
 }
 .att-picker,
 .att-reason {

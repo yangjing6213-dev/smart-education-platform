@@ -142,8 +142,14 @@ test(
       await p.goto(site + "/web/login");
       await p.getByLabel("受邀账号", { exact: true }).fill(user);
       await p.getByLabel("密码", { exact: true }).fill(password);
+      const keepLogin = p.getByRole("checkbox", { name: "在此设备保持登录" });
+      assert.equal(await keepLogin.isChecked(), false);
+      if (user === "teacher.qa") await keepLogin.check();
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();
+      const sessionCookie = (await p.context().cookies()).find((item) => item.name === "student_care_session");
+      assert.equal(sessionCookie.httpOnly, true);
+      assert.equal(sessionCookie.expires > 0, user === "teacher.qa");
     }
     await teacher.goto(site + "/web/staff/attendance");
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
@@ -185,11 +191,14 @@ test(
     });
     assert.ok(repeated.ok);
     await teacher.getByRole("button", { name: "我的记录" }).click();
+    const normalDay = teacher.getByRole("button", { name: today + " 正常", exact: true });
+    await normalDay.waitFor({ timeout: 5000 });
+    const calendar = teacher.getByRole("region", { name: "考勤日历" });
+    assert.equal(await calendar.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
     await teacher.getByLabel("月份").fill(yesterday.slice(0, 7));
-    const details = teacher
-      .locator("details")
-      .filter({ has: teacher.locator("summary", { hasText: yesterday }) });
-    await details.locator("summary").click();
+    const missedDay = teacher.getByRole("button", { name: yesterday + " 异常", exact: true });
+    await missedDay.click();
+    const details = teacher.getByRole("region", { name: "班次明细" });
     await details.getByRole("button", { name: "申请补卡" }).click();
     await teacher.getByLabel("实际打卡时间").fill("08:30");
     await teacher.getByLabel("申请原因").fill("合成班次交接时间已核对");

@@ -114,9 +114,13 @@ export function LoginPanel() {
           data-invite-login
           onSubmit={(event) => {
             event.preventDefault();
-            const submittedPassword = password;
+            const fields = new FormData(event.currentTarget);
             setPassword("");
-            void perform((client) => client.login(username, submittedPassword));
+            void perform((client) => client.login(
+              String(fields.get("username") ?? ""),
+              String(fields.get("password") ?? ""),
+              fields.has("keepLogin"),
+            ));
           }}
         >
           <label htmlFor="invite-username">受邀账号</label>
@@ -142,6 +146,10 @@ export function LoginPanel() {
             required
             disabled={busy}
           />
+          <label className={styles.keepLogin}>
+            <input type="checkbox" name="keepLogin" disabled={busy} />
+            在此设备保持登录
+          </label>
           <button type="submit" className={styles.primary} data-invite-submit disabled={busy}>
             {busy ? "正在核对…" : "登录并进入服务"}
             <DirectionIcon />

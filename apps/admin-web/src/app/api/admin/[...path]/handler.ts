@@ -15,7 +15,7 @@ import { forwardWebsitePickupException } from "../../../../../../../packages/bra
 import { websiteCampusHeaders,websiteCampusCookie } from "../../../../../../../packages/contracts/src/website-campus.ts";
 import { forwardWebsiteCommunity } from "../../../../../../../packages/brand-assets/website-community-proxy.ts";
 import { resolveWebsiteIdentity } from "../../../../../../../packages/contracts/src/website-role.ts";
-import { readWebsiteSession, websiteSessionCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies } from "../../../../../../../packages/contracts/src/website-session.ts";
+import { readWebsiteSession, websiteSessionCookie, websiteLoginCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies } from "../../../../../../../packages/contracts/src/website-session.ts";
 import { isIP } from "node:net";
 import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact.ts";
 import {
@@ -431,7 +431,7 @@ function setCookie(token: string, expiresAt: string, request: Request): string |
   if (!Number.isFinite(expiry) || expiry <= Date.now()) return undefined;
   const seconds = Math.min(MAX_SESSION_SECONDS, Math.floor((expiry - Date.now()) / 1000));
   if (seconds < 1) return undefined;
-  return websiteSessionCookie(token, seconds, request.url);
+  return websiteLoginCookie(token, seconds, request);
 }
 
 async function readJsonBody(request: Request): Promise<JsonBody> {

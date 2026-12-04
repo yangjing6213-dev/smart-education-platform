@@ -360,6 +360,21 @@
   gap: 5px;
 }
 
+.homeMain .stateCard .keepLogin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.homeMain .stateCard .keepLogin input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #345f38;
+}
+
 .homeMain .stateCard input {
   width: 100%;
   min-height: 44px;

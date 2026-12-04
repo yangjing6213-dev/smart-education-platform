@@ -91,7 +91,12 @@ export function ParentHomePanel() {
     const current = clientsRef.current;
     if (!current || current.busy) return;
     current.busy = true;
-    const loginRequest = current.invite.login(username, password);
+    const fields = new FormData(event.currentTarget);
+    const loginRequest = current.invite.login(
+      String(fields.get("username") ?? ""),
+      String(fields.get("password") ?? ""),
+      fields.has("keepLogin"),
+    );
     setInviteSnapshot(current.invite.snapshot);
     await loginRequest;
     if (clientsRef.current !== current) return;
@@ -192,6 +197,7 @@ export function ParentHomePanel() {
                   受邀账号
                   <input
                     autoComplete="username"
+                    name="username"
                     maxLength={120}
                     onChange={(event) => setUsername(event.currentTarget.value)}
                     required
@@ -202,11 +208,16 @@ export function ParentHomePanel() {
                   密码
                   <input
                     autoComplete="current-password"
+                    name="password"
                     onChange={(event) => setPassword(event.currentTarget.value)}
                     required
                     type="password"
                     value={password}
                   />
+                </label>
+                <label className={styles.keepLogin}>
+                  <input type="checkbox" name="keepLogin" disabled={busy} />
+                  在此设备保持登录
                 </label>
                 <ParentHomeAction disabled={busy} icon={LogIn} type="submit">
                   {busy ? "正在验证…" : "登录并查看成长记录"}

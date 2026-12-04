@@ -12,6 +12,31 @@ import {
 const sample = { latitude: 30, longitude: 100, horizontalAccuracy: 25, accuracy: 80 };
 const getFile = (file) => readFile(new URL(file, import.meta.url), "utf8");
 
+test("the month grid groups multiple slots and aligns a leap month to Monday", async () => {
+  const { attendanceCalendar, selectedAttendanceDay } =
+    await import("../../../packages/contracts/src/teacher-attendance-calendar.ts");
+  const day = (date, ...statuses) => ({ date, slots: statuses.map((status) => ({ status })) });
+  const calendar = attendanceCalendar({
+    month: "2028-02",
+    days: [
+      day("2028-02-01", "NORMAL", "EXEMPT"),
+      day("2028-02-02", "NORMAL", "PENDING"),
+      day("2028-02-03", "PENDING", "LATE", "NORMAL"),
+      day("2028-02-04", "EXEMPT"),
+      day("2028-02-05", "REVIEW", "NORMAL"),
+      day("2028-02-06", "EARLY"),
+      day("2028-02-07", "MISSING"),
+    ],
+  });
+  assert.equal(calendar.firstWeekday, 1);
+  assert.equal(calendar.days.length, 29);
+  assert.deepEqual(calendar.days.slice(0, 8).map(({ status }) => status), [
+    "normal", "pending", "abnormal", "exempt", "review", "abnormal", "abnormal", "unscheduled",
+  ]);
+  assert.equal(selectedAttendanceDay(calendar.days, "2028-02-29", "", true)?.date, "2028-02-07");
+  assert.equal(selectedAttendanceDay(calendar.days, "2028-02-29", "2028-02-04", false)?.date, "2028-02-04");
+});
+
 test("only the foreground location API is declared and the attendance entry uses the staff service", async () => {
   const config = await getFile("../src/app.config.ts");
   assert.match(config, /requiredPrivateInfos:\s*\["getLocation"\]/);
@@ -186,6 +211,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   const { setImmediate } = await import("node:timers/promises");
   const ts = createRequire(import.meta.url)("typescript");
   const attendance = await import("../src/attendance/staff-attendance.ts");
+  const calendar = await import("../../../packages/contracts/src/teacher-attendance-calendar.ts");
   const roles = await import("../src/auth/role-gate.ts");
   const summary = {
     scheduled_days: 1,
@@ -311,6 +337,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
           useUnload: (f) => (events.unload = f),
         };
       if (name.endsWith("staff-attendance")) return attendance;
+      if (name.endsWith("teacher-attendance-calendar")) return calendar;
       if (name.endsWith("runtime-session")) return { inviteSession: session };
       if (name.endsWith("role-gate")) return roles;
       if (name.endsWith(".css") || name.endsWith(".png")) return {};
@@ -361,8 +388,13 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   assert.equal(writes.length, 1);
   assert.match(label(tree), /08:26/);
   await click("我的记录");
+  const calendarDay = (name) => nodes(tree).find((n) => n.props?.ariaLabel === name);
+  assert.match(calendarDay("2026-12-04 正常").props.className, /att-calendar-normal/u);
+  assert.match(calendarDay("2026-12-03 异常").props.className, /att-calendar-abnormal/u);
+  assert.ok(calendarDay("2026-12-05 未排班"));
   await click("查看异常日期");
-  await click("2026-12-03");
+  assert.equal(calendarDay("2026-12-04 正常").props.disabled, true);
+  assert.equal(calendarDay("2026-12-03 异常").props.disabled, false);
   await click("申请补卡或纠错");
   nodes(tree)
     .find((n) => n.type === "Textarea")
@@ -380,6 +412,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
     }),
   );
   assert.match(label(tree), /待审核/);
+  assert.ok(calendarDay("2026-12-03 异常"));
   assert.equal(locationCalls, 1);
   events.hide();
   render();

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./login-panel.module.css";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
+import { WEBSITE_KEEP_LOGIN_HEADER } from "../../../../../../packages/contracts/src/website-session";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -20,6 +21,7 @@ export function AdminLoginPanel() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || busy) return;
+    const fields = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
     try {
@@ -27,8 +29,15 @@ export function AdminLoginPanel() {
         method: "POST",
         cache: "no-store",
         credentials: "same-origin",
-        headers: { accept: "application/json", "content-type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          [WEBSITE_KEEP_LOGIN_HEADER]: fields.has("keepLogin") ? "1" : "0",
+        },
+        body: JSON.stringify({
+          username: String(fields.get("username") ?? "").trim(),
+          password: String(fields.get("password") ?? ""),
+        }),
       });
       if (!response.ok) {
         const payload: unknown = await response.json().catch(() => undefined);
@@ -95,6 +104,7 @@ export function AdminLoginPanel() {
           autoComplete="username"
           disabled={!ready || busy}
           id="admin-login-username"
+          name="username"
           onChange={(event) => setUsername(event.currentTarget.value)}
           required
           type="text"
@@ -107,11 +117,16 @@ export function AdminLoginPanel() {
           autoComplete="current-password"
           disabled={!ready || busy}
           id="admin-login-password"
+          name="password"
           onChange={(event) => setPassword(event.currentTarget.value)}
           required
           type="password"
           value={password}
         />
+      </label>
+      <label className={styles.keepLogin}>
+        <input type="checkbox" name="keepLogin" disabled={!ready || busy} />
+        在此设备保持登录
       </label>
       <p aria-live="polite" className={styles.message} role="status">
         {message}

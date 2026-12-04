@@ -24,9 +24,11 @@ function request(
     origin = "http://127.0.0.1:3000",
     host = "127.0.0.1:3000",
     urlOrigin = "http://127.0.0.1:3000",
+    keepLogin,
   } = {},
 ) {
   const headers = new Headers({ origin, host });
+  if (keepLogin !== undefined) headers.set("x-tongxin-keep-login", keepLogin);
   if (cookie) headers.set("cookie", cookie);
   if (body !== undefined) headers.set("content-type", "application/json");
   return new Request(new URL("/api/admin/" + path.join("/"), urlOrigin), {
@@ -55,6 +57,31 @@ function withEnvironment(values, run) {
 
 test("Admin invite API route exists before its behavior is exercised", () => {
   assert.ok(routeExists, "The same-origin Admin API route is not implemented yet.");
+});
+
+test("an explicit admin login choice controls the shared cookie lifetime", async (t) => {
+  await withEnvironment({
+    NODE_ENV: "development",
+    ADMIN_WEB_LOCAL_NEST_API: "http://127.0.0.1:4321",
+    ADMIN_WEB_NEST_API_BASE_URL: undefined,
+  }, async () => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ data: {
+      access_token: TOKEN, token_type: "Bearer", expires_at: new Date(Date.now() + 60000).toISOString(),
+    } }));
+    const path = ["identity", "login"];
+    for (const value of ["0", "1"]) {
+      const response = await routeModule.POST(request(path, {
+        method: "POST", keepLogin: value,
+        body: { username: "reviewer-demo", password: "synthetic-only-password" },
+      }), context(path));
+      assert.equal(response.status, 200);
+      const cookie = response.headers.getSetCookie()[0];
+      assert.match(cookie, /^student_care_session=.*; Path=\/; HttpOnly; SameSite=Lax/u);
+      if (value === "0") assert.doesNotMatch(cookie, /Max-Age|Expires=/u);
+      else assert.ok(Number(cookie.match(/Max-Age=(\d+)/u)?.[1]) <= 60);
+      assert.doesNotMatch(await response.text(), /access_token/u);
+    }
+  });
 });
 
 test("same-origin login accepts the visible Host when Next supplies an internal URL alias", async (t) => {

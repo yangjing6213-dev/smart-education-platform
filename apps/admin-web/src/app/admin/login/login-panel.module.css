@@ -80,7 +80,22 @@
   font-weight: 400;
 }
 
+.keepLogin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #345943;
+}
+
+.keepLogin input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #345f38;
+}
+
 .field input:focus-visible,
+.keepLogin input:focus-visible,
 .submit:focus-visible,
 .backLink:focus-visible,
 .eyebrow a:focus-visible,

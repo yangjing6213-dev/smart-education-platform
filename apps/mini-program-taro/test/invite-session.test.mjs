@@ -98,6 +98,24 @@ test("invalid invitation credentials never request identity or save a session", 
   assert.notEqual(session.snapshot.status, "READY");
 });
 
+test("an unchecked login survives page navigation but cannot be restored on a fresh launch", async () => {
+  const request = async (url) => {
+    const path = new URL(url).pathname;
+    if (path === "/identity/login")
+      return { statusCode: 200, data: { data: { access_token: token, token_type: "Bearer", expires_at: expiresAt } } };
+    if (path === "/me") return { statusCode: 200, data: { data: parentIdentity } };
+    return { statusCode: 200, data: { data: { logged_out: true } } };
+  };
+  const { session, storage } = createHarness({ request, storedSession: { accessToken: token, expiresAt } });
+  assert.equal((await session.login("parent-demo", "synthetic-only-password", false)).status, "READY");
+  assert.equal(storage.value, null);
+  assert.equal((await session.restore()).status, "READY");
+  const restarted = createHarness({ request, storedSession: storage.value });
+  assert.equal((await restarted.session.restore()).status, "SIGNED_OUT");
+  await session.logout();
+  assert.equal((await session.restore()).status, "SIGNED_OUT");
+});
+
 test("blank invitation credentials never leave the client", async () => {
   let requests = 0;
   const { session } = createHarness({

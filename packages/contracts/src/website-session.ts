@@ -1,4 +1,5 @@
 export const WEBSITE_SESSION_COOKIE = "student_care_session";
+export const WEBSITE_KEEP_LOGIN_HEADER = "x-tongxin-keep-login";
 const TOKEN = /^[A-Za-z0-9_-]{40,160}$/u;
 const LEGACY = [
   ["student_care_local_session", "/api-local"],
@@ -40,6 +41,11 @@ export function websiteSessionCookie(
     (maxAge === undefined ? "" : "; Max-Age=" + maxAge) +
     (new URL(requestUrl).protocol === "https:" ? "; Secure" : "")
   );
+}
+
+export function websiteLoginCookie(token: string, maxAge: number, request: Request): string {
+  const temporary = request.headers.get(WEBSITE_KEEP_LOGIN_HEADER) === "0";
+  return websiteSessionCookie(token, temporary ? undefined : maxAge, request.url);
 }
 
 export function clearLegacyWebsiteSessionCookies(headers: Headers, requestUrl: string): void {

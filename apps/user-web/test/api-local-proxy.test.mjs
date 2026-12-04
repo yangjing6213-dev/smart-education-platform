@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import test from "node:test";
 import { GET, PATCH, POST } from "../src/app/api-local/[...path]/handler.ts";
+import { governancePolicies } from "../../../packages/contracts/src/campus-governance.ts";
 
 test("writes require a single browser origin that matches the public host and scheme", async (t) => {
   const site = "https://trial.example.test:8443";
@@ -78,8 +79,8 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
   const old = process.env.USER_WEB_NEST_API_BASE_URL;
   process.env.USER_WEB_NEST_API_BASE_URL = "https://api.example.test";
   let response;
-  t.mock.method(globalThis, "fetch", async () => response);
-  const call = (method, path) =>
+  t.mock.method(globalThis, "fetch", async () => response.clone());
+  const call = (method, path, persistence) =>
     (method === "POST" ? POST : GET)(
       new Request(site + "/api-local/" + path.join("/"), {
         method,
@@ -87,6 +88,7 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
           host: new URL(site).host,
           origin: site,
           cookie: "student_care_local_session=" + token,
+          ...(persistence === undefined ? {} : { "x-tongxin-keep-login": persistence }),
         },
       }),
       { params: Promise.resolve({ path }) },
@@ -110,13 +112,19 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
     const cookies = login.headers.getSetCookie();
     assert.equal(cookies.length, 4);
     const header = cookies[0];
-    assert.ok(cookies.slice(1).every(value => /Max-Age=0/u.test(value)));
+    assert.match(cookies[1], /^student_care_campus_v2=none;.*HttpOnly/u);
+    assert.match(cookies[2], /^student_care_local_session=;.*Max-Age=0/u);
+    assert.match(cookies[3], /^student_care_admin_session=;.*Max-Age=0/u);
     assert.match(header, /^student_care_session=/u);
     for (const property of ["Path=/", "HttpOnly", "SameSite=Lax", "Secure"])
       assert.ok(header.split("; ").includes(property));
     const lifetime = Number(header.match(/Max-Age=(\d+)/u)?.[1]);
     assert.ok(lifetime >= 1 && lifetime <= 60);
     assert.equal(JSON.stringify(await login.json()).includes(token), false);
+    const temporary = await call("POST", ["identity", "login"], "0");
+    assert.equal(temporary.status, 200);
+    assert.doesNotMatch(temporary.headers.getSetCookie()[0], /Max-Age|Expires=/u);
+    assert.match(temporary.headers.getSetCookie()[0], /HttpOnly; SameSite=Lax; Secure/u);
     for (const [method, path, status, body] of [
       ["POST", ["identity", "logout"], 200, '{"data":{"logged_out":true}}'],
       ["GET", ["me"], 401, ""],
@@ -125,7 +133,10 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
       response = new Response(body, { status });
       const result = await call(method, path);
       const all = result.headers.getSetCookie();
-      assert.equal(all.length, 4);
+      assert.deepEqual(all.map((value) => value.split("=")[0]), [
+        "student_care_session", "student_care_local_session", "student_care_admin_session",
+        "student_care_campus", "student_care_campus_v2",
+      ]);
       assert.ok(all.every(value => /Max-Age=0/u.test(value)));
       const clear = all[0];
       assert.equal(result.status, status);
@@ -154,7 +165,9 @@ test("parent binding routes are authenticated and the proxy forwards only the co
     forwarded.method = request.method;
     forwarded.authorization = request.headers.authorization;
     response.writeHead(200, { "content-type": "application/json" });
-    response.end(JSON.stringify({ data: [{ id: "synthetic" }] }));
+    response.end(JSON.stringify({
+      data: request.url === "/consent-policies" ? governancePolicies() : [{ id: "synthetic" }],
+    }));
   });
   upstream.listen(0, "127.0.0.1");
   await once(upstream, "listening");
@@ -173,12 +186,12 @@ test("parent binding routes are authenticated and the proxy forwards only the co
     const sessionToken = "a".repeat(43);
     const response = await GET(
       new Request("http://127.0.0.1:3000/api-local/consent-policies", {
-        headers: { cookie: `student_care_local_session=${sessionToken}` },
+        headers: { cookie: `student_care_session=${sessionToken}` },
       }),
       context(["consent-policies"]),
     );
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { data: [{ id: "synthetic" }] });
+    assert.deepEqual(await response.json(), { data: governancePolicies() });
     assert.equal(forwarded.path, "/consent-policies");
     assert.equal(forwarded.authorization, `Bearer ${sessionToken}`);
 

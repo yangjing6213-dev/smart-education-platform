@@ -6,6 +6,12 @@ import type {
   AttendanceSlotRecord,
   StaffAttendanceView,
 } from "../../../../../../../packages/contracts/src/teacher-attendance";
+import {
+  attendanceCalendar,
+  attendanceDayLabels,
+  attendanceWeekdays,
+  selectedAttendanceDay,
+} from "../../../../../../../packages/contracts/src/teacher-attendance-calendar";
 import styles from "./attendance.module.css";
 
 const names = {
@@ -81,6 +87,7 @@ export function AttendancePanel() {
     [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false),
     [onlyExceptions, setOnlyExceptions] = useState(false);
+  const [recordDate, setRecordDate] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null),
     [actualTime, setActualTime] = useState(""),
     [reason, setReason] = useState("");
@@ -209,7 +216,7 @@ export function AttendancePanel() {
     setNotice("");
     if (next === "records" && !month && view) setMonth(view.month);
   }
-  function rows(date: string, items: AttendanceSlotRecord[]) {
+  function rows(date: string, items: readonly AttendanceSlotRecord[]) {
     return (
       <ul className={styles.rows}>
         {items.map((s) => (
@@ -250,11 +257,10 @@ export function AttendancePanel() {
   const upcoming = today?.slots.find(
     (s) => s.status === "PENDING" && s.campus_id === view?.campus_id,
   );
-  const history =
-    view?.days
-      .filter((d) => d.date <= view.today && (!onlyExceptions || d.slots.some(abnormal)))
-      .slice()
-      .reverse() ?? [];
+  const calendar = view && tab === "records" ? attendanceCalendar(view) : null;
+  const day = calendar && view
+    ? selectedAttendanceDay(calendar.days, view.today, recordDate, onlyExceptions)
+    : undefined;
   return (
     <section className={styles.shell} aria-label="我的考勤">
       <div className={styles.bar}>
@@ -289,9 +295,12 @@ export function AttendancePanel() {
             aria-label="月份"
             type="month"
             value={month || view?.month || ""}
+            min="2000-01"
+            max={view?.today.slice(0, 7)}
             disabled={busy}
             onChange={(e) => {
               setMonth(e.target.value);
+              setRecordDate("");
               setSelection(null);
               setNotice("");
             }}
@@ -355,29 +364,66 @@ export function AttendancePanel() {
                   次，早退 {view.summary.early_count} 次，缺卡 {view.summary.missing_count} 次。
                 </p>
               </section>
-              <section className={styles.card}>
-                <h2>每日明细</h2>
-                <label className={styles.filter}>
-                  <input
-                    type="checkbox"
-                    checked={onlyExceptions}
-                    onChange={(e) => setOnlyExceptions(e.target.checked)}
-                  />
-                  仅看异常
-                </label>
-                {history.length ? (
-                  history.map((d) => (
-                    <details key={d.date}>
-                      <summary>
-                        {d.date} · {d.slots.length} 个时段
-                      </summary>
-                      {rows(d.date, d.slots)}
-                    </details>
-                  ))
-                ) : (
-                  <p>{onlyExceptions ? "本月暂无异常。" : "本月暂无排班记录。"}</p>
-                )}
-              </section>
+              {calendar && (
+                <div className={styles.calendarLayout}>
+                  <section className={styles.card} aria-label="考勤日历">
+                    <div className={styles.calendarHeader}>
+                      <h2>考勤日历</h2>
+                      <label className={styles.calendarFilter}>
+                        <input
+                          type="checkbox"
+                          checked={onlyExceptions}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setOnlyExceptions(e.target.checked);
+                            setRecordDate("");
+                            setSelection(null);
+                          }}
+                        />
+                        仅看异常
+                      </label>
+                    </div>
+                    <div className={styles.calendarGrid}>
+                      {attendanceWeekdays.map((name) => (
+                        <span key={name} className={styles.weekday}>周{name}</span>
+                      ))}
+                      {Array.from({ length: calendar.firstWeekday }, (_, index) => (
+                        <span key={index} aria-hidden="true" />
+                      ))}
+                      {calendar.days.map((cell) => (
+                        <button
+                          type="button"
+                          data-status={cell.status}
+                          aria-label={cell.date + " " + attendanceDayLabels[cell.status]}
+                          aria-pressed={cell.date === day?.date}
+                          aria-current={cell.date === view.today ? "date" : undefined}
+                          disabled={busy || (onlyExceptions && cell.status !== "abnormal")}
+                          key={cell.date}
+                          onClick={() => {
+                            setRecordDate(cell.date);
+                            setSelection(null);
+                          }}
+                        >
+                          <span>{Number(cell.date.slice(8))}</span>
+                          <small>{attendanceDayLabels[cell.status]}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                  <section className={styles.card} aria-label="班次明细">
+                    <h2>班次明细</h2>
+                    {day && (
+                      <p role="status">{day.date} · {attendanceDayLabels[day.status]}</p>
+                    )}
+                    {day?.slots.length ? rows(day.date, day.slots) : (
+                      <p>{onlyExceptions ? "本月暂无异常。" : "该日期暂无排班。"}</p>
+                    )}
+                    {day && view.corrections.filter((item) => item.date === day.date).map((item) => (
+                      <small key={item.id}>{names[item.slot]} · 补卡申请{decisions[item.status]}</small>
+                    ))}
+                  </section>
+                </div>
+              )}
               <section className={styles.card}>
                 <h2>补卡与纠错申请</h2>
                 {view.corrections.length ? (

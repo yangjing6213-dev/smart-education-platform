@@ -171,3 +171,11 @@
   box-shadow: none;
   color: #4c762b;
 }
+.auth-keep-login {
+  min-height: 76rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #345943;
+  font-size: 26rpx;
+}
