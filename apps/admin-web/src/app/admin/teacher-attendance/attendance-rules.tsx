@@ -22,7 +22,110 @@ type Point = { latitude: number; longitude: number; accuracy: number };
 function RuleEditor({ view, save, busy }: Props) {
   const history = [...view.rules].sort((a, b) => b.effective_date.localeCompare(a.effective_date));
   const earliest = addDays(view.today, 1);
-  const base = history.find((rule) => rule.effective_date <= earliest);
+  const [date, setDate] = useState(earliest);
+  const [requested, setRequested] = useState(earliest);
+  const [edited, setEdited] = useState(false);
+  const versionAt = (day: string) => history.find((rule) => rule.effective_date <= day);
+  const base = versionAt(date);
+  const switching = requested !== date;
+  const valid = (day: string) => /^20\d\d-\d\d-\d\d$/.test(day) && day >= earliest;
+  function choose(next: string) {
+    setRequested(next);
+    if (!valid(next)) return;
+    const changed = versionAt(next)?.id !== base?.id;
+    if (changed && edited) return;
+    if (changed) setEdited(false);
+    setDate(next);
+  }
+  return (
+    <section className="workspace-card">
+      <h2>{view.campus_name}考勤点与班表</h2>
+      <p>每个校区固定一个 200 米打卡范围。规则最早从次日生效。</p>
+      {history.length > 0 && (
+        <details className={styles.detail}>
+          <summary>查看规则及生效记录（{history.length}）</summary>
+          <ul className={styles.history}>
+            {history.map((r) => (
+              <li key={r.id}>
+                <strong>
+                  {r.effective_date} 起 · {r.point_name}
+                </strong>
+                <span>
+                  {r.enabled === false ? "已安排停用" : "启用考勤"} ·{" "}
+                  {r.weekdays.map((d) => weekNames[d]).join("、")}
+                </span>
+                {r.slots
+                  .filter((s) => s.enabled)
+                  .map((s) => (
+                    <span key={s.slot}>
+                      {slotNames[s.slot]} {s.target}（{s.open}–{s.close}，宽限 {s.grace} 分钟）
+                    </span>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div className={styles.form}>
+        <label>
+          生效日期
+          <input
+            type="date"
+            value={requested}
+            min={earliest}
+            max="2099-12-31"
+            required
+            disabled={busy}
+            onChange={(e) => choose(e.target.value)}
+          />
+        </label>
+        {switching && valid(requested) && (
+          <div className={styles.preview}>
+            <p>
+              {date} 的班表有未保存的修改。载入 {requested} 的规则会放弃这份草稿。
+            </p>
+            <div className="workspace-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setEdited(false);
+                  setDate(requested);
+                }}
+              >
+                载入所选日期的规则
+              </button>
+              <button type="button" onClick={() => setRequested(date)}>
+                继续编辑原日期
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <RuleForm
+        key={base?.id ?? "new"}
+        base={base}
+        date={date}
+        busy={busy || switching}
+        save={save}
+        onEdit={() => setEdited(true)}
+      />
+    </section>
+  );
+}
+
+function RuleForm({
+  base,
+  date,
+  busy,
+  save,
+  onEdit,
+}: {
+  base: AdminAttendanceView["rules"][number] | undefined;
+  date: string;
+  busy: boolean;
+  save: SaveAction;
+  onEdit: () => void;
+}) {
   const [enabled, setEnabled] = useState(base?.enabled !== false);
   const [point, setPoint] = useState<Point | null>(
     base ? { latitude: base.latitude, longitude: base.longitude, accuracy: base.accuracy } : null,
@@ -37,7 +140,6 @@ function RuleEditor({ view, save, busy }: Props) {
       alive.current = false;
     };
   }, []);
-  const [date, setDate] = useState(earliest);
   const [weekdays, setWeekdays] = useState<number[]>(base ? [...base.weekdays] : [1, 2, 3, 4, 5]);
   const [slots, setSlots] = useState<RuleSlot[]>(() =>
     order.map((name, i) => ({ ...(base?.slots.find((s) => s.slot === name) || defaultSlots[i]!) })),
@@ -51,6 +153,7 @@ function RuleEditor({ view, save, busy }: Props) {
       setMessage("请使用手机在安全连接的网页打开此页，允许定位后再采点。");
       return;
     }
+    onEdit();
     setLocating(true);
     setMessage("");
     setPoint(null);
@@ -85,7 +188,8 @@ function RuleEditor({ view, save, busy }: Props) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const issue = ruleIssue(slots, weekdays);
-    if (!point || !pointName.trim() || !date || date < earliest || issue) {
+    if (busy) return;
+    if (!point || !pointName.trim() || issue) {
       setMessage(
         issue || (!point ? "请在校区固定位置采点后再保存。" : "请核对考勤点名称及生效日期。"),
       );
@@ -106,166 +210,123 @@ function RuleEditor({ view, save, busy }: Props) {
     );
   }
   return (
-    <section className="workspace-card">
-      <h2>{view.campus_name}考勤点与班表</h2>
-      <p>每个校区固定一个 200 米打卡范围。规则最早从次日生效。</p>
-      {history.length > 0 && (
-        <details className={styles.detail}>
-          <summary>查看规则及生效记录（{history.length}）</summary>
-          <ul className={styles.history}>
-            {history.map((r) => (
-              <li key={r.id}>
-                <strong>
-                  {r.effective_date} 起 · {r.point_name}
-                </strong>
-                <span>
-                  {r.enabled === false ? "已安排停用" : "启用考勤"} ·{" "}
-                  {r.weekdays.map((d) => weekNames[d]).join("、")}
-                </span>
-                {r.slots
-                  .filter((s) => s.enabled)
-                  .map((s) => (
-                    <span key={s.slot}>
-                      {slotNames[s.slot]} {s.target}（{s.open}–{s.close}，宽限 {s.grace} 分钟）
-                    </span>
-                  ))}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <form className={styles.form} onSubmit={(e) => void submit(e)}>
-        <fieldset disabled={busy}>
-          <legend>考勤点</legend>
-          <label>
-            考勤点名称
-            <input
-              maxLength={80}
-              value={pointName}
-              onChange={(e) => setPointName(e.target.value)}
-              placeholder="例如：校区正门"
-              required
-            />
-          </label>
-          <div className={styles.inline}>
-            <button type="button" onClick={locate} disabled={locating}>
-              {locating ? "正在定位…" : "在当前位置采点"}
-            </button>
-            {point ? (
-              <span>
-                中心点 {point.latitude.toFixed(5)}，{point.longitude.toFixed(5)} · 精度约{" "}
-                {Math.round(point.accuracy)} 米
-              </span>
-            ) : (
-              <span>待采集校区中心点</span>
-            )}
-          </div>
-        </fieldset>
-        <fieldset disabled={busy}>
-          <legend>生效日期与工作日</legend>
-          <label className={styles.check}>
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-            />
-            启用考勤
-          </label>
-          <label>
-            生效日期
-            <input
-              type="date"
-              value={date}
-              min={earliest}
-              required
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
-          <div className={styles.checks}>
-            {weekNames.slice(1).map((label, i) => (
-              <label key={label}>
-                <input
-                  type="checkbox"
-                  checked={weekdays.includes(i + 1)}
-                  onChange={(e) =>
-                    setWeekdays(
-                      e.target.checked ? [...weekdays, i + 1] : weekdays.filter((d) => d !== i + 1),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset disabled={busy}>
-          <legend>每日打卡时段</legend>
-          {slots.map((s) => (
-            <div className={styles.slotEditor} key={s.slot}>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={s.enabled}
-                  onChange={(e) => update(s.slot, { enabled: e.target.checked })}
-                />
-                {slotNames[s.slot]}
-              </label>
-              <div className={styles.times}>
-                {(
-                  [
-                    ["open", "开放打卡"],
-                    ["target", "应打时间"],
-                    ["close", "截止打卡"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field}>
-                    {label}
-                    <input
-                      type="time"
-                      aria-label={slotNames[s.slot] + label}
-                      value={s[field]}
-                      required={s.enabled}
-                      disabled={!s.enabled}
-                      onChange={(e) => update(s.slot, { [field]: e.target.value })}
-                    />
-                  </label>
-                ))}
-                <label>
-                  宽限分钟
+    <form className={styles.form} onChange={onEdit} onSubmit={(e) => void submit(e)}>
+      <fieldset disabled={busy}>
+        <legend>考勤点</legend>
+        <label>
+          考勤点名称
+          <input
+            maxLength={80}
+            value={pointName}
+            onChange={(e) => setPointName(e.target.value)}
+            placeholder="例如：校区正门"
+            required
+          />
+        </label>
+        <div className={styles.inline}>
+          <button type="button" onClick={locate} disabled={locating}>
+            {locating ? "正在定位…" : "在当前位置采点"}
+          </button>
+          {point ? (
+            <span>
+              中心点 {point.latitude.toFixed(5)}，{point.longitude.toFixed(5)} · 精度约{" "}
+              {Math.round(point.accuracy)} 米
+            </span>
+          ) : (
+            <span>待采集校区中心点</span>
+          )}
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>启用状态与工作日</legend>
+        <label className={styles.check}>
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          启用考勤
+        </label>
+        <div className={styles.checks}>
+          {weekNames.slice(1).map((label, i) => (
+            <label key={label}>
+              <input
+                type="checkbox"
+                checked={weekdays.includes(i + 1)}
+                onChange={(e) =>
+                  setWeekdays(
+                    e.target.checked ? [...weekdays, i + 1] : weekdays.filter((d) => d !== i + 1),
+                  )
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>每日打卡时段</legend>
+        {slots.map((s) => (
+          <div className={styles.slotEditor} key={s.slot}>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={s.enabled}
+                onChange={(e) => update(s.slot, { enabled: e.target.checked })}
+              />
+              {slotNames[s.slot]}
+            </label>
+            <div className={styles.times}>
+              {(
+                [
+                  ["open", "开放打卡"],
+                  ["target", "应打时间"],
+                  ["close", "截止打卡"],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field}>
+                  {label}
                   <input
-                    type="number"
-                    aria-label={slotNames[s.slot] + "宽限分钟"}
-                    min={0}
-                    max={180}
-                    step={1}
-                    value={s.grace}
-                    disabled={!s.enabled}
+                    type="time"
+                    aria-label={slotNames[s.slot] + label}
+                    value={s[field]}
                     required={s.enabled}
-                    onChange={(e) => update(s.slot, { grace: Number(e.target.value) })}
+                    disabled={!s.enabled}
+                    onChange={(e) => update(s.slot, { [field]: e.target.value })}
                   />
                 </label>
-              </div>
+              ))}
+              <label>
+                宽限分钟
+                <input
+                  type="number"
+                  aria-label={slotNames[s.slot] + "宽限分钟"}
+                  min={0}
+                  max={180}
+                  step={1}
+                  value={s.grace}
+                  disabled={!s.enabled}
+                  required={s.enabled}
+                  onChange={(e) => update(s.slot, { grace: Number(e.target.value) })}
+                />
+              </label>
             </div>
-          ))}
-        </fieldset>
-        {!enabled && date && (
-          <p className={styles.preview}>校区考勤将从 {date} 起停用。历史打卡与复核记录仍可查看。</p>
-        )}
-        {enabled && preview && (
-          <p className={styles.preview}>
-            <strong>首个排班日 {preview}</strong>{" "}
-            {slots
-              .filter((s) => s.enabled)
-              .map((s) => slotNames[s.slot] + " " + s.target)
-              .join(" ") || "尚未选择时段"}
-          </p>
-        )}
-        {message && <p role="status">{message}</p>}
-        <button type="submit" className="workspace-primary" disabled={locating || busy}>
-          保存校区规则
-        </button>
-      </form>
-    </section>
+          </div>
+        ))}
+      </fieldset>
+      {!enabled && date && (
+        <p className={styles.preview}>校区考勤将从 {date} 起停用。历史打卡与复核记录仍可查看。</p>
+      )}
+      {enabled && preview && (
+        <p className={styles.preview}>
+          <strong>首个排班日 {preview}</strong>{" "}
+          {slots
+            .filter((s) => s.enabled)
+            .map((s) => slotNames[s.slot] + " " + s.target)
+            .join(" ") || "尚未选择时段"}
+        </p>
+      )}
+      {message && <p role="status">{message}</p>}
+      <button type="submit" className="workspace-primary" disabled={locating || busy}>
+        保存校区规则
+      </button>
+    </form>
   );
 }
 

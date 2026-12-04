@@ -2145,7 +2145,32 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     correction_id: "00000000-0000-4000-8000-000000000083",
     reviewed: false,
     exceptions: [],
+    savedRules: [],
   };
+  const attendanceMonth = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
+  const attendanceRule = (day, pointName, latitude, start) => ({
+    id: day,
+    effective_date: attendanceMonth + day,
+    enabled: true,
+    point_name: pointName,
+    latitude,
+    longitude: 5,
+    accuracy: 8,
+    weekdays: [1, 2, 3, 4, 5],
+    slots: [
+      ["AM_IN", "07:30", start, "10:00"],
+      ["AM_OUT", "11:15", "12:00", "12:45"],
+      ["PM_IN", "13:00", "14:00", "15:30"],
+      ["PM_OUT", "17:00", "18:00", "20:00"],
+    ].map(([slot, open, target, close]) => ({
+      slot,
+      open,
+      target,
+      close,
+      enabled: true,
+      grace: 5,
+    })),
+  });
   await page.route("**/api/admin/teacher-attendance**", async (route) => {
     const url = new URL(route.request().url());
     const { teacher_id, campus_id, correction_id, reviewed } = teacherAttendanceSample;
@@ -2161,6 +2186,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     if (url.pathname.endsWith("/exceptions")) {
       assert.equal(route.request().method(), "POST");
       teacherAttendanceSample.exceptions.push(route.request().postDataJSON());
+      return fulfillJson(route, { data: { saved: true } });
+    }
+    if (url.pathname.endsWith("/rules")) {
+      assert.equal(route.request().method(), "POST");
+      teacherAttendanceSample.savedRules.unshift({
+        ...route.request().postDataJSON(),
+        id: "saved-rule",
+      });
       return fulfillJson(route, { data: { saved: true } });
     }
     assert.equal(route.request().method(), "GET");
@@ -2224,7 +2257,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
           },
         ],
         teachers: [{ id: teacher_id, name: teacher_name, start_date: date }],
-        rules: [],
+        rules: [
+          ...teacherAttendanceSample.savedRules,
+          attendanceRule("-15", "模拟新校门", 20, "09:00"),
+          attendanceRule("-01", "模拟原校门", 10, "08:30"),
+        ],
         exceptions: teacherAttendanceSample.exceptions.filter(
           (item) => item.date.slice(0, 7) === month,
         ),
@@ -3147,6 +3184,33 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByText("实打 08:27 · 人工补卡", { exact: true }).waitFor();
       await page.getByRole("button", { name: "考勤规则", exact: true }).click();
       await page.getByRole("button", { name: "在当前位置采点" }).waitFor();
+      const effective = page.getByLabel("生效日期", { exact: true });
+      const point = page.getByLabel("考勤点名称");
+      const ruleSave = page.getByRole("button", { name: "保存校区规则" });
+      assert.equal(await point.inputValue(), "模拟原校门");
+      await effective.fill(attendanceMonth + "-15");
+      assert.equal(await point.inputValue(), "模拟新校门");
+      assert.equal(await page.getByLabel("上午上班应打时间").inputValue(), "09:00");
+      await point.fill("模拟尚未保存的名称");
+      await effective.fill(attendanceMonth + "-10");
+      assert.equal(await ruleSave.isDisabled(), true);
+      await page.getByRole("button", { name: "继续编辑原日期" }).click();
+      assert.equal(await effective.inputValue(), attendanceMonth + "-15");
+      assert.equal(await point.inputValue(), "模拟尚未保存的名称");
+      await effective.fill(attendanceMonth + "-10");
+      await page.getByRole("button", { name: "载入所选日期的规则" }).click();
+      assert.equal(await point.inputValue(), "模拟原校门");
+      await effective.fill(attendanceMonth + "-18");
+      await point.fill("模拟新校门已调整");
+      await effective.fill(attendanceMonth + "-19");
+      assert.equal(await point.inputValue(), "模拟新校门已调整");
+      await ruleSave.click();
+      await page.getByText("校区考勤规则已保存。").waitFor();
+      const savedRule = teacherAttendanceSample.savedRules[0];
+      assert.equal(savedRule.effective_date, attendanceMonth + "-19");
+      assert.equal(savedRule.point_name, "模拟新校门已调整");
+      assert.equal(savedRule.latitude, 20);
+      assert.equal(savedRule.slots[0].target, "09:00");
       const enabled = page.getByRole("checkbox", { name: "启用考勤", exact: true });
       await enabled.uncheck();
       await page.getByText(/校区考勤将从.+起停用/u).waitFor();
