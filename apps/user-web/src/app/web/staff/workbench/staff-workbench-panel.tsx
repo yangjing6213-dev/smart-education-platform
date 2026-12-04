@@ -137,6 +137,7 @@ export function StaffWorkbenchPanel() {
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}
         </p>
+        {services.includes("/web/staff/attendance") && <a className={sharedStyles.secondaryButton} href="/web/staff/attendance">考勤打卡<DirectionIcon /></a>}
         {services.includes("/web/staff/students") ? <a className={sharedStyles.secondaryButton} href="/web/staff/students">班级学生名单</a> : null}
         {services.includes("/web/staff/binding") ? (
           <a

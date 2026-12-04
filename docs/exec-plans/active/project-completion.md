@@ -1,3 +1,25 @@
+### 教师考勤 · 已确认方案的本地开发（2026-12-04）
+
+MODIFY .gitattributes，仅固定本次考勤迁移的 LF 换行，使跨平台签名一致。
+
+**迁移与回退。** `202612040001_teacher_attendance/migration.sql` 的 SHA-256 为 `EB00A44B3C8E8A5F2FCE752FECA96EAF4851BCD3789CB77B3294E8C75ECDAB2A`。五张新表分别保存校区规则、老师排班起始日、日历例外、班次打卡事实和补卡审批，含租户/校区外键、班次唯一键与单条待审申请约束。服务读取新表并按用到的列插入数据。仅 `enrollments(start_date,campus_id,actor_id)`、`facts(original_at,source,accuracy_m,distance_m)`、`corrections(status,review_reason,reviewer_id,reviewed_at)` 需要列级更新；现有账号、校区、成员及审计表沿用读取权限。隔离 PostgreSQL 非所有者角色验证 36 项允许、25 项拒绝，事务回滚后剩余测试角色和测试数据为零。迁移脚本未授予权限。部署前单独核对脚本、运行身份及实际授权差额；发生回退时先撤回应用，按原授权快照撤销新增权限并保留已有考勤数据。
+
+MODIFY apps/user-web/src/local-synthetic/invite-session.test.ts，精确核对老师入口及家长入口的隔离。
+
+MODIFY packages/contracts/test/schema.test.ts，向原精确端点清单加入八个考勤入口及契约断言。
+
+MODIFY apps/api/package.json，将新考勤测试纳入现有 API 测试命令。MODIFY packages/contracts/openapi/v1.json，将两端使用的考勤接口纳入现有接口说明。
+
+MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs，精确路由清单新增考勤页。
+
+补充 CREATE apps/api/src/modules/teacher-attendance/projection.ts，负责从规则、成员关系、班次事实计算月报。CREATE packages/contracts/src/teacher-attendance-view.ts，校验角色对应的浏览器可见字段。
+
+以 3cf860890 为基线，按负责人本轮确认的四时段、200 米、员工位置最少保留及对应校区审批实施。合成数据库、独立工作树；仅本地迁移验证。验证范围为端点授权、规则和月报、重复提交、补卡/校区隔离、两端入口及构建。测试地点与微信前台定位权限另行实测。
+
+MODIFY PLANS.md, docs/exec-plans/active/project-completion.md, packages/contracts/src/{website-role.ts,index.ts}, apps/api/src/nest/{api-tokens.ts,api.module.ts,production-api-options.ts}, apps/user-web/src/app/api-local/[...path]/handler.ts, apps/user-web/src/app/web/staff/{staff-navigation.tsx,workbench/staff-workbench-panel.tsx}, apps/admin-web/src/app/{admin-routes.ts,api/admin/[...path]/handler.ts}, apps/admin-web/test/next-admin-shell-browser.mjs, apps/mini-program-taro/src/{app.config.ts,auth/invite-session.ts,pages/staff/workbench/index.tsx}, docs/operations/trial-mini-api.nginx.conf。
+
+CREATE packages/contracts/src/teacher-attendance.ts, packages/brand-assets/website-teacher-attendance-proxy.ts, apps/api/prisma/migrations/202612040001_teacher_attendance/migration.sql, apps/api/src/nest/teacher-attendance.module.ts, apps/api/src/modules/teacher-attendance/{rules.ts,service.ts}, apps/api/test/teacher-attendance.test.ts, apps/user-web/src/app/web/staff/attendance/{page.page.tsx,attendance-panel.tsx,attendance.module.css}, apps/user-web/test/teacher-attendance-proxy.test.mjs, apps/admin-web/src/app/admin/teacher-attendance/{page.page.tsx,attendance-panel.tsx,attendance-rules.tsx,attendance-client.ts,attendance.module.css}, apps/admin-web/test/teacher-attendance-proxy.test.mjs, apps/mini-program-taro/src/pages/staff/attendance/{index.tsx,index.config.ts,index.css}, apps/mini-program-taro/src/attendance/staff-attendance.ts, apps/mini-program-taro/test/staff-attendance.test.mjs, tests/e2e/teacher-attendance.spec.mjs。
+
 ### A1.652 登录页布局与小程序LOGO最新回执（2026-12-01）
 
 LOGIN_LAYOUT=PASS_DEPLOYED_PUBLIC_VERIFIED;WEBSITE_PRODUCT_COMMIT=4b4542183946d66be786b2c28527d8f2ecbc8a1d;MINI_LOGO=EXACT_OWNER_IMAGE_INCLUDED_IN_SUBMITTED_1.0.6

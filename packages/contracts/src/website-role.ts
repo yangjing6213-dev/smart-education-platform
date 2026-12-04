@@ -46,6 +46,7 @@ export const WEBSITE_SERVICES = [
     capabilities: ["care:write"],
   },
   { role: "staff", href: "/web/staff/supplies", label: "物资申请", capabilities: ["supply:read", "supply:create", "supply:submit", "supply:claim"] },
+  { role: "staff", href: "/web/staff/attendance", label: "考勤打卡", capabilities: [] },
   { role: "staff", href: "/web/staff/workbench", label: "老师工作台", capabilities: ["task:read"] },
   { role: "staff", href: "/web/staff/leave", label: "请假审核", capabilities: ["leave:review"] },
   {

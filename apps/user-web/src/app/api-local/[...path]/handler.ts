@@ -2,6 +2,7 @@ import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/
 import {forwardWebsiteLearningSessions} from "../../../../../../packages/brand-assets/website-learning-session-proxy.ts";
 import {forwardWebsitePublicCampusContent,forwardWebsiteCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
+import { forwardWebsiteTeacherAttendance } from "../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
 import { forwardWebsiteSupply } from "../../../../../../packages/brand-assets/website-supply-proxy.ts";
 import { forwardWebsitePickupException } from "../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
 import {
@@ -666,6 +667,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const attachments=path[0]==="staff"&&path[1]==="content"?await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString()):undefined;
   if(attachments)return attachments;
   if (campus) return campus;
+  const teacherAttendance = await forwardWebsiteTeacherAttendance(request,path,apiOrigin()?.toString());
+  if (teacherAttendance) return teacherAttendance;
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString());
   if (supply) return supply;
   const pickupException = await forwardWebsitePickupException(request, path, apiOrigin()?.toString());

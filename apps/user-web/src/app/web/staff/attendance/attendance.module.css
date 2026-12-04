@@ -1,0 +1,122 @@
+.shell {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  color: #243f34;
+}
+.shell h2 {
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+}
+.shell p {
+  margin: 0.6rem 0;
+  line-height: 1.55;
+}
+.shell small {
+  display: block;
+  color: #526558;
+  line-height: 1.5;
+}
+.shell button,
+.shell input:not([type="checkbox"]),
+.shell textarea {
+  font: inherit;
+  border: 1px solid #bed0b3;
+  border-radius: 9px;
+  padding: 9px 13px;
+  background: #fff;
+  color: inherit;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.shell button {
+  cursor: pointer;
+  font-weight: 650;
+}
+.shell button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.shell .primary,
+.bar button[aria-pressed="true"] {
+  background: #345f38;
+  color: white;
+}
+.shell label {
+  display: grid;
+  gap: 6px;
+  margin: 0.7rem 0;
+}
+.shell .filter,
+.bar,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bar {
+  justify-content: space-between;
+}
+.card,
+.bar {
+  background: white;
+  border: 1px solid #d9e3d5;
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 24px);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 14px;
+  margin: 10px 0;
+}
+.metrics dt {
+  color: #526558;
+}
+.metrics dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows li {
+  border-top: 1px solid #e0e8da;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+.rows li > div {
+  flex: 1;
+  min-width: 155px;
+}
+.warning,
+.state {
+  font-weight: 650;
+}
+.warning,
+.problem {
+  color: #85421c;
+}
+.problem {
+  background: #fff4e6;
+  padding: 12px;
+  border-radius: 8px;
+}
+.shell summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.item {
+  padding: 10px 0;
+  border-top: 1px solid #e0e8da;
+}

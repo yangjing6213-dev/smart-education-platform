@@ -6,7 +6,7 @@ import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand
 import {forwardWebsitePlatformOperations} from "../../../../../../../packages/brand-assets/website-platform-operations-proxy.ts";
 import {forwardWebsiteCampusContent} from "../../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
-import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy";
+import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy.ts";
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
 import { forwardWebsiteCampus } from "../../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteCampusStatistics } from "../../../../../../../packages/brand-assets/website-campus-statistics-proxy.ts";

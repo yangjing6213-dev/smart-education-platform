@@ -3,6 +3,7 @@ import test from "node:test";
 import { InviteSessionClient, inviteNextPath, projectIdentity } from "./invite-session.js";
 
 const actorId = "00000000-0000-4000-8000-000000000401";
+const teacherClock = { href: "/web/staff/attendance", label: "考勤打卡" } as const;
 const parentCapabilities = ["binding:read", "leave:apply", "leave:read"];
 const identity = (
   memberships: unknown = [{ status: "ACTIVE", capabilities: parentCapabilities }],
@@ -39,6 +40,7 @@ test("invite login sends credentials only to its same-origin cookie proxy and ex
   ]);
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
+    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -78,6 +80,7 @@ test("inactive or split membership grants never unlock a service", async () => {
       ],
       expectedStatus: "READY",
       expectedServices: [
+        { href: "/web/parent/reviews", label: "我的评价" },
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
         { href: "/web/parent/fees", label: "费用与流水" },
@@ -108,6 +111,7 @@ test("an active binding:read membership receives parent read-only destinations",
 
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
+    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -123,6 +127,7 @@ test("an active binding:read membership receives the monthly summary invitation 
   await client.restore();
 
   assert.deepEqual(client.snapshot.services, [
+    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -140,6 +145,7 @@ test("an active binding:read membership receives the parent fees invitation dest
 
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
+    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -177,6 +183,7 @@ test("a binding destination requires apply and read capabilities in one active m
     await client.restore();
     if (memberships.length === 1 && memberships[0]?.capabilities.length === 2) {
       assert.deepEqual(client.snapshot.services, [
+        { href: "/web/parent/reviews", label: "我的评价" },
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
         { href: "/web/parent/fees", label: "费用与流水" },
@@ -227,17 +234,18 @@ test("staff workbench and relationship review destinations require their invite 
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read", "binding:review"] }],
       expected: [
+        teacherClock,
         { href: "/web/staff/workbench", label: "老师工作台" },
         { href: "/web/staff/binding", label: "关系审核" },
       ],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
-      expected: [{ href: "/web/staff/workbench", label: "老师工作台" }],
+      expected: [teacherClock, { href: "/web/staff/workbench", label: "老师工作台" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["binding:review"] }],
-      expected: [{ href: "/web/staff/binding", label: "关系审核" }],
+      expected: [teacherClock, { href: "/web/staff/binding", label: "关系审核" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["task:read", "binding:review"] }],
@@ -263,11 +271,11 @@ test("staff care destination requires an active care:write membership and an exa
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级学生名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
-      expected: [{ href: "/web/staff/workbench", label: "老师工作台" }],
+      expected: [teacherClock, { href: "/web/staff/workbench", label: "老师工作台" }],
     },
     { memberships: [{ status: "INACTIVE", capabilities: ["care:write"] }], expected: [] },
   ];
@@ -289,11 +297,11 @@ test("staff care review destination requires an active care:review membership", 
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:review"] }],
-      expected: [{ href: "/web/staff/care-review", label: "成长记录审核" }],
+      expected: [teacherClock, { href: "/web/staff/care-review", label: "成长记录审核" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级学生名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["care:review"] }],
@@ -323,18 +331,18 @@ test("staff daily destination requires daily read, create, and submit in one act
       memberships: [
         { status: "ACTIVE", capabilities: ["daily:read", "daily:create", "daily:submit"] },
       ],
-      expected: [{ href: "/web/staff/daily", label: "工作日报" }],
+      expected: [teacherClock, { href: "/web/staff/daily", label: "工作日报" }],
     },
     {
       memberships: [
         { status: "ACTIVE", capabilities: ["daily:create"] },
         { status: "ACTIVE", capabilities: ["daily:read", "daily:submit"] },
       ],
-      expected: [],
+      expected: [teacherClock],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["daily:read", "daily:create"] }],
-      expected: [],
+      expected: [teacherClock],
     },
     {
       memberships: [
@@ -363,6 +371,7 @@ test("staff monthly destination accepts active feedback read without granting wr
       "ACTIVE",
       ["feedback:read"],
       [
+        teacherClock,
         { href: "/web/staff/monthly", label: "班级月度总结" },
         { href: "/web/staff/child-monthly", label: "孩子个人月报" },
       ],
@@ -385,8 +394,8 @@ test("staff monthly destination accepts active feedback read without granting wr
 
 test("staff pickup destination follows the active attendance writer permission", async () => {
   for (const [status, capabilities, expected] of [
-    ["ACTIVE", ["attendance:write"], [{ href: "/web/staff/pickup", label: "接送核验" }]],
-    ["ACTIVE", ["task:read"], [{ href: "/web/staff/workbench", label: "老师工作台" }]],
+    ["ACTIVE", ["attendance:write"], [teacherClock, { href: "/web/staff/pickup", label: "接送核验" }]],
+    ["ACTIVE", ["task:read"], [teacherClock, { href: "/web/staff/workbench", label: "老师工作台" }]],
     ["SUSPENDED", ["attendance:write"], []],
   ] as const) {
     const client = new InviteSessionClient({
