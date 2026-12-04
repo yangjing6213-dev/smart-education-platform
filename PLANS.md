@@ -14,6 +14,8 @@ MODIFY `scripts/local-release-preflight.test.mjs`，精确检查当前 51 个小
 
 MODIFY `apps/admin-web/test/next-admin-shell-browser.mjs`，把考勤月查询纳入现有 React Strict Mode 检查。仅在同一访问的第二次同月查询实际完成后识别第一次中止。
 
+同一管理端浏览器测试按工作台统一样式检查移动菜单：64 像素栏内垂直居中，按钮触控高度至少 44 像素。实测统一样式的按钮高度为 46 像素，栏内上下留白各 9 像素。
+
 本次发布准备写集为 `.gitattributes`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/admin-web/test/invited-staff-library.test.mjs`、`docs/operations/teacher-attendance-release-privileges.sql`，以及独立目录 `artifacts/teacher-attendance-release/` 中的合成测试、打包及验收输出。资料库回归补齐现有身份读取的合成模拟，保留原业务断言。
 
 ### 教师考勤 · 已确认方案的本地开发（2026-12-04）

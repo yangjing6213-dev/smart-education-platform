@@ -3949,7 +3949,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileTopGeometry.viewportWidth, 390, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.pageWidth, 390, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.scrollY, 0, JSON.stringify(mobileTopGeometry));
-    assert.ok(Math.abs(mobileTopGeometry.menu.top - 10) < 0.5, JSON.stringify(mobileTopGeometry));
+    const topMenuOffset = mobileTopGeometry.menu.top - mobileTopGeometry.bar.top;
+    const bottomMenuOffset = mobileTopGeometry.bar.bottom - mobileTopGeometry.menu.bottom;
+    assert.ok(Math.abs(topMenuOffset - bottomMenuOffset) < 0.5, JSON.stringify(mobileTopGeometry));
     assert.ok(mobileTopGeometry.menu.bottom - mobileTopGeometry.menu.top >= 44, JSON.stringify(mobileTopGeometry));
     assert.ok(
       mobileTopGeometry.menu.bottom < mobileTopGeometry.heading.top,
@@ -3994,10 +3996,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileScrolledGeometry.viewportWidth, 390, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.pageWidth, 390, JSON.stringify(mobileScrolledGeometry));
     assert.ok(mobileScrolledGeometry.scrollY >= 64, JSON.stringify(mobileScrolledGeometry));
-    assert.ok(
-      Math.abs(mobileScrolledGeometry.menuTop - 10) < 0.5,
-      JSON.stringify(mobileScrolledGeometry),
-    );
+    const scrolledTopMenuOffset = mobileScrolledGeometry.menuTop - mobileScrolledGeometry.barTop;
+    const scrolledBottomMenuOffset = mobileScrolledGeometry.barBottom - mobileScrolledGeometry.menuBottom;
+    assert.ok(Math.abs(scrolledTopMenuOffset - scrolledBottomMenuOffset) < 0.5, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barTop, 0, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barBottom, 64, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barLeft, 0, JSON.stringify(mobileScrolledGeometry));
