@@ -1,11 +1,9 @@
 import {
   ATTENDANCE_SLOTS,
-  type AttendanceDay,
   type AttendanceRuleInput,
   type AttendanceSlot,
   type AttendanceSlotDefinition,
   type AttendanceSlotRecord,
-  type AttendanceSummary,
 } from "@student-care/contracts";
 
 const messages = {
@@ -186,42 +184,4 @@ export function statusAt(
   if (d.slot.endsWith("_OUT") && delta < -d.grace) return "EARLY";
   return "NORMAL";
 }
-export function summarize(days: AttendanceDay[], today: string): AttendanceSummary {
-  const s: AttendanceSummary = {
-    scheduled_days: 0,
-    due_days: 0,
-    punched_days: 0,
-    onsite_days: 0,
-    complete_days: 0,
-    abnormal_days: 0,
-    late_count: 0,
-    early_count: 0,
-    missing_count: 0,
-    manual_count: 0,
-  };
-  const grouped = new Map<string, AttendanceSlotRecord[]>();
-  for (const day of days) {
-    const key = day.date + "/" + day.teacher_id;
-    const group = grouped.get(key) ?? [];
-    group.push(...day.slots.filter((r) => r.status !== "EXEMPT"));
-    grouped.set(key, group);
-  }
-  for (const [key, rows] of grouped) {
-    if (!rows.length) continue;
-    s.scheduled_days++;
-    if (key.slice(0, 10) <= today) s.due_days++;
-    if (rows.some((x) => x.source !== null)) s.punched_days++;
-    if (rows.some((x) => !!x.onsite_source || x.source === "WEB" || x.source === "MINI"))
-      s.onsite_days++;
-    if (rows.every((x) => x.source !== null)) s.complete_days++;
-    if (rows.some((x) => ["LATE", "EARLY", "MISSING", "REVIEW"].includes(x.status)))
-      s.abnormal_days++;
-    for (const row of rows) {
-      if (row.status === "LATE") s.late_count++;
-      if (row.status === "EARLY") s.early_count++;
-      if (row.status === "MISSING") s.missing_count++;
-      if (row.source === "MANUAL") s.manual_count++;
-    }
-  }
-  return s;
-}
+export { summarizeAttendanceDays as summarize } from "@student-care/contracts";

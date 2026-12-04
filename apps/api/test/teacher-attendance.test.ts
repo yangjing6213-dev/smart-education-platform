@@ -12,6 +12,7 @@ import {
   type TeacherAttendanceContext,
 } from "../src/modules/teacher-attendance/service.js";
 import type { AdminAttendanceView, StaffAttendanceView } from "@student-care/contracts";
+import { project, type Snapshot } from "../src/modules/teacher-attendance/projection.js";
 import {
   checkLocation,
   summarize,
@@ -111,6 +112,107 @@ test("monthly counts deduplicate days across campuses and distinguish manual fac
 });
 
 const connection = process.env.TEST_TEACHER_ATTENDANCE_DATABASE_URL;
+test("different campus windows preserve an in-progress transfer even when neither campus owned its window opening", () => {
+  const date = "2031-06-05",
+    month = date.slice(0, 7),
+    switched = new Date(date + "T09:00:00+08:00"),
+    now = new Date(date + "T09:35:00+08:00");
+  const base = { teacher_id: "teacher", name: "模拟老师", start_date: date, user_status: "ACTIVE" };
+  const data: Snapshot = {
+    assignments: [
+      {
+        ...base,
+        campus_id: "A",
+        campus_name: "模拟甲",
+        from_at: new Date("2031-01-01T00:00:00Z"),
+        until_at: switched,
+      },
+      { ...base, campus_id: "B", campus_name: "模拟乙", from_at: switched, until_at: null },
+    ],
+    rules: [
+      {
+        id: "A",
+        campus_id: "A",
+        payload: {
+          effective_date: date,
+          point_name: "模拟甲",
+          latitude: 0,
+          longitude: 0,
+          accuracy: 1,
+          weekdays: [1, 2, 3, 4, 5, 6, 7],
+          slots: [{ ...definition, open: "09:30", target: "10:00", close: "11:00" }],
+        },
+      },
+      {
+        id: "B",
+        campus_id: "B",
+        payload: {
+          effective_date: date,
+          point_name: "模拟乙",
+          latitude: 0,
+          longitude: 0,
+          accuracy: 1,
+          weekdays: [1, 2, 3, 4, 5, 6, 7],
+          slots: [{ ...definition, open: "08:00", target: "09:00", close: "10:00" }],
+        },
+      },
+    ],
+    exceptions: [],
+    events: [],
+    facts: [],
+    corrections: [],
+  };
+  const rows = project(data, month, now).days.find((d) => d.date === date)?.slots ?? [];
+  assert.deepEqual(
+    rows.map((s) => [s.campus_id, s.slot, s.status, s.can_correct]),
+    [["B", "AM_IN", "REVIEW", true]],
+  );
+  assert.equal(
+    project({ ...data, assignments: data.assignments.slice(1) }, month, now).days.find(
+      (d) => d.date === date,
+    ),
+    undefined,
+  );
+  data.facts.push({
+    campus_id: "A",
+    campus_name: "模拟甲",
+    date,
+    teacher_id: "teacher",
+    teacher_name: "模拟老师",
+    rule_id: "A",
+    definition,
+    original_at: new Date(date + "T08:30:00+08:00"),
+    source: "MINI",
+  });
+  assert.deepEqual(
+    project(data, month, now)
+      .days.find((d) => d.date === date)
+      ?.slots.map((s) => [s.campus_id, s.status]),
+    [["A", "NORMAL"]],
+  );
+});
+test("a day awaiting ownership review does not count as late, early or missing", () => {
+  const day: AttendanceDay = {
+    teacher_id: "teacher",
+    teacher_name: "模拟老师",
+    date: "2031-06-05",
+    slots: [
+      {
+        ...definition,
+        campus_id: "B",
+        campus_name: "模拟乙",
+        status: "REVIEW",
+        source: null,
+        actual_time: null,
+        can_correct: true,
+      },
+    ],
+  };
+  const summary = summarize([day], day.date);
+  assert.equal(summary.abnormal_days, 0);
+  assert.equal(summary.missing_count, 0);
+  assert.equal(summary.scheduled_days, 1);
+});
 test(
   "synthetic PostgreSQL: transfer, concurrent clock-in, correction, monthly rollup, scope and exceptions",
   { skip: !connection, timeout: 90000 },

@@ -60,6 +60,14 @@ export interface Projection {
   days: AttendanceDay[];
   bySlot: Map<string, Planned>;
 }
+interface SlotOwner {
+  rule: Rule;
+  def: AttendanceSlotDefinition;
+  campusName: string;
+  review: boolean;
+  exempt: boolean;
+  endedAt: number | null;
+}
 export function slotKey(teacher: string, date: string, slot: string) {
   return teacher + "/" + date + "/" + slot;
 }
@@ -110,16 +118,7 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
       for (const slot of ATTENDANCE_SLOTS) {
         const key = slotKey(teacher, date, slot),
           fact = facts.get(key);
-        let selected:
-          | {
-              rule: Rule;
-              def: AttendanceSlotDefinition;
-              campusName: string;
-              review: boolean;
-              exempt: boolean;
-              endedAt: number | null;
-            }
-          | undefined;
+        let selected: SlotOwner | undefined;
         if (fact) {
           const rule = rulesById.get(fact.rule_id);
           if (rule) {
@@ -134,6 +133,7 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
             day.teacher_name = fact.teacher_name;
           }
         } else {
+          let incoming: SlotOwner | undefined;
           for (const m of members) {
             if (!m.start_date || m.start_date > date) continue;
             const rule = groupRules.get(m.campus_id)?.find((r) => r.payload.effective_date <= date);
@@ -142,11 +142,11 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
             if (!def) continue;
             const start = Date.parse(date + "T" + def.open + ":00+08:00"),
               end = Date.parse(date + "T" + def.close + ":59.999+08:00");
-            // The campus owning the start of the window owns its ledger. A transfer during an open window needs review.
+            const joined = m.from_at.getTime();
             if (
-              m.from_at.getTime() > start ||
+              joined > end ||
               (m.until_at && m.until_at.getTime() <= start) ||
-              !isEnabledAt(m, changes, start)
+              !isEnabledAt(m, changes, Math.max(start, joined))
             )
               continue;
             const overrides = exceptions.get(m.campus_id + "/" + date) ?? [];
@@ -156,6 +156,31 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
             const normallyDue = def.enabled && rule.payload.weekdays.includes(weekday),
               due = exception ? exception.slots.includes(slot) : normallyDue;
             if (!normallyDue && !due) continue;
+            if (joined > start) {
+              // A new hire does not inherit an open window. A transfer may need manual reconciliation.
+              if (
+                !incoming &&
+                due &&
+                members.some(
+                  (previous) =>
+                    previous.campus_id !== m.campus_id &&
+                    previous.from_at < m.from_at &&
+                    previous.until_at &&
+                    previous.until_at.getTime() >= start &&
+                    previous.until_at.getTime() <= end,
+                )
+              ) {
+                incoming = {
+                  rule,
+                  def,
+                  campusName: m.campus_name,
+                  review: true,
+                  exempt: false,
+                  endedAt: m.until_at?.getTime() ?? null,
+                };
+              }
+              continue;
+            }
             const review =
               Boolean(m.until_at && m.until_at.getTime() <= end) ||
               changes.some(
@@ -175,6 +200,7 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
               endedAt: m.until_at?.getTime() ?? null,
             };
           }
+          selected ??= incoming;
         }
         if (!selected) continue;
         const { rule, def, review, exempt, campusName } = selected;
