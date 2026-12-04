@@ -26,7 +26,6 @@ test("remaps only compiled API test paths in the actual curated package test scr
     apiDistRoot: outputRoot,
   });
 
-  assert.equal(originals.length, 2);
   assert.equal(commands.length, originals.length);
   for (const [index, segment] of originals.entries()) {
     const originalArgs = segment.split(/\s+/u).slice(1);
@@ -38,8 +37,9 @@ test("remaps only compiled API test paths in the actual curated package test scr
     assert.equal(commands[index].command, process.execPath);
     assert.deepEqual(commands[index].args, expectedArgs);
   }
-  assert.ok(commands[0].args.some((arg) => arg.startsWith(`${outputRoot}/`)));
-  assert.ok(commands[1].args.includes("apps/api/src/modules/audit/audit.test.ts"));
+  const args = commands.flatMap((command) => command.args);
+  assert.ok(args.includes(`${outputRoot}/test/teacher-attendance.test.js`));
+  assert.ok(args.includes("apps/api/src/modules/audit/audit.test.ts"));
 });
 
 test("rejects an API output root that escapes the repository", () => {

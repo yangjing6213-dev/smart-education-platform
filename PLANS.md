@@ -4,6 +4,8 @@
 
 MODIFY `apps/user-web/test-next-unit.mjs` 和 `apps/user-web/src/pages/visitor-public-institution.test.ts`，复验上一轮的两项访客渲染失败。按已经验收的页面行为核对官网介绍、动态内容及详情的公开边界。
 
+MODIFY `scripts/local-release-api-tests.test.mjs`，逐条核对当前 API 测试命令，并明确核对老师考勤和审计测试均已进入发布验证。
+
 负责人已发出上线、推送与部署指令。发布目标沿用既有 GitHub 分支、腾讯云合成试用环境和微信应用。先复跑发布检查并封存候选，再核对公开页面与同包小程序。涉及已有试用数据库的新表、列权限和微信定位接口开通按各自范围核对授权。
 
 MODIFY `scripts/local-release-preflight.test.mjs`，精确检查当前 51 个小程序测试文件，原 36 文件断言已落后于分支。
