@@ -192,13 +192,15 @@ test("Next visitor home renders escaped API content without the old static demo 
   }
 });
 
-test("Next visitor home shows an unavailable state and no static content when unconfigured", async () => {
+test("Next visitor home shows the official introduction without API content when unconfigured", async () => {
   const previousBaseUrl = process.env.PUBLIC_API_BASE_URL;
   const previousPublicRef = process.env.PUBLIC_CAMPUS_REF;
   const previousFetch = globalThis.fetch;
+  let requested = false;
   delete process.env.PUBLIC_API_BASE_URL;
   delete process.env.PUBLIC_CAMPUS_REF;
   globalThis.fetch = async () => {
+    requested = true;
     throw new Error("fetch must not run without server configuration");
   };
 
@@ -206,8 +208,11 @@ test("Next visitor home shows an unavailable state and no static content when un
     const markup = renderToStaticMarkup(
       await VisitorRouteView({ path: "/visitor", section: "home" }),
     );
-    assert.match(markup, /公开机构资料尚未配置，暂时无法展示。/);
+    assert.match(markup, /data-official-institution-profile="true"/);
+    assert.match(markup, /href="\/web\/visitor\/institution"/);
+    assert.doesNotMatch(markup, /id="visitor-public-content-heading"|href="[^"\s]*\/visitor\/content\//);
     assert.doesNotMatch(markup, /让成长从放学后继续发生|林老师|课后成长与校园动态/);
+    assert.equal(requested, false);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousBaseUrl === undefined) delete process.env.PUBLIC_API_BASE_URL;
@@ -217,7 +222,7 @@ test("Next visitor home shows an unavailable state and no static content when un
   }
 });
 
-test("Next institution and content detail routes read the matching published API records", async () => {
+test("Next institution uses the official introduction and content detail reads its published record", async () => {
   const previousBaseUrl = process.env.PUBLIC_API_BASE_URL;
   const previousPublicRef = process.env.PUBLIC_CAMPUS_REF;
   const previousFetch = globalThis.fetch;
@@ -227,14 +232,6 @@ test("Next institution and content detail routes read the matching published API
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     requestedPaths.push(url.pathname);
-    if (url.pathname === "/public/institution/profile") {
-      return new Response(
-        JSON.stringify({
-          data: [projection({ title: "已发布的合成机构资料" })],
-        }),
-        { status: 200 },
-      );
-    }
     return new Response(
       JSON.stringify({
         data: projection({
@@ -252,17 +249,16 @@ test("Next institution and content detail routes read the matching published API
     const institutionMarkup = renderToStaticMarkup(
       await VisitorRouteView({ path: "/web/visitor/institution", section: "institution" }),
     );
+    assert.match(institutionMarkup, /data-official-institution-profile="true"/);
+    assert.match(institutionMarkup, /校区分布/);
+    assert.deepEqual(requestedPaths, []);
+
     const detailMarkup = renderToStaticMarkup(
       await VisitorRouteView({ path: "/visitor/content/home-public-card", section: "home" }),
     );
-    assert.match(institutionMarkup, /已发布的合成机构资料/);
-    assert.match(institutionMarkup, /不对应真实机构。/);
     assert.match(detailMarkup, /已发布的合成首页详情/);
     assert.match(detailMarkup, /首页详情摘要。/);
-    assert.deepEqual(requestedPaths, [
-      "/public/institution/profile",
-      "/public/institution/home/home-public-card",
-    ]);
+    assert.deepEqual(requestedPaths, ["/public/institution/home/home-public-card"]);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousBaseUrl === undefined) delete process.env.PUBLIC_API_BASE_URL;

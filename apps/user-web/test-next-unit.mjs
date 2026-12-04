@@ -20,15 +20,16 @@ run([
   "next-test.tsconfig.json",
   "--noEmit",
 ]);
-const output = resolve(root, ".test-next-unit/public-institution.test.cjs");
+const output = resolve(root, ".test-next-unit/public-institution.test.mjs");
 await build({
   absWorkingDir: root,
   entryPoints: ["src/pages/visitor-public-institution.test.ts"],
   outfile: output,
   bundle: true,
   platform: "node",
-  format: "cjs",
+  format: "esm",
   packages: "external",
+  alias: { "next/navigation": "next/navigation.js" },
   jsx: "automatic",
   sourcemap: "inline",
 });
