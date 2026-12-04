@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { AdminAttendanceView } from "../../../../../../packages/contracts/src/teacher-attendance";
+import {
+  summarizeAttendanceDays,
+  type AdminAttendanceView,
+} from "../../../../../../packages/contracts/src/teacher-attendance";
 import { AttendanceRules } from "./attendance-rules";
 import {
   assertSaved,
@@ -30,6 +33,19 @@ const numbers: [keyof Summary, string][] = [
   ["missing_count", "缺卡次数"],
   ["manual_count", "人工补卡次数"],
 ];
+
+function SummaryGrid({ summary, personal = false }: { summary: Summary; personal?: boolean }) {
+  return (
+    <dl className={styles.metrics} aria-label={personal ? "所选老师月度统计" : "校区月度统计"}>
+      {numbers.map(([key, label]) => (
+        <div key={key}>
+          <dt>{personal ? label.replace("人日", "天数") : label}</dt>
+          <dd>{summary[key]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function SlotList({ slots }: { slots: AttendanceSlotRow[] }) {
   return (
@@ -127,12 +143,9 @@ function Monthly({ view }: { view: AdminAttendanceView }) {
     }))
     .filter((d) => d.slots.length > 0);
   const teachers = [...new Map(days.map((d) => [d.teacher_id, d.teacher_name])).entries()];
-  const filtered = days
-    .filter(
-      (d) =>
-        (!teacher || d.teacher_id === teacher) &&
-        (!status || d.slots.some((s) => s.status === status)),
-    )
+  const teacherDays = teacher ? days.filter((day) => day.teacher_id === teacher) : days;
+  const filtered = teacherDays
+    .filter((d) => !status || d.slots.some((s) => s.status === status))
     .sort(
       (a, b) => b.date.localeCompare(a.date) || a.teacher_name.localeCompare(b.teacher_name, "zh"),
     );
@@ -160,16 +173,7 @@ function Monthly({ view }: { view: AdminAttendanceView }) {
             </select>
           </label>
         </div>
-        {summary && (
-          <dl className={styles.metrics}>
-            {numbers.map(([key, label]) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>{summary[key]}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {summary && <SummaryGrid summary={summary} />}
         <p>同一老师同一天计一个人日。完整打卡仍可能含迟到或早退。</p>
       </section>
       <section className="workspace-card">
@@ -239,13 +243,24 @@ function Monthly({ view }: { view: AdminAttendanceView }) {
             </select>
           </label>
         </div>
+        {teacher && (
+          <>
+            <h3>{teachers.find(([id]) => id === teacher)?.[1]}月度统计</h3>
+            <SummaryGrid summary={summarizeAttendanceDays(teacherDays, view.today)} personal />
+          </>
+        )}
         <DayList days={filtered} />
       </section>
     </>
   );
 }
 
-export type SaveAction = (path: string, body: object, message: string) => Promise<void>;
+export type SaveAction = (
+  path: string,
+  body: object,
+  message: string,
+  calendarMonth?: string,
+) => Promise<void>;
 
 function Reviews({
   view,
@@ -366,7 +381,7 @@ export function AttendancePanel() {
   }>();
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
-  const withMonth = tab === "校区月报" || tab === "异常复核";
+  const withMonth = tab !== "今日概况";
   const selectedMonth = withMonth ? month : beijingMonth();
   const all = tab === "校区月报";
   const key = selectedMonth + ":" + all + ":" + reload;
@@ -383,13 +398,14 @@ export function AttendancePanel() {
     return () => controller.abort();
   }, [selectedMonth, all, key]);
 
-  const save: SaveAction = async (path, body, message) => {
+  const save: SaveAction = async (path, body, message, calendarMonth) => {
     if (submitting.current) return;
     submitting.current = true;
     setSaving(true);
     setNotice("");
     try {
       assertSaved(await attendanceRequest(path, body));
+      if (calendarMonth) setMonth(calendarMonth);
       setNotice(message);
       setReload((n) => n + 1);
     } catch (e) {
@@ -425,13 +441,15 @@ export function AttendancePanel() {
           </nav>
           {withMonth && (
             <label>
-              月份
+              {tab === "考勤规则" ? "日历例外月份" : "月份"}
               <input
                 type="month"
                 value={month}
+                min="2000-01"
+                max="2099-12"
                 disabled={saving}
                 onChange={(e) => {
-                  if (/^\d{4}-\d{2}$/u.test(e.target.value)) setMonth(e.target.value);
+                  if (/^20\d{2}-(?:0[1-9]|1[0-2])$/u.test(e.target.value)) setMonth(e.target.value);
                 }}
               />
             </label>

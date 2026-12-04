@@ -236,7 +236,7 @@ function RuleEditor({ view, save, busy }: Props) {
                     type="number"
                     aria-label={slotNames[s.slot] + "宽限分钟"}
                     min={0}
-                    max={120}
+                    max={180}
                     step={1}
                     value={s.grace}
                     disabled={!s.enabled}
@@ -346,15 +346,17 @@ function Exceptions({ view, save, busy }: Props) {
       return;
     }
     setProblem("");
+    const date = String(values.get("date"));
     await save(
       "/exceptions",
       {
-        date: values.get("date"),
+        date,
         teacher_id: values.get("teacher") || null,
         slots: order.filter((s) => slots.includes(s)),
         reason,
       },
       "考勤日历例外已保存。",
+      date.slice(0, 7),
     );
   }
   return (
@@ -372,7 +374,10 @@ function Exceptions({ view, save, busy }: Props) {
                 name="date"
                 required
                 min={view.today}
-                defaultValue={addDays(view.today, 1)}
+                max="2099-12-31"
+                defaultValue={
+                  view.month > view.today.slice(0, 7) ? view.month + "-01" : addDays(view.today, 1)
+                }
               />
             </label>
             <label>
@@ -415,7 +420,7 @@ function Exceptions({ view, save, busy }: Props) {
         </fieldset>
         {problem && <p role="alert">{problem}</p>}
       </form>
-      <h3>已登记的例外</h3>
+      <h3>{view.month} 已登记的例外</h3>
       {view.exceptions.length ? (
         <ul className={styles.history}>
           {view.exceptions.map((item) => (

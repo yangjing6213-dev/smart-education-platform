@@ -61,8 +61,8 @@ export function ruleIssue(slots: readonly RuleSlot[], weekdays: readonly number[
       return slotNames[slot.slot] + "的应打时间须在可打窗口内。";
     }
     if (last && last >= slot.open) return "请按上午到下午的顺序设置，各时段的可打窗口不能重叠。";
-    if (!Number.isInteger(slot.grace) || slot.grace < 0 || slot.grace > 120)
-      return "宽限时间应为 0 至 120 分钟。";
+    if (!Number.isInteger(slot.grace) || slot.grace < 0 || slot.grace > 180)
+      return "宽限时间应为 0 至 180 分钟。";
     last = slot.close;
   }
   return "";

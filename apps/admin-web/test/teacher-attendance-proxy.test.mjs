@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "../src/app/admin-routes.ts";
 import { fixtureFetch } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { summarizeAttendanceDays } from "../../../packages/contracts/src/teacher-attendance.ts";
 import { forwardWebsiteTeacherAttendance } from "../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
 import {
   assertSaved,
@@ -26,6 +27,22 @@ test("rule preview uses Beijing dates, excludes rest days and rejects overlappin
   assert.equal(firstWorkday("2026-12-05", [1, 2, 3, 4, 5]), "2026-12-07");
   assert.equal(firstWorkday("2026-12-05", []), "");
   assert.equal(ruleIssue(defaultSlots, [1]), "");
+  for (const grace of [120, 150, 180]) {
+    assert.equal(
+      ruleIssue(
+        defaultSlots.map((s) => ({ ...s, grace })),
+        [1],
+      ),
+      "",
+    );
+  }
+  assert.match(
+    ruleIssue(
+      defaultSlots.map((s) => ({ ...s, grace: 181 })),
+      [1],
+    ),
+    /180/u,
+  );
   assert.match(
     ruleIssue(
       defaultSlots.map((s, i) => (i === 1 ? { ...s, open: "10:00" } : s)),
@@ -41,6 +58,30 @@ test("rule preview uses Beijing dates, excludes rest days and rejects overlappin
     /时段/u,
   );
   assert.throws(() => assertSaved({ saved: false }), /未能确认/u);
+});
+
+test("personal monthly totals count split-campus days once and exclude unresolved transfers from abnormal days", () => {
+  const daily = { date: "2031-06-05", teacher_id: "teacher", teacher_name: "模拟老师" };
+  const result = summarizeAttendanceDays(
+    [
+      { ...daily, slots: [{ campus_id: "a", slot: "AM_IN", status: "REVIEW", source: null }] },
+      { ...daily, slots: [{ campus_id: "b", slot: "PM_IN", status: "NORMAL", source: "MINI" }] },
+      {
+        ...daily,
+        date: "2031-06-06",
+        slots: [
+          { campus_id: "b", slot: "AM_IN", status: "LATE", source: "WEB" },
+          { campus_id: "b", slot: "PM_OUT", status: "MISSING", source: null },
+        ],
+      },
+    ],
+    "2031-06-06",
+  );
+  assert.equal(result.scheduled_days, 2);
+  assert.equal(result.onsite_days, 2);
+  assert.equal(result.abnormal_days, 1);
+  assert.equal(result.late_count, 1);
+  assert.equal(result.missing_count, 1);
 });
 
 test("admin attendance only sends approved paths with the managed session and month", async () => {

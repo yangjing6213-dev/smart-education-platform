@@ -2144,6 +2144,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     campus_id: "00000000-0000-4000-8000-000000000082",
     correction_id: "00000000-0000-4000-8000-000000000083",
     reviewed: false,
+    exceptions: [],
   };
   await page.route("**/api/admin/teacher-attendance**", async (route) => {
     const url = new URL(route.request().url());
@@ -2155,6 +2156,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         reason: "已核对模拟班表",
       });
       teacherAttendanceSample.reviewed = true;
+      return fulfillJson(route, { data: { saved: true } });
+    }
+    if (url.pathname.endsWith("/exceptions")) {
+      assert.equal(route.request().method(), "POST");
+      teacherAttendanceSample.exceptions.push(route.request().postDataJSON());
       return fulfillJson(route, { data: { saved: true } });
     }
     assert.equal(route.request().method(), "GET");
@@ -2176,7 +2182,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     };
     return fulfillJson(route, {
       data: {
-        today: date,
+        today: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7) + "-01",
         month,
         campus_id,
         campus_name,
@@ -2219,7 +2225,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         ],
         teachers: [{ id: teacher_id, name: teacher_name, start_date: date }],
         rules: [],
-        exceptions: [],
+        exceptions: teacherAttendanceSample.exceptions.filter(
+          (item) => item.date.slice(0, 7) === month,
+        ),
         campus_reports: [{ campus_id, campus_name, summary }],
       },
     });
@@ -3125,6 +3133,16 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page
         .getByLabel("老师", { exact: true })
         .selectOption(teacherAttendanceSample.teacher_id);
+      await page.getByRole("heading", { name: "模拟考勤老师月度统计" }).waitFor();
+      const teacherRollup = page.getByLabel("所选老师月度统计");
+      assert.equal(
+        await teacherRollup
+          .locator("div")
+          .filter({ hasText: "人工补卡次数" })
+          .locator("dd")
+          .innerText(),
+        "1",
+      );
       await page.locator("details summary").filter({ hasText: "模拟考勤老师" }).click();
       await page.getByText("实打 08:27 · 人工补卡", { exact: true }).waitFor();
       await page.getByRole("button", { name: "考勤规则", exact: true }).click();
@@ -3133,6 +3151,23 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await enabled.uncheck();
       await page.getByText(/校区考勤将从.+起停用/u).waitFor();
       await enabled.check();
+      const exceptionMonth = page.getByLabel("日历例外月份");
+      const initialMonth = await exceptionMonth.inputValue();
+      const futureMonth = new Date(
+        Date.UTC(Number(initialMonth.slice(0, 4)), Number(initialMonth.slice(5)), 1),
+      )
+        .toISOString()
+        .slice(0, 7);
+      await page.locator('input[name="date"]').fill(futureMonth + "-02");
+      await page.getByLabel("调整原因").fill("模拟下月调休");
+      await page.getByRole("button", { name: "保存日历例外" }).click();
+      await page.getByText("全天免打 · 模拟下月调休").waitFor();
+      assert.equal(await exceptionMonth.inputValue(), futureMonth);
+      await exceptionMonth.fill(initialMonth);
+      await page.getByRole("heading", { name: initialMonth + " 已登记的例外" }).waitFor();
+      assert.equal(await page.getByText("全天免打 · 模拟下月调休").count(), 0);
+      await exceptionMonth.fill(futureMonth);
+      await page.getByText("全天免打 · 模拟下月调休").waitFor();
       await page.getByRole("heading", { name: "考勤日历例外", exact: true }).waitFor();
       await page.setViewportSize({ width: 390, height: 844 });
       assert.ok(
