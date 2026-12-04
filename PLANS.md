@@ -6,6 +6,8 @@ MODIFY `apps/user-web/test-next-unit.mjs` 和 `apps/user-web/src/pages/visitor-p
 
 MODIFY `scripts/local-release-api-tests.test.mjs`，逐条核对当前 API 测试命令，并明确核对老师考勤和审计测试均已进入发布验证。
 
+MODIFY `apps/mini-program-taro/src/attendance/staff-attendance.ts` 和 `apps/mini-program-taro/test/staff-attendance.test.mjs`，识别微信返回的位置接口停用提示。手机定位设置和微信小程序后台权限分别处理，捕获定位和提交打卡的流程保持原有验证。
+
 负责人已发出上线、推送与部署指令。发布目标沿用既有 GitHub 分支、腾讯云合成试用环境和微信应用。先复跑发布检查并封存候选，再核对公开页面与同包小程序。涉及已有试用数据库的新表、列权限和微信定位接口开通按各自范围核对授权。
 
 MODIFY `scripts/local-release-preflight.test.mjs`，精确检查当前 51 个小程序测试文件，原 36 文件断言已落后于分支。

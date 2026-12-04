@@ -5,6 +5,7 @@ import { InviteSession } from "../src/auth/invite-session.ts";
 import {
   captureAttendanceLocation,
   describeAttendanceError,
+  locationPermissionDenied,
   postAttendancePunch,
 } from "../src/attendance/staff-attendance.ts";
 
@@ -165,6 +166,17 @@ test("session enables only the attendance month GET and safely reports the serve
     return true;
   });
   assert.equal(calls.length, 3);
+});
+
+test("a platform-disabled location API gives account guidance instead of a device settings action", () => {
+  for (const errMsg of [
+    "getLocation:fail api scope is not declared in the privacy agreement",
+    "getLocation:fail appid privacy api banned",
+  ]) {
+    const error = { errMsg };
+    assert.match(describeAttendanceError(error), /检查微信位置接口/);
+    assert.equal(locationPermissionDenied(error), false);
+  }
 });
 
 // Execute the real TSX with only the React lifecycle, WeChat APIs and synthetic transport substituted.

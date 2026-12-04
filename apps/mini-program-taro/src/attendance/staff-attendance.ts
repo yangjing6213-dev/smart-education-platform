@@ -175,7 +175,9 @@ export function describeAttendanceError(error: unknown): string {
   if (!object(error)) return "请求未完成，请刷新记录后重试。";
   if (
     typeof error.errMsg === "string" &&
-    /privacy agreement|not declared|api.*no permission|jsapi.*permission/iu.test(error.errMsg)
+    /privacy agreement|not declared|privacy api banned|api.*no permission|jsapi.*permission/iu.test(
+      error.errMsg,
+    )
   )
     return "小程序的位置服务暂不可用。可使用老师网站打卡，并联系机构管理员检查微信位置接口。";
   if (typeof error.errMsg === "string" && error.errMsg.startsWith("getLocation:fail"))
