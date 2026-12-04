@@ -692,6 +692,7 @@ export interface ApiAppOptions {
   readonly parentPickupOperations?: ParentPickupOperations;
   readonly pickupExceptionOperations?: PickupExceptionOperations;
   readonly supplyOperations?: SupplyOperations;
+  readonly teacherAttendance?: import("../modules/teacher-attendance/service.js").TeacherAttendanceService;
   readonly campusStatisticsOperations?: CampusStatisticsOperations;
   readonly operationAuditOperations?:OperationAuditOperations;
   readonly auditReadGuard?:(context:AuditReadContext)=>Promise<boolean>;

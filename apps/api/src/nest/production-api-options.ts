@@ -62,6 +62,7 @@ import { PrismaStudentTransferService } from "../modules/student-transfers/prism
 import { PrismaParentPickupService } from "../modules/pickup/prisma-parent-pickup.service.js";
 import { PrismaCampusStatisticsService } from "../modules/statistics/prisma-campus-statistics.service.js";
 import { PrismaSupplyRequestService } from "../modules/supplies/prisma-supply-request.service.js";
+import { TeacherAttendanceService } from "../modules/teacher-attendance/service.js";
 import { PrismaPickupExceptionService } from "../modules/pickup/prisma-pickup-exception.service.js";
 
 export function createProductionApiOptions(
@@ -129,6 +130,7 @@ export function createProductionApiOptions(
     parentPickupOperations: new PrismaParentPickupService(prisma),
     pickupExceptionOperations: new PrismaPickupExceptionService(prisma),
     supplyOperations: new PrismaSupplyRequestService(prisma),
+    teacherAttendance: new TeacherAttendanceService(prisma),
     campusStatisticsOperations: new PrismaCampusStatisticsService(prisma),
     operationAuditOperations:operationAudit,
     auditReadGuard:context=>operationAudit.canReadLegacy(context),

@@ -1,0 +1,218 @@
+import {
+  ATTENDANCE_SLOTS,
+  type AttendanceCorrection,
+  type AttendanceDay,
+  type AttendanceExceptionInput,
+  type AttendanceRuleInput,
+  type AttendanceSlotDefinition,
+  type AttendanceSlotRecord,
+} from "@student-care/contracts";
+import { businessDate, businessTime, dateShift, statusAt } from "./rules.js";
+
+export interface Assignment {
+  teacher_id: string;
+  name: string;
+  campus_id: string;
+  campus_name: string;
+  from_at: Date;
+  until_at: Date | null;
+  start_date: string | null;
+  user_status: string;
+}
+export interface Rule {
+  id: string;
+  campus_id: string;
+  payload: AttendanceRuleInput;
+}
+export interface Exception extends AttendanceExceptionInput {
+  campus_id: string;
+}
+export interface Fact {
+  teacher_id: string;
+  campus_id: string;
+  date: string;
+  campus_name: string;
+  teacher_name: string;
+  rule_id: string;
+  definition: AttendanceSlotDefinition & { requires_review?: boolean };
+  original_at: Date | null;
+  source: "WEB" | "MINI" | null;
+}
+export interface StatusEvent {
+  teacher_id: string;
+  action: string;
+  at: Date;
+}
+export interface Snapshot {
+  assignments: Assignment[];
+  rules: Rule[];
+  exceptions: Exception[];
+  facts: Fact[];
+  corrections: AttendanceCorrection[];
+  events: StatusEvent[];
+}
+export interface Planned {
+  row: AttendanceSlotRecord;
+  rule: Rule;
+  definition: AttendanceSlotDefinition;
+}
+export interface Projection {
+  days: AttendanceDay[];
+  bySlot: Map<string, Planned>;
+}
+export function slotKey(teacher: string, date: string, slot: string) {
+  return teacher + "/" + date + "/" + slot;
+}
+function group<T>(rows: T[], key: (v: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const values = groups.get(k) ?? [];
+    values.push(row);
+    groups.set(k, values);
+  }
+  return groups;
+}
+function isEnabledAt(member: Assignment, events: StatusEvent[], instant: number) {
+  const last = events.find((e) => e.at.getTime() <= instant);
+  if (last) return last.action === "RESTORED";
+  if (events.length) return events[events.length - 1]!.action === "SUSPENDED";
+  return member.user_status === "ACTIVE";
+}
+export function project(s: Snapshot, month: string, now: Date): Projection {
+  const today = businessDate(now),
+    current = businessTime(now),
+    cutoff = dateShift(today, -7);
+  const groupRules = group(s.rules, (x) => x.campus_id),
+    groups = group(s.assignments, (x) => x.teacher_id),
+    events = group(s.events, (x) => x.teacher_id),
+    exceptions = group(s.exceptions, (x) => x.campus_id + "/" + x.date),
+    corrections = group(s.corrections, (x) => slotKey(x.teacher_id, x.date, x.slot));
+  const facts = new Map(s.facts.map((f) => [slotKey(f.teacher_id, f.date, f.definition.slot), f]));
+  const bySlot = new Map<string, Planned>(),
+    days: AttendanceDay[] = [];
+  const rulesById = new Map(s.rules.map((r) => [r.id, r]));
+  for (const f of s.facts) if (!groups.has(f.teacher_id)) groups.set(f.teacher_id, []);
+  const daysInMonth = new Date(
+    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0),
+  ).getUTCDate();
+  for (const [teacher, members] of groups) {
+    const changes = events.get(teacher) ?? [];
+    for (let n = 1; n <= daysInMonth; n++) {
+      const date = month + "-" + String(n).padStart(2, "0"),
+        weekday = new Date(date + "T00:00:00Z").getUTCDay() || 7;
+      const day: AttendanceDay = {
+        teacher_id: teacher,
+        teacher_name: members[0]?.name ?? "老师",
+        date,
+        slots: [],
+      };
+      for (const slot of ATTENDANCE_SLOTS) {
+        const key = slotKey(teacher, date, slot),
+          fact = facts.get(key);
+        let selected:
+          | {
+              rule: Rule;
+              def: AttendanceSlotDefinition;
+              campusName: string;
+              review: boolean;
+              exempt: boolean;
+              endedAt: number | null;
+            }
+          | undefined;
+        if (fact) {
+          const rule = rulesById.get(fact.rule_id);
+          if (rule) {
+            selected = {
+              rule,
+              def: fact.definition,
+              campusName: fact.campus_name,
+              review: fact.definition.requires_review === true,
+              exempt: false,
+              endedAt: null,
+            };
+            day.teacher_name = fact.teacher_name;
+          }
+        } else {
+          for (const m of members) {
+            if (!m.start_date || m.start_date > date) continue;
+            const rule = groupRules.get(m.campus_id)?.find((r) => r.payload.effective_date <= date);
+            if (!rule || rule.payload.enabled === false) continue;
+            const def = rule.payload.slots.find((x) => x.slot === slot);
+            if (!def) continue;
+            const start = Date.parse(date + "T" + def.open + ":00+08:00"),
+              end = Date.parse(date + "T" + def.close + ":59.999+08:00");
+            // The campus owning the start of the window owns its ledger. A transfer during an open window needs review.
+            if (
+              m.from_at.getTime() > start ||
+              (m.until_at && m.until_at.getTime() <= start) ||
+              !isEnabledAt(m, changes, start)
+            )
+              continue;
+            const overrides = exceptions.get(m.campus_id + "/" + date) ?? [];
+            const exception =
+              overrides.find((x) => x.teacher_id === teacher) ??
+              overrides.find((x) => x.teacher_id === null);
+            const normallyDue = def.enabled && rule.payload.weekdays.includes(weekday),
+              due = exception ? exception.slots.includes(slot) : normallyDue;
+            if (!normallyDue && !due) continue;
+            const review =
+              Boolean(m.until_at && m.until_at.getTime() <= end) ||
+              changes.some(
+                (e) => e.at.getTime() > start && e.at.getTime() <= end && e.action === "SUSPENDED",
+              );
+            if (selected) {
+              if (selected.endedAt === null || selected.endedAt > m.from_at.getTime())
+                selected.review = true;
+              continue;
+            }
+            selected = {
+              rule,
+              def,
+              campusName: m.campus_name,
+              review,
+              exempt: !due,
+              endedAt: m.until_at?.getTime() ?? null,
+            };
+          }
+        }
+        if (!selected) continue;
+        const { rule, def, review, exempt, campusName } = selected;
+        const history = corrections.get(key) ?? [],
+          approved = history.find((x) => x.status === "APPROVED");
+        const actual =
+          approved?.actual_time ?? (fact?.original_at ? businessTime(fact.original_at) : null);
+        const elapsed = date < today || (date === today && current > def.close);
+        const started = date < today || (date === today && current >= def.open);
+        const status = actual
+          ? statusAt(def, actual)
+          : exempt
+            ? "EXEMPT"
+            : review
+              ? "REVIEW"
+              : elapsed
+                ? "MISSING"
+                : "PENDING";
+        const row: AttendanceSlotRecord = {
+          slot,
+          campus_id: rule.campus_id,
+          campus_name: campusName,
+          target: def.target,
+          open: def.open,
+          close: def.close,
+          status,
+          actual_time: actual,
+          onsite_time: fact?.original_at ? businessTime(fact.original_at) : null,
+          onsite_source: fact?.source ?? null,
+          source: approved ? "MANUAL" : (fact?.source ?? null),
+          can_correct:
+            !exempt && started && date >= cutoff && !history.some((x) => x.status === "PENDING"),
+        };
+        bySlot.set(key, { row, rule, definition: def });
+        day.slots.push(row);
+      }
+      if (day.slots.length) days.push(day);
+    }
+  }
+  return { days, bySlot };
+}

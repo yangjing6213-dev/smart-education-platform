@@ -1,0 +1,484 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import { createApiApp } from "../src/nest/api-app.js";
+import type { TrustedAuthResult } from "@student-care/auth";
+import type { IdentityCapability } from "@student-care/contracts";
+import type { AddressInfo } from "node:net";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client.js";
+import {
+  TeacherAttendanceService,
+  type TeacherAttendanceContext,
+} from "../src/modules/teacher-attendance/service.js";
+import type { AdminAttendanceView, StaffAttendanceView } from "@student-care/contracts";
+import {
+  checkLocation,
+  summarize,
+  statusAt,
+  businessDate,
+  intervalContains,
+} from "../src/modules/teacher-attendance/rules.js";
+import type {
+  AttendanceDay,
+  AttendanceSlotRecord,
+  AttendanceSlotDefinition,
+} from "@student-care/contracts";
+const definition: AttendanceSlotDefinition = {
+  slot: "AM_IN",
+  enabled: true,
+  target: "08:30",
+  open: "07:30",
+  close: "10:00",
+  grace: 5,
+};
+test("200 metre boundary, accuracy and freshness use unrounded distance", () => {
+  const now = new Date("2026-12-08T00:30:00Z");
+  for (const distance of [199, 200, 201]) {
+    const latitude = ((distance / 6371008.8) * 180) / Math.PI;
+    const input = { latitude, longitude: 0, accuracy: 50, located_at: now.toISOString() };
+    if (distance > 200)
+      assert.throws(
+        () => checkLocation(input, { latitude: 0, longitude: 0 }, now),
+        /OUTSIDE_RADIUS/,
+      );
+    else assert.ok(checkLocation(input, { latitude: 0, longitude: 0 }, now) <= 200.0000001);
+  }
+  assert.throws(
+    () =>
+      checkLocation(
+        { latitude: 0, longitude: 0, accuracy: 51, located_at: now.toISOString() },
+        { latitude: 0, longitude: 0 },
+        now,
+      ),
+    /LOCATION_ACCURACY/,
+  );
+  assert.throws(
+    () =>
+      checkLocation(
+        { latitude: 0, longitude: 0, accuracy: 5, located_at: "2026-12-07T18:00:00Z" },
+        { latitude: 0, longitude: 0 },
+        now,
+      ),
+    /LOCATION_STALE/,
+  );
+});
+test("server uses China business date and inclusive minute boundaries", () => {
+  assert.equal(businessDate(new Date("2026-12-31T17:00:00Z")), "2027-01-01");
+  assert.equal(intervalContains(definition, "10:00"), true);
+  assert.equal(statusAt(definition, "08:35"), "NORMAL");
+  assert.equal(statusAt(definition, "08:36"), "LATE");
+  assert.equal(statusAt({ ...definition, slot: "PM_OUT", target: "18:00" }, "17:54"), "EARLY");
+});
+test("monthly counts deduplicate days across campuses and distinguish manual facts", () => {
+  function slot(
+    code: AttendanceSlotRecord["status"],
+    source: AttendanceSlotRecord["source"],
+  ): AttendanceSlotRecord {
+    return {
+      ...definition,
+      campus_id: "a",
+      campus_name: "模拟校区",
+      status: code,
+      actual_time: source ? "08:35" : null,
+      source,
+      can_correct: false,
+    };
+  }
+  const row: AttendanceDay = {
+    date: "2026-12-08",
+    teacher_id: "x",
+    teacher_name: "模拟老师",
+    slots: [slot("LATE", "WEB"), slot("MISSING", null)],
+  };
+  const days = [
+    row,
+    { ...row, slots: [slot("EARLY", "MANUAL")] },
+    { ...row, date: "2026-12-09", slots: [slot("PENDING", null)] },
+  ];
+  assert.deepEqual(summarize(days, "2026-12-08"), {
+    scheduled_days: 2,
+    due_days: 1,
+    punched_days: 1,
+    onsite_days: 1,
+    complete_days: 0,
+    abnormal_days: 1,
+    late_count: 1,
+    early_count: 1,
+    missing_count: 1,
+    manual_count: 1,
+  });
+});
+
+const connection = process.env.TEST_TEACHER_ATTENDANCE_DATABASE_URL;
+test(
+  "synthetic PostgreSQL: transfer, concurrent clock-in, correction, monthly rollup, scope and exceptions",
+  { skip: !connection, timeout: 90000 },
+  async (t) => {
+    const url = new URL(connection!);
+    assert.ok(
+      ["localhost", "127.0.0.1"].includes(url.hostname) &&
+        url.port === "56549" &&
+        url.pathname === "/teacher_attendance_test",
+    );
+    const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: connection! }) });
+    const tenant = randomUUID(),
+      a = randomUUID(),
+      b = randomUUID(),
+      teacher = randomUUID(),
+      manager = randomUUID(),
+      other = randomUUID(),
+      guardian = randomUUID();
+    const member = randomUUID(),
+      memberB = randomUUID(),
+      adminMember = randomUUID(),
+      otherMember = randomUUID(),
+      parentMember = randomUUID();
+    const early = new Date("2026-01-01T00:00:00Z");
+    const date = "2031-06-05",
+      month = "2031-06";
+    let clock = new Date("2031-06-01T00:00:00Z");
+    const service = new TeacherAttendanceService(db, () => clock);
+    function identity(
+      actor: string,
+      campus: string,
+      capabilities: IdentityCapability[],
+    ): TrustedAuthResult {
+      return {
+        trusted: true,
+        session: {
+          trusted: true,
+          status: "ACTIVE",
+          actor_id: actor,
+          expires_at: "2099-01-01T00:00:00Z",
+        },
+        identity: { actor_id: actor, display_name: "模拟考勤身份" },
+        memberships: [{ tenant_id: tenant, campus_ids: [campus], status: "ACTIVE", capabilities }],
+      };
+    }
+    const identities: Record<string, TrustedAuthResult> = {
+      teacher: identity(teacher, a, ["task:read"]),
+      administrator: identity(manager, a, ["memberships:manage"]),
+      parent: identity(guardian, a, ["binding:read"]),
+    };
+    const app = await createApiApp({
+      teacherAttendance: service,
+      getTrustedAuthResult: async (r) => identities[String(r.headers.authorization ?? "")],
+    });
+    await app.listen(0, "127.0.0.1");
+    t.after(() => app.close());
+    const origin = "http://127.0.0.1:" + (app.getHttpServer().address() as AddressInfo).port;
+    const http = (path: string, token: string, body?: unknown) =>
+      fetch(origin + path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { authorization: token, "content-type": "application/json" },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    const managerA: TeacherAttendanceContext = { tenant, campus: a, actor: manager, manager: true };
+    const managerB = { ...managerA, campus: b },
+      staffA = { tenant, campus: a, actor: teacher, manager: false },
+      staffB = { ...staffA, campus: b };
+    const restricted = { ...managerB, actor: other };
+    function punch(source: "WEB" | "MINI", slot: "AM_IN" | "PM_IN" = "AM_IN") {
+      return {
+        date,
+        slot,
+        source,
+        latitude: 0,
+        longitude: 0,
+        accuracy: 10,
+        located_at: clock.toISOString(),
+      };
+    }
+    const rule = {
+      effective_date: date,
+      point_name: "模拟考勤点",
+      latitude: 0,
+      longitude: 0,
+      accuracy: 10,
+      weekdays: [1, 2, 3, 4, 5, 6, 7],
+      slots: [
+        definition,
+        { ...definition, slot: "AM_OUT", open: "11:15", target: "12:00", close: "12:45" },
+        { ...definition, slot: "PM_IN", open: "13:00", target: "14:00", close: "15:30" },
+        { ...definition, slot: "PM_OUT", open: "17:00", target: "18:00", close: "20:00" },
+      ],
+    };
+    try {
+      await db.tenant.create({
+        data: {
+          id: tenant,
+          name: "模拟教师考勤机构",
+          slug: "attendance-test-" + tenant,
+          status: "ACTIVE",
+        },
+      });
+      await db.campus.createMany({
+        data: [a, b].map((id, i) => ({
+          tenantId: tenant,
+          id,
+          name: "模拟校区" + i,
+          status: "ACTIVE",
+        })),
+      });
+      await db.user.createMany({
+        data: [teacher, manager, other, guardian].map((id) => ({ id, status: "ACTIVE" })),
+      });
+      const ids = [member, adminMember, otherMember, parentMember],
+        users = [teacher, manager, other, guardian],
+        roles = ["STAFF", "INSTITUTION_ADMIN", "INSTITUTION_ADMIN", "GUARDIAN"];
+      await db.membership.createMany({
+        data: ids.map((id, i) => ({
+          id,
+          tenantId: tenant,
+          userId: users[i]!,
+          role: roles[i]!,
+          status: "ACTIVE",
+          createdAt: early,
+        })),
+      });
+      await db.membershipCampus.createMany({
+        data: [
+          [member, a],
+          [adminMember, a],
+          [adminMember, b],
+          [otherMember, b],
+          [parentMember, a],
+        ].map((pair) => ({
+          tenantId: tenant,
+          membershipId: pair[0]!,
+          campusId: pair[1]!,
+          createdAt: early,
+        })),
+      });
+      await service.write(managerA, "rules", rule);
+      await service.write(managerB, "rules", {
+        ...rule,
+        slots: rule.slots.map((s) => (s.slot === "AM_OUT" ? { ...s, open: "11:50" } : s)),
+      });
+      await service.write(managerA, "enroll", { teacher_id: teacher, start_date: date });
+      await service.write(managerA, "exception", {
+        date: "2031-06-06",
+        teacher_id: null,
+        slots: [],
+        reason: "模拟校区休息日",
+      });
+      await assert.rejects(service.read({ ...staffA, actor: guardian }, month), /FORBIDDEN_SCOPE/);
+      await assert.rejects(service.read({ ...restricted, campus: a }, month), /FORBIDDEN_SCOPE/);
+      const pre = (await service.read(staffA, month)) as StaffAttendanceView;
+      assert.ok(pre.days.every((d) => d.date >= date));
+      assert.equal(pre.summary.missing_count, 0);
+      assert.equal(
+        pre.days.find((d) => d.date === "2031-06-06")?.slots.every((s) => s.status === "EXEMPT"),
+        true,
+      );
+      clock = new Date(date + "T08:38:00+08:00");
+      const staffPath = "/staff/teacher-attendance?month=" + month;
+      const live = await http(staffPath, "teacher");
+      assert.equal(live.status, 200);
+      assert.equal(live.headers.get("cache-control"), "private, no-store");
+      assert.equal(
+        ((await live.json()) as { data: StaffAttendanceView }).data.current_slot,
+        "AM_IN",
+      );
+      assert.equal((await http(staffPath, "")).status, 401);
+      assert.equal((await http(staffPath, "parent")).status, 403);
+      assert.equal((await http("/admin/teacher-attendance?month=" + month, "teacher")).status, 403);
+      const bad = await http("/staff/teacher-attendance/punch", "teacher", {
+        ...punch("WEB"),
+        accuracy: 90,
+      });
+      assert.equal(bad.status, 400);
+      assert.equal(
+        ((await bad.json()) as { error: { code: string } }).error.code,
+        "LOCATION_ACCURACY",
+      );
+      const outside = await http("/staff/teacher-attendance/punch", "teacher", {
+        ...punch("MINI"),
+        latitude: 1,
+      });
+      assert.equal(outside.status, 422);
+      assert.equal(
+        ((await outside.json()) as { error: { code: string } }).error.code,
+        "OUTSIDE_RADIUS",
+      );
+      await assert.rejects(
+        service.write(staffA, "punch", { ...punch("WEB"), latitude: 1 }),
+        /OUTSIDE_RADIUS/,
+      );
+      const [web, mini] = await Promise.all([
+        http("/staff/teacher-attendance/punch", "teacher", punch("WEB")),
+        http("/staff/teacher-attendance/punch", "teacher", punch("MINI")),
+      ]);
+      assert.equal(web.status, 201);
+      assert.equal(mini.status, 201);
+      assert.deepEqual(await web.json(), { data: { saved: true } });
+      const readA = (await service.read(staffA, month)) as StaffAttendanceView;
+      assert.equal(readA.summary.punched_days, 1);
+      assert.equal(readA.summary.late_count, 1);
+      assert.equal(readA.summary.missing_count, 0);
+      const rows = await db.$queryRaw<
+        { n: number }[]
+      >`SELECT count(*)::int AS n FROM teacher_attendance_facts WHERE tenant_id=${tenant}::uuid`;
+      assert.equal(rows[0]?.n, 1);
+      clock = new Date(date + "T11:45:00+08:00");
+      await db.membership.update({
+        where: { tenantId_id: { tenantId: tenant, id: member } },
+        data: { status: "REVOKED", updatedAt: clock },
+      });
+      await db.membership.create({
+        data: {
+          id: memberB,
+          tenantId: tenant,
+          userId: teacher,
+          role: "STAFF",
+          status: "ACTIVE",
+          createdAt: clock,
+        },
+      });
+      await db.membershipCampus.create({
+        data: { tenantId: tenant, membershipId: memberB, campusId: b, createdAt: clock },
+      });
+      await assert.rejects(service.read(staffA, month), /FORBIDDEN_SCOPE/);
+      assert.equal(
+        (await service.read(staffB, month)).days
+          .find((d) => d.date === date)
+          ?.slots.find((s) => s.slot === "AM_OUT")?.status,
+        "REVIEW",
+      );
+      clock = new Date(date + "T14:00:00+08:00");
+      await service.write(staffB, "punch", punch("WEB", "PM_IN"));
+      await service.write(staffB, "correct", {
+        date,
+        slot: "AM_OUT",
+        actual_time: "12:00",
+        reason: "模拟调校交接补卡",
+      });
+      const old = (await service.read(managerA, month)) as AdminAttendanceView,
+        id = old.corrections[0]!.id;
+      await assert.rejects(
+        service.write(staffB, "correct", {
+          date,
+          slot: "AM_OUT",
+          actual_time: "12:01",
+          reason: "模拟重复",
+        }),
+        /ALREADY_PENDING/,
+      );
+      await assert.rejects(
+        service.write(restricted, "review", { decision: "APPROVED", reason: "模拟跨校复核" }, id),
+        /CONFLICT/,
+      );
+      await service.write(
+        managerA,
+        "review",
+        { decision: "RETURNED", reason: "模拟核对后请补充" },
+        id,
+      );
+      await service.write(staffB, "correct", {
+        date,
+        slot: "AM_OUT",
+        actual_time: "12:01",
+        reason: "模拟补充交接说明",
+      });
+      const id2 = (await service.read(managerA, month)).corrections.find(
+        (c) => c.status === "PENDING",
+      )!.id;
+      await service.write(
+        managerA,
+        "review",
+        { decision: "APPROVED", reason: "模拟复核通过" },
+        id2,
+      );
+      const aggregate = (await service.read(managerB, month, true)) as AdminAttendanceView;
+      assert.equal(aggregate.summary.punched_days, 1);
+      assert.equal(aggregate.summary.manual_count, 1);
+      assert.equal(aggregate.campus_reports.length, 2);
+      assert.equal(
+        aggregate.campus_reports.reduce((sum, x) => sum + x.summary.punched_days, 0),
+        2,
+      );
+      const onlyB = (await service.read(restricted, month, true)) as AdminAttendanceView;
+      assert.equal(
+        onlyB.days.find((d) => d.date === date)?.slots.some((s) => s.slot === "AM_OUT"),
+        false,
+      );
+      const narrowed = (await service.read(
+        { ...managerA, allowedCampuses: [a] },
+        month,
+        true,
+      )) as AdminAttendanceView;
+      assert.deepEqual(
+        narrowed.campus_reports.map((s) => s.campus_id),
+        [a],
+      );
+      assert.equal(onlyB.campus_reports.length, 1);
+      assert.equal(onlyB.summary.manual_count, 0);
+      const own = (await service.read(staffB, month)) as StaffAttendanceView;
+      assert.equal(own.summary.manual_count, 1);
+      assert.equal(own.corrections.length, 2);
+      assert.equal(JSON.stringify(own).includes("latitude"), false);
+      const original = own.days.find((d) => d.date === date)?.slots.find((s) => s.slot === "AM_IN");
+      assert.equal(original?.onsite_time, "08:38");
+      await service.write(managerB, "rules", {
+        ...rule,
+        effective_date: "2031-06-06",
+        enabled: false,
+      });
+      const paused = (await service.read(staffB, month)) as StaffAttendanceView;
+      assert.equal(
+        paused.days.some((d) => d.date > date),
+        false,
+      );
+      assert.equal(paused.summary.punched_days, 1);
+      await service.write(managerB, "rules", {
+        ...rule,
+        effective_date: "2031-06-08",
+        enabled: true,
+      });
+      const resumed = await service.read(staffB, month);
+      assert.ok(resumed.days.some((d) => d.date === "2031-06-08"));
+      assert.ok(!resumed.days.some((d) => d.date === "2031-06-07"));
+      await db.membership.update({
+        where: { tenantId_id: { tenantId: tenant, id: memberB } },
+        data: { status: "REVOKED", updatedAt: clock },
+      });
+      const switched = randomUUID();
+      await db.membership.create({
+        data: {
+          id: switched,
+          tenantId: tenant,
+          userId: teacher,
+          role: "GUARDIAN",
+          status: "ACTIVE",
+          createdAt: clock,
+        },
+      });
+      await db.membershipCampus.create({
+        data: { tenantId: tenant, membershipId: switched, campusId: b, createdAt: clock },
+      });
+      identities.teacher = identity(teacher, b, ["task:read"]);
+      assert.equal((await http(staffPath, "teacher")).status, 403);
+      const audit = await http("/admin/teacher-attendance?month=" + month, "administrator");
+      assert.equal(audit.status, 200);
+      assert.equal(
+        ((await audit.json()) as { data: AdminAttendanceView }).data.summary.manual_count,
+        1,
+      );
+    } finally {
+      await db.$transaction(async (tx) => {
+        await tx.$executeRaw`DELETE FROM teacher_attendance_corrections WHERE tenant_id=${tenant}::uuid`;
+        await tx.$executeRaw`DELETE FROM teacher_attendance_facts WHERE tenant_id=${tenant}::uuid`;
+        await tx.$executeRaw`DELETE FROM teacher_attendance_exceptions WHERE tenant_id=${tenant}::uuid`;
+        await tx.$executeRaw`DELETE FROM teacher_attendance_enrollments WHERE tenant_id=${tenant}::uuid`;
+        await tx.$executeRaw`DELETE FROM teacher_attendance_rules WHERE tenant_id=${tenant}::uuid`;
+        await tx.membershipCampus.deleteMany({ where: { tenantId: tenant } });
+        await tx.membership.deleteMany({ where: { tenantId: tenant } });
+        await tx.campus.deleteMany({ where: { tenantId: tenant } });
+        await tx.tenant.deleteMany({ where: { id: tenant } });
+        await tx.user.deleteMany({ where: { id: { in: [teacher, manager, other, guardian] } } });
+      });
+      await db.$disconnect();
+    }
+  },
+);
