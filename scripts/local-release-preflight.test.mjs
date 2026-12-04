@@ -271,7 +271,8 @@ test("each package command exists and the Taro test command points at the curren
   const miniTests = (await readdir(join(repositoryRoot, "apps/mini-program-taro/test"))).filter(
     (name) => name.endsWith(".test.mjs"),
   );
-  assert.equal(miniTests.length, 36);
+  assert.equal(miniTests.length, 51);
+  assert.ok(miniTests.includes("staff-attendance.test.mjs"));
   assert.equal(
     matrix.find(({ id }) => id === "mini:test").args.at(-1),
     "apps/mini-program-taro/test/*.test.mjs",

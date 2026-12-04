@@ -2,6 +2,8 @@
 
 负责人已发出上线、推送与部署指令。发布目标沿用既有 GitHub 分支、腾讯云合成试用环境和微信应用。先复跑发布检查并封存候选，再核对公开页面与同包小程序。涉及已有试用数据库的新表、列权限和微信定位接口开通按各自范围核对授权。
 
+MODIFY `scripts/local-release-preflight.test.mjs`，精确检查当前 51 个小程序测试文件，原 36 文件断言已落后于分支。
+
 本次发布准备写集为 `.gitattributes`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/admin-web/test/invited-staff-library.test.mjs`、`docs/operations/teacher-attendance-release-privileges.sql`，以及独立目录 `artifacts/teacher-attendance-release/` 中的合成测试、打包及验收输出。资料库回归补齐现有身份读取的合成模拟，保留原业务断言。
 
 ### 教师考勤 · 已确认方案的本地开发（2026-12-04）
