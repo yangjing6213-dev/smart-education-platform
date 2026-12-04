@@ -29,6 +29,7 @@ export default defineAppConfig({
     "pages/parent/leave/index",
     "pages/parent/health-notices/index",
     "pages/staff/workbench/index",
+    "pages/staff/attendance/index",
     "pages/staff/learning/index",
     "pages/staff/supplies/index",
     "pages/admin/supplies/index",
@@ -50,4 +51,8 @@ export default defineAppConfig({
     backgroundColor: "#F5F8EC",
   },
   style: "v2",
+  requiredPrivateInfos: ["getLocation"],
+  permission: {
+    "scope.userLocation": { desc: "主动打卡时定位一次，核验校区 200 米范围。" },
+  },
 });

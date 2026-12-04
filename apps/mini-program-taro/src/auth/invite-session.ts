@@ -276,7 +276,16 @@ export class InviteSession {
       response.statusCode < 200 ||
       response.statusCode >= 300
     ) {
-      throw Object.assign(new Error("账号服务未完成请求。"), { statusCode: response.statusCode });
+      const failure = Object.assign(new Error("账号服务未完成请求。"), { statusCode: response.statusCode });
+      if (/^\/staff\/teacher-attendance(?:[/?]|$)/u.test(path) && object(response.data) && object(response.data.error)) {
+        const { code, distance_m } = response.data.error;
+        if (typeof code === "string" && /^[A-Z_]{3,40}$/u.test(code)) {
+          Object.assign(failure, { code });
+          if (code === "OUTSIDE_RADIUS" && typeof distance_m === "number" && Number.isFinite(distance_m) && distance_m >= 0)
+            Object.assign(failure, { distance_m });
+        }
+      }
+      throw failure;
     }
     const data = payload(response.data);
     if (data === undefined) throw new Error("账号服务响应格式不正确。");
@@ -292,7 +301,8 @@ export class InviteSession {
     const day = method === "GET" ? /^\/staff\/attendance-records\?service_date=(\d{4}-\d{2}-\d{2})$/u.exec(path)?.[1] : undefined;
     const date = day ? new Date(day + "T00:00:00.000Z") : undefined;
     const dayQuery = date !== undefined && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    const attendanceMonth = method === "GET" && /^\/staff\/teacher-attendance\?month=20\d\d-(?:0[1-9]|1[0-2])$/u.test(path);
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;

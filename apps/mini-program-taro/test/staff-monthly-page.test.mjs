@@ -61,6 +61,7 @@ test("monthly route preserves every existing route and provides a permission-gat
     "parent/leave",
     "parent/health-notices",
     "staff/workbench",
+    "staff/attendance",
     "staff/pickup",
     "staff/care-record",
     "staff/daily-report",

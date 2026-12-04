@@ -229,6 +229,7 @@ export default function StaffWorkbenchPage() {
 
       <View className="staff-footer-actions">
        {[
+        ["/web/staff/attendance","/pages/staff/attendance/index","考勤打卡"],
         ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
         ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
         ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
