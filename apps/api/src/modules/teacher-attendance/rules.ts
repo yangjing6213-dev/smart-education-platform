@@ -1,5 +1,8 @@
 import {
   ATTENDANCE_SLOTS,
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  isAttendanceRadius,
+  type AttendanceRadius,
   type AttendanceRuleInput,
   type AttendanceSlot,
   type AttendanceSlotDefinition,
@@ -11,7 +14,7 @@ const messages = {
   UNAUTHENTICATED: "请先登录。",
   FORBIDDEN_SCOPE: "当前账号无权进行此操作。",
   NOT_SCHEDULED: "当前校区或时段尚无有效排班。",
-  OUTSIDE_RADIUS: "当前位置已超出校区 200 米打卡范围。",
+  OUTSIDE_RADIUS: "当前位置已超出校区打卡范围。",
   LOCATION_ACCURACY: "定位精度不足，请到开阔处重试。",
   LOCATION_STALE: "定位已过期，请重新定位。",
   WINDOW_CLOSED: "当前不在该时段的打卡窗口内。",
@@ -26,6 +29,7 @@ export class AttendanceProblem extends Error {
     readonly code: keyof typeof messages,
     readonly status: number,
     readonly distance?: number,
+    readonly radius?: AttendanceRadius,
   ) {
     super(code);
   }
@@ -33,8 +37,12 @@ export class AttendanceProblem extends Error {
     return {
       error: {
         code: this.code,
-        message: messages[this.code],
+        message:
+          this.radius === undefined
+            ? messages[this.code]
+            : `当前位置已超出校区 ${this.radius} 米打卡范围。`,
         ...(this.distance === undefined ? {} : { distance_m: Math.round(this.distance) }),
+        ...(this.radius === undefined ? {} : { radius_m: this.radius }),
       },
     };
   }
@@ -88,7 +96,9 @@ export function validAccuracy(n: unknown): boolean {
 }
 export function ruleInput(value: unknown): AttendanceRuleInput {
   const optional =
-    typeof value === "object" && value !== null && "enabled" in value ? ["enabled"] : [];
+    typeof value === "object" && value !== null
+      ? ["enabled", "radius_m"].filter((key) => key in value)
+      : [];
   if (
     !record(value, [
       "effective_date",
@@ -100,7 +110,8 @@ export function ruleInput(value: unknown): AttendanceRuleInput {
       "slots",
       ...optional,
     ]) ||
-    (optional.length > 0 && typeof value.enabled !== "boolean") ||
+    ("enabled" in value && typeof value.enabled !== "boolean") ||
+    ("radius_m" in value && !isAttendanceRadius(value.radius_m)) ||
     !validDate(value.effective_date) ||
     !validText(value.point_name, 80) ||
     !validPoint(value) ||
@@ -151,7 +162,7 @@ export function validateOverride(rule: AttendanceRuleInput, slots: AttendanceSlo
 }
 export function checkLocation(
   point: { latitude: number; longitude: number; accuracy: number; located_at: string },
-  center: { latitude: number; longitude: number },
+  center: Pick<AttendanceRuleInput, "latitude" | "longitude" | "radius_m">,
   now: Date,
 ): number {
   if (!validPoint(point) || !validPoint(center)) reject("INVALID_INPUT");
@@ -166,7 +177,9 @@ export function checkLocation(
       Math.cos(radians(point.latitude)) *
       Math.sin(radians(point.longitude - center.longitude) / 2) ** 2;
   const distance = 2 * 6371008.8 * Math.asin(Math.sqrt(Math.min(1, angle)));
-  if (distance > 200 + 1e-9) throw new AttendanceProblem("OUTSIDE_RADIUS", 422, distance);
+  const radius = center.radius_m === undefined ? DEFAULT_ATTENDANCE_RADIUS_M : center.radius_m;
+  if (!isAttendanceRadius(radius)) reject("UNAVAILABLE", 503);
+  if (distance > radius + 1e-9) throw new AttendanceProblem("OUTSIDE_RADIUS", 422, distance, radius);
   return distance;
 }
 export function intervalContains(d: AttendanceSlotDefinition, time: string): boolean {

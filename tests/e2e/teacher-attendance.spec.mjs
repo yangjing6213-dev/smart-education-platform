@@ -76,6 +76,7 @@ test(
     await service.write(adminScope, "rules", {
       point_name: "模拟中心点",
       effective_date: yesterday,
+      radius_m: 100,
       latitude: 0,
       longitude: 0,
       accuracy: 10,
@@ -119,7 +120,10 @@ test(
     const site = await startRoleSites(t, api, {
       root,
       run: resolve(root, "artifacts/rc-a1652/run"),
-      distDirs: { user: ".next-attendance", admin: ".next-attendance" },
+      distDirs: {
+        user: process.env.TASK20_NEXT_DIST_DIR ?? ".next-attendance",
+        admin: process.env.TASK20_NEXT_ADMIN_DIST_DIR ?? ".next-attendance",
+      },
     });
     const browser = await chromium.launch({
       headless: true,
@@ -128,7 +132,7 @@ test(
     t.after(() => browser.close());
     const tc = await browser.newContext({
       permissions: ["geolocation"],
-      geolocation: { latitude: 0, longitude: 0.01, accuracy: 10 },
+      geolocation: { latitude: 0, longitude: 0.0012, accuracy: 10 },
       viewport: { width: 390, height: 844 },
     });
     const ac = await browser.newContext();
@@ -152,8 +156,9 @@ test(
       assert.equal(sessionCookie.expires > 0, user === "teacher.qa");
     }
     await teacher.goto(site + "/web/staff/attendance");
+    await teacher.getByText(/核对是否在校区 100 米内/).waitFor();
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
-    await teacher.getByRole("alert").filter({ hasText: "超出校区" }).waitFor();
+    await teacher.getByRole("alert").filter({ hasText: "超出校区 100 米打卡范围" }).waitFor();
     await tc.setGeolocation({ latitude: 0, longitude: 0, accuracy: 86 });
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
     await teacher.getByRole("alert").filter({ hasText: "精度约 86 米" }).waitFor();
@@ -220,6 +225,16 @@ test(
       new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 2)),
     ).slice(0, 7);
     await admin.getByRole("button", { name: "考勤规则" }).click();
+    const radius = admin.getByLabel("打卡范围", { exact: true });
+    assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
+    assert.equal(await radius.inputValue(), "100");
+    await radius.selectOption("50");
+    await admin.getByRole("button", { name: "保存校区规则" }).click();
+    await admin.getByText("校区考勤规则已保存。", { exact: true }).waitFor();
+    await admin.getByText(/查看规则及生效记录/).click();
+    await admin.getByText(/打卡范围 50 米/).waitFor();
+    const todayReadback = await mobileRead();
+    assert.equal((await todayReadback.json()).data.radius_m, 100);
     await admin.locator("input[name=date]").fill(nextMonth + "-02");
     await admin.getByLabel("调整原因").fill("合成校历调休");
     await admin.getByRole("button", { name: "保存日历例外" }).click();

@@ -2,6 +2,7 @@ import {parseLearningSafetyFilter} from "../../../../packages/contracts/src/camp
 import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
 import { parseStatisticsFilter } from "../../../../packages/contracts/src/campus-statistics.ts";
+import { isAttendanceRadius } from "../../../../packages/contracts/src/teacher-attendance.ts";
 export type InviteRole = "PARENT" | "STAFF" | "ADMIN";
 export type InviteSessionStatus = "SIGNED_OUT" | "CHECKING" | "BUSY" | "READY" | "ERROR";
 
@@ -291,11 +292,14 @@ export class InviteSession {
     ) {
       const failure = Object.assign(new Error("账号服务未完成请求。"), { statusCode: response.statusCode });
       if (/^\/staff\/teacher-attendance(?:[/?]|$)/u.test(path) && object(response.data) && object(response.data.error)) {
-        const { code, distance_m } = response.data.error;
+        const { code, distance_m, radius_m } = response.data.error;
         if (typeof code === "string" && /^[A-Z_]{3,40}$/u.test(code)) {
           Object.assign(failure, { code });
-          if (code === "OUTSIDE_RADIUS" && typeof distance_m === "number" && Number.isFinite(distance_m) && distance_m >= 0)
-            Object.assign(failure, { distance_m });
+          if (code === "OUTSIDE_RADIUS") {
+            if (typeof distance_m === "number" && Number.isFinite(distance_m) && distance_m >= 0)
+              Object.assign(failure, { distance_m });
+            if (isAttendanceRadius(radius_m)) Object.assign(failure, { radius_m });
+          }
         }
       }
       throw failure;

@@ -53,6 +53,6 @@ export default defineAppConfig({
   style: "v2",
   requiredPrivateInfos: ["getLocation"],
   permission: {
-    "scope.userLocation": { desc: "主动打卡时定位一次，核验校区 200 米范围。" },
+    "scope.userLocation": { desc: "主动打卡时定位一次，核验是否在校区打卡范围内。" },
   },
 });

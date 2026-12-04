@@ -1,10 +1,11 @@
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
-import type {
-  AdminAttendanceView,
-  AttendanceCorrection,
-  AttendanceExceptionInput,
-  StaffAttendanceView,
-  TeacherPunchInput,
+import {
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  type AdminAttendanceView,
+  type AttendanceCorrection,
+  type AttendanceExceptionInput,
+  type StaffAttendanceView,
+  type TeacherPunchInput,
 } from "@student-care/contracts";
 import {
   businessDate,
@@ -219,9 +220,13 @@ export class TeacherAttendanceService {
               x.row.status === "PENDING" &&
               intervalContains({ ...x.definition, enabled: true }, businessTime(now)),
           );
+          const rule =
+            current?.rule ??
+            data.rules.find((x) => x.campus_id === c.campus && x.payload.effective_date <= today);
           return {
             ...base,
             current_slot: current?.row.slot ?? null,
+            radius_m: rule?.payload.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M,
             enrolled_from: data.assignments.find((x) => x.start_date)?.start_date ?? null,
           };
         }

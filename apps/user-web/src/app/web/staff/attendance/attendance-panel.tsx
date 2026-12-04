@@ -325,7 +325,7 @@ export function AttendancePanel() {
               {view.current_slot ? (
                 <>
                   <p>
-                    点击后仅获取本次位置。校区范围为 200 米；设备定位不准确时可重新定位或申请补卡。
+                    点击后仅获取本次位置，核对是否在校区 {view.radius_m} 米内。定位不准确时可重试或申请补卡。
                   </p>
                   <button className={styles.primary} disabled={busy} onClick={punch}>
                     {busy ? "正在处理…" : names[view.current_slot] + "打卡"}

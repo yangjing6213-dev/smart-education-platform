@@ -135,7 +135,7 @@ test("unusable or stale readings and leaving the page never produce a punch", as
   assert.match(describeAttendanceError({ errMsg: "getLocation:fail auth deny" }), /定位权限/);
 });
 
-test("session enables only the attendance month GET and safely reports the server's distance", async () => {
+test("session enables only the attendance month GET and safely reports the server's distance and radius", async () => {
   const stored = { accessToken: "s".repeat(43), expiresAt: "2099-01-01T00:00:00Z" };
   const calls = [];
   const session = new InviteSession({
@@ -163,6 +163,7 @@ test("session enables only the attendance month GET and safely reports the serve
             error: {
               code: "OUTSIDE_RADIUS",
               distance_m: 238.1,
+              radius_m: 100,
               message: "untrusted",
               latitude: 30,
             },
@@ -186,7 +187,8 @@ test("session enables only the attendance month GET and safely reports the serve
     /路径无效/,
   );
   await assert.rejects(session.postAuthenticated("/staff/teacher-attendance/punch", {}), (e) => {
-    assert.match(describeAttendanceError(e), /238.*200/);
+    assert.equal(e.radius_m, 100);
+    assert.match(describeAttendanceError(e), /238.*100/);
     assert.doesNotMatch(JSON.stringify(e), /latitude|untrusted/);
     return true;
   });
@@ -251,6 +253,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
     month: "2026-12",
     campus_id: row.campus_id,
     campus_name: row.campus_name,
+    radius_m: 50,
     enrolled_from: "2026-12-01",
     current_slot: "AM_IN",
     summary,
@@ -378,6 +381,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   render();
   events.show();
   await settle();
+  assert.match(label(tree), /校区 50 米内/);
   assert.equal(locationCalls, 0);
   const punch = button("上午上班打卡");
   assert.ok(punch);

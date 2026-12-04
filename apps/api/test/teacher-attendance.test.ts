@@ -33,18 +33,21 @@ const definition: AttendanceSlotDefinition = {
   close: "10:00",
   grace: 5,
 };
-test("200 metre boundary, accuracy and freshness use unrounded distance", () => {
+test("all configured radii and the legacy 200 metre default use unrounded distance", () => {
   const now = new Date("2026-12-08T00:30:00Z");
-  for (const distance of [199, 200, 201]) {
-    const latitude = ((distance / 6371008.8) * 180) / Math.PI;
-    const input = { latitude, longitude: 0, accuracy: 50, located_at: now.toISOString() };
-    if (distance > 200)
-      assert.throws(
-        () => checkLocation(input, { latitude: 0, longitude: 0 }, now),
-        /OUTSIDE_RADIUS/,
-      );
-    else assert.ok(checkLocation(input, { latitude: 0, longitude: 0 }, now) <= 200.0000001);
+  for (const radius of [50, 100, 200, undefined] as const) {
+    const limit = radius ?? 200;
+    const center = { latitude: 0, longitude: 0, ...(radius === undefined ? {} : { radius_m: radius }) };
+    for (const distance of [limit - 1, limit, limit + 0.1]) {
+      const latitude = ((distance / 6371008.8) * 180) / Math.PI;
+      const input = { latitude, longitude: 0, accuracy: 50, located_at: now.toISOString() };
+      if (distance > limit) assert.throws(() => checkLocation(input, center, now), /OUTSIDE_RADIUS/);
+      else assert.ok(Math.abs(checkLocation(input, center, now) - distance) < 1e-9);
+    }
   }
+});
+test("location accuracy and freshness are checked independently of distance", () => {
+  const now = new Date("2026-12-08T00:30:00Z");
   assert.throws(
     () =>
       checkLocation(
@@ -353,9 +356,19 @@ test(
           createdAt: early,
         })),
       });
-      await service.write(managerA, "rules", rule);
+      await assert.rejects(
+        service.write(managerA, "rules", { ...rule, radius_m: 150 }),
+        /INVALID_INPUT/,
+      );
+      await service.write(managerA, "rules", { ...rule, radius_m: 50 });
+      await service.write(managerA, "rules", {
+        ...rule,
+        radius_m: 200,
+        effective_date: "2031-06-07",
+      });
       await service.write(managerB, "rules", {
         ...rule,
+        radius_m: 100,
         slots: rule.slots.map((s) => (s.slot === "AM_OUT" ? { ...s, open: "11:50" } : s)),
       });
       await service.write(managerA, "enroll", { teacher_id: teacher, start_date: date });
@@ -379,10 +392,9 @@ test(
       const live = await http(staffPath, "teacher");
       assert.equal(live.status, 200);
       assert.equal(live.headers.get("cache-control"), "private, no-store");
-      assert.equal(
-        ((await live.json()) as { data: StaffAttendanceView }).data.current_slot,
-        "AM_IN",
-      );
+      const liveData = (await live.json()) as { data: StaffAttendanceView };
+      assert.equal(liveData.data.current_slot, "AM_IN");
+      assert.equal(liveData.data.radius_m, 50);
       assert.equal((await http(staffPath, "")).status, 401);
       assert.equal((await http(staffPath, "parent")).status, 403);
       assert.equal((await http("/admin/teacher-attendance?month=" + month, "teacher")).status, 403);
@@ -397,13 +409,16 @@ test(
       );
       const outside = await http("/staff/teacher-attendance/punch", "teacher", {
         ...punch("MINI"),
-        latitude: 1,
+        latitude: ((75 / 6371008.8) * 180) / Math.PI,
       });
       assert.equal(outside.status, 422);
-      assert.equal(
-        ((await outside.json()) as { error: { code: string } }).error.code,
-        "OUTSIDE_RADIUS",
-      );
+      const outsideResult = (await outside.json()) as { error: unknown };
+      assert.deepEqual(outsideResult.error, {
+        code: "OUTSIDE_RADIUS",
+        message: "当前位置已超出校区 50 米打卡范围。",
+        distance_m: 75,
+        radius_m: 50,
+      });
       await assert.rejects(
         service.write(staffA, "punch", { ...punch("WEB"), latitude: 1 }),
         /OUTSIDE_RADIUS/,
@@ -501,6 +516,7 @@ test(
         2,
       );
       const onlyB = (await service.read(restricted, month, true)) as AdminAttendanceView;
+      assert.deepEqual(onlyB.rules.map((x) => x.radius_m), [100]);
       assert.equal(
         onlyB.days.find((d) => d.date === date)?.slots.some((s) => s.slot === "AM_OUT"),
         false,
@@ -517,6 +533,7 @@ test(
       assert.equal(onlyB.campus_reports.length, 1);
       assert.equal(onlyB.summary.manual_count, 0);
       const own = (await service.read(staffB, month)) as StaffAttendanceView;
+      assert.equal(own.radius_m, 100);
       assert.equal(own.summary.manual_count, 1);
       assert.equal(own.corrections.length, 2);
       assert.equal(JSON.stringify(own).includes("latitude"), false);

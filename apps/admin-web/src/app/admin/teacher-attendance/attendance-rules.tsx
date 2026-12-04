@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { AdminAttendanceView } from "../../../../../../packages/contracts/src/teacher-attendance";
+import {
+  ATTENDANCE_RADII_M,
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  isAttendanceRadius,
+  type AdminAttendanceView,
+} from "../../../../../../packages/contracts/src/teacher-attendance";
 import {
   addDays,
   defaultSlots,
@@ -40,7 +45,7 @@ function RuleEditor({ view, save, busy }: Props) {
   return (
     <section className="workspace-card">
       <h2>{view.campus_name}考勤点与班表</h2>
-      <p>每个校区固定一个 200 米打卡范围。规则最早从次日生效。</p>
+      <p>按校区设置打卡范围。新规则最早从次日生效。</p>
       {history.length > 0 && (
         <details className={styles.detail}>
           <summary>查看规则及生效记录（{history.length}）</summary>
@@ -52,6 +57,7 @@ function RuleEditor({ view, save, busy }: Props) {
                 </strong>
                 <span>
                   {r.enabled === false ? "已安排停用" : "启用考勤"} ·{" "}
+                  打卡范围 {r.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M} 米 ·{" "}
                   {r.weekdays.map((d) => weekNames[d]).join("、")}
                 </span>
                 {r.slots
@@ -131,6 +137,7 @@ function RuleForm({
     base ? { latitude: base.latitude, longitude: base.longitude, accuracy: base.accuracy } : null,
   );
   const [pointName, setPointName] = useState(base?.point_name ?? "");
+  const [radius, setRadius] = useState(base?.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M);
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState("");
   const alive = useRef(true);
@@ -202,6 +209,7 @@ function RuleForm({
         effective_date: date,
         enabled,
         point_name: pointName.trim(),
+        radius_m: radius,
         ...point,
         weekdays: [...weekdays].sort(),
         slots,
@@ -222,6 +230,22 @@ function RuleForm({
             placeholder="例如：校区正门"
             required
           />
+        </label>
+        <label>
+          打卡范围
+          <select
+            value={radius}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              if (isAttendanceRadius(value)) setRadius(value);
+            }}
+          >
+            {ATTENDANCE_RADII_M.map((metres) => (
+              <option key={metres} value={metres}>
+                {metres} 米
+              </option>
+            ))}
+          </select>
         </label>
         <div className={styles.inline}>
           <button type="button" onClick={locate} disabled={locating}>

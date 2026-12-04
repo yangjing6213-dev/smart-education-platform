@@ -43,10 +43,21 @@ test("personal month and punch are forwarded to the designated teacher endpoint"
     else process.env.USER_WEB_NEST_API_BASE_URL = old;
   });
   const requests = [];
+  const outsideLatitude = 30.0012;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const path = new URL(url);
     if (path.pathname === "/me") return Response.json({ data: identity });
     requests.push([path.pathname + path.search, init.method, init.body]);
+    if (init.method === "POST" && JSON.parse(init.body).latitude === outsideLatitude)
+      return Response.json({
+        error: {
+          code: "OUTSIDE_RADIUS",
+          message: "当前位置已超出校区 100 米打卡范围。",
+          distance_m: 133,
+          radius_m: 100,
+          latitude: 30,
+        },
+      }, { status: 422 });
     const summary = Object.fromEntries(
       [
         "scheduled_days",
@@ -70,6 +81,7 @@ test("personal month and punch are forwarded to the designated teacher endpoint"
               month: "2026-12",
               campus_id: actor,
               campus_name: "模拟校区",
+              radius_m: 100,
               current_slot: null,
               enrolled_from: null,
               days: [],
@@ -82,7 +94,9 @@ test("personal month and punch are forwarded to the designated teacher endpoint"
   const month = await call("GET", "", "?month=2026-12");
   assert.equal(month.status, 200);
   assert.match(month.headers.get("cache-control"), /no-store/);
-  assert.equal("latitude" in (await month.json()).data, false);
+  const { data } = await month.json();
+  assert.equal(data.radius_m, 100);
+  assert.equal("latitude" in data, false);
   const input = {
     date: "2026-12-04",
     slot: "AM_IN",
@@ -98,11 +112,19 @@ test("personal month and punch are forwarded to the designated teacher endpoint"
     ["/staff/teacher-attendance?month=2026-12", "/staff/teacher-attendance/punch"],
   );
   assert.deepEqual(JSON.parse(requests[1][2]), input);
+  const outside = await call("POST", "/punch", "", { ...input, latitude: outsideLatitude });
+  assert.equal(outside.status, 422);
+  assert.deepEqual((await outside.json()).error, {
+    code: "OUTSIDE_RADIUS",
+    message: "当前位置已超出校区 100 米打卡范围。",
+    distance_m: 133,
+    radius_m: 100,
+  });
   assert.equal(
     (await call("POST", "/punch", "", input, { origin: "https://other.example.test" })).status,
     403,
   );
   assert.equal((await call("GET", "", "?month=2026-13")).status, 400);
   assert.equal((await call("GET", "", "?month=2026-12&scope=all")).status, 400);
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
 });

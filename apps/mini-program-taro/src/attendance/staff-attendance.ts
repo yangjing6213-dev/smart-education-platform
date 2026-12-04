@@ -1,9 +1,11 @@
-import type {
-  AttendanceSlot,
-  AttendanceSlotRecord,
-  StaffAttendanceView,
-  TeacherPunchInput,
-} from "../../../../packages/contracts/src/teacher-attendance";
+import {
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  isAttendanceRadius,
+  type AttendanceSlot,
+  type AttendanceSlotRecord,
+  type StaffAttendanceView,
+  type TeacherPunchInput,
+} from "../../../../packages/contracts/src/teacher-attendance.ts";
 
 export const ATTENDANCE_PATH = "/staff/teacher-attendance";
 
@@ -52,6 +54,7 @@ export async function readAttendance(
     (month && data.month !== month) ||
     typeof data.campus_name !== "string" ||
     typeof data.campus_id !== "string" ||
+    (data.radius_m !== undefined && !isAttendanceRadius(data.radius_m)) ||
     !(data.current_slot === null || validSlot(data.current_slot)) ||
     !(data.enrolled_from === null || typeof data.enrolled_from === "string") ||
     !object(data.summary) ||
@@ -105,7 +108,7 @@ export async function readAttendance(
     )
   )
     throw new Error("考勤数据格式异常。");
-  return data as unknown as StaffAttendanceView;
+  return { ...data, radius_m: data.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M } as unknown as StaffAttendanceView;
 }
 
 type Locate = (options: {
@@ -183,11 +186,13 @@ export function describeAttendanceError(error: unknown): string {
   if (typeof error.errMsg === "string" && error.errMsg.startsWith("getLocation:fail"))
     return "未能获取当前位置，请检查手机定位服务后在开阔处重试。";
   switch (error.code) {
-    case "OUTSIDE_RADIUS":
+    case "OUTSIDE_RADIUS": {
+      const radius = isAttendanceRadius(error.radius_m) ? error.radius_m : DEFAULT_ATTENDANCE_RADIUS_M;
       return (
         (positive(error.distance_m) ? "距校区约 " + Math.round(error.distance_m) + " 米，" : "") +
-        "请在校区 200 米范围内重新打卡。"
+        `请在校区 ${radius} 米范围内重新打卡。`
       );
+    }
     case "LOCATION_ACCURACY":
       return (
         (positive(error.accuracy) ? "定位误差约 " + Math.ceil(error.accuracy) + " 米。" : "") +

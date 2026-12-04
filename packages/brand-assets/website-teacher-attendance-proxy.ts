@@ -1,4 +1,5 @@
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
+import { isAttendanceRadius } from "../contracts/src/teacher-attendance.ts";
 import {
   readStaffAttendance,
   readAdminAttendance,
@@ -176,6 +177,9 @@ export async function forwardWebsiteTeacherAttendance(
               typeof e.distance_m === "number" &&
               Number.isFinite(e.distance_m)
                 ? { distance_m: e.distance_m }
+                : {}),
+              ...(e.code === "OUTSIDE_RADIUS" && isAttendanceRadius(e.radius_m)
+                ? { radius_m: e.radius_m }
                 : {}),
             },
           },

@@ -1,8 +1,11 @@
-import type {
-  AdminAttendanceView,
-  StaffAttendanceView,
-  AttendanceSlot,
-} from "./teacher-attendance.js";
+import {
+  DEFAULT_ATTENDANCE_RADIUS_M,
+  isAttendanceRadius,
+  type AdminAttendanceView,
+  type AttendanceRadius,
+  type StaffAttendanceView,
+  type AttendanceSlot,
+} from "./teacher-attendance.ts";
 const slots = ["AM_IN", "AM_OUT", "PM_IN", "PM_OUT"] as const satisfies readonly AttendanceSlot[];
 
 type Reader<T> = (value: unknown) => T;
@@ -12,6 +15,10 @@ function invalid(): never {
 const text: Reader<string> = (x) => (typeof x === "string" ? x : invalid());
 const bool: Reader<boolean> = (x) => (typeof x === "boolean" ? x : invalid());
 const number: Reader<number> = (x) => (typeof x === "number" && Number.isFinite(x) ? x : invalid());
+const radius: Reader<AttendanceRadius> = (x) => {
+  if (x === undefined) return DEFAULT_ATTENDANCE_RADIUS_M;
+  return isAttendanceRadius(x) ? x : invalid();
+};
 const optionalValue =
   <T>(read: Reader<T>): Reader<T | null> =>
   (v) =>
@@ -97,6 +104,7 @@ const common = {
 export const readStaffAttendance: Reader<StaffAttendanceView> = object({
   ...common,
   current_slot: optionalValue(slot),
+  radius_m: radius,
   enrolled_from: nullableText,
 });
 export const readAdminAttendance: Reader<AdminAttendanceView> = object({
@@ -106,6 +114,7 @@ export const readAdminAttendance: Reader<AdminAttendanceView> = object({
     object({
       id: text,
       enabled: (v) => (v === undefined ? true : bool(v)),
+      radius_m: radius,
       effective_date: text,
       point_name: text,
       latitude: number,

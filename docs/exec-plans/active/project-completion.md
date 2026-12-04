@@ -1,3 +1,14 @@
+### 校区打卡范围（2026-12-04）
+
+负责人指定每个校区可选 50、100、200 米。新表单及旧考勤规则默认 200 米，按已有规则版本和北京时间生效日期执行。网站和小程序展示当前班次的范围，后端按同一范围核验。定位精度上限维持 50 米。复用已批准考勤迁移的规则 JSON 字段。
+
+MODIFY `packages/contracts/src/teacher-attendance.ts`、`packages/contracts/src/teacher-attendance-view.ts`、`packages/contracts/openapi/v1.json`、`packages/brand-assets/website-teacher-attendance-proxy.ts`、`apps/api/src/modules/teacher-attendance/rules.ts`、`apps/api/src/modules/teacher-attendance/service.ts`、`apps/admin-web/src/app/admin/teacher-attendance/attendance-rules.tsx`、`apps/user-web/src/app/web/staff/attendance/attendance-panel.tsx`、`apps/mini-program-taro/src/attendance/staff-attendance.ts`、`apps/mini-program-taro/src/auth/invite-session.ts`、`apps/mini-program-taro/src/pages/staff/attendance/index.tsx`、`apps/api/test/teacher-attendance.test.ts`、`apps/user-web/test/teacher-attendance-proxy.test.mjs`、`apps/mini-program-taro/test/staff-attendance.test.mjs`、`tests/e2e/teacher-attendance.spec.mjs`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。CREATE 当前候选的隔离构建、真机和发布回执，存于既有 `artifacts/teacher-attendance-release` 或其专用临时目录。
+
+核验三档边界、无效选项、未来规则、不同校区及旧规则。浏览器验证管理员配置、老师显示和打卡回读。新包以 iPhone 实际定位核对选定范围内外及网站同步，再核验同批月历和保持登录，继续原发布流程。
+
+MODIFY `apps/mini-program-taro/src/app.config.ts`，定位授权文案说明按校区考勤范围核验。
+MODIFY `packages/contracts/tsconfig.json`，令共享合同的 TypeScript 源导入在输出中重写为 JavaScript，兼容 Node 源码测试及 API 构建。
+
 ### 网站和小程序保持登录（2026-12-04）
 
 负责人要求登录时可选择记住登录，随考勤月历同批发布。网站登录表单兼容浏览器密码填充，勾选后保存服务端现有期限内的 HttpOnly 会话，常规浏览器会话模式用于未勾选时。小程序勾选后保存已验证的会话和账号名，未选时只在小程序运行会话内使用临时凭证。退出、过期、撤销仍沿用既有校验。账号认证、授权规则和 8 小时服务端期限沿用现行实现。

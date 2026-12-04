@@ -303,7 +303,7 @@ export default function StaffAttendancePage() {
               <>
                 <Text className="att-note">
                   应打 {openSlot.target}，可在 {openSlot.close}{" "}
-                  前提交。点击后仅获取一次位置，用于核对是否在校区 200 米内。
+                  前提交。点击后仅获取一次位置，核对是否在校区 {report.radius_m} 米内。
                 </Text>
                 <Button className="att-main" disabled={busy} onClick={() => void mutate("punch")}>
                   {slotNames[openSlot.slot]}打卡

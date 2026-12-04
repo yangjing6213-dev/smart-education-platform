@@ -10600,7 +10600,7 @@
       "post": {
         "operationId": "punchTeacherAttendance",
         "summary": "Record a teacher's onsite punch",
-        "description": "Requires a staff identity and an active STAFF membership at the selected campus. Server time determines the business date and window. A fresh location fix must be within 200 metres of the configured campus point, with accuracy at most 50 metres; raw teacher coordinates are never stored. A repeat of an already completed slot preserves the first record. Identity and scope are verified server-side.",
+        "description": "Requires a staff identity and an active STAFF membership at the selected campus. Server time determines the business date and window. A fresh location fix must be inside the effective campus radius of 50, 100, or 200 metres, with accuracy at most 50 metres; raw teacher coordinates are never stored. A repeat of an already completed slot preserves the first record. Identity and scope are verified server-side.",
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-role": "STAFF",
@@ -10671,7 +10671,7 @@
             }
           },
           "422": {
-            "description": "OUTSIDE_RADIUS; error.distance_m is the rounded distance in metres.",
+            "description": "OUTSIDE_RADIUS; error.distance_m is the rounded distance and error.radius_m is the effective campus radius, both in metres.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22162,6 +22162,9 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "radius_m": {
+            "$ref": "#/components/schemas/TeacherAttendanceRadius"
+          },
           "latitude": {
             "type": "number",
             "minimum": -90,
@@ -22231,6 +22234,9 @@
             "pattern": "\\S",
             "minLength": 1,
             "maxLength": 80
+          },
+          "radius_m": {
+            "$ref": "#/components/schemas/TeacherAttendanceRadius"
           },
           "latitude": {
             "type": "number",
@@ -22698,6 +22704,12 @@
           }
         }
       },
+      "TeacherAttendanceRadius": {
+        "type": "integer",
+        "enum": [50, 100, 200],
+        "default": 200,
+        "description": "Radius around the campus attendance point, in metres."
+      },
       "StaffTeacherAttendanceEnvelope": {
         "type": "object",
         "additionalProperties": false,
@@ -22734,6 +22746,9 @@
               },
               "campus_name": {
                 "type": "string"
+              },
+              "radius_m": {
+                "$ref": "#/components/schemas/TeacherAttendanceRadius"
               },
               "summary": {
                 "$ref": "#/components/schemas/TeacherAttendanceSummary"
@@ -22963,6 +22978,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "description": "Rounded metres to the configured campus point, returned only for OUTSIDE_RADIUS."
+              },
+              "radius_m": {
+                "$ref": "#/components/schemas/TeacherAttendanceRadius",
+                "description": "Effective campus radius, returned only for OUTSIDE_RADIUS."
               }
             }
           }

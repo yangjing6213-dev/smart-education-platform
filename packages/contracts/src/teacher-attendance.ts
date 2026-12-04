@@ -1,6 +1,14 @@
 /** Campus staff timekeeping, independent from student attendance. */
 export const ATTENDANCE_SLOTS = ["AM_IN", "AM_OUT", "PM_IN", "PM_OUT"] as const;
 export type AttendanceSlot = (typeof ATTENDANCE_SLOTS)[number];
+export const ATTENDANCE_RADII_M = [50, 100, 200] as const;
+export type AttendanceRadius = (typeof ATTENDANCE_RADII_M)[number];
+export const DEFAULT_ATTENDANCE_RADIUS_M: AttendanceRadius = 200;
+
+export function isAttendanceRadius(value: unknown): value is AttendanceRadius {
+  return ATTENDANCE_RADII_M.some((radius) => radius === value);
+}
+
 export interface AttendanceSlotDefinition {
   slot: AttendanceSlot;
   enabled: boolean;
@@ -11,6 +19,7 @@ export interface AttendanceSlotDefinition {
 }
 export interface AttendanceRuleInput {
   enabled?: boolean;
+  radius_m?: AttendanceRadius;
   effective_date: string;
   point_name: string;
   latitude: number;
@@ -92,6 +101,7 @@ export interface AttendanceView {
 }
 export interface StaffAttendanceView extends AttendanceView {
   current_slot: AttendanceSlot | null;
+  radius_m: AttendanceRadius;
   enrolled_from: string | null;
 }
 export interface AdminAttendanceView extends AttendanceView {
