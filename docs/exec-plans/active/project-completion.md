@@ -1,3 +1,9 @@
+### 教师考勤上线（2026-12-04）
+
+核对目标为既有云端合成试用数据库 `enhe_trial_a1485`，应用运行身份 `enhe_trial_app_a1485`。DDL `202612040001_teacher_attendance/migration.sql` 的 SHA-256 为 `EB00A44B3C8E8A5F2FCE752FECA96EAF4851BCD3789CB77B3294E8C75ECDAB2A`。列级权限脚本 [teacher-attendance-release-privileges.sql](../../operations/teacher-attendance-release-privileges.sql) 的 SHA-256 为 `B7DA195D1A8E13C2B0B9F1CE711CEE7831EBAC787878FE8E44667A6B32E35328`。
+
+同一事务新建五张考勤表，清除这五张新表可能继承的 PUBLIC 和应用表级默认权限，再给现有应用身份按需读取和插入指定列。只有排班起始日表 3 列、现场记录表 4 列、补卡审批表 4 列可更新。保留旧表、旧行、已有用户及权限。回退时先恢复上一版应用，保留考勤表和记录。权限恢复依迁移前角色快照及本次记录执行。
+
 ### 教师考勤 · 已确认方案的本地开发（2026-12-04）
 
 MODIFY .gitattributes，仅固定本次考勤迁移的 LF 换行，使跨平台签名一致。

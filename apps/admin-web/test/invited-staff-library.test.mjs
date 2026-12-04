@@ -41,9 +41,20 @@ test("invited administrator library projects scoped fields and accepts only vers
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(new URL(url).hostname, "127.0.0.1");
     const path = new URL(url).pathname;
+    const headers = new Headers(options.headers);
+    assert.equal(headers.get("cookie"), null);
+    assert.match(headers.get("authorization"), /^Bearer /);
+    if (path === "/me") {
+      assert.equal(options.method ?? "GET", "GET");
+      return Response.json({
+        data: {
+          actor_id: id,
+          display_name: "模拟资料库管理员",
+          memberships: [{ status: "ACTIVE", capabilities: ["library:manage"] }],
+        },
+      });
+    }
     assert.ok(path.startsWith("/admin/library/"));
-    assert.equal(options.headers.get("cookie"), null);
-    assert.match(options.headers.get("authorization"), /^Bearer /);
     return Response.json({
       data: path.endsWith("summary")
         ? { total: 2, expired: 0, revoked: 1, published: 1, internal: "hidden" }
