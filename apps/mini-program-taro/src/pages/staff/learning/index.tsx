@@ -157,7 +157,7 @@ export default function Page() {
         >
           <View className="mini-field">统计日期（北京时间）：{date}</View>
         </Picker>
-        <Button disabled={busy} onClick={() => void load()}>
+        <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
           刷新学习跟进
         </Button>
         <Text>{message}</Text>

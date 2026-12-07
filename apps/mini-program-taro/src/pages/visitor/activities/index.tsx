@@ -60,7 +60,7 @@ export default function VisitorActivities() {
       </View>
 
       {loading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
-      {error?<View><Text aria-live="polite">{error}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></View>:null}
+      {error?<View><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void reload()}>重新读取活动</Button></View>:null}
 
       {activities.length > 0 ? (
         <View className="activities-list">

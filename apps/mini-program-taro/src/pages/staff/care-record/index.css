@@ -61,7 +61,12 @@
 }
 
 .staff-care-heading {
-  margin: 24rpx 4rpx 16rpx;
+  gap: 16rpx;
+  margin: 24rpx 0 16rpx;
+}
+
+.staff-care-heading > view {
+  min-width: 0;
 }
 
 .staff-care-section-title,

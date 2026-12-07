@@ -190,18 +190,18 @@ export default function ParentChildMonthlyPage() {
       <View className="child-monthly-card" aria-live="polite">
         <Text className="child-monthly-copy">{view.message}</Text>
         <View className="child-monthly-actions">
-          <Button
-            className="child-monthly-button"
-            disabled={view.status === "LOADING" || context.current.busy}
-            onClick={() => void perform()}
-          >
-            {view.status === "LOADING" ? "正在读取…" : view.status === "READY" ? "刷新月报" : "重新读取"}
-          </Button>
           {view.status === "DENIED" ? (
             <Button className="child-monthly-button child-monthly-secondary" onClick={() => void Taro.redirectTo({ url: "/pages/auth/login/index" })}>
               重新登录
             </Button>
           ) : null}
+          <Button
+            className="child-monthly-button mini-refresh-button"
+            disabled={view.status === "LOADING" || context.current.busy}
+            onClick={() => void perform()}
+          >
+            {view.status === "LOADING" ? "正在读取…" : view.status === "READY" ? "刷新月报" : "重新读取"}
+          </Button>
         </View>
       </View>
       {view.status === "READY" && view.records.length === 0 ? (

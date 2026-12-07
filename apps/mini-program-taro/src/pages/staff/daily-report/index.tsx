@@ -249,7 +249,7 @@ export default function StaffDailyReportPage() {
           <Text className="daily-copy">{message}</Text>
         </View>
         <Button
-          className="daily-refresh-button"
+          className="daily-refresh-button mini-refresh-button"
           disabled={status === "LOADING" || busy}
           onClick={() => void refresh()}
         >
@@ -318,7 +318,7 @@ export default function StaffDailyReportPage() {
         <View className="daily-state-card">
           <Text className="daily-state-title">暂时无法读取</Text>
           <Text className="daily-copy">{message}</Text>
-          <Button className="daily-primary-button" onClick={() => void refresh()}>
+          <Button className="daily-primary-button mini-refresh-button" onClick={() => void refresh()}>
             重新读取
           </Button>
         </View>

@@ -177,7 +177,7 @@ export default function ParentHealthNoticesPage() {
           </Button>
         ) : (
           <Button
-            className="parent-health-button"
+            className="parent-health-button mini-refresh-button"
             disabled={view.status === "LOADING"}
             onClick={() => void refreshNotices()}
           >

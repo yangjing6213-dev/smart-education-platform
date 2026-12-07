@@ -121,7 +121,7 @@ export function PickupExceptionPanel({ blocked }: { blocked: boolean }) {
       <Text>现场信息不一致时，请先联系负责人。登记或结案不会自动确认离校。</Text>
       <Text ariaRole="status">{message}</Text>
       <Button
-        className="staff-pickup-secondary-button"
+        className="staff-pickup-secondary-button mini-refresh-button"
         disabled={busy || blocked}
         onClick={() => void refresh()}
       >

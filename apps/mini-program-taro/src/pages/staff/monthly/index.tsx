@@ -330,17 +330,6 @@ export default function StaffMonthlyPage() {
       <View className="staff-monthly-card" aria-live="polite">
         <Text className="staff-monthly-copy">{view.message}</Text>
         <View className="staff-monthly-actions">
-          <Button
-            className="staff-monthly-button"
-            disabled={view.status === "LOADING" || !!editing}
-            onClick={() => void perform()}
-          >
-            {view.status === "LOADING"
-              ? "正在读取…"
-              : view.status === "READY"
-                ? "刷新"
-                : "重新读取"}
-          </Button>
           {view.status === "DENIED" ? (
             <Button
               className="staff-monthly-button staff-monthly-secondary"
@@ -352,6 +341,17 @@ export default function StaffMonthlyPage() {
               重新登录
             </Button>
           ) : null}
+          <Button
+            className="staff-monthly-button mini-refresh-button"
+            disabled={view.status === "LOADING" || !!editing}
+            onClick={() => void perform()}
+          >
+            {view.status === "LOADING"
+              ? "正在读取…"
+              : view.status === "READY"
+                ? "刷新"
+                : "重新读取"}
+          </Button>
         </View>
       </View>
       {view.status === "READY" && (view.canCreate || editing || records.length > 0) ? (

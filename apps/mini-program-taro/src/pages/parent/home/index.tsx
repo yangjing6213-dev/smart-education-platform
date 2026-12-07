@@ -428,7 +428,7 @@ export default function ParentHomePage() {
         <View className="parent-state-card">
           <Text className="parent-state-title">暂时无法显示</Text>
           <Text className="parent-muted">{message}</Text>
-          <Button className="parent-button" loading={refreshing} onClick={() => void refresh()}>
+          <Button className="parent-button mini-refresh-button" loading={refreshing} onClick={() => void refresh()}>
             重新读取
           </Button>
         </View>
@@ -444,7 +444,7 @@ export default function ParentHomePage() {
             更新时间：{updatedAt(projection.parentSummaryUpdatedAt)}
           </Text>
           <Button
-            className="parent-button parent-button-secondary"
+            className="parent-button parent-button-secondary mini-refresh-button"
             disabled={refreshing}
             loading={refreshing}
             onClick={() => void refresh()}
@@ -462,7 +462,7 @@ export default function ParentHomePage() {
               <Text className="parent-muted">{message}</Text>
             </View>
             <Button
-              className="parent-refresh-button"
+              className="parent-refresh-button mini-refresh-button"
               disabled={refreshing || controlBusy}
               loading={refreshing}
               onClick={() => void refresh()}

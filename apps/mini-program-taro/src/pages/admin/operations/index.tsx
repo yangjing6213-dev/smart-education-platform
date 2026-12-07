@@ -298,7 +298,7 @@ export default function Page() {
       <Text className="ops-copy" aria-live="polite">
         {message}
       </Text>
-      <Button disabled={busy} onClick={() => void load()}>
+      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
         刷新资料
       </Button>
       {tab === "learning" && (

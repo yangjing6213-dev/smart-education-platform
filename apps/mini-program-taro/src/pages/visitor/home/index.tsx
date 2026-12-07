@@ -31,7 +31,7 @@ export default function VisitorHome(){
     <View className="mini-home-hero"><Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-home.png" mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
     </View>
     <Text className="mini-section-title">同芯学园动态</Text>
-    {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
+    {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button className="mini-refresh-button" onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
     {slides.length?<><Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
     <Swiper
       ariaLabel="校园活动与教师团队照片"
@@ -49,13 +49,13 @@ export default function VisitorHome(){
       {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
     </Swiper></>:null}
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
-    {activityError?<><Text aria-live="polite">{activityError}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></>:null}
+    {activityError?<><Text aria-live="polite">{activityError}</Text><Button className="mini-refresh-button" onClick={()=>void reload()}>重新读取活动</Button></>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}
     <Text className="mini-section-title">用心陪伴孩子成长</Text>
     <View className="teacher-team-list">{[teacherTeamOutdoor,teacherTeamCampus].map((src,index)=><Image key={src} className="teacher-team-photo" src={src} mode="aspectFill" ariaLabel={index===0?"教师团队户外合影":"教师团队校区合影"}/>)}</View>
     <Text className="mini-section-title">家长评价</Text>
     {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
-    {error?<><Text aria-live="polite">{error}</Text><Button onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}
+    {error?<><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}
     <View className="mini-home-footer">
       <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
       <Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务理念</Button>

@@ -344,7 +344,7 @@ export default function ParentFixedLearningPage() {
           <Text className="parent-fixed-learning-section-title">暂时无法显示</Text>
           <Text className="parent-fixed-learning-muted">{message}</Text>
           <Button
-            className="parent-fixed-learning-button"
+            className="parent-fixed-learning-button mini-refresh-button"
             loading={pending !== null}
             onClick={() => void loadPage(studentId)}
           >
@@ -363,7 +363,7 @@ export default function ParentFixedLearningPage() {
             <Text className="parent-fixed-learning-muted">{context.student.classLabel}</Text>
             <Text className="parent-fixed-learning-muted">{message}</Text>
             <Button
-              className="parent-fixed-learning-button parent-fixed-learning-button-secondary"
+              className="parent-fixed-learning-button parent-fixed-learning-button-secondary mini-refresh-button"
               disabled={pending !== null}
               onClick={() => void loadPage(studentId)}
             >

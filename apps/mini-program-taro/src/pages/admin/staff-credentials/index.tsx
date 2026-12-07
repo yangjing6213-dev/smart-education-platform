@@ -135,7 +135,7 @@ export default function Page() {
         <Text className="mini-credentials-title">老师资格证照</Text>
         <Text>管理当前校区资格材料，保留每次修改历史。</Text>
         <Text>到期只作提醒，不会自动停用老师账号或改变服务权限。</Text>
-        <Button disabled={busy} onClick={() => void load()}>
+        <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
           刷新资格材料
         </Button>
         <Text>{message}</Text>

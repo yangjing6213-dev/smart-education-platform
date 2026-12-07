@@ -66,7 +66,7 @@ export function ClassDirectory() {
         <Text>创建班级，查看老师和在园人数，维护班级名称。</Text>
       </View>
       <Text className="mini-status">{message}</Text>
-      <Button disabled={busy} onClick={() => void load()}>
+      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
         刷新清单
       </Button>
       {data && (

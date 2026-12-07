@@ -149,17 +149,6 @@ export default function ParentNoticesPage() {
       <View className="parent-notices-state" aria-live="polite">
         <Text className="parent-notices-copy">{view.message}</Text>
         <View className="parent-notices-actions">
-          <Button
-            className="parent-notices-button"
-            disabled={view.status === "LOADING"}
-            onClick={() => void perform()}
-          >
-            {view.status === "LOADING"
-              ? "正在读取…"
-              : view.status === "READY"
-                ? "刷新通知"
-                : "重新读取"}
-          </Button>
           {view.status === "DENIED" ? (
             <Button
               className="parent-notices-button parent-notices-secondary"
@@ -171,6 +160,17 @@ export default function ParentNoticesPage() {
               重新登录
             </Button>
           ) : null}
+          <Button
+            className="parent-notices-button mini-refresh-button"
+            disabled={view.status === "LOADING"}
+            onClick={() => void perform()}
+          >
+            {view.status === "LOADING"
+              ? "正在读取…"
+              : view.status === "READY"
+                ? "刷新通知"
+                : "重新读取"}
+          </Button>
         </View>
       </View>
       {view.status === "READY" && view.notices.length === 0 ? (

@@ -1,3 +1,47 @@
+### 小程序刷新按钮统一右对齐（2026-12-07）
+
+以 1.0.10 的源提交为基线，检查小程序注册页面和共享界面中的刷新、重新读取入口。按钮贴近所在内容区或卡片的右边缘，同排标题和提示允许换行，并保留原有文案、操作与加载状态。本轮在本地验证。
+
+MODIFY 以下源文件。
+
+- `apps/mini-program-taro/src/app.css`
+- `apps/mini-program-taro/src/pages/staff/care-record/index.css`
+- `apps/mini-program-taro/src/community/panel.tsx`
+- `apps/mini-program-taro/src/components/supply-panel.tsx`
+- `apps/mini-program-taro/src/directory/classes.tsx`
+- `apps/mini-program-taro/src/directory/panel.tsx`
+- `apps/mini-program-taro/src/pages/admin/audit/index.tsx`
+- `apps/mini-program-taro/src/pages/admin/operations/index.tsx`
+- `apps/mini-program-taro/src/pages/admin/staff-credentials/index.tsx`
+- `apps/mini-program-taro/src/pages/admin/statistics/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/binding/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/care-record/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/child-monthly/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/fees/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/health-notices/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/home/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/learning/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/leave/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/notices/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/pickup/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/privacy/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/attendance/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/care-record/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/daily-report/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/learning/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/leave/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/monthly/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/pickup/pickup-exception-panel.tsx`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/activities/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/activity-detail/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/home/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/meals/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/teachers/index.tsx`
+
+CREATE `apps/mini-program-taro/test/refresh-alignment.test.mjs`。同步记录 `PLANS.md` 和本文件。使用清单检查所有刷新入口，执行完整小程序测试和类型检查，再在微信开发者工具核对内容右边缘。
+
 ### 清理双端验收资料与调整小程序首页（2026-12-04）
 
 负责人授权清理网站和小程序验证生成的数据及临时账号，并移除小程序首页底部的「预约咨询」。首页三项入口为「了解同芯学园」「服务理念」「联系我们」，沿用现有尺寸、顺序和跳转。

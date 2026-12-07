@@ -25,7 +25,7 @@ export default function TeachersPage() {
         <Text>用心陪伴孩子成长。</Text>
       </View>
       <Text aria-live="polite">{message}</Text>
-      {message ? <Button onClick={() => void load()}>重新读取</Button> : null}
+      {message ? <Button className="mini-refresh-button" onClick={() => void load()}>重新读取</Button> : null}
       {data?.teachers.map((row) => (
         <View className="mini-community-row" key={row.id}>
           {row.has_photo ? (

@@ -405,7 +405,7 @@ export default function ParentPickupPage() {
       <View className="pickup-status-line">
         <Text className="pickup-muted">{notice}</Text>
         <Button
-          className="pickup-refresh-button"
+          className="pickup-refresh-button mini-refresh-button"
           disabled={viewStatus === "LOADING" || creating || !!busyId}
           onClick={refreshFromPage}
         >
@@ -425,7 +425,11 @@ export default function ParentPickupPage() {
           <Text className="pickup-card-title">暂时无法读取</Text>
           <Text className="pickup-muted">{notice}</Text>
           <Button
-            className="pickup-primary-button"
+            className={
+              viewStatus === "LOGIN"
+                ? "pickup-primary-button"
+                : "pickup-primary-button mini-refresh-button"
+            }
             disabled={creating}
             onClick={
               viewStatus === "LOGIN"

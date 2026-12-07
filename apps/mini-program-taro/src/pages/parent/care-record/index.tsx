@@ -165,7 +165,7 @@ export default function ParentCareRecordPage() {
           <Text className="parent-care-section-title">已发布记录</Text>
           <Text className="parent-care-message">{message}</Text>
         </View>
-        <Button className="parent-care-refresh" disabled={status === "LOADING" || !!busyId} onClick={() => void refresh()}>
+        <Button className="parent-care-refresh mini-refresh-button" disabled={status === "LOADING" || !!busyId} onClick={() => void refresh()}>
           刷新
         </Button>
       </View>
@@ -180,7 +180,7 @@ export default function ParentCareRecordPage() {
         <View className="parent-care-state">
           <Text className="parent-care-state-title">暂时无法显示</Text>
           <Text className="parent-care-copy">{message}</Text>
-          <Button className="parent-care-button" onClick={() => void refresh()}>重新读取</Button>
+          <Button className="parent-care-button mini-refresh-button" onClick={() => void refresh()}>重新读取</Button>
         </View>
       ) : null}
       {status === "READY" && records.length === 0 ? (

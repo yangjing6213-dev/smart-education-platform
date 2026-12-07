@@ -240,7 +240,7 @@ export default function ParentBindingPage() {
       <View className="binding-card binding-relationships">
         <Text className="binding-section-title">监护关系</Text>
         <Button
-          className="binding-secondary-button"
+          className="binding-secondary-button mini-refresh-button"
           disabled={busy}
           onClick={() => void loadOptions()}
         >
@@ -286,7 +286,7 @@ export default function ParentBindingPage() {
         {status === "ERROR" ? (
           <View>
             <Text className="binding-message">{message}</Text>
-            <Button className="binding-secondary-button" onClick={() => void loadOptions()}>
+            <Button className="binding-secondary-button mini-refresh-button" onClick={() => void loadOptions()}>
               重新读取
             </Button>
           </View>

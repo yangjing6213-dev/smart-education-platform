@@ -134,7 +134,7 @@ export default function ParentFeesPage() {
       <View className="parent-fees-state" aria-live="polite">
         <Text className="parent-fees-message">{accountChanged ? changedMessage : message}</Text>
         {status === "ERROR" || accountChanged ? (
-          <Button className="parent-fees-button" onClick={() => void refresh()}>
+          <Button className="parent-fees-button mini-refresh-button" onClick={() => void refresh()}>
             重新读取
           </Button>
         ) : null}

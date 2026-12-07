@@ -280,7 +280,7 @@ export default function StaffCareRecordPage() {
           <Text className="staff-care-message">{message}</Text>
         </View>
         <Button
-          className="staff-care-refresh"
+          className="staff-care-refresh mini-refresh-button"
           disabled={status === "LOADING" || busy}
           onClick={() => void refresh()}
         >
@@ -297,7 +297,7 @@ export default function StaffCareRecordPage() {
         <View className="staff-care-state">
           <Text className="staff-care-state-title">暂时无法读取</Text>
           <Text className="staff-care-copy">{message}</Text>
-          <Button className="staff-care-button" onClick={() => void refresh()}>
+          <Button className="staff-care-button mini-refresh-button" onClick={() => void refresh()}>
             重新读取
           </Button>
         </View>

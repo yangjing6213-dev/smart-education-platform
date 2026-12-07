@@ -128,7 +128,7 @@ export default function Page() {
         <Button className="mini-primary" disabled={busy} onClick={apply}>
           应用筛选
         </Button>
-        <Button disabled={busy} onClick={() => void load(applied.current)}>
+        <Button className="mini-refresh-button" disabled={busy} onClick={() => void load(applied.current)}>
           刷新记录
         </Button>
       </View>

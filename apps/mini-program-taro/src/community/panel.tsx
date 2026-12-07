@@ -253,7 +253,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
       <Text className="mini-status" aria-live="polite">
         {message}
       </Text>
-      <Button disabled={busy} onClick={() => void load()}>
+      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
         重新读取
       </Button>
       {!data ? null : (

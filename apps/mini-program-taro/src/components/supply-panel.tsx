@@ -218,7 +218,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         </Text>
       </View>
       <Text className="mini-supply-message">{message}</Text>
-      <Button disabled={busy} onClick={() => void refresh()}>
+      <Button className="mini-refresh-button" disabled={busy} onClick={() => void refresh()}>
         刷新物资申请
       </Button>
       {data?.canCreate ? (

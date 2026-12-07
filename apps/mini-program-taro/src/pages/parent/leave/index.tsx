@@ -257,7 +257,7 @@ export default function ParentLeavePage() {
       {status === "ERROR" ? (
         <View className="leave-card">
           <Text className="leave-section-title">暂时无法读取</Text>
-          <Button className="leave-button" onClick={() => void refresh()}>重新读取</Button>
+          <Button className="leave-button mini-refresh-button" onClick={() => void refresh()}>重新读取</Button>
         </View>
       ) : null}
 
@@ -334,7 +334,7 @@ export default function ParentLeavePage() {
         <View>
           <View className="leave-card">
             <Text className="leave-section-title">申请记录</Text>
-            <Button className="leave-button leave-button-secondary" disabled={!!busyId} onClick={() => void refresh()}>
+            <Button className="leave-button leave-button-secondary mini-refresh-button" disabled={!!busyId} onClick={() => void refresh()}>
               刷新申请
             </Button>
           </View>

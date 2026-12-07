@@ -53,6 +53,15 @@ page button[class*="-back"]:not([size="mini"]) {
   line-height: 1.45;
 }
 
+/* Keep refresh actions at the content edge in both toolbars and stacked cards. */
+page button.mini-refresh-button:not([size="mini"]) {
+  width: fit-content;
+  min-width: 104rpx;
+  flex: 0 0 auto;
+  margin-left: auto;
+  margin-right: 0;
+}
+
 page button::after {
   border: 0;
 }

@@ -28,7 +28,7 @@ export default function VisitorActivityDetail() {
       </Button>
 
       {loading?<Text aria-live="polite">正在读取活动…</Text>:null}
-      {error?<View><Text aria-live="polite">{error}</Text><Button onClick={()=>void reload()}>重新读取活动</Button></View>:null}
+      {error?<View><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void reload()}>重新读取活动</Button></View>:null}
       {activity ? (
         <View className="activity-detail-card">
           <Text className="activity-detail-eyebrow">

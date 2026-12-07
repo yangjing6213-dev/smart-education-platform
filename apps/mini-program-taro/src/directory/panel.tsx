@@ -268,7 +268,7 @@ export function DirectoryPanel({
       {arrivalMessage ? <Text className="mini-status">{arrivalMessage}</Text> : null}
       {role !== "admin" ? (
         <>
-          <Button
+          <Button className="mini-refresh-button"
             disabled={busy}
             onClick={() =>
               void load()
@@ -290,7 +290,7 @@ export function DirectoryPanel({
               <View className="mini-actions">
                 <Button onClick={() => setTab("students")}>学生名单</Button>
                 <Button onClick={() => setTab("staff")}>老师名单</Button>
-                <Button
+                <Button className="mini-refresh-button"
                   disabled={busy}
                   onClick={() =>
                     void load()

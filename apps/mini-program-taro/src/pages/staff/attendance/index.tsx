@@ -247,7 +247,7 @@ export default function StaffAttendancePage() {
         <View className="att-line">
           <Text className="att-title">我的考勤</Text>
           <Button
-            className="att-action"
+            className="att-action mini-refresh-button"
             disabled={busy}
             onClick={() => void load(tab === "history" ? report?.month : undefined)}
           >

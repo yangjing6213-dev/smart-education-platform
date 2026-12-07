@@ -107,7 +107,7 @@ export default function VisitorMeals() {
           <Text className="visitor-meals-state-title">暂时无法读取餐食安排</Text>
           <Text>请稍后重试。</Text>
           <Button
-            className="visitor-meals-retry"
+            className="visitor-meals-retry mini-refresh-button"
             onClick={() => setReloadVersion((version) => version + 1)}
           >
             重新加载

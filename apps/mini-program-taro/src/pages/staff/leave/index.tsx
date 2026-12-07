@@ -135,7 +135,7 @@ export default function StaffLeavePage() {
         <Text className="staff-leave-title">请假审核</Text>
         <Text className={`staff-leave-message${status === "ERROR" ? " staff-leave-error" : ""}`}>{message}</Text>
         <Button
-          className="staff-leave-button staff-leave-wide-button"
+          className="staff-leave-button staff-leave-wide-button mini-refresh-button"
           disabled={status === "LOADING" || !!busyId}
           onClick={() => void refreshQueue("请假审核列表已更新。")}
         >
@@ -150,7 +150,7 @@ export default function StaffLeavePage() {
       {status === "ERROR" ? (
         <View className="staff-leave-card">
           <Text className="staff-leave-section-title">暂时无法读取</Text>
-          <Button className="staff-leave-button staff-leave-wide-button" onClick={() => void refreshQueue()}>
+          <Button className="staff-leave-button staff-leave-wide-button mini-refresh-button" onClick={() => void refreshQueue()}>
             重新读取
           </Button>
         </View>

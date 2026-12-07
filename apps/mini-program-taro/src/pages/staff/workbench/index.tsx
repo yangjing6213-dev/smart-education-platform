@@ -163,7 +163,7 @@ export default function StaffWorkbenchPage() {
           <Text className="staff-message">{message}</Text>
         </View>
         <Button
-          className="staff-refresh-button"
+          className="staff-refresh-button mini-refresh-button"
           disabled={status === "LOADING"}
           onClick={() => void refreshQueue()}
         >
@@ -182,7 +182,7 @@ export default function StaffWorkbenchPage() {
         <View className="staff-state-card">
           <Text className="staff-state-title">暂时无法读取</Text>
           <Text className="staff-copy">{message}</Text>
-          <Button className="staff-primary-button" onClick={() => void loadInitial()}>
+          <Button className="staff-primary-button mini-refresh-button" onClick={() => void loadInitial()}>
             重新读取
           </Button>
         </View>
