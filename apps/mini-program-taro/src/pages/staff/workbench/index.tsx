@@ -241,6 +241,7 @@ export default function StaffWorkbenchPage() {
        ].filter(([service])=>services.includes(service!)).map(([,url,label])=><Button className="staff-primary-button" key={url} onClick={()=>void Taro.navigateTo({url:url!})}>{label}</Button>)}
        {canReportHealth?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/health-report/index"})}>健康事项上报</Button>:null}
        {services.includes("/web/staff/care")?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/learning/index"})}>学习跟进与摘要复核</Button>:null}
+       <Button className="staff-secondary-button" onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>
       </View>
       <View className="staff-utility-actions">
        <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>

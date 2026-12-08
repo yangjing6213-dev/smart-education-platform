@@ -27,6 +27,7 @@ const services = [
   { href: "/web/parent/monthly", title: "月度反馈", description: "查看机构发布的月度摘要", icon: ClipboardList },
   { href: "/web/parent/fees", title: "费用资料", description: "查看费用明细与核对记录", icon: ReceiptText },
   { href: "/web/parent/binding", title: "关系绑定与授权", description: "查看关系审核并管理授权", icon: Link2 },
+  { href: "/web/usage-guide", title: "使用指导", description: "查看家长常用操作的步骤", icon: BookOpen },
 ] as const;
 
 export default function ParentHomePage() {

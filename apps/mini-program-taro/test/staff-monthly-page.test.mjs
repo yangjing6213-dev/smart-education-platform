@@ -70,7 +70,7 @@ test("monthly route preserves every existing route and provides a permission-gat
   ];
   assert.deepEqual(
     [...paths].sort(),
-    [...previous, "staff/monthly", "staff/child-monthly", "parent/child-monthly", "account", "staff/supplies", "admin/supplies", "admin/statistics", "admin/staff-credentials", "admin/audit", "admin/operations", "parent/privacy", "staff/learning"]
+    [...previous, "staff/monthly", "staff/child-monthly", "parent/child-monthly", "account", "staff/supplies", "admin/supplies", "admin/statistics", "admin/staff-credentials", "admin/audit", "admin/operations", "parent/privacy", "staff/learning", "usage-guide"]
       .map((path) => `pages/${path}/index`)
       .sort(),
   );

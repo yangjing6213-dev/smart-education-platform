@@ -1,0 +1,87 @@
+.usage-guide-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  gap: 20rpx;
+  padding: 32rpx 28rpx 68rpx;
+  background: #f5f8ec;
+  color: #173b2d;
+}
+
+.usage-guide-intro,
+.usage-guide-chapter {
+  min-width: 0;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
+}
+
+.usage-guide-intro {
+  padding: 28rpx;
+}
+
+.usage-guide-title {
+  display: block;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.usage-guide-label {
+  display: block;
+  margin-top: 10rpx;
+  color: #315446;
+  font-size: 28rpx;
+  line-height: 1.65;
+}
+
+page button.usage-guide-chapter-toggle:not([size="mini"]) {
+  justify-content: space-between;
+  gap: 16rpx;
+  margin: 0;
+  padding-inline: 28rpx;
+  background: #fff;
+  color: #173b2d;
+  text-align: left;
+}
+
+.usage-guide-chapter-action {
+  flex-shrink: 0;
+  color: #315446;
+  font-size: 24rpx;
+}
+
+.usage-guide-chapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 4rpx 28rpx 28rpx;
+  color: #315446;
+  font-size: 29rpx;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.usage-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+
+.usage-guide-step-number {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.usage-guide-step > text + text {
+  min-width: 0;
+}
+
+.usage-guide-outcome {
+  display: block;
+}
+
+page .usage-guide-back {
+  background: #fff;
+  color: #285939;
+}

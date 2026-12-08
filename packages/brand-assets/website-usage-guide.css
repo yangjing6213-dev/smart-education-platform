@@ -1,0 +1,67 @@
+.website-usage-guide-page {
+  margin-inline: auto;
+  width: min(100%, 72rem);
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem;
+}
+
+.usage-guide-reader {
+  min-width: 0;
+  color: #173b2d;
+}
+
+.usage-guide-reader .usage-guide-return {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: #285939;
+  text-underline-offset: 0.2em;
+}
+
+.usage-guide-sections {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.usage-guide-reader .usage-guide-section {
+  min-width: 0;
+  padding: 0 1.25rem;
+  border: 1px solid #d9e3d0;
+  border-radius: 1rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.usage-guide-section > summary {
+  min-height: 2.75rem;
+  padding-block: 0.875rem;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.usage-guide-section > summary:focus-visible {
+  outline: 2px solid #2e6942;
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+.usage-guide-section-body {
+  max-width: 70ch;
+  padding-bottom: 1rem;
+  color: #315446;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.usage-guide-section-body ol {
+  padding-inline-start: 1.5em;
+}
+
+.usage-guide-section-body li + li {
+  margin-top: 0.4rem;
+}
+
+.usage-guide-section-body p {
+  margin-block: 0.75rem 0;
+}

@@ -570,6 +570,11 @@ export default function ParentHomePage() {
       <Button className="parent-button parent-button-secondary" onClick={openPickup}>
         接送授权
       </Button>
+      {displayName ? (
+        <Button className="parent-button parent-button-secondary" onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>
+          使用指导
+        </Button>
+      ) : null}
       </View>
       <View className="parent-utility-actions">
       <Button

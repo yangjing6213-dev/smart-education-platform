@@ -1,5 +1,6 @@
 export const ADMIN_ROUTES = [
   { href: "/admin/institution", label: "机构概览" },
+  { href: "/admin/usage-guide", label: "使用指导" },
   { href: "/admin/home-content", label: "首页内容" },
   { href: "/admin/parent-reviews", label: "家长评价审核" },
   { href: "/admin/public-teachers", label: "教师团队" },
@@ -45,6 +46,7 @@ export const ADMIN_NAV_GROUPS = [
     "label": "日常运营",
     "hrefs": [
       "/admin/institution",
+      "/admin/usage-guide",
       "/admin/staff-tasks",
       "/admin/classes",
       "/admin/teacher-attendance",

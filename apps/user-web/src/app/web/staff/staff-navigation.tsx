@@ -61,6 +61,9 @@ export function StaffNavigation({
           <DirectionIcon />
         </Link>
       ))}
+      <Link href="/web/usage-guide" prefetch={false}>
+        <BookOpenCheck aria-hidden="true" focusable="false" size={16} /><span>使用指导</span><DirectionIcon />
+      </Link>
       <Link href="/web/account" prefetch={false}>
         <UserRoundCheck aria-hidden="true" focusable="false" size={16} /><span>我的账号</span><DirectionIcon />
       </Link>

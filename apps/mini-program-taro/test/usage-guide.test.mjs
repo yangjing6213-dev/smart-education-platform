@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import test from "node:test";
+
+const repo = new URL("../../../", import.meta.url);
+const source = (path) => readFileSync(new URL(path, repo), "utf8");
+
+test("each authenticated workbench can reach its usage guide", () => {
+  const links = [
+    ["apps/user-web/src/app/web/parent/home/page.page.tsx", "/web/usage-guide"],
+    ["apps/user-web/src/app/web/staff/staff-navigation.tsx", "/web/usage-guide"],
+    ["apps/admin-web/src/app/admin-routes.ts", "/admin/usage-guide"],
+    ["apps/mini-program-taro/src/pages/parent/home/index.tsx", "/pages/usage-guide/index"],
+    ["apps/mini-program-taro/src/pages/staff/workbench/index.tsx", "/pages/usage-guide/index"],
+    ["apps/mini-program-taro/src/community/panel.tsx", "/pages/usage-guide/index"],
+    ["apps/mini-program-taro/src/app.config.ts", "pages/usage-guide/index"],
+  ];
+  for (const [path, target] of links) {
+    assert(source(path).includes(target), path + " should link to " + target);
+  }
+});
+
+test("usage guide routes use their existing authentication boundary", () => {
+  const routes = [
+    ["apps/user-web/src/app/web/usage-guide/page.page.tsx", /await requireWebsiteIdentity\(\)/u],
+    ["apps/admin-web/src/app/admin/usage-guide/page.page.tsx", /<AdminShell currentPath="\/admin\/usage-guide">/u],
+    ["apps/mini-program-taro/src/pages/usage-guide/index.tsx", /await inviteSession\.restore\(\)/u],
+  ];
+  for (const [path, guard] of routes) {
+    assert(existsSync(new URL(path, repo)), path + " should exist");
+    assert.match(source(path), guard);
+  }
+});
+
+test("both operating guides have the complete role contents used by the pages", async () => {
+  const { renderUsageGuideMarkdown } = await import(
+    new URL("packages/contracts/src/usage-guide.ts", repo)
+  );
+  const { WEBSITE_USAGE_GUIDES } = await import(
+    new URL("packages/contracts/src/website-usage-guide.ts", repo)
+  );
+  const { MINI_USAGE_GUIDES } = await import(
+    new URL("packages/contracts/src/mini-usage-guide.ts", repo)
+  );
+  for (const [surface, document, guide] of [
+    ["网站", "website", WEBSITE_USAGE_GUIDES],
+    ["微信小程序", "mini-program", MINI_USAGE_GUIDES],
+  ]) {
+    assert.deepEqual(Object.keys(guide).sort(), ["admin", "parent", "staff"]);
+    for (const sections of Object.values(guide)) {
+      assert(sections.length >= 8, surface + " should cover the common work for every role");
+      assert.equal(new Set(sections.map(section => section.title)).size, sections.length);
+      for (const section of sections) {
+        assert(section.steps.length >= 2 && section.result.trim());
+      }
+    }
+    assert.equal(source("docs/user-guides/" + document + ".md").replaceAll("\r\n", "\n"),
+      renderUsageGuideMarkdown(surface, guide));
+  }
+});

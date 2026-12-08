@@ -1,3 +1,38 @@
+### 三角色使用指导及当前进度核对（2026-12-08）
+
+三个工作台入口打开对应端的「使用指导」。网页通过服务端会话读取账号角色，小程序在进入和恢复显示时复核账号。两个文档和页面共用分端指南内容，写明可用入口、办理步骤、结果和适用条件。当前状态核对区分部署记录、实际公开状态、本地验收和外部审批。
+
+**CREATE**
+
+- `packages/contracts/src/usage-guide.ts`
+- `packages/contracts/src/website-usage-guide.ts`
+- `packages/contracts/src/mini-usage-guide.ts`
+- `packages/brand-assets/website-usage-guide.tsx`
+- `packages/brand-assets/website-usage-guide.css`
+- `apps/user-web/src/app/web/usage-guide/page.page.tsx`
+- `apps/admin-web/src/app/admin/usage-guide/page.page.tsx`
+- `apps/mini-program-taro/src/pages/usage-guide/index.tsx`
+- `apps/mini-program-taro/src/pages/usage-guide/index.css`
+- `apps/mini-program-taro/src/pages/usage-guide/index.config.ts`
+- `apps/mini-program-taro/test/usage-guide.test.mjs`
+- `docs/user-guides/website.md`
+- `docs/user-guides/mini-program.md`
+
+**MODIFY**
+
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `apps/user-web/src/app/web/parent/home/page.page.tsx`
+- `apps/user-web/src/app/web/staff/staff-navigation.tsx`
+- `apps/admin-web/src/app/admin-routes.ts`
+- `apps/mini-program-taro/src/app.config.ts`
+- `apps/mini-program-taro/src/pages/parent/home/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.tsx`
+- `apps/mini-program-taro/src/community/panel.tsx`
+- `apps/mini-program-taro/test/staff-monthly-page.test.mjs`（登记新增路由，保留现有路由清单断言）
+
+验证未登录深链、家长／老师／机构管理员各自的入口和内容、权限拒绝后无正文、长文档的可读性，并运行两端相关测试、构建和同包小程序复核。
+
 ### 小程序刷新按钮统一右对齐（2026-12-07）
 
 以 1.0.10 的源提交为基线，检查小程序注册页面和共享界面中的刷新、重新读取入口。按钮贴近所在内容区或卡片的右边缘，同排标题和提示允许换行，并保留原有文案、操作与加载状态。本轮在本地验证。
