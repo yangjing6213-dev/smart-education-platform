@@ -4,6 +4,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
   "parent": [
     {
       "title": "登录和查看我的账号",
+      screenshot: { file: "parent-home.webp", alt: "家长首页的常用服务和「使用指导」入口" },
       "steps": [
         "打开同芯学园网站，点击「登录」。输入机构提供的受邀账号和密码。",
         "个人常用电脑可勾选保持登录选项。登录后点击工作台或已授权的服务入口。",
@@ -14,6 +15,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "申请关联孩子和管理授权",
+      screenshot: { file: "parent-binding.webp", alt: "家长在「绑定关系与授权」中选择学生并提交关系申请" },
       "steps": [
         "在家长首页「常用服务」打开「关系绑定与授权」，核对当前校区。",
         "在页面允许选择的范围内找到孩子，核对资料后提交关系申请。提交后查看申请状态。",
@@ -107,6 +109,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "进入老师工作台与核对服务范围",
+      screenshot: { file: "staff-workbench.webp", alt: "老师工作台侧栏的「使用指导」与日常任务入口" },
       "steps": [
         "登录后打开「老师工作台」。先查看当前校区、负责班级及开放任务。",
         "当页面提供校区切换时，选中本次工作所属校区，再打开相应入口。",
@@ -117,6 +120,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "考勤打卡、月历和补卡",
+      screenshot: { file: "staff-attendance.webp", alt: "网页「我的考勤」的班次操作和月历入口" },
       "steps": [
         "打开「考勤打卡」，核对今日所在校区、班次和允许的打卡范围。",
         "在校区设置的 50、100 或 200 米范围内，于允许时段点对应上班或下班按钮。按照浏览器提示允许本次定位，再等服务器反馈。",
@@ -209,6 +213,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "导航、校区与日常运营顺序",
+      screenshot: { file: "admin-workbench.webp", alt: "机构管理工作台「日常运营」中的「使用指导」入口" },
       "steps": [
         "在「机构管理工作台」从侧栏打开所需分组，手机端网页通过「菜单」展开。",
         "在「当前校区」核对准备管理的校区；切换后等待页面刷新再写入。",
@@ -218,6 +223,7 @@ export const WEBSITE_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "新建班级和维护校区人员",
+      screenshot: { file: "admin-classes.webp", alt: "机构管理的班级清单和班级名称编辑入口" },
       "steps": [
         "从「日常运营 → 班级清单」进入，填写班级名称并创建。使用清单里的编辑入口修改班级名称。",
         "打开「校区人员名单」，在「学生名单」或「老师名单」按班级查看，使用「刷新名单」更新。",

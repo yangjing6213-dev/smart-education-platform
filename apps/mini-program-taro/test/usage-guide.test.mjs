@@ -58,3 +58,26 @@ test("both operating guides have the complete role contents used by the pages", 
       renderUsageGuideMarkdown(surface, guide));
   }
 });
+
+test("each role has actual operating screenshots in the published guide and its matching manual", async () => {
+  for (const [document, file, constant] of [
+    ["website", "website-usage-guide", "WEBSITE_USAGE_GUIDES"],
+    ["mini-program", "mini-usage-guide", "MINI_USAGE_GUIDES"],
+  ]) {
+    const { [constant]: guide } = await import(new URL("packages/contracts/src/" + file + ".ts", repo));
+    const markdown = source("docs/user-guides/" + document + ".md");
+    for (const [role, sections] of Object.entries(guide)) {
+      const pictures = sections.flatMap(section => section.screenshot ? [section.screenshot] : []);
+      assert(pictures.length >= 2, document + " should show the workbench and a task for " + role);
+      for (const { file: image, alt } of pictures) {
+        assert.match(image, /^[a-z]+(?:-[a-z]+)+\.webp$/u);
+        assert(alt.trim());
+        const relative = "screenshots/" + document + "/" + image;
+        assert(markdown.includes("![" + alt + "](./" + relative + ")"));
+        const bytes = readFileSync(new URL("docs/user-guides/" + relative, repo));
+        assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+        assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+      }
+    }
+  }
+});

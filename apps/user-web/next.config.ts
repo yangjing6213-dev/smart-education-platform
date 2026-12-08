@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   headers: async()=>[{source:"/_next/static/media/:font(.*\\.ttf)",headers:[{key:"Access-Control-Allow-Origin",value:"*"}]}],
   output: "standalone",
   outputFileTracingRoot: resolve(__dirname, "../.."),
+  outputFileTracingIncludes: { "/web/usage-guide": ["../../docs/user-guides/screenshots/website/*.webp"] },
   distDir: process.env.TASK20_NEXT_DIST_DIR || ".next",
   experimental: {
     extensionAlias: { ".js": [".ts", ".tsx", ".js"] },

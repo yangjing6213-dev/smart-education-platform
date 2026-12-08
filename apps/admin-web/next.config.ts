@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   output: "standalone",
   outputFileTracingRoot: resolve(__dirname, "../.."),
+  outputFileTracingIncludes: { "/admin/usage-guide": ["../../docs/user-guides/screenshots/website/*.webp"] },
   devIndicators: false,
   distDir: process.env.TASK20_NEXT_DIST_DIR || ".next",
   pageExtensions: ["page.tsx", "page.ts", "js"],

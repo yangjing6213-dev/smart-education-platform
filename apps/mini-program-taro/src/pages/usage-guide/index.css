@@ -85,3 +85,23 @@ page .usage-guide-back {
   background: #fff;
   color: #285939;
 }
+
+.usage-guide-screenshot {
+  font-size: 26rpx;
+}
+
+page button.usage-guide-screenshot-open:not([size="mini"]) {
+  display: block;
+  width: 100%;
+  margin: 0 0 10rpx;
+  padding: 0;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 18rpx;
+  background: #f5f8ec;
+  overflow: hidden;
+}
+
+.usage-guide-screenshot-image {
+  display: block;
+  width: 100%;
+}

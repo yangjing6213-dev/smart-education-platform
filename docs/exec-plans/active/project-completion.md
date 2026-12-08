@@ -1,3 +1,42 @@
+### 图文使用指导、三角色复验及双端发布（2026-12-08）
+
+为网站和小程序分别补拍家长、老师和机构管理员各两张实际操作界面。仅用合成会话和模拟资料。文档和登录后的指南复用同一批截图，按当前账号角色展示。网页截图随鉴权后的正文返回，小程序在显示当前角色指南后可放大截图。
+
+**CREATE**
+
+- `docs/user-guides/screenshots/website/parent-home.webp`
+- `docs/user-guides/screenshots/website/parent-binding.webp`
+- `docs/user-guides/screenshots/website/staff-workbench.webp`
+- `docs/user-guides/screenshots/website/staff-attendance.webp`
+- `docs/user-guides/screenshots/website/admin-workbench.webp`
+- `docs/user-guides/screenshots/website/admin-classes.webp`
+- `docs/user-guides/screenshots/mini-program/parent-home.webp`
+- `docs/user-guides/screenshots/mini-program/parent-binding.webp`
+- `docs/user-guides/screenshots/mini-program/staff-workbench.webp`
+- `docs/user-guides/screenshots/mini-program/staff-attendance.webp`
+- `docs/user-guides/screenshots/mini-program/admin-workbench.webp`
+- `docs/user-guides/screenshots/mini-program/admin-classes.webp`
+
+**MODIFY**
+
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `docs/user-guides/website.md`
+- `docs/user-guides/mini-program.md`
+- `packages/contracts/src/usage-guide.ts`
+- `packages/contracts/src/website-usage-guide.ts`
+- `packages/contracts/src/mini-usage-guide.ts`
+- `packages/brand-assets/website-usage-guide.tsx`
+- `packages/brand-assets/website-usage-guide.css`
+- `apps/user-web/next.config.ts`
+- `apps/admin-web/next.config.ts`
+- `apps/mini-program-taro/config/index.ts`
+- `apps/mini-program-taro/src/pages/usage-guide/index.tsx`
+- `apps/mini-program-taro/src/pages/usage-guide/index.css`
+- `apps/mini-program-taro/test/usage-guide.test.mjs`
+
+逐端核对正常登录后三角色菜单、图文、游客及错角色访问限制，检查打包后的截图完整性。网站经本地发布门禁通过后推送并部署既有站点，部署后只读复核。小程序由同一候选包完成真机验收后上传微信平台，提审并在审核通过后发布。证据保存在当前任务目录，不改业务数据。
+
 ### 三角色使用指导及当前进度核对（2026-12-08）
 
 三个工作台入口打开对应端的「使用指导」。网页通过服务端会话读取账号角色，小程序在进入和恢复显示时复核账号。两个文档和页面共用分端指南内容，写明可用入口、办理步骤、结果和适用条件。当前状态核对区分部署记录、实际公开状态、本地验收和外部审批。

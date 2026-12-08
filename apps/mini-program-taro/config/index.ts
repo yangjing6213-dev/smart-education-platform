@@ -7,6 +7,8 @@ const environment =
     }
   ).process?.env ?? {};
 
+const outputRoot = environment.TARO_APP_OUTPUT_ROOT ?? "dist";
+
 const config = {
   projectName: "student-care-mini-taro",
   date: "2026-10-20",
@@ -17,7 +19,13 @@ const config = {
     828: 1.81 / 2,
   },
   sourceRoot: "src",
-  outputRoot: environment.TARO_APP_OUTPUT_ROOT ?? "dist",
+  outputRoot,
+  copy: {
+    patterns: [{
+      from: resolve(__dirname, "../../../docs/user-guides/screenshots/mini-program"),
+      to: resolve(__dirname, "..", outputRoot, "assets/usage-guide"),
+    }],
+  },
   framework: "react",
   compiler: "webpack5",
   defineConstants: {

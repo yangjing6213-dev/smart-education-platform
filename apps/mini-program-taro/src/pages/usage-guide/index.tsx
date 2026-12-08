@@ -1,4 +1,4 @@
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { MINI_USAGE_GUIDES } from "../../../../../packages/contracts/src/mini-usage-guide";
@@ -75,6 +75,8 @@ export default function UsageGuidePage() {
       </View>
       {MINI_USAGE_GUIDES[view].map((section, index) => {
         const open = expanded === index;
+        const screenshot = section.screenshot;
+        const screenshotUrl = screenshot ? "/assets/usage-guide/" + screenshot.file : "";
         return (
           <View className="usage-guide-chapter" key={section.title}>
             <Button
@@ -95,6 +97,18 @@ export default function UsageGuidePage() {
                 ))}
                 <Text className="usage-guide-outcome">完成后　{section.result}</Text>
                 {section.help ? <Text className="usage-guide-outcome">遇到问题　{section.help}</Text> : null}
+                {screenshot ? (
+                  <View className="usage-guide-screenshot">
+                    <Button
+                      className="usage-guide-screenshot-open"
+                      ariaLabel={"查看大图 " + screenshot.alt}
+                      onClick={() => void Taro.previewImage({ current: screenshotUrl, urls: [screenshotUrl] })}
+                    >
+                      <Image className="usage-guide-screenshot-image" src={screenshotUrl} mode="widthFix" ariaLabel={screenshot.alt} />
+                    </Button>
+                    <Text>{screenshot.alt}（模拟资料） · 点击放大</Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
