@@ -2,6 +2,16 @@
 
 为网站和小程序分别补拍家长、老师和机构管理员各两张实际操作界面。仅用合成会话和模拟资料。文档和登录后的指南复用同一批截图，按当前账号角色展示。网页截图随鉴权后的正文返回，小程序在显示当前角色指南后可放大截图。
 
+实测 iPhone 的本地 WebP 截图仍显示默认占位尺寸。小程序改用同一批原始 PNG，网站沿用已发布的截图。三角色分开复验图片解码、进入和退出。修正清单如下。
+
+- CREATE `docs/user-guides/screenshots/mini-program/parent-home.png`，删除本轮新增的对应 `.webp`。
+- CREATE `docs/user-guides/screenshots/mini-program/parent-binding.png`，删除本轮新增的对应 `.webp`。
+- CREATE `docs/user-guides/screenshots/mini-program/staff-workbench.png`，删除本轮新增的对应 `.webp`。
+- CREATE `docs/user-guides/screenshots/mini-program/staff-attendance.png`，删除本轮新增的对应 `.webp`。
+- CREATE `docs/user-guides/screenshots/mini-program/admin-workbench.png`，删除本轮新增的对应 `.webp`。
+- CREATE `docs/user-guides/screenshots/mini-program/admin-classes.png`，删除本轮新增的对应 `.webp`。
+- MODIFY `packages/contracts/src/mini-usage-guide.ts`、`docs/user-guides/mini-program.md`、`apps/mini-program-taro/test/usage-guide.test.mjs`。
+
 **CREATE**
 
 - `docs/user-guides/screenshots/website/parent-home.webp`

@@ -4,7 +4,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
   "parent": [
     {
       "title": "首次登录与账号安全",
-      screenshot: { file: "parent-home.webp", alt: "小程序家长首页的常用服务和「使用指导」入口" },
+      screenshot: { file: "parent-home.png", alt: "小程序家长首页的常用服务和「使用指导」入口" },
       "steps": [
         "打开「同芯学园」小程序，点首页右上角的「登录」，输入机构邀请的账号和密码。",
         "在自己的设备上可勾选「在此设备记住账号并保持登录」。登录后点「进入工作台」。",
@@ -15,7 +15,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "申请孩子关系和管理授权",
-      screenshot: { file: "parent-binding.webp", alt: "小程序「申请关联学生」的学生选择和提交入口" },
+      screenshot: { file: "parent-binding.png", alt: "小程序「申请关联学生」的学生选择和提交入口" },
       "steps": [
         "进入家长首页，打开关系申请或「关系绑定与授权」，核对当前校区和候选学生。",
         "选择孩子，确认申请资料并提交。用「刷新状态」查看审核结果。",
@@ -94,7 +94,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "核对任务、班级学生名单和到校",
-      screenshot: { file: "staff-workbench.webp", alt: "小程序老师工作台的任务列表与「使用指导」入口" },
+      screenshot: { file: "staff-workbench.png", alt: "小程序老师工作台的任务列表与「使用指导」入口" },
       "steps": [
         "进入「老师工作台」，查看当前校区、班级和已开通任务。按实际服务范围选择操作入口。",
         "打开「班级学生名单」，先找到正确班级，再核对该学生与当天状态。",
@@ -105,7 +105,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "现场考勤打卡和查看月历",
-      screenshot: { file: "staff-attendance.webp", alt: "小程序「我的考勤」的校区范围和当日打卡入口" },
+      screenshot: { file: "staff-attendance.png", alt: "小程序「我的考勤」的校区范围和当日打卡入口" },
       "steps": [
         "点击「考勤打卡」，在「今日打卡」查看当前校区、可打班次、允许范围及打卡按钮。",
         "位于校区内 50、100 或 200 米的规则范围时，点击对应上班或下班按钮，并按微信提示允许定位。",
@@ -195,7 +195,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "进入机构管理并核对校区",
-      screenshot: { file: "admin-workbench.webp", alt: "小程序「机构管理」中的「使用指导」和「班级清单」入口" },
+      screenshot: { file: "admin-workbench.png", alt: "小程序「机构管理」中的「使用指导」和「班级清单」入口" },
       "steps": [
         "登录后从「进入工作台」打开「机构管理」。先核对当前账号，在提供校区选择的页面确认目标校区。",
         "处理不同校区时重新选择范围并刷新。查看班级和名单与准备办理的事项是否一致。",
@@ -205,7 +205,7 @@ export const MINI_USAGE_GUIDES: RoleUsageGuides = {
     },
     {
       "title": "维护班级、人员及受邀账号",
-      screenshot: { file: "admin-classes.webp", alt: "小程序班级清单中班级人数和名称编辑入口" },
+      screenshot: { file: "admin-classes.png", alt: "小程序班级清单中班级人数和名称编辑入口" },
       "steps": [
         "进入「班级清单」，输入班级名称创建；在清单中按权限修改名称，核对老师与在园人数。",
         "进入「校区人员与账号管理」，切换学生名单或老师名单并按班级查找。按权限编辑学生资料、在园状态或老师负责班级。",

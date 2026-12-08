@@ -70,13 +70,18 @@ test("each role has actual operating screenshots in the published guide and its 
       const pictures = sections.flatMap(section => section.screenshot ? [section.screenshot] : []);
       assert(pictures.length >= 2, document + " should show the workbench and a task for " + role);
       for (const { file: image, alt } of pictures) {
-        assert.match(image, /^[a-z]+(?:-[a-z]+)+\.webp$/u);
+        const png = document === "mini-program";
+        assert.match(image, png ? /^[a-z]+(?:-[a-z]+)+\.png$/u : /^[a-z]+(?:-[a-z]+)+\.webp$/u);
         assert(alt.trim());
         const relative = "screenshots/" + document + "/" + image;
         assert(markdown.includes("![" + alt + "](./" + relative + ")"));
         const bytes = readFileSync(new URL("docs/user-guides/" + relative, repo));
-        assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
-        assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+        if (png) {
+          assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+        } else {
+          assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+          assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+        }
       }
     }
   }

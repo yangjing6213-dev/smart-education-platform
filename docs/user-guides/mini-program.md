@@ -14,7 +14,7 @@
 
 **遇到问题** 身份过期或被停用时会要求重新登录。忘记密码时请联系机构管理员。
 
-![小程序家长首页的常用服务和「使用指导」入口](./screenshots/mini-program/parent-home.webp)
+![小程序家长首页的常用服务和「使用指导」入口](./screenshots/mini-program/parent-home.png)
 
 ### 申请孩子关系和管理授权
 
@@ -26,7 +26,7 @@
 
 **遇到问题** 候选孩子为空或关系未通过时请联系校区核对账号与资料。
 
-![小程序「申请关联学生」的学生选择和提交入口](./screenshots/mini-program/parent-binding.webp)
+![小程序「申请关联学生」的学生选择和提交入口](./screenshots/mini-program/parent-binding.png)
 
 ### 查看成长记录和孩子月报
 
@@ -102,7 +102,7 @@
 
 **遇到问题** 班级为空时联系机构管理员核对老师的负责班级。
 
-![小程序老师工作台的任务列表与「使用指导」入口](./screenshots/mini-program/staff-workbench.webp)
+![小程序老师工作台的任务列表与「使用指导」入口](./screenshots/mini-program/staff-workbench.png)
 
 ### 现场考勤打卡和查看月历
 
@@ -115,7 +115,7 @@
 
 **遇到问题** 定位精度不足、位置超范围或当前没有可打班次时，按提示核对定位权限、实际位置和排班后再试。
 
-![小程序「我的考勤」的校区范围和当日打卡入口](./screenshots/mini-program/staff-attendance.webp)
+![小程序「我的考勤」的校区范围和当日打卡入口](./screenshots/mini-program/staff-attendance.png)
 
 ### 提交物资申请
 
@@ -199,7 +199,7 @@
 
 **完成后** 各列表与允许的角色、校区及开通模块一致。
 
-![小程序「机构管理」中的「使用指导」和「班级清单」入口](./screenshots/mini-program/admin-workbench.webp)
+![小程序「机构管理」中的「使用指导」和「班级清单」入口](./screenshots/mini-program/admin-workbench.png)
 
 ### 维护班级、人员及受邀账号
 
@@ -212,7 +212,7 @@
 
 **遇到问题** 涉及跨校区账号调整、批量确认或小程序没有的操作时，请在网站账号管理或转班审核中办理。
 
-![小程序班级清单中班级人数和名称编辑入口](./screenshots/mini-program/admin-classes.webp)
+![小程序班级清单中班级人数和名称编辑入口](./screenshots/mini-program/admin-classes.png)
 
 ### 维护教师团队及照片
 
