@@ -1,21 +1,7 @@
-/* global Headers, Response, URL */
+/* global Headers, Response */
 import assert from "node:assert/strict";
-import { Buffer } from "node:buffer";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import ts from "typescript";
-
-async function loadClient() {
-  const source = await readFile(
-    new URL("../src/app/admin/meals/meals-invite-client.ts", import.meta.url),
-    "utf8",
-  );
-  const output = ts.transpile(source, {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  });
-  return import("data:text/javascript;base64," + Buffer.from(output).toString("base64"));
-}
+import { MealsInviteClient } from "../src/app/admin/meals/meals-invite-client.ts";
 
 const ID = "a1111111-1111-4111-8111-111111111111";
 const payload = {
@@ -39,7 +25,6 @@ const identity = {
 };
 
 test("meal invitation client loads only safe same-origin menus with cookies", async () => {
-  const { MealsInviteClient } = await loadClient();
   const calls = [];
   const client = new MealsInviteClient({
     fetcher: async (input, init) => {
@@ -62,7 +47,6 @@ test("meal invitation client loads only safe same-origin menus with cookies", as
 });
 
 test("meal invitation writes preserve exact payloads and current versions", async () => {
-  const { MealsInviteClient } = await loadClient();
   const writes = [];
   const client = new MealsInviteClient({
     fetcher: async (input, init) => {
@@ -106,7 +90,6 @@ test("meal invitation writes preserve exact payloads and current versions", asyn
 });
 
 test("writer-only meal accounts cannot publish and denied sessions clear capabilities", async () => {
-  const { MealsInviteClient } = await loadClient();
   let denied = false;
   let calls = 0;
   const client = new MealsInviteClient({
@@ -132,7 +115,6 @@ test("writer-only meal accounts cannot publish and denied sessions clear capabil
 });
 
 test("meal client rejects unsafe responses, invalid drafts and mismatched mutation results", async () => {
-  const { MealsInviteClient } = await loadClient();
   let rows = [row];
   const client = new MealsInviteClient({
     fetcher: async (input, init) => {
@@ -161,7 +143,6 @@ test("meal client rejects unsafe responses, invalid drafts and mismatched mutati
 });
 
 test("HTTP authorization denial overrides missing or unrelated upstream error codes", async () => {
-  const { MealsInviteClient } = await loadClient();
   let status = 200;
   const client = new MealsInviteClient({
     fetcher: async (input) =>
