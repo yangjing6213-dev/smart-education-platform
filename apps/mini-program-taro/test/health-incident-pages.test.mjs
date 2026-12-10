@@ -533,7 +533,8 @@ test("staff page restores a scoped saved draft and submits its current version",
   assert.match(page, /提交审核/u);
   assert.match(page, /继续填写|继续草稿/u);
   assert.match(page, /runHealthIncidentSingleFlight\(inFlight, async \(\) =>/u);
-  assert.equal((page.match(/runHealthIncidentSingleFlight\(inFlight/g) ?? []).length, 2);
+  assert.match(page, /discardStaffDraft\(draft\.id, draft\.version\)/u);
+  assert.equal((page.match(/runHealthIncidentSingleFlight\(inFlight/g) ?? []).length, 3);
   assert.match(page, /busy/u);
 });
 

@@ -930,7 +930,7 @@ function ManagedLogins({ tenantId }: { tenantId: string }) {
 
   return <View className="mini-community-row">
     <Text className="mini-section-title">登录账号</Text>
-    <Button disabled={busy} onClick={() => void run(false)}>{rows ? "刷新账号" : "读取账号"}</Button>
+    <Button className="mini-refresh-button" disabled={busy} onClick={() => void run(false)}>{rows ? "刷新账号" : "读取账号"}</Button>
     {rows && rows.length > 0 && <>
       <Picker range={rows.map(row => row.name)} value={selected} disabled={busy}
         onChange={event => setSelected(Number(event.detail.value))}>

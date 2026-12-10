@@ -136,6 +136,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("website-role")) return websiteRoles;
         if (name.endsWith("child-monthly")) return client;
+        if (name === "../../../components/discard-draft-button") return { DiscardDraftButton: "DiscardDraftButton" };
         if (name.endsWith(".css")) return {};
         throw Error(`Unexpected import: ${name}`);
       },
@@ -151,13 +152,13 @@ export async function mountChildMonthlyPage(role, options = {}) {
     Array.isArray(node)
       ? node.flatMap(nodes)
       : node && typeof node === "object"
-        ? [node, ...nodes(node.props?.children)]
+        ? [node, ...nodes(node.props?.children ?? null)]
         : [];
   const text = (node = tree) =>
     Array.isArray(node)
       ? node.map(text).join("")
       : node && typeof node === "object"
-        ? text(node.props?.children)
+        ? text(node.props?.children ?? null)
         : typeof node === "string" || typeof node === "number"
           ? String(node)
           : "";

@@ -100,7 +100,7 @@ export function ClassDirectory() {
           setTeachers([]);
           setCreating(!creating || !!editing);
         }}>创建班级</Button>}
-        <Button disabled={busy} onClick={() => void load()}>刷新清单</Button>
+        <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>刷新清单</Button>
       </View>
       {data && (
         <>
