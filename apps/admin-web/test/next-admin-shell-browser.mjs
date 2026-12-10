@@ -1,4 +1,5 @@
-import { startRoleSites, websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { localProductionSite } from "../../../tests/e2e/helpers/organization-licensing-site.mjs";
 import { beijingMonth } from "../src/app/admin/teacher-attendance/attendance-client.ts";
 import { createServer as createHttpServer } from "node:http";
 /* global AbortSignal, console, document, fetch, getComputedStyle, HTMLElement, process, URL, window */
@@ -17,6 +18,33 @@ import { chromium } from "playwright";
 const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const routesPath = resolve(packageRoot, "src/app/admin-routes.ts");
 const catchAllPagePath = resolve(packageRoot, "src/app/admin/[[...segments]]/page.page.tsx");
+const fixtureOrganization = {
+  id: "a11ce000-abcd-4000-8000-000000000064",
+  slug: "synthetic-admin-school",
+  name: "模拟管理校区",
+  publicRef: "synthetic-admin-public",
+  role: "INSTITUTION_ADMIN",
+};
+const fixtureCampusId = "00000000-0000-4000-8000-000000000065";
+const originalOrganization = {
+  ...fixtureOrganization,
+  id: "a11ce000-abcd-4000-8000-000000000099",
+  slug: "synthetic-original-school",
+  name: "模拟原同芯校区",
+  publicRef: "synthetic-original-public",
+};
+function fixtureAdminIdentity(campusDirectory = false, organization = fixtureOrganization) {
+  const identity = websiteRoleFixture("admin");
+  return {
+    ...identity,
+    memberships: identity.memberships.map((membership) => ({
+      ...membership,
+      tenant_id: organization.id,
+      campus_ids: [fixtureCampusId],
+    })),
+    features: { campus_directory: campusDirectory },
+  };
+}
 const expectedRoutes = [
   ["/admin/workbench", "管理员工作台"],
   ["/admin/institution", "校区概览"],
@@ -202,8 +230,23 @@ async function stopChild(child) {
   }
 }
 
-async function launchAdminBrowser(t, { legacy = true, campusDirectory = false } = {}) {
+async function launchAdminBrowser(t, {
+  legacy = false,
+  campusDirectory = false,
+  organization = fixtureOrganization,
+} = {}) {
   const token = "u".repeat(43);
+  const license = {
+    organizationId: organization.id,
+    name: organization.name,
+    status: "ACTIVE",
+    plan: "STANDARD",
+    features: ["core", "fees", "attendance"],
+    endsAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    remainingDays: 90,
+    contact: "",
+    brand: { name: organization.name },
+  };
   let platformUpstreamEndRows = 0;
   const upstream = createHttpServer((req, res) => {
     if (req.method === "GET" && req.url === "/admin/platform-operations") {
@@ -221,33 +264,53 @@ async function launchAdminBrowser(t, { legacy = true, campusDirectory = false } 
       res.once("close", () => observeEnd("close"));
     }
     res.setHeader("content-type", "application/json");
+    const publicEntry = req.url === "/licensing/public/" + organization.slug ||
+      (req.url === "/licensing/public-entry" && organization.id === originalOrganization.id);
+    if (req.method === "GET" && publicEntry) {
+      const { id, slug, name, publicRef } = organization;
+      res.writeHead(200);
+      return res.end(JSON.stringify({ data: { id, slug, name, publicRef, available: true, brand: { name } } }));
+    }
+    const selected = req.headers["x-organization-selection"];
+    if (selected !== undefined && selected !== organization.id) {
+      res.writeHead(403);
+      return res.end(JSON.stringify({ error: { code: "ORGANIZATION_MEMBERSHIP_REQUIRED" } }));
+    }
+    if (req.url === "/licensing/context" || req.url === "/licensing/status") {
+      if (req.method !== "GET" || req.headers.authorization !== "Bearer " + token) {
+        res.writeHead(401);
+        return res.end(JSON.stringify({ error: { code: "UNAUTHENTICATED" } }));
+      }
+      const data = req.url === "/licensing/context"
+        ? { owner: false, organizations: [organization], selectedId: organization.id }
+        : license;
+      res.writeHead(200);
+      return res.end(JSON.stringify({ data }));
+    }
     if (req.url === "/me" && req.headers.authorization === "Bearer " + token) {
-      res.writeHead(200); res.end(JSON.stringify({
-        data: { ...websiteRoleFixture("admin"), features: { campus_directory: campusDirectory } },
-      }));
+      res.writeHead(200);
+      res.end(JSON.stringify({ data: fixtureAdminIdentity(campusDirectory, organization) }));
     } else if (["/admin/platform-operations/access", "/admin/platform-operations"].includes(req.url) && req.headers.authorization === "Bearer " + token) {
       res.writeHead(403); res.end(JSON.stringify({ error: { code: "FORBIDDEN" } }));
     } else if (req.url === "/identity/account" && req.headers.authorization === "Bearer " + token) {
       res.writeHead(200); res.end(JSON.stringify({data:{
         actor_id:"00000000-0000-4000-8000-000000000041",username:"fixture.admin",display_name:"虚构受限管理员",account_status:"ACTIVE",
-        memberships:[{tenant_id:"00000000-0000-4000-8000-000000000064",campus_ids:["00000000-0000-4000-8000-000000000065"],status:"ACTIVE",capabilities:["memberships:manage"]}]
+        memberships:[{tenant_id:organization.id,campus_ids:[fixtureCampusId],status:"ACTIVE",capabilities:["memberships:manage"]}]
       }}));
     } else { res.writeHead(404); res.end(JSON.stringify({ error: { code: "NOT_FOUND" } })); }
   });
   await new Promise(ok => upstream.listen(0, "127.0.0.1", ok));
   t.after(() => new Promise(ok => { upstream.closeAllConnections(); upstream.close(ok); }));
-  const root = resolve(packageRoot, "../..");
-  const run = resolve(root, "artifacts/rc-a1652/run");
-  const adminDist = process.env.TASK20_NEXT_ADMIN_DIST_DIR;
-  const baseUrl = await startRoleSites(t, "http://127.0.0.1:" + upstream.address().port, {
-    root, run, legacyAdmin: legacy,
-    ...(!legacy && adminDist ? { distDirs: { admin: adminDist } } : {}),
-  });
+  const baseUrl = await localProductionSite(t, "http://127.0.0.1:" + upstream.address().port,
+    organization.publicRef, { legacyAdmin: legacy });
   const actual = await chromium.launch({ headless: true, executablePath: process.env.ADMIN_WEB_BROWSER });
   t.after(() => actual.close());
   const newContext = async options => {
     const context = await actual.newContext(options);
-    await context.addCookies([{ name: "student_care_session", value: token, url: baseUrl, httpOnly: true }]);
+    await context.addCookies([
+      { name: "student_care_session", value: token, url: baseUrl, httpOnly: true },
+      { name: "student_care_org", value: organization.id, url: baseUrl, httpOnly: true },
+    ]);
     return context;
   };
   const browser = {
@@ -384,6 +447,10 @@ test("ordinary institution admin has no platform navigation or platform configur
     assert.equal("data" in await response.json(), false);
     readinessWitness.phase("DENIED_UI");
     await page.getByRole("status").filter({ hasText: "此功能仅供获授权的平台管理员使用，机构管理员无权访问。" }).waitFor();
+    const organizationBar = page.getByRole("navigation", { name: "机构服务" });
+    assert.match(await organizationBar.innerText(), /模拟管理校区/u);
+    assert.equal(await organizationBar.getByRole("link", { name: "授权码管理" }).getAttribute("href"), "/admin/licensing");
+    assert.equal(await organizationBar.getByRole("link", { name: "平台所有者后台" }).count(), 0);
     assert.equal(await page.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0);
     assert.equal(await page.locator("[data-platform-tenant], [data-platform-case]").count(), 0);
     // The shared inbox has a dialog-close form even when platform access is denied.
@@ -403,8 +470,8 @@ test("ordinary institution admin has no platform navigation or platform configur
 test("institution administrators can create, suspend, and restore managed accounts", async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-  const tenantId = "00000000-0000-4000-8000-000000000064";
-  const campusId = "00000000-0000-4000-8000-000000000065";
+  const tenantId = fixtureOrganization.id;
+  const campusId = fixtureCampusId;
   const adminId = "00000000-0000-4000-8000-000000000066";
   let rows = [
     { actor_id: adminId, username: "admin.demo", display_name: "合成机构管理员", account_status: "ACTIVE", role: "INSTITUTION_ADMIN" },
@@ -591,12 +658,13 @@ test("invited login returns reviewers to the original page and rejects unsafe de
             return route.abort();
           }
           if (!url.pathname.startsWith("/api/admin/")) return route.continue();
+          if (url.pathname.startsWith("/api/admin/licensing/")) return route.continue();
           if (url.pathname === "/api/admin/identity/login" && route.request().method() === "POST") {
             logins += 1;
             return route.fulfill({ json: { data: {} } });
           }
           if (logins && url.pathname === "/api/admin/me")
-            return route.fulfill({ json: { data: websiteRoleFixture("admin") } });
+            return route.fulfill({ json: { data: fixtureAdminIdentity() } });
           if (!logins || expected === fallback) return route.fulfill({ status: 401, json: {} });
           if (url.pathname === "/api/admin/identity/account")
             return route.fulfill({
@@ -1025,7 +1093,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       contentType: "application/json",
       body: JSON.stringify(body),
     });
-  const { browser, baseUrl, nextMode } = await launchAdminBrowser(t, { campusDirectory: true });
+  // This scenario also exercises panels that only exist in the local synthetic preview.
+  const { browser, baseUrl, nextMode } = await launchAdminBrowser(t, {
+    legacy: true, campusDirectory: true, organization: originalOrganization,
+  });
   const page = await browser.newPage({
     viewport: { width: 1365, height: 900 },
   });
@@ -1063,9 +1134,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     fulfillJson(route, { data: { campus_id: communityCampus.id } }));
   await page.route(/\/api\/admin\/content(?:\/|$)/u, (route) => {
     const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/admin/content/gallery") return fulfillJson(route, { data: null, allowLegacyPresets: true });
     const payloads = {
       "/api/admin/content": campusContentFixture,
-      "/api/admin/content/gallery": null,
       "/api/admin/content/introductions": { campusId: communityCampus.id, campusName: communityCampus.name, introduction: null },
     };
     return Object.hasOwn(payloads, pathname) ? fulfillJson(route, { data: payloads[pathname] }) : route.fallback();
@@ -2968,6 +3039,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await draft.getByText("草稿 · v1", { exact: true }).waitFor();
       assert.equal(await activities.locator("form").count(), 0, "活动展示不提供报名表单；外部请求另行验证。");
       await page.getByRole("heading", { name: "同芯学园动态 · 首页照片", exact: true }).waitFor();
+      const originalGallery = page.locator('section[aria-labelledby="homepage-gallery-heading"]');
+      await originalGallery.getByRole("textbox", { name: "第5张照片标题" }).waitFor();
+      assert.equal(await originalGallery.getByRole("listitem").count(), 5);
       assert.equal(await page.locator(".home-content-panel").count(), 1);
     } else if (href === "/admin/meals") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
@@ -4225,8 +4299,8 @@ test("production admin retains old routes and shows content and files at their c
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.route(/\/api\/admin\/content(?:\/|$)/u, (route) => {
     const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/admin/content/gallery") return route.fulfill({ json: { data: null, allowLegacyPresets: false } });
     const data = pathname === "/api/admin/content" ? campusContentFixture
-      : pathname === "/api/admin/content/gallery" ? null
       : pathname === "/api/admin/content/introductions" ? { campusId: "00000000-0000-4000-8000-000000000065", campusName: "虚构校区", introduction: null }
       : { teachers: [], libraries: [] };
     return route.fulfill({ json: { data } });
@@ -4249,11 +4323,53 @@ test("production admin retains old routes and shows content and files at their c
       assert.doesNotMatch(await fileList.innerText(), /00000000-0000-4000/u);
     } else if (current === "/admin/home-content") {
       await page.getByRole("region", { name: "校区活动", exact: true }).getByRole("heading", { name: "科学小实验" }).waitFor();
-      await page.getByRole("heading", { name: "同芯学园动态 · 首页照片", exact: true }).waitFor();
+      const gallery = page.getByRole("region", { name: "校区动态 · 首页照片", exact: true });
+      await gallery.getByRole("combobox", { name: "添加首页照片" }).waitFor();
+      assert.equal(await gallery.getByRole("listitem").count(), 0);
+      assert.equal(await gallery.locator('option[value^="preset:"]').count(), 0);
+      assert.doesNotMatch(await gallery.innerText(), /同芯学园/u);
     }
   }
   await page.goto(baseUrl + "/admin/guides", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { level: 1, name: "校区管理规范", exact: true }).waitFor();
   await page.getByRole("heading", { name: "校区管理规范附件", exact: true }).waitFor();
   assert.deepEqual(pageErrors, []);
+});
+
+test("production admin can reorder and save the configured original campus photos", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t, { organization: originalOrganization });
+  const page = await browser.newPage();
+  let saved;
+  await page.route(/\/api\/admin\/content(?:\/|$)/u, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/admin/content/gallery") {
+      if (request.method() === "POST") {
+        assert.equal(request.headers()["x-organization-selection"], originalOrganization.id);
+        saved = request.postDataJSON();
+      }
+      const data = saved ? {
+        id: "a11ce000-abcd-4000-8000-000000000090", version: 1, status: "DRAFT",
+        draft: { version: 1, photos: saved.photos }, published: null, publishedVersion: 0, updatedAt: activityStamp,
+      } : null;
+      return route.fulfill({ json: { data, allowLegacyPresets: true } });
+    }
+    const data = path === "/api/admin/content" ? campusContentFixture
+      : path === "/api/admin/content/introductions" ? { campusId: fixtureCampusId, campusName: originalOrganization.name, introduction: null }
+      : { teachers: [], libraries: [] };
+    return route.fulfill({ json: { data } });
+  });
+  await page.goto(baseUrl + "/admin/home-content");
+  const gallery = page.getByRole("region", { name: "同芯学园动态 · 首页照片", exact: true });
+  await gallery.getByRole("textbox", { name: "第5张照片标题" }).waitFor();
+  assert.equal(await gallery.getByRole("listitem").count(), 5);
+  const first = await gallery.getByRole("textbox", { name: "第1张照片标题" }).inputValue();
+  await gallery.getByRole("button", { name: "下移第1张" }).click();
+  assert.equal(await gallery.getByRole("textbox", { name: "第2张照片标题" }).inputValue(), first);
+  await gallery.getByRole("button", { name: "保存首页动态草稿" }).click();
+  await gallery.getByRole("status").filter({ hasText: "草稿已保存" }).waitFor();
+  assert.equal(saved.version, 0);
+  assert.equal(saved.photos.length, 5);
+  assert.ok(saved.photos.every((photo) => photo.source === "preset"));
+  assert.equal(saved.photos[1].alt, first);
 });

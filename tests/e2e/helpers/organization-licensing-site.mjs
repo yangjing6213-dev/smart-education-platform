@@ -2,14 +2,22 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { access, mkdtemp, mkdir, writeFile, symlink, unlink, rmdir } from "node:fs/promises";
+import { access, mkdtemp, mkdir, readFile, rm, writeFile, symlink, unlink, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startRoleSites } from "./website-role-fixture.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-export async function localProductionSite(t, api, publicRef) {
+async function readOptionalFile(path) {
+  try { return await readFile(path, "utf8"); }
+  catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+export async function localProductionSite(t, api, publicRef, { legacyAdmin = false, distDirs = {} } = {}) {
   const backend = new URL(api);
   if (
     backend.protocol !== "http:" ||
@@ -87,17 +95,46 @@ export async function localProductionSite(t, api, publicRef) {
     await rmdir(run);
   });
   const dist = ".next-licensing-" + randomUUID().slice(0, 8);
+  let cleanupPreview;
   for (const role of ["user", "admin"]) {
     const app = resolve(root, "apps", role + "-web");
-    await access(join(app, ".next", "BUILD_ID"));
     const alias = join(app, dist);
-    await symlink(join(app, ".next"), alias, win ? "junction" : "dir");
+    if (role === "admin" && legacyAdmin) {
+      const types = join(app, "next-env.d.ts");
+      const previous = await readOptionalFile(types);
+      await mkdir(alias);
+      cleanupPreview = async () => {
+        const current = await readOptionalFile(types);
+        if (current?.includes(dist + "/dev/types/")) {
+          if (previous === null) await unlink(types);
+          else await writeFile(types, previous);
+        }
+        await rm(alias, { recursive: true, maxRetries: 3, retryDelay: 200 });
+      };
+      try {
+        await writeFile(join(alias, "preview.tsconfig.json"), JSON.stringify({ extends: "../next.tsconfig.json" }));
+      } catch (error) {
+        await cleanupPreview();
+        throw error;
+      }
+      continue;
+    }
+    const configuredBuild = role === "admin"
+      ? process.env.TASK20_ADMIN_NEXT_DIST_DIR || process.env.TASK20_NEXT_ADMIN_DIST_DIR
+      : process.env.TASK20_NEXT_USER_DIST_DIR;
+    const build = distDirs[role] || configuredBuild || ".next";
+    if (build !== ".next" && !/^\.next-[A-Za-z0-9_-]+$/u.test(build)) throw new Error("Invalid local Next build directory.");
+    await access(join(app, build, "BUILD_ID"));
+    await symlink(join(app, build), alias, win ? "junction" : "dir");
     t.after(() => unlink(alias));
   }
-  return startRoleSites(t, backend.origin, {
-    root,
-    run,
-    publicRef,
-    distDirs: { admin: dist, user: dist },
-  });
+  try {
+    return await startRoleSites(t, backend.origin, {
+      root, run, publicRef, legacyAdmin,
+      adminTsconfig: legacyAdmin ? dist + "/preview.tsconfig.json" : "next.tsconfig.json",
+      distDirs: { admin: dist, user: dist },
+    });
+  } finally {
+    if (cleanupPreview) t.after(cleanupPreview);
+  }
 }
