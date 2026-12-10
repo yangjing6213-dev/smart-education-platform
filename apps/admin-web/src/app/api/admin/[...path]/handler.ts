@@ -1901,6 +1901,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
         clearWebsiteSessionCookies(responseHeaders, request.url);
         return json({ error: { code: "UNAUTHENTICATED", message: "登录状态已失效，请重新登录。" } }, 401, responseHeaders);
       }
+      if (check.status === 403) {
+        void check.body?.cancel().catch(() => {});
+        return error(403, "ROLE_NOT_ALLOWED", "此账号不能访问机构管理服务。");
+      }
       if (!check.ok) return error(503, "IDENTITY_UNAVAILABLE", "暂时无法核对账号身份。");
       const payload: unknown = await check.json();
       const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);

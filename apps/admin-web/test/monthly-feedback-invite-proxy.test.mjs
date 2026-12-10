@@ -68,6 +68,23 @@ for (const cancellation of ["pending", "rejected"]) {
     }));
 }
 
+test("revoked organization membership is forbidden while an unavailable identity source remains retryable", async () =>
+  environment(async () => {
+    for (const [upstreamStatus, expectedCode] of [[403, "ROLE_NOT_ALLOWED"], [503, "IDENTITY_UNAVAILABLE"]]) {
+      const calls = [];
+      globalThis.fetch = async (url) => {
+        calls.push(String(url));
+        return Response.json({ error: { message: "private identity detail" } }, { status: upstreamStatus });
+      };
+      const path = ["monthly-feedback"];
+      const response = await GET(request(path), ctx(path));
+      assert.equal(response.status, upstreamStatus);
+      assert.equal((await response.json()).error.code, expectedCode);
+      assert.deepEqual(calls, ["http://127.0.0.1:4321/me"]);
+      assert.equal(response.headers.has("set-cookie"), false, "a valid personal session stays available");
+    }
+  }));
+
 test("monthly review startup and queue clear expired cookies even for non-JSON upstream errors", async () =>
   environment(async () => {
     for (const path of [["monthly-feedback"], ["me"]]) {
