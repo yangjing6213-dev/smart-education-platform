@@ -2389,12 +2389,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   });
   const fileRows = { guides: [], resources: [] };
   const fileUploads = new Map();
+  const fileCalls = [];
   let fileNumber = 0;
   await page.route(/\/api\/admin\/content\/files\/(?:guides|resources)(?:\/|$)/u, route => {
     const request = route.request();
     const [, folder, id, action] = new URL(request.url()).pathname.split("/").slice(4);
     const rows = fileRows[folder];
     const method = request.method();
+    fileCalls.push({ folder, action, method, type: request.headers()["content-type"], bytes: request.postDataBuffer()?.length });
     if (method === "GET" && !id) return fulfillJson(route, { data: { campusId: fixtureCampusId, files: rows } });
     if (method === "GET" && action === "file") return route.fulfill({ contentType: "text/plain", body: "Synthetic campus document" });
     assert.equal(request.headers()["x-file-campus"], fixtureCampusId);
@@ -3279,9 +3281,18 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const files = page.locator("#campus-files");
       const name = href.endsWith("guides") ? "合成规范.txt" : "合成资源.txt";
       await files.getByText("当前校区暂无文件。", { exact: true }).waitFor();
-      await files.getByLabel("选择文件").setInputFiles({name, mimeType:"text/plain", buffer:Buffer.alloc(5 * 1024 * 1024 + 1, 65)});
+      const fileInput = files.getByLabel("选择文件");
+      await fileInput.setInputFiles({name, mimeType:"text/plain", buffer:Buffer.alloc(5 * 1024 * 1024 + 1, 65)});
+      const pickedBytes = await fileInput.evaluate(input => input.files?.[0]?.size ?? 0);
+      assert.equal(pickedBytes, 5 * 1024 * 1024 + 1, "The browser must have the full synthetic file.");
       await files.getByRole("button", { name: "上传文件", exact: true }).click();
-      await files.getByText("文件已上传。", { exact: true }).waitFor();
+      try {
+        await files.getByText("文件已上传。", { exact: true }).waitFor({ timeout: 12000 });
+      } catch (error) {
+        t.diagnostic(JSON.stringify({ pickedBytes, files: fileCalls.slice(-20),
+          status: await files.getByRole("status").allTextContents(), browserErrors: browserErrors.slice(-5) }));
+        throw error;
+      }
       const card = files.getByRole("article");
       const titleButton = card.getByRole("button", { name: new RegExp(name) });
       assert.equal(await titleButton.getAttribute("aria-expanded"), "true");
@@ -3289,7 +3300,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await titleButton.click();
       assert.equal(await card.getByRole("link", { name: "下载文件" }).getAttribute("download"), name);
       await card.frameLocator("iframe").getByText("Synthetic campus document").waitFor();
-      assert.ok(Math.abs((await card.boundingBox()).width - (await files.locator("form").first().boundingBox()).width) < 2);
+      assert.ok(Math.abs((await card.boundingBox()).width - (await files.getByRole("group", { name: "上传文件" }).boundingBox()).width) < 2);
       await card.getByRole("button", { name: "编辑文件" }).click();
       await card.getByLabel("文件名称").fill("合成文件已编辑");
       await card.getByRole("button", { name: "保存文件信息" }).click();

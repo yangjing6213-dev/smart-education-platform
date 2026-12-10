@@ -20,6 +20,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
   const [progress, setProgress] = useState<number | null>(null);
   const action = useRef<AbortController | null>(null);
   const fileCampus = useRef<string | null>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
   const base = "/api/admin/content/files/" + folder;
 
   async function request(signal: AbortSignal, path = "", method = "GET", value?: unknown) {
@@ -121,13 +122,16 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
     }
   }
 
-  function uploadNew(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const file = new FormData(form).get("file");
-    if (file instanceof File) void run(async signal => {
+  function uploadNew() {
+    const input = uploadInput.current;
+    const file = input?.files?.[0];
+    if (!input || !file) {
+      setMessage("请先选择文件。");
+      return;
+    }
+    void run(async signal => {
       await upload(signal, file);
-      form.reset();
+      input.value = "";
     });
   }
 
@@ -170,15 +174,15 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
         </div>
         <button type="button" disabled={pending} onClick={() => void run(load)}>刷新文件</button>
       </header>
-      <form className={styles.upload} onSubmit={uploadNew}>
+      <div className={styles.upload} role="group" aria-label="上传文件">
         <label>
           <span>选择文件</span>
-          <input name="file" type="file" required disabled={pending || files === null} />
+          <input ref={uploadInput} type="file" disabled={pending || files === null} />
         </label>
-        <button className={styles.primary} type="submit" disabled={pending || files === null}>
+        <button className={styles.primary} type="button" onClick={uploadNew} disabled={pending || files === null}>
           <Upload aria-hidden="true" size={18} />上传文件
         </button>
-      </form>
+      </div>
       {(message || progress !== null) && (
         <p className={styles.status} role="status">{progress === null ? message : "正在上传 " + progress + "%"}</p>
       )}

@@ -35,6 +35,7 @@
 - 学习辅助入口与使用指南同步。MODIFY `apps/mini-program-taro/src/pages/parent/home/index.tsx`、`packages/contracts/src/website-usage-guide.ts`、`packages/contracts/src/mini-usage-guide.ts`、`docs/user-guides/website.md`、`docs/user-guides/mini-program.md`、`tests/e2e/admin-learning-institution-setting.spec.mjs`。两端说明对齐资格证、文件管理、学习辅助和网页老师排班，保留配套截图。
 - 回归补充。MODIFY `tests/e2e/user-web-next-parent-staff-leave.spec.mjs`、`tests/e2e/user-web-next-admin-staff-tasks.spec.mjs`。删除后核对默认列表移除、手动展开历史仍可读回原状态、列表与服务端结果一致。保留原审计、退出与权限断言。
 - 管理端浏览器复测补充。MODIFY `apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx`、`apps/admin-web/test/next-admin-shell-browser.mjs`。账号填写错误颜色避免被通用段落色覆盖，独立学习辅助页加入实际导航断言。
+- 文件上传的真实浏览器复测。MODIFY `apps/admin-web/src/app/admin/content/campus-files-panel.tsx`、`apps/admin-web/test/next-admin-shell-browser.mjs`。直接读取已选文件并触发上传，检查 5 MiB 以上选择、分块和回读，保留文件卡片预览和宽度断言。
 - 第三阶段验证两端和 API 发布候选，将尚未上线的机构品牌与本次范围合并验收。迁移及数据库应用权限另行按精确脚本核对授权。全部相关门禁通过后推送并部署已配置网站，上传小程序并提交微信审核。
 
 
