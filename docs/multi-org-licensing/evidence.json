@@ -199,8 +199,8 @@
   },
   "currentMigrationSha256": "a0039b784dcb3c400c27f51c2f9673e079f1ea7c5c5ddcec3803c497205f27d6",
   "externalChecks": {
-    "ideRuntime": "BLOCKED",
-    "physicalIPhone": "NOT_RUN",
+    "ideRuntime": "BLOCKED_REMOTE_AUTOMATION_DURING_FIRST_ATTEMPT",
+    "physicalIPhone": "PASS_FOUR_FOCUSED_LOCAL_SCENARIOS",
     "liveWechatInstitutionCode": "NOT_RUN",
     "productionData": "NOT_RUN",
     "push": "NOT_RUN",
@@ -323,5 +323,124 @@
       }
     ],
     "receiptSha256": "980dca0876d5a4c7c583d6ced856e70961e5fa74b5def621d229849cb285317c"
+  },
+  "iphoneFocusedAcceptance": {
+    "platform": "iOS (physical iPhone)",
+    "scope": "vetted source and QA-only transport through native WeChat LAN HTTP to isolated local Nest/PostgreSQL",
+    "deliveryMode": "temporary WeChat preview",
+    "productSource": "1049ee8570ec878fc47774036f4ff3d02f8bef5d",
+    "originalBuildReleaseCandidate": "447df901c67e21ba76824c0f0116eb8959a68657",
+    "firstRunDirectAutomation": "BLOCKED",
+    "startedAt": "2026-12-10T14:16:38.423Z",
+    "endedAt": "2026-12-10T14:16:48.779Z",
+    "result": "PASS",
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "checks": [
+      {
+        "at": "2026-12-10T14:16:39.103Z",
+        "stage": "C1_PUBLIC_ENTRY",
+        "status": "PASS"
+      },
+      {
+        "at": "2026-12-10T14:16:43.847Z",
+        "stage": "C2_SWITCH_ROLE",
+        "status": "PASS"
+      },
+      {
+        "at": "2026-12-10T14:16:46.127Z",
+        "stage": "C3_OLD_PAGE_DENIED",
+        "status": "PASS"
+      },
+      {
+        "at": "2026-12-10T14:16:48.769Z",
+        "stage": "C4_RESUME",
+        "status": "PASS"
+      }
+    ],
+    "status": {
+      "previousAccountProtectedRead": {
+        "status": 403,
+        "code": "LICENSE_SUSPENDED"
+      },
+      "nativeOtherOrganizationWhilePaused": 200,
+      "nativeOriginalClassListAfterResume": 200,
+      "priorExpiryPreserved": true,
+      "sameLoginAfterResume": true,
+      "finalSyntheticOrganization": "ACTIVE"
+    },
+    "sanitizedBackendEvidence": {
+      "iosRequests": 117,
+      "observations": [
+        {
+          "at": "2026-12-10T14:16:42.494Z",
+          "from": "ios",
+          "method": "GET",
+          "path": "/admin/directory/classes",
+          "scope": "A",
+          "status": 200,
+          "code": null
+        },
+        {
+          "at": "2026-12-10T14:16:44.772Z",
+          "from": "control",
+          "method": "POST",
+          "path": "/licensing/owner/organizations/{id}/state",
+          "scope": "NONE",
+          "status": 200,
+          "code": null
+        },
+        {
+          "at": "2026-12-10T14:16:44.778Z",
+          "from": "control",
+          "method": "GET",
+          "path": "/admin/directory/classes",
+          "scope": "A",
+          "status": 403,
+          "code": "LICENSE_SUSPENDED"
+        },
+        {
+          "at": "2026-12-10T14:16:46.692Z",
+          "from": "ios",
+          "method": "GET",
+          "path": "/parent/learning",
+          "scope": "B",
+          "status": 200,
+          "code": null
+        },
+        {
+          "at": "2026-12-10T14:16:47.660Z",
+          "from": "control",
+          "method": "POST",
+          "path": "/licensing/owner/organizations/{id}/state",
+          "scope": "NONE",
+          "status": 200,
+          "code": null
+        },
+        {
+          "at": "2026-12-10T14:16:48.648Z",
+          "from": "ios",
+          "method": "GET",
+          "path": "/admin/directory/classes",
+          "scope": "A",
+          "status": 200,
+          "code": null
+        }
+      ]
+    },
+    "build": {
+      "files": 199,
+      "sha256": "b8ce859498cdda7435f3e50a6c05a69d175deb4e77098db0ac82cf2d024950c3",
+      "productRoutes": 45,
+      "testOnlyRoutes": 1,
+      "previewSizeBytes": 2026800
+    },
+    "limits": {
+      "realWechatInstitutionCode": "NOT_RUN",
+      "productionDomainAndData": "NOT_RUN",
+      "nextVersionUploadAndReview": "NOT_RUN"
+    }
   }
 }
