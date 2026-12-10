@@ -280,14 +280,14 @@ async function launchAdminBrowser(t, {
       res.writeHead(403);
       return res.end(JSON.stringify({ error: { code: "ORGANIZATION_MEMBERSHIP_REQUIRED" } }));
     }
-    if (req.url === "/licensing/context" || req.url === "/licensing/status") {
+    if (["/licensing/context", "/licensing/status", "/licensing/history"].includes(req.url)) {
       if (req.method !== "GET" || req.headers.authorization !== "Bearer " + token) {
         res.writeHead(401);
         return res.end(JSON.stringify({ error: { code: "UNAUTHENTICATED" } }));
       }
       const data = req.url === "/licensing/context"
         ? { owner: false, organizations: [organization], selectedId: organization.id }
-        : license;
+        : req.url === "/licensing/status" ? license : [];
       res.writeHead(200);
       return res.end(JSON.stringify({ data }));
     }
@@ -409,7 +409,13 @@ test("Tongxin workbench presents the school brand, left-aligned search and inter
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "内部管理", exact: true }).click();
+  const historyResponse = page.waitForResponse(response =>
+    response.url() === baseUrl + "/api/admin/licensing/history" && response.request().method() === "GET",
+  );
   await page.locator("#admin-group-accounts-security").getByRole("link", { name: "授权码管理", exact: true }).click();
+  const history = await historyResponse;
+  assert.equal(history.status(), 200);
+  assert.deepEqual(await history.json(), { data: [] });
   await page.waitForURL("**/admin/licensing");
   await page.getByRole("heading", { name: "授权码管理", exact: true }).waitFor();
   await page.getByRole("heading", { name: "同芯学园", exact: true }).waitFor();
@@ -1366,6 +1372,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     ["/admin/consent-review", ["/api/admin/governance/consents"]],
     ["/admin/privacy-requests", ["/api/admin/governance/privacy-requests"]],
     ["/admin/institution", ["/api/admin/directory"]],
+    ["/admin/licensing", ["/api/admin/licensing/history"]],
     ["/admin/points", ["/api/admin/directory", "/api/admin/directory/points"]],
     ["/admin/workbench", [
       "/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests",
