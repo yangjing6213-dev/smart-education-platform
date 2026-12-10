@@ -3,9 +3,9 @@ const governanceUuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}
 const governanceVersion=(v:unknown):v is number=>Number.isSafeInteger(v)&&(v as number)>=1&&(v as number)<=2147483646;
 const governanceText=(v:unknown,max=500):v is string=>typeof v==="string"&&v.trim()===v&&v.length>0&&v.length<=max&&Array.from(v).every(c=>c.charCodeAt(0)>=32&&c.charCodeAt(0)!==127);
 export const STAFF_OPERATION_FIELDS={
- category:{TRAINING_COMPLETED:"培训参与",TASK_COMPLETED:"任务完成",SUPPORT_FOLLOW_UP:"支持跟进",RECOGNITION:"工作表扬"},
+ category:{TRAINING_COMPLETED:"培训参与",TASK_COMPLETED:"任务完成",SUPPORT_FOLLOW_UP:"支持跟进",RECOGNITION:"工作表扬",REWARD_RECORDED:"奖励已登记",DISCIPLINE_RECORDED:"处分已登记"},
  area:{CLASSROOM_SUPPORT:"课堂支持",DAILY_CARE:"日常照护",FAMILY_COMMUNICATION:"家校沟通",LEARNING_SUPPORT:"学习支持"},
- outcome:{ROUTINE_PROGRESS:"按计划完成",SUPPORT_COMPLETED:"已完成人工支持",FOLLOW_UP_NEEDED:"需要继续关注"},
+ outcome:{ROUTINE_PROGRESS:"按计划完成",SUPPORT_COMPLETED:"已完成人工支持",FOLLOW_UP_NEEDED:"需要继续关注",GOAL_MET:"已完成工作目标",REWARD_REVIEWED:"已核对奖励",DISCIPLINE_REVIEWED:"已核对处分"},
  supportAction:{NONE:"暂无额外支持",PEER_COACHING:"安排同伴指导",WORKFLOW_GUIDANCE:"沟通工作流程",RESOURCE_SUPPORT:"提供工作资源"},
  responsibleRole:{CAMPUS_OWNER:"校区负责人",ADMIN:"行政岗位"},position:{TEACHER:"老师",CARE_ASSISTANT:"托管助教",ADMIN:"行政"},
  source:{EMPLOYEE_REFERRAL:"老师推荐",PUBLIC_INQUIRY:"公开咨询",CAREER_EVENT:"招聘活动"},

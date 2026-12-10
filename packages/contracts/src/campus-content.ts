@@ -3,6 +3,7 @@ export const CAMPUS_MEDIA_MIMES = [
   "image/jpeg",
   "image/webp",
   "application/pdf",
+  "video/mp4",
 ] as const;
 export const CAMPUS_MEDIA_STATE_LABELS = {
   PENDING: "待核对",
@@ -328,7 +329,7 @@ export function parsePublicCampusActivity(
     if (
       !exact(image, ["id", "alt", "mime"]) ||
       typeof image.mime !== "string" ||
-      !["image/png", "image/jpeg", "image/webp"].includes(image.mime)
+      !["image/png", "image/jpeg", "image/webp", "video/mp4"].includes(image.mime)
     )
       return null;
   }
@@ -472,4 +473,79 @@ export function parsePublicCampusActivities(
   )
     return null;
   return value.activities as PublicCampusActivity[];
+}
+
+export type CampusIntroductionCommand =
+  | { campusId: string; version: number; action: "SAVE"; description: string; photoId: string }
+  | { campusId: string; version: number; action: "PUBLISH" | "UNPUBLISH"; confirmed: true };
+
+export function parseCampusIntroductionCommand(value: unknown): CampusIntroductionCommand | undefined {
+  if (!object(value) || !campusContentUuid(value.campusId) || !version(value.version, true) || value.version >= 2147483647) return;
+  const base = { campusId: value.campusId.toLowerCase(), version: value.version };
+  if (value.action === "SAVE" && Object.keys(value).length === 5 && text(value.description, 800, false, true) && campusContentUuid(value.photoId)) {
+    return { ...base, action: value.action, description: value.description, photoId: value.photoId.toLowerCase() };
+  }
+  if ((value.action === "PUBLISH" || value.action === "UNPUBLISH") && Object.keys(value).length === 4 && value.confirmed === true && value.version > 0) {
+    return { ...base, action: value.action, confirmed: true };
+  }
+}
+
+export interface CampusIntroductionState {
+  campusId: string;
+  campusName: string;
+  introduction: {
+    version: number;
+    description: string;
+    photoId: string;
+    status: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
+    publishedVersion: number;
+  } | null;
+}
+
+export function parseCampusIntroductionState(value: unknown): CampusIntroductionState | undefined {
+  if (!object(value) || !campusContentUuid(value.campusId) || typeof value.campusName !== "string" ||
+    !value.campusName.trim() || value.campusName.length > 180) return;
+  if (value.introduction === null) return { campusId: value.campusId, campusName: value.campusName, introduction: null };
+  const draft = value.introduction;
+  if (!object(draft) || !text(draft.description, 800, false, true) || !campusContentUuid(draft.photoId) ||
+    !version(draft.version) || draft.version === 0 || !version(draft.publishedVersion, true) || draft.publishedVersion > draft.version ||
+    (draft.status !== "DRAFT" && draft.status !== "PUBLISHED" && draft.status !== "UNPUBLISHED") ||
+    (draft.status === "PUBLISHED") !== (draft.publishedVersion > 0)) return;
+  return {
+    campusId: value.campusId, campusName: value.campusName,
+    introduction: { version: draft.version, description: draft.description, photoId: draft.photoId, status: draft.status, publishedVersion: draft.publishedVersion },
+  };
+}
+
+export interface PublicCampusIntroduction { id: string; name: string; description: string; hasPhoto: boolean }
+export function parsePublicCampusIntroductions(value: unknown): PublicCampusIntroduction[] | undefined {
+  if (!Array.isArray(value)) return;
+  const rows: PublicCampusIntroduction[] = [];
+  const seen = new Set<string>();
+  for (const row of value) {
+    if (!object(row) || Object.keys(row).length !== 4 || !campusContentUuid(row.id) || seen.has(row.id) || typeof row.name !== "string" ||
+      !row.name.trim() || row.name.length > 180 || !text(row.description, 800, false, true) || typeof row.hasPhoto !== "boolean") return;
+    seen.add(row.id);
+    rows.push({ id: row.id, name: row.name, description: row.description, hasPhoto: row.hasPhoto });
+  }
+  return rows;
+}
+
+export function mealPhotoAssetId(value: unknown): string | undefined {
+  const prefix = "file-ref:/campus-media/";
+  if (typeof value !== "string" || !value.startsWith(prefix)) return;
+  const id = value.slice(prefix.length);
+  return campusContentUuid(id) ? id.toLowerCase() : undefined;
+}
+
+export function parseCampusMediaRange(value: unknown, size: number): { start: number; end: number } | null {
+  if (typeof value !== "string" || !Number.isSafeInteger(size) || size < 1) return null;
+  const match = /^bytes=([0-9]{0,15})-([0-9]{0,15})$/u.exec(value);
+  if (!match || (!match[1] && !match[2])) return null;
+  if (!match[1]) {
+    const suffixLength = Number(match[2]);
+    return suffixLength > 0 ? { start: Math.max(0, size - suffixLength), end: size - 1 } : null;
+  }
+  const start = Number(match[1]), end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
 }

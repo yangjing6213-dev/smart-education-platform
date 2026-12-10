@@ -1,6 +1,6 @@
 import { resolveAuthContext } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
-import { Body, Controller, Get, Inject, Param, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, Header, Inject, Param, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
@@ -92,7 +92,7 @@ function accessError(status: 400 | 401 | 403) {
 
 function statusCode(error: unknown): number {
   if (!isRecord(error) || typeof error.statusCode !== "number") return 500;
-  return [400, 403, 404, 409].includes(error.statusCode) ? error.statusCode : 500;
+  return [400, 403, 404, 409, 503].includes(error.statusCode) ? error.statusCode : 500;
 }
 
 function codeFor(error: unknown): string {
@@ -202,6 +202,51 @@ export class FeesController {
         data: await this.service.createFee(access.context, body),
         request_id: requestId,
       });
+    } catch (cause) {
+      return sendError(response, requestId, statusCode(cause), codeFor(cause));
+    }
+  }
+
+  @Get("admin/fees/collections")
+  @Header("Cache-Control", "private, no-store")
+  public adminCollections(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse) {
+    return this.collectionRequest(req, res, "fees:manage", this.service.adminCollections?.bind(this.service));
+  }
+
+  @Post("admin/fees/collections")
+  @Header("Cache-Control", "private, no-store")
+  public issueFees(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Body() body: unknown) {
+    return this.collectionRequest(req, res, "fees:manage", this.service.issueFees && ((context) => this.service.issueFees!(context, body)), 201);
+  }
+
+  @Get("parent/fees/collections")
+  @Header("Cache-Control", "private, no-store")
+  public parentCollections(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse) {
+    return this.collectionRequest(req, res, "binding:read", this.service.parentCollections?.bind(this.service));
+  }
+
+  @Get("parent/fees/:id/collection-code")
+  @Header("Cache-Control", "private, no-store")
+  public collectionCode(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Param("id") id: string) {
+    return this.collectionRequest(req, res, "binding:read", this.service.collectionCode && ((context) => this.service.collectionCode!(context, id)));
+  }
+
+  @Post("parent/fees/:id/confirm")
+  @Header("Cache-Control", "private, no-store")
+  public confirmPayment(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Param("id") id: string, @Body() body: unknown) {
+    return this.collectionRequest(req, res, "binding:read", this.service.confirmPayment && ((context) => this.service.confirmPayment!(context, id, body)));
+  }
+
+  private async collectionRequest(
+    request: ApiHttpRequest, response: ApiHttpResponse, capability: "binding:read" | "fees:manage",
+    action?: (context: FeesContext) => Promise<unknown>, success = 200,
+  ) {
+    const requestId = randomUUID();
+    const access = await this.authorize(request, capability);
+    if (!access.ok) return this.accessFailure(response, requestId, access);
+    if (!action) return sendError(response, requestId, 404, "NOT_FOUND_SCOPED");
+    try {
+      return response.status(success).json({ data: await action(access.context), request_id: requestId });
     } catch (cause) {
       return sendError(response, requestId, statusCode(cause), codeFor(cause));
     }

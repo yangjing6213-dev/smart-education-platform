@@ -2,7 +2,7 @@ import type {
   InvitedStaffTaskView,
   StaffTaskAssignmentChoice,
 } from "../../../../../../packages/contracts/src/staff-tasks.js";
-import { STAFF_TASK_TITLES } from "../../../../../../packages/contracts/src/staff-tasks.ts";
+import { STAFF_TASK_TITLES, validStaffTaskInstructions } from "../../../../../../packages/contracts/src/staff-tasks.ts";
 export const STAFF_TASK_CODES = Object.entries(STAFF_TASK_TITLES) as [
   keyof typeof STAFF_TASK_TITLES,
   string,
@@ -54,6 +54,7 @@ export function parseTask(value: unknown): InvitedStaffTaskView {
     Number(value.version) < 1 ||
     !code ||
     value.title !== code[1] ||
+    (value.instructions !== undefined && !validStaffTaskInstructions(value.instructions)) ||
     !TARGET_TYPES.includes(value.targetType as never) ||
     !validDate(value.dueDate) ||
     !PRIORITIES.includes(value.priority as never) ||
@@ -92,6 +93,7 @@ export function parseTask(value: unknown): InvitedStaffTaskView {
     version: Number(value.version),
     code: code[0],
     title: code[1],
+    ...(validStaffTaskInstructions(value.instructions) ? { instructions: value.instructions } : {}),
     targetType: value.targetType as InvitedStaffTaskView["targetType"],
     targetLabel: value.targetLabel,
     dueDate: value.dueDate,
@@ -180,8 +182,10 @@ export function validTaskInput(value: unknown): boolean {
     "targetRef",
     "dueDate",
     "priority",
+    ...("instructions" in value ? ["instructions"] : []),
   ];
   return (
+    (!("instructions" in value) || validStaffTaskInstructions(value.instructions)) &&
     Object.keys(value).length === keys.length &&
     keys.every((key) => key in value) &&
     STAFF_TASK_CODES.some(([code]) => code === value.code) &&

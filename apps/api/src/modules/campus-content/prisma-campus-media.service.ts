@@ -13,6 +13,7 @@ import {
 } from "@student-care/contracts";
 import type { PrismaClient, Prisma } from "../../generated/prisma/client.js";
 import { PrivateCampusMedia, inspectCampusMedia } from "./private-media.js";
+import { publishedCampusIntroductions } from "./prisma-campus-introductions.service.js";
 
 export type CampusMediaContext = {
   tenantId: string;
@@ -402,7 +403,8 @@ export class PrismaCampusMediaService {
       if (["ARCHIVE", "REVOKE", "SOFT_DELETE"].includes(input.action)) {
         const actual = await db.$queryRaw<
           { used: boolean }[]
-        >`SELECT (EXISTS(SELECT 1 FROM campus_media_references WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND asset_id=${id}::uuid) OR EXISTS(SELECT 1 FROM web_teacher_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND photo_asset_id=${id}::uuid)) AS used`;
+        >`SELECT (EXISTS(SELECT 1 FROM campus_media_references WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND asset_id=${id}::uuid) OR EXISTS(SELECT 1 FROM web_teacher_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND photo_asset_id=${id}::uuid)
+          OR EXISTS(SELECT 1 FROM meal_plan_photos WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND asset_id=${id}::uuid)) AS used`;
         if (actual[0]?.used) fail(409, "MEDIA_REFERENCED");
       }
       if (input.action === "APPROVE")
@@ -448,6 +450,19 @@ export class PrismaCampusMediaService {
       };
     });
   }
+  public publicIntroductionPhoto(c: CampusMediaScope, campusId: string) {
+    return this.transaction(async (db) => {
+      const [published] = await publishedCampusIntroductions(db, c.tenantId, campusId);
+      if (!published?.photo_id) fail(404, "MEDIA_NOT_FOUND");
+      const scope = { tenantId: c.tenantId, campusId: published.id };
+      const row = await this.asset(db, scope, published.photo_id, false, true);
+      return {
+        bytes: this.encryption.open(row.encrypted_payload!, { ...scope, fileId: row.id }, row.checksum),
+        mime: row.mime,
+      };
+    });
+  }
+
   public publicImage(
     c: CampusMediaScope,
     id: string,
@@ -474,10 +489,12 @@ export class PrismaCampusMediaService {
       const rows = await db.$queryRaw<
         { id: string }[]
       >`SELECT m.id FROM campus_media_assets m WHERE m.tenant_id=${c.tenantId}::uuid AND m.campus_id=${c.campusId}::uuid AND m.id=${id}::uuid AND m.state='AVAILABLE' AND m.public_approved AND m.mime<>'application/pdf' AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date)
-   AND EXISTS(SELECT 1 FROM campus_media_references r WHERE r.tenant_id=m.tenant_id AND r.campus_id=m.campus_id AND r.asset_id=m.id AND r.usage='PUBLISHED' AND (
+   AND (EXISTS(SELECT 1 FROM campus_media_references r WHERE r.tenant_id=m.tenant_id AND r.campus_id=m.campus_id AND r.asset_id=m.id AND r.usage='PUBLISHED' AND (
     (r.kind='ACTIVITY' AND EXISTS(SELECT 1 FROM campus_activities a WHERE a.tenant_id=r.tenant_id AND a.campus_id=r.campus_id AND a.id=r.activity_id AND a.status='PUBLISHED' AND a.published_json @> ${JSON.stringify({ images: [{ id: id.toLowerCase() }] })}::jsonb))
-    OR (r.kind='TEACHER_INTRO' AND EXISTS(SELECT 1 FROM web_teacher_profiles t WHERE t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id AND t.status='PUBLISHED' AND t.photo_asset_id=m.id))
-    OR (r.kind='CAROUSEL' AND EXISTS(SELECT 1 FROM campus_home_galleries g WHERE g.tenant_id=r.tenant_id AND g.campus_id=r.campus_id AND g.id=r.gallery_id AND g.status='PUBLISHED' AND g.published_json @> ${JSON.stringify([{source:"media",id:id.toLowerCase()}])}::jsonb))))`;
+    OR (r.kind='TEACHER_INTRO' AND m.mime IN ('image/png','image/jpeg','image/webp') AND EXISTS(SELECT 1 FROM web_teacher_profiles t WHERE t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id AND t.status='PUBLISHED' AND t.photo_asset_id=m.id))
+    OR (r.kind='CAROUSEL' AND m.mime IN ('image/png','image/jpeg','image/webp') AND EXISTS(SELECT 1 FROM campus_home_galleries g WHERE g.tenant_id=r.tenant_id AND g.campus_id=r.campus_id AND g.id=r.gallery_id AND g.status='PUBLISHED' AND g.published_json @> ${JSON.stringify([{source:"media",id:id.toLowerCase()}])}::jsonb))))
+    OR EXISTS(SELECT 1 FROM meal_plan_photos p JOIN meal_plans mp ON (mp.tenant_id,mp.campus_id,mp.id)=(p.tenant_id,p.campus_id,p.meal_plan_id)
+      WHERE (p.tenant_id,p.campus_id,p.asset_id)=(m.tenant_id,m.campus_id,m.id) AND mp.publish_status='PUBLISHED' AND mp.published_at IS NOT NULL))`;
       if (rows.length !== 1) fail(404, "MEDIA_NOT_FOUND");
       const row = await this.asset(db, c, id, false, true);
       return {

@@ -1,6 +1,4 @@
 import {readPublicCampusContent} from "./public-campus-content";
-import type {PublicCampusActivity} from "../../../../../../packages/contracts/src/campus-content";
-import type {PublicCampusGallery} from "../../../../../../packages/contracts/src/campus-gallery";
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 import { readPublicCommunity } from "./public-community";
 import { CampusCarousel } from "./campus-carousel";
@@ -149,11 +147,11 @@ function publicHomePage(
   dynamicState: PublicInstitutionReadState,
   reviews: ParentReviewCard[],
   reviewError: boolean,
-  activities:PublicCampusActivity[],
-  activityError:boolean,
-  gallery:PublicCampusGallery|null,
-  galleryError:boolean,
+  campusContent: Awaited<ReturnType<typeof readPublicCampusContent>>,
 ): ReactNode {
+  const { activities, gallery, introductions } = campusContent;
+  const activityError = campusContent.state === "ERROR";
+  const galleryError = campusContent.galleryState === "ERROR";
   return (
     <main
       id="main-content"
@@ -217,34 +215,33 @@ function publicHomePage(
         {activityError?<p role="status">最新活动暂时无法读取，请稍后刷新。</p>:null}
         {activities.length?<div className="visitor-update-grid" aria-label="近期活动">{activities.slice(0,6).map(activity=><article className="content-card" data-public-activity={activity.id} key={activity.id}>
           <h3>{activity.title}</h3><p>{activity.summary}</p><p>{activity.startDate} 至 {activity.endDate} · {activity.location}</p><p style={{whiteSpace:"pre-wrap"}}>{activity.body}</p>
+          {activity.images.map(media => media.mime === "video/mp4"
+            ? <video key={media.id} className="visitor-activity-video" src={"/api-local/public/content/media/" + media.id} aria-label={media.alt} controls preload="none" playsInline />
+            : <img key={media.id} className="visitor-activity-photo" src={"/api-local/public/content/media/" + media.id} alt={media.alt} loading="lazy" />)}
         </article>)}</div>:null}
       </section>
       <section
         id="visitor-teacher-team"
-        className="public-vertical-section institution-team-section"
-        aria-labelledby="institution-team-heading"
+        className="public-vertical-section campus-introduction-section"
+        aria-labelledby="campus-introductions-heading"
         tabIndex={-1}
       >
         <div className="visitor-section-heading">
-          <h2 id="institution-team-heading">用心陪伴孩子成长</h2>
-          <a className="text-link" href="/web/visitor/institution/teachers">了解教师团队<DirectionIcon /></a>
+          <h2 id="campus-introductions-heading">同芯校区介绍</h2>
         </div>
-        <div className="institution-team-grid">
-          <img
-            className="institution-team-photo"
-            src="/assets/teacher-team-outdoor.jpg"
-            alt="同芯学园教师团队户外合影"
-            loading="lazy"
-            decoding="async"
-          />
-          <img
-            className="institution-team-photo"
-            src="/assets/teacher-team-campus.jpg"
-            alt="同芯学园教师团队校区合影"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+        {introductions.length ? (
+          <div className="campus-introduction-grid">
+            {introductions.map((campus) => (
+              <article className="content-card campus-introduction-card" key={campus.id}>
+                {campus.hasPhoto && <img className="campus-introduction-photo"
+                  src={"/api-local/public/content/introductions/" + campus.id + "/photo"}
+                  alt={campus.name + "照片"} loading="lazy" decoding="async" />}
+                <h3>{campus.name}</h3>
+                <p>{campus.description}</p>
+              </article>
+            ))}
+          </div>
+        ) : <p role="status">{campusContent.introductionState === "ERROR" ? "校区介绍暂时无法读取，请稍后刷新。" : "校区介绍整理中。"}</p>}
       </section>
       <section id="parent-reviews" className="public-vertical-section" aria-labelledby="parent-reviews-heading">
         <div className="visitor-section-heading">
@@ -282,7 +279,7 @@ export async function VisitorRouteView({
         : unavailablePage("访客内容暂不可用", result.state);
   } else if (section === "home") {
     const [result,community,campusContent] = await Promise.all([institutionClient.list("home"),readPublicCommunity(),readPublicCampusContent()]);
-    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR",campusContent.activities,campusContent.state==="ERROR",campusContent.gallery,campusContent.galleryState==="ERROR");
+    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR",campusContent);
   } else if (section === "contact") {
     content = <ContactInformationPage />;
   } else if (section === "terms") {

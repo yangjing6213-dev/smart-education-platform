@@ -1,9 +1,10 @@
 import { resolveAuthContext } from "@student-care/auth";
 import { parseStaffCredentialCreate, parseStaffCredentialEdit } from "@student-care/contracts";
-import { Controller, Get, Post, Param, Body, Inject, Req, Res } from "@nestjs/common";
+import { Controller, Get, Post, Param, Body, Inject, Req, Res, Header, HttpException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { binaryBody } from "./campus-content.module.js";
 import {
-  STAFF_CREDENTIALS_OPERATIONS,
+  STAFF_CREDENTIALS_OPERATIONS, STAFF_CREDENTIAL_IMAGE_BYTES, STAFF_CREDENTIAL_IMAGE_TYPES,
   type StaffCredentialsOperations,
   type StaffCredentialsContext,
 } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
@@ -47,16 +48,18 @@ export class StaffCredentialsController {
     if (scopes.length !== 1) return fail(403, "FORBIDDEN_SCOPE");
     return scopes[0]!;
   }
-  private async execute(
+  private async execute<T>(
     request: ApiHttpRequest,
     response: ApiHttpResponse,
-    operation: (c: StaffCredentialsContext) => Promise<unknown>,
+    operation: (c: StaffCredentialsContext) => Promise<T>,
     status = 200,
+    send?: (data: T) => unknown,
   ) {
     const requestId = randomUUID();
     try {
       const c = await this.context(request);
-      return response.status(status).json({ data: await operation(c), request_id: requestId });
+      const data = await operation(c);
+      return send ? send(data) : response.status(status).json({ data, request_id: requestId });
     } catch (error) {
       const known = error as { statusCode?: number; code?: string } | null;
       const code =
@@ -68,11 +71,12 @@ export class StaffCredentialsController {
           "NOT_FOUND_SCOPED",
           "CONFLICT_STATE",
           "SCOPE_TOO_LARGE",
+          "PHOTOS_UNAVAILABLE",
         ].includes(known.code)
           ? known.code
           : "INTERNAL_ERROR";
       const status =
-        known?.statusCode && [400, 401, 403, 404, 409].includes(known.statusCode)
+        error instanceof HttpException ? error.getStatus() : known?.statusCode && [400, 401, 403, 404, 409, 503].includes(known.statusCode)
           ? known.statusCode
           : 500;
       return response
@@ -83,7 +87,8 @@ export class StaffCredentialsController {
             message:
               status === 409
                 ? "证照已更新或同类材料已存在，请刷新后编辑现有记录。"
-                : "资格材料暂时无法处理，请核对当前校区、人员和日期后重试。",
+                : status === 413 ? "证照照片不能超过 3 MB。"
+                  : "资格材料暂时无法处理，请核对当前校区、人员和日期后重试。",
           },
           request_id: requestId,
         });
@@ -111,6 +116,34 @@ export class StaffCredentialsController {
       },
       201,
     );
+  }
+  @Post("admin/staff-credentials/:id/photo")
+  @Header("Cache-Control", "private, no-store")
+  uploadPhoto(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Param("id") id: string) {
+    return this.execute(req, res, async (c) => {
+      const mime = req.headers["content-type"];
+      const revision = req.headers["x-photo-version"];
+      if (typeof mime !== "string" || !(STAFF_CREDENTIAL_IMAGE_TYPES as readonly string[]).includes(mime) ||
+        typeof revision !== "string" || !/^[1-9][0-9]{0,9}$/u.test(revision) || Number(revision) >= 2147483647)
+        throw Object.assign(new Error("INVALID_PHOTO"), { statusCode: 400, code: "VALIDATION_FAILED" });
+      if (!this.service.savePhoto) throw Object.assign(new Error("PHOTOS_UNAVAILABLE"), { statusCode: 503, code: "PHOTOS_UNAVAILABLE" });
+      return this.service.savePhoto(c, id, Number(revision), mime, await binaryBody(req, STAFF_CREDENTIAL_IMAGE_BYTES));
+    });
+  }
+  @Get("admin/staff-credentials/:id/photo")
+  @Header("Cache-Control", "private, no-store")
+  readPhoto(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse & {
+    setHeader(name: string, value: string): void; send(bytes: Buffer): unknown
+  }, @Param("id") id: string) {
+    return this.execute(req, res, (c) => {
+      if (!this.service.readPhoto) throw Object.assign(new Error("PHOTOS_UNAVAILABLE"), { statusCode: 503, code: "PHOTOS_UNAVAILABLE" });
+      return this.service.readPhoto(c, id);
+    }, 200, ({ mime, bytes }) => {
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Type", mime);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.send(bytes);
+    });
   }
   @Post("admin/staff-credentials/:id/edit") edit(
     @Req() req: ApiHttpRequest,

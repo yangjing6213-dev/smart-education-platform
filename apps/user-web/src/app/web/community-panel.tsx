@@ -239,7 +239,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                         ? "公开展示中"
                         : row.status === "DRAFT"
                           ? "草稿"
-                          : "已撤下"}
+                          : "已归档"}
                     </p>
                     <button
                       type="button"
@@ -252,6 +252,18 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                     >
                       编辑资料
                     </button>
+                    {row.status !== "ARCHIVED" && <button
+                      type="button"
+                      className="button button-secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!window.confirm("确定删除「" + row.name + "」的展示资料？删除后撤下公开展示，可重新编辑和发布。")) return;
+                        void send("/teachers/" + row.id, {
+                          name: row.name, education: row.education, position: row.position, specialties: row.specialties,
+                          campus_id: row.campus_id, version: row.version, status: "ARCHIVED",
+                        });
+                      }}
+                    >删除资料</button>}
                     <label>
                       更新照片（PNG，不超过 3 MB）
                       <input

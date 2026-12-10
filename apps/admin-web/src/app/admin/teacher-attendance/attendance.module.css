@@ -218,3 +218,8 @@
     padding: 0.7rem;
   }
 }
+
+.mapPicker { border: 1px solid #dce7d3; border-radius: 12px; padding: 12px; }
+.mapPicker summary { cursor: pointer; font-weight: 650; }
+.mapPicker label { margin-block: 12px; }
+.mapPicker button { margin-block-end: 4px; }

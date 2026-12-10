@@ -12,6 +12,7 @@ import {
   type DynamicModule,
 } from "@nestjs/common";
 import { resolveAuthContext } from "@student-care/auth";
+import { parseCampusPointCommand, type CampusPointCommand, type CampusPointState } from "@student-care/contracts";
 import {
   directoryObject,
   directoryUuid,
@@ -45,12 +46,15 @@ export interface DirectoryContext extends DirectoryScope {
 export interface CampusDirectoryOperations {
   campuses(scopes: DirectoryScope[]): Promise<CampusChoice[]>;
   list(ctx: DirectoryContext): Promise<DirectoryPayload>;
-  createClass(ctx: DirectoryContext, name: string): Promise<void>;
+  points?(ctx: DirectoryContext, command?: CampusPointCommand): Promise<CampusPointState>;
+  campusCreation?(ctx: DirectoryContext): Promise<{ campus_id: string }>;
+  createCampus?(ctx: DirectoryContext, name: string): Promise<{ campus_id: string; name: string }>;
+  createClass(ctx: DirectoryContext, name: string, teachers?: readonly string[]): Promise<void>;
   classList(ctx: DirectoryContext): Promise<DirectoryClassList>;
   renameClass(
     ctx: DirectoryContext,
     ref: string,
-    input: { name: string; version: number },
+    input: { name: string; version: number; teachers?: readonly string[]; assignmentRevision?: string },
   ): Promise<void>;
   requestTransfer(
     ctx: DirectoryContext,
@@ -60,6 +64,13 @@ export interface CampusDirectoryOperations {
   student(ctx: DirectoryContext, id: string, input: DirectoryStudentInput): Promise<void>;
   staff(ctx: DirectoryContext, id: string, input: DirectoryStaffInput): Promise<void>;
   contact(ctx: DirectoryContext, phone: string, version: number): Promise<void>;
+}
+function classTeacherRefs(input: unknown): string[] | undefined {
+  if (input === undefined) return;
+  if (!Array.isArray(input) || input.length > 200 || !input.every(directoryUuid) || new Set(input).size !== input.length) {
+    directoryReject(400, "INVALID_TEACHERS");
+  }
+  return input;
 }
 const OPS = Symbol("CAMPUS_DIRECTORY"),
   RAW = Symbol("CAMPUS_RAW_AUTH");
@@ -136,6 +147,45 @@ class CampusDirectoryController {
       directoryReject(503, "DIRECTORY_UNAVAILABLE");
     }
   }
+  @Get("admin/directory/points")
+  @Header("Cache-Control", "private, no-store")
+  async points(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "admin");
+    if (!this.ops.points) directoryReject(404, "POINTS_UNAVAILABLE");
+    return { data: await this.run(() => this.ops.points!(c)) };
+  }
+
+  @Post("admin/directory/points")
+  @Header("Cache-Control", "private, no-store")
+  async changePoints(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "admin");
+    if (!this.ops.points) directoryReject(404, "POINTS_UNAVAILABLE");
+    const command = parseCampusPointCommand(value);
+    if (!command) directoryReject(400, "INVALID_POINT_COMMAND");
+    return { data: await this.run(() => this.ops.points!(c, command)) };
+  }
+
+  @Get("admin/directory/campuses")
+  @Header("Cache-Control", "private, no-store")
+  async campusCreation(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "admin");
+    if (!this.ops.campusCreation) directoryReject(403, "CAMPUS_CREATION_FORBIDDEN");
+    return { data: await this.run(() => this.ops.campusCreation!(c)) };
+  }
+
+  @Post("admin/directory/campuses")
+  @Header("Cache-Control", "private, no-store")
+  async createCampus(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "admin");
+    if (!this.ops.createCampus) directoryReject(403, "CAMPUS_CREATION_FORBIDDEN");
+    if (!directoryObject(value) || Object.keys(value).length !== 2 ||
+      !directoryUuid(value.campus_id) || typeof value.name !== "string" ||
+      !value.name || value.name !== value.name.trim() || value.name.length > 80 ||
+      /[<>\u0000-\u001f\u007f]/u.test(value.name)) directoryReject(400, "INVALID_INPUT");
+    if (value.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
+    return { data: { saved: true, ...await this.run(() => this.ops.createCampus!(c, (value.name as string).normalize("NFC"))) } };
+  }
+
   @Get("identity/campuses")
   @Header("Cache-Control", "private, no-store")
   async campuses(@Req() r: ApiHttpRequest) {
@@ -242,7 +292,7 @@ class CampusDirectoryController {
     const c = await this.context(r, "admin");
     if (
       !directoryObject(v) ||
-      Object.keys(v).sort().join(",") !== "class_ref,name,version" ||
+      !Object.keys(v).every((key) => ["class_ref", "name", "version", "teacher_actor_ids", "assignment_revision"].includes(key)) ||
       ![v.name, v.class_ref].every(
         (n) =>
           typeof n === "string" &&
@@ -256,10 +306,16 @@ class CampusDirectoryController {
       Number(v.version) >= 2147483647
     )
       directoryReject(400, "INVALID_INPUT");
+    const teachers = classTeacherRefs(v.teacher_actor_ids);
+    const assignmentRevision = v.assignment_revision;
+    if (teachers !== undefined && (typeof assignmentRevision !== "string" || !/^[a-f0-9]{64}$/.test(assignmentRevision))) {
+      directoryReject(400, "INVALID_ASSIGNMENT_REVISION");
+    }
     await this.run(() =>
       this.ops.renameClass(c, v.class_ref as string, {
         name: v.name as string,
         version: v.version as number,
+        ...(teachers === undefined ? {} : { teachers, assignmentRevision: assignmentRevision as string }),
       }),
     );
     return { data: { saved: true } };
@@ -297,7 +353,7 @@ class CampusDirectoryController {
     const c = await this.context(r, "admin");
     if (
       !directoryObject(v) ||
-      Object.keys(v).length !== 1 ||
+      !Object.keys(v).every((key) => ["name", "teacher_actor_ids", "campus_id"].includes(key)) ||
       typeof v.name !== "string" ||
       v.name !== v.name.trim() ||
       !v.name ||
@@ -305,7 +361,9 @@ class CampusDirectoryController {
       [...v.name].some((c) => c.charCodeAt(0) < 32 || c === "<" || c === ">")
     )
       directoryReject(400, "INVALID_INPUT");
-    await this.run(() => this.ops.createClass(c, v.name as string));
+    if (v.campus_id !== undefined && v.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
+    const teachers = classTeacherRefs(v.teacher_actor_ids);
+    await this.run(() => this.ops.createClass(c, v.name as string, teachers));
     return { data: { saved: true } };
   }
   @Post("admin/directory/students/:id")

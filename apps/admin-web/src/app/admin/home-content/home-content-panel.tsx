@@ -64,7 +64,7 @@ function errorText(mode: PanelMode, code: string): string {
   return "首页内容服务暂不可用，请稍后刷新重试。";
 }
 
-export function HomeContentPanel({ heading }: Readonly<{ heading: string }>) {
+export function HomeContentPanel({ heading, embedded = false }: Readonly<{ heading: string; embedded?: boolean }>) {
   const client = useMemo(() => new HomeContentClient(), []);
   const [mode, setMode] = useState<PanelMode>("CHECKING");
   const [record, setRecord] = useState<HomeContentRecord | null>(null);
@@ -198,7 +198,7 @@ export function HomeContentPanel({ heading }: Readonly<{ heading: string }>) {
     <section aria-labelledby="home-content-title" className="home-content-panel">
       <header className="pickup-review-header" data-page-hero>
         <p className="pickup-review-eyebrow">首页内容 · 当前负责校区</p>
-        <h1 id="home-content-title">{heading}</h1>
+        {embedded ? <h2 id="home-content-title">{heading}</h2> : <h1 id="home-content-title">{heading}</h1>}
         <p>编辑并保存校区首页内容。草稿不会公开；发布和下架需要对应权限。</p>
       </header>
 

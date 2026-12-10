@@ -21,8 +21,10 @@ import {
   parseCampusMediaMetadata,
   parseCampusMediaCommand,
   parseCampusActivityDraft,
+  parseCampusMediaRange,
   parseCampusActivityCommand,
   parseCampusContentLink,
+  parseCampusIntroductionCommand,
   resolveWebsiteIdentity,
 } from "@student-care/contracts";
 import type { IncomingMessage } from "node:http";
@@ -32,6 +34,7 @@ import type {
 } from "../modules/campus-content/prisma-campus-media.service.js";
 import type { PrismaCampusActivityService } from "../modules/campus-content/prisma-campus-activity.service.js";
 import type { PrismaCampusGalleryService } from "../modules/campus-content/prisma-campus-gallery.service.js";
+import type { PrismaCampusIntroductionsService } from "../modules/campus-content/prisma-campus-introductions.service.js";
 import { parseCampusGalleryDraft } from "@student-care/contracts";
 import {
   TRUSTED_AUTH_PROVIDER,
@@ -44,6 +47,8 @@ import {
 export interface CampusContentOperations {
   links?:Pick<PrismaCampusMediaService,"linkTargets"|"linkTeacher"|"linkLibrary"|"libraryAttachments"|"readLibraryAttachment">;
   gallery?: Pick<PrismaCampusGalleryService, "list" | "save" | "command" | "publicList">;
+  introductions?: Pick<PrismaCampusIntroductionsService, "get" | "write" | "publicList">;
+  introductionPhoto?: PrismaCampusMediaService["publicIntroductionPhoto"];
   media: Pick<
     PrismaCampusMediaService,
     "list" | "upload" | "metadata" | "command" | "read" | "publicImage"
@@ -84,7 +89,7 @@ function rejected(status: number, code: string): HttpException {
 function reject(status: number, code: string): never {
   throw rejected(status, code);
 }
-async function binaryBody(request: ApiHttpRequest): Promise<Buffer> {
+export async function binaryBody(request: ApiHttpRequest, maxBytes = MAX_BYTES): Promise<Buffer> {
   const req = request as unknown as IncomingMessage,
     length = request.headers["content-length"];
   if (
@@ -92,7 +97,7 @@ async function binaryBody(request: ApiHttpRequest): Promise<Buffer> {
     (typeof length !== "string" || !/^\d+$/u.test(length))
   )
     reject(400, "INVALID_CONTENT_LENGTH");
-  if (typeof length === "string" && Number(length) > MAX_BYTES) {
+  if (typeof length === "string" && Number(length) > maxBytes) {
     req.resume();
     reject(413, "MEDIA_TOO_LARGE");
   }
@@ -116,7 +121,7 @@ async function binaryBody(request: ApiHttpRequest): Promise<Buffer> {
     };
     const data = (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_BYTES) finish(rejected(413, "MEDIA_TOO_LARGE"));
+      if (size > maxBytes) finish(rejected(413, "MEDIA_TOO_LARGE"));
       else chunks.push(chunk);
     };
     const end = () => finish(),
@@ -133,6 +138,7 @@ async function binaryBody(request: ApiHttpRequest): Promise<Buffer> {
   });
 }
 type BinaryResponse = {
+  status(code: number): BinaryResponse;
   setHeader(name: string, value: string): void;
   send(bytes: Buffer): unknown;
 };
@@ -266,7 +272,7 @@ class CampusContentController {
     if(!campusContentUuid(id)||!campusContentUuid(fileId))reject(404,"MEDIA_NOT_FOUND");
     if(!this.ops.links)reject(404,"CONTENT_LINKS_NOT_CONFIGURED");
     const file=await this.run(()=>this.ops.links!.readLibraryAttachment(c,id,fileId));
-    const ext=file.mime==="application/pdf"?"pdf":file.mime==="image/jpeg"?"jpg":file.mime==="image/webp"?"webp":"png";
+    const ext=file.mime==="application/pdf"?"pdf":file.mime==="image/jpeg"?"jpg":file.mime==="image/webp"?"webp":file.mime==="video/mp4"?"mp4":"png";
     res.setHeader("Cache-Control","private, no-store");res.setHeader("Content-Type",file.mime);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Content-Security-Policy","default-src 'none'; sandbox");res.setHeader("Content-Disposition",`attachment; filename="${fileId.toLowerCase()}.${ext}"`);
     return res.send(file.bytes);
   }
@@ -389,15 +395,22 @@ class CampusContentController {
   }
   @Get("public/content/activities")
   @Header("Cache-Control", "no-store")
-  async publicList(@Req() r: ApiHttpRequest) {
+  publicList(@Req() r: ApiHttpRequest) {
+    return this.publicActivities(r, false);
+  }
+  @Get("public/content/activities-with-media")
+  @Header("Cache-Control", "no-store")
+  publicListWithMedia(@Req() r: ApiHttpRequest) {
+    return this.publicActivities(r, true);
+  }
+  private async publicActivities(r: ApiHttpRequest, includeVideo: boolean) {
     this.clean(r, true);
     const c = await this.publicScope(r);
     if (!c) reject(403, "FORBIDDEN_SCOPE");
-    return {
-      data: {
-        activities: await this.run(() => this.ops.activities.publicList(c)),
-      },
-    };
+    const activities = await this.run(() => this.ops.activities.publicList(c));
+    return { data: { activities: includeVideo ? activities : activities.map(row => ({
+      ...row, images: row.images.filter(file => file.mime !== "video/mp4"),
+    })) } };
   }
   @Get("admin/content/gallery")
   @Header("Cache-Control", "private, no-store")
@@ -431,6 +444,43 @@ class CampusContentController {
     if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
     return { data: await this.run(() => this.ops.gallery!.publicList(c)) };
   }
+  @Get("admin/content/introductions")
+  @Header("Cache-Control", "private, no-store")
+  async campusIntroduction(@Req() r: ApiHttpRequest) {
+    const c = await this.context(r, "memberships:manage");
+    if (!this.ops.introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.introductions!.get(c)) };
+  }
+  @Post("admin/content/introductions")
+  @Header("Cache-Control", "private, no-store")
+  async updateCampusIntroduction(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const input = parseCampusIntroductionCommand(value);
+    if (!input) reject(400, "INVALID_INTRODUCTION");
+    const c = await this.context(r, input.action === "SAVE" ? "content:write" : "content:publish");
+    if (!this.ops.introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.introductions!.write(c, input)) };
+  }
+  @Get("public/content/introductions")
+  @Header("Cache-Control", "no-store")
+  async publicCampusIntroductions(@Req() r: ApiHttpRequest) {
+    this.clean(r, true);
+    const c = await this.publicScope(r);
+    if (!c) reject(403, "FORBIDDEN_SCOPE");
+    if (!this.ops.introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
+    return { data: await this.run(() => this.ops.introductions!.publicList(c)) };
+  }
+  @Get("public/content/introductions/:campusId/photo")
+  async publicCampusIntroductionPhoto(@Req() r: ApiHttpRequest, @Param("campusId") campusId: string, @Res() res: BinaryResponse) {
+    this.clean(r, true);
+    const c = await this.publicScope(r);
+    if (!c) reject(403, "FORBIDDEN_SCOPE");
+    if (!campusContentUuid(campusId) || !this.ops.introductionPhoto) reject(404, "MEDIA_NOT_FOUND");
+    const photo = await this.run(() => this.ops.introductionPhoto!(c, campusId));
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Type", photo.mime);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.send(photo.bytes);
+  }
   @Get("public/content/media/:id")
   async publicImage(
     @Req() r: ApiHttpRequest,
@@ -446,6 +496,18 @@ class CampusContentController {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", file.mime);
     res.setHeader("X-Content-Type-Options", "nosniff");
+    if (file.mime === "video/mp4") {
+      res.setHeader("Accept-Ranges", "bytes");
+      if (r.headers.range !== undefined) {
+        const range = parseCampusMediaRange(r.headers.range, file.bytes.length);
+        if (!range) {
+          res.setHeader("Content-Range", "bytes */" + file.bytes.length);
+          return res.status(416).send(Buffer.alloc(0));
+        }
+        res.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${file.bytes.length}`);
+        return res.status(206).send(file.bytes.subarray(range.start, range.end + 1));
+      }
+    }
     return res.send(file.bytes);
   }
 }

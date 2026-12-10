@@ -2,7 +2,7 @@ import {createHash,createCipheriv,createDecipheriv,hkdfSync,randomBytes} from "n
 import {crc32} from "node:zlib";
 export const MAX_CAMPUS_MEDIA_BYTES=5*1024*1024;
 type MediaScope={tenantId:string;campusId:string;fileId:string};
-type Mime="image/png"|"image/jpeg"|"image/webp"|"application/pdf";
+type Mime="image/png"|"image/jpeg"|"image/webp"|"application/pdf"|"video/mp4";
 const sha=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex");
 function invalid():never{throw Object.assign(new Error("Media content is invalid."),{statusCode:400,code:"INVALID_MEDIA"});}
 function dimensions(w:number,h:number){if(w<1||h<1||w>6000||h>6000||w*h>16000000)invalid();}
@@ -57,36 +57,56 @@ function webp(b:Buffer){
  }
  if(!frame)invalid();
 }
+function mp4(b: Buffer) {
+ let offset = 0, fileType = false, metadata = false, samples = false;
+ while (offset < b.length) {
+  if (offset + 8 > b.length) invalid();
+  const size = b.readUInt32BE(offset), kind = b.toString("ascii", offset + 4, offset + 8);
+  if (size < 8 || offset + size > b.length || !/^[A-Za-z0-9 ]{4}$/u.test(kind)) invalid();
+  if (offset === 0) {
+   if (kind !== "ftyp" || size < 16 || size % 4 !== 0 || !/^(isom|iso[2-9]|mp4[12]|avc1|M4V |dash|av01)$/u.test(b.toString("ascii", 8, 12))) invalid();
+   fileType = true;
+  } else if (kind === "moov") {
+   if (metadata || size < 32) invalid();
+   metadata = true;
+  } else if (kind === "mdat" && size > 8) {
+   samples = true;
+  }
+  offset += size;
+ }
+ if (!fileType || !metadata || !samples) invalid();
+}
 export function inspectCampusMedia(mime:string,data:Uint8Array):{mime:Mime;sizeBytes:number;checksum:string}{
  if(data.byteLength<1||data.byteLength>MAX_CAMPUS_MEDIA_BYTES)invalid();const b=Buffer.from(data);
  if(mime==="image/png")png(b);
  else if(mime==="image/jpeg")jpeg(b);
  else if(mime==="image/webp")webp(b);
+ else if(mime==="video/mp4")mp4(b);
  else if(mime==="application/pdf"){
   if(b.length<20||!/^%PDF-(1\.[0-7]|2\.0)[\r\n]/u.test(b.toString("ascii",0,12))||!/%%EOF[\t\n\r ]*$/u.test(b.toString("ascii",Math.max(0,b.length-128))))invalid();
  }else invalid();
  return {mime,sizeBytes:b.length,checksum:sha(b)};
 }
-function aad(s:MediaScope,checksum:string){
+function aad(s:MediaScope,checksum:string,domain:string){
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
  if(![s.tenantId,s.campusId,s.fileId].every(v=>uuid.test(v))||!/^[a-f0-9]{64}$/u.test(checksum))throw new Error("Media data is unavailable.");
- return Buffer.from(JSON.stringify(["campus-media-v1",s.tenantId.toLowerCase(),s.campusId.toLowerCase(),s.fileId.toLowerCase(),checksum]));
+ return Buffer.from(JSON.stringify([domain,s.tenantId.toLowerCase(),s.campusId.toLowerCase(),s.fileId.toLowerCase(),checksum]));
 }
 export class PrivateCampusMedia {
  #key:Buffer;
- constructor(master:Uint8Array){
+ constructor(master:Uint8Array,private readonly domain:"campus-media-v1"|"staff-credentials-v1"|"fee-collection-v1"="campus-media-v1"){
   if(master.byteLength!==32)throw new Error("Media encryption configuration is unavailable.");
-  this.#key=Buffer.from(hkdfSync("sha256",master,Buffer.from("tongxin-media-key-v1"),Buffer.from("campus-media-v1"),32));
+  this.#key=Buffer.from(hkdfSync("sha256",master,Buffer.from("tongxin-media-key-v1"),Buffer.from(domain),32));
  }
  seal(data:Uint8Array,scope:MediaScope,checksum:string):Buffer{
   if(data.byteLength<1||data.byteLength>MAX_CAMPUS_MEDIA_BYTES||sha(data)!==checksum)throw new Error("Media data is unavailable.");
-  const nonce=randomBytes(12),cipher=createCipheriv("aes-256-gcm",this.#key,nonce);cipher.setAAD(aad(scope,checksum));
+  const nonce=randomBytes(12),cipher=createCipheriv("aes-256-gcm",this.#key,nonce);cipher.setAAD(aad(scope,checksum,this.domain));
   const payload=Buffer.concat([cipher.update(data),cipher.final()]);return Buffer.concat([Buffer.from([1]),nonce,cipher.getAuthTag(),payload]);
  }
  open(payload:Uint8Array,scope:MediaScope,checksum:string):Buffer{
   try{
    const b=Buffer.from(payload);if(b.length<30||b.length>MAX_CAMPUS_MEDIA_BYTES+29||b[0]!==1)throw new Error();
-   const decipher=createDecipheriv("aes-256-gcm",this.#key,b.subarray(1,13));decipher.setAAD(aad(scope,checksum));decipher.setAuthTag(b.subarray(13,29));
+   const decipher=createDecipheriv("aes-256-gcm",this.#key,b.subarray(1,13));decipher.setAAD(aad(scope,checksum,this.domain));decipher.setAuthTag(b.subarray(13,29));
    const data=Buffer.concat([decipher.update(b.subarray(29)),decipher.final()]);if(sha(data)!==checksum)throw new Error();return data;
   }catch{throw new Error("Media data is unavailable.");}
  }

@@ -1,4 +1,5 @@
 "use client";
+import { mealPhotoAssetId } from "../../../../../../packages/contracts/src/campus-content";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -84,9 +85,12 @@ export function PublicMealsPanel() {
         </p>
       )}
       {state.status === "READY" &&
-        state.meals.map((meal) => (
+        state.meals.map((meal) => {
+          const photoId = mealPhotoAssetId(meal.media_ref);
+          return (
           <article className="public-vertical-card visitor-meal-card" key={meal.id}>
             <h2>{mealLabels[meal.meal_type]}</h2>
+            {photoId && <img src={"/api-local/public/content/media/" + photoId} alt={mealLabels[meal.meal_type] + "照片"} loading="lazy" style={{ display: "block", width: "100%", maxHeight: 360, objectFit: "cover" }} />}
             <ul>
               {meal.items.map((item, index) => (
                 <li key={`${index}-${item}`}>{item}</li>
@@ -94,7 +98,8 @@ export function PublicMealsPanel() {
             </ul>
             {meal.notes && <p>{meal.notes}</p>}
           </article>
-        ))}
+          );
+        })}
 
     </section>
   );

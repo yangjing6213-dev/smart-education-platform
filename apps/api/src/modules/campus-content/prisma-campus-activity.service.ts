@@ -156,9 +156,10 @@ export class PrismaCampusActivityService {
     );
     if (
       rows.length !== draft.images.length ||
+      rows.filter(row => row.mime === "video/mp4").length > 1 ||
       rows.some(
         (row) =>
-          !["image/png", "image/jpeg", "image/webp"].includes(row.mime) ||
+          !["image/png", "image/jpeg", "image/webp", "video/mp4"].includes(row.mime) ||
           !["PENDING", "AVAILABLE"].includes(row.state) ||
           (publishing &&
             (row.state !== "AVAILABLE" || !row.public_approved || row.expired)),
@@ -312,7 +313,7 @@ export class PrismaCampusActivityService {
       >`SELECT a.published_json FROM campus_activities a WHERE a.tenant_id=${c.tenantId}::uuid AND a.campus_id=${c.campusId}::uuid AND a.status='PUBLISHED' AND a.published_version>0 AND a.published_json->>'version'=a.published_version::text
    AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(a.published_json->'images') image WHERE NOT EXISTS(
     SELECT 1 FROM campus_media_assets m JOIN campus_media_references r ON r.tenant_id=m.tenant_id AND r.campus_id=m.campus_id AND r.asset_id=m.id AND r.activity_id=a.id AND r.kind='ACTIVITY' AND r.usage='PUBLISHED'
-    WHERE m.tenant_id=a.tenant_id AND m.campus_id=a.campus_id AND m.id=(image->>'id')::uuid AND m.state='AVAILABLE' AND m.public_approved AND m.mime=image->>'mime' AND m.mime IN ('image/png','image/jpeg','image/webp') AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date))) ORDER BY a.published_at DESC,a.id`;
+    WHERE m.tenant_id=a.tenant_id AND m.campus_id=a.campus_id AND m.id=(image->>'id')::uuid AND m.state='AVAILABLE' AND m.public_approved AND m.mime=image->>'mime' AND m.mime IN ('image/png','image/jpeg','image/webp','video/mp4') AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date))) ORDER BY a.published_at DESC,a.id`;
       return rows.map((row) => publicOf(row.published_json));
     });
   }

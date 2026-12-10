@@ -8,6 +8,7 @@ import {
   WebsiteBreadcrumb,
 } from "../../../../packages/brand-assets/website-navigation";
 import { AdminSiteInbox } from "./admin-site-inbox";
+import { AdminPeopleSearch } from "./admin/people-search";
 import { CampusSelector } from "../../../user-web/src/app/web/campus-selector";
 
 const adminRoutesByHref = new Map<string, (typeof ADMIN_ROUTES)[number]>(
@@ -73,7 +74,7 @@ export function AdminShellFrame({
           {isNavigationOpen ? "关闭" : "菜单"}
         </button>
         <span className="mobile-route-title">
-          {adminRoutesByHref.get(currentPath)?.label ?? "机构管理工作台"}
+          {adminRoutesByHref.get(currentPath)?.label ?? "校区管理工作台"}
         </span>
       </div>
       {isNavigationOpen ? (
@@ -142,12 +143,13 @@ export function AdminShellFrame({
       </aside>
       <main className="admin-main" id="main-content" inert={isNavigationOpen}>
         <div className="admin-workspace-bar">
-          <span>机构管理工作台</span>
+          <span>校区管理工作台</span>
+          {campusDirectory && <AdminPeopleSearch />}
           <nav aria-label="管理快捷入口"><Link href="/home" prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
         </div>
-        {currentRoute && currentPath !== "/admin/institution" ? (
+        {currentRoute && currentPath !== "/admin/workbench" ? (
           <WebsiteBreadcrumb
-            homeHref="/admin/institution"
+            homeHref="/admin/workbench"
             homeLabel="管理工作台"
             current={currentRoute.label}
           />

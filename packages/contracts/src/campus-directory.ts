@@ -360,12 +360,14 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
   };
 }
 
+export interface DirectoryClassTeacher { actor_id: string; name: string }
 export interface DirectoryClassRow {
   ref: string;
   name: string;
   version: number;
   status: "ACTIVE" | "ARCHIVED";
-  teachers: { actor_id: string; name: string }[];
+  teachers: DirectoryClassTeacher[];
+  assignment_revision?: string;
   students: number;
   normal: number;
   on_leave: number;
@@ -374,6 +376,7 @@ export interface DirectoryClassRow {
 export interface DirectoryClassList {
   campus: CampusChoice;
   classes: DirectoryClassRow[];
+  teacher_choices?: DirectoryClassTeacher[];
 }
 export function directoryClassLabel(data: Pick<DirectoryPayload, "classes">, ref: string): string {
   return data.classes.find((c) => c.name === ref)?.display_name ?? ref;
@@ -392,6 +395,7 @@ export function parseDirectoryClassList(v: unknown): DirectoryClassList | undefi
       !version(c.version) ||
       c.version === 0 ||
       !["ACTIVE", "ARCHIVED"].includes(String(c.status)) ||
+      (c.assignment_revision !== undefined && (typeof c.assignment_revision !== "string" || !/^[a-f0-9]{64}$/.test(c.assignment_revision))) ||
       !Array.isArray(c.teachers) ||
       !c.teachers.every(
         (t) => directoryObject(t) && directoryUuid(t.actor_id) && text(t.name, 80),
@@ -405,5 +409,9 @@ export function parseDirectoryClassList(v: unknown): DirectoryClassList | undefi
       return;
     rows.push(c as unknown as DirectoryClassRow);
   }
-  return { campus, classes: rows };
+  const choices = v.teacher_choices;
+  if (choices !== undefined && (!Array.isArray(choices) || !choices.every(
+    (item) => directoryObject(item) && directoryUuid(item.actor_id) && text(item.name, 80),
+  ) || new Set(choices.map((item) => item.actor_id)).size !== choices.length)) return;
+  return { campus, classes: rows, ...(choices ? { teacher_choices: choices as DirectoryClassTeacher[] } : {}) };
 }

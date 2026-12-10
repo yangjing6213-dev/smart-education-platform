@@ -12,6 +12,7 @@ import {
 } from "../contracts/src/website-session.ts";
 import { websiteCampusHeaders, websiteCampusCookie } from "../contracts/src/website-campus.ts";
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
+import { parseCampusPointCommand, parseCampusPointState } from "../contracts/src/campus-points.ts";
 const json = (value: unknown, status = 200, headers = new Headers()) => {
   headers.set("content-type", "application/json; charset=utf-8");
   headers.set("cache-control", "private, no-store");
@@ -69,6 +70,8 @@ export async function forwardWebsiteCampus(
   )
     return fail(400);
   if (method !== "GET" && !websiteSameOrigin(request)) return fail(403);
+  const points = role === "admin" && tail.length === 1 && tail[0] === "points" && (method === "GET" || method === "POST");
+  const campusCreation = role === "admin" && tail.length === 1 && tail[0] === "campuses" && (method === "GET" || method === "POST");
   const classList = role === "admin" && tail.join("/") === "classes" && method === "GET";
   const list = role && tail.length === 0 && method === "GET",
     write =
@@ -92,6 +95,8 @@ export async function forwardWebsiteCampus(
     (switching && method === "POST") ||
     list ||
     classList ||
+    points ||
+    campusCreation ||
     write
   ))
     return fail(404);
@@ -167,7 +172,7 @@ export async function forwardWebsiteCampus(
       } catch {
         return fail(400);
       }
-      if (!directoryObject(input)) return fail(400);
+      if (!directoryObject(input) || (points && !parseCampusPointCommand(input))) return fail(400);
       if (switching) {
         if (Object.keys(input).length !== 1 || !directoryUuid(input.campus_id)) return fail(400);
         const upstream = await invoke(new URL("/identity/campuses", base));
@@ -206,6 +211,18 @@ export async function forwardWebsiteCampus(
     }
     const payload: unknown = await upstream.json();
     if (!directoryObject(payload)) return fail(502);
+    if (points) {
+      const state = parseCampusPointState(payload.data);
+      return state ? json({ data: state }, upstream.status) : fail(502);
+    }
+    if (campusCreation) {
+      const data = payload.data;
+      if (!directoryObject(data) || !directoryUuid(data.campus_id)) return fail(502);
+      if (method === "GET") return json({ data: { campus_id: data.campus_id } }, upstream.status);
+      return data.saved === true && typeof data.name === "string" && data.name.length <= 80
+        ? json({ data: { saved: true, campus_id: data.campus_id, name: data.name } }, upstream.status)
+        : fail(502);
+    }
     if (write)
       return directoryObject(payload.data) && payload.data.saved === true
         ? json({ data: { saved: true } }, upstream.status)

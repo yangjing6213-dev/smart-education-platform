@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { randomUUID } from "node:crypto";
+import { mealPhotoAssetId } from "@student-care/contracts";
 import {
   InMemoryMealRepository,
   MealService,
@@ -30,7 +31,7 @@ function normalizeContextIds(context: MealActorContext): MealActorContext {
   };
 }
 
-function record(row: MealRow): MealRecord {
+function record(row: MealRow, photoId?: string | null): MealRecord {
   return {
     id: row.id,
     tenant_id: row.tenantId,
@@ -41,7 +42,7 @@ function record(row: MealRow): MealRecord {
     meal_type: row.mealPeriod,
     items: row.items.map((item) => item.itemName),
     notes: row.notes,
-    media_ref: null,
+    media_ref: photoId ? "file-ref:/campus-media/" + photoId : null,
     private_notes: "",
     published_at: row.publishedAt?.toISOString() ?? null,
     synthetic_data: true,
@@ -62,6 +63,15 @@ async function membershipId(database: Prisma.TransactionClient, context: MealAct
     take: 2,
   });
   return rows.length === 1 ? rows[0]?.membershipId : undefined;
+}
+
+async function photoIds(db: Prisma.TransactionClient, scope: MealScope, publicOnly = false) {
+  const photos = await db.$queryRaw<{ meal_plan_id: string; asset_id: string }[]>`SELECT p.meal_plan_id,p.asset_id
+    FROM meal_plan_photos p JOIN campus_media_assets m ON (m.tenant_id,m.campus_id,m.id)=(p.tenant_id,p.campus_id,p.asset_id)
+    WHERE p.tenant_id=${scope.tenantId}::uuid AND p.campus_id=${scope.campusId}::uuid
+      AND (NOT ${publicOnly}::boolean OR (m.state='AVAILABLE' AND m.public_approved
+        AND (m.expires_on IS NULL OR m.expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date)))`;
+  return new Map(photos.map(({ meal_plan_id, asset_id }) => [meal_plan_id, asset_id]));
 }
 
 class VersionConflict extends Error {}
@@ -88,7 +98,8 @@ export class PrismaMealService implements MealOperations {
         include: INCLUDE,
         orderBy: [{ serviceDate: "desc" }, { mealPeriod: "asc" }, { id: "asc" }],
       });
-      return { ok: true, data: rows.map(record) };
+      const photos = await photoIds(database, context.scope);
+      return { ok: true, data: rows.map((row) => record(row, photos.get(row.id))) };
     });
   }
 
@@ -98,10 +109,11 @@ export class PrismaMealService implements MealOperations {
     payload: MealDraftPayload,
     expectedVersion: number | null = null,
   ): Promise<MealResult<MealRecord>> {
-    if (payload?.media_ref !== undefined || payload?.private_notes !== undefined)
+    const photoId = mealPhotoAssetId(payload?.media_ref);
+    if ((payload?.media_ref != null && !photoId) || payload?.private_notes !== undefined)
       return mealFailure("VALIDATION_FAILED");
     return this.mutate(context, mealId, (rules, actor, id) =>
-      rules.createDraft(actor, id, payload, expectedVersion),
+      rules.createDraft(actor, id, payload, expectedVersion), false, photoId,
     );
   }
 
@@ -111,13 +123,14 @@ export class PrismaMealService implements MealOperations {
     payload: MealDraftPayload,
     expectedVersion: number,
   ): Promise<MealResult<MealRecord>> {
-    if (payload?.media_ref !== undefined || payload?.private_notes !== undefined)
+    const photoId = mealPhotoAssetId(payload?.media_ref);
+    if ((payload?.media_ref != null && !photoId) || payload?.private_notes !== undefined)
       return mealFailure("VALIDATION_FAILED");
     return this.mutate(
       context,
       mealId,
       (rules, actor, id) => rules.updateDraft(actor, id, payload, expectedVersion),
-      true,
+      true, payload?.media_ref === null ? null : photoId,
     );
   }
 
@@ -159,7 +172,8 @@ export class PrismaMealService implements MealOperations {
       },
       include: INCLUDE,
     });
-    return this.rules(rows.map(record)).listPublic(scope, onDate);
+    const photos = rows.length === 0 ? new Map<string, string>() : await photoIds(this.prisma, scope, true);
+    return this.rules(rows.map((row) => record(row, photos.get(row.id)))).listPublic(scope, onDate);
   }
 
   private async mutate(
@@ -167,6 +181,7 @@ export class PrismaMealService implements MealOperations {
     mealId: string,
     operation: (rules: MealService, actor: MealActorContext, id: string) => MealResult<MealRecord>,
     replaceItems = false,
+    requestedPhoto?: string | null,
   ): Promise<MealResult<MealRecord>> {
     context = normalizeContextIds(context);
     mealId = mealId.toLowerCase();
@@ -189,13 +204,36 @@ export class PrismaMealService implements MealOperations {
           where: { tenantId_campusId_id: key },
           include: INCLUDE,
         });
+        const [photo] = await database.$queryRaw<{ asset_id: string }[]>`SELECT asset_id FROM meal_plan_photos
+          WHERE tenant_id=${key.tenantId}::uuid AND campus_id=${key.campusId}::uuid AND meal_plan_id=${key.id}::uuid`;
         const result = operation(
-          this.rules(current === null ? [] : [record(current)]),
+          this.rules(current === null ? [] : [record(current, photo?.asset_id)]),
           context,
           mealId,
         );
         if (!result.ok) return result;
         const next = result.data;
+        const photoId = requestedPhoto === undefined ? photo?.asset_id : requestedPhoto;
+        if (photoId && (requestedPhoto !== undefined || next.status === "PUBLISHED")) {
+          const [asset] = await database.$queryRaw<{ state: string; public_approved: boolean }[]>`SELECT state,public_approved
+            FROM campus_media_assets WHERE tenant_id=${key.tenantId}::uuid AND campus_id=${key.campusId}::uuid AND id=${photoId}::uuid
+              AND mime IN ('image/png','image/jpeg','image/webp')
+              AND (expires_on IS NULL OR expires_on>=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date)
+            FOR UPDATE`;
+          if (!asset) return mealFailure("NOT_FOUND_SCOPED");
+          if (!["PENDING","AVAILABLE"].includes(asset.state) ||
+            (next.status === "PUBLISHED" && (asset.state !== "AVAILABLE" || !asset.public_approved))) return mealFailure("CONFLICT_STATE");
+        }
+        async function syncPhoto() {
+          if (requestedPhoto === undefined) return;
+          if (requestedPhoto === null) {
+            await database.$executeRaw`DELETE FROM meal_plan_photos WHERE tenant_id=${key.tenantId}::uuid AND campus_id=${key.campusId}::uuid AND meal_plan_id=${key.id}::uuid`;
+            return;
+          }
+          await database.$executeRaw`INSERT INTO meal_plan_photos(tenant_id,campus_id,meal_plan_id,asset_id)
+            VALUES(${key.tenantId}::uuid,${key.campusId}::uuid,${key.id}::uuid,${requestedPhoto}::uuid)
+            ON CONFLICT(tenant_id,campus_id,meal_plan_id) DO UPDATE SET asset_id=EXCLUDED.asset_id`;
+        }
         const data = {
           serviceDate: new Date(`${next.meal_date}T00:00:00.000Z`),
           mealPeriod: next.meal_type,
@@ -215,13 +253,15 @@ export class PrismaMealService implements MealOperations {
             },
             include: INCLUDE,
           });
-          return { ok: true, data: record(created) };
+          await syncPhoto();
+          return { ok: true, data: record(created, photoId) };
         }
         const changed = await database.mealPlan.updateMany({
           where: { ...key, version: current.version },
           data,
         });
         if (changed.count !== 1) throw new VersionConflict();
+        await syncPhoto();
         if (replaceItems) {
           const itemScope = { tenantId: key.tenantId, campusId: key.campusId, mealPlanId: key.id };
           await database.mealPlanItem.deleteMany({ where: itemScope });
@@ -249,7 +289,7 @@ export class PrismaMealService implements MealOperations {
             )
           `;
         }
-        return { ok: true, data: record(updated) };
+        return { ok: true, data: record(updated, photoId) };
       });
     } catch (error) {
       if (

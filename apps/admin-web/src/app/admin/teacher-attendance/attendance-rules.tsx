@@ -5,6 +5,7 @@ import {
   ATTENDANCE_RADII_M,
   DEFAULT_ATTENDANCE_RADIUS_M,
   isAttendanceRadius,
+  parseAttendanceMapMarker,
   type AdminAttendanceView,
 } from "../../../../../../packages/contracts/src/teacher-attendance";
 import {
@@ -139,6 +140,9 @@ function RuleForm({
   const [pointName, setPointName] = useState(base?.point_name ?? "");
   const [radius, setRadius] = useState(base?.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M);
   const [locating, setLocating] = useState(false);
+  const [mapLink, setMapLink] = useState("");
+  const [mapAccuracy, setMapAccuracy] = useState("");
+  const [fromMap, setFromMap] = useState(false);
   const [message, setMessage] = useState("");
   const alive = useRef(true);
   useEffect(() => {
@@ -157,13 +161,12 @@ function RuleForm({
   }
   function locate() {
     if (!navigator.geolocation || !window.isSecureContext) {
-      setMessage("请使用手机在安全连接的网页打开此页，允许定位后再采点。");
+      setMessage("当前浏览器无法读取定位。可在安全连接的网页允许定位，也可通过地图选点。");
       return;
     }
     onEdit();
     setLocating(true);
     setMessage("");
-    setPoint(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (!alive.current) return;
@@ -178,6 +181,7 @@ function RuleForm({
           return;
         }
         setPoint({ latitude, longitude, accuracy });
+        setFromMap(false);
         setMessage("已采集校区中心点，请核对考勤点名称并保存规则。");
       },
       (error) => {
@@ -186,11 +190,23 @@ function RuleForm({
         setMessage(
           error.code === 1
             ? "未获得定位权限，请允许网站访问位置后再采点。"
-            : "定位暂时不可用，请在校区固定位置重试。",
+            : error.code === 3 ? "定位超时。可在室外重试，或使用下方地图选点。" : "设备暂时无法获取定位。可使用地图选点。",
         );
       },
       { maximumAge: 0, enableHighAccuracy: true, timeout: 15000 },
     );
+  }
+  function applyMapMarker() {
+    const marker = parseAttendanceMapMarker(mapLink);
+    const accuracy = Number(mapAccuracy.trim());
+    if (!marker || !Number.isInteger(accuracy) || accuracy < 1 || accuracy > 50) {
+      setMessage("请粘贴带图钉的 OpenStreetMap 完整链接，并填写 1 至 50 米的估计误差。");
+      return;
+    }
+    onEdit();
+    setPoint({ ...marker, accuracy });
+    setFromMap(true);
+    setMessage("已读取地图图钉，请核对位置后保存考勤规则。");
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -198,7 +214,7 @@ function RuleForm({
     if (busy) return;
     if (!point || !pointName.trim() || issue) {
       setMessage(
-        issue || (!point ? "请在校区固定位置采点后再保存。" : "请核对考勤点名称及生效日期。"),
+        issue || (!point ? "请定位或在地图上选择校区考勤点后再保存。" : "请核对考勤点名称及生效日期。"),
       );
       return;
     }
@@ -253,13 +269,20 @@ function RuleForm({
           </button>
           {point ? (
             <span>
-              中心点 {point.latitude.toFixed(5)}，{point.longitude.toFixed(5)} · 精度约{" "}
+              中心点 {point.latitude.toFixed(5)}，{point.longitude.toFixed(5)} · {fromMap ? "地图估计误差" : "登记误差"}{" "}
               {Math.round(point.accuracy)} 米
             </span>
           ) : (
             <span>待采集校区中心点</span>
           )}
         </div>
+        <details className={styles.mapPicker}>
+          <summary>在地图上选点</summary>
+          <p><a href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">打开 OpenStreetMap</a>，在分享面板勾选「包含标记」，将图钉拖到考勤点，再复制完整链接。</p>
+          <label>带图钉的地图链接<input value={mapLink} maxLength={700} onChange={(e) => setMapLink(e.currentTarget.value)} /></label>
+          <label>估计误差（米）<input inputMode="numeric" value={mapAccuracy} maxLength={2} onChange={(e) => setMapAccuracy(e.currentTarget.value)} /></label>
+          <button type="button" disabled={locating} onClick={applyMapMarker}>应用地图位置</button>
+        </details>
       </fieldset>
       <fieldset disabled={busy}>
         <legend>启用状态与工作日</legend>

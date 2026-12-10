@@ -40,6 +40,7 @@ export type WorkTaskMinAggregateOutputType = {
   id: string | null
   classRef: string | null
   code: $Enums.StaffTaskCode | null
+  instructions: string | null
   targetType: $Enums.StaffTaskTargetType | null
   targetRef: string | null
   studentId: string | null
@@ -63,6 +64,7 @@ export type WorkTaskMaxAggregateOutputType = {
   id: string | null
   classRef: string | null
   code: $Enums.StaffTaskCode | null
+  instructions: string | null
   targetType: $Enums.StaffTaskTargetType | null
   targetRef: string | null
   studentId: string | null
@@ -86,6 +88,7 @@ export type WorkTaskCountAggregateOutputType = {
   id: number
   classRef: number
   code: number
+  instructions: number
   targetType: number
   targetRef: number
   studentId: number
@@ -119,6 +122,7 @@ export type WorkTaskMinAggregateInputType = {
   id?: true
   classRef?: true
   code?: true
+  instructions?: true
   targetType?: true
   targetRef?: true
   studentId?: true
@@ -142,6 +146,7 @@ export type WorkTaskMaxAggregateInputType = {
   id?: true
   classRef?: true
   code?: true
+  instructions?: true
   targetType?: true
   targetRef?: true
   studentId?: true
@@ -165,6 +170,7 @@ export type WorkTaskCountAggregateInputType = {
   id?: true
   classRef?: true
   code?: true
+  instructions?: true
   targetType?: true
   targetRef?: true
   studentId?: true
@@ -275,6 +281,7 @@ export type WorkTaskGroupByOutputType = {
   id: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId: string | null
@@ -321,6 +328,7 @@ export type WorkTaskWhereInput = {
   id?: Prisma.UuidFilter<"WorkTask"> | string
   classRef?: Prisma.StringFilter<"WorkTask"> | string
   code?: Prisma.EnumStaffTaskCodeFilter<"WorkTask"> | $Enums.StaffTaskCode
+  instructions?: Prisma.StringNullableFilter<"WorkTask"> | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFilter<"WorkTask"> | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFilter<"WorkTask"> | string
   studentId?: Prisma.UuidNullableFilter<"WorkTask"> | string | null
@@ -353,6 +361,7 @@ export type WorkTaskOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  instructions?: Prisma.SortOrderInput | Prisma.SortOrder
   targetType?: Prisma.SortOrder
   targetRef?: Prisma.SortOrder
   studentId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -389,6 +398,7 @@ export type WorkTaskWhereUniqueInput = Prisma.AtLeast<{
   id?: Prisma.UuidFilter<"WorkTask"> | string
   classRef?: Prisma.StringFilter<"WorkTask"> | string
   code?: Prisma.EnumStaffTaskCodeFilter<"WorkTask"> | $Enums.StaffTaskCode
+  instructions?: Prisma.StringNullableFilter<"WorkTask"> | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFilter<"WorkTask"> | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFilter<"WorkTask"> | string
   studentId?: Prisma.UuidNullableFilter<"WorkTask"> | string | null
@@ -421,6 +431,7 @@ export type WorkTaskOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  instructions?: Prisma.SortOrderInput | Prisma.SortOrder
   targetType?: Prisma.SortOrder
   targetRef?: Prisma.SortOrder
   studentId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -452,6 +463,7 @@ export type WorkTaskScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"WorkTask"> | string
   classRef?: Prisma.StringWithAggregatesFilter<"WorkTask"> | string
   code?: Prisma.EnumStaffTaskCodeWithAggregatesFilter<"WorkTask"> | $Enums.StaffTaskCode
+  instructions?: Prisma.StringNullableWithAggregatesFilter<"WorkTask"> | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeWithAggregatesFilter<"WorkTask"> | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringWithAggregatesFilter<"WorkTask"> | string
   studentId?: Prisma.UuidNullableWithAggregatesFilter<"WorkTask"> | string | null
@@ -473,6 +485,7 @@ export type WorkTaskCreateInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -498,6 +511,7 @@ export type WorkTaskUncheckedCreateInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -520,6 +534,7 @@ export type WorkTaskUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -545,6 +560,7 @@ export type WorkTaskUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -569,6 +585,7 @@ export type WorkTaskCreateManyInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -590,6 +607,7 @@ export type WorkTaskUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -606,6 +624,7 @@ export type WorkTaskUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -645,6 +664,7 @@ export type WorkTaskCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  instructions?: Prisma.SortOrder
   targetType?: Prisma.SortOrder
   targetRef?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
@@ -672,6 +692,7 @@ export type WorkTaskMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  instructions?: Prisma.SortOrder
   targetType?: Prisma.SortOrder
   targetRef?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
@@ -695,6 +716,7 @@ export type WorkTaskMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  instructions?: Prisma.SortOrder
   targetType?: Prisma.SortOrder
   targetRef?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
@@ -1095,6 +1117,7 @@ export type WorkTaskCreateWithoutCampusInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1117,6 +1140,7 @@ export type WorkTaskUncheckedCreateWithoutCampusInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1170,6 +1194,7 @@ export type WorkTaskScalarWhereInput = {
   id?: Prisma.UuidFilter<"WorkTask"> | string
   classRef?: Prisma.StringFilter<"WorkTask"> | string
   code?: Prisma.EnumStaffTaskCodeFilter<"WorkTask"> | $Enums.StaffTaskCode
+  instructions?: Prisma.StringNullableFilter<"WorkTask"> | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFilter<"WorkTask"> | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFilter<"WorkTask"> | string
   studentId?: Prisma.UuidNullableFilter<"WorkTask"> | string | null
@@ -1191,6 +1216,7 @@ export type WorkTaskCreateWithoutCreatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1213,6 +1239,7 @@ export type WorkTaskUncheckedCreateWithoutCreatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1244,6 +1271,7 @@ export type WorkTaskCreateWithoutAssigneeInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1266,6 +1294,7 @@ export type WorkTaskUncheckedCreateWithoutAssigneeInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1297,6 +1326,7 @@ export type WorkTaskCreateWithoutClaimedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1319,6 +1349,7 @@ export type WorkTaskUncheckedCreateWithoutClaimedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1350,6 +1381,7 @@ export type WorkTaskCreateWithoutCompletedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1372,6 +1404,7 @@ export type WorkTaskUncheckedCreateWithoutCompletedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1403,6 +1436,7 @@ export type WorkTaskCreateWithoutCheckedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1425,6 +1459,7 @@ export type WorkTaskUncheckedCreateWithoutCheckedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1456,6 +1491,7 @@ export type WorkTaskCreateWithoutUpdatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1478,6 +1514,7 @@ export type WorkTaskUncheckedCreateWithoutUpdatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1605,6 +1642,7 @@ export type WorkTaskCreateWithoutStudentInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1627,6 +1665,7 @@ export type WorkTaskUncheckedCreateWithoutStudentInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1674,6 +1713,7 @@ export type WorkTaskCreateWithoutStaffDailyReportSourcesInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -1698,6 +1738,7 @@ export type WorkTaskUncheckedCreateWithoutStaffDailyReportSourcesInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1735,6 +1776,7 @@ export type WorkTaskUpdateWithoutStaffDailyReportSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1759,6 +1801,7 @@ export type WorkTaskUncheckedUpdateWithoutStaffDailyReportSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1780,6 +1823,7 @@ export type WorkTaskCreateManyCampusInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1801,6 +1845,7 @@ export type WorkTaskUpdateWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1823,6 +1868,7 @@ export type WorkTaskUncheckedUpdateWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1845,6 +1891,7 @@ export type WorkTaskUncheckedUpdateManyWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1866,6 +1913,7 @@ export type WorkTaskCreateManyCreatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1886,6 +1934,7 @@ export type WorkTaskCreateManyAssigneeInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1906,6 +1955,7 @@ export type WorkTaskCreateManyClaimedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1926,6 +1976,7 @@ export type WorkTaskCreateManyCompletedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1946,6 +1997,7 @@ export type WorkTaskCreateManyCheckedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1966,6 +2018,7 @@ export type WorkTaskCreateManyUpdatedByInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   studentId?: string | null
@@ -1986,6 +2039,7 @@ export type WorkTaskUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2008,6 +2062,7 @@ export type WorkTaskUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2029,6 +2084,7 @@ export type WorkTaskUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2049,6 +2105,7 @@ export type WorkTaskUpdateWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2071,6 +2128,7 @@ export type WorkTaskUncheckedUpdateWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2092,6 +2150,7 @@ export type WorkTaskUncheckedUpdateManyWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2112,6 +2171,7 @@ export type WorkTaskUpdateWithoutClaimedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2134,6 +2194,7 @@ export type WorkTaskUncheckedUpdateWithoutClaimedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2155,6 +2216,7 @@ export type WorkTaskUncheckedUpdateManyWithoutClaimedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2175,6 +2237,7 @@ export type WorkTaskUpdateWithoutCompletedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2197,6 +2260,7 @@ export type WorkTaskUncheckedUpdateWithoutCompletedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2218,6 +2282,7 @@ export type WorkTaskUncheckedUpdateManyWithoutCompletedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2238,6 +2303,7 @@ export type WorkTaskUpdateWithoutCheckedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2260,6 +2326,7 @@ export type WorkTaskUncheckedUpdateWithoutCheckedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2281,6 +2348,7 @@ export type WorkTaskUncheckedUpdateManyWithoutCheckedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2301,6 +2369,7 @@ export type WorkTaskUpdateWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2323,6 +2392,7 @@ export type WorkTaskUncheckedUpdateWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2344,6 +2414,7 @@ export type WorkTaskUncheckedUpdateManyWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2364,6 +2435,7 @@ export type WorkTaskCreateManyStudentInput = {
   id?: string
   classRef: string
   code: $Enums.StaffTaskCode
+  instructions?: string | null
   targetType: $Enums.StaffTaskTargetType
   targetRef: string
   dueDate: Date | string
@@ -2384,6 +2456,7 @@ export type WorkTaskUpdateWithoutStudentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2406,6 +2479,7 @@ export type WorkTaskUncheckedUpdateWithoutStudentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2427,6 +2501,7 @@ export type WorkTaskUncheckedUpdateManyWithoutStudentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.EnumStaffTaskCodeFieldUpdateOperationsInput | $Enums.StaffTaskCode
+  instructions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   targetType?: Prisma.EnumStaffTaskTargetTypeFieldUpdateOperationsInput | $Enums.StaffTaskTargetType
   targetRef?: Prisma.StringFieldUpdateOperationsInput | string
   dueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2480,6 +2555,7 @@ export type WorkTaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   id?: boolean
   classRef?: boolean
   code?: boolean
+  instructions?: boolean
   targetType?: boolean
   targetRef?: boolean
   studentId?: boolean
@@ -2513,6 +2589,7 @@ export type WorkTaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   id?: boolean
   classRef?: boolean
   code?: boolean
+  instructions?: boolean
   targetType?: boolean
   targetRef?: boolean
   studentId?: boolean
@@ -2544,6 +2621,7 @@ export type WorkTaskSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   id?: boolean
   classRef?: boolean
   code?: boolean
+  instructions?: boolean
   targetType?: boolean
   targetRef?: boolean
   studentId?: boolean
@@ -2575,6 +2653,7 @@ export type WorkTaskSelectScalar = {
   id?: boolean
   classRef?: boolean
   code?: boolean
+  instructions?: boolean
   targetType?: boolean
   targetRef?: boolean
   studentId?: boolean
@@ -2592,7 +2671,7 @@ export type WorkTaskSelectScalar = {
   updatedAt?: boolean
 }
 
-export type WorkTaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "code" | "targetType" | "targetRef" | "studentId" | "dueDate" | "priority" | "status" | "result" | "version" | "createdByMembershipId" | "assigneeMembershipId" | "claimedByMembershipId" | "completedByMembershipId" | "checkedByMembershipId" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["workTask"]>
+export type WorkTaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "code" | "instructions" | "targetType" | "targetRef" | "studentId" | "dueDate" | "priority" | "status" | "result" | "version" | "createdByMembershipId" | "assigneeMembershipId" | "claimedByMembershipId" | "completedByMembershipId" | "checkedByMembershipId" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["workTask"]>
 export type WorkTaskInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   student?: boolean | Prisma.WorkTask$studentArgs<ExtArgs>
@@ -2645,6 +2724,7 @@ export type $WorkTaskPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     id: string
     classRef: string
     code: $Enums.StaffTaskCode
+    instructions: string | null
     targetType: $Enums.StaffTaskTargetType
     targetRef: string
     studentId: string | null
@@ -3097,6 +3177,7 @@ export interface WorkTaskFieldRefs {
   readonly id: Prisma.FieldRef<"WorkTask", 'String'>
   readonly classRef: Prisma.FieldRef<"WorkTask", 'String'>
   readonly code: Prisma.FieldRef<"WorkTask", 'StaffTaskCode'>
+  readonly instructions: Prisma.FieldRef<"WorkTask", 'String'>
   readonly targetType: Prisma.FieldRef<"WorkTask", 'StaffTaskTargetType'>
   readonly targetRef: Prisma.FieldRef<"WorkTask", 'String'>
   readonly studentId: Prisma.FieldRef<"WorkTask", 'String'>

@@ -1,0 +1,10 @@
+.workspace-people-search { position: relative; flex: 0 1 360px; min-width: 0; }
+.workspace-people-search form { display: flex; gap: 6px; }
+.workspace-people-search input { min-width: 0; width: 100%; padding: 8px 12px; }
+.workspace-people-search button { flex: 0 0 auto; }
+.workspace-people-results { position: absolute; z-index: 5; inset: calc(100% + 8px) 0 auto; max-height: min(560px, 65vh); overflow: auto; box-shadow: 0 10px 26px rgb(25 52 35 / 16%); }
+.workspace-people-results details { border-top: 1px solid #dce7d3; padding: 10px 0; }
+.workspace-people-results summary { cursor: pointer; font-weight: 600; }
+.workspace-people-results dl { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.workspace-people-results dl > div { display: grid; gap: 3px; }
+.workspace-people-results dd { margin: 0; }

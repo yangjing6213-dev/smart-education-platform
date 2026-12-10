@@ -100,7 +100,10 @@ function DayList({ days }: { days: AttendanceDay[] }) {
 }
 
 function Today({ view }: { view: AdminAttendanceView }) {
-  const days = view.days.filter((day) => day.date === view.today);
+  const campusDays = view.days.map((day) => ({
+    ...day, slots: day.slots.filter((slot) => slot.campus_id === view.campus_id),
+  })).filter((day) => day.slots.length > 0);
+  const days = campusDays.filter((day) => day.date === view.today);
   const people = (matches: (slots: AttendanceSlotRow[]) => boolean) =>
     new Set(days.filter((d) => matches(d.slots)).map((d) => d.teacher_id)).size;
   return (
@@ -122,8 +125,27 @@ function Today({ view }: { view: AdminAttendanceView }) {
         </dl>
       </section>
       <section className="workspace-card">
-        <h2>今日班次</h2>
-        <DayList days={days} />
+        <h2>在岗老师考勤</h2>
+        {view.teachers.length ? (
+          <div className="workspace-table-scroll">
+            <table className="workspace-table">
+              <thead><tr><th scope="col">老师</th><th scope="col">今日班次</th><th scope="col">本月打卡</th><th scope="col">本月异常</th></tr></thead>
+              <tbody>{view.teachers.map((teacher) => {
+                const teacherDays = campusDays.filter((day) => day.teacher_id === teacher.id);
+                const today = teacherDays.find((day) => day.date === view.today);
+                const month = summarizeAttendanceDays(teacherDays, view.today);
+                return (
+                  <tr key={teacher.id}>
+                    <th scope="row">{teacher.name}</th>
+                    <td data-label="今日班次">{today ? <SlotList slots={today.slots} /> : teacher.start_date ? "今日无班次" : "尚未启用考勤"}</td>
+                    <td data-label="本月打卡">{month.punched_days} 天</td>
+                    <td data-label="本月异常">{month.abnormal_days} 天</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+        ) : <p>当前校区暂无在岗老师。</p>}
       </section>
     </>
   );

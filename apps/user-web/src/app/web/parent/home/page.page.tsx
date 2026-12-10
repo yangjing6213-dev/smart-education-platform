@@ -1,3 +1,4 @@
+import { WebsitePeopleSearch } from "../../people-search";
 import { ChildProfilesPanel } from "./child-profiles-panel";
 import { BookOpen, CalendarDays, ClipboardList, Link2, ReceiptText, ScanLine, Triangle } from "lucide-react";
 import type { Metadata } from "next";
@@ -53,6 +54,7 @@ export default function ParentHomePage() {
             </nav>
           </header>
 
+          <WebsitePeopleSearch role="parent" />
           <nav aria-labelledby="parent-services-title" className={styles.serviceNavigation}>
             <h2 id="parent-services-title">常用服务</h2>
             <ul className={styles.entryGrid}>

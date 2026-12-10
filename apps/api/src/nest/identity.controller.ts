@@ -194,8 +194,8 @@ function sendAccountFailure(
     PROFILE_CHANGE_NOT_FOUND: { status: 404, code: "PROFILE_CHANGE_NOT_FOUND", message: "该申请不存在或不在当前机构范围内。" },
     PROFILE_CHANGE_CONFLICT: { status: 409, code: "PROFILE_CHANGE_CONFLICT", message: "申请状态已变化，请刷新后重试。" },
     FORBIDDEN_SCOPE: { status: 403, code: "FORBIDDEN_SCOPE", message: "当前账号无权处理此机构范围。" },
-    ACCOUNT_SCOPE_CONFLICT: { status: 409, code: "ACCOUNT_SCOPE_CONFLICT", message: "该账号还关联其他管理范围，暂不能停用。" },
-    CANNOT_DISABLE_SELF: { status: 409, code: "CANNOT_DISABLE_SELF", message: "不能停用当前登录的管理员账号。" },
+    ACCOUNT_SCOPE_CONFLICT: { status: 409, code: "ACCOUNT_SCOPE_CONFLICT", message: "该账号还关联其他管理范围，暂不能停用或删除。" },
+    CANNOT_DISABLE_SELF: { status: 409, code: "CANNOT_DISABLE_SELF", message: "不能停用或删除当前登录的管理员账号。" },
     LAST_ADMIN_REQUIRED: { status: 409, code: "LAST_ADMIN_REQUIRED", message: "机构至少需要保留一名可用管理员。" },
     MANAGED_ACCOUNT_ROLE_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "账号角色无效。" },
     ACCOUNT_EDIT_CONFLICT: { status: 409, code: "ACCOUNT_EDIT_CONFLICT", message: "账号或班级资料已更新，请重新打开编辑后重试。" },
@@ -407,7 +407,7 @@ export class IdentityController {
     if (!access.ok) return sendError(response, requestId, access);
     const scope = managedAccountScope(access.auth, request);
     const input = exactObject(body, ["status"]);
-    if (!scope || !input || (input.status !== "ACTIVE" && input.status !== "SUSPENDED")) {
+    if (!scope || !input || (input.status !== "ACTIVE" && input.status !== "SUSPENDED" && input.status !== "REVOKED")) {
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "请求内容无效。" },
         request_id: requestId,

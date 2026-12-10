@@ -3,7 +3,7 @@ import { AdminShell } from "../../admin-shell";
 import { CampusStaffOperationsPanel } from "./campus-staff-operations-panel";
 import styles from "./staff-operations.module.css";
 
-export const metadata: Metadata = { title: "老师支持与招聘" };
+export const metadata: Metadata = { title: "老师工作管理" };
 
 export default function StaffOperationsPage() {
   return (
@@ -11,8 +11,8 @@ export default function StaffOperationsPage() {
       <main className={styles.page}>
         <header className={styles.header} data-page-hero>
           <p className={styles.eyebrow}>老师管理</p>
-          <h1>老师支持与招聘</h1>
-          <p>记录工作材料、开展人工工作回顾，并维护招聘跟进进度。</p>
+          <h1>老师工作管理</h1>
+          <p>记录老师的工作表现、表扬奖励与人工处理事项，提交给负责人核对。</p>
         </header>
         <CampusStaffOperationsPanel />
       </main>

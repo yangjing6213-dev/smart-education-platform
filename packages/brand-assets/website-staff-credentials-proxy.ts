@@ -10,6 +10,8 @@ import {
   websiteSameOrigin,
 } from "../contracts/src/website-session.ts";
 import { websiteCampusHeaders } from "../contracts/src/website-campus.ts";
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const uuid = (value: string | undefined) =>
@@ -30,6 +32,7 @@ function failure(status: number, headers?: Headers) {
             ? "登录已失效，请重新登录。"
             : status === 403
               ? "当前账号没有这项权限。"
+              : status === 413 ? "证照照片不能超过 3 MB。"
               : status === 409
                 ? "证照已更新或同类材料已存在，请刷新确认。"
                 : "资格材料暂时无法处理，请刷新后重试。",
@@ -39,7 +42,7 @@ function failure(status: number, headers?: Headers) {
     headers,
   );
 }
-async function bounded(source: Request | Response, max: number): Promise<unknown> {
+async function boundedBytes(source: Request | Response, max: number): Promise<Uint8Array> {
   const reader = source.body?.getReader();
   if (!reader) throw new Error();
   const parts: Uint8Array[] = [];
@@ -64,7 +67,10 @@ async function bounded(source: Request | Response, max: number): Promise<unknown
     result.set(part, at);
     at += part.length;
   }
-  return JSON.parse(new TextDecoder().decode(result));
+  return result;
+}
+async function bounded(source: Request | Response, max: number): Promise<unknown> {
+  return JSON.parse(new TextDecoder().decode(await boundedBytes(source, max)));
 }
 export async function forwardWebsiteStaffCredentials(
   request: Request,
@@ -77,8 +83,10 @@ export async function forwardWebsiteStaffCredentials(
     url = new URL(request.url),
     list = method === "GET" && tail.length === 0,
     create = method === "POST" && tail.length === 0,
-    edit = method === "POST" && tail.length === 2 && uuid(tail[0]) && tail[1] === "edit";
-  if (!list && !create && !edit) return failure(404);
+    edit = method === "POST" && tail.length === 2 && uuid(tail[0]) && tail[1] === "edit",
+    photo = tail.length === 2 && uuid(tail[0]) && tail[1] === "photo" && (method === "GET" || method === "POST"),
+    uploadPhoto = photo && method === "POST";
+  if (!list && !create && !edit && !photo) return failure(404);
   if (
     url.search ||
     url.hash ||
@@ -97,7 +105,7 @@ export async function forwardWebsiteStaffCredentials(
   if ((method !== "GET" || request.headers.has("origin")) && !websiteSameOrigin(request))
     return failure(403);
   let input: unknown;
-  if (!list) {
+  if (create || edit) {
     if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
     try {
       const raw = await bounded(request, 16384);
@@ -151,19 +159,43 @@ export async function forwardWebsiteStaffCredentials(
     const me = await bounded(identity, 262144);
     if (resolveWebsiteIdentity(record(me) ? me.data : undefined)?.role !== "admin")
       return failure(403);
-    if (input) headers.set("content-type", "application/json");
+    let photoBytes: Uint8Array | undefined;
+    let photoVersion = 0;
+    if (uploadPhoto) {
+      const mime = request.headers.get("content-type") ?? "";
+      const revision = request.headers.get("x-photo-version") ?? "";
+      if (!PHOTO_TYPES.includes(mime) || !/^[1-9][0-9]{0,9}$/u.test(revision) || Number(revision) >= 2147483647)
+        return failure(400);
+      if (Number(request.headers.get("content-length")) > MAX_PHOTO_BYTES) return failure(413);
+      try { photoBytes = await boundedBytes(request, MAX_PHOTO_BYTES); }
+      catch { return failure(413); }
+      if (!photoBytes.byteLength) return failure(400);
+      photoVersion = Number(revision);
+      headers.set("content-type", mime);
+      headers.set("x-photo-version", revision);
+    } else if (input) headers.set("content-type", "application/json");
     const upstream = await invoke(
       "/admin/staff-credentials" + (tail.length ? "/" + tail.join("/") : ""),
-      { method, ...(input ? { body: JSON.stringify(input) } : {}) },
+      { method, ...(photoBytes ? { body: photoBytes as BodyInit } : input ? { body: JSON.stringify(input) } : {}) },
     );
     if (!upstream.ok) {
       if (upstream.status === 401) clearWebsiteSessionCookies(responseHeaders, request.url);
       return failure(
-        [400, 401, 403, 404, 409, 429].includes(upstream.status) ? upstream.status : 503,
+        [400, 401, 403, 404, 408, 409, 413, 429].includes(upstream.status) ? upstream.status : 503,
         responseHeaders,
       );
     }
     if (upstream.status !== (create ? 201 : 200)) return failure(502);
+    if (photo && !uploadPhoto) {
+      const mime = upstream.headers.get("content-type") ?? "";
+      if (!PHOTO_TYPES.includes(mime)) return failure(502);
+      const file = await boundedBytes(upstream, MAX_PHOTO_BYTES);
+      if (!file.byteLength) return failure(502);
+      return new Response(file as BodyInit, { headers: {
+        "content-type": mime, "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox",
+      } });
+    }
     const payload = await bounded(upstream, 4194304),
       parsed = parseStaffCredentialProjection(record(payload) ? payload.data : undefined);
     if (!parsed) return failure(502);
@@ -181,6 +213,7 @@ export async function forwardWebsiteStaffCredentials(
       )
         return failure(502);
     }
+    if (uploadPhoto && parsed.records.find((row) => row.id === tail[0])?.version !== photoVersion + 1) return failure(502);
     if (edit) {
       const edit = parseStaffCredentialEdit(input)!,
         row = parsed.records.find((r) => r.id === tail[0]);

@@ -148,3 +148,21 @@ export function summarizeAttendanceDays(days: AttendanceDay[], today: string): A
   }
   return s;
 }
+
+export function parseAttendanceMapMarker(link: string): { latitude: number; longitude: number } | undefined {
+  let url: URL;
+  try {
+    url = new URL(link.trim());
+  } catch {
+    return;
+  }
+  if (url.protocol !== "https:" || url.hostname !== "www.openstreetmap.org" || url.port || url.username || url.password) return;
+  const latitudes = url.searchParams.getAll("mlat");
+  const longitudes = url.searchParams.getAll("mlon");
+  if (latitudes.length !== 1 || longitudes.length !== 1) return;
+  const decimal = /^-?\d+(?:\.\d+)?$/u;
+  if (!decimal.test(latitudes[0]!) || !decimal.test(longitudes[0]!)) return;
+  const latitude = Number(latitudes[0]);
+  const longitude = Number(longitudes[0]);
+  if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) return { latitude, longitude };
+}

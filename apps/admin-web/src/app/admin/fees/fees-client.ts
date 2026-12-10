@@ -1,3 +1,5 @@
+import { FEE_COLLECTION_UUID, parseAdminFeeCollections } from "../../../../../../packages/contracts/src/fee-collections.ts";
+
 export type FeeStudent = { readonly id: string; readonly label: string };
 export type FeeDocument = {
   readonly id: string;
@@ -66,7 +68,7 @@ function parseSnapshot(value: unknown): FeeAdminSnapshot {
       !Number.isSafeInteger(item.version) ||
       Number(item.version) < 1 ||
       !DOCUMENT_TYPES.includes(item.documentType as (typeof DOCUMENT_TYPES)[number]) ||
-      !safeLabel(item.title) ||
+      typeof item.title !== "string" || item.title.trim().length === 0 || item.title.length > 120 ||
       typeof item.studentId !== "string" ||
       !safeLabel(item.studentLabel) ||
       (knownStudents.has(String(item.studentId)) && knownStudents.get(String(item.studentId)) !== item.studentLabel) ||
@@ -79,7 +81,7 @@ function parseSnapshot(value: unknown): FeeAdminSnapshot {
       !DATE.test(item.validFrom) ||
       typeof item.validTo !== "string" ||
       !DATE.test(item.validTo) ||
-      !safeLabel(item.summary) ||
+      typeof item.summary !== "string" || item.summary.trim().length === 0 || item.summary.length > 500 ||
       item.synthetic !== true
     )
       throw new Error("费用记录格式不正确。");
@@ -93,6 +95,8 @@ export class FeeAccessError extends Error {
     super(status === 401 ? "登录已失效，请重新登录。" : "当前账号没有费用管理权限。");
   }
 }
+
+export type FeeCollectionOptions = NonNullable<ReturnType<typeof parseAdminFeeCollections>> & { campus_id: string };
 
 export class FeesAdminClient {
   constructor(private readonly fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
@@ -114,6 +118,22 @@ export class FeesAdminClient {
     await this.request("/api/admin/fees", { method: "POST", body: JSON.stringify(value) });
   }
 
+  async collections(): Promise<FeeCollectionOptions | null> {
+    const value = await this.request("/api/admin/fees/collections", {}, true);
+    if (value === null) return null;
+    const options = parseAdminFeeCollections(value);
+    if (!options || !record(value) || typeof value.campus_id !== "string" || !FEE_COLLECTION_UUID.test(value.campus_id))
+      throw new Error("无法读取当前校区的群收费选项。");
+    return { ...options, campus_id: value.campus_id };
+  }
+
+  async issue(value: unknown): Promise<number> {
+    const data = await this.request("/api/admin/fees/collections", { method: "POST", body: JSON.stringify(value) });
+    if (!record(data) || typeof data.count !== "number" || !Number.isInteger(data.count) || data.count < 1)
+      throw new Error("请刷新费用列表查看发布结果。");
+    return data.count;
+  }
+
   async revoke(id: string, expectedVersion: number): Promise<void> {
     if (!UUID.test(id) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1)
       throw new Error("撤回请求格式不正确。");
@@ -123,7 +143,7 @@ export class FeesAdminClient {
     });
   }
 
-  private async request(path: string, init: RequestInit = {}): Promise<unknown> {
+  private async request(path: string, init: RequestInit = {}, optional = false): Promise<unknown> {
     const response = await this.fetcher(path, {
       ...init,
       credentials: "same-origin",
@@ -135,6 +155,10 @@ export class FeesAdminClient {
       },
       signal: AbortSignal.timeout(8000),
     });
+    if (optional && response.status === 404) {
+      void response.body?.cancel().catch(() => {});
+      return null;
+    }
     if (response.status === 401 || response.status === 403) {
       // Update access immediately even if the error body is empty, malformed or slow.
       void response.text().catch(() => {});
@@ -150,6 +174,8 @@ export class FeesAdminClient {
       const code = record(envelope) && record(envelope.error) ? envelope.error.code : undefined;
       if (response.status === 409) throw new Error("记录已被更新，请刷新后再试。");
       if (response.status === 404) throw new Error("记录不存在或不属于当前校区。");
+      if (response.status === 400) throw new Error("请核对所选学生、班级、金额和日期。一次最多发给 200 名学生。");
+      if (response.status === 413) throw new Error("提交内容过大，请缩小收款码图片或分批提交。");
       throw new Error(typeof code === "string" ? "费用操作暂不可用，请稍后重试。" : "费用服务暂不可用，请稍后重试。");
     }
     if (!record(envelope) || !Object.hasOwn(envelope, "data"))

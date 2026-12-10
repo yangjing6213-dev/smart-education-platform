@@ -154,3 +154,17 @@
     grid-column: auto;
   }
 }
+
+.recipientChoices {
+  min-width: 0;
+  max-height: 15rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #d4dce0;
+  border-radius: 0.65rem;
+}
+.recipientChoices legend { padding-inline: 0.3rem; font-weight: 700; }
+.form .recipientChoices label { display: flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; }
+.form .recipientChoices input { flex: none; width: 1rem; min-height: 1rem; padding: 0; accent-color: #35643d; }
+.row .confirmed { color: #35551f; font-weight: 650; }

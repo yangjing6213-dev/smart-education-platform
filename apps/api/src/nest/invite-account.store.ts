@@ -43,7 +43,7 @@ export interface InviteAccountStore {
   }): Promise<{ readonly result: AccountUpdateResult; readonly account?: ManagedAccountRecord }>;
   updateManagedAccountStatus(input: {
     readonly target_actor_id: string;
-    readonly status: "ACTIVE" | "SUSPENDED";
+    readonly status: "ACTIVE" | "SUSPENDED" | "REVOKED";
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
   }): Promise<AccountUpdateResult>;
@@ -91,7 +91,7 @@ interface ManagedAccountAuditEvent {
   readonly subject_id: string;
   readonly tenant_id: string;
   readonly role: ManagedAccountRole;
-  readonly action: "CREATED" | "SUSPENDED" | "RESTORED";
+  readonly action: "CREATED" | "SUSPENDED" | "RESTORED" | "REVOKED";
   readonly created_at: Date;
 }
 
@@ -255,7 +255,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     const manager = this.accountsByActorId.get(scope.actor_id);
     if (!validManagerScope(manager, scope)) return [];
     return [...this.accountsByActorId.values()]
-      .filter((account) => account.memberships.some((membership) =>
+      .filter((account) => account.accountStatus !== "REVOKED" && account.memberships.some((membership) =>
         membership.tenant_id === scope.tenant_id && membership.status === "ACTIVE" &&
         withinCampusScope(membership.campus_ids, scope.campus_ids)))
       .map((account) => accountRecord(account, scope.tenant_id))
@@ -312,19 +312,19 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
 
   public async updateManagedAccountStatus(input: {
     readonly target_actor_id: string;
-    readonly status: "ACTIVE" | "SUSPENDED";
+    readonly status: "ACTIVE" | "SUSPENDED" | "REVOKED";
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
   }): Promise<AccountUpdateResult> {
     const manager = this.accountsByActorId.get(input.scope.actor_id);
     const target = this.accountsByActorId.get(input.target_actor_id);
     if (!validManagerScope(manager, input.scope)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
-    if (!target) return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
-    if (input.status === "SUSPENDED" && input.target_actor_id === input.scope.actor_id) return { ok: false, reason: "CANNOT_DISABLE_SELF" };
+    if (!target || target.accountStatus === "REVOKED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
+    if (input.status !== "ACTIVE" && input.target_actor_id === input.scope.actor_id) return { ok: false, reason: "CANNOT_DISABLE_SELF" };
     const targetMembership = target.memberships.find((membership) => membership.tenant_id === input.scope.tenant_id && membership.status === "ACTIVE");
     if (!targetMembership || !withinCampusScope(targetMembership.campus_ids, input.scope.campus_ids)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
-    if (input.status === "SUSPENDED") {
-      if (target.memberships.some((membership) => membership.status === "ACTIVE" &&
+    if (input.status !== "ACTIVE") {
+      if (target.memberships.some((membership) => (membership.status === "ACTIVE" || membership.status === "SUSPENDED") &&
         (membership.tenant_id !== input.scope.tenant_id || !withinCampusScope(membership.campus_ids, input.scope.campus_ids)))) {
         return { ok: false, reason: "ACCOUNT_SCOPE_CONFLICT" };
       }
@@ -335,14 +335,14 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
             membership.status === "ACTIVE" && managedAccountRoleFromMembership(membership) === "INSTITUTION_ADMIN"));
         if (otherAdmins.length === 0) return { ok: false, reason: "LAST_ADMIN_REQUIRED" };
       }
-      target.accountStatus = "SUSPENDED";
+      target.accountStatus = input.status;
       await this.sessions?.deleteByActor?.(target.actorId);
     } else {
       if (target.accountStatus !== "SUSPENDED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
       target.accountStatus = "ACTIVE";
     }
     this.managedAccountAuditEvents.push({ actor_id: input.scope.actor_id, subject_id: target.actorId, tenant_id: input.scope.tenant_id,
-      role: managedAccountRoleFromMembership(targetMembership) ?? "STAFF", action: input.status === "ACTIVE" ? "RESTORED" : "SUSPENDED", created_at: input.now });
+      role: managedAccountRoleFromMembership(targetMembership) ?? "STAFF", action: input.status === "ACTIVE" ? "RESTORED" : input.status, created_at: input.now });
     return { ok: true };
   }
 

@@ -10,6 +10,7 @@ import {
 } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { resolveCampusClassAccess } from "../access/campus-class-access.js";
+import { inspectCampusMedia, type PrivateCampusMedia } from "../campus-content/private-media.js";
 export const STAFF_CREDENTIALS_OPERATIONS = Symbol("STAFF_CREDENTIALS_OPERATIONS");
 export type StaffCredentialsContext = {
   tenantId: string;
@@ -20,14 +21,16 @@ export type StaffCredentialsContext = {
 export type StaffCredentialsOperations = Pick<
   PrismaStaffCredentialsService,
   "list" | "create" | "edit"
->;
+> & Partial<Pick<PrismaStaffCredentialsService, "savePhoto" | "readPhoto">>;
+export const STAFF_CREDENTIAL_IMAGE_BYTES = 3 * 1024 * 1024;
+export const STAFF_CREDENTIAL_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 type Db = Prisma.TransactionClient;
 type Row = Omit<StaffCredentialRow, "history" | "expiryStatus" | "updatedAt"> & { updatedAt: Date };
 type Revision = Omit<StaffCredentialRevision, "updatedAt"> & {
   credentialId: string;
   updatedAt: Date;
 };
-function fail(statusCode: 400 | 403 | 404 | 409, code: string): never {
+function fail(statusCode: 400 | 403 | 404 | 409 | 503, code: string): never {
   throw Object.assign(new Error(code), { statusCode, code });
 }
 function adapterConflict(v: unknown): boolean {
@@ -78,6 +81,7 @@ export class PrismaStaffCredentialsService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly now: () => number = Date.now,
+    private readonly photos?: PrivateCampusMedia,
   ) {}
   private async write<T>(fn: (db: Db) => Promise<T>) {
     try {
@@ -130,6 +134,50 @@ export class PrismaStaffCredentialsService {
     if (!result) throw new Error("STAFF_CREDENTIAL_PROJECTION_INVALID");
     return result;
   }
+  async savePhoto(c: StaffCredentialsContext, id: string, version: number, mime: string, bytes: Buffer) {
+    const crypto = this.photos;
+    if (!crypto) fail(503, "PHOTOS_UNAVAILABLE");
+    if (!uuid(id) || !Number.isSafeInteger(version) || version < 1 || version >= 2147483647 ||
+      !(STAFF_CREDENTIAL_IMAGE_TYPES as readonly string[]).includes(mime) || bytes.byteLength > STAFF_CREDENTIAL_IMAGE_BYTES)
+      fail(400, "VALIDATION_FAILED");
+    return this.write(async (db) => {
+      const actor = await access(db, c);
+      const [row] = await db.$queryRaw<{ staff_id: string; version: number }[]>`SELECT staff_membership_id AS staff_id,version
+        FROM staff_credentials WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid FOR UPDATE`;
+      if (!row) fail(404, "NOT_FOUND_SCOPED");
+      if (row.version !== version) fail(409, "CONFLICT_STATE");
+      await subject(db, c, row.staff_id);
+      let checksum: string;
+      try { checksum = inspectCampusMedia(mime, bytes).checksum; }
+      catch { fail(400, "VALIDATION_FAILED"); }
+      const fileId = randomUUID();
+      const encrypted = crypto.seal(bytes, { ...c, fileId }, checksum);
+      await db.$executeRaw`INSERT INTO staff_credential_photos
+        (tenant_id,campus_id,credential_id,file_id,mime,size_bytes,checksum,encrypted_payload,credential_version,updated_by_membership_id)
+        VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${fileId}::uuid,${mime},${bytes.byteLength},${checksum},${encrypted},${version+1},${actor}::uuid)
+        ON CONFLICT(tenant_id,campus_id,credential_id) DO UPDATE SET file_id=EXCLUDED.file_id,mime=EXCLUDED.mime,
+          size_bytes=EXCLUDED.size_bytes,checksum=EXCLUDED.checksum,encrypted_payload=EXCLUDED.encrypted_payload,
+          credential_version=EXCLUDED.credential_version,updated_by_membership_id=EXCLUDED.updated_by_membership_id,updated_at=now()`;
+      await db.$executeRaw`UPDATE staff_credentials SET version=version+1,updated_by_membership_id=${actor}::uuid,updated_at=now()
+        WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid`;
+      await recordEvent(db, c, id, actor, "UPDATED");
+      return this.projection(db, c);
+    });
+  }
+
+  async readPhoto(c: StaffCredentialsContext, id: string) {
+    const crypto = this.photos;
+    if (!crypto) fail(503, "PHOTOS_UNAVAILABLE");
+    if (!uuid(id)) fail(400, "VALIDATION_FAILED");
+    return this.prisma.$transaction(async (db) => {
+      await access(db, c);
+      const [photo] = await db.$queryRaw<{ file_id: string; mime: string; checksum: string; encrypted_payload: Uint8Array }[]>`SELECT file_id,mime,checksum,encrypted_payload
+        FROM staff_credential_photos WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND credential_id=${id}::uuid`;
+      if (!photo) fail(404, "NOT_FOUND_SCOPED");
+      return { mime: photo.mime, bytes: crypto.open(photo.encrypted_payload, { ...c, fileId: photo.file_id }, photo.checksum) };
+    }, { isolationLevel: "RepeatableRead" });
+  }
+
   async list(c: StaffCredentialsContext): Promise<StaffCredentialProjection> {
     return this.prisma.$transaction(
       async (db) => {

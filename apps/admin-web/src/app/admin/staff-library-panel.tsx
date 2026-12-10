@@ -86,7 +86,7 @@ function ScopeFields({ classIds, row }: { classIds: string[]; row?: Managed }) {
   );
 }
 export function StaffLibraryPanel({ kind }: { kind: Kind }) {
-  const label = kind === "GUIDE" ? "新老师指南" : "教学资源";
+  const label = kind === "GUIDE" ? "校区管理规范" : "校区资源";
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("正在读取资料…");

@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CAMPUS_MEDIA_STATE_LABELS,
@@ -16,6 +17,7 @@ import {
 import { statisticsToday } from "../../../../../../packages/contracts/src/campus-statistics";
 import styles from "./content-panel.module.css";
 import {GalleryPanel} from "./gallery-panel";
+import { CampusIntroductionPanel } from "../home-content/campus-introduction-panel";
 import {ContentLinksPanel} from "./links-panel";
 type Mode = "files" | "activities" | "publishing";
 type Confirmation =
@@ -52,7 +54,8 @@ function errorMessage(status: number) {
               ? "内容不存在或服务尚未开通。"
               : "内容服务暂时无法连接，请检查网络后重试。";
 }
-export function ContentPanel({ mode }: { mode: Mode }) {
+export function ContentPanel({ mode, heading: customHeading, embedded = false }: { mode: Mode; heading?: string; embedded?: boolean }) {
+  const pathname = usePathname() ?? (mode === "files" ? "/admin/resources" : "/admin/home-content");
   const [data, setData] = useState<CampusContentProjection | null>(null),
     [busy, setBusy] = useState(true),
     [message, setMessage] = useState("正在读取当前校区的内容…"),
@@ -82,7 +85,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
   const available =
     data?.media.filter(
       (m) =>
-        m.mime !== "application/pdf" &&
+        (m.mime.startsWith("image/") || m.mime === "video/mp4") &&
         ["PENDING", "AVAILABLE", "REFERENCED"].includes(m.state),
     ) ?? [];
   function clearPrivate() {
@@ -161,6 +164,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
     method = "POST",
     headers?: HeadersInit,
     body?: BodyInit,
+    attachToActivity = false,
   ) {
     if (flight.current || !data) return;
     flight.current = true;
@@ -191,6 +195,10 @@ export function ContentPanel({ mode }: { mode: Mode }) {
         if (kind === "activity" && "draft" in parsed) {
           setEdit(mode === "activities" ? parsed.draft : null);
           setDirty(false);
+        }
+        if (attachToActivity && kind === "media" && "title" in parsed) {
+          setEdit((draft) => draft ? { ...draft, images: [...draft.images, { id: parsed.id, alt: parsed.title }] } : null);
+          setDirty(true);
         }
         setMediaEdit(null);
         setConfirmation(null);
@@ -277,6 +285,22 @@ export function ContentPanel({ mode }: { mode: Mode }) {
       file,
     );
   }
+  async function attachActivityMedia(photo: File) {
+    if (!edit || edit.images.length >= 8) return;
+    if (!["image/png", "image/jpeg", "image/webp", "video/mp4"].includes(photo.type) || photo.size < 1 || photo.size > 5242880) {
+      setMessage("请选择不超过 5 MB 的 PNG、JPEG、静态 WebP 或 MP4。");
+      return;
+    }
+    if (photo.type === "video/mp4" && edit.images.some(item => data?.media.find(row => row.id === item.id)?.mime === "video/mp4")) {
+      setMessage("一条动态可添加一个视频。");
+      return;
+    }
+    const title = photo.name.replace(/\.[^.]+$/u, "").trim().normalize("NFC").slice(0, 120) || "学园动态素材";
+    await write("/media", null, "media", "POST", {
+      "content-type": photo.type,
+      "x-content-metadata": encodeURIComponent(JSON.stringify({ id: crypto.randomUUID(), title, expiresOn: null })),
+    }, photo, true);
+  }
   function saveActivity(event: FormEvent) {
     event.preventDefault();
     const parsed = parseCampusActivityDraft(edit);
@@ -332,7 +356,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
             ? "jpg"
             : row.mime === "image/webp"
               ? "webp"
-              : "png");
+              : row.mime === "video/mp4" ? "mp4" : "png");
       link.click();
       setTimeout(() => {
         URL.revokeObjectURL(url);
@@ -349,16 +373,12 @@ export function ContentPanel({ mode }: { mode: Mode }) {
       if (current(operation)) setBusy(false);
     }
   }
-  const heading =
-    mode === "files"
-      ? "文件与引用管理"
-      : mode === "activities"
-        ? "活动管理"
-        : "发布与下架";
+  const heading = customHeading ?? (mode === "files" ? "文件与引用管理" : mode === "activities" ? "学园动态" : "发布与下架");
+  const Container = embedded ? "section" : "div";
   return (
-    <main className={styles.page} data-campus-content={mode} aria-busy={busy}>
-      <header className={styles.header} data-page-hero>
-        <h1>{heading}</h1>
+    <Container className={styles.page} data-campus-content={mode} aria-busy={busy}>
+      <header className={styles.header} data-page-hero={!embedded || undefined}>
+        {embedded ? <h2>{heading}</h2> : <h1>{heading}</h1>}
         <p>
           {mode === "files"
             ? "管理当前校区的图片与文件，核对用途后再使用。"
@@ -380,8 +400,8 @@ export function ContentPanel({ mode }: { mode: Mode }) {
         </button>
       </div>
       {requiresLogin ? (
-        <a className={styles.login} href="/admin/login">
-          前往账号登录
+        <a className={styles.login} href={"/admin/login?next=" + encodeURIComponent(pathname)}>
+          前往管理端登录
         </a>
       ) : null}
       {confirmation ? (
@@ -411,7 +431,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                 {confirmation.row.draft.endDate} ·{" "}
                 {confirmation.row.draft.location}
               </p>
-              <p>图片 {confirmation.row.draft.images.length} 张</p>
+              <p>照片与视频 {confirmation.row.draft.images.length} 个</p>
             </div>
           ) : null}
           <label className={styles.check}>
@@ -683,9 +703,10 @@ export function ContentPanel({ mode }: { mode: Mode }) {
       {data && mode !== "files" ? (
         <>
           <GalleryPanel media={data.media}/>
+          <CampusIntroductionPanel media={data.media} />
           <section className={styles.list} aria-label="校区活动">
             <div className={styles.row}>
-              <h2>活动内容</h2>
+              <h2>学园动态</h2>
               {mode === "activities" ? (
                 <button
                   type="button"
@@ -843,12 +864,21 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                   />
                 </label>
                 <fieldset disabled={busy}>
-                  <legend>活动图片（最多8张）</legend>
-                  <p>素材需先上传；发布前每张图片都必须核对通过并保持有效。发布后，照片及各自标题会同步到首页动态轮播。</p>
+
+                  <legend>照片和视频</legend>
+                  <p>最多 8 个素材，其中视频最多 1 个。每个素材不超过 5 MB。发布前需核对公开使用授权。</p>
+                  <label>
+                    上传照片或 MP4 视频
+                    <input type="file" accept="image/png,image/jpeg,image/webp,video/mp4" disabled={edit.images.length >= 8 || busy} onChange={(event) => {
+                      const selected = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (selected) void attachActivityMedia(selected);
+                    }} />
+                  </label>
                   {edit.images.map((image, index) => (
                     <div key={image.id} className={styles.imageRow}>
                       <label>
-                        第{index + 1}张照片标题
+                        第{index + 1}项素材说明
                         <input
                           maxLength={120}
                           required
@@ -878,12 +908,12 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                           )
                         }
                       >
-                        移除图片
+                        移除素材
                       </button>
                     </div>
                   ))}
                   <label>
-                    添加图片
+                    选择已上传素材
                     <select
                       value=""
                       disabled={edit.images.length >= 8}
@@ -900,7 +930,8 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                     >
                       <option value="">选择素材</option>
                       {available
-                        .filter((m) => !edit.images.some((i) => i.id === m.id))
+                        .filter(m => !edit.images.some(i => i.id === m.id) &&
+                          (m.mime !== "video/mp4" || !edit.images.some(i => data.media.find(row => row.id === i.id)?.mime === "video/mp4")))
                         .map((m) => (
                           <option value={m.id} key={m.id}>
                             {m.title} · {CAMPUS_MEDIA_STATE_LABELS[m.state]}
@@ -908,7 +939,7 @@ export function ContentPanel({ mode }: { mode: Mode }) {
                         ))}
                     </select>
                   </label>
-                  <a href="/admin/files">打开素材管理</a>
+                  <a href="/admin/resources#campus-files">打开素材管理</a>
                 </fieldset>
                 <label>
                   内部备注（不会公开）
@@ -940,6 +971,6 @@ export function ContentPanel({ mode }: { mode: Mode }) {
           ) : null}
         </>
       ) : null}
-    </main>
+    </Container>
   );
 }

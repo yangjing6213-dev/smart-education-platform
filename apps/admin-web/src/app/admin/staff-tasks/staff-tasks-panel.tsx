@@ -133,6 +133,7 @@ export function StaffTasksPanel() {
     const target = targets[index("target")];
     const priority = priorities[index("priority")];
     const dueDate = data.get("dueDate");
+    const instructions = String(data.get("instructions") ?? "").replace(/\r\n/gu, "\n").trim();
     if (!code || !assignee || !target || !priority || typeof dueDate !== "string" || !dueDate) {
       setSnapshot({ ...snapshot, message: "请完整选择任务资料和截止日期。" });
       return;
@@ -147,6 +148,7 @@ export function StaffTasksPanel() {
         targetRef: target.targetRef,
         dueDate,
         priority: priority[0],
+        ...(instructions ? { instructions } : {}),
       }),
     );
   };
@@ -261,6 +263,9 @@ export function StaffTasksPanel() {
                   </select>
                 </label>
               </div>
+              <label htmlFor="admin-task-instructions">任务内容（选填）
+                <textarea id="admin-task-instructions" name="instructions" maxLength={800} rows={4} placeholder="例如：检查美术活动用品，将缺少的物资列在处理结果中。" />
+              </label>
               {assignees.length === 0 ? (
                 <p>当前没有可分派的老师。</p>
               ) : targets.length === 0 ? (
@@ -326,6 +331,7 @@ export function StaffTasksPanel() {
                   >
                     <div className={styles.cardHeading}>
                       <h3>{task.title}</h3>
+                      {task.instructions && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{task.instructions}</p>}
                       <span className={styles.badge}>{statusLabels[task.status]}</span>
                     </div>
                     <dl className={styles.details}>

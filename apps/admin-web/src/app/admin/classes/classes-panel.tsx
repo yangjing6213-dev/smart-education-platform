@@ -4,6 +4,7 @@ import {
   parseDirectoryClassList,
   type DirectoryClassList,
   type DirectoryClassRow,
+  type DirectoryClassTeacher,
 } from "../../../../../../packages/contracts/src/campus-directory";
 const base = "/api/admin/directory/classes";
 async function request(path = "", body?: unknown) {
@@ -28,6 +29,21 @@ async function request(path = "", body?: unknown) {
     );
   return v && typeof v === "object" && "data" in v ? v.data : undefined;
 }
+function TeacherChoices({
+  choices, selected = [], disabled,
+}: { choices: DirectoryClassTeacher[]; selected?: readonly string[]; disabled: boolean }) {
+  return (
+    <fieldset className="class-teachers" disabled={disabled}>
+      <legend>负责老师（可多选）</legend>
+      {choices.length ? choices.map((teacher) => (
+        <label key={teacher.actor_id}>
+          <input name="teacher_actor_ids" type="checkbox" value={teacher.actor_id} defaultChecked={selected.includes(teacher.actor_id)} />
+          {teacher.name}
+        </label>
+      )) : <p>当前校区暂无可分配的老师，可先创建老师账号。</p>}
+    </fieldset>
+  );
+}
 export function ClassesPanel() {
   const [data, setData] = useState<DirectoryClassList>(),
     [busy, setBusy] = useState(false),
@@ -45,6 +61,8 @@ export function ClassesPanel() {
     setBusy(true);
     try {
       await refresh();
+      setEditing(undefined);
+      setName("");
       setMessage("班级清单已更新。");
     } catch (e) {
       setData(undefined);
@@ -59,20 +77,25 @@ export function ClassesPanel() {
   async function save(e: FormEvent<HTMLFormElement>, rename = false) {
     e.preventDefault();
     const form = e.currentTarget;
+    const values = new FormData(form);
+    if (!data || (rename && !editing)) return;
+    const teachers = data.teacher_choices && (!rename || editing?.assignment_revision)
+      ? { teacher_actor_ids: values.getAll("teacher_actor_ids") }
+      : {};
     setBusy(true);
     try {
       await request(
         rename ? "/rename" : "",
         rename
-          ? { class_ref: editing!.ref, name: name.trim(), version: editing!.version }
-          : { name: String(new FormData(form).get("name") ?? "").trim() },
+          ? { class_ref: editing!.ref, name: name.trim(), version: editing!.version, assignment_revision: editing!.assignment_revision, ...teachers }
+          : { name: String(values.get("name") ?? "").trim(), ...(data.teacher_choices ? { campus_id: data.campus.id } : {}), ...teachers },
       );
       await refresh();
       setEditing(undefined);
       setName("");
       form.reset();
       setMessage(
-        rename ? "班级名称已保存，相关名单已同步。" : "班级已创建，可在账号管理中分配老师。",
+        rename ? "班级资料已保存，相关名单已同步。" : "班级已创建。",
       );
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "保存未完成，请重试。");
@@ -116,19 +139,20 @@ export function ClassesPanel() {
             placeholder="输入班级或老师姓名"
           />
         </label>
-        <details className="class-create">
+      </div>
+      <details className="class-create">
           <summary>创建班级</summary>
           <form onSubmit={(e) => void save(e)}>
             <label>
               班级名称
               <input name="name" required maxLength={80} disabled={busy} />
             </label>
-            <button type="submit" className="workspace-primary" disabled={busy}>
+            {data?.teacher_choices && <TeacherChoices choices={data.teacher_choices} disabled={busy} />}
+            <button type="submit" className="workspace-primary" disabled={busy || !data}>
               创建班级
             </button>
           </form>
-        </details>
-      </div>
+      </details>
       {data && (
         <>
           <div className="workspace-table-scroll">
@@ -170,7 +194,7 @@ export function ClassesPanel() {
                             setName(c.name);
                           }}
                         >
-                          编辑名称
+                          编辑班级
                         </button>
                         <a href={"/admin/campus-people?class=" + encodeURIComponent(c.ref)}>
                           查看名单
@@ -193,10 +217,11 @@ export function ClassesPanel() {
         <form
           className="workspace-edit-form"
           onSubmit={(e) => void save(e, true)}
-          aria-label="修改班级名称"
+          aria-label="编辑班级"
+          key={editing.ref + ":" + editing.version}
         >
-          <h2>修改班级名称</h2>
-          <p>修改当前显示名称，班级关联与历史记录保留。</p>
+          <h2>编辑班级</h2>
+          <p>负责老师的班级权限在保存后同步更新。</p>
           <label>
             班级名称
             <input
@@ -208,9 +233,10 @@ export function ClassesPanel() {
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+          {data?.teacher_choices && editing.assignment_revision && <TeacherChoices choices={data.teacher_choices} selected={editing.teachers.map((teacher) => teacher.actor_id)} disabled={busy} />}
           <div className="workspace-actions">
             <button type="submit" className="workspace-primary" disabled={busy}>
-              保存名称
+              保存班级
             </button>
             <button type="button" disabled={busy} onClick={() => setEditing(undefined)}>
               取消

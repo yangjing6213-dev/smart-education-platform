@@ -6,6 +6,7 @@ import {PrivateCampusMedia} from "../modules/campus-content/private-media.js";
 import {PrismaCampusMediaService} from "../modules/campus-content/prisma-campus-media.service.js";
 import {PrismaCampusActivityService} from "../modules/campus-content/prisma-campus-activity.service.js";
 import {PrismaCampusGalleryService} from "../modules/campus-content/prisma-campus-gallery.service.js";
+import { PrismaCampusIntroductionsService } from "../modules/campus-content/prisma-campus-introductions.service.js";
 import {PrismaOperationAuditService} from "../modules/audit/prisma-operation-audit.service.js";
 import { PrismaStaffCredentialsService } from "../modules/staff-credentials/prisma-staff-credentials.service.js";
 import { readFileSync,lstatSync } from "node:fs";
@@ -22,14 +23,14 @@ function configuredDirectory():PrivateDirectory|undefined {
     return new PrivateDirectory(key);
   } catch {throw new Error("Directory encryption configuration is unavailable.");}
 }
-function configuredCampusContent():PrivateCampusMedia|undefined {
+function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
   const file=process.env.CAMPUS_CONTENT_PRIVATE_KEY_FILE;
   if(!file)return;
   try {
     if(!isAbsolute(file)||!lstatSync(file).isFile()||lstatSync(file).isSymbolicLink())throw new Error();
     const encoded=readFileSync(file,"utf8").trim(),key=Buffer.from(encoded,"base64");
     if(key.length!==32||key.toString("base64")!==encoded)throw new Error();
-    return new PrivateCampusMedia(key);
+    return new PrivateCampusMedia(key, domain);
   }catch{throw new Error("Campus content encryption configuration is unavailable.");}
 }
 import { InviteAuthService, parseInviteAccountsJson, type PersistedAccountOwner } from "./invite-auth.service.js";
@@ -81,7 +82,14 @@ export function createProductionApiOptions(
     campusStaffOperations:new PrismaCampusStaffOperationsService(prisma),
     platformOperations:new PrismaPlatformOperationsService(prisma),
     ...(directory?{campusGovernanceOperations:new PrismaCampusGovernanceService(prisma,directory)}:{}),
-    ...(campusMediaService?{campusContentOperations:{media:campusMediaService,links:campusMediaService,activities:new PrismaCampusActivityService(prisma),gallery:new PrismaCampusGalleryService(prisma)}}:{}),
+    ...(campusMediaService ? { campusContentOperations: {
+      media: campusMediaService,
+      links: campusMediaService,
+      activities: new PrismaCampusActivityService(prisma),
+      gallery: new PrismaCampusGalleryService(prisma),
+      introductions: new PrismaCampusIntroductionsService(prisma),
+      introductionPhoto: campusMediaService.publicIntroductionPhoto.bind(campusMediaService),
+    } } : {}),
     inviteAuthService: new InviteAuthService(
       inviteAccounts,
       undefined,
@@ -125,7 +133,7 @@ export function createProductionApiOptions(
     staffLearningReview: new PrismaStaffLearningReviewService(prisma),
     parentLearningSessionOperations: new PrismaParentLearningSessionService(prisma),
     learningInstitutionSettingOperations: new PrismaLearningInstitutionSettingService(prisma),
-    feesOperations: new PrismaFeesService(prisma),
+    feesOperations: new PrismaFeesService(prisma, undefined, configuredCampusContent("fee-collection-v1")),
     studentTransferOperations: new PrismaStudentTransferService(prisma),
     parentPickupOperations: new PrismaParentPickupService(prisma),
     pickupExceptionOperations: new PrismaPickupExceptionService(prisma),
@@ -134,12 +142,12 @@ export function createProductionApiOptions(
     campusStatisticsOperations: new PrismaCampusStatisticsService(prisma),
     operationAuditOperations:operationAudit,
     auditReadGuard:context=>operationAudit.canReadLegacy(context),
-    staffCredentialsOperations: new PrismaStaffCredentialsService(prisma),
+    staffCredentialsOperations: new PrismaStaffCredentialsService(prisma, Date.now, configuredCampusContent("staff-credentials-v1")),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),
     websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma,campusMediaService),
-    ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory) } : {}),
+    ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory,owner) } : {}),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),
     mealPublicationAuditService: new PrismaMealPublicationAuditService(prisma),
     institutionService: new PrismaInstitutionService(prisma),

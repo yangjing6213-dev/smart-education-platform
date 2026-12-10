@@ -191,13 +191,13 @@ export function StaffWorkbenchPanel() {
         ) : null}
         {services.includes("/web/staff/resources") && (
           <a className={sharedStyles.secondaryButton} href="/web/staff/resources">
-            教学资源
+            校区资源
             <DirectionIcon />
           </a>
         )}
         {services.includes("/web/staff/guides") && (
           <a className={sharedStyles.secondaryButton} href="/web/staff/guides">
-            新老师指南
+            校区管理规范
             <DirectionIcon />
           </a>
         )}
@@ -264,6 +264,7 @@ export function StaffWorkbenchPanel() {
               >
                 <div className={styles.recordHeading}>
                   <h3>{task.title}</h3>
+                  {task.instructions && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{task.instructions}</p>}
                   <span className={styles.receipt}>{statusLabels[task.status]}</span>
                 </div>
                 <dl className={styles.details}>

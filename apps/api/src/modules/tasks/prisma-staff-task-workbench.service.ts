@@ -1,6 +1,7 @@
 import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import {
   STAFF_TASK_TITLES,
+  validStaffTaskInstructions,
   STAFF_TASK_ACTIVITY_LABELS,
   type StaffTaskAssignmentChoice,
   type InvitedStaffTaskView,
@@ -121,6 +122,7 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
       version: row.version,
       code: row.code,
       title: STAFF_TASK_TITLES[row.code],
+      ...(row.instructions ? { instructions: row.instructions } : {}),
       targetType: row.targetType,
       targetLabel:
         row.targetType === "STUDENT"
@@ -330,7 +332,9 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
               "targetRef",
               "dueDate",
               "priority",
+              ...(typeof body === "object" && body !== null && "instructions" in body ? ["instructions"] : []),
             ]) ||
+            (body.instructions !== undefined && !validStaffTaskInstructions(body.instructions)) ||
             typeof body.code !== "string" ||
             !Object.hasOwn(STAFF_TASK_TITLES, body.code) ||
             !text(body.assigneeRef) ||
@@ -356,6 +360,7 @@ export class PrismaStaffTaskWorkbenchService implements StaffTaskWorkbenchOperat
               campusId: staff.campusId,
               classRef: choice.classRef,
               code: body.code as Task["code"],
+              instructions: validStaffTaskInstructions(body.instructions) ? body.instructions : null,
               targetType: choice.targetType,
               targetRef: choice.targetRef,
               studentId: choice.targetType === "STUDENT" ? choice.targetRef : null,

@@ -2216,7 +2216,7 @@ details p {
 }
 
 .visitor-home-activity-section .visitor-section-heading h2,
-.institution-team-section .visitor-section-heading h2 {
+.campus-introduction-section .visitor-section-heading h2 {
   color: var(--green);
 }
 
@@ -2579,22 +2579,32 @@ details p {
   margin-block-end: 8px;
 }
 
-.institution-team-grid {
+.campus-introduction-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
-.institution-team-photo {
+.campus-introduction-photo {
   display: block;
   inline-size: 100%;
-  aspect-ratio: 1210 / 804;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius);
   object-fit: cover;
 }
 
+.campus-introduction-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.campus-introduction-card p {
+  white-space: pre-wrap;
+}
+
 @media (max-width: 560px) {
-  .institution-team-grid {
+  .campus-introduction-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -3601,3 +3611,14 @@ main [class*="login-panel_primary"]:hover {
   .campus-carousel-slide .visitor-home-activity-photo { aspect-ratio: 4/3; }
 }
 @media(prefers-reduced-motion:reduce) { .campus-carousel-slide { transition: none; } }
+
+
+.visitor-activity-video, .visitor-activity-photo {
+  display: block;
+  width: 100%;
+  max-height: 24rem;
+  margin-top: 0.75rem;
+  border-radius: 0.75rem;
+  object-fit: contain;
+  background: #f0f4ec;
+}

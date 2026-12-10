@@ -1,3 +1,4 @@
+import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
 import {forwardWebsiteTeacherAttendance} from "../../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
 import { parseManagedAccountEditInput, parseManagedAccountEditDetail, parseManagedAccountEditReceipt } from "../../../../../../../packages/contracts/src/managed-account-edit.ts";
@@ -5,6 +6,7 @@ import {forwardWebsiteGovernance} from "../../../../../../../packages/brand-asse
 import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand-assets/website-campus-staff-operations-proxy.ts";
 import {forwardWebsitePlatformOperations} from "../../../../../../../packages/brand-assets/website-platform-operations-proxy.ts";
 import {forwardWebsiteCampusContent} from "../../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
+import { mealPhotoAssetId } from "../../../../../../../packages/contracts/src/campus-content.ts";
 import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
 import { forwardWebsiteStaffCredentials } from "../../../../../../../packages/brand-assets/website-staff-credentials-proxy.ts";
 import { parseGuardianLink,directoryUuid } from "../../../../../../../packages/contracts/src/campus-directory.ts";
@@ -648,7 +650,7 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
     path[3] === "status" &&
     method === "PATCH"
   )
-    return keys.length === 1 && ["ACTIVE", "SUSPENDED"].includes(String(value.status));
+    return keys.length === 1 && ["ACTIVE", "SUSPENDED", "REVOKED"].includes(String(value.status));
   if (joined === "/identity/account/profile")
     return keys.length === 1 && typeof value.display_name === "string" && value.display_name.length <= 80;
   if (joined === "/identity/account/username")
@@ -1042,8 +1044,9 @@ function calendarDate(value: unknown): value is string {
 function validMealPayload(value: unknown): boolean {
   return (
     isRecord(value) &&
-    Object.keys(value).length === 4 &&
+    Object.keys(value).every((key) => ["meal_date","meal_type","items","notes","media_ref"].includes(key)) &&
     ["meal_date", "meal_type", "items", "notes"].every((key) => Object.hasOwn(value, key)) &&
+    (value.media_ref == null || mealPhotoAssetId(value.media_ref) !== undefined) &&
     calendarDate(value.meal_date) &&
     typeof value.meal_type === "string" &&
     ["BREAKFAST", "LUNCH", "SNACK", "DINNER"].includes(value.meal_type) &&
@@ -1087,6 +1090,7 @@ function safeMeal(value: unknown): Record<string, unknown> | undefined {
     return undefined;
   return {
     ...menu,
+    ...(mealPhotoAssetId(value.media_ref) ? { media_ref: value.media_ref } : {}),
     id: value.id,
     status: value.status,
     version: value.version,
@@ -1818,6 +1822,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND", "未找到该服务。");
 
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  const feeCollections = await forwardWebsiteFeeCollections(request, path, apiOrigin()?.toString(), true);
+  if (feeCollections) return feeCollections;
   const attendance = await forwardWebsiteTeacherAttendance(request, path, apiOrigin()?.toString(), true);
   if (attendance) return attendance;
   const operations=await forwardWebsiteCampusOperations(request,path,apiOrigin()?.toString());

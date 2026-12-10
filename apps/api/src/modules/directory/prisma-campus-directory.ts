@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
   parseDirectoryStudentInput,
@@ -9,6 +9,7 @@ import {
   type DirectoryStudentInput,
   type DirectoryStaffInput,
   type CampusChoice,
+  type CampusPointCommand,
   type BoundGuardian,
   type GuardianLink,
 } from "@student-care/contracts";
@@ -19,16 +20,25 @@ import {
   type DirectoryScope,
 } from "../../nest/campus-directory.module.js";
 import { PrivateDirectory } from "./private-directory.js";
+import { applyCampusPointCommand, campusPointState } from "./campus-points.js";
+import type { PersistedAccountOwner } from "../../nest/invite-auth.service.js";
 type Tx = Prisma.TransactionClient;
 const aad = (ctx: DirectoryScope, kind: string, id: string) =>
   ctx.tenantId + "/" + ctx.campusId + "/" + kind + "/" + id;
 const blank = { name: "", phone: "" };
+const defaultStaff = { education: "", phone: "", emergency_contact: blank, work_status: "NORMAL" };
+function assignmentRevision(ctx: DirectoryScope, ref: string, actorIds: readonly string[]) {
+  return createHash("sha256")
+    .update(JSON.stringify([ctx.tenantId, ctx.campusId, ref, [...actorIds].sort()]))
+    .digest("hex");
+}
 async function membership(tx: Tx, c: DirectoryContext) {
   const members = await tx.membership.findMany({
     where: {
       tenantId: c.tenantId,
       userId: c.actorId,
       status: "ACTIVE",
+      user: { status: "ACTIVE" },
       campuses: { some: { campusId: c.campusId } },
     },
     select: { id: true, role: true },
@@ -72,11 +82,112 @@ async function event(
   await tx.$executeRaw`INSERT INTO campus_directory_events(tenant_id,campus_id,id,actor_id,subject_id,action,record_version,details)
  VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${randomUUID()}::uuid,${c.actorId}::uuid,${id},${action},${version},${JSON.stringify(details)}::jsonb)`;
 }
+async function assignClassTeachers(
+  tx: Tx,
+  ctx: DirectoryContext,
+  ref: string,
+  requested: readonly string[],
+  privateData: PrivateDirectory,
+  expectedRevision?: string,
+) {
+  const scope = { tenantId: ctx.tenantId, campusId: ctx.campusId };
+  const members = await tx.membershipCampus.findMany({
+    where: {
+      ...scope,
+      membership: { status: "ACTIVE", role: "STAFF", user: { status: "ACTIVE" } },
+      OR: [{ membership: { userId: { in: [...requested] } } }, { classAssignments: { some: { classRef: ref } } }],
+    },
+    select: {
+      membershipId: true,
+      membership: { select: { userId: true } },
+      classAssignments: { select: { classRef: true } },
+    },
+  });
+  const current = members.filter((member) => member.classAssignments.some((row) => row.classRef === ref));
+  if (expectedRevision !== undefined && expectedRevision !== assignmentRevision(ctx, ref, current.map((member) => member.membership.userId))) {
+    directoryReject(409, "VERSION_CONFLICT");
+  }
+  const next = new Set(requested);
+  const selected = members.filter((member) => next.has(member.membership.userId));
+  if (selected.length !== next.size || new Set(selected.map((member) => member.membership.userId)).size !== next.size) {
+    directoryReject(403, "TEACHER_SCOPE");
+  }
+  for (const member of members) {
+    const { membershipId, membership: { userId }, classAssignments } = member;
+    const has = classAssignments.some((row) => row.classRef === ref);
+    const wants = next.has(userId);
+    if (has === wants) continue;
+    if (wants) {
+      if (classAssignments.length >= 30) directoryReject(409, "TEACHER_CLASS_LIMIT");
+      await tx.membershipClass.create({ data: { ...scope, membershipId, classRef: ref } });
+    } else {
+      await tx.membershipClass.deleteMany({ where: { ...scope, membershipId, classRef: ref } });
+    }
+    const privatePayload = privateData.seal(defaultStaff, aad(ctx, "staff", userId));
+    const [profile] = await tx.$queryRaw<{ version: number }[]>`INSERT INTO campus_staff_profiles(tenant_id,campus_id,actor_id,private_payload,version)
+      VALUES(${ctx.tenantId}::uuid,${ctx.campusId}::uuid,${userId}::uuid,${privatePayload},1)
+      ON CONFLICT(tenant_id,campus_id,actor_id)
+      DO UPDATE SET version=campus_staff_profiles.version+1,updated_at=now()
+      RETURNING version`;
+    await event(tx, ctx, userId, "STAFF_SAVED", profile!.version, { class_ref: ref, assignment: wants ? "ADDED" : "REMOVED" });
+  }
+}
+
 export class PrismaCampusDirectory implements CampusDirectoryOperations {
   constructor(
     private readonly db: PrismaClient,
     private readonly privateData: PrivateDirectory,
+    private readonly owner?: PersistedAccountOwner,
   ) {}
+
+  private async campusOwnerMembership(db: Tx, c: DirectoryContext) {
+    if (c.role !== "admin" || c.actorId !== this.owner?.actor_id || c.tenantId !== this.owner.tenant_id) {
+      directoryReject(403, "CAMPUS_CREATION_FORBIDDEN");
+    }
+    const members = await db.membershipCampus.findMany({
+      where: {
+        tenantId: c.tenantId, campusId: c.campusId, campus: { status: "ACTIVE" },
+        membership: { userId: c.actorId, status: "ACTIVE", role: "INSTITUTION_ADMIN",
+          user: { status: "ACTIVE" }, tenant: { status: "ACTIVE" } },
+      },
+      select: { membershipId: true },
+      take: 2,
+    });
+    if (members.length !== 1) directoryReject(403, "CAMPUS_CREATION_FORBIDDEN");
+    return members[0]!.membershipId;
+  }
+
+  async points(c: DirectoryContext, command?: CampusPointCommand) {
+    if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
+    if (command && command.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
+    return this.db.$transaction(async (tx) => {
+      const member = await membership(tx, c);
+      if (command) await applyCampusPointCommand(tx, c, member.id, command);
+      return campusPointState(tx, c);
+    }, { isolationLevel: command ? "Serializable" : "RepeatableRead" });
+  }
+
+  async campusCreation(c: DirectoryContext) {
+    await this.campusOwnerMembership(this.db, c);
+    return { campus_id: c.campusId };
+  }
+
+  async createCampus(c: DirectoryContext, name: string) {
+    return this.db.$transaction(async (tx) => {
+      const membershipId = await this.campusOwnerMembership(tx, c);
+      const scope = { tenantId: c.tenantId, status: "ACTIVE" };
+      if (await tx.campus.count({ where: scope }) >= 100) directoryReject(409, "CAMPUS_LIMIT");
+      if (await tx.campus.findFirst({ where: { tenantId: c.tenantId, name: { equals: name, mode: "insensitive" } }, select: { id: true } })) {
+        directoryReject(409, "CAMPUS_EXISTS");
+      }
+      const id = randomUUID();
+      await tx.campus.create({ data: { ...scope, id, name } });
+      await tx.membershipCampus.create({ data: { tenantId: c.tenantId, campusId: id, membershipId } });
+      await event(tx, { ...c, campusId: id }, id, "CAMPUS_CREATED", 1);
+      return { campus_id: id, name };
+    }, { isolationLevel: "Serializable" });
+  }
+
   async campuses(scopes: DirectoryScope[]): Promise<CampusChoice[]> {
     if (!scopes.length) return [];
     const rows = await this.db.campus.findMany({
@@ -252,7 +363,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
             const profile = staffProfiles.find((p) => p.actor_id === m.userId),
               data = profile
                 ? this.privateData.open(profile.private_payload, aad(c, "staff", m.userId))
-                : { education: "", phone: "", emergency_contact: blank, work_status: "NORMAL" };
+                : defaultStaff;
             const parsed = parseDirectoryStaffInput({
               ...data,
               classes: assignments.filter((a) => a.membershipId === m.id).map((a) => a.classRef),
@@ -283,7 +394,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       { isolationLevel: "RepeatableRead", timeout: 10000 },
     );
   }
-  async createClass(c: DirectoryContext, name: string) {
+  async createClass(c: DirectoryContext, name: string, teachers?: readonly string[]) {
     if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
     await this.db.$transaction(
       async (tx) => {
@@ -293,6 +404,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND (class_ref=${name} OR COALESCE(display_name,class_ref)=${name})`;
         if (existing.length) directoryReject(409, "CLASS_EXISTS");
         await tx.$executeRaw`INSERT INTO campus_classes(tenant_id,campus_id,class_ref) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${name})`;
+        if (teachers?.length) await assignClassTeachers(tx, c, name, teachers, this.privateData);
         await event(tx, c, name, "CLASS_CREATED", 1);
       },
       { isolationLevel: "Serializable" },
@@ -301,20 +413,23 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
   async classList(c: DirectoryContext): Promise<DirectoryClassList> {
     if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
     const data = await this.list(c);
+    const activeStaff = data.staff.filter((staff) => staff.account_status === "ACTIVE");
+    const teacherChoices = new Map(activeStaff.map(({ actor_id, name }) => [actor_id, { actor_id, name }]));
     return {
       campus: data.campus,
+      teacher_choices: [...teacherChoices.values()],
       classes: data.classes.map((cls) => {
         const students = data.students.filter((s) => s.class_ref === cls.name),
           active = students.filter((s) => s.record_status === "ACTIVE"),
           onLeave = active.filter((s) => s.attendance_status === "LEAVE").length;
+        const actorIds = activeStaff.filter((staff) => staff.classes.includes(cls.name)).map((staff) => staff.actor_id);
         return {
           ref: cls.name,
           name: cls.display_name ?? cls.name,
           status: cls.status,
           version: cls.version,
-          teachers: data.staff
-            .filter((s) => s.account_status === "ACTIVE" && s.classes.includes(cls.name))
-            .map((s) => ({ actor_id: s.actor_id, name: s.name })),
+          teachers: [...new Set(actorIds)].map((id) => teacherChoices.get(id)!),
+          assignment_revision: assignmentRevision(c, cls.name, actorIds),
           students: active.length,
           normal: active.length - onLeave,
           on_leave: onLeave,
@@ -323,7 +438,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       }),
     };
   }
-  async renameClass(c: DirectoryContext, ref: string, input: { name: string; version: number }) {
+  async renameClass(c: DirectoryContext, ref: string, input: { name: string; version: number; teachers?: readonly string[]; assignmentRevision?: string }) {
     if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
     if (
       !input.name ||
@@ -348,6 +463,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         const changed =
           await tx.$executeRaw`UPDATE campus_classes SET display_name=${input.name},version=version+1,updated_at=now() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${ref} AND status='ACTIVE' AND version=${input.version}`;
         if (changed !== 1) directoryReject(409, "VERSION_CONFLICT");
+        if (input.teachers) await assignClassTeachers(tx, c, ref, input.teachers, this.privateData, input.assignmentRevision);
         await event(tx, c, ref, "CLASS_RENAMED", input.version + 1);
       },
       { isolationLevel: "Serializable" },

@@ -59,7 +59,8 @@ export class PrismaManagedAccountEditor {
         if (moving && detail.role === "GUARDIAN") reject("GUARDIAN_CAMPUS_LOCKED");
         const destination = detail.campus_choices.find(c => c.id === input.campus_id);
         if (!destination) reject("FORBIDDEN_SCOPE");
-        if (detail.role === "STAFF" ? !input.class_refs.length || input.class_refs.some(c => !destination.class_refs.includes(c)) : input.class_refs.length > 0) reject("FORBIDDEN_SCOPE");
+        const explicitClasses = parsed.class_refs;
+        if (explicitClasses?.some((classRef) => detail.role !== "STAFF" || !destination.class_refs.includes(classRef))) reject("FORBIDDEN_SCOPE");
         if (moving && detail.role === "INSTITUTION_ADMIN") {
           const others = await tx.membership.count({ where: { tenantId: input.scope.tenant_id, userId: { not: input.target_actor_id }, status: "ACTIVE", role: "INSTITUTION_ADMIN", user: { status: "ACTIVE" }, campuses: { some: { campusId: detail.campus_id } } } });
           if (!others) reject("LAST_ADMIN_REQUIRED");
@@ -75,8 +76,8 @@ export class PrismaManagedAccountEditor {
           await tx.membershipCampus.create({ data: { tenantId: input.scope.tenant_id, membershipId: memberId, campusId: input.campus_id } });
         }
         if (detail.role === "STAFF") {
-          if (!moving) await tx.membershipClass.deleteMany({ where: { tenantId: input.scope.tenant_id, membershipId: memberId, campusId: input.campus_id } });
-          await tx.membershipClass.createMany({ data: input.class_refs.map(classRef => ({ tenantId: input.scope.tenant_id, membershipId: memberId, campusId: input.campus_id, classRef })) });
+          if (!moving && explicitClasses) await tx.membershipClass.deleteMany({ where: { tenantId: input.scope.tenant_id, membershipId: memberId, campusId: input.campus_id } });
+          if (explicitClasses?.length) await tx.membershipClass.createMany({ data: explicitClasses.map(classRef => ({ tenantId: input.scope.tenant_id, membershipId: memberId, campusId: input.campus_id, classRef })) });
           const staff = profile ? this.directory.open(profile.private_payload, `${input.scope.tenant_id}/${detail.campus_id}/staff/${input.target_actor_id}`) : { education: "", phone: "", emergency_contact: { name: "", phone: "" }, work_status: "NORMAL" };
           const encrypted = this.directory.seal(staff, `${input.scope.tenant_id}/${input.campus_id}/staff/${input.target_actor_id}`);
           await tx.$executeRaw`INSERT INTO campus_staff_profiles(tenant_id,campus_id,actor_id,private_payload,version) VALUES(${input.scope.tenant_id}::uuid,${input.campus_id}::uuid,${input.target_actor_id}::uuid,${encrypted},1) ON CONFLICT(tenant_id,campus_id,actor_id) DO UPDATE SET private_payload=EXCLUDED.private_payload,version=campus_staff_profiles.version+1,updated_at=now()`;

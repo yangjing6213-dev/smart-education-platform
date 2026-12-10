@@ -159,7 +159,7 @@ export interface ManagedAccountCreateInput extends ManagedAccountAssignment {
 export interface ManagedAccountStatusInput {
   readonly scope: ManagedAccountAccessScope;
   readonly target_actor_id: string;
-  readonly status: "ACTIVE" | "SUSPENDED";
+  readonly status: "ACTIVE" | "SUSPENDED" | "REVOKED";
 }
 export interface ManagedAccountEditCommand extends ManagedAccountEditInput {
   readonly scope: ManagedAccountAccessScope;
@@ -507,6 +507,11 @@ export interface FeesOperations {
   adminFees(context: FeesContext): Promise<unknown>;
   createFee(context: FeesContext, value: unknown): Promise<unknown>;
   revokeFee(context: FeesContext, id: string, value: unknown): Promise<unknown>;
+  adminCollections?(context: FeesContext): Promise<unknown>;
+  issueFees?(context: FeesContext, value: unknown): Promise<unknown>;
+  parentCollections?(context: FeesContext): Promise<unknown>;
+  collectionCode?(context: FeesContext, id: string): Promise<unknown>;
+  confirmPayment?(context: FeesContext, id: string, value: unknown): Promise<unknown>;
 }
 
 export const STAFF_TASK_WORKBENCH_OPERATIONS = Symbol("STAFF_TASK_WORKBENCH_OPERATIONS");

@@ -1,4 +1,5 @@
 import { resolveAuthContext } from "@student-care/auth";
+import { mealPhotoAssetId } from "@student-care/contracts";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Post, Put, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
@@ -51,6 +52,7 @@ function projection(row: MealRecord, context: MealActorContext) {
     meal_type: row.meal_type,
     items: [...row.items],
     notes: row.notes,
+    ...(row.media_ref === null ? {} : { media_ref: row.media_ref }),
     status: row.status,
     version: row.version,
     published_at: row.published_at,
@@ -168,7 +170,8 @@ export class AdminMealsController {
       if (
         !object(body) ||
         !object(body.payload) ||
-        !exact(body.payload, ["meal_date", "meal_type", "items", "notes"]) ||
+        !Object.keys(body.payload).every((key) => ["meal_date","meal_type","items","notes","media_ref"].includes(key)) ||
+        (body.payload.media_ref != null && !mealPhotoAssetId(body.payload.media_ref)) ||
         !isMealDraftPayload(body.payload)
       )
         return error(response, requestId, 400, "VALIDATION_FAILED");

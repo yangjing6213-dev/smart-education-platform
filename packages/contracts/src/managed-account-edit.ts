@@ -7,7 +7,7 @@ const directoryUuid = (v: unknown): v is string =>
 export interface ManagedAccountEditInput {
   display_name: string;
   campus_id: string;
-  class_refs: string[];
+  class_refs?: string[];
   revision: string;
 }
 export interface ManagedAccountEditDetail {
@@ -47,20 +47,19 @@ function classes(v: unknown, max: number): v is string[] {
 export function parseManagedAccountEditInput(v: unknown): ManagedAccountEditInput | undefined {
   if (
     !directoryObject(v) ||
-    Object.keys(v).length !== 4 ||
     !Object.keys(v).every((k) =>
       ["display_name", "campus_id", "class_refs", "revision"].includes(k),
     ) ||
     !text(v.display_name, 80) ||
     !directoryUuid(v.campus_id) ||
-    !classes(v.class_refs, 30) ||
+    (v.class_refs !== undefined && !classes(v.class_refs, 30)) ||
     !revision(v.revision)
   )
     return;
   return {
     display_name: v.display_name.trim(),
     campus_id: v.campus_id,
-    class_refs: [...v.class_refs],
+    ...(Array.isArray(v.class_refs) ? { class_refs: [...v.class_refs] } : {}),
     revision: v.revision,
   };
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import layoutStyles from "../../parent/leave/leave-panel.module.css";
+import { WebsitePeopleSearch } from "../../people-search";
 import { StaffNavigation } from "../staff-navigation";
 import { StaffWorkbenchPanel } from "./staff-workbench-panel";
 import workbenchStyles from "./staff-workbench.module.css";
@@ -25,6 +26,7 @@ export default function StaffWorkbenchPage() {
             </div>
 
           </header>
+          <WebsitePeopleSearch role="staff" />
           <div className={layoutStyles.staffLayout}>
             <StaffNavigation active="workbench" />
             <StaffWorkbenchPanel />

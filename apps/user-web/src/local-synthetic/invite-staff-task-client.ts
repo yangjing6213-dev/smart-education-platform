@@ -1,4 +1,4 @@
-import type { InvitedStaffTaskView } from "@student-care/contracts";
+import { validStaffTaskInstructions, type InvitedStaffTaskView } from "@student-care/contracts";
 import { STAFF_TASK_CODES, STAFF_TASK_RESULTS, type StaffTaskCommand } from "./task-assignment.js";
 
 export type InviteStaffTaskSnapshot = {
@@ -67,6 +67,7 @@ function parseTask(value: unknown): InvitedStaffTaskView {
     Number(value.version) < 1 ||
     !code ||
     value.title !== code[1] ||
+    (value.instructions !== undefined && !validStaffTaskInstructions(value.instructions)) ||
     !TARGET_TYPES.includes(value.targetType as never) ||
     !validDate(value.dueDate) ||
     !PRIORITIES.includes(value.priority as never) ||
@@ -105,6 +106,7 @@ function parseTask(value: unknown): InvitedStaffTaskView {
     version: Number(value.version),
     code: code[0],
     title: code[1],
+    ...(validStaffTaskInstructions(value.instructions) ? { instructions: value.instructions } : {}),
     targetType: value.targetType as InvitedStaffTaskView["targetType"],
     targetLabel: value.targetLabel,
     dueDate: value.dueDate,

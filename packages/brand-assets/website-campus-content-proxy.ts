@@ -1,5 +1,6 @@
 import {
   CAMPUS_MEDIA_MIMES,
+  parseCampusMediaRange,
   campusContentUuid,
   parseCampusMediaUpload,
   parseCampusMediaMetadata,
@@ -14,6 +15,10 @@ import {
   parseCampusContentLinks,
   parseCampusLibraryAttachments,
   type PublicCampusActivity,
+  parseCampusIntroductionCommand,
+  parseCampusIntroductionState,
+  parsePublicCampusIntroductions,
+  type PublicCampusIntroduction,
 } from "../contracts/src/campus-content.ts";
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
 import { parseCampusGalleryDraft, parseCampusGalleryRow, parsePublicCampusGallery, type PublicCampusGallery } from "../contracts/src/campus-gallery.ts";
@@ -163,6 +168,8 @@ export async function forwardWebsiteCampusContent(
     galleryRead = tail.length === 1 && tail[0] === "gallery" && method === "GET",
     gallerySave = tail.length === 1 && tail[0] === "gallery" && method === "POST",
     galleryCommand = tail.length === 2 && tail[0] === "gallery" && tail[1] === "command" && method === "POST";
+  const introRead = tail.length === 1 && tail[0] === "introductions" && method === "GET";
+  const introWrite = tail.length === 1 && tail[0] === "introductions" && method === "POST";
   const linksRead=tail.length===1&&tail[0]==="links"&&method==="GET",
     linkTeacher=tail.length===3&&tail[0]==="teachers"&&campusContentUuid(id)&&tail[2]==="link"&&method==="POST",
     linkLibrary=tail.length===3&&tail[0]==="library"&&campusContentUuid(id)&&tail[2]==="link"&&method==="POST",
@@ -176,7 +183,7 @@ export async function forwardWebsiteCampusContent(
     !mediaCommand &&
     !download &&
     !activitySave &&
-    !activityCommand && !galleryRead && !gallerySave && !galleryCommand && !linksRead && !linkTeacher && !linkLibrary && !attachments && !attachmentFile
+    !activityCommand && !galleryRead && !gallerySave && !galleryCommand && !introRead && !introWrite && !linksRead && !linkTeacher && !linkLibrary && !attachments && !attachmentFile
   )
     return failure(404);
   const url = new URL(request.url);
@@ -270,6 +277,7 @@ export async function forwardWebsiteCampusContent(
           : linkTeacher ? parseCampusContentLink(value,"teacher")
           : linkLibrary ? parseCampusContentLink(value,"library")
           : gallerySave ? parseCampusGalleryDraft(value)
+          : introWrite ? parseCampusIntroductionCommand(value)
           : activitySave
             ? parseCampusActivityDraft(value)
             : parseCampusActivityCommand(value);
@@ -334,7 +342,7 @@ export async function forwardWebsiteCampusContent(
             ? "webp"
             : mime === "application/pdf"
               ? "pdf"
-              : "png";
+              : mime === "video/mp4" ? "mp4" : "png";
       return new Response(bytes as BodyInit, {
         headers: {
           "content-type": mime,
@@ -359,6 +367,11 @@ export async function forwardWebsiteCampusContent(
       const value=payload.data;
       if(!record(value)||Object.keys(value).length!==2||value.id!==id||value.version!==expectedVersion+1)return failure(502);
       return json({data:{id:value.id,version:value.version}},upstream.status,responseHeaders);
+    }
+    if (introRead || introWrite) {
+      const introduction = parseCampusIntroductionState(payload.data);
+      if (!introduction || (introWrite && introduction.introduction?.version !== expectedVersion + 1)) return failure(502);
+      return json({ data: introduction }, upstream.status, responseHeaders);
     }
     if (galleryRead || gallerySave || galleryCommand) {
       if (galleryRead && payload.data === null) return json({data:null}, upstream.status, responseHeaders);
@@ -410,7 +423,7 @@ async function publicRequest(path: string, options: PublicOptions) {
   const response = await fetch(url, {
     headers: {
       accept: path.includes("/media/")
-        ? "image/png, image/jpeg, image/webp"
+        ? "image/png, image/jpeg, image/webp, video/mp4"
         : "application/json",
     },
     cache: "no-store",
@@ -423,9 +436,16 @@ async function publicRequest(path: string, options: PublicOptions) {
 }
 async function publicActivities(
   options: PublicOptions,
+  includeVideo = false,
 ): Promise<PublicCampusActivity[]> {
-  const response = await publicRequest("/public/content/activities", options),
-    payload = await decoded(response, 8388608);
+  let response: Response;
+  try {
+    response = await publicRequest(includeVideo ? "/public/content/activities-with-media" : "/public/content/activities", options);
+  } catch (error) {
+    if (!includeVideo || !(error instanceof PublicContentFailure) || error.status !== 404) throw error;
+    response = await publicRequest("/public/content/activities", options);
+  }
+  const payload = await decoded(response, 8388608);
   const data =
     record(payload) && Object.keys(payload).length === 1
       ? parsePublicCampusActivities(payload.data)
@@ -442,7 +462,7 @@ export async function readPublishedCampusActivities(
   if (!options.publicOrigin || !options.publicRef)
     return { state: "NOT_CONFIGURED", activities: [] };
   try {
-    return { state: "READY", activities: await publicActivities(options) };
+    return { state: "READY", activities: await publicActivities(options, true) };
   } catch {
     return { state: "ERROR", activities: [] };
   }
@@ -453,11 +473,12 @@ export async function forwardWebsitePublicCampusContent(
   options: PublicOptions,
 ): Promise<Response | undefined> {
   if (path[0] !== "public" || path[1] !== "content") return;
-  const list = path.length === 3 && path[2] === "activities",
+  const list = path.length === 3 && (path[2] === "activities" || path[2] === "activities-with-media"),
     gallery = path.length === 3 && path[2] === "gallery",
-    image =
-      path.length === 4 && path[2] === "media" && campusContentUuid(path[3]);
-  if (request.method !== "GET" || (!list && !image && !gallery)) return failure(404);
+    introductions = path.length === 3 && path[2] === "introductions",
+    introductionPhoto = path.length === 5 && path[2] === "introductions" && campusContentUuid(path[3]) && path[4] === "photo",
+    image = path.length === 4 && path[2] === "media" && campusContentUuid(path[3]);
+  if (request.method !== "GET" || (!list && !image && !gallery && !introductions && !introductionPhoto)) return failure(404);
   const url = new URL(request.url);
   if (
     url.search ||
@@ -476,24 +497,34 @@ export async function forwardWebsitePublicCampusContent(
     return failure(400);
   try {
     if (gallery) return json({data:await publicGallery(options)});
+    if (introductions) return json({ data: await publicIntroductions(options) });
     if (list)
-      return json({ data: { activities: await publicActivities(options) } });
+      return json({ data: { activities: await publicActivities(options, path[2] === "activities-with-media") } });
     const response = await publicRequest(
-        "/public/content/media/" + path[3],
+        introductionPhoto ? "/public/content/introductions/" + path[3] + "/photo" : "/public/content/media/" + path[3],
         options,
       ),
       mime = response.headers.get("content-type");
-    if (!mime || !["image/png", "image/jpeg", "image/webp"].includes(mime))
-      throw new PublicContentFailure(502);
+    const allowed = introductionPhoto ? ["image/png", "image/jpeg", "image/webp"] : ["image/png", "image/jpeg", "image/webp", "video/mp4"];
+    if (!mime || !allowed.includes(mime)) throw new PublicContentFailure(502);
     const bytes = await bounded(response, MAX_FILE);
     if (!bytes.length) throw new PublicContentFailure(502);
-    return new Response(bytes as BodyInit, {
-      headers: {
-        "content-type": mime,
-        "x-content-type-options": "nosniff",
-        "cache-control": "no-store",
-      },
-    });
+    const headers = new Headers({ "content-type": mime, "x-content-type-options": "nosniff", "cache-control": "no-store" });
+    if (mime === "video/mp4") {
+      headers.set("accept-ranges", "bytes");
+      const requested = request.headers.get("range");
+      if (requested !== null) {
+        const range = parseCampusMediaRange(requested, bytes.length);
+        if (!range) {
+          headers.set("content-range", "bytes */" + bytes.length);
+          return new Response(null, { status: 416, headers });
+        }
+        headers.set("content-range", `bytes ${range.start}-${range.end}/${bytes.length}`);
+        headers.set("content-length", String(range.end - range.start + 1));
+        return new Response(bytes.subarray(range.start, range.end + 1) as BodyInit, { status: 206, headers });
+      }
+    }
+    return new Response(bytes as BodyInit, { headers });
   } catch (error) {
     return failure(error instanceof PublicContentFailure ? error.status : 503);
   }
@@ -508,4 +539,18 @@ async function publicGallery(options: PublicOptions): Promise<PublicCampusGaller
 export async function readPublishedCampusGallery(options: PublicOptions): Promise<{state:"READY"|"ERROR"|"NOT_CONFIGURED";gallery:PublicCampusGallery|null}> {
   if (!options.publicOrigin || !options.publicRef) return {state:"NOT_CONFIGURED",gallery:null};
   try {return {state:"READY",gallery:await publicGallery(options)};} catch {return {state:"ERROR",gallery:null};}
+}
+
+async function publicIntroductions(options: PublicOptions): Promise<PublicCampusIntroduction[]> {
+  const response = await publicRequest("/public/content/introductions", options);
+  const payload = await decoded(response, 1048576);
+  const result = record(payload) && Object.keys(payload).length === 1 ? parsePublicCampusIntroductions(payload.data) : undefined;
+  if (!result) throw new PublicContentFailure(502);
+  return result;
+}
+
+export async function readPublishedCampusIntroductions(options: PublicOptions): Promise<{ introductions: PublicCampusIntroduction[]; state: "READY" | "ERROR" | "NOT_CONFIGURED" }> {
+  if (!options.publicOrigin || !options.publicRef) return { introductions: [], state: "NOT_CONFIGURED" };
+  try { return { introductions: await publicIntroductions(options), state: "READY" }; }
+  catch { return { introductions: [], state: "ERROR" }; }
 }

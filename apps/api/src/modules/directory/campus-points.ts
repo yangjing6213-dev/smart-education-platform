@@ -1,0 +1,60 @@
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { CampusPointCommand, CampusPointState, PointOption } from "@student-care/contracts";
+import { directoryReject, type DirectoryContext } from "../../nest/campus-directory.module.js";
+
+type Tx = Prisma.TransactionClient;
+
+export async function campusPointState(tx: Tx, c: DirectoryContext): Promise<CampusPointState> {
+  const options = await tx.$queryRaw<PointOption[]>`SELECT id,kind,label,points,active,version
+    FROM campus_point_options WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY kind,label,id`;
+  const ranking = await tx.$queryRaw<{ student_id: string; class_ref: string; score: bigint; balance: bigint }[]>`
+    SELECT s.id AS student_id,s.class_ref,
+      COALESCE(sum(e.delta) FILTER (WHERE e.kind<>'REDEEM'),0) AS score,COALESCE(sum(e.delta),0) AS balance
+    FROM students s LEFT JOIN campus_point_events e ON (e.tenant_id,e.campus_id,e.student_id)=(s.tenant_id,s.campus_id,s.id)
+    WHERE s.tenant_id=${c.tenantId}::uuid AND s.campus_id=${c.campusId}::uuid AND s.status='ACTIVE'
+    GROUP BY s.id,s.class_ref ORDER BY score DESC,balance DESC,s.id`;
+  const history = await tx.$queryRaw<(Omit<CampusPointState["history"][number], "at"> & { created_at: Date })[]>`
+    SELECT id,student_id,kind,label,delta,created_at FROM campus_point_events
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY created_at DESC,id LIMIT 200`;
+  return { campus_id: c.campusId, options, ranking: ranking.map((row) => ({
+    ...row, score: Number(row.score), balance: Number(row.balance),
+  })), history: history.map(({ created_at, ...row }) => ({ ...row, at: created_at.toISOString() })) };
+}
+
+export async function applyCampusPointCommand(tx: Tx, c: DirectoryContext, actor: string, command: CampusPointCommand) {
+  if (command.action === "SAVE_OPTION") {
+    if (command.version === 0) {
+      await tx.$executeRaw`INSERT INTO campus_point_options(tenant_id,campus_id,id,kind,label,points,active,version,updated_by_membership_id)
+        VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${command.id}::uuid,${command.kind},${command.label},${command.points},${command.active},1,${actor}::uuid)`;
+    } else {
+      const changed = await tx.$executeRaw`UPDATE campus_point_options SET label=${command.label},points=${command.points},
+        active=${command.active},version=version+1,updated_at=now(),updated_by_membership_id=${actor}::uuid
+        WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.id}::uuid
+          AND kind=${command.kind} AND version=${command.version}`;
+      if (changed !== 1) directoryReject(409, "POINT_OPTION_CHANGED");
+    }
+    return;
+  }
+
+  const [previous] = await tx.$queryRaw<{ option_id: string; option_version: number; student_id: string; actor_membership_id: string }[]>`
+    SELECT option_id,option_version,student_id,actor_membership_id FROM campus_point_events
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.id}::uuid`;
+  if (previous) {
+    if (previous.option_id !== command.option_id || previous.option_version !== command.option_version ||
+      previous.student_id !== command.student_id || previous.actor_membership_id !== actor) directoryReject(409, "POINT_COMMAND_CONFLICT");
+    return;
+  }
+  const scope = { tenantId: c.tenantId, campusId: c.campusId };
+  if (!await tx.student.findFirst({ where: { ...scope, id: command.student_id, status: "ACTIVE" }, select: { id: true } }))
+    directoryReject(404, "STUDENT_NOT_FOUND");
+  const [option] = await tx.$queryRaw<PointOption[]>`SELECT id,kind,label,points,active,version FROM campus_point_options
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.option_id}::uuid`;
+  if (!option || !option.active || option.version !== command.option_version) directoryReject(409, "POINT_OPTION_CHANGED");
+  const delta = option.kind === "AWARD" ? option.points : -option.points;
+  const [balance] = await tx.$queryRaw<{ total: bigint }[]>`SELECT COALESCE(sum(delta),0) AS total FROM campus_point_events
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND student_id=${command.student_id}::uuid`;
+  if (balance!.total + BigInt(delta) < 0n) directoryReject(409, "POINT_BALANCE_LOW");
+  await tx.$executeRaw`INSERT INTO campus_point_events
+    (tenant_id,campus_id,id,student_id,option_id,option_version,kind,label,delta,actor_membership_id)
+    VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${command.id}::uuid,${command.student_id}::uuid,${option.id}::uuid,${option.version},${option.kind},${option.label},${delta},${actor}::uuid)`;
+}

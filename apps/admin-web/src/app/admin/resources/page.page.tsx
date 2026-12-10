@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { AdminShell } from "../../admin-shell";
 import { ResourcesPanel } from "./resources-panel";
 import { StaffLibraryPanel } from "../staff-library-panel";
+import { ContentPanel } from "../content/content-panel";
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "资源管理" };
+export const metadata: Metadata = { title: "校区资源" };
 
 export default function ResourcesPage() {
   const localPreview =
@@ -16,7 +17,10 @@ export default function ResourcesPage() {
       {localPreview ? (
         <ResourcesPanel baseUrl="http://127.0.0.1:4319" />
       ) : (
-        <StaffLibraryPanel kind="RESOURCE" />
+        <>
+          <StaffLibraryPanel kind="RESOURCE" />
+          <div id="campus-files"><ContentPanel mode="files" heading="资源文件与附件" embedded /></div>
+        </>
       )}
     </AdminShell>
   );

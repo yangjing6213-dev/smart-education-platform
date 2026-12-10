@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FeeAccessError, FeesAdminClient, type FeeAdminSnapshot } from "./fees-client";
+import { FeeAccessError, FeesAdminClient, type FeeAdminSnapshot, type FeeCollectionOptions } from "./fees-client";
+import { FEE_QR_IMAGE_BYTES, parseFeeCode } from "../../../../../../packages/contracts/src/fee-collections";
 import styles from "./fees-panel.module.css";
 
 const EMPTY: FeeAdminSnapshot = { students: [], documents: [] };
@@ -18,6 +19,9 @@ export function FeesPanel() {
   const generation = useRef(0);
   const writing = useRef(false);
   const [snapshot, setSnapshot] = useState(EMPTY);
+  const [collections, setCollections] = useState<FeeCollectionOptions | null>(null);
+  const [group, setGroup] = useState(false);
+  const lastIssue = useRef<{ input: string; id: string } | null>(null);
   const [state, setState] = useState<"LOADING" | "READY" | "AUTH" | "DENIED" | "ERROR">("LOADING");
   const [message, setMessage] = useState("正在读取当前校区的费用记录…");
   const [busy, setBusy] = useState(false);
@@ -25,19 +29,24 @@ export function FeesPanel() {
 
   function clearAccess(error: FeeAccessError) {
     setSnapshot(EMPTY);
+    setCollections(null);
+    setGroup(false);
+    lastIssue.current = null;
     setDocumentType("FEE_ITEM");
     setState(error.status === 401 ? "AUTH" : "DENIED");
     setMessage(error.message);
   }
 
-  const reload = async (messageOnSuccess = "费用资料已读取。此页不提供线上收款或通知发送。") => {
+  const reload = async (messageOnSuccess = "费用资料已读取。") => {
     const current = client.current;
     if (!current) return;
     const request = ++generation.current;
     try {
-      const value = await current.list();
+      const [value, options] = await Promise.all([current.list(), current.collections()]);
       if (request !== generation.current) return;
       setSnapshot(value);
+      setCollections(options);
+      if (!options) setGroup(false);
       setState("READY");
       setMessage(messageOnSuccess);
     } catch (error) {
@@ -45,13 +54,14 @@ export function FeesPanel() {
       if (error instanceof FeeAccessError) return clearAccess(error);
       setSnapshot(EMPTY);
       setState("ERROR");
+      setCollections(null);
       setMessage("费用资料暂时无法读取，请稍后重试。");
     }
   };
 
   async function save(
     action: (current: FeesAdminClient) => Promise<void>,
-    successMessage: string,
+    successMessage: string | (() => string),
     onSuccess?: () => void,
   ) {
     const current = client.current;
@@ -63,7 +73,7 @@ export function FeesPanel() {
       await action(current);
       if (client.current !== current) return;
       onSuccess?.();
-      await reload(successMessage);
+      await reload(typeof successMessage === "string" ? successMessage : successMessage());
     } catch (error) {
       if (client.current !== current) return;
       if (error instanceof FeeAccessError) clearAccess(error);
@@ -110,11 +120,35 @@ export function FeesPanel() {
       setMessage("金额最多填写到分，请检查后再保存。");
       return;
     }
+    const { student_id, ...details } = value;
+    const studentIds = group ? form.getAll("student_ids").map(String) : [student_id];
+    const classRefs = group ? form.getAll("class_refs").map(String) : [];
+    if (!studentIds.length && !classRefs.length) {
+      setMessage("请至少选择一个班级或一位学生。");
+      return;
+    }
+    const image = form.get("qr_image");
+    let count = 1;
     await save(
-      (current) => current.create(value),
-      "费用记录已保存，已审核关系的家长可以查看。",
+      async (current) => {
+        if (!collections) return current.create(value);
+        let qr = null;
+        if (image instanceof File && image.size) {
+          if (image.size > FEE_QR_IMAGE_BYTES) throw new Error("收款码图片需小于或等于 64 KB。");
+          const bytes = new Uint8Array(await image.arrayBuffer());
+          qr = parseFeeCode({ mime: image.type, base64: btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join("")) });
+          if (!qr) throw new Error("请选择 PNG 或 JPG 收款码图片。");
+        }
+        const issue = { ...details, student_ids: studentIds, class_refs: classRefs, campus_id: collections.campus_id, qr_image: qr };
+        const input = JSON.stringify(issue);
+        if (lastIssue.current?.input !== input) lastIssue.current = { input, id: crypto.randomUUID() };
+        count = await current.issue({ ...issue, request_id: lastIssue.current.id });
+      },
+      () => `已为 ${count} 名学生保存费用资料。已绑定的家长可以查看。`,
       () => {
+        lastIssue.current = null;
         formElement.reset();
+        setGroup(false);
         setDocumentType("FEE_ITEM");
       },
     );
@@ -123,13 +157,14 @@ export function FeesPanel() {
   const revoke = (id: string, version: number) =>
     save((current) => current.revoke(id, version), "费用资料已撤回；家长端将不再显示金额和正文。");
 
+  const confirmed = new Map(collections?.confirmations.map(row => [row.id, row.confirmed_at]));
   return (
     <section className={styles.page} aria-labelledby="fees-title" data-fees-state={state}>
       <header className={styles.header} data-page-hero>
         <div>
 
           <h1 id="fees-title">费用管理</h1>
-          <p>录入校区费用资料，已审核关系的家长可在网页中查看。</p>
+          <p>发布当前校区的费用和收款码，查看家长提交的付款确认。</p>
         </div>
         <button className={styles.secondaryButton} disabled={busy} onClick={() => { if (!writing.current) void reload(); }} type="button">
           刷新列表
@@ -142,9 +177,34 @@ export function FeesPanel() {
         <>
           <section className={styles.card} aria-labelledby="fee-create-title">
             <h2 id="fee-create-title">新增费用资料</h2>
-            <p>这里只记录费用资料，不会发起线上收款、退款或通知。</p>
+            <p>可以向一名学生录入费用，也可以按班级和学生批量发布。</p>
             <form className={styles.form} onSubmit={(event) => void submit(event)}>
-              <label>
+
+              {collections ? <label className={styles.fullWidth}>
+                发布范围
+                <select value={group ? "GROUP" : "SINGLE"} onChange={event => {
+                  const multiple = event.target.value === "GROUP";
+                  setGroup(multiple);
+                  if (multiple && documentType === "AGREEMENT") setDocumentType("BILL");
+                }}>
+                  <option value="SINGLE">单名学生</option>
+                  <option value="GROUP">群收费</option>
+                </select>
+              </label> : null}
+              {group ? <>
+                <fieldset className={styles.recipientChoices}>
+                  <legend>按班级选择</legend>
+                  {collections?.classes.length ? collections.classes.map(cls =>
+                    <label key={cls.ref}><input type="checkbox" name="class_refs" value={cls.ref} />{cls.label}（{cls.count} 人）</label>
+                  ) : <p>当前校区没有可选班级。</p>}
+                </fieldset>
+                <fieldset className={styles.recipientChoices}>
+                  <legend>按学生选择</legend>
+                  {snapshot.students.map(student =>
+                    <label key={student.id}><input type="checkbox" name="student_ids" value={student.id} />{student.label}</label>
+                  )}
+                </fieldset>
+              </> : <label>
                 学生
                 <select name="student_id" required>
                   <option value="">请选择</option>
@@ -152,7 +212,7 @@ export function FeesPanel() {
                     <option key={student.id} value={student.id}>{student.label}</option>
                   ))}
                 </select>
-              </label>
+              </label>}
               <label>
                 资料类型
                 <select
@@ -165,7 +225,7 @@ export function FeesPanel() {
                 >
                   <option value="FEE_ITEM">收费项目</option>
                   <option value="BILL">账单</option>
-                  <option value="AGREEMENT">协议资料</option>
+                  {group ? null : <option value="AGREEMENT">协议资料</option>}
                 </select>
               </label>
               <label>
@@ -199,6 +259,11 @@ export function FeesPanel() {
                 给家长看的说明
                 <textarea name="summary" maxLength={500} required rows={3} />
               </label>
+              {collections && documentType !== "AGREEMENT" ? <label className={styles.fullWidth}>
+                校区收款码（选填）
+                <input name="qr_image" type="file" accept="image/png,image/jpeg" />
+                <span>PNG 或 JPG，最大 64 KB。请使用本校区正式收款码并核对收款方。</span>
+              </label> : null}
               <button className={styles.primaryButton} disabled={busy || snapshot.students.length === 0} type="submit">
                 {busy ? "正在保存…" : "保存并供家长查看"}
               </button>
@@ -217,6 +282,9 @@ export function FeesPanel() {
                       <h3>{document.title}</h3>
                       <p>{document.studentLabel} · {document.period} · {STATUS[document.status] ?? "状态未知"}</p>
                       <p>{document.amountMinor === null ? "未单列金额" : `¥${(document.amountMinor / 100).toFixed(2)}`} · 版本 {document.version}</p>
+                      {confirmed.has(document.id) ? <p className={styles.confirmed}>
+                        家长已确认，待机构核对 · <time dateTime={confirmed.get(document.id)}>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Shanghai" }).format(new Date(confirmed.get(document.id)!))}</time>
+                      </p> : null}
                     </div>
                     {document.status === "AVAILABLE" ? (
                       <button

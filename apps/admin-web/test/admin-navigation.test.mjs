@@ -12,6 +12,7 @@ test("admin menu puts daily work before reviews and monthly work while keeping e
   assert.equal(links.length,ADMIN_ROUTES.length);assert.equal(new Set(links).size,ADMIN_ROUTES.length);
   assert.deepEqual(new Set(links),new Set(ADMIN_ROUTES.map(r=>r.href)));
   assert.equal(links.at(-1),"/admin/account");
+  assert(ADMIN_NAV_GROUPS.find(g=>g.id==="operations").hrefs.includes("/admin/points"));
   assert.deepEqual(ADMIN_NAV_GROUPS.find(g=>g.id==="approvals").hrefs.slice(0,3),["/admin/leave-review","/admin/staff-daily-review","/admin/care-record-review"]);
 });
 test("actual shell renders accessible group controls and source logo without secondary arrow icons",async()=>{
@@ -24,6 +25,7 @@ test("actual shell renders accessible group controls and source logo without sec
     if(name==="./admin-routes")return {ADMIN_NAV_GROUPS,ADMIN_ROUTES};
     if(name.includes("website-navigation"))return {WebsiteBreadcrumb:()=>null,WebsiteFooterLinks:()=>null};
     if(name==="./admin-site-inbox")return {AdminSiteInbox:()=>null};
+    if(name==="./admin/people-search")return {AdminPeopleSearch:()=>null};
     if(name.includes("campus-selector"))return {CampusSelector:()=>React.createElement("select",{"aria-label":"当前校区"})};
     throw new Error("Unexpected shell import");
   }});

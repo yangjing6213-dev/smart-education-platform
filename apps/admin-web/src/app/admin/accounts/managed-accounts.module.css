@@ -72,3 +72,9 @@
   .mobileScrollHint { display: block; margin: 0; }
   .tableScroll table { min-width: 620px; }
 }
+
+.page :is(.status, .editNote, .help) { color: #9b3028; }
+.accountRole { display: grid; gap: 8px; }
+.accountRole + .accountRole { margin-block-start: 12px; }
+.accountRole h3 { margin: 0; font-size: 16px; }
+.tableScroll .studentNames { white-space: normal; min-width: 120px; }

@@ -11,11 +11,24 @@ export const STAFF_TASK_ACTIVITY_LABELS = {
   FAMILY_OPEN_DAY: "家长开放日",
 } as const;
 export type StaffTaskAction = "claim" | "start" | "complete" | "check" | "cancel";
+export const STAFF_TASK_INSTRUCTIONS_MAX = 800;
+
+export function validStaffTaskInstructions(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim() === value &&
+    value.length > 0 &&
+    value.length <= STAFF_TASK_INSTRUCTIONS_MAX &&
+    [...value].every((char) => char === "\n" || (char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127))
+  );
+}
+
 export interface InvitedStaffTaskView {
   readonly id: string;
   readonly version: number;
   readonly code: keyof typeof STAFF_TASK_TITLES;
   readonly title: string;
+  readonly instructions?: string;
   readonly targetType: "CLASS" | "STUDENT" | "ACTIVITY" | "CAMPUS";
   readonly targetLabel: string;
   readonly dueDate: string;

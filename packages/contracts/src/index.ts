@@ -50,6 +50,7 @@ export * from "./website-session.js";
 export * from "./website-community.js";
 
 export * from "./campus-directory.js";
+export * from "./campus-points.js";
 
 export * from "./website-campus.js";
 export * from "./pickup-exception.js";
@@ -69,3 +70,5 @@ export * from "./platform-operations.js";
 export * from "./learning-review.js";
 export * from "./managed-account-edit.js";
 export * from "./teacher-attendance.js";
+
+export * from "./fee-collections.js";

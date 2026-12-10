@@ -1,3 +1,150 @@
+### Notion 网站与小程序优化（2026-12-10）
+
+- 来源：Notion「网站优化」，页面 430a6ddae8bd803fb570f43fc7906089。基线 51710a7605c0e147a680668ae4e2e70ca880ae8f。使用合成账号、校区、班级、学生和媒体验证。
+- 第一阶段：校区导航与工作台、校区概览、账号和班级、考勤及人员查询。复查直接访问、不同角色与跨校区、窄屏、旧客户端请求，以及保存后列表读回。
+- 第二阶段：展示内容、文件和校区简介，继续核对收费、积分、老师工作记录、校区增设与授权码相关的既有能力。授权码此轮交付方案。涉及迁移的脚本仅在隔离环境执行验证，正式应用遵循独立批准。大型附件需满足现有存储和网关的实际约束。
+- 第三阶段：网站门禁、本地微信开发者工具复核和现网只读回验。小程序源代码和构建产物保存在本地工作区。
+
+**浏览器回归补充**
+
+- MODIFY apps/admin-web/test/next-admin-shell-browser.mjs、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs。按页面合并后的实际入口核对旧链接跳转、权限、机构登录回跳、账号分组、校区概览、首页内容和附件。保留旧功能读写验证。
+
+**校区概览兼容与指导同步**
+
+- MODIFY apps/admin-web/src/app/admin-shell.tsx、apps/admin-web/src/app/admin/institution/{page.page.tsx,institution-overview-panel.tsx}、packages/contracts/src/website-usage-guide.ts、docs/user-guides/website.md。校区目录未开放时显示状态并保留其它授权入口。同步与新导航和班级分配直接相关的网页指导。
+
+**第一阶段 CREATE**
+
+- apps/admin-web/test/notion-campus-workspace.test.mjs
+- apps/admin-web/src/app/admin/workbench/page.page.tsx
+- apps/admin-web/src/app/admin/workbench/admin-workbench-panel.tsx
+- apps/admin-web/src/app/admin/people-search.tsx
+- packages/contracts/src/directory-search.ts
+
+**首页校区介绍**
+
+- CREATE apps/api/prisma/migrations/202612100003_campus_introductions/migration.sql、apps/api/src/modules/campus-content/prisma-campus-introductions.service.ts、apps/admin-web/src/app/admin/home-content/campus-introduction-panel.tsx、apps/api/test/campus-introductions.integration.test.ts。
+- MODIFY packages/contracts/src/campus-content.ts、apps/api/src/modules/campus-content/prisma-campus-media.service.ts、apps/api/src/nest/campus-content.module.ts、apps/api/src/nest/production-api-options.ts、packages/brand-assets/website-campus-content-proxy.ts、apps/admin-web/src/app/admin/content/content-panel.tsx、apps/user-web/src/app/web/visitor/public-campus-content.ts、apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/styles/user-web.css、tests/e2e/user-web-next-visitor-public.spec.mjs。
+- 由已有内容权限在当前校区保存、发布及撤下简介和已核对的照片，保留每次变更和旧版快照。公开首页只读取该机构已公开的校区和图片。合成环境执行迁移、双端显示和跨机构读写检查。
+
+**新增校区**
+
+- CREATE apps/api/prisma/migrations/202612100004_campus_creation_audit/migration.sql。
+- MODIFY apps/api/src/modules/directory/prisma-campus-directory.ts、apps/api/src/nest/campus-directory.module.ts、apps/api/src/nest/production-api-options.ts、packages/brand-assets/website-campus-proxy.ts、apps/admin-web/src/app/admin/workbench/admin-workbench-panel.tsx、apps/api/test/managed-account-edit.integration.test.ts。
+- 沿用服务端已配置的机构负责人身份。创建、负责人对新校区的必要成员关系和审计在同一事务内保存。普通校区管理员无创建权限。新校区加入当前机构，公开介绍沿用独立发布。正式数据库角色的写入授权另行核查和确认。
+
+**老师资格证照照片**
+
+- CREATE apps/api/prisma/migrations/202612100005_staff_credential_photos/migration.sql。
+- MODIFY apps/api/src/modules/campus-content/private-media.ts、apps/api/src/nest/campus-content.module.ts、apps/api/src/modules/staff-credentials/prisma-staff-credentials.service.ts、apps/api/src/nest/staff-credentials.controller.ts、apps/api/src/nest/production-api-options.ts、packages/brand-assets/website-staff-credentials-proxy.ts、apps/admin-web/src/app/admin/staff-credentials/persistent-staff-credentials-panel.tsx、apps/api/test/campus-introductions.integration.test.ts。
+- 复用现有文件校验和 3 MB 原始文件上传。证照图片用单独加密用途和表存放，只允许持有当前校区证照权限的管理员读取和替换，项目版本和历史记录随照片更新。与网站公共素材和旧版小程序响应隔离，使用虚构图片核对。
+
+**餐食照片**
+
+- CREATE apps/api/prisma/migrations/202612100006_meal_photos/migration.sql。
+- MODIFY apps/api/test/prisma-meal-publication-audit.test.ts、packages/contracts/src/campus-content.ts、apps/api/src/modules/meals/prisma-meal.service.ts、apps/api/src/modules/campus-content/prisma-campus-media.service.ts、apps/api/src/nest/admin-meals.controller.ts、apps/admin-web/src/app/api/admin/[...path]/handler.ts、apps/admin-web/src/app/admin/meals/meals-invite-client.ts、apps/admin-web/src/app/admin/meals/meals-panel.tsx、apps/user-web/src/app/web/visitor/public-meals-panel.tsx、apps/api/test/campus-introductions.integration.test.ts。
+- 菜单草稿可选一张本校区照片，沿用图片素材核对和餐单发布。已下架的餐单不会单靠旧地址重新公开照片。保留旧版不传照片的写请求，公开客户端复用现有可选 media_ref。
+
+**正式迁移权限提案**。CREATE docs/operations/notion-campus-20261210-privileges.sql。仅为现有网站应用账号补齐本轮新表及两列、创建校区所需权限。照片关联移除只关联新餐单照片表，收费确认、简介历史及积分流水只读和追加。负责人已明确批准本轮迁移和权限，全部发布门禁通过后执行。权限脚本与实际字段先在合成数据库核对，正式目标目录和运行身份已只读核对。
+
+**单人和群收费**
+- CREATE apps/api/prisma/migrations/202612100008_fee_collections/migration.sql、packages/contracts/src/fee-collections.ts、packages/brand-assets/website-fee-collections-proxy.ts。补记 MODIFY packages/contracts/src/index.ts。
+- MODIFY apps/api/src/nest/{api-tokens.ts,fees.controller.ts,production-api-options.ts}、apps/api/src/modules/{campus-content/private-media.ts,fees/prisma-fees.service.ts}、apps/api/test/managed-account-edit.integration.test.ts、apps/admin-web/src/app/api/admin/[...path]/handler.ts、apps/admin-web/src/app/admin/fees/{fees-client.ts,fees-panel.tsx,fees-panel.module.css}、apps/user-web/src/app/api-local/[...path]/handler.ts、apps/user-web/src/app/web/parent/fees/parent-fees-panel.tsx。
+- 多班级与学生可一起选择，服务端锁定校区范围并去重、保存同批资料。管理员可附一张校区收款码。家长查看及确认需要当前有效绑定。确认与真实入账分开，使用模拟码测试。上线范围不涉及支付平台交易或真实转账。
+
+**学园动态上传视频和播放**
+- CREATE apps/api/prisma/migrations/202612100009_campus_activity_mp4/migration.sql。
+- MODIFY packages/contracts/src/campus-content.ts、apps/api/src/modules/campus-content/{private-media.ts,prisma-campus-activity.service.ts,prisma-campus-media.service.ts}、apps/api/src/nest/campus-content.module.ts、packages/brand-assets/website-campus-content-proxy.ts、apps/admin-web/src/app/admin/content/{content-panel.tsx,gallery-panel.tsx}、apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/styles/user-web.css、apps/api/test/campus-introductions.integration.test.ts。
+- 复用现有 5 MB 素材上传、内容审核和公开范围。每条动态最多配 1 个 MP4 视频和 8 个素材，公开页面点击播放。旧图片客户端继续读取原接口。入口未接入大型文件或新增存储服务。
+
+**网站浏览器回归适配**。MODIFY tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs。核对「校区概览」标题与已发布的「使用指导」入口及图标。费用资料只读列表兼容暂未提供付款确认的旧接口。保留原有授权、交互和网络断言。
+
+**积分管理**
+
+- CREATE packages/contracts/src/campus-points.ts、apps/api/prisma/migrations/202612100007_campus_points/migration.sql、apps/api/src/modules/directory/campus-points.ts、apps/admin-web/src/app/admin/points/page.page.tsx、apps/admin-web/src/app/admin/points/points-panel.tsx。
+- MODIFY packages/contracts/src/index.ts、apps/api/src/modules/directory/prisma-campus-directory.ts、apps/api/src/nest/campus-directory.module.ts、packages/brand-assets/website-campus-proxy.ts、apps/admin-web/src/app/admin-routes.ts、apps/admin-web/test/admin-navigation.test.mjs、apps/api/test/managed-account-edit.integration.test.ts。
+- 管理员可维护奖分、扣分与兑换项目。每次操作保留经办人和当时的规则，提交可重复但只记一次。余额不得为负，兑换不影响累计奖扣排名。榜单仅在当前授权校区内显示，支持班级和校区筛选。积分不自动触发处罚、通知或收款。
+
+**账号与班级冲突回归**
+
+- MODIFY apps/api/test/managed-account-edit.integration.test.ts。合成环境验证班级清单与旧老师资料的双向冲突、会话保持、分配读回和多校区共用账号状态保护。
+
+**自定义任务内容（待正式迁移确认）**
+
+- CREATE apps/api/prisma/migrations/202612100002_notion_task_instructions/migration.sql
+- MODIFY apps/api/prisma/schema.prisma、apps/api/src/generated/prisma/internal/class.ts、apps/api/src/generated/prisma/internal/prismaNamespace.ts、apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts、apps/api/src/generated/prisma/models/WorkTask.ts。
+- MODIFY packages/contracts/src/staff-tasks.ts、apps/api/src/modules/tasks/prisma-staff-task-workbench.service.ts、apps/api/src/local-synthetic/nest-staff-task-workbench.adapter.ts、apps/admin-web/src/app/admin/staff-tasks/staff-tasks-client.ts、apps/admin-web/src/app/admin/staff-tasks/staff-tasks-panel.tsx、apps/user-web/src/local-synthetic/invite-staff-task-client.ts、apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx。
+- 可选任务正文写入追加列。旧任务保持读取，已授权经办老师才能查看自己收到的正文。格式校验、单独迁移和空值兼容测试。
+
+**多机构授权方案 CREATE**
+
+- docs/architecture/tenant-licensing-plan.md
+
+**两类网页工作台搜索 CREATE**
+
+- apps/user-web/src/app/web/people-search.tsx
+- packages/brand-assets/website-people-search.css
+
+**两类网页工作台搜索 MODIFY**（沿用管理端复用用户端网页组件的方式）
+
+- apps/admin-web/src/app/admin/people-search.tsx
+- apps/admin-web/src/app/admin-shell.css
+- apps/user-web/src/app/web/staff/workbench/page.page.tsx
+- apps/user-web/src/app/web/parent/home/page.page.tsx
+
+**第二阶段内容与资源 MODIFY**
+
+- apps/admin-web/src/app/admin/home-content/page.page.tsx
+- apps/admin-web/src/app/admin/home-content/home-content-panel.tsx
+- apps/admin-web/src/app/admin/activities/page.page.tsx
+- apps/admin-web/src/app/admin/publishing/page.page.tsx
+- apps/admin-web/src/app/admin/files/page.page.tsx
+- apps/admin-web/src/app/admin/resources/page.page.tsx
+- apps/admin-web/src/app/admin/guides/page.page.tsx
+- apps/admin-web/src/app/admin/staff-library-panel.tsx
+- apps/admin-web/src/app/admin/content/content-panel.tsx
+- apps/admin-web/src/app/admin/content/links-panel.tsx
+- apps/admin-web/src/app/admin/staff-operations/page.page.tsx
+- apps/admin-web/src/app/admin/staff-operations/campus-staff-operations-panel.tsx
+- packages/contracts/src/campus-staff-operations.ts
+- apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx
+- apps/user-web/src/app/web/community-panel.tsx
+
+**账号删除扩展（待正式迁移确认）**
+
+- CREATE apps/api/prisma/migrations/202612100001_notion_account_archive/migration.sql
+- MODIFY apps/api/test/identity-account-management.test.ts、apps/api/src/nest/api-tokens.ts、apps/api/src/nest/identity.controller.ts、apps/api/src/nest/invite-auth.service.ts、apps/api/src/nest/invite-account.store.ts、apps/api/src/nest/prisma-invite-account.store.ts、apps/admin-web/src/app/api/admin/[...path]/handler.ts。
+- 已列出的账号页增加删除操作。使用现有 REVOKED 状态，保留关系和历史业务记录，撤销会话。迁移仅新增审计事件允许值。
+
+**第一阶段班级与账号接口 MODIFY**
+
+- packages/contracts/src/campus-directory.ts
+- packages/contracts/src/managed-account-edit.ts
+- apps/api/src/nest/campus-directory.module.ts
+- apps/api/src/modules/directory/prisma-campus-directory.ts
+- apps/api/src/nest/prisma-invite-account.store.ts
+- apps/api/src/nest/prisma-managed-account-editor.ts
+
+**第一阶段 MODIFY**
+
+- PLANS.md
+- docs/exec-plans/active/project-completion.md
+- apps/admin-web/src/app/admin-routes.ts
+- apps/admin-web/src/app/admin-shell-frame.tsx
+- apps/admin-web/src/app/admin-shell.css
+- apps/admin-web/test/admin-navigation.test.mjs
+- apps/admin-web/src/app/admin/institution/page.page.tsx
+- apps/admin-web/src/app/admin/institution/institution-overview-panel.tsx
+- apps/admin-web/src/app/admin/staff/page.page.tsx
+- apps/admin-web/src/app/admin/campus-people/page.page.tsx
+- apps/admin-web/src/app/admin/classes/classes-panel.tsx
+- apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx
+- apps/admin-web/src/app/admin/accounts/managed-accounts.module.css
+- apps/admin-web/src/app/admin/teacher-attendance/attendance-panel.tsx
+- apps/admin-web/src/app/admin/teacher-attendance/attendance-rules.tsx
+- apps/admin-web/src/app/admin/teacher-attendance/attendance.module.css
+- packages/contracts/src/teacher-attendance.ts
+
 ### 图文使用指导、三角色复验及双端发布（2026-12-08）
 
 为网站和小程序分别补拍家长、老师和机构管理员各两张实际操作界面。仅用合成会话和模拟资料。文档和登录后的指南复用同一批截图，按当前账号角色展示。网页截图随鉴权后的正文返回，小程序在显示当前角色指南后可放大截图。

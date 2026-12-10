@@ -1,9 +1,12 @@
+import { mealPhotoAssetId, parseCampusMediaRow } from "../../../../../../packages/contracts/src/campus-content.ts";
+
 export type AdminMealType = "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER";
 export type AdminMealPayload = Readonly<{
   meal_date: string;
   meal_type: AdminMealType;
   items: readonly string[];
   notes: string;
+  media_ref?: string | null;
 }>;
 export type AdminMealRecord = AdminMealPayload &
   Readonly<{
@@ -47,7 +50,8 @@ function isoDate(value: unknown): boolean {
 function validPayload(value: unknown): value is AdminMealPayload {
   return (
     object(value) &&
-    Object.keys(value).length === 4 &&
+    Object.keys(value).every((field) => PAYLOAD_FIELDS.includes(field) || field === "media_ref") &&
+    (value.media_ref == null || mealPhotoAssetId(value.media_ref) !== undefined) &&
     PAYLOAD_FIELDS.every((key) => Object.hasOwn(value, key)) &&
     calendarDate(value.meal_date) &&
     typeof value.meal_type === "string" &&
@@ -65,7 +69,8 @@ function validPayload(value: unknown): value is AdminMealPayload {
 function parseRecord(value: unknown): AdminMealRecord {
   if (
     !object(value) ||
-    Object.keys(value).length !== FIELDS.length ||
+    Object.keys(value).some((key) => !FIELDS.includes(key) && key !== "media_ref") ||
+    (value.media_ref !== undefined && !mealPhotoAssetId(value.media_ref)) ||
     !FIELDS.every((key) => Object.hasOwn(value, key)) ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
@@ -100,6 +105,22 @@ export class MealsInviteClient {
   public constructor(options: Readonly<{ fetcher?: typeof fetch }> = {}) {
     this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
   }
+  public async uploadMealPhoto(file: File): Promise<string> {
+    if (!this.writable || file.size < 1 || file.size > 5242880 || !["image/png","image/jpeg","image/webp"].includes(file.type))
+      throw new Error("MEAL_PHOTO_INVALID");
+    const photoId = crypto.randomUUID();
+    const title = file.name.replace(/[.][^.]+$/u, "").trim().normalize("NFC").slice(0, 120) || "餐食照片";
+    const response = await this.fetcher("/api/admin/content/media", {
+      method: "POST", cache: "no-store", credentials: "same-origin", body: file,
+      headers: { "content-type": file.type, "x-content-metadata": encodeURIComponent(JSON.stringify({ id: photoId, title, expiresOn: null })) },
+    });
+    if (!response.ok) throw new Error("MEAL_PHOTO_UPLOAD");
+    const payload: unknown = await response.json();
+    const photo = parseCampusMediaRow(object(payload) ? payload.data : undefined);
+    if (!photo || photo.id !== photoId) throw new Error("MEAL_PHOTO_UPLOAD");
+    return "file-ref:/campus-media/" + photo.id;
+  }
+
   public get canWrite(): boolean {
     return this.writable;
   }

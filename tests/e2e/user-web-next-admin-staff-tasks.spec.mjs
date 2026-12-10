@@ -490,7 +490,7 @@ test(
         admin.page,
         `({
         pathname:location.pathname,timeOrigin:performance.timeOrigin,
-        committed:location.pathname==="/admin/staff-tasks"?document.querySelector('[data-admin-task-state]')?.getAttribute('data-admin-task-state')==="READY":document.querySelector('h1')?.textContent==="机构概览"&&!document.querySelector('[data-admin-task-state]'),
+        committed:location.pathname==="/admin/staff-tasks"?document.querySelector('[data-admin-task-state]')?.getAttribute('data-admin-task-state')==="READY":document.querySelector('h1')?.textContent==="校区概览"&&!document.querySelector('[data-admin-task-state]'),
         resources:performance.getEntriesByType('resource').filter(value=>new URL(value.name).searchParams.has('_rsc')).map(value=>({url:value.name,startAt:performance.timeOrigin+value.startTime,endAt:performance.timeOrigin+value.responseEnd,encodedBodySize:value.encodedBodySize,decodedBodySize:value.decodedBodySize}))
       })`,
       );
@@ -1126,7 +1126,12 @@ test(
     await navigate(
       admin.page,
       adminBaseUrl + "/admin/institution",
-      "document.querySelector('h1')?.textContent==='机构概览'",
+      "document.querySelector('h1')?.textContent==='校区概览'",
+    );
+    await waitForExpression(
+      admin.page,
+      "document.querySelector('#main-content')?.textContent.includes('当前授权范围内暂未开放校区概览。')",
+      "旧后台缺少目录服务时，校区概览必须显示可识别的状态。",
     );
     phase = "initial-interaction-readiness";
     await admin.page.send("Emulation.setDeviceMetricsOverride", {
@@ -1555,7 +1560,7 @@ test(
     await click(admin, "#admin-navigation a[href='/admin/institution']");
     await waitForExpression(
       admin.page,
-      "document.querySelector('h1')?.textContent==='机构概览'&&!document.querySelector('[data-admin-task-state]')",
+      "document.querySelector('h1')?.textContent==='校区概览'&&!document.querySelector('[data-admin-task-state]')",
       "真实站内导航必须卸载任务页面。",
     );
     assert.equal(
@@ -1581,7 +1586,7 @@ test(
     );
     assert.equal(
       await evaluate(admin.page, "document.querySelector('h1').textContent"),
-      "机构概览",
+      "校区概览",
     );
     phase = "return-task-route";
     const returnRouteStart = requests.length;
@@ -1702,7 +1707,7 @@ test(
       [],
     );
     assert.deepEqual(pageErrors, []);
-    t.diagnostic("未迁移的机构概览学习设置只读现场：" + JSON.stringify(legacyInstitutionReads));
+    t.diagnostic("未迁移的校区概览学习设置只读现场：" + JSON.stringify(legacyInstitutionReads));
     t.diagnostic(
       "管理与老师两个真实标签页共用单一本机API；四类目标分派、领取开始与三种完成结果、退回重做/验收/取消、精确四个503、重复点击及React离页迟到响应完成验证。",
     );

@@ -63,21 +63,23 @@ function DateFields({ row, disabled = false }: { row?: StaffCredentialRow; disab
 export function PersistentStaffCredentialsPanel() {
   const [data, setData] = useState<StaffCredentialProjection | null>(null),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("正在读取当前校区资格材料…");
+    [message, setMessage] = useState("正在读取当前校区资格材料…"),
+    [preview, setPreview] = useState<{ id: string; failed: boolean }>();
   const active = useRef(false),
     inFlight = useRef(false);
-  async function run(tail = "", body?: unknown) {
+  async function run(tail = "", body?: unknown, photo?: { file: File; version: number }) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
-    setMessage(body ? "正在保存…" : "正在读取…");
+    setPreview(undefined);
+    setMessage(photo ? "正在上传证照照片…" : body ? "正在保存…" : "正在读取…");
     try {
       const response = await fetch("/api/admin/staff-credentials" + tail, {
-        method: body ? "POST" : "GET",
+        method: body || photo ? "POST" : "GET",
         cache: "no-store",
-        ...(body
-          ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
-          : {}),
+        ...(photo
+          ? { headers: { "content-type": photo.file.type, "x-photo-version": String(photo.version) }, body: photo.file }
+          : body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
       });
       if (!response.ok)
         throw new Error(
@@ -98,7 +100,7 @@ export function PersistentStaffCredentialsPanel() {
       if (!value) throw new Error("材料响应不正确，请刷新核对。");
       if (active.current) {
         setData(value);
-        setMessage(body ? "资格材料已保存，修改历史已保留。" : "");
+        setMessage(photo ? "证照照片已保存。" : body ? "资格材料已保存，修改历史已保留。" : "");
       }
     } catch (error) {
       if (active.current) {
@@ -141,6 +143,15 @@ export function PersistentStaffCredentialsPanel() {
       return;
     }
     if (window.confirm("确认保存修改并保留原版本？")) void run("/" + row.id + "/edit", input);
+  }
+  function uploadPhoto(event: FormEvent<HTMLFormElement>, row: StaffCredentialRow) {
+    event.preventDefault();
+    const file = new FormData(event.currentTarget).get("photo");
+    if (!(file instanceof File) || file.size < 1 || file.size > 3145728 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setMessage("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。");
+      return;
+    }
+    void run("/" + row.id + "/photo", undefined, { file, version: row.version });
   }
   const available = data?.staff.filter((s) => s.status === "ACTIVE") ?? [];
   return (
@@ -257,6 +268,25 @@ export function PersistentStaffCredentialsPanel() {
                   ) : (
                     <p>所属人员当前未启用，保留历史供核对。</p>
                   )}
+                  <details className={styles.edit} onToggle={(event) => {
+                    if (!event.currentTarget.open && preview?.id === row.id) setPreview(undefined);
+                  }}>
+                    <summary>证照照片</summary>
+                    {available.some((person) => person.id === row.staffId) && (
+                      <form onSubmit={(event) => uploadPhoto(event, row)}>
+                        <label>选择照片（最大 3 MB）<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required disabled={busy} /></label>
+                        <button className={styles.primaryButton} disabled={busy} type="submit">保存证照照片</button>
+                      </form>
+                    )}
+                    <button className={styles.secondaryButton} disabled={busy} type="button"
+                      onClick={() => setPreview(preview?.id === row.id ? undefined : { id: row.id, failed: false })}>
+                      {preview?.id === row.id ? "关闭照片" : "查看照片"}
+                    </button>
+                    {preview?.id === row.id && (preview.failed ? <p role="status">证照照片尚未上传或暂时无法读取。</p> :
+                      <img src={"/api/admin/staff-credentials/" + row.id + "/photo"} alt="证照照片"
+                        style={{ display: "block", maxWidth: "100%", maxHeight: 480, objectFit: "contain" }}
+                        onError={() => setPreview((current) => current?.id === row.id ? { id: row.id, failed: true } : current)} />)}
+                  </details>
                   <details className={styles.history}>
                     <summary>修改历史（{row.history.length}）</summary>
                     <ol>

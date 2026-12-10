@@ -14,6 +14,7 @@ type MealDraft = {
   meal_type: AdminMealType;
   items: string;
   notes: string;
+  photoRef: string | null | undefined;
 };
 
 const MEAL_TYPES: ReadonlyArray<{ value: AdminMealType; label: string }> = [
@@ -30,7 +31,7 @@ const STATUS_LABEL: Readonly<Record<AdminMealRecord["status"], string>> = {
 };
 
 function emptyDraft(): MealDraft {
-  return { meal_date: "", meal_type: "LUNCH", items: "", notes: "" };
+  return { meal_date: "", meal_type: "LUNCH", items: "", notes: "", photoRef: undefined };
 }
 
 function mealDraft(record: AdminMealRecord): MealDraft {
@@ -39,6 +40,7 @@ function mealDraft(record: AdminMealRecord): MealDraft {
     meal_type: record.meal_type,
     items: record.items.join("\n"),
     notes: record.notes,
+    photoRef: record.media_ref,
   };
 }
 
@@ -59,6 +61,7 @@ function payloadFrom(draft: MealDraft): AdminMealPayload | null {
     meal_type: draft.meal_type,
     items,
     notes: draft.notes.trim(),
+    ...(draft.photoRef !== undefined ? { media_ref: draft.photoRef } : {}),
   };
 }
 
@@ -70,7 +73,9 @@ function errorMessage(error: unknown): string {
   const code = error instanceof Error ? error.message : "UNAVAILABLE";
   if (code === "VERSION_MISMATCH") return "这份餐食已被更新，请刷新后再继续。";
   if (code === "VALIDATION_FAILED") return "餐食内容未通过检查，请核对日期和菜品。";
-  if (code === "CONFLICT_STATE") return "当前状态不能执行此操作，请先刷新餐食列表。";
+  if (code === "CONFLICT_STATE") return "请核对餐食状态。带照片的餐单须先核对照片。";
+  if (code === "MEAL_PHOTO_INVALID") return "请选择不超过 5 MB 的 PNG、JPEG 或 WebP 照片。";
+  if (code === "MEAL_PHOTO_UPLOAD") return "照片未能上传，请检查文件格式及校区权限。";
   if (code === "UNAUTHENTICATED") return "请先使用机构邀请账号登录，再管理当前校区的餐食。";
   if (["FORBIDDEN", "FORBIDDEN_SCOPE", "NOT_FOUND", "NOT_FOUND_SCOPED"].includes(code))
     return "当前账号无权处理这份餐食，请检查所属校区和权限。";
@@ -93,7 +98,7 @@ export function MealsPanel() {
     (draft.meal_date !== selected.meal_date ||
       draft.meal_type !== selected.meal_type ||
       draft.items !== selected.items.join("\n") ||
-      draft.notes !== selected.notes);
+      draft.notes !== selected.notes || draft.photoRef !== selected.media_ref);
   const editable =
     client.canWrite &&
     (!selected || (selected.status !== "PUBLISHED" && selected.actions.includes("edit")));
@@ -167,6 +172,21 @@ export function MealsPanel() {
       setRecords([]);
       setSelectedId(null);
       setDraft(emptyDraft());
+    }
+  }
+
+  async function uploadPhoto(file: File) {
+    if (!ready || busy || !editable) return;
+    setBusy(true);
+    setError("");
+    try {
+      const photoRef = await client.uploadMealPhoto(file);
+      setDraft((current) => ({ ...current, photoRef }));
+      setMessage("照片已选。请保存餐单草稿。");
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -398,6 +418,22 @@ export function MealsPanel() {
                 value={draft.notes}
               />
             </label>
+            <label className={styles.field}>
+              餐食照片
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!ready || busy || !editable}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) void uploadPhoto(file);
+                }} />
+              <span className={styles.hint}>最多 5 MB。公开前请在校区资源核对照片。</span>
+            </label>
+            {draft.photoRef && <div className={styles.actions}>
+              <span>已关联照片</span>
+              <a href="/admin/resources">校区资源</a>
+              <button type="button" className={styles.secondaryButton} disabled={busy || !editable}
+                onClick={() => setDraft((current) => ({ ...current, photoRef: null }))}>移除照片</button>
+            </div>}
             {hasUnsavedChanges ? (
               <p className={styles.hint}>内容已修改，请先保存草稿再发布。</p>
             ) : null}

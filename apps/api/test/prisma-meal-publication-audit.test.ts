@@ -64,6 +64,12 @@ function createPrismaFixture() {
         return { count: 1 };
       },
     },
+    $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      assert.ok(insideTransaction, "linked photo lookup stays inside the meal transaction");
+      assert.match(strings.join(" "), /FROM meal_plan_photos/u);
+      assert.deepEqual(values, [TENANT_ID, CAMPUS_ID, MEAL_ID]);
+      return [];
+    },
     $executeRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => {
       assert.equal(
         insideTransaction,

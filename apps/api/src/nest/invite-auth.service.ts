@@ -434,7 +434,7 @@ export class InviteAuthService implements InviteAuthOperations {
   public async updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
     if (!this.canManageAccounts(input.scope)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
-    if (this.owner && input.target_actor_id === this.owner.actor_id && input.status === "SUSPENDED") {
+    if (this.owner && input.target_actor_id === this.owner.actor_id && input.status !== "ACTIVE") {
       return { ok: false, reason: "CANNOT_DISABLE_SELF" };
     }
     return this.accountStore.updateManagedAccountStatus({ ...input, now: this.now() });

@@ -1696,6 +1696,7 @@ model WorkTask {
   id                      String                           @default(uuid()) @db.Uuid
   classRef                String                           @map("class_ref") @db.VarChar(80)
   code                    StaffTaskCode
+  instructions            String?                          @db.VarChar(800)
   targetType              StaffTaskTargetType              @map("target_type")
   targetRef               String                           @map("target_ref") @db.VarChar(80)
   studentId               String?                          @map("student_id") @db.Uuid

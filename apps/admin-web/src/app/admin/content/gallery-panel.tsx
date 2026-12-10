@@ -10,7 +10,7 @@ class GalleryFailure extends Error {}
 export function GalleryPanel({media}:{media:readonly CampusMediaRow[]}){
   const [row,setRow]=useState<CampusGalleryRow|null>(null),[photos,setPhotos]=useState<CampusGalleryPhoto[]>([]),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[message,setMessage]=useState(""),[confirmed,setConfirmed]=useState(false);
   const alive=useRef(false),flight=useRef<AbortController|null>(null);
-  const available=media.filter(m=>m.mime!=="application/pdf"&&["PENDING","AVAILABLE","REFERENCED"].includes(m.state));
+  const available=media.filter(m=>m.mime.startsWith("image/")&&["PENDING","AVAILABLE","REFERENCED"].includes(m.state));
   const current=(a:AbortController)=>alive.current&&flight.current===a&&!a.signal.aborted;
   async function request(action:"load"|"save"|"PUBLISH"|"UNPUBLISH"){
     if(flight.current&&!flight.current.signal.aborted)return;

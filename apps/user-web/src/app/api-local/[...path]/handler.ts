@@ -1,3 +1,4 @@
+import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteLearningSessions} from "../../../../../../packages/brand-assets/website-learning-session-proxy.ts";
 import {forwardWebsitePublicCampusContent,forwardWebsiteCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
@@ -654,6 +655,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (request.headers.has("x-campus-selection")) return error(400, "QUERY_NOT_ALLOWED");
   const publicContent=await forwardWebsitePublicCampusContent(request,path,{publicOrigin:process.env.PUBLIC_API_BASE_URL,publicRef:process.env.PUBLIC_CAMPUS_REF});
   if(publicContent)return publicContent;
+  const feeCollections = await forwardWebsiteFeeCollections(request, path, apiOrigin()?.toString());
+  if (feeCollections) return feeCollections;
   const campus = await forwardWebsiteCampus(request, path, apiOrigin()?.toString(), false);
   const governance=await forwardWebsiteGovernance(request,path,apiOrigin()?.toString());
   if(governance)return governance;

@@ -344,3 +344,23 @@ test("institution admins can create, list, suspend, and restore scoped invite ac
     })).status, 200);
   });
 });
+
+test("revoking an invited account removes access and listing without permitting a restore", async () => {
+  await withIdentityApp(async (baseUrl) => {
+    const admin = await login(baseUrl, "admin.demo", INITIAL_PASSWORD);
+    const listing = "/identity/managed-accounts?tenant_id=" + TENANT_ID;
+    const created = await call(baseUrl, "POST", listing, {
+      username: "staff.archive.qa", display_name: "虚构待删除老师", role: "STAFF", password: "Trial-2026",
+    }, admin);
+    assert.equal(created.status, 201);
+    const id = (created.body.data as { actor_id: string }).actor_id;
+    const path = "/identity/managed-accounts/" + id + "/status?tenant_id=" + TENANT_ID;
+    const session = await login(baseUrl, "staff.archive.qa", "Trial-2026");
+    assert.equal((await call(baseUrl, "PATCH", path, { status: "REVOKED" }, session)).status, 403);
+    assert.equal((await call(baseUrl, "PATCH", path, { status: "REVOKED" }, admin)).status, 200);
+    assert.equal((await call(baseUrl, "GET", "/me", undefined, session)).status, 401);
+    const rows = (await call(baseUrl, "GET", listing, undefined, admin)).body.data as { actor_id: string }[];
+    assert(!rows.some((account) => account.actor_id === id));
+    assert.equal((await call(baseUrl, "PATCH", path, { status: "ACTIVE" }, admin)).status, 404);
+  });
+});

@@ -963,6 +963,7 @@ export const WorkTaskScalarFieldEnum = {
   id: 'id',
   classRef: 'classRef',
   code: 'code',
+  instructions: 'instructions',
   targetType: 'targetType',
   targetRef: 'targetRef',
   studentId: 'studentId',

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../../packages/contracts/src/fee-collections";
 import {
   ParentFeesInviteClient,
   type ParentFeesInviteSnapshot,
@@ -40,6 +41,77 @@ const totalLabels = [
 export function ParentFeesPanel() {
   const clientRef = useRef<{ client: ParentFeesInviteClient; busy: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const [collections, setCollections] = useState<ParentFeeCollection[]>([]);
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [activeCode, setActiveCode] = useState<{ id: string; src: string } | null>(null);
+  const [selected, setSelected] = useState<string>();
+  const paymentScope = useRef<AbortController | null>(null);
+  const paymentBusy = useRef(false);
+
+  useEffect(() => {
+    setCollections([]);
+    setActiveCode(null);
+    setSelected(undefined);
+    setPaymentMessage("");
+    paymentBusy.current = false;
+    if (snapshot.status !== "READY" || snapshot.bindingStatus !== "APPROVED") return;
+    const scope = new AbortController();
+    paymentScope.current = scope;
+    void fetch("/api-local/parent/fees/collections", { signal: scope.signal, cache: "no-store" })
+      .then(async response => {
+        if (response.status === 404) return;
+        if (!response.ok) throw new Error();
+        const parsed = parseParentFeeCollections((await response.json()).data);
+        if (!parsed) throw new Error();
+        if (!scope.signal.aborted) setCollections(parsed);
+      }).catch(() => {
+        if (!scope.signal.aborted) setPaymentMessage("收款码与付款确认暂时无法读取。");
+      });
+    return () => {
+      scope.abort();
+      paymentScope.current = null;
+    };
+  }, [snapshot]);
+
+  async function paymentAction(row: ParentFeeCollection, action: "collection-code" | "confirm") {
+    const scope = paymentScope.current;
+    if (!scope || scope.signal.aborted || paymentBusy.current) return;
+    if (action === "confirm" && !window.confirm("确认已完成付款？提交后由机构核对。")) return;
+    paymentBusy.current = true;
+    setSelected(row.id);
+    setPaymentMessage("");
+    try {
+      const response = await fetch(`/api-local/parent/fees/${row.id}/${action}`, {
+        cache: "no-store",
+        signal: scope.signal,
+        ...(action === "confirm" ? { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expected_version: row.version }) } : {}),
+      });
+      if (!response.ok) throw new Error();
+      const { data } = await response.json();
+      if (scope.signal.aborted) return;
+      if (action === "collection-code") {
+        const image = parseFeeCode(data);
+        if (!image) throw new Error();
+        setActiveCode({ id: row.id, src: `data:${image.mime};base64,${image.base64}` });
+      } else {
+        if (data?.confirmed !== true) throw new Error();
+        setCollections(rows => rows.map(item => item.id === row.id ? { ...item, confirmed: true } : item));
+        setActiveCode(null);
+        setPaymentMessage("付款确认已提交，等待机构核对。");
+      }
+    } catch {
+      if (!scope.signal.aborted) {
+        setActiveCode(null);
+        setPaymentMessage("费用操作未完成，请刷新费用后重试。");
+      }
+    } finally {
+      if (!scope.signal.aborted) {
+        paymentBusy.current = false;
+        setSelected(undefined);
+      }
+    }
+  }
 
   useEffect(() => {
     const client = new ParentFeesInviteClient({ baseUrl: window.location.origin });
@@ -139,12 +211,15 @@ export function ParentFeesPanel() {
         </div>
       ) : (
         <>
-          <section aria-label="合成费用资料" className={styles.recordList}>
+
+          {paymentMessage ? <p className={styles.status} role="status">{paymentMessage}</p> : null}
+          <section aria-label="费用资料" className={styles.recordList}>
             {snapshot.documents.length === 0 ? (
               <p className={styles.stateCard}>当前关系内暂无可查看费用资料。</p>
             ) : (
-              snapshot.documents.map((document) => (
-                <article
+              snapshot.documents.map((document) => {
+                const payment = collections.find(row => row.id === document.id);
+                return <article
                   className={styles.recordCard}
                   data-parent-fee-document
                   data-document-status={document.status}
@@ -172,12 +247,28 @@ export function ParentFeesPanel() {
                         </div>
                       </dl>
                       <p className={styles.body}>{document.summary}</p>
+                      {payment ? <div className={styles.recordList}>
+                        {payment.confirmed ? <p className={styles.receipt}>已提交付款确认，待机构核对</p> : <>
+                          <div className={styles.toolbar}>
+                            {payment.has_qr ? <button type="button" className={sharedStyles.secondaryButton} disabled={selected !== undefined}
+                              onClick={() => activeCode?.id === document.id ? setActiveCode(null) : void paymentAction(payment, "collection-code")}>
+                              {activeCode?.id === document.id ? "收起收款码" : "查看收款码"}
+                            </button> : null}
+                            <button type="button" className={sharedStyles.secondaryButton} disabled={selected !== undefined}
+                              onClick={() => void paymentAction(payment, "confirm")}>确认已付款</button>
+                          </div>
+                          {activeCode?.id === document.id ? <div>
+                            <img alt="校区收款二维码" src={activeCode.src} width={240} height={240} style={{ maxWidth: "100%", objectFit: "contain" }} />
+                            <p className={styles.recordMeta}>请核对收款方及金额后付款。</p>
+                          </div> : null}
+                        </>}
+                      </div> : null}
                     </>
                   ) : (
                     <p className={styles.body}>{document.unavailableReason ?? "当前不可查看。"}</p>
                   )}
-                </article>
-              ))
+                </article>;
+              })
             )}
           </section>
 
@@ -211,7 +302,7 @@ export function ParentFeesPanel() {
                   ))}
                 </div>
               )}
-              <p className={styles.recordMeta}>以上为模拟流水，不代表真实应付金额或收付款结果。</p>
+              <p className={styles.recordMeta}>付款确认提交后，由机构按实际收款核对流水。</p>
             </section>
           ) : null}
         </>
