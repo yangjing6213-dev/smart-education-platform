@@ -2,7 +2,7 @@
 import process from "node:process";
 import { log } from "node:console";
 import { randomBytes } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { createApiApp } from "../../apps/api/dist/src/nest/api-app.js";
@@ -14,7 +14,8 @@ import {
 const url = process.env.LICENSING_TEST_DATABASE_URL;
 if (!url) throw Error("Dedicated synthetic database is required");
 const db = syntheticDatabase(url);
-const directory = path.join(tmpdir(), "student-care-licensing-56598-20261210");
+const directory = process.env.LICENSING_FIXTURE_DIR ?? path.join(tmpdir(), "student-care-licensing-preview");
+await mkdir(directory, { recursive: true, mode: 0o700 });
 for (const name of ["DIRECTORY_PRIVATE_KEY_FILE", "CAMPUS_CONTENT_PRIVATE_KEY_FILE"]) {
   const file = path.join(directory, name.toLowerCase() + ".synthetic");
   try {

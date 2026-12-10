@@ -27,3 +27,4 @@ JSON 成功响应为 `{data:...}`，错误为 `{error:{code,message}}`。后端�
 补充切换保护与验证写集：apps/api/src/nest/{licensing-cutover,wechat-organization-code}.ts、apps/api/test/licensing-entry-and-cutover.test.ts、scripts/licensing/cutover-check.sql、运维说明及验收索引。旧 /、/home 与 visitor 的入口页和布局仅在后端明确匹配原机构时加载旧内容，网站 proxy 负责显式机构参数的分流。
 真实 PostgreSQL 回归发现，统计、操作审计和员工资质三个既有只读事务会与写入前的行锁冲突。修正在 apps/api/src/modules/{statistics/prisma-campus-statistics.service,audit/prisma-operation-audit.service,staff-credentials/prisma-staff-credentials.service}.ts 复用同一只读快照入口，保留 PostgreSQL 只读限制并在返回前重新验证。
 小程序网关的生产差异合并工具与检查位于 scripts/licensing/mini-gateway.mjs 和 scripts/licensing/mini-gateway.test.mjs，仅修改现有规则副本，保留已部署业务路由。
+验收入口复用 tests/e2e/helpers/organization-licensing-site.mjs 与 scripts/licensing/local-web-preview.mjs，允许用浏览器在隔离的模拟环境体验同一生产构建。正式操作说明及32项验收对照记录在同目录。

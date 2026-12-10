@@ -261,6 +261,29 @@ test(
       valid_to: "2026-12-31",
       summary: "授权验收合成记录",
     };
+    const bulk = {
+      document_type: bill.document_type,
+      title: bill.title,
+      period: bill.period,
+      amount_minor: bill.amount_minor,
+      valid_from: bill.valid_from,
+      valid_to: bill.valid_to,
+      summary: bill.summary,
+      request_id: randomUUID(),
+      campus_id: f.a.campusId,
+      student_ids: [aStudent, bStudent],
+      class_refs: [],
+      qr_image: null,
+    };
+    await call("/admin/fees/collections", 404, adminA, bulk);
+    assert.equal(await db.feeDocument.count({ where: { tenantId: f.a.id } }), 0);
+    await call("/admin/fees/collections", 201, adminA, {
+      ...bulk,
+      request_id: randomUUID(),
+      student_ids: [aStudent],
+    });
+    assert.equal(await db.feeDocument.count({ where: { tenantId: f.a.id } }), 1);
+    assert.equal(await db.feeDocument.count({ where: { tenantId: f.b.id } }), 0);
     const created = await call<{ id: string }>("/admin/fees", 201, adminA, bill);
     assert.ok(created.id);
     const listA = await call("/admin/fees", 200, adminA),

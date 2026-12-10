@@ -55,9 +55,15 @@ function lazy(run: () => Promise<unknown>, onTx: Operation): LazyOperation {
   return {
     [command]: onTx,
     [Symbol.toStringTag]: "PrismaPromise",
-    then(resolve, reject) { return execute().then(resolve, reject); },
-    catch(reject) { return execute().catch(reject); },
-    finally(done) { return execute().finally(done); },
+    then(resolve, reject) {
+      return execute().then(resolve, reject);
+    },
+    catch(reject) {
+      return execute().catch(reject);
+    },
+    finally(done) {
+      return execute().finally(done);
+    },
   };
 }
 function call(receiver: object, method: string, args: unknown[]): Promise<unknown> {
