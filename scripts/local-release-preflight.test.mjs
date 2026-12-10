@@ -271,8 +271,13 @@ test("each package command exists and the Taro test command points at the curren
   const miniTests = (await readdir(join(repositoryRoot, "apps/mini-program-taro/test"))).filter(
     (name) => name.endsWith(".test.mjs"),
   );
-  assert.equal(miniTests.length, 51);
-  assert.ok(miniTests.includes("staff-attendance.test.mjs"));
+  assert.equal(miniTests.length, 55);
+  for (const expected of [
+    "staff-attendance.test.mjs", "refresh-alignment.test.mjs", "usage-guide.test.mjs",
+    "organization-access.test.mjs", "organization-pages.test.mjs",
+  ]) {
+    assert.ok(miniTests.includes(expected), expected);
+  }
   assert.equal(
     matrix.find(({ id }) => id === "mini:test").args.at(-1),
     "apps/mini-program-taro/test/*.test.mjs",
@@ -309,6 +314,10 @@ test("isolates Next and browser-test outputs inside the requested artifact run",
   assert.equal(
     userWeb.env.TASK20_NEXT_ADMIN_DIST_DIR,
     ".next-task20-a1-261-local-release-preflight-20261022-admin-web",
+  );
+  assert.equal(
+    adminWeb.env.TASK20_NEXT_USER_DIST_DIR,
+    matrix.find(({ id }) => id === "user-web:build").env.TASK20_NEXT_DIST_DIR,
   );
   assert.equal(adminWeb.env.TASK20_ADMIN_NEXT_MODE, "production");
   assert.equal(

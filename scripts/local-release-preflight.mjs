@@ -213,6 +213,7 @@ function appCommandMatrix({ root, artifact, baseEnvironment, miniTrial = false }
   const adminE2eEnvironment = {
     TASK20_ADMIN_NEXT_MODE: "production",
     TASK20_ADMIN_NEXT_DIST_DIR: adminDistDirectory,
+    TASK20_NEXT_USER_DIST_DIR: userDistDirectory,
     TASK20_NEXT_TSCONFIG: adminNextTsconfig,
     ADMIN_NEXT_EVIDENCE_DIR: adminEvidenceRoot,
   };
