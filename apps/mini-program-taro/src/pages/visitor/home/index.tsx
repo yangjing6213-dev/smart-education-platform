@@ -1,3 +1,5 @@
+import type { PublicOrganization } from "../../../organization/public-entry";
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
@@ -11,7 +13,7 @@ import type { PublicCommunity } from "../../../../../../packages/contracts/src/w
 import "./index.css";
 const defaultSlides=DEFAULT_CAMPUS_PHOTOS.map(([path,title])=>["https://www.enhe-tongxin.com"+path,title] as const);
 const go=(url:string)=>void Taro.navigateTo({url});
-export default function VisitorHome(){
+function VisitorHome({organization}: {organization?:PublicOrganization} = {}){
   const [community,setCommunity]=useState<PublicCommunity|null>(null),[error,setError]=useState(""),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[current,setCurrent]=useState(0);
   const {activities,error:activityError,loading:activityLoading,reload}=usePublicCampusActivities();
   const {gallery,error:galleryError,loading:galleryLoading,reload:reloadGallery}=usePublicCampusGallery();
@@ -24,12 +26,12 @@ export default function VisitorHome(){
   useDidShow(()=>{setVisible(true);if(wasHidden.current&&alive.current){wasHidden.current=false;void load();}});
   return <View className="page community-mini-home">
     <View className="brand">
-      <View className="brand-identity" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Image className="brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园首页"/></View>
+      <View className="brand-identity" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Image className="brand-logo" src={organization?.brand.logo || brandLogo} mode="widthFix" ariaLabel={(organization?.name || "同芯学园")+"首页"}/></View>
       <Button className="mini-home-login" onClick={()=>go("/pages/auth/login/index")}>登录</Button>
     </View>
-    <View className="mini-home-hero"><Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-home.png" mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
+    <View className="mini-home-hero"><Image className="mini-page-banner" src={organization?.brand.hero || "https://www.enhe-tongxin.com/assets/banner-home.png"} mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
     </View>
-    <Text className="mini-section-title">同芯学园动态</Text>
+    <Text className="mini-section-title">{organization?.brand.name || organization?.name ? (organization.brand.name || organization.name) + "动态" : "同芯学园动态"}</Text>
     {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button className="mini-refresh-button" onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
     {slides.length?<><Text className="mini-activity-caption">{slides[shown]?.[1]}</Text>
     <Swiper
@@ -73,3 +75,5 @@ export default function VisitorHome(){
     </View>
   </View>;
 }
+
+export default withPublicOrganization(VisitorHome, "home");

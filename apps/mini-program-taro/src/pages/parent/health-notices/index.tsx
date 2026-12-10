@@ -1,8 +1,7 @@
 import { Button, Image, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   createHealthIncidentClient,
@@ -20,10 +19,6 @@ type PageView = {
 const loading: PageView = { status: "LOADING", message: "正在读取已发布的健康消息…", notices: [] };
 const changedMessage = "账号信息已变化，请刷新健康消息。";
 const deniedMessage = "当前账号暂无权查看这些健康消息。";
-const client = createHealthIncidentClient({
-  get: (path) => inviteSession.getAuthenticated(path),
-  post: (path, body) => inviteSession.postAuthenticated(path, body),
-});
 
 function statusCode(error: unknown) {
   return typeof error === "object" && error !== null && "statusCode" in error
@@ -32,6 +27,11 @@ function statusCode(error: unknown) {
 }
 
 export default function ParentHealthNoticesPage() {
+  const inviteSession = useOrganizationPageSession();
+  const client = createHealthIncidentClient({
+    get: (path) => inviteSession.getAuthenticated(path),
+    post: (path, body) => inviteSession.postAuthenticated(path, body),
+  });
   const [view, setView] = useState<PageView>(loading);
   const context = useRef({
     active: false,
@@ -149,11 +149,11 @@ export default function ParentHealthNoticesPage() {
   return (
     <View className="parent-health-page">
       <View className="parent-health-brand">
-        <Image className="parent-health-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="parent-health-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
 
       <View className="parent-health-card">
-        <Text className="parent-health-eyebrow">同芯学园 · 家长服务</Text>
+        <Text className="parent-health-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="parent-health-title">健康消息</Text>
         <Text className="parent-health-copy">
           这里只展示管理端审核发布、且与你当前已确认关联学生有关的摘要。

@@ -30,6 +30,7 @@ const config = {
   compiler: "webpack5",
   defineConstants: {
     __TARO_API_BASE_URL__: JSON.stringify(environment.TARO_APP_API_BASE_URL ?? ""),
+    __TARO_PUBLIC_ASSET_ORIGIN__: JSON.stringify(environment.TARO_APP_PUBLIC_ASSET_ORIGIN ?? environment.TARO_APP_API_BASE_URL ?? ""),
     __TARO_PUBLIC_REFERENCE__: JSON.stringify(environment.TARO_APP_PUBLIC_REFERENCE ?? ""),
     __TARO_ALLOW_LOCAL_HTTP__: JSON.stringify(environment.TARO_APP_ALLOW_LOCAL_HTTP === "true"),
   },

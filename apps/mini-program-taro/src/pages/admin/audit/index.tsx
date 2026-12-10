@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { loadOperationAudit } from "../../../audit/client";
 import {
@@ -15,6 +15,7 @@ import { statisticsToday } from "../../../../../../packages/contracts/src/campus
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import "./index.css";
 export default function Page() {
+  const inviteSession = useOrganizationPageSession();
   const today = statisticsToday(),
     [from, setFrom] = useState(today),
     [to, setTo] = useState(today),
@@ -101,7 +102,7 @@ export default function Page() {
   return (
     <View className="mini-audit-page">
       <View className="mini-home-header">
-        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
           返回首页
         </Button>
       </View>

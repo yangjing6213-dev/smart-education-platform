@@ -1,7 +1,7 @@
 import { Button, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { navigateBackOrRedirect } from "../../../navigation";
 import {
@@ -44,6 +44,7 @@ function formatDate(value: string): string {
 }
 
 export default function ParentCareRecordPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取已发布的成长记录…");
   const [records, setRecords] = useState<ParentCareRecord[]>([]);

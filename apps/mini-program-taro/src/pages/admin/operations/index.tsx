@@ -1,7 +1,7 @@
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { selectedCampus } from "../../../campus/current-campus";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
@@ -116,6 +116,7 @@ function nextStates(row: StaffOperationRecord): string[] {
           ];
 }
 export default function Page() {
+  const inviteSession = useOrganizationPageSession();
   const [tab, setTab] = useState<Tab>("learning"),
     [platformEnabled, setPlatformEnabled] = useState(false),
     [from, setFrom] = useState(today()),

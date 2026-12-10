@@ -1,3 +1,5 @@
+import type { PublicOrganization } from "../../../organization/public-entry";
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import { useEffect, useState } from "react";
@@ -21,7 +23,7 @@ function localDate(): string {
   return `${year}-${month}-${day}`;
 }
 
-export default function VisitorMeals() {
+function VisitorMeals({organization}: {organization?:PublicOrganization} = {}) {
   const [selectedDate, setSelectedDate] = useState(localDate);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [status, setStatus] = useState<MealPageStatus>("loading");
@@ -34,7 +36,7 @@ export default function VisitorMeals() {
 
     void loadPublicMeals({
       baseUrl: __TARO_API_BASE_URL__,
-      publicReference: __TARO_PUBLIC_REFERENCE__,
+      publicReference: organization?.publicRef || "",
       date: selectedDate,
       allowLocalHttp: __TARO_ALLOW_LOCAL_HTTP__,
       request: async (url, options) => {
@@ -57,7 +59,7 @@ export default function VisitorMeals() {
     return () => {
       active = false;
     };
-  }, [selectedDate, reloadVersion]);
+  }, [selectedDate, reloadVersion, organization?.publicRef]);
 
   return (
     <View className="visitor-meals-page">
@@ -71,7 +73,7 @@ export default function VisitorMeals() {
       </View>
 
       <View className="visitor-meals-heading">
-        <Text className="visitor-meals-eyebrow">同芯学园 · 访客公开信息</Text>
+        <Text className="visitor-meals-eyebrow">{organization?.name || "机构"} · 访客公开信息</Text>
         <Text className="visitor-meals-title">餐食安排</Text>
         <Text className="visitor-meals-intro">
           查看所选日期已发布的餐单。未发布的内容不会显示。
@@ -136,3 +138,5 @@ export default function VisitorMeals() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorMeals, "meals");

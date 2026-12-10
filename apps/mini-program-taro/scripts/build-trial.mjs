@@ -118,14 +118,12 @@ async function verifyMini(output, notices, config) {
   const baseUrl = "baseUrl:" + JSON.stringify(config.origin) + ",";
   const common = await readFile(join(output, "common.js"), "utf8");
   const meals = await readFile(join(output, "pages/visitor/meals/index.js"), "utf8");
-  const mealOptions = baseUrl + "publicReference:" + JSON.stringify(config.reference) + ",";
-  if (
-    !common.includes(baseUrl + "allowLocalHttp:!1") ||
-    !meals
-      .split(mealOptions)
-      .slice(1)
-      .some((options) => /^(?:[^{}]*?,)?allowLocalHttp:!1\b/.test(options))
-  ) {
+  // The original brand reference stays in the shared runtime. Data requests use the
+  // public reference returned for the current organization, including on the meals page.
+  const scopedMealClient = meals.split(baseUrl + "publicReference:").slice(1).some(options =>
+    /^[^,{}]{1,180}\.publicRef\)\|\|"",date:[^,{}]+,allowLocalHttp:!1\b/u.test(options));
+  if (!common.includes(baseUrl + "allowLocalHttp:!1") ||
+      !common.includes(JSON.stringify(config.reference) + "===") || !scopedMealClient) {
     throw new Error("Compiled Mini clients do not match the requested trial settings.");
   }
 }

@@ -267,7 +267,7 @@ function mountPickup({
       ),
     ),
     "@tarojs/taro": taro,
-    "../../../auth/runtime-session": { inviteSession: session },
+    "../../../auth/runtime-session": { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) },
     "../../../campus/current-campus": { selectedCampus: () => campus },
     "../../../auth/role-gate": roles,
     "../../../navigation": navigation,

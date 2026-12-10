@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { MINI_USAGE_GUIDES } from "../../../../../packages/contracts/src/mini-usage-guide";
 import { USAGE_GUIDE_ROLES, type UsageGuideRole } from "../../../../../packages/contracts/src/usage-guide";
 import type { InviteRole } from "../../auth/invite-session";
-import { inviteSession } from "../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../auth/runtime-session";
 import "./index.css";
 
 const guideRoles: Readonly<Record<InviteRole, UsageGuideRole>> = {
@@ -19,6 +19,7 @@ const workbenches: Readonly<Record<UsageGuideRole, string>> = {
 };
 
 export default function UsageGuidePage() {
+  const inviteSession = useOrganizationPageSession();
   const [view, setView] = useState<UsageGuideRole | "loading" | "error" | "login">("loading");
   const [expanded, setExpanded] = useState<number | null>(0);
   const request = useRef(0);

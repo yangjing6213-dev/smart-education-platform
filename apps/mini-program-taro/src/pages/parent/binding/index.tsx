@@ -1,8 +1,7 @@
 import { Button, Image, Checkbox, CheckboxGroup, Picker, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { navigateBackOrRedirect } from "../../../navigation";
 import {
@@ -34,6 +33,7 @@ function errorMessage(error: unknown): string {
 }
 
 export default function ParentBindingPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可申请关联的学生…");
   const [options, setOptions] = useState<ParentBindingOption[]>([]);
@@ -226,7 +226,7 @@ export default function ParentBindingPage() {
         ‹ 返回家长首页
       </Button>
       <View className="binding-brand">
-        <Image className="binding-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="binding-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
 
       <View className="binding-intro">

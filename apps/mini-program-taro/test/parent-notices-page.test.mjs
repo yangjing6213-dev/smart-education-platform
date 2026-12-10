@@ -108,7 +108,7 @@ async function mount(options = {}) {
         if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
         if (name === "@tarojs/components") return { Button: "Button", Text: "Text", View: "View" };
         if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
-        if (name.endsWith("runtime-session")) return { inviteSession: session };
+        if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("parent-notices")) return client;
         if (name.endsWith(".css")) return {};

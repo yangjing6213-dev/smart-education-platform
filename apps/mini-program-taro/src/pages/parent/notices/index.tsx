@@ -1,7 +1,7 @@
 import { Button, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   loadParentNotices,
@@ -20,6 +20,7 @@ function statusCode(error: unknown): number {
 }
 
 export default function ParentNoticesPage() {
+  const inviteSession = useOrganizationPageSession();
   const [view, setView] = useState<{
     status: Status;
     message: string;
@@ -142,7 +143,7 @@ export default function ParentNoticesPage() {
         <Text className="parent-notices-role">家长端</Text>
       </View>
       <View className="parent-notices-intro">
-        <Text className="parent-notices-eyebrow">同芯学园 · 家长服务</Text>
+        <Text className="parent-notices-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="parent-notices-title">通知与确认</Text>
         <Text className="parent-notices-copy">查看机构和班级通知，阅读后确认收到。</Text>
       </View>

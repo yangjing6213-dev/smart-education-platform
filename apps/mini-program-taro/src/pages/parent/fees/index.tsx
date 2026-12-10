@@ -2,7 +2,7 @@ import { Button, Image, Text, View } from "@tarojs/components";
 import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../packages/contracts/src/fee-collections";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   buildParentFeesPageModel,
@@ -17,6 +17,7 @@ const changedMessage = "账号信息已变化，请重新读取费用信息。";
 const deniedMessage = "当前账号没有查看费用信息的权限。";
 
 export default function ParentFeesPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState(loadingMessage);
   const [model, setModel] = useState<ParentFeesPageModel | null>(null);
@@ -199,7 +200,7 @@ export default function ParentFeesPage() {
       </View>
 
       <View className="parent-fees-intro">
-        <Text className="parent-fees-eyebrow">同芯学园 · 家长服务</Text>
+        <Text className="parent-fees-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="parent-fees-title">费用信息</Text>
         <Text className="parent-fees-copy">
           查看已发布的费用资料、收款码和付款确认进度。

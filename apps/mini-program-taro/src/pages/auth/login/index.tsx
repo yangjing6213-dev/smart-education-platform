@@ -1,9 +1,8 @@
 import { Button, Checkbox, CheckboxGroup, Image, Input, Label, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
-  inviteSession, rememberedInviteUsername, saveRememberedInviteUsername,
+  inviteSession, rememberedInviteUsername, saveRememberedInviteUsername, currentBrand, organizationPage, publicEntry, loginPublicHome,
 } from "../../../auth/runtime-session";
 import type { InviteRole, InviteSessionSnapshot } from "../../../auth/invite-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -21,11 +20,19 @@ const rolePages: Record<InviteRole, string> = {
   STAFF: "/pages/staff/workbench/index",
 };
 
+function destination(snapshot:InviteSessionSnapshot) {
+  const selected=inviteSession.organizations?.state.selected;
+  const requested=publicEntry.state.organization;
+  if (!snapshot.roles[0] || !selected || (requested && requested.id!==selected.id)) return organizationPage;
+  return rolePages[snapshot.roles[0]];
+}
+
 function isBusy(snapshot: InviteSessionSnapshot): boolean {
   return snapshot.status === "BUSY" || snapshot.status === "CHECKING";
 }
 
 export default function InviteLoginPage() {
+  const brand=currentBrand(true);
   const [username, setUsername] = useState(rememberedInviteUsername);
   const [password, setPassword] = useState("");
   const [keepLogin, setKeepLogin] = useState(Boolean(username));
@@ -36,7 +43,7 @@ export default function InviteLoginPage() {
   useEffect(() => {
     let mounted = true;
     void inviteSession.restore().then((next) => {
-      if (mounted) setSnapshot(next);
+      if (mounted) {setSnapshot(next); if (next.status==="READY" && destination(next)===organizationPage) void Taro.reLaunch({url:organizationPage});}
     });
     return () => {
       mounted = false;
@@ -60,6 +67,7 @@ export default function InviteLoginPage() {
         }
       }
       setSnapshot(next);
+      if(next.status==="READY") void Taro.reLaunch({url:destination(next)});
     } finally {
       setSubmitting(false);
       submitLock.current = false;
@@ -68,6 +76,8 @@ export default function InviteLoginPage() {
 
   async function signOut() {
     setSnapshot(await inviteSession.logout());
+    publicEntry.clear();
+    void Taro.reLaunch({url:"/pages/auth/login/index"});
   }
 
   function enterRole(role: InviteRole) {
@@ -80,10 +90,10 @@ export default function InviteLoginPage() {
   return (
     <View className="auth-page">
       <View className="auth-brand mini-home-brand-header">
-        <Image className="auth-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {brand.logo?<Image className="auth-brand-logo" src={brand.logo} mode="aspectFit" ariaLabel={brand.name}/>:<Text>{brand.name}</Text>}
         <Button
           className="auth-back mini-home-return"
-          onClick={() => void Taro.reLaunch({ url: "/pages/visitor/home/index" })}
+          onClick={() => void Taro.reLaunch({ url: loginPublicHome() })}
         >
           返回首页
         </Button>
@@ -92,11 +102,11 @@ export default function InviteLoginPage() {
       <View className="auth-card">
         <Text className="auth-eyebrow">机构邀请账号</Text>
         <Text className="auth-title">欢迎回来</Text>
-        <Text className="auth-description">同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。</Text>
+        <Text className="auth-description">使用受邀账号登录，进入所属机构的工作台。</Text>
 
         {snapshot.status === "READY" ? (
           <View className="auth-ready">
-            <Text className="auth-ready-name">{snapshot.displayName.endsWith(roleNames[snapshot.roles[0]!]) ? snapshot.displayName : snapshot.displayName + roleNames[snapshot.roles[0]!]}，你好！</Text>
+            <Text className="auth-ready-name">{!snapshot.roles[0] || snapshot.displayName.endsWith(roleNames[snapshot.roles[0]]) ? snapshot.displayName : snapshot.displayName + roleNames[snapshot.roles[0]]}，你好！</Text>
             <Text className="auth-ready-role">
               {snapshot.roles.map((role) => roleNames[role]).join(" · ")}
             </Text>
@@ -104,6 +114,7 @@ export default function InviteLoginPage() {
               已按您的账号权限显示可用服务入口。
             </Text>
             <View className="auth-role-actions">
+              <Button className="auth-role-button" onClick={()=>void Taro.reLaunch({url:organizationPage})}>我的机构与授权</Button>
               {snapshot.roles.map((role) => (
                 <Button
                   key={role}

@@ -1,7 +1,7 @@
 import { Button, Canvas, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { navigateBackOrRedirect } from "../../../navigation";
 import {
@@ -106,6 +106,7 @@ function showExpiry(value: string): string {
 }
 
 export default function ParentPickupPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取已审核的学生关系…");
   const [projection, setProjection] = useState<ParentPickupProjection | null>(null);
@@ -395,7 +396,7 @@ export default function ParentPickupPage() {
       </Button>
 
       <View className="pickup-intro">
-        <Text className="pickup-eyebrow">同芯学园 · 家长服务</Text>
+        <Text className="pickup-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="pickup-title">接送授权</Text>
         <Text className="pickup-copy">
           为已审核关联的孩子安排接送人。到校交接时，由老师核对二维码和现场信息。

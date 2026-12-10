@@ -1,8 +1,7 @@
 import { Button, Image, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   loadStaffLeaveRequests,
@@ -35,6 +34,7 @@ function reasonLabel(category: StaffLeaveRequest["reasonCategory"]): string {
 }
 
 export default function StaffLeavePage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可审核的请假申请…");
   const [requests, setRequests] = useState<StaffLeaveRequest[]>([]);
@@ -127,7 +127,7 @@ export default function StaffLeavePage() {
   return (
     <View className="staff-leave-page">
       <View className="staff-leave-brand">
-        <Image className="staff-leave-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="staff-leave-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
 
       <View className="staff-leave-card">

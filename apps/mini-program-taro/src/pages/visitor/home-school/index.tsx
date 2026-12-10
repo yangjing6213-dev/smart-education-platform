@@ -1,3 +1,4 @@
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { Button, Text, View } from "@tarojs/components";
 import "../public-info.css";
@@ -17,7 +18,7 @@ const HOME_SCHOOL_TOPICS = [
   },
 ] as const;
 
-export default function VisitorHomeSchool() {
+function VisitorHomeSchool() {
   return (
     <View className="public-info-page">
       <View className="mini-home-header">
@@ -79,3 +80,5 @@ export default function VisitorHomeSchool() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorHomeSchool, "home-school");

@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { selectedCampus } from "../../../campus/current-campus";
 import { operationsMessage } from "../../../operations/campus-operations";
@@ -19,6 +19,7 @@ const today = () => {
   return d.toISOString().slice(0, 10);
 };
 export default function Page() {
+  const inviteSession = useOrganizationPageSession();
   const [date, setDate] = useState(today),
     [view, setView] = useState<LearningReview | null>(null),
     [busy, setBusy] = useState(false),

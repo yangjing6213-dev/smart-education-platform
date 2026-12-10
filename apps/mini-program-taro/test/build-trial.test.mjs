@@ -38,10 +38,10 @@ async function compile(output) {
     await writeFile(join(output, name), "fixture");
   }
   const baseUrl = 'baseUrl:"https://api.campus-demo.cn"';
-  await writeFile(join(output, "common.js"), "new Client({" + baseUrl + ",allowLocalHttp:!1})");
+  await writeFile(join(output, "common.js"), "new Client({" + baseUrl + ',allowLocalHttp:!1});Boolean("campus-public_a.1~2"===ref)');
   await writeFile(
     join(output, "pages/visitor/meals/index.js"),
-    "getMeals({" + baseUrl + ',publicReference:"campus-public_a.1~2",date:r,allowLocalHttp:!1})',
+    "getMeals({" + baseUrl + ',publicReference:(null===o?void 0:o.publicRef)||"",date:r,allowLocalHttp:!1})',
   );
 }
 test("the ordinary build is preserved alongside the opt-in trial command", async () => {
@@ -160,7 +160,8 @@ test("compiled signed-in and visitor clients must use the requested origin, refe
     ["common.js", "api.campus-demo.cn", "old.campus-demo.cn"],
     ["common.js", "allowLocalHttp:!1", "allowLocalHttp:!0"],
     ["pages/visitor/meals/index.js", "api.campus-demo.cn", "old.campus-demo.cn"],
-    ["pages/visitor/meals/index.js", "campus-public_a.1~2", "wrong-campus"],
+    ["common.js", "campus-public_a.1~2", "wrong-campus"],
+    ["pages/visitor/meals/index.js", "o.publicRef", "o.fallback"],
     ["pages/visitor/meals/index.js", "allowLocalHttp:!1", "allowLocalHttp:!0"],
   ]) {
     await assert.rejects(

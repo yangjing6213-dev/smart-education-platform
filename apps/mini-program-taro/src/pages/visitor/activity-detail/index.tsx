@@ -1,3 +1,4 @@
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro, { useRouter } from "@tarojs/taro";
 import { Button, Image, Text, Video, View } from "@tarojs/components";
 import { getPublishedCampusActivity,publicCampusContentUrl } from "../../../public/campus-content-client";
@@ -5,7 +6,7 @@ import {usePublicCampusActivities} from "../../../public/use-campus-activities";
 import { navigateBackOrRedirect } from "../../../navigation";
 import "./index.css";
 
-export default function VisitorActivityDetail() {
+function VisitorActivityDetail() {
   const router = useRouter();
   const rawId = router.params?.id;
   const {activities,error,loading,reload}=usePublicCampusActivities();
@@ -59,3 +60,5 @@ export default function VisitorActivityDetail() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorActivityDetail, "activity-detail");

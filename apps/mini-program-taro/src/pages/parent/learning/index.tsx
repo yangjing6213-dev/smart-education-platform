@@ -1,12 +1,11 @@
 import { Button, Image, Checkbox, Picker, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useLoad } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
   loadParentBindingApplications,
   loadParentGuardianRelationships,
 } from "../../../binding/parent-binding";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { loadParentLearningSummary } from "../../../learning/parent-learning-summary";
 import {
@@ -55,6 +54,7 @@ function statusLabel(status: LearningSessionView["status"]): string {
 }
 
 export default function ParentFixedLearningPage() {
+  const inviteSession = useOrganizationPageSession();
   const [studentId, setStudentId] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [status, setStatus] = useState<PageStatus>("LOADING");
@@ -319,7 +319,7 @@ export default function ParentFixedLearningPage() {
         </Button>
       </View>
       <View className="parent-fixed-learning-brand">
-        <Image className="parent-fixed-learning-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="parent-fixed-learning-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
         <Text className="parent-fixed-learning-brand-caption">家长服务 · 学习成长</Text>
       </View>
 

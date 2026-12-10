@@ -1,7 +1,7 @@
 import Taro from "@tarojs/taro";
 import { Button, Text, View } from "@tarojs/components";
 import { useEffect, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import type { InviteRole } from "../auth/invite-session";
 import "./role-home.css";
@@ -13,6 +13,7 @@ type RoleHomeProps = {
 };
 
 export function RoleHome({ requiredRole, title, description }: RoleHomeProps) {
+  const inviteSession = useOrganizationPageSession();
   const [displayName, setDisplayName] = useState("");
   const [verified, setVerified] = useState(false);
 
@@ -41,7 +42,7 @@ export function RoleHome({ requiredRole, title, description }: RoleHomeProps) {
     return (
       <View className="role-page">
         <View className="role-card role-checking">
-          <Text className="role-eyebrow">同芯学园 · 账号安全</Text>
+          <Text className="role-eyebrow">{inviteSession.brand.name} · 账号安全</Text>
           <Text className="role-title">正在确认服务权限</Text>
           <Text className="role-copy">请稍候，确认完成后再显示对应页面。</Text>
         </View>
@@ -52,10 +53,10 @@ export function RoleHome({ requiredRole, title, description }: RoleHomeProps) {
   return (
     <View className="role-page">
       <View className="role-brand">
-        <View className="role-brand-mark">心</View>
+        <View className="role-brand-mark">{inviteSession.brand.name.slice(0,1)}</View>
         <View>
-          <Text className="role-brand-name">同芯学园</Text>
-          <Text className="role-brand-subtitle">TONG XIN XUE YUAN</Text>
+          <Text className="role-brand-name">{inviteSession.brand.name}</Text>
+          <Text className="role-brand-subtitle">机构工作台</Text>
         </View>
       </View>
 
@@ -83,7 +84,7 @@ export function RoleHome({ requiredRole, title, description }: RoleHomeProps) {
       </Button>
       <Button
         className="role-action role-action-secondary"
-        onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
+        onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}
       >
         返回访客首页
       </Button>

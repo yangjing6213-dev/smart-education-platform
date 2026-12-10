@@ -5,7 +5,7 @@ import type {
   PickupExceptionProjection,
   PickupExceptionCategoryValue,
 } from "../../../../../../packages/contracts/src/pickup-exception.ts";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   loadStaffPickupExceptions,
@@ -19,6 +19,7 @@ const categories: [PickupExceptionCategoryValue, string][] = [
 ];
 const states = { OPEN: "待处理", FOLLOWING: "跟进中", RESOLVED: "已结案" };
 export function PickupExceptionPanel({ blocked }: { blocked: boolean }) {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<PickupExceptionProjection | null>(null),
     [message, setMessage] = useState("正在读取异常记录…"),
     [busy, setBusy] = useState(false);

@@ -1,7 +1,7 @@
 import Taro, { useDidShow } from "@tarojs/taro";
 import { Button, Input, Picker, Text, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { loadSupplies, saveSupply, actSupply } from "../supplies/supply-workflow";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role";
@@ -21,6 +21,7 @@ import "./supply-panel.css";
 const catalogs = Object.keys(SUPPLY_CATALOG_LABELS) as SupplyDraft["catalog"][],
   purposes = Object.keys(SUPPLY_PURPOSE_LABELS) as SupplyDraft["purpose"][];
 export function SupplyPanel({ admin = false }: { admin?: boolean }) {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在核对账号和物资记录…"),
     [busy, setBusy] = useState(false);
@@ -205,7 +206,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   return (
     <View className="mini-supply-page">
       <View className="mini-home-header">
-        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
           返回首页
         </Button>
       </View>

@@ -105,7 +105,7 @@ async function mount({ cancel = false, size = pngBytes.length, deferPicker = fal
     "@tarojs/taro": taro,
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Picker", "Switch", "Text", "Textarea", "View"].map(type => [type, type])),
     "../directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" },
-    "../auth/runtime-session": { inviteSession: session },
+    "../auth/runtime-session": { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) },
     "../auth/role-gate": roles,
     "../campus/current-campus": { selectedCampus: () => selected },
     "./client": { communityId: () => assert.fail("Photo selection must not create a teacher") },

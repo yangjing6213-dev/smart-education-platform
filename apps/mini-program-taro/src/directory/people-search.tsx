@@ -1,7 +1,7 @@
 import { Button, Input, Text, View } from "@tarojs/components";
 import { useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import type { InviteRole } from "../auth/invite-session";
 import { selectedCampus } from "../campus/current-campus";
@@ -16,6 +16,7 @@ const scopes = {
 } as const;
 
 export function MiniPeopleSearch({ role }: { role: InviteRole }) {
+  const inviteSession = useOrganizationPageSession();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [results, setResults] = useState<DirectoryPersonMatch[]>([]);

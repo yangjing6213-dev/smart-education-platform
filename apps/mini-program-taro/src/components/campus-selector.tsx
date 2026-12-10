@@ -1,13 +1,14 @@
 import Taro from "@tarojs/taro";
 import { Picker, Text, View, Button } from "@tarojs/components";
 import { useEffect, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { clearSelectedCampus, setSelectedCampus } from "../campus/current-campus";
 import {
   parseCampusCatalog,
   type CampusCatalog,
 } from "../../../../packages/contracts/src/campus-directory";
 export function CampusSelector() {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<CampusCatalog>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);

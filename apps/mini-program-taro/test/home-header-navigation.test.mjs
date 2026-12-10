@@ -36,9 +36,10 @@ function mountHome(route) {
       );
       if (name === "@tarojs/taro") return { __esModule: true, default: taro,
         useDidShow: () => {}, useDidHide: () => {}, useUnload: () => {} };
-      if (name.endsWith("runtime-session")) return { inviteSession: {
+      if (name.endsWith("public-boundary")) return { withPublicOrganization: Page => Page };
+      if (name.endsWith("runtime-session")) { const brand={name:"同芯学园",logo:"brand-logo.png"}; const fixture={ brand, publicHome:"/pages/visitor/home/index",
         snapshot: { status: "SIGNED_OUT", displayName: "", roles: [], message: "" }, logout: async () => { sessionCalls.push("logout"); },
-      } };
+      }; return { inviteSession: fixture, useOrganizationPageSession: () => fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
       if (name.endsWith("role-gate")) return { hasRoleAccess: unused };
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
       if (name.endsWith("campus-directory")) return { directoryObject: unused };

@@ -1,9 +1,10 @@
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { Button, Image, Text, View } from "@tarojs/components";
 import { INSTITUTION_CULTURE, INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import "../public-info.css";
 
-export default function VisitorInstitution() {
+function VisitorInstitution() {
   return (
     <View className="public-info-page">
       <View className="mini-home-header">
@@ -54,3 +55,5 @@ export default function VisitorInstitution() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorInstitution, "institution");

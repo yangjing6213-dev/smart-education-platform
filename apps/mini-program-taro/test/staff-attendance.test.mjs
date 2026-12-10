@@ -341,7 +341,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
         };
       if (name.endsWith("staff-attendance")) return attendance;
       if (name.endsWith("teacher-attendance-calendar")) return calendar;
-      if (name.endsWith("runtime-session")) return { inviteSession: session };
+      if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
       if (name.endsWith("role-gate")) return roles;
       if (name.endsWith(".css") || name.endsWith(".png")) return {};
       throw Error("Unexpected page dependency: " + name);

@@ -2,7 +2,7 @@ import { MiniPeopleSearch } from "../directory/people-search";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { Button, Input, Picker, Switch, Text, Textarea, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { selectedCampus } from "../campus/current-campus";
 import { communityId } from "./client";
@@ -27,6 +27,7 @@ function visiblePage() {
   return pages[pages.length - 1];
 }
 export function CommunityPanel({ admin = false }: { admin?: boolean }) {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<ManagedCommunity | null>(null),
     [message, setMessage] = useState("正在读取…"),
     [busy, setBusy] = useState(false);
@@ -244,8 +245,9 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
   }
   return (
     <View className="community-mini">
+      {admin && <><Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>授权码管理</Button><Text>{inviteSession.organization?.selected?.name}</Text>{inviteSession.organization?.license?.status==="ACTIVE" && typeof inviteSession.organization.license.remainingDays==="number" && inviteSession.organization.license.remainingDays<=30 && <Text>授权还剩 {inviteSession.organization.license.remainingDays} 天，请及时续期。</Text>}</>}
       <View className="mini-home-header">
-        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
         返回首页
       </Button>
       </View>

@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { loadStaffCredentials, saveStaffCredential } from "../../../staff-credentials/client";
 import {
@@ -20,6 +20,7 @@ const categories = Object.keys(STAFF_CREDENTIAL_CATEGORY_LABELS) as CredentialCa
     STAFF_CREDENTIAL_RESPONSIBLE_LABELS,
   ) as CredentialResponsibleRole[];
 export default function Page() {
+  const inviteSession = useOrganizationPageSession();
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
     [data, setData] = useState<StaffCredentialProjection | null>(null),
     [busy, setBusy] = useState(false),
@@ -127,7 +128,7 @@ export default function Page() {
   return (
     <View className="mini-credentials-page">
       <View className="mini-home-header">
-        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+        <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
           返回首页
         </Button>
       </View>

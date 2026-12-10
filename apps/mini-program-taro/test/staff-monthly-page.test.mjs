@@ -51,6 +51,7 @@ test("monthly route preserves every existing route and provides a permission-gat
     "visitor/activities",
     "visitor/activity-detail",
     "auth/login",
+    "organization",
     "parent/home",
     "parent/notices",
     "parent/fees",

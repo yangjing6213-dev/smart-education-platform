@@ -1,7 +1,7 @@
 import { Button, Input, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { selectedCampus } from "../../../campus/current-campus";
 import { navigateBackOrRedirect } from "../../../navigation";
@@ -67,6 +67,7 @@ function emptyForm(session: StaffSession | null = null, credential = ""): Pickup
 }
 
 export default function StaffPickupPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在确认老师任务权限…");
   const [form, setForm] = useState<PickupForm>(emptyForm);
@@ -333,7 +334,7 @@ export default function StaffPickupPage() {
       </Button>
 
       <View className="staff-pickup-intro">
-        <Text className="staff-pickup-eyebrow">同芯学园 · 老师任务</Text>
+        <Text className="staff-pickup-eyebrow">{inviteSession.brand.name} · 老师任务</Text>
         <Text className="staff-pickup-title">接送核验</Text>
         <Text className="staff-pickup-copy">
           请在现场核对学生和接送人。核验结果将由机构服务记录。

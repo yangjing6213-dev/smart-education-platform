@@ -1,11 +1,10 @@
 import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import { MiniPeopleSearch } from "../../../directory/people-search";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   loadStaffBindingQueue,
@@ -34,6 +33,7 @@ function submittedAt(value: string): string {
 }
 
 export default function StaffWorkbenchPage() {
+  const inviteSession = useOrganizationPageSession();
   const [canReportHealth,setCanReportHealth]=useState(false);
   const [services,setServices]=useState<string[]>([]);
   const servicesRef=useRef<string[]>([]);
@@ -147,8 +147,8 @@ export default function StaffWorkbenchPage() {
   return (
     <View className="staff-workbench-page">
       <View className="staff-brand">
-        <Image className="staff-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" />
-        <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>返回首页</Button>
+        {inviteSession.brand.logo ? <Image className="staff-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
+        <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:inviteSession.publicHome})}>返回首页</Button>
       </View>
 
       {status === "READY" && <MiniPeopleSearch role="STAFF" />}
@@ -247,6 +247,7 @@ export default function StaffWorkbenchPage() {
       </View>
       <View className="staff-utility-actions">
        <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
+       {inviteSession.organization?.selected && <Button className="staff-secondary-button" onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization.selected.name} · 切换机构</Button>}
        <Button className="staff-secondary-button staff-signout-button" onClick={()=>void switchAccount()}>退出登录</Button>
       </View>
       <Text className="staff-footnote">

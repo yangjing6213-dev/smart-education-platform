@@ -1,9 +1,8 @@
 import { CampusSelector } from "../../components/campus-selector";
 import { Button, Image, Input, Picker, Text, View } from "@tarojs/components";
-import brandLogo from "../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useMemo, useState } from "react";
-import { inviteSession } from "../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../auth/runtime-session";
 import { isNewPasswordValid, isNewUsernameValid } from "../../auth/invite-session";
 import { hasRoleAccess } from "../../auth/role-gate";
 import { accountHomeForRoles, navigateBackOrRedirect } from "../../navigation";
@@ -42,6 +41,7 @@ function errorMessage(error: unknown): string {
 }
 
 export default function AccountPage() {
+  const inviteSession = useOrganizationPageSession();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [tenantId, setTenantId] = useState("");
@@ -147,7 +147,8 @@ export default function AccountPage() {
 
   return (
     <View className="account-page" aria-busy={busy}>
-      <View className="account-brand"><Image className="account-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" /></View>
+      <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization?.selected?.name || "当前机构"} · 切换机构</Button>
+      <View className="account-brand">{inviteSession.brand.logo ? <Image className="account-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}</View>
       <View className="account-card account-heading">
         <Text className="account-title">我的账号</Text>
         <Text className="account-message" aria-live="polite">{message}</Text>

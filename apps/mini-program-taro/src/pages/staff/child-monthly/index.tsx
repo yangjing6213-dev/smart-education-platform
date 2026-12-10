@@ -2,7 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   CHILD_MONTHLY_FIELDS,
@@ -78,6 +78,7 @@ function messageFor(error: unknown): string {
 }
 
 export default function StaffChildMonthlyPage() {
+  const inviteSession = useOrganizationPageSession();
   const [view, setView] = useState<PageState>(empty);
   const [form, setForm] = useState<Form>(newForm);
   const [editing, setEditing] = useState<ChildMonthlyStaffReport | null>(null);
@@ -339,7 +340,7 @@ export default function StaffChildMonthlyPage() {
         <Text className="child-monthly-role">老师端</Text>
       </View>
       <View className="child-monthly-card">
-        <Text className="child-monthly-eyebrow">同芯学园 · 孩子成长</Text>
+        <Text className="child-monthly-eyebrow">{inviteSession.brand.name} · 孩子成长</Text>
         <Text className="child-monthly-title">孩子月度报告</Text>
         <Text className="child-monthly-copy">
           按月份整理每位孩子的四项成长摘要。保存草稿后可提交负责人审核。

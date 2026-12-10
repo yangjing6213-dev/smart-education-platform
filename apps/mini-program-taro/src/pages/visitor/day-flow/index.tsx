@@ -1,3 +1,4 @@
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { useState } from "react";
 import { Button, Image, Text, View } from "@tarojs/components";
@@ -21,7 +22,7 @@ const DAY_FLOW_STEPS = [
   },
 ];
 
-export default function VisitorDayFlow() {
+function VisitorDayFlow() {
   const [activeStep, setActiveStep] = useState(0);
 
   return (
@@ -69,3 +70,5 @@ export default function VisitorDayFlow() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorDayFlow, "day-flow");

@@ -8,7 +8,7 @@ import {
   View,
 } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { communityId } from "../community/client";
 import {
@@ -68,6 +68,7 @@ export function DirectoryPanel({
   role: "admin" | "staff" | "parent";
   verified?: boolean;
 }) {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<DirectoryPayload>(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取名单…"),
@@ -246,7 +247,7 @@ export function DirectoryPanel({
     <View className="community-mini mini-directory mini-workspace">
       {role !== "parent" ? (
         <View className="mini-home-header">
-          <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}>
+          <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
             返回首页
           </Button>
         </View>

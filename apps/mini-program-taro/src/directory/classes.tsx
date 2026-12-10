@@ -1,7 +1,7 @@
 import Taro from "@tarojs/taro";
 import { Button, Input, Text, View } from "@tarojs/components";
 import { useEffect, useState } from "react";
-import { inviteSession } from "../auth/runtime-session";
+import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import {
   parseDirectoryClassList,
@@ -9,6 +9,7 @@ import {
   type DirectoryClassRow,
 } from "../../../../packages/contracts/src/campus-directory";
 export function ClassDirectory() {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<DirectoryClassList>(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取班级…"),

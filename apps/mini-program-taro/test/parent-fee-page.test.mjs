@@ -248,7 +248,7 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false } = {}) {
       if (name === "@tarojs/components") return { Button: "Button", Image: "Image", Text: "Text", View: "View" };
       if (name.endsWith("/fee-collections")) return collections;
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
-      if (name.endsWith("/runtime-session")) return { inviteSession: session };
+      if (name.endsWith("/runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
       if (name.endsWith("/role-gate")) return roles;
       if (name.endsWith("/parent-fees")) return feesModule;
       if (name.endsWith(".css")) return {};

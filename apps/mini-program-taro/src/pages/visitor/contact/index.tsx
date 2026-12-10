@@ -1,3 +1,6 @@
+import type { PublicOrganization } from "../../../organization/public-entry";
+import { scopedPublicReference } from "../../../auth/runtime-session";
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { Button, Image, Input, Picker, Switch, Text, View } from "@tarojs/components";
 import { useState } from "react";
@@ -8,7 +11,7 @@ import {
 import { communityId } from "../../../community/client";
 import { INSTITUTION_CULTURE, INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 const topics = Object.entries(WEB_CONTACT_TOPICS);
-export default function ContactPage() {
+function ContactPage({organization}:{organization?:PublicOrganization}) {
   const [name, setName] = useState(""),
     [phone, setPhone] = useState(""),
     [topic, setTopic] = useState(0),
@@ -36,7 +39,8 @@ export default function ContactPage() {
       )
         throw new Error("咨询服务尚未配置。");
       const target = new URL("/public/contact-requests", base);
-      target.searchParams.set("public_ref", __TARO_PUBLIC_REFERENCE__);
+      if(!organization?.publicRef || scopedPublicReference()!==organization.publicRef) throw new Error("机构已切换，请重新填写。");
+      target.searchParams.set("public_ref", organization.publicRef);
       const response = await Taro.request({
         url: target.toString(),
         method: "POST",
@@ -133,3 +137,5 @@ export default function ContactPage() {
     </View>
   );
 }
+
+export default withPublicOrganization(ContactPage, "contact");

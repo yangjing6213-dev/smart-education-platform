@@ -1,3 +1,4 @@
+import type { OrganizationAccess, OrganizationTransport } from "../organization/access.ts";
 import {parseLearningSafetyFilter} from "../../../../packages/contracts/src/campus-operations.ts";
 import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
@@ -47,6 +48,7 @@ type InviteSessionOptions = {
   readonly allowLocalHttp: boolean;
   readonly request: InviteRequest;
   readonly sessionStore: InviteSessionStore;
+  readonly organizations?: OrganizationAccess;
 };
 
 type Identity = {
@@ -144,7 +146,7 @@ function payload(value: unknown): unknown {
   return object(value) && "data" in value ? value.data : undefined;
 }
 
-function identity(value: unknown): Identity {
+function identity(value: unknown, organizationId?: string): Identity {
   if (
     !object(value) ||
     typeof value.actor_id !== "string" ||
@@ -161,9 +163,10 @@ function identity(value: unknown): Identity {
     (membership): membership is Record<string, unknown> =>
       object(membership) &&
       membership.status === "ACTIVE" &&
+      (!organizationId || membership.tenant_id === organizationId) &&
       Array.isArray(membership.capabilities),
   );
-  const projected = resolveWebsiteIdentity(value);
+  const projected = resolveWebsiteIdentity({ ...value, memberships });
   if (!projected) throw Object.assign(new Error("当前账号尚未开通可用服务。"), { statusCode: 403 });
   const roles: InviteRole[] = [projected.role === "admin" ? "ADMIN" : projected.role === "staff" ? "STAFF" : "PARENT"];
   return {
@@ -189,6 +192,7 @@ export class InviteSession {
   private readonly baseUrl: string | null;
   private readonly request: InviteRequest;
   private readonly sessionStore: InviteSessionStore;
+  public readonly organizations?: OrganizationAccess;
   private credential: StoredInviteSession | null = null;
   private temporarySession: StoredInviteSession | null = null;
   private current: InviteSessionSnapshot = signedOut();
@@ -198,6 +202,7 @@ export class InviteSession {
   public constructor(options: InviteSessionOptions) {
     this.baseUrl = origin(options.baseUrl, options.allowLocalHttp);
     this.request = options.request;
+    this.organizations = options.organizations;
     this.sessionStore = options.sessionStore;
   }
 
@@ -256,6 +261,7 @@ export class InviteSession {
   }
 
   private clearStoredSession(): void {
+    this.organizations?.reset();
     this.credential = null;
     this.temporarySession = null;
     try {
@@ -272,6 +278,7 @@ export class InviteSession {
       readonly data?: unknown;
       readonly accessToken?: string;
       readonly photoVersion?: number;
+      readonly organizationId?: string;
     },
   ): Promise<unknown> {
     if (!this.baseUrl)
@@ -279,6 +286,7 @@ export class InviteSession {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (options.data !== undefined) headers["Content-Type"] = options.photoVersion ? "image/png" : "application/json";
     if (options.photoVersion) headers["X-Record-Version"] = String(options.photoVersion);
+    if (options.organizationId) headers["x-organization-selection"] = options.organizationId;
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
     const response = await this.request(new URL(path, this.baseUrl).toString(), {
       method: options.method,
@@ -291,6 +299,7 @@ export class InviteSession {
       response.statusCode >= 300
     ) {
       const failure = Object.assign(new Error("账号服务未完成请求。"), { statusCode: response.statusCode });
+      if (object(response.data) && object(response.data.error) && typeof response.data.error.code === "string" && /^[A-Z_]{3,64}$/u.test(response.data.error.code)) Object.assign(failure, {code:response.data.error.code});
       if (/^\/staff\/teacher-attendance(?:[/?]|$)/u.test(path) && object(response.data) && object(response.data.error)) {
         const { code, distance_m, radius_m } = response.data.error;
         if (typeof code === "string" && /^[A-Z_]{3,40}$/u.test(code)) {
@@ -321,6 +330,8 @@ export class InviteSession {
     const attendanceMonth = method === "GET" && /^\/staff\/teacher-attendance\?month=20\d\d-(?:0[1-9]|1[0-2])$/u.test(path);
     if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
+    const epoch = this.organizations?.generation;
+    this.organizations?.guard(path);
     const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;
     const credential = this.credential;
@@ -328,10 +339,12 @@ export class InviteSession {
     if (required && !before.roles.includes(required)) throw Object.assign(new Error("当前账号不能进入此角色的服务。"), { statusCode: 403 });
 
     try {
-      const result = await this.send(path, { method, data, accessToken: credential.accessToken, ...(photoVersion ? { photoVersion } : {}) });
-      if (this.snapshot !== before) throw new Error("登录状态已变化，请重新读取。");
+      const result = await this.send(path, { method, data, accessToken: credential.accessToken, organizationId: this.organizations?.state.selected?.id, ...(photoVersion ? { photoVersion } : {}) });
+      if (this.snapshot !== before || this.organizations?.generation !== epoch) throw new Error("账号或机构已变化，请重新读取。");
       return result;
     } catch (cause) {
+      if (this.organizations?.generation !== epoch) throw new Error("机构已切换。");
+      this.organizations?.reject(cause, path);
       if (
         object(cause) &&
         cause.statusCode === 401 &&
@@ -374,8 +387,93 @@ export class InviteSession {
     return this.authenticated(path, "POST", bytes, version);
   }
 
+  private organizationRequest(accessToken: string): OrganizationTransport {
+    return (path, method, data, organizationId) => this.send(path, {method,data,accessToken,organizationId});
+  }
+
+  private controlRequest(): OrganizationTransport {
+    const saved=this.credential;
+    if (!saved || !this.matchesStorage(saved)) throw new Error("请先登录。");
+    return this.organizationRequest(saved.accessToken);
+  }
+
+  public async getPublicOrganization(path: string): Promise<unknown> {
+    if (!/^\/licensing\/(?:public-entry|(?:public|public-ref)\/[A-Za-z0-9._~-]{1,128})$/u.test(path)) throw new Error("公开入口无效。");
+    return this.send(path,{method:"GET"});
+  }
+
   private async readIdentity(accessToken: string): Promise<Identity> {
-    return identity(await this.send("/me", { method: "GET", accessToken }));
+    const access=this.organizations;
+    if (access) {
+      await access.refresh(this.organizationRequest(accessToken));
+      if (!access.state.selected || access.state.license?.status!=="ACTIVE") return {displayName:"已登录账号",roles:[],canWriteCareRecords:false,canReadMonthlyFeedback:false};
+    }
+    const epoch=access?.generation, organizationId=access?.state.selected?.id;
+    const raw=await this.send("/me",{method:"GET",accessToken,organizationId});
+    if (access?.generation!==epoch) throw new Error("机构已变化。");
+    return identity(raw,organizationId);
+  }
+
+  public async selectOrganization(id: string) {
+    if (!this.organizations) throw new Error("机构服务未配置。");
+    const request=this.controlRequest();
+    this.current={...signedOut("正在切换机构…"),status:"CHECKING"};
+    try {await this.organizations.select(id,request);}
+    finally {await this.restore();}
+    return this.snapshot;
+  }
+
+  public async redeemOrganizationCode(code: string, requestId: string) {
+    if (!this.organizations) throw new Error("机构服务未配置。");
+    await this.organizations.redeem(code,requestId,this.controlRequest());
+    return this.restore();
+  }
+
+  public async organizationEntryCode() {
+    const org=this.organizations?.state.selected,epoch=this.organizations?.generation;
+    if(!org || org.role!=="INSTITUTION_ADMIN")throw Error("需要机构管理员身份。");
+    const item=await this.controlRequest()("/licensing/entry-code","GET",undefined,org.id);
+    if(this.organizations?.generation!==epoch || !object(item) || item.page!=="pages/visitor/home/index" ||
+      item.scene!==org.slug || item.path!=="/pages/visitor/home/index?slug="+org.slug || typeof item.officialCodeAvailable!=="boolean")throw Error("机构入口暂时无法核实。");
+    return {path:item.path,officialCodeAvailable:item.officialCodeAvailable};
+  }
+
+  public async organizationEntryImage() {
+    const org=this.organizations?.state.selected,epoch=this.organizations?.generation;
+    const info=await this.organizationEntryCode();
+    if(!org || this.organizations?.generation!==epoch || !info.officialCodeAvailable)throw Error("微信小程序码服务尚未配置。");
+    const result=await this.controlRequest()("/licensing/entry-code","POST",undefined,org.id);
+    if(this.organizations?.generation!==epoch || !object(result) || result.mimeType!=="image/png" || typeof result.imageBase64!=="string" ||
+      result.imageBase64.length>2_800_000 || !/^iVBORw0KGgo[A-Za-z0-9+/=]+$/u.test(result.imageBase64))throw Error("微信小程序码暂时无法读取。");
+    return "data:image/png;base64,"+result.imageBase64;
+  }
+
+  public async licenseHistory() {
+    if (!this.organizations) throw new Error("机构服务未配置。");
+    return this.organizations.history(this.controlRequest());
+  }
+
+  public async checkOrganization() {
+    if (this.organizations && this.credential && this.current.status==="READY") await this.organizations.refresh(this.controlRequest());
+  }
+
+  public bindOrganizationPage() {
+    const session=this, epoch=this.organizations?.generation;
+    const valid=()=>session.organizations?.generation===epoch;
+    const guarded=<T>(run:()=>Promise<T>):Promise<T>=>{
+      if (!valid()) return Promise.reject(new Error("机构已切换，请重新进入页面。"));
+      return run().then(value=>{if(!valid())throw new Error("机构已切换。");return value;});
+    };
+    return {
+      get snapshot(){return valid()?session.snapshot:signedOut("机构已变化。");},
+      get organization(){return valid()?session.organizations?.state:undefined;},
+      restore:()=>valid()?session.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
+      logout:()=>guarded(()=>session.logout()),
+      getAuthenticated:(path:string)=>guarded(()=>session.getAuthenticated(path)),
+      postAuthenticated:(path:string,data:unknown)=>guarded(()=>session.postAuthenticated(path,data)),
+      patchAuthenticated:(path:string,data:unknown)=>guarded(()=>session.patchAuthenticated(path,data)),
+      postPhotoAuthenticated:(path:string,bytes:ArrayBuffer,version:number)=>guarded(()=>session.postPhotoAuthenticated(path,bytes,version)),
+    };
   }
 
   public async login(username: string, password: string, keepLogin = true): Promise<InviteSessionSnapshot> {

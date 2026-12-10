@@ -2,7 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   STAFF_MONTHLY_FIELDS,
@@ -65,6 +65,7 @@ const empty: ViewState = {
 };
 
 export default function StaffMonthlyPage() {
+  const inviteSession = useOrganizationPageSession();
   const [view, setView] = useState<ViewState>(empty);
   const [form, setForm] = useState<Form>(initialForm);
   const [editing, setEditing] = useState<StaffMonthlyRecord | null>(null);
@@ -321,7 +322,7 @@ export default function StaffMonthlyPage() {
         <Text className="staff-monthly-role">老师端</Text>
       </View>
       <View className="staff-monthly-card">
-        <Text className="staff-monthly-eyebrow">同芯学园 · 内部协作</Text>
+        <Text className="staff-monthly-eyebrow">{inviteSession.brand.name} · 内部协作</Text>
         <Text className="staff-monthly-title">班级月度总结</Text>
         <Text className="staff-monthly-copy">
           按月份整理班级整体情况。这里只填写和提交，审核与内部发布由负责人在管理网页完成。

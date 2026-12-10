@@ -1,8 +1,7 @@
 import { Button, Image, Picker, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   createHealthIncidentClient,
@@ -19,10 +18,6 @@ import "./index.css";
 
 type PageStatus = "LOADING" | "READY" | "ERROR";
 
-const client = createHealthIncidentClient({
-  get: (path) => inviteSession.getAuthenticated(path),
-  post: (path, body) => inviteSession.postAuthenticated(path, body),
-});
 
 function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
@@ -38,6 +33,11 @@ function errorMessage(error: unknown): string {
 }
 
 export default function StaffHealthReportPage() {
+  const inviteSession = useOrganizationPageSession();
+  const client = createHealthIncidentClient({
+    get: (path) => inviteSession.getAuthenticated(path),
+    post: (path, body) => inviteSession.postAuthenticated(path, body),
+  });
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可填报的学生…");
   const [students, setStudents] = useState<HealthIncidentStudentOption[]>([]);
@@ -189,11 +189,11 @@ export default function StaffHealthReportPage() {
   return (
     <View className="health-report-page">
       <View className="health-report-brand">
-        <Image className="health-report-brand-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="health-report-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
 
       <View className="health-report-card">
-        <Text className="health-report-eyebrow">同芯学园 · 老师任务</Text>
+        <Text className="health-report-eyebrow">{inviteSession.brand.name} · 老师任务</Text>
         <Text className="health-report-title">健康事项上报</Text>
         <Text className="health-report-copy">
           选择当前负责班级的学生，按固定选项记录并提交审核。

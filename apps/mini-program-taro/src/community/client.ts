@@ -1,3 +1,4 @@
+import { scopedPublicReference } from "../auth/runtime-session";
 import Taro from "@tarojs/taro";
 import {
   parseCommunityPayload,
@@ -19,6 +20,7 @@ export async function communityId(): Promise<string> {
   ].join("-");
 }
 export function publicCommunityUrl(path = ""): string {
+  const reference = scopedPublicReference();
   const base = new URL(__TARO_API_BASE_URL__);
   if (
     (base.protocol !== "https:" &&
@@ -32,11 +34,11 @@ export function publicCommunityUrl(path = ""): string {
     base.password ||
     base.search ||
     base.hash ||
-    !/^[A-Za-z0-9._~-]{1,128}$/u.test(__TARO_PUBLIC_REFERENCE__)
+    !/^[A-Za-z0-9._~-]{1,128}$/u.test(reference)
   )
     throw new Error("机构公开资料尚未配置。");
   const url = new URL("/public/community" + path, base);
-  url.searchParams.set("public_ref", __TARO_PUBLIC_REFERENCE__);
+  url.searchParams.set("public_ref", reference);
   return url.toString();
 }
 export async function loadPublicCommunity(): Promise<PublicCommunity> {

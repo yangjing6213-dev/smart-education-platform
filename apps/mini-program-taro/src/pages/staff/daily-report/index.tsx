@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import type { StaffDailyValues } from "../../../../../../packages/contracts/src/staff-daily";
 import {
@@ -60,6 +60,7 @@ function errorMessage(error: unknown): string {
 }
 
 export default function StaffDailyReportPage() {
+  const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可处理的工作日报…");
   const [records, setRecords] = useState<StaffDailyRecord[]>([]);

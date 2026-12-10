@@ -132,7 +132,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
         if (name === "@tarojs/components")
           return { Button: "Button", Picker: "Picker", Text: "Text", View: "View" };
         if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
-        if (name.endsWith("runtime-session")) return { inviteSession: facade };
+        if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(facade, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("website-role")) return websiteRoles;
         if (name.endsWith("child-monthly")) return client;

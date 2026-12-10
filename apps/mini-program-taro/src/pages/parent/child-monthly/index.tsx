@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   CHILD_MONTHLY_FIELDS,
@@ -39,6 +39,7 @@ function messageFor(error: unknown): string {
 }
 
 export default function ParentChildMonthlyPage() {
+  const inviteSession = useOrganizationPageSession();
   const [view, setView] = useState<PageState>(empty);
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const viewRef = useRef(view);
@@ -181,7 +182,7 @@ export default function ParentChildMonthlyPage() {
         <Text className="child-monthly-role">家长端</Text>
       </View>
       <View className="child-monthly-card">
-        <Text className="child-monthly-eyebrow">同芯学园 · 家长服务</Text>
+        <Text className="child-monthly-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="child-monthly-title">孩子成长月报</Text>
         <Text className="child-monthly-copy">
           查看负责人审核并发布的月度成长摘要；报告只显示已授权关系内的内容。

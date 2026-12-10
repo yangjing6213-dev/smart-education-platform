@@ -23,14 +23,14 @@ import {
   statusNames,
 } from "../../../attendance/staff-attendance";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { inviteSession } from "../../../auth/runtime-session";
-import brandLogo from "../../../assets/brand-logo.png";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import "./index.css";
 
 const reviewLabels = { PENDING: "待审核", APPROVED: "已通过", RETURNED: "已退回" };
 type Tab = "today" | "history";
 
 export default function StaffAttendancePage() {
+  const inviteSession = useOrganizationPageSession();
   const [tab, setTab] = useState<Tab>("today");
   const [report, setReport] = useState<StaffAttendanceView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -235,10 +235,10 @@ export default function StaffAttendancePage() {
   return (
     <View className="att-page">
       <View className="att-line att-header">
-        <Image className="att-logo" src={brandLogo} mode="aspectFit" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="att-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
         <Button
           className="att-action mini-home-return"
-          onClick={() => void Taro.redirectTo({ url: "/pages/visitor/home/index" })}
+          onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}
         >
           返回首页
         </Button>

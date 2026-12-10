@@ -108,7 +108,7 @@ export async function mountParentBindingPage(options = {}) {
         );
       }
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
-      if (name.endsWith("runtime-session")) return { inviteSession: facade };
+      if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(facade, {brand:{name:"模拟机构",logo:""}}) };
       if (name.endsWith("role-gate")) return roleGate;
       if (name === "../../../navigation") return navigation;
       if (name.endsWith("parent-binding")) return binding;

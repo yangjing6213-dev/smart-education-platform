@@ -1,3 +1,5 @@
+import type { PublicOrganization } from "../../../organization/public-entry";
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { useMemo, useState } from "react";
 import { Button,Image, Picker, Text, View } from "@tarojs/components";
@@ -7,7 +9,7 @@ import {
 import {usePublicCampusActivities} from "../../../public/use-campus-activities";
 import "./index.css";
 
-export default function VisitorActivities() {
+function VisitorActivities({organization}: {organization?:PublicOrganization} = {}) {
   const [selectedDate, setSelectedDate] = useState("");
   const {activities:published,error,loading,reload}=usePublicCampusActivities();
   const activities = useMemo(
@@ -29,7 +31,7 @@ export default function VisitorActivities() {
       </View>
 
       <View className="activities-heading">
-        <Text className="activities-eyebrow">同芯学园 · 访客公开信息</Text>
+        <Text className="activities-eyebrow">{organization?.name || "机构"} · 访客公开信息</Text>
         <Text className="activities-title">活动分享</Text>
         <Text className="activities-intro">
           看看课后时光里的创作、阅读与小小发现。
@@ -99,3 +101,5 @@ export default function VisitorActivities() {
     </View>
   );
 }
+
+export default withPublicOrganization(VisitorActivities, "activities");

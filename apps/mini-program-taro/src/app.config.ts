@@ -10,6 +10,7 @@ export default defineAppConfig({
     "pages/visitor/activities/index",
     "pages/visitor/activity-detail/index",
     "pages/auth/login/index",
+    "pages/organization/index",
     "pages/account/index",
     "pages/usage-guide/index",
     "pages/parent/home/index",
@@ -48,7 +49,7 @@ export default defineAppConfig({
   window: {
     navigationBarBackgroundColor: "#F5F8EC",
     navigationBarTextStyle: "black",
-    navigationBarTitleText: "同芯学园",
+    navigationBarTitleText: "机构服务",
     backgroundColor: "#F5F8EC",
   },
   style: "v2",

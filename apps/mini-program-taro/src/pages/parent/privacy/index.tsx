@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { selectedCampus } from "../../../campus/current-campus";
 import { loadParentGuardianRelationships } from "../../../binding/parent-binding";
@@ -20,6 +20,7 @@ import {
 } from "../../../../../../packages/contracts/src/campus-governance";
 import "../../admin/operations/index.css";
 export default function Page() {
+  const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<GovernanceCatalog | null>(null),
     [children, setChildren] = useState<{ id: string; label: string; bindingId: string }[]>([]),
     [selected, setSelected] = useState(""),

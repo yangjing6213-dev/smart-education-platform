@@ -1,9 +1,10 @@
+import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
 import { Button, Image, Text, View } from "@tarojs/components";
 import { useEffect, useState } from "react";
 import { loadPublicCommunity, publicCommunityUrl } from "../../../community/client";
 import type { PublicCommunity } from "../../../../../../packages/contracts/src/website-community";
-export default function TeachersPage() {
+function TeachersPage() {
   const [data, setData] = useState<PublicCommunity | null>(null),
     [message, setMessage] = useState("正在读取…");
   async function load() {
@@ -46,3 +47,5 @@ export default function TeachersPage() {
     </View>
   );
 }
+
+export default withPublicOrganization(TeachersPage, "teachers");

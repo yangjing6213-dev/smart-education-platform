@@ -1,10 +1,9 @@
 import { DirectoryPanel } from "../../../directory/panel";
 import { Button, Image, Picker, Switch, Text, View } from "@tarojs/components";
-import brandLogo from "../../../assets/brand-logo.png";
 import { MiniPeopleSearch } from "../../../directory/people-search";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
-import { inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   loadParentLearningSummary,
@@ -91,6 +90,7 @@ function LearningControls({
   readonly onBusyChange: (busy: boolean) => void;
   readonly onSaved: (value: ParentLearningControl) => void;
 }) {
+  const inviteSession = useOrganizationPageSession();
   const [settings, setSettings] = useState<ParentLearningSettings>({
     enabled: control.enabled,
     maxDurationMinutes: control.maxDurationMinutes,
@@ -226,6 +226,7 @@ function LearningControls({
 }
 
 export default function ParentHomePage() {
+  const inviteSession = useOrganizationPageSession();
   const [displayName, setDisplayName] = useState("");
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在确认家长服务权限…");
@@ -342,7 +343,7 @@ export default function ParentHomePage() {
 
   function returnToVisitor() {
     contextVersion.current += 1;
-    void Taro.redirectTo({ url: "/pages/visitor/home/index" });
+    void Taro.redirectTo({ url: inviteSession.publicHome });
   }
 
   function openBinding() {
@@ -402,12 +403,13 @@ export default function ParentHomePage() {
   return (
     <View className="parent-learning-page">
       <View className="parent-brand">
-        <Image className="parent-brand-logo" src={brandLogo} mode="widthFix" ariaLabel="同芯学园" />
+        {inviteSession.brand.logo ? <Image className="parent-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
         <Button className="parent-button parent-button-secondary parent-home-button mini-home-return" onClick={returnToVisitor}>
           返回首页
         </Button>
       </View>
 
+      {inviteSession.organization?.selected && <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization.selected.name} · 切换机构</Button>}
       {status === "READY" && <MiniPeopleSearch role="PARENT" />}
       <View className="parent-intro">
         <Text className="parent-title">孩子学习摘要</Text>
