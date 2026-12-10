@@ -11,6 +11,7 @@ import {
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { WEBSITE_USAGE_GUIDES } from "../packages/contracts/src/website-usage-guide.ts";
 
 const limits = { entries: 50_000, bytes: 1024 ** 3, fileBytes: 256 * 1024 ** 2, depth: 100 };
 const licenseName = /^(?:licen[cs]e|copying|notice)(?:[._-].*)?$/iu;
@@ -241,6 +242,23 @@ export function packageNextStandalone({
   totalBytes = [...files.values()].reduce((total, file) => total + file.bytes, 0);
   addTree(path.join(appRoot, "public"), `apps/${app}/public`, false);
   addTree(path.join(buildRoot, "static"), `apps/${app}/${distDir}/static`, true);
+
+  const guideSegment = app === "admin-web" ? "admin" : "web";
+  const guidePage = `apps/${app}/${distDir}/server/app/${guideSegment}/usage-guide/page.js`;
+  if (files.has(guidePage.toLowerCase())) {
+    const guides = app === "admin-web"
+      ? [WEBSITE_USAGE_GUIDES.admin]
+      : [WEBSITE_USAGE_GUIDES.parent, WEBSITE_USAGE_GUIDES.staff];
+    for (const { screenshot } of guides.flat()) {
+      if (!screenshot) continue;
+      if (!/^[a-z0-9-]+\.webp$/u.test(screenshot.file)) throw Error("INVALID_GUIDE_SCREENSHOT");
+      const relative = `docs/user-guides/screenshots/website/${screenshot.file}`;
+      const asset = path.join(sourceRoot, relative);
+      rejectAncestorLinks(asset);
+      if (!inspect(asset)?.isFile()) throw Error("USAGE_GUIDE_SCREENSHOT_MISSING: " + screenshot.file);
+      walk(asset, relative, sourceRoot);
+    }
+  }
 
   // Next's trace can omit adjacent licenses. Match source package bytes before adding them.
   for (const file of [...files.values()]) {

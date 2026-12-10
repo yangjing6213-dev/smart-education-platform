@@ -121,6 +121,32 @@ for (const [app, distDir] of [
   });
 }
 
+const guideDirectory = "docs/user-guides/screenshots/website";
+for (const [app, segment, screenshots] of [
+  ["admin-web", "admin", ["admin-workbench.webp", "admin-classes.webp"]],
+  ["user-web", "web", ["parent-home.webp", "parent-binding.webp", "staff-workbench.webp", "staff-attendance.webp"]],
+]) {
+  test(`${app} packages the private guide screenshots with the standalone site`, () => {
+    const f = fixture(app);
+    write(path.join(f.standalone, "apps", app, ".next/server/app", segment, "usage-guide/page.js"), "");
+    for (const name of screenshots) {
+      write(path.join(f.options.sourceRoot, guideDirectory, name), Buffer.from(name));
+    }
+    const result = packageNextStandalone(f.options);
+    for (const name of screenshots) {
+      const relative = guideDirectory + "/" + name;
+      assert.equal(result.files.find((file) => file.path === relative)?.sha256, hash(Buffer.from(name)));
+      assert.equal(readFileSync(path.join(f.options.destination, relative), "utf8"), name);
+    }
+  });
+}
+
+test("a built guide cannot be packaged with missing screenshots", () => {
+  const f = fixture("admin-web");
+  write(path.join(f.standalone, "apps/admin-web/.next/server/app/admin/usage-guide/page.js"), "");
+  rejectWithoutOutput(f, /USAGE_GUIDE_SCREENSHOT_MISSING/u);
+});
+
 test("existing destinations are rejected without overwriting their contents", () => {
   const f = fixture();
   write(path.join(f.options.destination, "keep.txt"), "keep");
