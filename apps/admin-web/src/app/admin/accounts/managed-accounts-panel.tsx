@@ -375,7 +375,7 @@ export function ManagedAccountsPanel() {
                 <button className={styles.primary} type="submit"
                   aria-describedby={createError ? "managed-account-create-error" : undefined}
                   disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
-                {createError && <p className={styles.createError} id="managed-account-create-error" role="alert">{createError}</p>}
+                {createError && <span className={styles.createError} id="managed-account-create-error" role="alert">{createError}</span>}
               </div>
             </form>
           </section>

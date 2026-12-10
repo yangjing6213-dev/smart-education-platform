@@ -2476,6 +2476,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         await mkdir(evidenceDir, { recursive: true });
         await page.screenshot({ path: resolve(evidenceDir, "desktop.png"), fullPage: true });
       }
+    } else if (href === "/admin/learning") {
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      await page.locator("[data-learning-institution-setting]").getByRole("button", {
+        name: "开启学习辅助", exact: true,
+      }).waitFor();
     } else if (href === "/admin/workbench") {
       const quickLinks = page.getByRole("region", { name: "常用工作", exact: true });
       for (const destination of ["/admin/binding-review", "/admin/care-record-review", "/admin/home-content", "/admin/public-teachers"]) {
@@ -3444,7 +3449,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.locator(href === "/admin/campus-people" ? "[data-directory-state=READY]" : "[data-community-state=READY]").waitFor();
     } else {
-      assert.equal(await page.locator(".migration-notice").count(), 1);
+      assert.equal(await page.locator(".migration-notice").count(), 1, href);
     }
   }
 
