@@ -13,7 +13,11 @@ const relativeArtifacts = relative(resolve(root, "artifacts"), artifacts);
 assert.ok(relativeArtifacts && !relativeArtifacts.startsWith("..") && !isAbsolute(relativeArtifacts));
 
 test("login navigation returns to the visitor home and mobile menu closes accessibly", { timeout: 90000 }, async (t) => {
-  const browser = await startNextBrowser(t, { repositoryRoot: root, skipLegacyApi: true });
+  const browser = await startNextBrowser(t, {
+    repositoryRoot: root,
+    skipLegacyApi: true,
+    licensedPublicRef: "synthetic-account-navigation",
+  });
   const errors = [];
   const page = await browser.connectPage((method, params) => {
     if (method === "Runtime.exceptionThrown")
@@ -97,6 +101,7 @@ test("account updates persist and desktop and mobile navigation return each user
   let apiBase;
   const browser = await startNextBrowser(t, {
     repositoryRoot: root,
+    licensedPublicRef: "synthetic-account-navigation",
     startInviteApi: async () => {
       const staff = {
         ...account,

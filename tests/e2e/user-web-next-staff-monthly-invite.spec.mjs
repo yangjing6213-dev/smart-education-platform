@@ -269,7 +269,7 @@ test(
     isolatedUrl.pathname = "/" + databaseName;
     assert.notEqual(isolatedUrl.pathname, rootUrl.pathname);
     const newClient = (connectionString) =>
-      new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+      new PrismaClient({ adapter: new PrismaPg({ connectionString, options: "-c timezone=UTC" }) });
     const adminDatabase = newClient(rootUrl.href);
     let created = false,
       prisma,
@@ -326,7 +326,19 @@ test(
       };
       const people = [writer, reviewer];
       await prisma.tenant.create({
-        data: { id: tenantId, name: "合成月度机构", slug: `monthly-${tenantId}`, status: "ACTIVE" },
+        data: {
+          id: tenantId,
+          name: "合成月度机构",
+          slug: `monthly-${tenantId.slice(0, 8)}`,
+          status: "ACTIVE",
+          licensing: {
+            create: {
+              startsAt: new Date(Date.now() - 60_000),
+              endsAt: new Date(Date.now() + 86_400_000),
+              features: ["core"],
+            },
+          },
+        },
       });
       await prisma.campus.create({
         data: { id: campusId, tenantId, name: "合成月度校区", status: "ACTIVE" },
@@ -339,6 +351,7 @@ test(
           id: person.membershipId,
           tenantId,
           userId: person.userId,
+          role: person === writer ? "STAFF" : "INSTITUTION_ADMIN",
           status: "ACTIVE",
         })),
       });
@@ -459,6 +472,7 @@ test(
           const browser = await startNextBrowser(browserTest, {
             repositoryRoot,
             skipLegacyApi: true,
+            nativeLicensing: true,
           });
           const userEvents = monitor(browser.baseUrl, "login"),
             adminEvents = monitor(adminOrigin, "login");

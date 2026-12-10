@@ -32,7 +32,7 @@ test("prebuilt API and Next start with isolated sessions, both clocks, and owned
       const compiledApi = browserApiModuleUrl(repositoryRoot, "local-synthetic/server.js");
       const before = await stat(compiledApi);
       const started = Date.now();
-      const harness = await startNextBrowser(subtest, { repositoryRoot, fixedNow });
+      const harness = await startNextBrowser(subtest, { repositoryRoot, fixedNow, licensedPublicRef: "synthetic-startup-campus" });
       ({ apiBaseUrl, baseUrl } = harness);
       subtest.diagnostic(`${mode}: API + Next + browser ready in ${Date.now() - started}ms`);
       assert.equal((await stat(compiledApi)).mtimeMs, before.mtimeMs, "E2E must not rebuild API");
@@ -85,6 +85,11 @@ test("prebuilt API and Next start with isolated sessions, both clocks, and owned
       assert.deepEqual(errors, []);
       await mkdir(artifactRoot, { recursive: true });
       await capture(page, resolve(artifactRoot, `startup-${mode}.png`));
+      harness.organizationFixture.disablePublicEntry();
+      await navigate(page, baseUrl + "/home", "location.pathname === '/web/org' && document.querySelector('h1')");
+      assert.equal(await evaluate(page, "document.querySelector('h1').textContent"), "机构服务入口");
+      assert.equal(await evaluate(page, "!!document.querySelector('[data-official-institution-profile]')"), false);
+      assert.match(await evaluate(page, "document.querySelector('main').innerText"), /登录并选择机构/u);
     });
     for (const url of [apiBaseUrl, baseUrl].filter(Boolean)) {
       await assert.rejects(

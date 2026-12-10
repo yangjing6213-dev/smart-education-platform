@@ -279,6 +279,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     runtime = await startNextBrowser(t, {
       repositoryRoot,
       startInviteApi: async () => roleApiUrl,
+      licensedPublicRef: publicRef,
     });
   } finally {
     if (oldApi === undefined) delete process.env.PUBLIC_API_BASE_URL;

@@ -12,6 +12,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { governancePolicies } from "../../packages/contracts/src/campus-governance.ts";
+import { startOrganizationFixture } from "./helpers/user-web-organization-fixture.mjs";
 import { watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from "./helpers/owned-local-lifecycle.mjs";
 import {
   capture,
@@ -429,6 +430,7 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
   await access(nextCli);
   const nextPort = await freePort();
   const baseUrl = `http://127.0.0.1:${nextPort}`;
+  const organization = await startOrganizationFixture(t, { memberApi: apiUrl });
   const nextProcess = spawn(
     process.execPath,
     [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(nextPort)],
@@ -440,7 +442,7 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
         CI: "1",
         NEXT_TELEMETRY_DISABLED: "1",
         TASK20_NEXT_DIST_DIR: process.env.TASK20_NEXT_DIST_DIR ?? ".next-task20-a1-131",
-        USER_WEB_LOCAL_NEST_API: apiUrl,
+        USER_WEB_LOCAL_NEST_API: organization.origin,
         USER_WEB_LOCAL_PREVIEW: "true",
         USER_WEB_NEST_API_BASE_URL: "",
         USER_WEB_LOCAL_SYNTHETIC_API: "",

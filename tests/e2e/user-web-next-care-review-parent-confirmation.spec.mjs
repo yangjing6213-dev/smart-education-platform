@@ -326,9 +326,14 @@ test("employee submission, owner review and publication, and parent acknowledgme
   });
   await evaluate(page, "window.scrollTo(0,0); document.fonts.ready.then(() => true)");
   await capture(page, join(artifactRoot, "browser", "parent-home-desktop.png"));
-  const headerHasTriangle = await evaluate(page,
-    `document.querySelectorAll(".header-action").length === 0 && document.querySelector(".brand").getAttribute("href") === "/home"`);
-  assert.equal(headerHasTriangle, true, "桌面页头主按钮保留家长首页链接并使用三角图标。");
+  const brandLink = await evaluate(page, `({
+    actionCount: document.querySelectorAll(".header-action").length,
+    href: document.querySelector(".brand").getAttribute("href"),
+  })`);
+  assert.deepEqual(brandLink, { actionCount: 0, href: "/web/org/synthetic-school" });
+  const publicHome = await fetch(browser.baseUrl + brandLink.href);
+  assert.equal(publicHome.status, 200, "家长页头链接应进入本机构公开首页。");
+  assert.match(await publicHome.text(), /<h1>同芯学园<\/h1>/u);
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 390,
     height: 844,
@@ -464,9 +469,11 @@ test("employee submission, owner review and publication, and parent acknowledgme
   }
 
   await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] a[href="/web/parent/pickup"]');
-  await waitForExpression(page, "location.pathname === '/web/parent/pickup'",
-    "从常用服务应能进入接送安排。");
-  await clickParentControl(page, 'main a[href="/web/parent/home"]');
+  const backToParent = 'main a[href="/web/parent/home"]';
+  await waitForExpression(page,
+    `location.pathname === '/web/parent/pickup' && document.querySelector(${JSON.stringify(backToParent)})`,
+    "从常用服务应能进入接送安排并显示返回家长首页的入口。");
+  await clickParentControl(page, backToParent);
   await waitForExpression(page, "location.pathname === '/web/parent/home'",
     "接送安排应能返回家长首页。");
 });

@@ -11,6 +11,7 @@ import { clearTimeout, setTimeout } from "node:timers";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL, URL } from "node:url";
 import { browserApiModuleUrl } from "./release-browser-paths.mjs";
+import { startOrganizationFixture } from "./user-web-organization-fixture.mjs";
 import { watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from "./owned-local-lifecycle.mjs";
 
 async function findBrowser() {
@@ -250,7 +251,10 @@ export async function capture(page, path, fullPage = false) {
 
 export async function startNextBrowser(
   t,
-  { repositoryRoot, fixedNow, withAdmin = false, skipLegacyApi = false, startInviteApi } = {},
+  {
+    repositoryRoot, fixedNow, withAdmin = false, skipLegacyApi = false,
+    startInviteApi, licensedPublicRef, nativeLicensing = false,
+  } = {},
 ) {
   assert.ok(!withAdmin || fixedNow === undefined, "联合管理端测试不能使用固定时钟。");
   assert.ok(
@@ -351,6 +355,10 @@ export async function startNextBrowser(
     assert.equal(invitedUrl.hostname, "127.0.0.1");
     assert.ok(invitedUrl.port);
   }
+  const memberApi = invitedApiUrl || process.env.USER_WEB_LOCAL_NEST_API || (withAdmin ? apiBaseUrl : undefined);
+  const organizationFixture = nativeLicensing
+    ? undefined
+    : await startOrganizationFixture(t, { memberApi, publicRef: licensedPublicRef });
   nextProcess = spawn(
     process.execPath,
     [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(port)],
@@ -362,12 +370,9 @@ export async function startNextBrowser(
         NEXT_TELEMETRY_DISABLED: "1",
         CI: "1",
         USER_WEB_LOCAL_SYNTHETIC_API: apiBaseUrl ?? "",
-        ...(invitedApiUrl
-          ? { USER_WEB_LOCAL_NEST_API: invitedApiUrl }
-          : withAdmin && apiBaseUrl && process.env.USER_WEB_LOCAL_NEST_API === undefined
-            ? { USER_WEB_LOCAL_NEST_API: apiBaseUrl }
-            : {}),
-        USER_WEB_NEST_API_BASE_URL: skipLegacyApi ? "" : process.env.USER_WEB_NEST_API_BASE_URL,
+        USER_WEB_LOCAL_NEST_API: organizationFixture?.origin ?? memberApi ?? "",
+        USER_WEB_NEST_API_BASE_URL: "",
+        ...(licensedPublicRef && { PUBLIC_CAMPUS_REF: licensedPublicRef }),
         USER_WEB_LOCAL_PREVIEW: "true",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -420,6 +425,7 @@ export async function startNextBrowser(
     baseUrl,
     apiBaseUrl,
     adminBaseUrl: adminRuntime?.ready.admin,
+    organizationFixture,
     get nextOutput() {
       return nextOutput;
     },

@@ -481,7 +481,11 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   assert.deepEqual(
     await evaluate(
       page,
-      "Array.from(document.querySelectorAll('[data-invite-service]')).map(link=>new URL(link.href).pathname)",
+      `Promise.all(Array.from(document.querySelectorAll('[data-invite-service]'), async (link) => {
+        const response = await fetch(link.href, { credentials: 'same-origin', cache: 'no-store' });
+        await response.body?.cancel();
+        return response.ok ? new URL(response.url).pathname : null;
+      }))`,
     ),
     ["/web/parent/home"],
   );

@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
+import { startOrganizationFixture } from "./helpers/user-web-organization-fixture.mjs";
 import {
   capture,
   clickParentControl,
@@ -190,8 +191,9 @@ test(
         (key) => [key, process.env[key]],
       ),
     );
-    process.env.USER_WEB_LOCAL_NEST_API = invitedBase;
-    process.env.ADMIN_WEB_LOCAL_NEST_API = invitedBase;
+    const organization = await startOrganizationFixture(t, { memberApi: invitedBase });
+    process.env.USER_WEB_LOCAL_NEST_API = organization.origin;
+    process.env.ADMIN_WEB_LOCAL_NEST_API = organization.origin;
     delete process.env.USER_WEB_NEST_API_BASE_URL;
     t.after(() => {
       for (const [key, value] of Object.entries(previous)) {
@@ -218,7 +220,7 @@ test(
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-    const harness = await startNextBrowser(t, { repositoryRoot, withAdmin: true });
+    const harness = await startNextBrowser(t, { repositoryRoot, withAdmin: true, nativeLicensing: true });
     const { baseUrl, apiBaseUrl, adminBaseUrl } = harness;
     assert.equal(apiBaseUrl, "http://127.0.0.1:4319");
     assert.ok(adminBaseUrl, "负责人管理页面必须由同一个本机管理启动器提供。");

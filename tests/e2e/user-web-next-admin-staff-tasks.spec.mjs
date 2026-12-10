@@ -10,6 +10,7 @@ import test from "node:test";
 import "./helpers/owned-rsc-observer.test.mjs";
 import { hashValue, isCompletedRouteCancellation } from "./helpers/owned-rsc-observer.mjs";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
+import { startOrganizationFixture } from "./helpers/user-web-organization-fixture.mjs";
 import {
   capture,
   clickParentControl,
@@ -422,8 +423,9 @@ test(
         "TASK20_OWNED_RSC_DIRECTORY",
       ],
       before = keys.map((key) => process.env[key]);
-    process.env.USER_WEB_LOCAL_NEST_API = invitedBase;
-    process.env.ADMIN_WEB_LOCAL_NEST_API = invitedBase;
+    const organization = await startOrganizationFixture(t, { memberApi: invitedBase });
+    process.env.USER_WEB_LOCAL_NEST_API = organization.origin;
+    process.env.ADMIN_WEB_LOCAL_NEST_API = organization.origin;
     delete process.env.USER_WEB_NEST_API_BASE_URL;
     const wireDirectory = await mkdtemp(join(artifactsRoot, "owned-rsc-"));
     process.env.TASK20_OWNED_RSC_DIRECTORY = wireDirectory;
@@ -437,7 +439,7 @@ test(
         else process.env[key] = before[index];
       }),
     );
-    const harness = await startNextBrowser(t, { repositoryRoot, withAdmin: true });
+    const harness = await startNextBrowser(t, { repositoryRoot, withAdmin: true, nativeLicensing: true });
     const { baseUrl, apiBaseUrl, adminBaseUrl } = harness;
     assert.equal(new URL(apiBaseUrl).port, "4319", "两个实际网页必须共用唯一管理端本机API。");
     for (const [origin, path] of [

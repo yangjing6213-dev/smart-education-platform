@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import {
@@ -97,7 +97,11 @@ test("published public content works through Nest; drafts, private and other sco
   process.env.PUBLIC_CAMPUS_REF = publicRef;
   let runtime;
   try {
-    runtime = await startNextBrowser(t, { repositoryRoot: root, skipLegacyApi: true });
+    runtime = await startNextBrowser(t, {
+      repositoryRoot: root,
+      skipLegacyApi: true,
+      licensedPublicRef: publicRef,
+    });
   } finally {
     if (previousBase === undefined) delete process.env.PUBLIC_API_BASE_URL;
     else process.env.PUBLIC_API_BASE_URL = previousBase;
@@ -247,4 +251,10 @@ test("published public content works through Nest; drafts, private and other sco
   const errorPage = await unavailable.text();
   assert.match(errorPage, /公开机构资料暂时无法读取/);
   assert.doesNotMatch(errorPage, /合成公开活动|EDITOR_NOTE_MUST_STAY_PRIVATE/);
+  runtime.organizationFixture.disablePublicEntry();
+  const unconfigured = await fetch(runtime.baseUrl + "/web/visitor/institution");
+  const neutral = await unconfigured.text();
+  assert.equal(new URL(unconfigured.url).pathname, "/web/org");
+  assert.match(neutral, /登录并选择机构/u);
+  assert.doesNotMatch(neutral, /做有温度的教育|EDITOR_NOTE_MUST_STAY_PRIVATE/u);
 });
