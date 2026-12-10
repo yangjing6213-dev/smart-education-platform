@@ -1,4 +1,4 @@
-/* global process, URL, navigator, document */
+/* global process, URL, navigator, document, window, Request, sessionStorage */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
@@ -178,11 +178,44 @@ test(
     await multi.getByRole("listitem").filter({ hasText: users.a.name }).getByRole("button").click();
     await visible(multi.getByRole("link", { name: "授权码管理", exact: true }));
     const oldPage = await multiContext.newPage();
+    const readMarker = "synthetic-pending-organization-read";
+    await oldPage.addInitScript((marker) => {
+      const send = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        if (input instanceof Request && input.headers.has(marker)) {
+          input.signal.addEventListener("abort", () => sessionStorage.setItem(marker, "aborted"), { once: true });
+        }
+        return send(input, init);
+      };
+    }, readMarker);
     await oldPage.goto(origin + "/admin/institution");
     await oldPage.goto(origin + "/admin/licensing");
-    await multi.getByRole("link", { name: "选择机构", exact: true }).click();
-    await multi.getByRole("listitem").filter({ hasText: users.b.name }).getByRole("button").click();
-    await oldPage.waitForURL("**/web/parent/home", { timeout: 20000 });
+    await visible(oldPage.getByLabel("激活码 / 续期码"));
+    const authorizedRead = Promise.withResolvers();
+    const releaseRead = Promise.withResolvers();
+    await oldPage.route("**/api/admin/me", async (route) => {
+      if (!(readMarker in route.request().headers())) return route.continue();
+      const upstream = await route.fetch();
+      try {
+        authorizedRead.resolve(upstream.status());
+        await releaseRead.promise;
+        await route.fulfill({ response: upstream });
+      } finally {
+        await upstream.dispose();
+      }
+    });
+    try {
+      await oldPage.evaluate((marker) => {
+        void window.fetch("/api/admin/me", { headers: { [marker]: "1" } }).catch(() => {});
+      }, readMarker);
+      assert.equal(await authorizedRead.promise, 200);
+      await multi.getByRole("link", { name: "选择机构", exact: true }).click();
+      await multi.getByRole("listitem").filter({ hasText: users.b.name }).getByRole("button").click();
+      await oldPage.waitForURL("**/web/parent/home", { timeout: 20000 });
+      assert.equal(await oldPage.evaluate((marker) => sessionStorage.getItem(marker), readMarker), "aborted");
+    } finally {
+      releaseRead.resolve();
+    }
     await multi.waitForURL("**/web/parent/home");
     await visible(multi.locator('[data-workspace-role="parent"]'));
     await oldPage.goBack();
