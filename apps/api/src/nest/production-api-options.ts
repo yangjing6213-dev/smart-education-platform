@@ -96,7 +96,7 @@ export function createProductionApiOptions(
       media: campusMediaService,
       links: campusMediaService,
       activities: new PrismaCampusActivityService(prisma),
-      gallery: new PrismaCampusGalleryService(prisma),
+      gallery: new PrismaCampusGalleryService(prisma, process.env.LICENSING_LEGACY_PUBLIC_REF, owner?.tenant_id),
       introductions: new PrismaCampusIntroductionsService(prisma),
       introductionPhoto: campusMediaService.publicIntroductionPhoto.bind(campusMediaService),
     } } : {}),

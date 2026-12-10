@@ -12,8 +12,55 @@ function view(row: Row): CampusGalleryRow {
   if (!result) fail(503, "GALLERY_UNAVAILABLE");
   return result;
 }
+async function visibleGallery(
+  tx: Tx,
+  scope: CampusMediaScope,
+  row: Row,
+  allowLegacyPresets: boolean,
+): Promise<CampusGalleryRow> {
+  const result = view(row);
+  const photos = [...result.draft.photos, ...(result.published ?? [])];
+  const ids = [
+    ...new Set(photos.filter((photo) => photo.source === "media").map((photo) => photo.id)),
+  ];
+  const matching = ids.length
+    ? await tx.$queryRaw<{ id: string }[]>`SELECT id FROM campus_media_assets
+    WHERE tenant_id=${scope.tenantId}::uuid AND campus_id=${scope.campusId}::uuid
+    AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`
+    : [];
+  const owned = new Set(matching.map((asset) => asset.id));
+  const visible = (photo: CampusGalleryPhoto) =>
+    photo.source === "preset" ? allowLegacyPresets : owned.has(photo.id);
+  const published = result.published?.filter(visible) ?? null;
+  return {
+    ...result,
+    draft: { ...result.draft, photos: result.draft.photos.filter(visible) },
+    published,
+    status: result.status === "PUBLISHED" && !published?.length ? "UNPUBLISHED" : result.status,
+  };
+}
+function checkPresets(photos: CampusGalleryPhoto[], allowed: boolean) {
+  if (!allowed && photos.some((photo) => photo.source === "preset")) {
+    fail(403, "GALLERY_PRESET_FORBIDDEN");
+  }
+}
 export class PrismaCampusGalleryService {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly legacyPublicRef?: string,
+    private readonly legacyTenantId?: string,
+  ) {}
+  private async presetsAllowed(tx: Tx, scope: CampusMediaScope): Promise<boolean> {
+    if (!this.legacyPublicRef || (this.legacyTenantId && scope.tenantId !== this.legacyTenantId)) return false;
+    const matches = await tx.campus.findMany({
+      where: { publicProfileRef: this.legacyPublicRef },
+      select: { tenantId: true, status: true, tenant: { select: { status: true } } },
+      take: 2,
+    });
+    if (matches.length !== 1) return false;
+    const campus = matches[0];
+    return campus?.tenantId === scope.tenantId && campus.status === "ACTIVE" && campus.tenant.status === "ACTIVE";
+  }
   private async transaction<T>(run: (tx: Tx) => Promise<T>): Promise<T> {
     try { return await this.prisma.$transaction(run, { isolationLevel: "Serializable", timeout: 30000 }); }
     catch (e) {
@@ -49,13 +96,23 @@ export class PrismaCampusGalleryService {
   private async event(tx: Tx, c: CampusMediaScope, member: string, id: string, version: number, action: string, photos?: CampusGalleryPhoto[]) {
     await tx.$executeRaw`INSERT INTO campus_content_events(tenant_id,campus_id,id,kind,gallery_id,actor_membership_id,record_version,action,public_snapshot) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${randomUUID()}::uuid,'CAROUSEL',${id}::uuid,${member}::uuid,${version},${action},${photos ? JSON.stringify({version,photos}) : null}::jsonb)`;
   }
-  list(c: CampusMediaContext): Promise<CampusGalleryRow | null> {
-    return this.transaction(async tx => { await this.access(tx, c, "memberships:manage"); const row = await this.find(tx, c); return row ? view(row) : null; });
+  editor(c: CampusMediaContext): Promise<{ data: CampusGalleryRow | null; allowLegacyPresets: boolean }> {
+    return this.transaction(async (tx) => {
+      await this.access(tx, c, "memberships:manage");
+      const allowLegacyPresets = await this.presetsAllowed(tx, c);
+      const row = await this.find(tx, c);
+      return { data: row ? await visibleGallery(tx, c, row, allowLegacyPresets) : null, allowLegacyPresets };
+    });
+  }
+  async list(c: CampusMediaContext): Promise<CampusGalleryRow | null> {
+    return (await this.editor(c)).data;
   }
   save(c: CampusMediaContext, value: unknown): Promise<CampusGalleryRow> {
     return this.transaction(async tx => {
       const member = await this.access(tx, c, "content:write"), input = parseCampusGalleryDraft(value);
       if (!input) fail(400, "INVALID_GALLERY_INPUT");
+      const allowLegacyPresets = await this.presetsAllowed(tx, c);
+      checkPresets(input.photos, allowLegacyPresets);
       const row = await this.find(tx, c, true);
       if ((row?.version ?? 0) !== input.version) fail(409, "GALLERY_VERSION_CONFLICT");
       await this.media(tx, c, input.photos, false);
@@ -63,7 +120,7 @@ export class PrismaCampusGalleryService {
       if (!row) await tx.$executeRaw`INSERT INTO campus_home_galleries(tenant_id,campus_id,id,draft_json,updated_by_membership_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${JSON.stringify(draft)}::jsonb,${member}::uuid)`;
       else await tx.$executeRaw`UPDATE campus_home_galleries SET draft_json=${JSON.stringify(draft)}::jsonb,version=${version},updated_by_membership_id=${member}::uuid,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`;
       await this.references(tx, c, id, input.photos, "DRAFT"); await this.event(tx, c, member, id, version, row ? "EDITED" : "CREATED");
-      return view((await this.find(tx, c))!);
+      return visibleGallery(tx, c, (await this.find(tx, c))!, allowLegacyPresets);
     });
   }
   command(c: CampusMediaContext, value: unknown): Promise<CampusGalleryRow> {
@@ -72,20 +129,22 @@ export class PrismaCampusGalleryService {
       if (!input) fail(400, "INVALID_GALLERY_INPUT");
       if (!row) fail(404, "GALLERY_NOT_FOUND");
       if (row.version !== input.version) fail(409, "GALLERY_VERSION_CONFLICT");
+      const allowLegacyPresets = await this.presetsAllowed(tx, c);
       const version = row.version + 1;
       if (input.action === "UNPUBLISH") {
         if (row.status !== "PUBLISHED") fail(409, "GALLERY_STATE_CONFLICT");
         await tx.$executeRaw`UPDATE campus_home_galleries SET status='UNPUBLISHED',version=${version},updated_by_membership_id=${member}::uuid,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`;
         await this.references(tx, c, row.id, [], "PUBLISHED"); await this.event(tx, c, member, row.id, version, "UNPUBLISHED");
       } else {
-        if (row.status === "PUBLISHED" && row.published_version === row.version) fail(409, "GALLERY_ALREADY_PUBLISHED");
         const draft = view(row).draft;
+        checkPresets(draft.photos, allowLegacyPresets);
+        if (row.status === "PUBLISHED" && row.published_version === row.version) fail(409, "GALLERY_ALREADY_PUBLISHED");
         if (!draft.photos.length) fail(400, "EMPTY_GALLERY");
         await this.media(tx, c, draft.photos, true);
         await tx.$executeRaw`UPDATE campus_home_galleries SET status='PUBLISHED',version=${version},published_version=${version},published_json=${JSON.stringify(draft.photos)}::jsonb,updated_by_membership_id=${member}::uuid,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`;
         await this.references(tx, c, row.id, draft.photos, "PUBLISHED"); await this.event(tx, c, member, row.id, version, "PUBLISHED", draft.photos);
       }
-      return view((await this.find(tx, c))!);
+      return visibleGallery(tx, c, (await this.find(tx, c))!, allowLegacyPresets);
     });
   }
   publicList(c: CampusMediaScope): Promise<PublicCampusGallery> {
@@ -93,10 +152,17 @@ export class PrismaCampusGalleryService {
       if (![c.tenantId, c.campusId].every(campusContentUuid)) fail(404, "GALLERY_NOT_FOUND");
       const campus = await tx.campus.findFirst({ where: { tenantId: c.tenantId, id: c.campusId, status: "ACTIVE", publicProfileRef: { not: null }, tenant: {status:"ACTIVE"} }, select: {id:true} });
       if (!campus) fail(404, "GALLERY_NOT_FOUND");
+      const allowLegacyPresets = await this.presetsAllowed(tx, c);
       const row = await this.find(tx, c);
-      if (!row || row.published_version === 0) return { configured: false, version: 0, status: null, photos: [] };
+      if (!row || row.published_version === 0) {
+        // Older clients synthesize the original campus photographs when configured is false.
+        return allowLegacyPresets
+          ? { configured: false, version: 0, status: null, photos: [] }
+          : { configured: true, version: row?.version ?? 1, status: "UNPUBLISHED", photos: [] };
+      }
       if (row.status !== "PUBLISHED") return { configured: true, version: row.version, status: "UNPUBLISHED", photos: [] };
-      const item = view(row), snapshot = item.published!;
+      const snapshot = (await visibleGallery(tx, c, row, allowLegacyPresets)).published;
+      if (!snapshot?.length) return { configured: true, version: row.version, status: "UNPUBLISHED", photos: [] };
       const missing = await tx.$queryRaw<{id:string}[]>`SELECT r.asset_id AS id FROM campus_media_references r JOIN campus_media_assets m ON (m.tenant_id,m.campus_id,m.id)=(r.tenant_id,r.campus_id,r.asset_id) WHERE r.tenant_id=${c.tenantId}::uuid AND r.campus_id=${c.campusId}::uuid AND r.gallery_id=${row.id}::uuid AND r.usage='PUBLISHED' AND (m.state<>'AVAILABLE' OR NOT m.public_approved OR (m.expires_on IS NOT NULL AND m.expires_on<(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')::date))`;
       const refs = await tx.$queryRaw<{asset_id:string}[]>`SELECT asset_id FROM campus_media_references WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND gallery_id=${row.id}::uuid AND usage='PUBLISHED'`;
       if (missing.length || snapshot.some(p => p.source === "media" && !refs.some(r => r.asset_id === p.id))) return { configured: true, version: row.version, status: "UNPUBLISHED", photos: [] };

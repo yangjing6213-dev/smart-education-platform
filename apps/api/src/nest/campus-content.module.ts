@@ -46,7 +46,7 @@ import {
 } from "./api-tokens.js";
 export interface CampusContentOperations {
   links?:Pick<PrismaCampusMediaService,"linkTargets"|"linkTeacher"|"linkLibrary"|"libraryAttachments"|"readLibraryAttachment">;
-  gallery?: Pick<PrismaCampusGalleryService, "list" | "save" | "command" | "publicList">;
+  gallery?: Pick<PrismaCampusGalleryService, "list" | "editor" | "save" | "command" | "publicList">;
   introductions?: Pick<PrismaCampusIntroductionsService, "get" | "write" | "publicList">;
   introductionPhoto?: PrismaCampusMediaService["publicIntroductionPhoto"];
   media: Pick<
@@ -69,7 +69,9 @@ function rejected(status: number, code: string): HttpException {
           status === 401
             ? "登录已失效，请重新登录。"
             : status === 403
-              ? "当前账号无权访问此校区或功能。"
+              ? code === "GALLERY_PRESET_FORBIDDEN"
+                ? "请使用本机构的图片，保存更新后的照片列表再发布。"
+                : "当前账号无权访问此校区或功能。"
               : status === 404
                 ? "资料不存在或暂不可用。"
                 : status === 409
@@ -417,7 +419,7 @@ class CampusContentController {
   async gallery(@Req() r: ApiHttpRequest) {
     const c = await this.context(r, "memberships:manage");
     if (!this.ops.gallery) reject(404, "GALLERY_NOT_CONFIGURED");
-    return { data: await this.run(() => this.ops.gallery!.list(c)) };
+    return this.run(() => this.ops.gallery!.editor(c));
   }
   @Post("admin/content/gallery")
   @Header("Cache-Control", "private, no-store")

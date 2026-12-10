@@ -168,7 +168,7 @@ export class PrismaCampusMediaService {
   ): Promise<Map<string, CampusMediaReference[]>> {
     const rows = await db.$queryRaw<
       ReferenceRow[]
-    >`SELECT r.asset_id,r.kind,coalesce(r.activity_id,r.teacher_id,r.library_id,r.gallery_id) AS reference_id,coalesce(a.draft_json->>'title',t.name,l.title,CASE WHEN g.id IS NOT NULL THEN '同芯学园动态' END,'未命名内容') AS title,coalesce(a.version,t.version,l.version,g.version) AS version,r.usage
+    >`SELECT r.asset_id,r.kind,coalesce(r.activity_id,r.teacher_id,r.library_id,r.gallery_id) AS reference_id,coalesce(a.draft_json->>'title',t.name,l.title,CASE WHEN g.id IS NOT NULL THEN '首页动态' END,'未命名内容') AS title,coalesce(a.version,t.version,l.version,g.version) AS version,r.usage
    FROM campus_media_references r
    LEFT JOIN campus_activities a ON a.tenant_id=r.tenant_id AND a.campus_id=r.campus_id AND a.id=r.activity_id
    LEFT JOIN web_teacher_profiles t ON t.tenant_id=r.tenant_id AND t.campus_id=r.campus_id AND t.id=r.teacher_id
