@@ -1,4 +1,4 @@
-/* global Request, Response, URL, Headers */
+/* global Request, Response, URL, Headers, AbortController */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { websiteCampusHeaders } from "../../packages/contracts/src/website-campus.ts";
@@ -39,6 +39,40 @@ test("a form mounted in A stays bound to A and cannot become a B operation", asy
   assert.equal(selected instanceof Response && selected.status, 409);
   const first = scopeWebsiteRequest(request("brand", {}, sessionCookie, a));
   assert.equal(websiteCampusHeaders(first.headers.get("cookie"))["x-organization-selection"], a);
+});
+
+test("first scoped requests retain their method, query, body and cancellation through a framework proxy", async () => {
+  const { scopeWebsiteRequest } = await api();
+  for (const method of ["GET", "POST"]) {
+    const abort = new AbortController();
+    const url = base + "/api-local/me?view=summary";
+    const underlying = new Request(url, {
+      method,
+      signal: abort.signal,
+      headers: {
+        cookie: sessionCookie,
+        "x-organization-selection": a,
+        "content-type": "application/json",
+      },
+      ...(method === "POST" && { body: JSON.stringify({ intent: "synthetic-check" }) }),
+    });
+    const frameworkRequest = new Proxy(underlying, {
+      get(target, key) {
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const scoped = scopeWebsiteRequest(frameworkRequest);
+    assert.ok(scoped instanceof Request);
+    assert.equal(scoped.url, url);
+    assert.equal(scoped.method, method);
+    assert.equal(scoped.headers.get("cookie"), sessionCookie + "; " + cookieName + "=" + a);
+    assert.equal(scoped.headers.get("content-type"), "application/json");
+    if (method === "POST") assert.deepEqual(await scoped.json(), { intent: "synthetic-check" });
+    else assert.equal(scoped.body, null);
+    abort.abort();
+    assert.equal(scoped.signal.aborted, true);
+  }
 });
 
 test("ordinary member BFF refuses owner routes, and writes from another origin stop before transport", async () => {

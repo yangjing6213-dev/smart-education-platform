@@ -81,7 +81,17 @@ export function scopeWebsiteRequest(request: Request): Request | Response {
     .map((s) => s.trim())
     .filter((s) => s && !s.startsWith(WEBSITE_ORGANIZATION_COOKIE + "="));
   headers.set("cookie", [...rest, WEBSITE_ORGANIZATION_COOKIE + "=" + pinned].join("; "));
-  return new Request(request, { headers });
+  // Next wraps incoming requests. Node's Request constructor can only copy its own native instance.
+  const init: RequestInit & { duplex?: "half" } = {
+    method: request.method,
+    headers,
+    signal: request.signal,
+  };
+  if (request.method !== "GET" && request.method !== "HEAD" && request.body !== null) {
+    init.body = request.body;
+    init.duplex = "half";
+  }
+  return new Request(request.url, init);
 }
 
 const fields = {
