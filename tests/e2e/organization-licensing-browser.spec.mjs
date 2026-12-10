@@ -37,7 +37,8 @@ test(
     async function screenshot(page, name) {
       if (!evidence) return;
       await mkdir(evidence, { recursive: true });
-      await page.screenshot({ path: join(evidence, name), fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: join(evidence, name), fullPage: true, animations: "disabled" });
     }
     const issue = (page, requestPath) =>
       page.waitForResponse(
@@ -63,6 +64,10 @@ test(
       await image.decode();
       return image.naturalWidth === 1024;
     }));
+    const platformHeading = await owner.getByRole("heading", { name: "平台托管教育管理系统管理台" }).boundingBox();
+    const platformExit = await owner.getByRole("button", { name: "退出平台", exact: true }).boundingBox();
+    assert.ok(platformHeading && platformExit && platformExit.x > platformHeading.x + platformHeading.width,
+      "The desktop sign-out action stays on the right of the platform title");
     await screenshot(owner, "platform-header.png");
     assert.equal((await owner.request.get(origin + "/api/admin/licensing/context")).status(), 401);
     await owner.locator("summary").filter({ hasText: "新建机构" }).click();
@@ -153,6 +158,8 @@ test(
     const publicLogo = publicPage.getByRole("img", { name: "机构标识" });
     assert.equal(await publicLogo.getAttribute("src"), logoPath);
     assert.ok(await publicLogo.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
+    assert.equal(await publicPage.getByRole("heading", { name: "模拟新品牌 " + slug }).evaluate((heading) =>
+      heading.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(heading).lineHeight) + 1), true);
     await screenshot(publicPage, "organization-entry.png");
     await screenshot(admin, "organization-logo-desktop.png");
     await admin.setViewportSize({ width: 390, height: 844 });

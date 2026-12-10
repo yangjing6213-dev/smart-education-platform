@@ -150,9 +150,17 @@
 }
 .brandHeading {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
+  width: 100%;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+.brandHeading h1 {
+  width: 100%;
+  max-width: 30ch;
+  text-wrap: balance;
 }
 
 .brandHeading .logo,
