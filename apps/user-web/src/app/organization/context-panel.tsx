@@ -17,6 +17,8 @@ import {
 } from "./licensing-client";
 import styles from "./organization.module.css";
 
+let documentOrganization: { id: string; reads: AbortController } | undefined;
+
 const IdentityBrand = createContext<
   { name: string; slug: string; logo?: string | undefined } | undefined
 >(undefined);
@@ -37,8 +39,14 @@ export function OrganizationDocument({
   useLayoutEffect(() => {
     const original = window.fetch;
     const lifetime = new AbortController();
+    if (documentOrganization?.id !== organizationId || documentOrganization.reads.signal.aborted) {
+      documentOrganization?.reads.abort();
+      documentOrganization = { id: organizationId, reads: new AbortController() };
+    }
+    const organizationChange = documentOrganization.reads;
     const reload = () => {
       if (lifetime.signal.aborted) return;
+      organizationChange.abort();
       lifetime.abort();
       setLeaving(true);
       window.location.replace("/web/workspace");
@@ -61,13 +69,20 @@ export function OrganizationDocument({
         !/^\/(?:api-local|api\/admin|local|staff-local)\//u.test(url.pathname)
       )
         return original.call(window, input, init);
+      lifetime.signal.throwIfAborted();
       const req = new Request(input instanceof Request ? input : url, init);
       const headers = new Headers(req.headers);
       headers.set("x-organization-selection", organizationId);
+      // A read may finish during same-organization navigation. Its unmounted page must discard it.
+      const scope = req.method === "GET" || req.method === "HEAD" ? organizationChange : lifetime;
       const result = await original.call(
         window,
-        new Request(req, { headers, signal: AbortSignal.any([req.signal, lifetime.signal]) }),
+        new Request(req, { headers, signal: AbortSignal.any([req.signal, scope.signal]) }),
       );
+      if (lifetime.signal.aborted && !scope.signal.aborted && result.body) {
+        // Drain an already-started read without retaining its bytes or exposing it to the old page.
+        void result.body.pipeTo(new WritableStream(), { signal: scope.signal }).catch(() => {});
+      }
       lifetime.signal.throwIfAborted();
       if (result.status === 409 && result.headers.get("x-organization-changed") === "1") reload();
       return result;
