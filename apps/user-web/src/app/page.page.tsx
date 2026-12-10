@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { apiOrigin } from "./api-local/[...path]/handler";
+import { requireLegacyPublicSite } from "./organization/workbench-access";
+export const dynamic="force-dynamic";
 import { WelcomeFilm } from "./web/visitor/welcome-film";
 
 const pageTitle = "欢迎来到同芯学园";
@@ -35,7 +38,8 @@ const institutionJsonLd = {
   description: "做有温度的教育 温暖孩子成长路",
 };
 
-export default function VisitorPage() {
+export default async function VisitorPage() {
+  await requireLegacyPublicSite(apiOrigin());
   return (
     <>
       <script

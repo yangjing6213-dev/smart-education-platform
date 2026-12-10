@@ -1,5 +1,4 @@
-import { WEBSITE_SERVICES, resolveWebsiteIdentity, type WebsiteService, type WebsiteRole, type WebsiteIdentity } from "@student-care/contracts";
-import { WEBSITE_KEEP_LOGIN_HEADER } from "../../../../packages/contracts/src/website-session.ts";
+import { WEBSITE_SERVICES, WEBSITE_KEEP_LOGIN_HEADER, resolveWebsiteIdentity, type WebsiteService, type WebsiteRole, type WebsiteIdentity } from "@student-care/contracts";
 
 export type InviteService = WebsiteService;
 export type InviteSessionSnapshot = {
@@ -8,6 +7,7 @@ export type InviteSessionSnapshot = {
   readonly roleLabel?: "老师" | "家长" | "管理员";
   readonly role?: WebsiteRole;
   readonly workbenchHref?: WebsiteIdentity["workbenchHref"];
+  readonly organizationHref?: "/admin/owner" | "/web/organizations" | "/web/workspace";
   readonly services: readonly InviteService[];
   readonly message: string;
 };
@@ -112,6 +112,7 @@ export class InviteSessionClient {
       };
     } catch (cause) {
       if (generation !== this.generation) return;
+      if (object(cause) && [403,409,502].includes(Number(cause.status)) && await this.restoreOrganization(generation)) return;
       this.fail(cause, true);
       if (this.value.status === "DENIED") await this.clearCookie();
     } finally {
@@ -128,6 +129,7 @@ export class InviteSessionClient {
     const generation = ++this.generation;
     this.busy = true;
     this.value = { ...empty, status: "BUSY", message: "正在验证账号…" };
+    let authenticated=false;
     try {
       const result = await this.request(
         "/api-local/identity/login",
@@ -144,6 +146,7 @@ export class InviteSessionClient {
         Date.parse(result.expires_at) <= Date.now()
       )
         throw failure(502);
+      authenticated=true;
       const identity = await this.request("/api-local/me");
       if (generation !== this.generation) return;
       this.value = {
@@ -153,8 +156,9 @@ export class InviteSessionClient {
       };
     } catch (cause) {
       if (generation !== this.generation) return;
+      if (authenticated && await this.restoreOrganization(generation)) return;
       this.fail(cause, false);
-      await this.clearCookie();
+      if (!authenticated) await this.clearCookie();
     } finally {
       if (generation === this.generation) this.busy = false;
     }
@@ -180,6 +184,16 @@ export class InviteSessionClient {
     }
   }
 
+  private async restoreOrganization(generation:number):Promise<boolean> {
+    try {
+      const value=await this.request("/api-local/licensing/context");
+      if (generation!==this.generation || !object(value) || typeof value.owner!=="boolean" || !Array.isArray(value.organizations)) return false;
+      this.value={...empty,status:"READY",message:"已登录，可以进入已获授权的服务。",
+        organizationHref:value.owner?"/admin/owner":value.selectedId?"/web/workspace":"/web/organizations"};
+      return true;
+    } catch {return false;}
+  }
+
   private async clearCookie(): Promise<void> {
     try {
       await this.request("/api-local/identity/logout", {});
@@ -189,7 +203,7 @@ export class InviteSessionClient {
   }
 
   private async request(
-    path: "/api-local/me" | "/api/admin/me" | "/api-local/identity/login" | "/api-local/identity/logout",
+    path: "/api-local/me" | "/api/admin/me" | "/api-local/licensing/context" | "/api-local/identity/login" | "/api-local/identity/logout",
     body?: object,
     keepLogin?: boolean,
   ): Promise<unknown> {

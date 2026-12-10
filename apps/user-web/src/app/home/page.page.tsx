@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { apiOrigin } from "../api-local/[...path]/handler";
+import { requireLegacyPublicSite } from "../organization/workbench-access";
 import { VisitorRouteView } from "../web/visitor/route-view";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +30,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function VisitorHomePage() {
+export default async function VisitorHomePage() {
+  await requireLegacyPublicSite(apiOrigin());
   return <VisitorRouteView path="/home" section="home" />;
 }

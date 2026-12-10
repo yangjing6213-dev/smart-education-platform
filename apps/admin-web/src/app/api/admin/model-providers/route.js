@@ -1,4 +1,4 @@
-/* global Request, URL */
+/* global Headers, Request, URL */
 import { Buffer } from "node:buffer";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
@@ -44,16 +44,24 @@ const handle = makeHandler({
   operatorAllowed: (tenant, actor) =>
     (process.env.MODEL_PROVIDER_OPERATORS ?? "").split(",").includes(tenant + "/" + actor),
   identity: async (request) => {
+    const headers = new Headers({ cookie: request.headers.get("cookie") ?? "" });
+    const pinned = request.headers.get("x-organization-selection");
+    if (pinned) headers.set("x-organization-selection", pinned);
+    const license = await getIdentity(new Request(new URL("/api/admin/licensing/status", request.url), {headers}), {
+      params: Promise.resolve({path:["licensing","status"]}),
+    });
+    if (!license.ok) return {status:license.status};
+    const current=(await license.json()).data;
+    if (current?.status!=="ACTIVE" || !current.features?.includes("core") || !current.organizationId) return {status:403};
     const reader = new Request(new URL("/api/admin/identity/account", request.url), {
-      headers: { cookie: request.headers.get("cookie") ?? "" },
+      headers,
     });
     const response = await getIdentity(reader, {
       params: Promise.resolve({ path: ["identity", "account"] }),
     });
-    return {
-      status: response.status,
-      account: response.ok ? (await response.json()).data : undefined,
-    };
+    if (!response.ok) return {status:response.status};
+    const account=(await response.json()).data;
+    return {status:response.status,account:{...account,memberships:account?.memberships?.filter(m=>m.tenant_id===current.organizationId)}};
   },
 });
 

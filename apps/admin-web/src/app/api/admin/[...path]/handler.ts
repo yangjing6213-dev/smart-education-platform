@@ -19,6 +19,7 @@ import { forwardWebsiteCommunity } from "../../../../../../../packages/brand-ass
 import { resolveWebsiteIdentity } from "../../../../../../../packages/contracts/src/website-role.ts";
 import { readWebsiteSession, websiteSessionCookie, websiteLoginCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies } from "../../../../../../../packages/contracts/src/website-session.ts";
 import { isIP } from "node:net";
+import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../../../../../user-web/src/app/organization/licensing-api.ts";
 import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact.ts";
 import {
   parseChildMonthlyRecord,
@@ -1814,6 +1815,11 @@ function safeDailyAudit(payload: Record<string, unknown>): unknown | undefined {
 
 async function handle(request: Request, context: RouteContext): Promise<Response> {
   const { path } = await context.params;
+  const scoped = scopeWebsiteRequest(request);
+  if (scoped instanceof Response) return scoped;
+  request = scoped;
+  const license = await forwardLicensing(request,path,apiOrigin(),true);
+  if (license) return license;
   if (
     !Array.isArray(path) ||
     path.length === 0 ||
@@ -1862,6 +1868,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const isLogout = method === "POST" && path.join("/") === "identity/logout";
   const token = isLogin ? undefined : cookieToken(request);
   const responseHeaders = new Headers();
+  if (isLogout) responseHeaders.append("set-cookie",organizationCookie(null,request.url));
   if (!isLogin && !token && !isLogout) return error(401, "UNAUTHENTICATED", "请先登录。");
   if (isLogout && !token) {
     clearWebsiteSessionCookies(responseHeaders, request.url);
@@ -2015,6 +2022,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     if (!login || !cookie) return error(502, "INVALID_API_RESPONSE", "登录服务返回了无效结果。");
     responseHeaders.append("set-cookie", cookie);
     responseHeaders.append("set-cookie",websiteCampusCookie("",request.url));
+    responseHeaders.append("set-cookie",organizationCookie(null,request.url));
     clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
     return json({ data: { expires_at: login.expiresAt } }, upstream.status, responseHeaders);
   }

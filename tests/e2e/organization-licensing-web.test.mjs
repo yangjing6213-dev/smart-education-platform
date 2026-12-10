@@ -1,0 +1,163 @@
+/* global Request, Response, URL, Headers */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { websiteCampusHeaders } from "../../packages/contracts/src/website-campus.ts";
+
+const a = "10000001-0000-4000-8000-000000000001";
+const b = "10000002-0000-4000-8000-000000000002";
+const cookieName = "student_care_org";
+const sessionCookie = "student_care_session=" + "s".repeat(45);
+const base = "http://127.0.0.1:4321";
+
+test("existing business gateways send the chosen organization alongside its campus", () => {
+  assert.deepEqual(websiteCampusHeaders(cookieName + "=" + a + "; student_care_campus_v2=" + b), {
+    "x-campus-selection": b,
+    "x-organization-selection": a,
+  });
+  assert.deepEqual(websiteCampusHeaders(cookieName + "=invalid"), {});
+});
+
+async function api() {
+  return import("../../apps/user-web/src/app/organization/licensing-api.ts");
+}
+function request(path, data, cookie = sessionCookie, pinned) {
+  const headers = new Headers({ cookie, host: "127.0.0.1:4321", origin: base });
+  if (pinned) headers.set("x-organization-selection", pinned);
+  if (data !== undefined) headers.set("content-type", "application/json");
+  return new Request(base + "/api-local/licensing/" + path, {
+    method: data === undefined ? "GET" : "POST",
+    headers,
+    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+  });
+}
+
+test("a form mounted in A stays bound to A and cannot become a B operation", async () => {
+  const { scopeWebsiteRequest } = await api();
+  const selected = scopeWebsiteRequest(
+    request("brand", {}, sessionCookie + "; " + cookieName + "=" + b, a),
+  );
+  assert.equal(selected instanceof Response && selected.status, 409);
+  const first = scopeWebsiteRequest(request("brand", {}, sessionCookie, a));
+  assert.equal(websiteCampusHeaders(first.headers.get("cookie"))["x-organization-selection"], a);
+});
+
+test("ordinary member BFF refuses owner routes, and writes from another origin stop before transport", async () => {
+  const { forwardLicensing } = await api();
+  const never = () => {
+    throw new Error("unexpected upstream request");
+  };
+  const path = ["licensing", "owner", "organizations"];
+  assert.equal(
+    (await forwardLicensing(request("owner/organizations"), path, new URL(base), false, never))
+      .status,
+    404,
+  );
+  const foreign = request("select", { organizationId: a });
+  foreign.headers.set("origin", "https://example.invalid");
+  assert.equal(
+    (await forwardLicensing(foreign, ["licensing", "select"], new URL(base), false, never)).status,
+    403,
+  );
+});
+
+test("selection resets the old campus and stores only the organization verified by the backend", async () => {
+  const { forwardLicensing } = await api();
+  const mock = async (url, init) => {
+    assert.equal(new URL(url).pathname, "/licensing/select");
+    assert.equal(init.headers.get("authorization"), "Bearer " + "s".repeat(45));
+    assert.deepEqual(JSON.parse(init.body), { organizationId: b });
+    return Response.json({ data: { selectedId: b } });
+  };
+  const response = await forwardLicensing(
+    request("select", { organizationId: b }),
+    ["licensing", "select"],
+    new URL(base),
+    false,
+    mock,
+  );
+  assert.equal(response.status, 200);
+  assert.ok(
+    response.headers
+      .getSetCookie()
+      .some((value) => value.startsWith(cookieName + "=" + b + ";") && value.includes("HttpOnly")),
+  );
+  assert.ok(
+    response.headers
+      .getSetCookie()
+      .some((value) => value.startsWith("student_care_campus_v2=none;")),
+  );
+  const mismatch = await forwardLicensing(
+    request("select", { organizationId: a }),
+    ["licensing", "select"],
+    new URL(base),
+    false,
+    async () => Response.json({ data: { selectedId: b } }),
+  );
+  assert.equal(mismatch.status, 502);
+  assert.equal(mismatch.headers.getSetCookie().length, 0);
+});
+
+test("code and invitation queries expose only masked suffixes even if upstream adds private fields", async () => {
+  const { forwardLicensing } = await api();
+  const path = ["licensing", "owner", "organizations", a, "codes"];
+  const rows = [
+    {
+      id: b,
+      organizationId: a,
+      code: "private-test",
+      digest: "never",
+      suffix: "AB12",
+      kind: "ACTIVATE",
+      status: "UNUSED",
+      createdAt: new Date(0).toISOString(),
+    },
+  ];
+  const response = await forwardLicensing(
+    request(path.slice(1).join("/")),
+    path,
+    new URL(base),
+    true,
+    async () => Response.json({ data: rows }),
+  );
+  const result = await response.json();
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(result.data[0].suffix, "AB12");
+  assert.equal(result.data[0].code, undefined);
+  assert.equal(result.data[0].digest, undefined);
+});
+
+test("official Mini code previews preserve the validated PNG or JPEG format", async () => {
+  const { forwardLicensing } = await api();
+  const path = ["licensing", "owner", "organizations", a, "entry-code"];
+  for (const [mimeType, imageBase64] of [
+    ["image/png", "iVBORw0KGgoAAAAA"],
+    ["image/jpeg", "/9j/4AAQ"],
+  ]) {
+    const result = await forwardLicensing(
+      request(path.slice(1).join("/"), {}),
+      path,
+      new URL(base),
+      true,
+      async () => Response.json({ data: { mimeType, imageBase64 } }),
+    );
+    assert.equal(result.status, 200);
+    assert.deepEqual((await result.json()).data, { mimeType, imageBase64 });
+  }
+});
+
+test("unknown upstream errors cannot expose database messages, tokens or credentials", async () => {
+  const { forwardLicensing } = await api();
+  const response = await forwardLicensing(
+    request("redeem", { code: "synthetic", requestId: b }),
+    ["licensing", "redeem"],
+    new URL(base),
+    true,
+    async () =>
+      Response.json(
+        { error: { code: "DATABASE_ERROR", message: "internal private data" } },
+        { status: 503 },
+      ),
+  );
+  assert.equal(response.status, 503);
+  assert.doesNotMatch(JSON.stringify(await response.json()), /private data|DATABASE_ERROR/);
+});

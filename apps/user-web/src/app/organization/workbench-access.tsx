@@ -1,0 +1,103 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { readWebsiteSession } from "../../../../../packages/contracts/src/website-session";
+import { websiteOrganization } from "../../../../../packages/contracts/src/website-campus";
+import type {
+  LicenseStatus,
+  OrganizationContext,
+  OrgRole,
+  PublicOrganization,
+} from "./licensing-client";
+import { roleHome } from "./licensing-client";
+
+export async function readOrganization<T>(
+  origin: URL | undefined,
+  path: string,
+  admin: boolean,
+  selection?: string,
+) {
+  const jar = (await cookies()).toString();
+  const session = readWebsiteSession(
+    jar,
+    admin ? "student_care_admin_session" : "student_care_local_session",
+  );
+  if (!session) return { status: 401 };
+  if (!origin) return { status: 503 };
+  try {
+    const picked = selection ?? websiteOrganization(jar);
+    const result = await fetch(new URL("/licensing/" + path, origin), {
+      headers: {
+        accept: "application/json",
+        authorization: "Bearer " + session.token,
+        ...(picked && path === "status" ? { "x-organization-selection": picked } : {}),
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!result.ok) return { status: result.status };
+    const payload = await result.json();
+    return { status: result.status, data: payload.data as T };
+  } catch {
+    return { status: 503 };
+  }
+}
+export async function requireOrganizationContext(
+  origin: URL | undefined,
+  admin: boolean,
+): Promise<OrganizationContext> {
+  const reply = await readOrganization<OrganizationContext>(origin, "context", admin);
+  if (reply.status === 401) redirect(admin ? "/admin/login" : "/web/login");
+  if (
+    !reply.data ||
+    !Array.isArray(reply.data.organizations) ||
+    typeof reply.data.owner !== "boolean"
+  )
+    throw new Error("暂时无法核对机构身份，请稍后重试。");
+  return reply.data;
+}
+export async function organizationAccess(
+  origin: URL | undefined,
+  admin: boolean,
+  expected?: OrgRole,
+) {
+  const context = await requireOrganizationContext(origin, admin);
+  const org = context.organizations.find((item) => item.id === context.selectedId);
+  if (!org)
+    redirect(
+      !context.organizations.length && context.owner ? "/admin/owner" : "/web/organizations",
+    );
+  if (expected && org.role !== expected) redirect(roleHome(org.role));
+  const reply = await readOrganization<LicenseStatus>(origin, "status", admin, org.id);
+  if (!reply.data || reply.data.organizationId !== org.id) redirect("/web/organizations");
+  return { org, context, status: reply.data };
+}
+export async function requireLegacyPublicSite(origin: URL | undefined) {
+  const result = await publicOrganization(origin);
+  if (!result.data) redirect("/web/org");
+  const expected = process.env.PUBLIC_CAMPUS_REF;
+  if (!result.data.available || !expected || result.data.publicRef !== expected)
+    redirect("/web/org/" + encodeURIComponent(result.data.slug));
+}
+export async function publicOrganization(
+  origin: URL | undefined,
+  slug?: string,
+): Promise<{ status: number; data?: PublicOrganization }> {
+  if (!origin) return { status: 503 };
+  try {
+    const r = await fetch(
+      new URL(
+        slug ? "/licensing/public/" + encodeURIComponent(slug) : "/licensing/public-entry",
+        origin,
+      ),
+      { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) },
+    );
+    if (!r.ok) return { status: r.status };
+    const p = await r.json();
+    if (!p.data || typeof p.data.id !== "string" || typeof p.data.available !== "boolean")
+      return { status: 502 };
+    return { status: 200, data: p.data as PublicOrganization };
+  } catch {
+    return { status: 503 };
+  }
+}

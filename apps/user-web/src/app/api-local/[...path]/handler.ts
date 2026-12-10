@@ -12,6 +12,7 @@ import {
 } from "../../../../../../packages/contracts/src/website-campus.ts";
 import { forwardWebsiteCommunity } from "../../../../../../packages/brand-assets/website-community-proxy.ts";
 import { isIP } from "node:net";
+import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../organization/licensing-api.ts";
 import {
   parseWebContactInput,
   readWebsiteSession,
@@ -649,6 +650,11 @@ async function forwardContactRequest(request: Request): Promise<Response> {
 
 async function handle(request: Request, context: RouteContext): Promise<Response> {
   const { path } = await context.params;
+  const scoped = scopeWebsiteRequest(request);
+  if (scoped instanceof Response) return scoped;
+  request = scoped;
+  const license = await forwardLicensing(request,path,apiOrigin(),false);
+  if (license) return license;
   if (!Array.isArray(path) || !path.length || path.some((part) => !part || part.includes("/"))) {
     return error(404, "NOT_FOUND");
   }
@@ -716,6 +722,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const isLogin = method === "POST" && path.join("/") === "identity/login";
   const isLogout = method === "POST" && path.join("/") === "identity/logout";
   const responseHeaders = new Headers();
+  if (isLogout) responseHeaders.append("set-cookie",organizationCookie(null,request.url));
   if (isLogout) clearWebsiteSessionCookies(responseHeaders, request.url);
   const upstream = apiOrigin();
   if (!upstream)
@@ -968,6 +975,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       if (!Number.isFinite(maxAge) || maxAge < 1) return error(502, "INVALID_LOCAL_API_RESPONSE");
       responseHeaders.set("set-cookie", websiteLoginCookie(data.access_token as string, maxAge, request));
       responseHeaders.append("set-cookie", websiteCampusCookie("", request.url));
+      responseHeaders.append("set-cookie",organizationCookie(null,request.url));
       clearLegacyWebsiteSessionCookies(responseHeaders, request.url);
       const safeData = { ...data };
       delete safeData.access_token;

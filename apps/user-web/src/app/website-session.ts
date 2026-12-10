@@ -9,7 +9,7 @@ import {
 } from "@student-care/contracts";
 import { apiOrigin } from "./api-local/[...path]/handler";
 
-export async function readWebsiteIdentity(): Promise<WebsiteIdentity | null> {
+export async function readWebsiteIdentity(organizationId?:string): Promise<WebsiteIdentity | null> {
   const cookieStore = await cookies();
   const session = readWebsiteSession(cookieStore.toString(), "student_care_local_session");
   if (!session) return null;
@@ -20,6 +20,7 @@ export async function readWebsiteIdentity(): Promise<WebsiteIdentity | null> {
       authorization: "Bearer " + session.token,
       accept: "application/json",
       ...websiteCampusHeaders(cookieStore.toString()),
+      ...(organizationId?{"x-organization-selection":organizationId}:{}),
     },
     cache: "no-store",
     redirect: "error",
@@ -33,8 +34,8 @@ export async function readWebsiteIdentity(): Promise<WebsiteIdentity | null> {
   return resolveWebsiteIdentity(value);
 }
 
-export async function requireWebsiteIdentity(role?: WebsiteRole): Promise<WebsiteIdentity> {
-  const identity = await readWebsiteIdentity();
+export async function requireWebsiteIdentity(role?: WebsiteRole,organizationId?:string): Promise<WebsiteIdentity> {
+  const identity = await readWebsiteIdentity(organizationId);
   if (!identity) redirect("/web/login");
   if (role !== undefined && identity.role !== role) redirect(identity.workbenchHref);
   return identity;

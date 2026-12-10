@@ -127,8 +127,9 @@ export async function forwardWebsiteCampus(
     headers = new Headers({
       authorization: "Bearer " + session.token,
       accept: "application/json",
-      ...(switching ? {} : websiteCampusHeaders(request.headers.get("cookie"))),
+      ...websiteCampusHeaders(request.headers.get("cookie")),
     });
+  if (switching) headers.delete("x-campus-selection");
   const invoke = (url: URL, extra: RequestInit = {}) =>
     fetch(url, {
       headers,

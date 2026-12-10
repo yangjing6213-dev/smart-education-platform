@@ -66,7 +66,7 @@ export function LoginPanel() {
     >
       <p className={styles.eyebrow}>欢迎回来</p>
       <h2 id="invite-login-title">
-        {snapshot.status === "READY" ? greetingName + "，你好！" : "账号登录"}
+        {snapshot.status === "READY" ? (snapshot.displayName ? greetingName + "，你好！" : "账号已登录") : "账号登录"}
       </h2>
       <p
         className={styles.status}
@@ -87,7 +87,7 @@ export function LoginPanel() {
             <p className={styles.notice}>当前账号无权打开刚才的页面，请选择下面已授权的服务。</p>
           ) : null}
           <div className={styles.services}>
-            <a href={snapshot.workbenchHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
+            <a href={snapshot.organizationHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
               进入工作台<DirectionIcon />
             </a>
           </div>

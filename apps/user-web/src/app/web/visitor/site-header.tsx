@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useWebsiteIdentity } from "../website-session-context";
 import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
 import { SiteUserInbox } from "../site-inbox";
+import { useOrganizationBrand } from "../../organization/context-panel";
+import { safePublicAsset } from "../../organization/licensing-client";
 
 export type VisitorSection =
   | "login"
@@ -67,6 +69,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const currentHref = pathname;
   const MenuIcon = open ? X : Menu;
   const identity = useWebsiteIdentity();
+  const org=useOrganizationBrand();
   const isParent = active.startsWith("parent-")||(active==="account"&&identity?.role==="parent");
   const isStaff = active.startsWith("staff-")||(active==="account"&&identity?.role==="staff");
   const roleHomeLabel = identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台";
@@ -109,10 +112,10 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         <div className="site-header-inner">
           <a
             className="brand"
-            href="/home"
-            aria-label="同芯学园首页"
+            href={org?"/web/org/"+org.slug:"/home"}
+            aria-label={(org?.name??"同芯学园")+"首页"}
           >
-            <img className="brand-logo" src="/assets/tongxin-logo.png" alt="同芯学园" />
+            {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.png"} alt={org?.name??"同芯学园"} />}
           </a>
           <button
             className="menu-toggle"
@@ -150,15 +153,16 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
 }
 
 export function SiteFooter() {
+  const org=useOrganizationBrand();
   return (
     <footer id="site-footer" className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-brand">
-          <a className="brand brand-footer" href="/home" aria-label="同芯学园首页">
-            <img className="footer-badge" src="/assets/footer-badge.png" alt="同芯学园" />
+          <a className="brand brand-footer" href={org?"/web/org/"+org.slug:"/home"} aria-label={(org?.name??"同芯学园")+"首页"}>
+            {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="footer-badge" src={safePublicAsset(org?.logo)??"/assets/footer-badge.png"} alt={org?.name??"同芯学园"} />}
           </a>
         </div>
-        <WebsiteFooterLinks />
+        {org ? <a href={"/web/org/"+org.slug}>机构公开资料</a> : <WebsiteFooterLinks />}
       </div>
     </footer>
   );

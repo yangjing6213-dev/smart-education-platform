@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./login-panel.module.css";
+import { licensing, type OrganizationContext } from "../../../../../user-web/src/app/organization/licensing-client";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { WEBSITE_KEEP_LOGIN_HEADER } from "../../../../../../packages/contracts/src/website-session";
 
@@ -53,6 +54,13 @@ export function AdminLoginPanel() {
       }
       await response.json();
       setPassword("");
+      const context=await licensing<OrganizationContext>(true,"context");
+      if (context.owner) {window.location.replace("/admin/owner");return;}
+      if (!context.selectedId) {window.location.replace("/web/organizations");return;}
+      if (context.organizations.some(org=>org.id===context.selectedId && org.role==="INSTITUTION_ADMIN")) {
+        const state=await licensing<{status:string}>(true,"status");
+        if (state.status!=="ACTIVE") {window.location.replace("/admin/licensing");return;}
+      }
       const current = await fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store", redirect: "error" });
       if (!current.ok) throw new Error("Identity unavailable");
       const payload: unknown = await current.json();
@@ -66,6 +74,7 @@ export function AdminLoginPanel() {
       const requested = new URLSearchParams(window.location.search).get("next");
       const nextPath =
         requested === "/admin/account" ||
+        requested === "/admin/licensing" ||
         requested === "/admin/home-content" ||
         requested === "/admin/institution" ||
         requested === "/admin/staff-daily-review" ||

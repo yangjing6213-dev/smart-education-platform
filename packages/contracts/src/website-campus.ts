@@ -1,6 +1,13 @@
 const directoryUuid = (v: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(v);
 export const WEBSITE_CAMPUS_COOKIE = "student_care_campus_v2";
+export const WEBSITE_ORGANIZATION_COOKIE = "student_care_org";
+export function websiteOrganization(cookie: string | null): string | undefined {
+  const matches = (cookie ?? "").split(";").map(item => item.trim()).filter(item => item.startsWith(WEBSITE_ORGANIZATION_COOKIE + "="));
+  if (matches.length !== 1) return;
+  const id = matches[0]!.slice(WEBSITE_ORGANIZATION_COOKIE.length + 1);
+  return directoryUuid(id) ? id : undefined;
+}
 const LEGACY_CAMPUS_COOKIE="student_care_campus";
 export function readWebsiteCampus(cookie: string | null): string | undefined {
   const all = (cookie ?? "")
@@ -15,7 +22,11 @@ export function readWebsiteCampus(cookie: string | null): string | undefined {
 }
 export function websiteCampusHeaders(cookie: string | null): Record<string, string> {
   const id = readWebsiteCampus(cookie);
-  return id ? { "x-campus-selection": id } : {};
+  const organization = websiteOrganization(cookie);
+  return {
+    ...(id ? { "x-campus-selection": id } : {}),
+    ...(organization ? { "x-organization-selection": organization } : {}),
+  };
 }
 export function websiteCampusCookie(id: string, requestUrl: string): string {
   if (id && !directoryUuid(id)) throw new Error("Invalid campus cookie.");
