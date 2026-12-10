@@ -39,6 +39,10 @@ test("remaps only compiled API test paths in the actual curated package test scr
   }
   const args = commands.flatMap((command) => command.args);
   assert.ok(args.includes(`${outputRoot}/test/teacher-attendance.test.js`));
+  for (const suite of ["organization-licensing", "organization-licensing-http",
+    "organization-licensing-race", "licensing-entry-and-cutover"]) {
+    assert.ok(args.includes(`${outputRoot}/test/${suite}.test.js`), suite);
+  }
   assert.ok(args.includes("apps/api/src/modules/audit/audit.test.ts"));
 });
 
