@@ -254,9 +254,9 @@ a {
   min-width: 0;
   padding: 24px clamp(20px, 3vw, 40px);
 }
-.admin-workspace-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 20px; border:1px solid #d9e4d2; border-radius:12px; background:#fff; }
+.admin-workspace-bar { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding:14px 20px; border:1px solid #d9e4d2; border-radius:12px; background:#fff; }
 .admin-workspace-bar > span { font-weight:600; }
-.admin-workspace-bar nav { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.admin-workspace-bar nav { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-inline-start:auto; }
 .admin-workspace-bar a { color:#275a3c; text-decoration:none; min-height:36px; display:inline-flex; align-items:center; }
 .admin-workspace-bar a[aria-current="page"] { font-weight:700; }
 .admin-workspace-bar a:focus-visible { outline:2px solid #a8ce7a; outline-offset:4px; }

@@ -29,13 +29,14 @@ export function AdminShellFrame({
   platformOperations=false,
   campusDirectory=false,
   institution,
-}: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean; platformOperations?:boolean;institution?:{slug:string;name:string;logo?:string|undefined} }>) {
+}: Readonly<{ currentPath: string; children: ReactNode; campusDirectory?: boolean; platformOperations?:boolean; institution?:{name:string;homeHref:string;logo?:string|undefined} }>) {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
   const [openGroup,setOpenGroup]=useState<string|null>(()=>ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??"operations");
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const MenuIcon = isNavigationOpen ? X : Menu;
   const currentRoute = adminRoutesByHref.get(currentPath);
+  const homeHref = institution?.homeHref ?? "/home";
   useEffect(()=>{setOpenGroup(ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??null);},[currentPath]);
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function AdminShellFrame({
       ) : null}
       <aside className="admin-sidebar" ref={sidebarRef}>
         <header className="admin-brand">
-          <Link href={institution?"/web/org/"+institution.slug:"/home"} prefetch={false} aria-label={(institution?.name??"同芯学园")+"首页"} className="admin-brand-link">
+          <Link href={homeHref} prefetch={false} aria-label={(institution?.name??"同芯学园")+"首页"} className="admin-brand-link">
             {institution && !institution.logo ? <strong>{institution.name}</strong> : <img src={institution?.logo??"/assets/admin-brand-logo.png"} alt={institution?.name??"同芯学园 TONG XIN XUE YUAN"} width={762} height={226}/>}
           </Link>
         </header>
@@ -147,7 +148,7 @@ export function AdminShellFrame({
         <div className="admin-workspace-bar">
           <span>校区管理工作台</span>
           {campusDirectory && <AdminPeopleSearch />}
-          <nav aria-label="管理快捷入口"><Link href={institution?"/web/org/"+institution.slug:"/home"} prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
+          <nav aria-label="管理快捷入口"><Link href={homeHref} prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
         </div>
         {currentRoute && currentPath !== "/admin/workbench" ? (
           <WebsiteBreadcrumb

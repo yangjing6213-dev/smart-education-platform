@@ -82,6 +82,7 @@ const expectedRoutes = [
   ["/admin/platform-operations", "平台运营"],
   ["/admin/accounts", "账号管理"],
   ["/admin/model-providers", "模型供应商"],
+  ["/admin/licensing", "授权码管理"],
   ["/admin/account", "我的账号"],
 ];
 const expectedNavigationGroups = [
@@ -136,6 +137,7 @@ const expectedNavigationGroups = [
   {
     label: "内部管理",
     hrefs: [
+      "/admin/licensing",
       "/admin/guides",
       "/admin/staff-credentials",
       "/admin/staff-operations",
@@ -234,6 +236,8 @@ async function launchAdminBrowser(t, {
   legacy = false,
   campusDirectory = false,
   organization = fixtureOrganization,
+  websiteRef = originalOrganization.publicRef,
+  configuredBrand = { name: organization.name },
 } = {}) {
   const token = "u".repeat(43);
   const license = {
@@ -245,7 +249,7 @@ async function launchAdminBrowser(t, {
     endsAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
     remainingDays: 90,
     contact: "",
-    brand: { name: organization.name },
+    brand: configuredBrand,
   };
   let platformUpstreamEndRows = 0;
   const upstream = createHttpServer((req, res) => {
@@ -269,7 +273,7 @@ async function launchAdminBrowser(t, {
     if (req.method === "GET" && publicEntry) {
       const { id, slug, name, publicRef } = organization;
       res.writeHead(200);
-      return res.end(JSON.stringify({ data: { id, slug, name, publicRef, available: true, brand: { name } } }));
+      return res.end(JSON.stringify({ data: { id, slug, name, publicRef, available: true, brand: configuredBrand } }));
     }
     const selected = req.headers["x-organization-selection"];
     if (selected !== undefined && selected !== organization.id) {
@@ -302,7 +306,7 @@ async function launchAdminBrowser(t, {
   await new Promise(ok => upstream.listen(0, "127.0.0.1", ok));
   t.after(() => new Promise(ok => { upstream.closeAllConnections(); upstream.close(ok); }));
   const baseUrl = await localProductionSite(t, "http://127.0.0.1:" + upstream.address().port,
-    organization.publicRef, { legacyAdmin: legacy });
+    websiteRef, { legacyAdmin: legacy });
   const actual = await chromium.launch({ headless: true, executablePath: process.env.ADMIN_WEB_BROWSER });
   t.after(() => actual.close());
   const newContext = async options => {
@@ -377,6 +381,41 @@ test("OPPO Sans loads across admin pages, retaining the login license link and a
   }
 });
 
+test("Tongxin workbench presents the school brand, left-aligned search and internal license navigation", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t, {
+    campusDirectory: true,
+    organization: originalOrganization,
+    configuredBrand: {},
+  });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(baseUrl + "/admin/institution");
+  await page.getByRole("heading", { name: "校区概览", exact: true }).waitFor();
+  const home = page.getByRole("link", { name: "网站首页", exact: true });
+  assert.equal(await home.getAttribute("href"), "/home");
+  const brand = page.getByRole("link", { name: "同芯学园首页", exact: true });
+  assert.equal(await brand.getAttribute("href"), "/home");
+  const logo = brand.getByRole("img", { name: "同芯学园", exact: true });
+  assert.ok(await logo.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+  assert.equal(await page.getByRole("navigation", { name: "机构服务" }).count(), 0);
+  assert.equal(await page.getByRole("link", { name: "选择机构", exact: true }).count(), 0);
+  const search = page.locator(".admin-workspace-bar .workspace-people-search");
+  const title = await page.locator(".admin-workspace-bar > span").boundingBox();
+  const position = await search.boundingBox();
+  assert.ok(title && position && position.x - title.x - title.width <= 40, "Desktop search follows the left-hand title");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await search.boundingBox();
+  const bar = await page.locator(".admin-workspace-bar").boundingBox();
+  assert.ok(mobile && bar && mobile.x - bar.x <= 25, "Mobile search aligns to the workspace bar's left padding");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "内部管理", exact: true }).click();
+  await page.locator("#admin-group-accounts-security").getByRole("link", { name: "授权码管理", exact: true }).click();
+  await page.waitForURL("**/admin/licensing");
+  await page.getByRole("heading", { name: "授权码管理", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "同芯学园", exact: true }).waitFor();
+  await page.getByLabel("激活码 / 续期码").waitFor();
+});
+
 test("ordinary institution admin has no platform navigation or platform configuration", { timeout: 90000 }, async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
@@ -447,10 +486,9 @@ test("ordinary institution admin has no platform navigation or platform configur
     assert.equal("data" in await response.json(), false);
     readinessWitness.phase("DENIED_UI");
     await page.getByRole("status").filter({ hasText: "此功能仅供获授权的平台管理员使用，机构管理员无权访问。" }).waitFor();
-    const organizationBar = page.getByRole("navigation", { name: "机构服务" });
-    assert.match(await organizationBar.innerText(), /模拟管理校区/u);
-    assert.equal(await organizationBar.getByRole("link", { name: "授权码管理" }).getAttribute("href"), "/admin/licensing");
-    assert.equal(await organizationBar.getByRole("link", { name: "平台所有者后台" }).count(), 0);
+    assert.equal(await page.getByRole("navigation", { name: "机构服务" }).count(), 0);
+    assert.equal(await page.locator('#admin-group-accounts-security a[href="/admin/licensing"]').count(), 1);
+    assert.equal(await page.getByRole("link", { name: "平台所有者后台" }).count(), 0);
     assert.equal(await page.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0);
     assert.equal(await page.locator("[data-platform-tenant], [data-platform-case]").count(), 0);
     // The shared inbox has a dialog-close form even when platform access is denied.

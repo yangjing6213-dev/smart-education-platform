@@ -1,3 +1,8 @@
+### 校区工作台品牌与导航（2026-12-11）
+
+- 基线 `b45a64e47ff5b1115deef0a8c9cc4ce33300cfa6`，本地分支 `codex/tongxin-workbench-navigation`。先复现旧品牌、首页链接及选择机构行为，按已配对的正式公开入口恢复同芯学园品牌，并依据服务器已选机构与成员角色分流。管理区域左对齐人员搜索，在内部管理进入独立授权码页面。暂停或到期时仍可打开授权恢复页面，多机构成员可在授权页访问机构选择。
+- MODIFY `apps/admin-web/src/app/admin-shell.tsx`、`apps/admin-web/src/app/admin-shell-frame.tsx`、`apps/admin-web/src/app/admin-shell.css`、`apps/admin-web/src/app/admin-routes.ts`、`apps/admin-web/src/app/admin/licensing/page.page.tsx`、`apps/admin-web/src/app/admin/licensing/license-panel.tsx`、`apps/user-web/src/app/organization/workbench-access.tsx`、`apps/user-web/src/app/web/org/[[...slug]]/page.page.tsx`、`apps/user-web/src/app/web/workspace/page.page.tsx`、`apps/admin-web/test/next-admin-shell-browser.mjs`、`tests/e2e/organization-licensing-browser.spec.mjs` 及本执行记录。用合成账号验证入口、权限、切换、桌面和窄屏，沿用原网站发布门禁。此批为网站改动，通过已配置的生产公开入口标识选择同芯学园品牌。
+
 ### 正式网站使用指导和独立所有者入口（2026-12-10）
 
 - 基线网站 `c16fa8cd237836c6d6c6f7928fa3f49def216304`，独立所有者改动 `aeba71788ebebaabc0678a1dd6293bccb860006b`。正式只读检查确认管理端两个、用户端四个指导截图缺失，平台独立入口未部署。正式库仅有一个带初始授权的在用机构，数据库旧名为“同芯试用合成机构”。保留该机构，模拟机构删除集合为空。

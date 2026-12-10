@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { readWebsiteSession } from "../../../../../packages/contracts/src/website-session";
 import { websiteOrganization } from "../../../../../packages/contracts/src/website-campus";
 import type {
+  Brand,
   LicenseStatus,
+  Organization,
   OrganizationContext,
   OrgRole,
   PublicOrganization,
 } from "./licensing-client";
-import { roleHome } from "./licensing-client";
+import { roleHome, safePublicAsset } from "./licensing-client";
 
 export async function readOrganization<T>(
   origin: URL | undefined,
@@ -71,6 +73,21 @@ export async function organizationAccess(
   const reply = await readOrganization<LicenseStatus>(origin, "status", admin, org.id);
   if (!reply.data || reply.data.organizationId !== org.id) redirect("/web/organizations");
   return { org, context, status: reply.data };
+}
+
+export function organizationWebsiteBrand(
+  org: Pick<Organization, "name" | "slug" | "publicRef">,
+  brand?: Brand,
+) {
+  const configuredRef = process.env.PUBLIC_CAMPUS_REF;
+  const isTongxin = Boolean(configuredRef) && org.publicRef === configuredRef;
+  const entryHref = "/web/org/" + encodeURIComponent(org.slug);
+  return {
+    name: brand?.name || (isTongxin ? "同芯学园" : org.name),
+    logo: safePublicAsset(brand?.logo) ?? (isTongxin ? "/assets/admin-brand-logo.png" : undefined),
+    entryHref,
+    homeHref: isTongxin ? "/home" : entryHref,
+  };
 }
 export async function requireLegacyPublicSite(origin: URL | undefined) {
   const result = await publicOrganization(origin);

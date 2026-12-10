@@ -10,7 +10,6 @@ import {
   type Brand,
   type HistoryRow,
   type LicenseStatus,
-  type Organization,
 } from "../../../../../user-web/src/app/organization/licensing-client";
 import styles from "../../../../../user-web/src/app/organization/organization.module.css";
 const brandFields: readonly [keyof Brand, string, number][] = [
@@ -22,7 +21,10 @@ const brandFields: readonly [keyof Brand, string, number][] = [
   ["hero", "首页图资源路径", 240],
   ["shareText", "分享文案", 200],
 ];
-export function LicensePanel({ initial, org }: { initial: LicenseStatus; org: Organization }) {
+export function LicensePanel({ initial, institution }: {
+  initial: LicenseStatus;
+  institution: { name: string; entryHref: string };
+}) {
   const [status, setStatus] = useState(initial),
     [logs, setLogs] = useState<HistoryRow[]>([]),
     [logError, setLogError] = useState(""),
@@ -84,7 +86,7 @@ export function LicensePanel({ initial, org }: { initial: LicenseStatus; org: Or
     <div className={styles.panel}>
       <h1>授权码管理</h1>
       <section className={styles.card}>
-        <h2>{status.name}</h2>
+        <h2>{status.brand?.name || institution.name}</h2>
         <dl className={styles.record}>
           <dt>授权状态</dt>
           <dd>{stateNames[status.status]}</dd>
@@ -142,7 +144,7 @@ export function LicensePanel({ initial, org }: { initial: LicenseStatus; org: Or
       {status.status === "ACTIVE" && (
         <section className={styles.card}>
           <h2>机构品牌资料</h2>
-          <a href={"/web/org/" + org.slug}>查看机构公开页面</a>
+          <a href={institution.entryHref}>查看机构公开页面</a>
           <form onSubmit={(e) => void submit(e, "brand")}>
             <fieldset disabled={!!busy}>
               <div className={styles.grid}>

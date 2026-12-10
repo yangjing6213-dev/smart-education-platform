@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { apiOrigin } from "../../../api-local/[...path]/handler";
-import { publicOrganization } from "../../../organization/workbench-access";
+import { organizationWebsiteBrand, publicOrganization } from "../../../organization/workbench-access";
 import { safeBrandColor, safePublicAsset } from "../../../organization/licensing-client";
 import styles from "../../../organization/organization.module.css";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export default async function InstitutionEntry({
       </main>
     );
   const brand = org.brand ?? {},
-    logo = safePublicAsset(brand.logo),
+    website = organizationWebsiteBrand(org, brand),
     hero = safePublicAsset(brand.hero);
   return (
     <main id="main-content" className={styles.page}>
@@ -37,14 +37,14 @@ export default async function InstitutionEntry({
         className={styles.card}
         style={{ borderTop: "5px solid " + (safeBrandColor(brand.color) ?? "#336b49") }}
       >
-        {logo && <img className={styles.logo} src={logo} alt="机构标识" />}
-        <h1>{brand.name || org.name}</h1>
+        {website.logo && <img className={styles.logo} src={website.logo} alt="机构标识" />}
+        <h1>{website.name}</h1>
         {org.available ? (
           <>
             {hero && <img className={styles.hero} alt="机构首页展示" src={hero} />}{" "}
             {brand.shareText && <p>{brand.shareText}</p>}
             {brand.address && <p>地址 {brand.address}</p>}
-            <a href="/web/organizations">进入成员工作台</a>
+            <a href={"/web/workspace?organization=" + encodeURIComponent(org.publicRef)}>进入成员工作台</a>
           </>
         ) : (
           <p>机构服务暂不可用，请联系机构负责人。</p>

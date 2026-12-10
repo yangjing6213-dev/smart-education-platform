@@ -35,6 +35,7 @@ export const ADMIN_ROUTES = [
   { href: "/admin/platform-operations", label: "平台运营" },
   { href: "/admin/accounts", label: "账号管理" },
   { href: "/admin/model-providers", label: "模型供应商" },
+  { href: "/admin/licensing", label: "授权码管理" },
   { href: "/admin/account", label: "我的账号" },
 ] as const;
 
@@ -95,6 +96,7 @@ export const ADMIN_NAV_GROUPS = [
     "id": "accounts-security",
     "label": "内部管理",
     "hrefs": [
+      "/admin/licensing",
       "/admin/guides",
       "/admin/staff-credentials",
       "/admin/staff-operations",

@@ -182,7 +182,21 @@ test(
     await login(multi, users.multi);
     await visible(multi.getByRole("heading", { name: "选择机构" }));
     await multi.getByRole("listitem").filter({ hasText: users.a.name }).getByRole("button").click();
+    await multi.waitForURL("**/admin/institution");
+    await multi.goto(origin + "/web/org/" + users.a.slug);
+    await multi.getByRole("link", { name: "进入成员工作台", exact: true }).click();
+    await multi.waitForURL("**/admin/institution");
+    const wrongOrganization = await multi.request.get(
+      origin + "/web/workspace?organization=" + encodeURIComponent(users.b.publicRef),
+      { maxRedirects: 0 },
+    );
+    assert.equal(wrongOrganization.status(), 307);
+    assert.equal(new URL(wrongOrganization.headers().location, origin).pathname, "/web/organizations");
+    assert.equal(await multi.getByRole("navigation", { name: "机构服务" }).count(), 0);
+    await multi.getByRole("button", { name: "内部管理", exact: true }).click();
     await visible(multi.getByRole("link", { name: "授权码管理", exact: true }));
+    await multi.getByRole("link", { name: "授权码管理", exact: true }).click();
+    await multi.waitForURL("**/admin/licensing");
     const oldPage = await multiContext.newPage();
     const readMarker = "synthetic-pending-organization-read";
     await oldPage.addInitScript((marker) => {
@@ -224,6 +238,9 @@ test(
     }
     await multi.waitForURL("**/web/parent/home");
     await visible(multi.locator('[data-workspace-role="parent"]'));
+    await multi.goto(origin + "/web/org/" + users.b.slug);
+    await multi.getByRole("link", { name: "进入成员工作台", exact: true }).click();
+    await multi.waitForURL("**/web/parent/home");
     await oldPage.goBack();
     await visible(oldPage.locator('[data-workspace-role="parent"]'));
     assert.equal(await oldPage.getByLabel("激活码 / 续期码").count(), 0);
@@ -238,6 +255,9 @@ test(
       teacher = await teacherContext.newPage();
     await login(teacher, users.teacher);
     await visible(teacher.locator('[data-workspace-role="staff"]'));
+    await teacher.goto(origin + "/web/org/" + users.a.slug);
+    await teacher.getByRole("link", { name: "进入成员工作台", exact: true }).click();
+    await teacher.waitForURL("**/web/staff/workbench");
     assert.equal(await teacher.getByRole("link", { name: "授权码管理" }).count(), 0);
     assert.equal(await teacher.getByRole("link", { name: "平台所有者后台" }).count(), 0);
     await teacher.goto(origin + "/admin/licensing");
