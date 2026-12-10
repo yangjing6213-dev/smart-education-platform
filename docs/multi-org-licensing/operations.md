@@ -28,13 +28,16 @@
 
 ## 本地启动与复验
 
+本轮已启动的本地网站可从[平台所有者后台](http://127.0.0.1:56819/admin/owner)进入。请使用下方说明中的本机模拟账号。重新启动后，以终端实际输出的网址为准。
+
 以下在本地集成工作树根目录执行，先使用项目锁定的 Node、pnpm 和已有依赖。数据库只使用为本次新建的环回 PostgreSQL；模拟登录资料与凭证由本机脚本生成，须保留在本机受保护的临时目录。正式部署不包含这些测试程序或模拟账号。
 
 1. 在 127.0.0.1:56598 的独立测试集群建立专用数据库 licensing_synthetic，按[数据库演练说明](../../scripts/licensing/README.md)设置合成标识、建表和应用测试角色。打开终端，将 `LICENSING_TEST_DATABASE_URL` 通过本机凭据配置指向该库。受限运行角色联测额外使用 `LICENSING_TEST_RUNTIME_DATABASE_URL`。启动本地浏览器体验前，预先构建两份 Next 站点及 API。下面给出标准命令。数据库连接凭据不写入命令历史。
-2. 在第一个终端运行 API 启动命令，等到显示 `127.0.0.1:18769`。另开终端运行体验站，它会打印当次网站地址与登录入口。模拟所有者、机构管理员、多机构成员由生成器创建。只在本机使用测试目录的 `preview-login.json`，其中 `owner` 对应平台所有者。默认目录为当前用户临时目录下的 `student-care-licensing-preview`，也可用 `LICENSING_FIXTURE_DIR` 指定受保护的本地目录。不要将该文件附进报告、工单或版本库。
+2. 在第一个终端运行 API 启动命令，等到显示 `127.0.0.1:18769`。另开终端运行体验站，它会打印当次网站地址与登录入口。模拟所有者、机构管理员、多机构成员由生成器创建。只在本机使用测试目录的 `preview-login.json`，其中 `owner` 对应平台所有者。本轮已启动的验收实例在 `%TEMP%/student-care-licensing-56598-20261210` 下保管该文件。默认目录为当前用户临时目录下的 `student-care-licensing-preview`，也可用 `LICENSING_FIXTURE_DIR` 指定受保护的本地目录。不要将该文件附进报告、工单或版本库。
 3. 若要自动验证，第三个终端令 `LICENSING_WEB_TEST_API=http://127.0.0.1:18769`，`LICENSING_WEB_SYNTHETIC_FIXTURE` 和 `MINI_TEST_FIXTURE` 指向上述本地模拟资料，`MINI_TEST_MUTATE=isolated-synthetic`。执行下方浏览器及小程序联调命令。测试会在隔离库生成新的模拟机构。关闭体验站和本地 API 时在各自终端按 Ctrl+C。
 
 ```powershell
+corepack pnpm --filter './packages/**' -r run build
 corepack pnpm --filter @student-care/api run build
 corepack pnpm --filter @student-care/user-web run next:build
 corepack pnpm --filter @student-care/admin-web run next:build
@@ -52,7 +55,7 @@ node --experimental-strip-types apps/mini-program-taro/test/organization-local-a
 
 ## 申请正式切换的范围
 
-目标为现有同芯网站、API、PostgreSQL 和同一微信应用。网站此前部署基线为 `19ab77d37`，小程序在审基线为 `447c8e5a0`（1.0.12）。本地多机构候选位于 `codex/tongxin-org-core-1210`。正式版本号、在审状态与可选提交窗口以届时的微信后台为准。本说明用于批准之后执行。
+目标为现有同芯网站、API、PostgreSQL 和同一微信应用。Git 目标为已配置的 `origin/feature/phase-1b-task-19-final-delivery-acceptance`。网站此前部署基线为 `19ab77d37`，小程序在审基线为 `447c8e5a0`（1.0.12）。本地多机构候选位于 `codex/tongxin-org-core-1210`。正式版本号、在审状态与可选提交窗口以届时的微信后台为准。本说明用于批准之后执行。
 
 | 切换前需确定 | 希望负责人提供或批准的内容 |
 |---|---|
@@ -62,8 +65,20 @@ node --experimental-strip-types apps/mini-program-taro/test/organization-local-a
 | 环境与操作权限 | 指定既有运行角色和维护时间。逐项批准此迁移、运行角色最小权限、所有者绑定、经过核实的旧角色补录、初次正式授权、网站推送及部署。小程序待确认新候选、正式码、真机和微信提交时机 |
 | 微信与品牌 | 由管理方核对产品 AppID、服务类目、主体、备案及隐私说明是否涵盖多机构。核准可公开的品牌资源、联系方式和展示主体 |
 
+### 本次申请的具体变更
+
+迁移新增 6 张授权表、会话的可空机构选择列，以及机构入口、有效成员和授权查询索引。每个已有机构先建立一条未激活许可。对外切换以前，用负责人指定的期限和功能开通原同芯机构，否则维持原服务。新约束发现名称或成员关系歧义时，先核实归属。
+
+| 正式操作 | 审阅脚本 | SHA-256 |
+|---|---|---|
+| 扩展表、会话列和索引 | [Prisma 迁移](../../apps/api/prisma/migrations/202612100010_multi_org_licensing/migration.sql) | `A0039B784DCB3C400C27F51C2F9673E079F1EA7C5C5DDCEC3803C497205F27D6` |
+| 授予现有应用角色所需表和列权限，所有者绑定只读、审计只追加 | [运行角色变更](../../scripts/licensing/runtime-grants.sql) | `6F4262DCC08BF72313635493B9A28F7618D79CBDAE42D7269298108B9012C258` |
+| 把指定现有账号绑定为平台所有者 | [绑定所有者](../../scripts/licensing/bind-owner.sql) | `87DDDF96014F8FE9A41C3A7408C0D68727512176DEE9329E3CC5571E6E0127B7` |
+| 仅对已核实但缺角色的原成员逐条补录 | [原成员角色映射](../../scripts/licensing/map-legacy-role.sql) | `286CECD261E713D950622AB5FF0876F16DAD612DFE330FB2A24D15B52A4764A6` |
+| 为原同芯机构写入已确认的起止时间和功能 | [首次正式授权](../../scripts/licensing/initial-grant.sql) | `37F27BEE031DCC7363DFD327B40BAB52498E01777B1E01B9AEE4ADBB6E42F6F2` |
+
 ## 实施次序、停止条件与回退
 
-1. **维护前**。在获准的环境核对代码版本、迁移文件指纹和两端产物清单，确认应用与网关目标、可用磁盘及备份保留策略。数据库迁移为 `202612100010_multi_org_licensing`，本次核对 SQL SHA-256 为 `A0039B784DCB3C400C27F51C2F9673E079F1EA7C5C5DDCEC3803C497205F27D6`。用同一数据时点生成 `pg_dump -Fc`，记录变更日志起点、对相关附件做一致性备份并确认现有解密材料可恢复。在指定的全新恢复库执行 `pg_restore --exit-on-error`，核对记录数、账单与账本金额、成员关系、文件引用及样本可读性。若备份无法恢复、原机构身份有歧义或缺少正式授权参数，停止切换。
-2. **维护窗口内**。暂停业务写入和后台消费，保留维护页。按[数据库操作顺序](../../scripts/licensing/README.md)执行预检、核对、迁移和最小权限。按批准的已有账号绑定所有者并按确认的历史身份补录，设置原机构的正式有效授权。部署时令后端 `LICENSING_LEGACY_PUBLIC_REF` 与网站 `PUBLIC_CAMPUS_REF` 指向同一已核实原公开校区。填写 `LICENSING_SUPPORT_CONTACT`，按需在 `LICENSING_PUBLIC_BRAND_ASSETS` 中登记允许公开的同源图片。官方机构小程序码需要后端安全配置短期令牌文件 `LICENSING_WECHAT_ACCESS_TOKEN_FILE`，由既有运维负责轮换。按需对现有网关配置副本运行 `scripts/licensing/mini-gateway.mjs`，审阅差异、校验配置后再切换。网站和 API 同批启用，最后用实际运行角色执行 `cutover-check.sql`。
+1. **维护前**。在获准的环境核对代码版本、迁移文件指纹和两端产物清单，确认应用与网关目标、可用磁盘及备份保留策略。比对上表的脚本摘要。用同一数据时点生成 `pg_dump -Fc`，记录变更日志起点、对相关附件做一致性备份并确认现有解密材料可恢复。在指定的全新恢复库执行 `pg_restore --exit-on-error`，核对记录数、账单与账本金额、成员关系、文件引用及样本可读性。若备份无法恢复、原机构身份有歧义或缺少正式授权参数，停止切换。
+2. **维护窗口内**。暂停业务写入和后台消费，保留维护页。按[数据库操作顺序](../../scripts/licensing/README.md)执行预检、核对、迁移和最小权限。按批准的已有账号绑定所有者并按确认的历史身份补录，设置原机构的正式有效授权。部署时令后端 `LICENSING_LEGACY_PUBLIC_REF` 与网站 `PUBLIC_CAMPUS_REF` 指向同一已核实原公开校区。填写 `LICENSING_SUPPORT_CONTACT`，按需在 `LICENSING_PUBLIC_BRAND_ASSETS` 中登记允许公开的同源图片。官方机构小程序码需要后端安全配置短期令牌文件 `LICENSING_WECHAT_ACCESS_TOKEN_FILE`，由既有运维负责轮换。从现有网关读出配置副本，本地调用 `node scripts/licensing/mini-gateway.mjs <现有配置副本> <新的输出文件>`，审阅精确差异，使用 `nginx -t` 校验候选后再切换。网站和 API 同批启用，最后用实际运行角色执行 `cutover-check.sql`。
 3. **放量与恢复**。先回读同芯旧链接、单机构账号、授权状态、账单及附件，再验证第二家机构。多机构旧客户端展示升级或选机构提示后再开放多机构使用。若发现统计金额不一致、跨机构返回、关键旧入口不可用或权限与已批准值不符，立即停止开通和写入。保留故障时刻的数据与文件，以最新可恢复副本及变更归档在隔离库核对，使用仍执行机构隔离的版本恢复或向前修正。第二家开始写入后，整库回到单机构旧快照会丢失新增数据；单机构修复须另行核对定向合并范围。

@@ -1,0 +1,327 @@
+{
+  "date": "2026-12-10",
+  "environment": "Windows local, isolated synthetic PostgreSQL 18.6, Nest, two Next production builds",
+  "productBaseline": {
+    "website": "19ab77d37406d1c38e3626768249f9626da05246",
+    "wechatBase": "447c8e5a0",
+    "localSourceAtTests": "447df901c67e21ba76824c0f0116eb8959a68657",
+    "miniSubmittedTree": "a5f0990960d7b2ca64e8910c5867f2cacac390b5",
+    "miniIntegratedBaselineTree": "a5f0990960d7b2ca64e8910c5867f2cacac390b5"
+  },
+  "releaseAuthorization": "Local development and disposable fixtures only for this change",
+  "testReceipts": {
+    "licensingDatabaseAndHttp": {
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "4b5744f69f4920890475639057157d80208ee0de6ccd1b5ee33b9c7c3d73edce"
+    },
+    "representativeExistingApi": {
+      "tests": 235,
+      "pass": 235,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "f0d50a95048537ac7501da97c5c600d35b4c46b5d0623d7d12f91cf06b1188e5"
+    },
+    "adminWeb": {
+      "tests": 338,
+      "pass": 338,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "a5bb806d2e70ef0a3b3c74927a2bcb68e14cc3f8564519bb2169ec67e7602891"
+    },
+    "userWeb": {
+      "tests": 262,
+      "pass": 262,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "497a29783867c48e842493111d0df523eba007e338320940679ffa6f1515e54f"
+    },
+    "userNext": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "2ece30664ed334428828d97886885b7f4fea814580f8fe82cdc0bc5814713aa3"
+    },
+    "websiteBff": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "91ea3ee3d62fb3280d1c5522cdee8850f6d6612156600c9ccedadc44e991f0fc"
+    },
+    "chromiumLocalNest": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "8f2c203772a756b43ef3136a8111940ef3ab8ab26a852afcd093b755c31e4412"
+    },
+    "taro": {
+      "tests": 338,
+      "pass": 338,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "2161710883583351ba36b2d486b6fda019388075c7de4f6de1c45ef3e0f29171"
+    },
+    "adminBrowser": {
+      "tests": 16,
+      "pass": 16,
+      "skipped": 0,
+      "fail": 0,
+      "production": 14,
+      "static": 1,
+      "development": 1,
+      "fixture": "e371bbbb32e52d6295593c20900c9a9554b72355",
+      "adminBuild": "jC3tSmMMmxeyK93tqi46u",
+      "userBuild": "sgfSJLaluCniFybHfCVGA",
+      "receiptSha256": "92e10e81db2724cf7c7084b5cc89430a858a6e8b445ecc79dbba08012287b955"
+    },
+    "releaseLogic": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "0098e80b1aa3f1c01624981b34cca41a00a35a895a3b17fe682f95a8064bfda8"
+    },
+    "gatewayAndReleaseTestDiscovery": {
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "554cf2529ae03ee4bd8b599bd131d2180669ca20c84ef4f49bc2b0546ccb4920"
+    },
+    "monthlyAdminProxy": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "85531cce2f0861a66273d5fe2d06a14dba8d3c2f8f2b44cba3ec55b0fb05a28a"
+    },
+    "chromiumOrganizationSwitch": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "ec10b595f81171963cd3ec572c99c14a839e20c4518db0a02aa6c0c4cf69c1b0"
+    },
+    "userBrowser": {
+      "tests": 65,
+      "pass": 65,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "ccc9248b9fc2ac74b40114e9f7fba1af0cc7fdb5a1aaeecab866cfa045d1e4e8"
+    },
+    "monthlyAdminAndOrganizationProxy": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "5940e87cba7642757c10ee7d15dc19b6f3a889f961e64fe962f164ba19b01b07"
+    }
+  },
+  "miniNest": {
+    "organizations": 2,
+    "basicFlow": "PASS",
+    "lifecycleFlow": "PASS",
+    "logSha256": "755cc3943eb5f6f706b2937733191c403f9d130e1bfbec77816dcbf487218386"
+  },
+  "builds": {
+    "website": {
+      "user": {
+        "buildId": "8IpnFyCRq7pujmoRxICUK",
+        "clientManifestSha256": "5c7d57912509ac4cfc1289c41dd54c3cd5800f399a6c1843405e8a9554d2bf2b",
+        "appPathsSha256": "0142d936cf44f9e2d4485df445e1490a5666ac3b2aeb878302f4af0de32c12f0"
+      },
+      "admin": {
+        "buildId": "yNWSNyZ_iiV_JC47jag2x",
+        "clientManifestSha256": "778e3a113aa932507dad3be32f195f70bee1ded424f0c1060f1fbc7df105ff66",
+        "appPathsSha256": "4b144539acb29fb12485cf661c4c2bd9b13ded3f5988948636d352965fc16ccf"
+      }
+    },
+    "mini": {
+      "packageTreeSha256": "8da742346671614a6ad878a2b992b866621549226b5097b8a86d647182f788c1",
+      "files": 190,
+      "routes": 45,
+      "wxml": 47,
+      "wxs": 1,
+      "wxss": 33,
+      "templateExit": 0,
+      "styleErrors": 0,
+      "nativeReceiptSha256": "06e7034ecf3e6d042e3b36f34ffc7a0b66bea51cc53e505486622407cd9b1e55",
+      "matrixSource": "447df901c67e21ba76824c0f0116eb8959a68657",
+      "previousIsolatedNativePackage": "c418605ae577637b2b600a81463564d91d38c11504d6951ce6ba8fa2f2cdb00b",
+      "differentPathsFromEarlierPackage": [
+        "common.js",
+        "pages/visitor/contact/index.js",
+        "pages/visitor/meals/index.js"
+      ]
+    }
+  },
+  "recovery": {
+    "status": "PASS",
+    "existingMigrations": 65,
+    "priorInventoryRows": 107,
+    "priorInventorySha256": "0394d5437573634979a5bafccd9099bff1e3933891d7d7a747c823086d5fe9f5",
+    "priorInstitutions": 1,
+    "afterInstitutions": 2,
+    "invoiceMinor": 4200,
+    "ledgerMinor": 4200,
+    "restoredEncryptedFileReferences": 1,
+    "ownerInstitutionMemberships": 0,
+    "initialGrantCountAfterReplay": 1,
+    "restoredSecondOrgState": "SUSPENDED",
+    "priorSnapshotAfterGuard": "UNACTIVATED",
+    "cutoverChecks": {
+      "beforeApprovedGrant": "DENIED",
+      "afterApprovedGrant": "PASS",
+      "otherOrganizationsExistingCampus": "DENIED",
+      "approvedEntryAfterFullRestore": "PASS",
+      "otherOrganizationsCampusAfterFullRestore": "DENIED",
+      "previousBackupAfterGuardRestored": "DENIED"
+    }
+  },
+  "currentMigrationSha256": "a0039b784dcb3c400c27f51c2f9673e079f1ea7c5c5ddcec3803c497205f27d6",
+  "externalChecks": {
+    "ideRuntime": "BLOCKED",
+    "physicalIPhone": "NOT_RUN",
+    "liveWechatInstitutionCode": "NOT_RUN",
+    "productionData": "NOT_RUN",
+    "push": "NOT_RUN",
+    "websiteDeployment": "NOT_RUN",
+    "newWechatSubmission": "NOT_RUN"
+  },
+  "additionalChecks": {
+    "originalAdminBrowserFileLint": {
+      "status": "FAIL",
+      "issueCount": 15,
+      "baseline": 15,
+      "newIssues": 0,
+      "file": "apps/admin-web/test/next-admin-shell-browser.mjs",
+      "beforeSha256": "55c19c9b499e4eceeeb47de2e6edbf71b24535d0092421fccb6f3c7af3f51b17",
+      "afterSha256": "561d8f6633ce342c18bf540c020ed88cede512df3b23509ede8a843cf0378946"
+    }
+  },
+  "clientSecretScan": {
+    "clientTextFiles": 321,
+    "commercialCodes": 0,
+    "privateKeys": 0,
+    "cloudAccessKeys": 0,
+    "wechatAppSecret": 0,
+    "includesGitDelta": true
+  },
+  "localReleaseMatrix": {
+    "status": "PASS",
+    "total": 15,
+    "source": "447df901c67e21ba76824c0f0116eb8959a68657",
+    "stages": [
+      {
+        "stage": "api:typecheck",
+        "exitCode": 0,
+        "outputSha256": "6CFF0A645F1B5451876A8950600D72F6CDF29416A21FB8E1BFE6526EB1C9EBA8",
+        "status": "PASS"
+      },
+      {
+        "stage": "api:schema",
+        "exitCode": 0,
+        "outputSha256": "40D3413D15821CAA1117B248A7ADBF77209ABDC56928A17D31C58A95D9E2FC6D",
+        "status": "PASS"
+      },
+      {
+        "stage": "api:build",
+        "exitCode": 0,
+        "outputSha256": "6C322E6B26293CB2E6588FF0A8B547517DF478EF1EE3BC6E0C77689346735E92",
+        "status": "PASS"
+      },
+      {
+        "stage": "api:test",
+        "exitCode": 0,
+        "outputSha256": "A1F0584407B5F086136BA93FC6D87ADF0F0D6BC44CAE248541E9895C1EA9A996",
+        "status": "PASS"
+      },
+      {
+        "stage": "user-web:typecheck",
+        "exitCode": 0,
+        "outputSha256": "6C322E6B26293CB2E6588FF0A8B547517DF478EF1EE3BC6E0C77689346735E92",
+        "status": "PASS"
+      },
+      {
+        "stage": "user-web:lint",
+        "exitCode": 0,
+        "outputSha256": "FAD3512078109D85B44F10AB3C4B220224AEAB95AD81F94D5B988ADE51740836",
+        "status": "PASS"
+      },
+      {
+        "stage": "user-web:build",
+        "exitCode": 0,
+        "outputSha256": "19B20E996E9838A648D32D50C55783310C00A2B11530186316D6D3135B6BF89F",
+        "status": "PASS"
+      },
+      {
+        "stage": "user-web:e2e",
+        "exitCode": 0,
+        "outputSha256": "22736B5802949CC7BD3B0C034946B18A4794BC9726ADA9BFE21F5756A24653CC",
+        "status": "PASS"
+      },
+      {
+        "stage": "admin-web:typecheck",
+        "exitCode": 0,
+        "outputSha256": "6C322E6B26293CB2E6588FF0A8B547517DF478EF1EE3BC6E0C77689346735E92",
+        "status": "PASS"
+      },
+      {
+        "stage": "admin-web:lint",
+        "exitCode": 0,
+        "outputSha256": "FAD3512078109D85B44F10AB3C4B220224AEAB95AD81F94D5B988ADE51740836",
+        "status": "PASS"
+      },
+      {
+        "stage": "admin-web:build",
+        "exitCode": 0,
+        "outputSha256": "6753D876F9DDCBBF1C5BC7DE35A12388641CBC394D35B03990E71B454FEC949F",
+        "status": "PASS"
+      },
+      {
+        "stage": "admin-web:e2e",
+        "exitCode": 0,
+        "outputSha256": "5051970E59F4FA6BF4B5E40605C7285B0094882468C5CFCF1367AF409F3AD61C",
+        "status": "PASS"
+      },
+      {
+        "stage": "mini:typecheck",
+        "exitCode": 0,
+        "outputSha256": "7216F81B2B98D4091372B8EF4CA12D3674FA28E05F45B456463260975E8F7D8C",
+        "status": "PASS"
+      },
+      {
+        "stage": "mini:test",
+        "exitCode": 0,
+        "outputSha256": "88FD7162A36B0CA88A8ADA6774BFDEB332970D872436A0E244694A389A59A30F",
+        "status": "PASS"
+      },
+      {
+        "stage": "mini:build",
+        "exitCode": 0,
+        "outputSha256": "2A1F8CCD292FE28E451B56B6390DF4F504B41E7E573645D4C585FA1856E89D8F",
+        "status": "PASS"
+      }
+    ],
+    "receiptSha256": "980dca0876d5a4c7c583d6ced856e70961e5fa74b5def621d229849cb285317c"
+  }
+}

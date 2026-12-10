@@ -50,3 +50,7 @@ Desktop.ini
 /apps/user-web/public/assets/field.mp4
 /apps/user-web/public/assets/field-poster.jpg
 /apps/user-web/public/assets/cover-team.webp
+
+# Local preview aliases for the two optimized licensing test sites
+/apps/admin-web/.next-licensing-*
+/apps/user-web/.next-licensing-*
