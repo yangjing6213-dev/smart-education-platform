@@ -172,11 +172,12 @@ test(
       return code;
     }
     const activation = await issueCode();
+    const invitee = { username: "orgweb" + slug.slice(4), password: "Te5t" + randomUUID() };
     await admin.goto(invitation);
     await admin.getByRole("button", { name: "受邀注册", exact: true }).click();
-    await admin.getByLabel("账号", { exact: true }).fill("orgweb" + slug.slice(4));
+    await admin.getByLabel("账号", { exact: true }).fill(invitee.username);
     await admin.getByLabel("显示名称").fill("模拟机构测试管理员");
-    await admin.getByLabel("密码", { exact: true }).fill("Te5t" + randomUUID());
+    await admin.getByLabel("密码", { exact: true }).fill(invitee.password);
     await admin.getByRole("button", { name: "注册并接受邀请" }).click();
     await visible(admin.getByRole("heading", { name: "授权码管理", exact: true }));
     await visible(admin.getByText("未激活", { exact: true }));
@@ -308,5 +309,31 @@ test(
       ),
       "owner controls fit a narrow screen",
     );
+    await owner.goto(origin + "/admin/owner");
+    const secondSlug = slug + "-two";
+    const secondName = "模拟机构 " + secondSlug;
+    await owner.locator("summary").filter({ hasText: "新建机构" }).click();
+    await owner.getByLabel("机构名称", { exact: true }).fill(secondName);
+    await owner.getByLabel("网址标识").fill(secondSlug);
+    await owner.getByRole("button", { name: "创建机构", exact: true }).click();
+    await visible(owner.getByRole("heading", { name: secondName, exact: true }));
+    await owner.getByRole("button", { name: "签发管理员邀请" }).click();
+    await copyInvite.click();
+    const secondInvitation = await owner.evaluate(() => navigator.clipboard.readText());
+    assert.ok(secondInvitation.startsWith(origin + "/web/organization-invite#token="));
+    await owner.getByRole("button", { name: "完成并隐藏" }).click();
+
+    const returning = await (await browser.newContext()).newPage();
+    await returning.goto(secondInvitation);
+    await returning.getByRole("button", { name: "使用已有账号" }).click();
+    await returning.getByLabel("账号", { exact: true }).fill(invitee.username);
+    await returning.getByLabel("密码", { exact: true }).fill(invitee.password);
+    await returning.getByRole("button", { name: "登录并接受邀请" }).click();
+    await visible(returning.getByRole("heading", { name: "授权码管理", exact: true }));
+    await visible(returning.getByText(secondName, { exact: true }));
+    await returning.getByRole("link", { name: "选择机构", exact: true }).click();
+    const institutions = returning.getByRole("listitem");
+    await visible(institutions.filter({ hasText: secondName }));
+    assert.equal(await institutions.count(), 2);
   },
 );
