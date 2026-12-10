@@ -4169,9 +4169,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const menu = document.querySelector(".nav-toggle");
       const bar = document.querySelector(".mobile-navigation-bar");
       const heading = document.querySelector(
-        "#main-content [data-learning-institution-setting] h2",
+        "#main-content #campus-composition",
       );
-      if (!menu || !bar || !heading) throw new Error("移动端菜单栏、按钮或卡片标题缺失。");
+      if (!menu || !bar || !heading) throw new Error("移动端菜单栏、按钮或校区人员卡片标题缺失。");
       const rect = menu.getBoundingClientRect();
       const barRect = bar.getBoundingClientRect();
       const headingRect = heading.getBoundingClientRect();
