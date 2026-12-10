@@ -3307,6 +3307,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.getByRole("heading", { name: "账号管理", exact: true }).count(), 1);
       await page.getByRole("status").filter({ hasText: "登录状态已失效，请重新登录。" }).waitFor();
       await page.getByRole("link", { name: "前往登录", exact: true }).waitFor();
+    } else if (href === "/admin/licensing") {
+      assert.equal(await page.locator(".migration-notice").count(), 0);
+      await page.getByRole("heading", { name: "授权码管理", exact: true }).waitFor();
+      await page.getByLabel("激活码 / 续期码").waitFor();
+      assert.equal(await page.locator('#admin-group-accounts-security a[aria-current="page"]').getAttribute("href"), href);
     } else if (["/admin/campus-people","/admin/public-teachers","/admin/parent-reviews"].includes(href)) {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.locator(href === "/admin/campus-people" ? "[data-directory-state=READY]" : "[data-community-state=READY]").waitFor();
