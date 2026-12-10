@@ -31,8 +31,8 @@ export * from "./enums.js"
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more StaffLibraryItems
- * const staffLibraryItems = await prisma.staffLibraryItem.findMany()
+ * // Fetch zero or more LicensingPlatformOwners
+ * const licensingPlatformOwners = await prisma.licensingPlatformOwner.findMany()
  * ```
  *
  * Read more in our [docs](https://pris.ly/d/client).
@@ -41,6 +41,36 @@ export const PrismaClient = $Class.getPrismaClientClass()
 export type PrismaClient<LogOpts extends Prisma.LogLevel = never, OmitOpts extends Prisma.PrismaClientOptions["omit"] = Prisma.PrismaClientOptions["omit"], ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = $Class.PrismaClient<LogOpts, OmitOpts, ExtArgs>
 export { Prisma }
 
+/**
+ * Model LicensingPlatformOwner
+ *
+ */
+export type LicensingPlatformOwner = Prisma.LicensingPlatformOwnerModel
+/**
+ * Model OrganizationLicense
+ *
+ */
+export type OrganizationLicense = Prisma.OrganizationLicenseModel
+/**
+ * Model OrganizationLicenseCode
+ *
+ */
+export type OrganizationLicenseCode = Prisma.OrganizationLicenseCodeModel
+/**
+ * Model OrganizationAdminInvitation
+ *
+ */
+export type OrganizationAdminInvitation = Prisma.OrganizationAdminInvitationModel
+/**
+ * Model LicensingRequestReceipt
+ *
+ */
+export type LicensingRequestReceipt = Prisma.LicensingRequestReceiptModel
+/**
+ * Model OrganizationAuthorizationEvent
+ *
+ */
+export type OrganizationAuthorizationEvent = Prisma.OrganizationAuthorizationEventModel
 /**
  * Model StaffLibraryItem
  *

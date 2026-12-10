@@ -166,6 +166,11 @@ export type UserWhereInput = {
   id?: Prisma.UuidFilter<"User"> | string
   status?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  licensingOwner?: Prisma.XOR<Prisma.LicensingPlatformOwnerNullableScalarRelationFilter, Prisma.LicensingPlatformOwnerWhereInput> | null
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeListRelationFilter
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeListRelationFilter
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationListRelationFilter
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationListRelationFilter
   memberships?: Prisma.MembershipListRelationFilter
   inviteAuthSessions?: Prisma.InviteAuthSessionListRelationFilter
   bindingApplications?: Prisma.BindingApplicationListRelationFilter
@@ -190,6 +195,11 @@ export type UserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  licensingOwner?: Prisma.LicensingPlatformOwnerOrderByWithRelationInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeOrderByRelationAggregateInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeOrderByRelationAggregateInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationOrderByRelationAggregateInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationOrderByRelationAggregateInput
   memberships?: Prisma.MembershipOrderByRelationAggregateInput
   inviteAuthSessions?: Prisma.InviteAuthSessionOrderByRelationAggregateInput
   bindingApplications?: Prisma.BindingApplicationOrderByRelationAggregateInput
@@ -217,6 +227,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   status?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  licensingOwner?: Prisma.XOR<Prisma.LicensingPlatformOwnerNullableScalarRelationFilter, Prisma.LicensingPlatformOwnerWhereInput> | null
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeListRelationFilter
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeListRelationFilter
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationListRelationFilter
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationListRelationFilter
   memberships?: Prisma.MembershipListRelationFilter
   inviteAuthSessions?: Prisma.InviteAuthSessionListRelationFilter
   bindingApplications?: Prisma.BindingApplicationListRelationFilter
@@ -259,6 +274,11 @@ export type UserCreateInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -283,6 +303,11 @@ export type UserUncheckedCreateInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -307,6 +332,11 @@ export type UserUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -331,6 +361,11 @@ export type UserUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -369,6 +404,16 @@ export type UserUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+export type UserScalarRelationFilter = {
+  is?: Prisma.UserWhereInput
+  isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
+}
+
 export type UserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -387,14 +432,78 @@ export type UserMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
 }
 
-export type UserScalarRelationFilter = {
-  is?: Prisma.UserWhereInput
-  isNot?: Prisma.UserWhereInput
+export type UserCreateNestedOneWithoutLicensingOwnerInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLicensingOwnerInput, Prisma.UserUncheckedCreateWithoutLicensingOwnerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLicensingOwnerInput
+  connect?: Prisma.UserWhereUniqueInput
 }
 
-export type UserNullableScalarRelationFilter = {
-  is?: Prisma.UserWhereInput | null
-  isNot?: Prisma.UserWhereInput | null
+export type UserUpdateOneRequiredWithoutLicensingOwnerNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLicensingOwnerInput, Prisma.UserUncheckedCreateWithoutLicensingOwnerInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLicensingOwnerInput
+  upsert?: Prisma.UserUpsertWithoutLicensingOwnerInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLicensingOwnerInput, Prisma.UserUpdateWithoutLicensingOwnerInput>, Prisma.UserUncheckedUpdateWithoutLicensingOwnerInput>
+}
+
+export type UserCreateNestedOneWithoutCreatedLicenseCodesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutCreatedLicenseCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedLicenseCodesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutRedeemedLicenseCodesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutRedeemedLicenseCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRedeemedLicenseCodesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCreatedLicenseCodesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutCreatedLicenseCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedLicenseCodesInput
+  upsert?: Prisma.UserUpsertWithoutCreatedLicenseCodesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedLicenseCodesInput, Prisma.UserUpdateWithoutCreatedLicenseCodesInput>, Prisma.UserUncheckedUpdateWithoutCreatedLicenseCodesInput>
+}
+
+export type UserUpdateOneWithoutRedeemedLicenseCodesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutRedeemedLicenseCodesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRedeemedLicenseCodesInput
+  upsert?: Prisma.UserUpsertWithoutRedeemedLicenseCodesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRedeemedLicenseCodesInput, Prisma.UserUpdateWithoutRedeemedLicenseCodesInput>, Prisma.UserUncheckedUpdateWithoutRedeemedLicenseCodesInput>
+}
+
+export type UserCreateNestedOneWithoutCreatedAdminInvitesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutCreatedAdminInvitesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedAdminInvitesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutUsedAdminInvitesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutUsedAdminInvitesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUsedAdminInvitesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCreatedAdminInvitesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutCreatedAdminInvitesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedAdminInvitesInput
+  upsert?: Prisma.UserUpsertWithoutCreatedAdminInvitesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreatedAdminInvitesInput, Prisma.UserUpdateWithoutCreatedAdminInvitesInput>, Prisma.UserUncheckedUpdateWithoutCreatedAdminInvitesInput>
+}
+
+export type UserUpdateOneWithoutUsedAdminInvitesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutUsedAdminInvitesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUsedAdminInvitesInput
+  upsert?: Prisma.UserUpsertWithoutUsedAdminInvitesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUsedAdminInvitesInput, Prisma.UserUpdateWithoutUsedAdminInvitesInput>, Prisma.UserUncheckedUpdateWithoutUsedAdminInvitesInput>
 }
 
 export type UserCreateNestedOneWithoutInviteAuthSessionsInput = {
@@ -653,10 +762,655 @@ export type UserUpdateOneRequiredWithoutChildMonthlyEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutChildMonthlyEventsInput, Prisma.UserUpdateWithoutChildMonthlyEventsInput>, Prisma.UserUncheckedUpdateWithoutChildMonthlyEventsInput>
 }
 
+export type UserCreateWithoutLicensingOwnerInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutLicensingOwnerInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutLicensingOwnerInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLicensingOwnerInput, Prisma.UserUncheckedCreateWithoutLicensingOwnerInput>
+}
+
+export type UserUpsertWithoutLicensingOwnerInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLicensingOwnerInput, Prisma.UserUncheckedUpdateWithoutLicensingOwnerInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLicensingOwnerInput, Prisma.UserUncheckedCreateWithoutLicensingOwnerInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLicensingOwnerInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLicensingOwnerInput, Prisma.UserUncheckedUpdateWithoutLicensingOwnerInput>
+}
+
+export type UserUpdateWithoutLicensingOwnerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutLicensingOwnerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserCreateWithoutCreatedLicenseCodesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutCreatedLicenseCodesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutCreatedLicenseCodesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutCreatedLicenseCodesInput>
+}
+
+export type UserCreateWithoutRedeemedLicenseCodesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutRedeemedLicenseCodesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutRedeemedLicenseCodesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutRedeemedLicenseCodesInput>
+}
+
+export type UserUpsertWithoutCreatedLicenseCodesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedUpdateWithoutCreatedLicenseCodesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutCreatedLicenseCodesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCreatedLicenseCodesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCreatedLicenseCodesInput, Prisma.UserUncheckedUpdateWithoutCreatedLicenseCodesInput>
+}
+
+export type UserUpdateWithoutCreatedLicenseCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCreatedLicenseCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUpsertWithoutRedeemedLicenseCodesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedUpdateWithoutRedeemedLicenseCodesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedCreateWithoutRedeemedLicenseCodesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRedeemedLicenseCodesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRedeemedLicenseCodesInput, Prisma.UserUncheckedUpdateWithoutRedeemedLicenseCodesInput>
+}
+
+export type UserUpdateWithoutRedeemedLicenseCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRedeemedLicenseCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserCreateWithoutCreatedAdminInvitesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutCreatedAdminInvitesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutCreatedAdminInvitesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutCreatedAdminInvitesInput>
+}
+
+export type UserCreateWithoutUsedAdminInvitesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventCreateNestedManyWithoutSubjectInput
+}
+
+export type UserUncheckedCreateWithoutUsedAdminInvitesInput = {
+  id?: string
+  status: string
+  createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedCreateNestedManyWithoutGuardianInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedCreateNestedManyWithoutGuardianInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedCreateNestedManyWithoutGuardianInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedCreateNestedManyWithoutActorInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutRequesterUserInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedCreateNestedManyWithoutReviewerUserInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedCreateNestedManyWithoutActorUserInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedCreateNestedOneWithoutUserInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedCreateNestedManyWithoutUserInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutUserInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedCreateNestedManyWithoutReviewerInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutActorInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type UserCreateOrConnectWithoutUsedAdminInvitesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutUsedAdminInvitesInput>
+}
+
+export type UserUpsertWithoutCreatedAdminInvitesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedUpdateWithoutCreatedAdminInvitesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutCreatedAdminInvitesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCreatedAdminInvitesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCreatedAdminInvitesInput, Prisma.UserUncheckedUpdateWithoutCreatedAdminInvitesInput>
+}
+
+export type UserUpdateWithoutCreatedAdminInvitesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCreatedAdminInvitesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUpsertWithoutUsedAdminInvitesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedUpdateWithoutUsedAdminInvitesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedCreateWithoutUsedAdminInvitesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUsedAdminInvitesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUsedAdminInvitesInput, Prisma.UserUncheckedUpdateWithoutUsedAdminInvitesInput>
+}
+
+export type UserUpdateWithoutUsedAdminInvitesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUpdateManyWithoutSubjectNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUsedAdminInvitesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
+  inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
+  guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
+  guardianConsents?: Prisma.GuardianConsentUncheckedUpdateManyWithoutGuardianNestedInput
+  parentLearningSessions?: Prisma.ParentLearningSessionUncheckedUpdateManyWithoutGuardianNestedInput
+  leaveRequests?: Prisma.LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  noticeReceipts?: Prisma.NoticeReceiptUncheckedUpdateManyWithoutGuardianNestedInput
+  childMonthlyEvents?: Prisma.ChildMonthlyEventUncheckedUpdateManyWithoutActorNestedInput
+  transfersRequested?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutRequesterUserNestedInput
+  transfersReviewed?: Prisma.StudentTransferRequestUncheckedUpdateManyWithoutReviewerUserNestedInput
+  transferAuditEvents?: Prisma.StudentTransferAuditEventUncheckedUpdateManyWithoutActorUserNestedInput
+  inviteAuthAccount?: Prisma.InviteAuthAccountUncheckedUpdateOneWithoutUserNestedInput
+  identitySecurityEvents?: Prisma.IdentitySecurityEventUncheckedUpdateManyWithoutUserNestedInput
+  profileChangeRequests?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutUserNestedInput
+  reviewedProfileChanges?: Prisma.UserProfileChangeRequestUncheckedUpdateManyWithoutReviewerNestedInput
+  managedAccountActions?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutActorNestedInput
+  managedAccountHistory?: Prisma.ManagedAccountAuditEventUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
 export type UserCreateWithoutInviteAuthSessionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
   guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
@@ -680,6 +1434,11 @@ export type UserUncheckedCreateWithoutInviteAuthSessionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
@@ -719,6 +1478,11 @@ export type UserUpdateWithoutInviteAuthSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
@@ -742,6 +1506,11 @@ export type UserUncheckedUpdateWithoutInviteAuthSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
@@ -765,6 +1534,11 @@ export type UserCreateWithoutInviteAuthAccountInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -788,6 +1562,11 @@ export type UserUncheckedCreateWithoutInviteAuthAccountInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -827,6 +1606,11 @@ export type UserUpdateWithoutInviteAuthAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -850,6 +1634,11 @@ export type UserUncheckedUpdateWithoutInviteAuthAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -873,6 +1662,11 @@ export type UserCreateWithoutIdentitySecurityEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -896,6 +1690,11 @@ export type UserUncheckedCreateWithoutIdentitySecurityEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -935,6 +1734,11 @@ export type UserUpdateWithoutIdentitySecurityEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -958,6 +1762,11 @@ export type UserUncheckedUpdateWithoutIdentitySecurityEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -981,6 +1790,11 @@ export type UserCreateWithoutManagedAccountActionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1004,6 +1818,11 @@ export type UserUncheckedCreateWithoutManagedAccountActionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1032,6 +1851,11 @@ export type UserCreateWithoutManagedAccountHistoryInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1055,6 +1879,11 @@ export type UserUncheckedCreateWithoutManagedAccountHistoryInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1094,6 +1923,11 @@ export type UserUpdateWithoutManagedAccountActionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1117,6 +1951,11 @@ export type UserUncheckedUpdateWithoutManagedAccountActionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1151,6 +1990,11 @@ export type UserUpdateWithoutManagedAccountHistoryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1174,6 +2018,11 @@ export type UserUncheckedUpdateWithoutManagedAccountHistoryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1197,6 +2046,11 @@ export type UserCreateWithoutProfileChangeRequestsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1220,6 +2074,11 @@ export type UserUncheckedCreateWithoutProfileChangeRequestsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1248,6 +2107,11 @@ export type UserCreateWithoutReviewedProfileChangesInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1271,6 +2135,11 @@ export type UserUncheckedCreateWithoutReviewedProfileChangesInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1310,6 +2179,11 @@ export type UserUpdateWithoutProfileChangeRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1333,6 +2207,11 @@ export type UserUncheckedUpdateWithoutProfileChangeRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1367,6 +2246,11 @@ export type UserUpdateWithoutReviewedProfileChangesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1390,6 +2274,11 @@ export type UserUncheckedUpdateWithoutReviewedProfileChangesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1413,6 +2302,11 @@ export type UserCreateWithoutMembershipsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
   guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
@@ -1436,6 +2330,11 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
@@ -1475,6 +2374,11 @@ export type UserUpdateWithoutMembershipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
@@ -1498,6 +2402,11 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
@@ -1521,6 +2430,11 @@ export type UserCreateWithoutTransfersRequestedInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1544,6 +2458,11 @@ export type UserUncheckedCreateWithoutTransfersRequestedInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1572,6 +2491,11 @@ export type UserCreateWithoutTransfersReviewedInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1595,6 +2519,11 @@ export type UserUncheckedCreateWithoutTransfersReviewedInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1634,6 +2563,11 @@ export type UserUpdateWithoutTransfersRequestedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1657,6 +2591,11 @@ export type UserUncheckedUpdateWithoutTransfersRequestedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1691,6 +2630,11 @@ export type UserUpdateWithoutTransfersReviewedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1714,6 +2658,11 @@ export type UserUncheckedUpdateWithoutTransfersReviewedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1737,6 +2686,11 @@ export type UserCreateWithoutTransferAuditEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1760,6 +2714,11 @@ export type UserUncheckedCreateWithoutTransferAuditEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -1799,6 +2758,11 @@ export type UserUpdateWithoutTransferAuditEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -1822,6 +2786,11 @@ export type UserUncheckedUpdateWithoutTransferAuditEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -1845,6 +2814,11 @@ export type UserCreateWithoutBindingApplicationsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   guardianRelationships?: Prisma.GuardianRelationshipCreateNestedManyWithoutGuardianInput
@@ -1868,6 +2842,11 @@ export type UserUncheckedCreateWithoutBindingApplicationsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedCreateNestedManyWithoutGuardianInput
@@ -1907,6 +2886,11 @@ export type UserUpdateWithoutBindingApplicationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUpdateManyWithoutGuardianNestedInput
@@ -1930,6 +2914,11 @@ export type UserUncheckedUpdateWithoutBindingApplicationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   guardianRelationships?: Prisma.GuardianRelationshipUncheckedUpdateManyWithoutGuardianNestedInput
@@ -1953,6 +2942,11 @@ export type UserCreateWithoutGuardianRelationshipsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -1976,6 +2970,11 @@ export type UserUncheckedCreateWithoutGuardianRelationshipsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2015,6 +3014,11 @@ export type UserUpdateWithoutGuardianRelationshipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2038,6 +3042,11 @@ export type UserUncheckedUpdateWithoutGuardianRelationshipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2061,6 +3070,11 @@ export type UserCreateWithoutLeaveRequestsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -2084,6 +3098,11 @@ export type UserUncheckedCreateWithoutLeaveRequestsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2123,6 +3142,11 @@ export type UserUpdateWithoutLeaveRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2146,6 +3170,11 @@ export type UserUncheckedUpdateWithoutLeaveRequestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2169,6 +3198,11 @@ export type UserCreateWithoutNoticeReceiptsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -2192,6 +3226,11 @@ export type UserUncheckedCreateWithoutNoticeReceiptsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2231,6 +3270,11 @@ export type UserUpdateWithoutNoticeReceiptsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2254,6 +3298,11 @@ export type UserUncheckedUpdateWithoutNoticeReceiptsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2277,6 +3326,11 @@ export type UserCreateWithoutGuardianConsentsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -2300,6 +3354,11 @@ export type UserUncheckedCreateWithoutGuardianConsentsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2339,6 +3398,11 @@ export type UserUpdateWithoutGuardianConsentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2362,6 +3426,11 @@ export type UserUncheckedUpdateWithoutGuardianConsentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2385,6 +3454,11 @@ export type UserCreateWithoutParentLearningSessionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -2408,6 +3482,11 @@ export type UserUncheckedCreateWithoutParentLearningSessionsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2447,6 +3526,11 @@ export type UserUpdateWithoutParentLearningSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2470,6 +3554,11 @@ export type UserUncheckedUpdateWithoutParentLearningSessionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2493,6 +3582,11 @@ export type UserCreateWithoutChildMonthlyEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationCreateNestedManyWithoutApplicantInput
@@ -2516,6 +3610,11 @@ export type UserUncheckedCreateWithoutChildMonthlyEventsInput = {
   id?: string
   status: string
   createdAt?: Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedCreateNestedOneWithoutUserInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutCreatorInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedCreateNestedManyWithoutRedeemerInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutCreatorInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedCreateNestedManyWithoutRecipientInput
   memberships?: Prisma.MembershipUncheckedCreateNestedManyWithoutUserInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedCreateNestedManyWithoutUserInput
   bindingApplications?: Prisma.BindingApplicationUncheckedCreateNestedManyWithoutApplicantInput
@@ -2555,6 +3654,11 @@ export type UserUpdateWithoutChildMonthlyEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUpdateManyWithoutApplicantNestedInput
@@ -2578,6 +3682,11 @@ export type UserUncheckedUpdateWithoutChildMonthlyEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  licensingOwner?: Prisma.LicensingPlatformOwnerUncheckedUpdateOneWithoutUserNestedInput
+  createdLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutCreatorNestedInput
+  redeemedLicenseCodes?: Prisma.OrganizationLicenseCodeUncheckedUpdateManyWithoutRedeemerNestedInput
+  createdAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutCreatorNestedInput
+  usedAdminInvites?: Prisma.OrganizationAdminInvitationUncheckedUpdateManyWithoutRecipientNestedInput
   memberships?: Prisma.MembershipUncheckedUpdateManyWithoutUserNestedInput
   inviteAuthSessions?: Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput
   bindingApplications?: Prisma.BindingApplicationUncheckedUpdateManyWithoutApplicantNestedInput
@@ -2603,6 +3712,10 @@ export type UserUncheckedUpdateWithoutChildMonthlyEventsInput = {
  */
 
 export type UserCountOutputType = {
+  createdLicenseCodes: number
+  redeemedLicenseCodes: number
+  createdAdminInvites: number
+  usedAdminInvites: number
   memberships: number
   inviteAuthSessions: number
   bindingApplications: number
@@ -2623,6 +3736,10 @@ export type UserCountOutputType = {
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  createdLicenseCodes?: boolean | UserCountOutputTypeCountCreatedLicenseCodesArgs
+  redeemedLicenseCodes?: boolean | UserCountOutputTypeCountRedeemedLicenseCodesArgs
+  createdAdminInvites?: boolean | UserCountOutputTypeCountCreatedAdminInvitesArgs
+  usedAdminInvites?: boolean | UserCountOutputTypeCountUsedAdminInvitesArgs
   memberships?: boolean | UserCountOutputTypeCountMembershipsArgs
   inviteAuthSessions?: boolean | UserCountOutputTypeCountInviteAuthSessionsArgs
   bindingApplications?: boolean | UserCountOutputTypeCountBindingApplicationsArgs
@@ -2650,6 +3767,34 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
    * Select specific fields to fetch from the UserCountOutputType
    */
   select?: Prisma.UserCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreatedLicenseCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrganizationLicenseCodeWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRedeemedLicenseCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrganizationLicenseCodeWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreatedAdminInvitesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrganizationAdminInvitationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountUsedAdminInvitesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrganizationAdminInvitationWhereInput
 }
 
 /**
@@ -2776,6 +3921,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   id?: boolean
   status?: boolean
   createdAt?: boolean
+  licensingOwner?: boolean | Prisma.User$licensingOwnerArgs<ExtArgs>
+  createdLicenseCodes?: boolean | Prisma.User$createdLicenseCodesArgs<ExtArgs>
+  redeemedLicenseCodes?: boolean | Prisma.User$redeemedLicenseCodesArgs<ExtArgs>
+  createdAdminInvites?: boolean | Prisma.User$createdAdminInvitesArgs<ExtArgs>
+  usedAdminInvites?: boolean | Prisma.User$usedAdminInvitesArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
   inviteAuthSessions?: boolean | Prisma.User$inviteAuthSessionsArgs<ExtArgs>
   bindingApplications?: boolean | Prisma.User$bindingApplicationsArgs<ExtArgs>
@@ -2817,6 +3967,11 @@ export type UserSelectScalar = {
 
 export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "status" | "createdAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  licensingOwner?: boolean | Prisma.User$licensingOwnerArgs<ExtArgs>
+  createdLicenseCodes?: boolean | Prisma.User$createdLicenseCodesArgs<ExtArgs>
+  redeemedLicenseCodes?: boolean | Prisma.User$redeemedLicenseCodesArgs<ExtArgs>
+  createdAdminInvites?: boolean | Prisma.User$createdAdminInvitesArgs<ExtArgs>
+  usedAdminInvites?: boolean | Prisma.User$usedAdminInvitesArgs<ExtArgs>
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
   inviteAuthSessions?: boolean | Prisma.User$inviteAuthSessionsArgs<ExtArgs>
   bindingApplications?: boolean | Prisma.User$bindingApplicationsArgs<ExtArgs>
@@ -2843,6 +3998,11 @@ export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
   objects: {
+    licensingOwner: Prisma.$LicensingPlatformOwnerPayload<ExtArgs> | null
+    createdLicenseCodes: Prisma.$OrganizationLicenseCodePayload<ExtArgs>[]
+    redeemedLicenseCodes: Prisma.$OrganizationLicenseCodePayload<ExtArgs>[]
+    createdAdminInvites: Prisma.$OrganizationAdminInvitationPayload<ExtArgs>[]
+    usedAdminInvites: Prisma.$OrganizationAdminInvitationPayload<ExtArgs>[]
     memberships: Prisma.$MembershipPayload<ExtArgs>[]
     inviteAuthSessions: Prisma.$InviteAuthSessionPayload<ExtArgs>[]
     bindingApplications: Prisma.$BindingApplicationPayload<ExtArgs>[]
@@ -3260,6 +4420,11 @@ readonly fields: UserFieldRefs;
  */
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  licensingOwner<T extends Prisma.User$licensingOwnerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$licensingOwnerArgs<ExtArgs>>): Prisma.Prisma__LicensingPlatformOwnerClient<runtime.Types.Result.GetResult<Prisma.$LicensingPlatformOwnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  createdLicenseCodes<T extends Prisma.User$createdLicenseCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdLicenseCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationLicenseCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  redeemedLicenseCodes<T extends Prisma.User$redeemedLicenseCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$redeemedLicenseCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationLicenseCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  createdAdminInvites<T extends Prisma.User$createdAdminInvitesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$createdAdminInvitesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationAdminInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  usedAdminInvites<T extends Prisma.User$usedAdminInvitesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$usedAdminInvitesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationAdminInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   memberships<T extends Prisma.User$membershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inviteAuthSessions<T extends Prisma.User$inviteAuthSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$inviteAuthSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InviteAuthSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bindingApplications<T extends Prisma.User$bindingApplicationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$bindingApplicationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BindingApplicationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -3700,6 +4865,121 @@ export type UserDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Users to delete.
    */
   limit?: number
+}
+
+/**
+ * User.licensingOwner
+ */
+export type User$licensingOwnerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LicensingPlatformOwner
+   */
+  select?: Prisma.LicensingPlatformOwnerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LicensingPlatformOwner
+   */
+  omit?: Prisma.LicensingPlatformOwnerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LicensingPlatformOwnerInclude<ExtArgs> | null
+  where?: Prisma.LicensingPlatformOwnerWhereInput
+}
+
+/**
+ * User.createdLicenseCodes
+ */
+export type User$createdLicenseCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrganizationLicenseCode
+   */
+  select?: Prisma.OrganizationLicenseCodeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrganizationLicenseCode
+   */
+  omit?: Prisma.OrganizationLicenseCodeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationLicenseCodeInclude<ExtArgs> | null
+  where?: Prisma.OrganizationLicenseCodeWhereInput
+  orderBy?: Prisma.OrganizationLicenseCodeOrderByWithRelationInput | Prisma.OrganizationLicenseCodeOrderByWithRelationInput[]
+  cursor?: Prisma.OrganizationLicenseCodeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrganizationLicenseCodeScalarFieldEnum | Prisma.OrganizationLicenseCodeScalarFieldEnum[]
+}
+
+/**
+ * User.redeemedLicenseCodes
+ */
+export type User$redeemedLicenseCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrganizationLicenseCode
+   */
+  select?: Prisma.OrganizationLicenseCodeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrganizationLicenseCode
+   */
+  omit?: Prisma.OrganizationLicenseCodeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationLicenseCodeInclude<ExtArgs> | null
+  where?: Prisma.OrganizationLicenseCodeWhereInput
+  orderBy?: Prisma.OrganizationLicenseCodeOrderByWithRelationInput | Prisma.OrganizationLicenseCodeOrderByWithRelationInput[]
+  cursor?: Prisma.OrganizationLicenseCodeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrganizationLicenseCodeScalarFieldEnum | Prisma.OrganizationLicenseCodeScalarFieldEnum[]
+}
+
+/**
+ * User.createdAdminInvites
+ */
+export type User$createdAdminInvitesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrganizationAdminInvitation
+   */
+  select?: Prisma.OrganizationAdminInvitationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrganizationAdminInvitation
+   */
+  omit?: Prisma.OrganizationAdminInvitationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationAdminInvitationInclude<ExtArgs> | null
+  where?: Prisma.OrganizationAdminInvitationWhereInput
+  orderBy?: Prisma.OrganizationAdminInvitationOrderByWithRelationInput | Prisma.OrganizationAdminInvitationOrderByWithRelationInput[]
+  cursor?: Prisma.OrganizationAdminInvitationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrganizationAdminInvitationScalarFieldEnum | Prisma.OrganizationAdminInvitationScalarFieldEnum[]
+}
+
+/**
+ * User.usedAdminInvites
+ */
+export type User$usedAdminInvitesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrganizationAdminInvitation
+   */
+  select?: Prisma.OrganizationAdminInvitationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrganizationAdminInvitation
+   */
+  omit?: Prisma.OrganizationAdminInvitationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationAdminInvitationInclude<ExtArgs> | null
+  where?: Prisma.OrganizationAdminInvitationWhereInput
+  orderBy?: Prisma.OrganizationAdminInvitationOrderByWithRelationInput | Prisma.OrganizationAdminInvitationOrderByWithRelationInput[]
+  cursor?: Prisma.OrganizationAdminInvitationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrganizationAdminInvitationScalarFieldEnum | Prisma.OrganizationAdminInvitationScalarFieldEnum[]
 }
 
 /**

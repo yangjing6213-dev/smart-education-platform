@@ -25,6 +25,7 @@ export type AggregateInviteAuthSession = {
 }
 
 export type InviteAuthSessionMinAggregateOutputType = {
+  selectedTenantId: string | null
   tokenHash: string | null
   userId: string | null
   expiresAt: Date | null
@@ -32,6 +33,7 @@ export type InviteAuthSessionMinAggregateOutputType = {
 }
 
 export type InviteAuthSessionMaxAggregateOutputType = {
+  selectedTenantId: string | null
   tokenHash: string | null
   userId: string | null
   expiresAt: Date | null
@@ -39,6 +41,7 @@ export type InviteAuthSessionMaxAggregateOutputType = {
 }
 
 export type InviteAuthSessionCountAggregateOutputType = {
+  selectedTenantId: number
   tokenHash: number
   userId: number
   expiresAt: number
@@ -48,6 +51,7 @@ export type InviteAuthSessionCountAggregateOutputType = {
 
 
 export type InviteAuthSessionMinAggregateInputType = {
+  selectedTenantId?: true
   tokenHash?: true
   userId?: true
   expiresAt?: true
@@ -55,6 +59,7 @@ export type InviteAuthSessionMinAggregateInputType = {
 }
 
 export type InviteAuthSessionMaxAggregateInputType = {
+  selectedTenantId?: true
   tokenHash?: true
   userId?: true
   expiresAt?: true
@@ -62,6 +67,7 @@ export type InviteAuthSessionMaxAggregateInputType = {
 }
 
 export type InviteAuthSessionCountAggregateInputType = {
+  selectedTenantId?: true
   tokenHash?: true
   userId?: true
   expiresAt?: true
@@ -142,6 +148,7 @@ export type InviteAuthSessionGroupByArgs<ExtArgs extends runtime.Types.Extension
 }
 
 export type InviteAuthSessionGroupByOutputType = {
+  selectedTenantId: string | null
   tokenHash: string
   userId: string
   expiresAt: Date
@@ -170,18 +177,22 @@ export type InviteAuthSessionWhereInput = {
   AND?: Prisma.InviteAuthSessionWhereInput | Prisma.InviteAuthSessionWhereInput[]
   OR?: Prisma.InviteAuthSessionWhereInput[]
   NOT?: Prisma.InviteAuthSessionWhereInput | Prisma.InviteAuthSessionWhereInput[]
+  selectedTenantId?: Prisma.UuidNullableFilter<"InviteAuthSession"> | string | null
   tokenHash?: Prisma.StringFilter<"InviteAuthSession"> | string
   userId?: Prisma.UuidFilter<"InviteAuthSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
+  selectedTenant?: Prisma.XOR<Prisma.TenantNullableScalarRelationFilter, Prisma.TenantWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }
 
 export type InviteAuthSessionOrderByWithRelationInput = {
+  selectedTenantId?: Prisma.SortOrderInput | Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  selectedTenant?: Prisma.TenantOrderByWithRelationInput
   user?: Prisma.UserOrderByWithRelationInput
 }
 
@@ -190,13 +201,16 @@ export type InviteAuthSessionWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.InviteAuthSessionWhereInput | Prisma.InviteAuthSessionWhereInput[]
   OR?: Prisma.InviteAuthSessionWhereInput[]
   NOT?: Prisma.InviteAuthSessionWhereInput | Prisma.InviteAuthSessionWhereInput[]
+  selectedTenantId?: Prisma.UuidNullableFilter<"InviteAuthSession"> | string | null
   userId?: Prisma.UuidFilter<"InviteAuthSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
+  selectedTenant?: Prisma.XOR<Prisma.TenantNullableScalarRelationFilter, Prisma.TenantWhereInput> | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
 }, "tokenHash">
 
 export type InviteAuthSessionOrderByWithAggregationInput = {
+  selectedTenantId?: Prisma.SortOrderInput | Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -210,6 +224,7 @@ export type InviteAuthSessionScalarWhereWithAggregatesInput = {
   AND?: Prisma.InviteAuthSessionScalarWhereWithAggregatesInput | Prisma.InviteAuthSessionScalarWhereWithAggregatesInput[]
   OR?: Prisma.InviteAuthSessionScalarWhereWithAggregatesInput[]
   NOT?: Prisma.InviteAuthSessionScalarWhereWithAggregatesInput | Prisma.InviteAuthSessionScalarWhereWithAggregatesInput[]
+  selectedTenantId?: Prisma.UuidNullableWithAggregatesFilter<"InviteAuthSession"> | string | null
   tokenHash?: Prisma.StringWithAggregatesFilter<"InviteAuthSession"> | string
   userId?: Prisma.UuidWithAggregatesFilter<"InviteAuthSession"> | string
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"InviteAuthSession"> | Date | string
@@ -220,10 +235,12 @@ export type InviteAuthSessionCreateInput = {
   tokenHash: string
   expiresAt: Date | string
   createdAt?: Date | string
+  selectedTenant?: Prisma.TenantCreateNestedOneWithoutSelectedSessionsInput
   user: Prisma.UserCreateNestedOneWithoutInviteAuthSessionsInput
 }
 
 export type InviteAuthSessionUncheckedCreateInput = {
+  selectedTenantId?: string | null
   tokenHash: string
   userId: string
   expiresAt: Date | string
@@ -234,10 +251,12 @@ export type InviteAuthSessionUpdateInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  selectedTenant?: Prisma.TenantUpdateOneWithoutSelectedSessionsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutInviteAuthSessionsNestedInput
 }
 
 export type InviteAuthSessionUncheckedUpdateInput = {
+  selectedTenantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -245,6 +264,7 @@ export type InviteAuthSessionUncheckedUpdateInput = {
 }
 
 export type InviteAuthSessionCreateManyInput = {
+  selectedTenantId?: string | null
   tokenHash: string
   userId: string
   expiresAt: Date | string
@@ -258,6 +278,7 @@ export type InviteAuthSessionUpdateManyMutationInput = {
 }
 
 export type InviteAuthSessionUncheckedUpdateManyInput = {
+  selectedTenantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -275,6 +296,7 @@ export type InviteAuthSessionOrderByRelationAggregateInput = {
 }
 
 export type InviteAuthSessionCountOrderByAggregateInput = {
+  selectedTenantId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -282,6 +304,7 @@ export type InviteAuthSessionCountOrderByAggregateInput = {
 }
 
 export type InviteAuthSessionMaxOrderByAggregateInput = {
+  selectedTenantId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -289,10 +312,53 @@ export type InviteAuthSessionMaxOrderByAggregateInput = {
 }
 
 export type InviteAuthSessionMinOrderByAggregateInput = {
+  selectedTenantId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type InviteAuthSessionCreateNestedManyWithoutSelectedTenantInput = {
+  create?: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput> | Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput[] | Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput[]
+  connectOrCreate?: Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput | Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput[]
+  createMany?: Prisma.InviteAuthSessionCreateManySelectedTenantInputEnvelope
+  connect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+}
+
+export type InviteAuthSessionUncheckedCreateNestedManyWithoutSelectedTenantInput = {
+  create?: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput> | Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput[] | Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput[]
+  connectOrCreate?: Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput | Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput[]
+  createMany?: Prisma.InviteAuthSessionCreateManySelectedTenantInputEnvelope
+  connect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+}
+
+export type InviteAuthSessionUpdateManyWithoutSelectedTenantNestedInput = {
+  create?: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput> | Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput[] | Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput[]
+  connectOrCreate?: Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput | Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput[]
+  upsert?: Prisma.InviteAuthSessionUpsertWithWhereUniqueWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpsertWithWhereUniqueWithoutSelectedTenantInput[]
+  createMany?: Prisma.InviteAuthSessionCreateManySelectedTenantInputEnvelope
+  set?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  disconnect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  delete?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  connect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  update?: Prisma.InviteAuthSessionUpdateWithWhereUniqueWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpdateWithWhereUniqueWithoutSelectedTenantInput[]
+  updateMany?: Prisma.InviteAuthSessionUpdateManyWithWhereWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpdateManyWithWhereWithoutSelectedTenantInput[]
+  deleteMany?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
+}
+
+export type InviteAuthSessionUncheckedUpdateManyWithoutSelectedTenantNestedInput = {
+  create?: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput> | Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput[] | Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput[]
+  connectOrCreate?: Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput | Prisma.InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput[]
+  upsert?: Prisma.InviteAuthSessionUpsertWithWhereUniqueWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpsertWithWhereUniqueWithoutSelectedTenantInput[]
+  createMany?: Prisma.InviteAuthSessionCreateManySelectedTenantInputEnvelope
+  set?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  disconnect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  delete?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  connect?: Prisma.InviteAuthSessionWhereUniqueInput | Prisma.InviteAuthSessionWhereUniqueInput[]
+  update?: Prisma.InviteAuthSessionUpdateWithWhereUniqueWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpdateWithWhereUniqueWithoutSelectedTenantInput[]
+  updateMany?: Prisma.InviteAuthSessionUpdateManyWithWhereWithoutSelectedTenantInput | Prisma.InviteAuthSessionUpdateManyWithWhereWithoutSelectedTenantInput[]
+  deleteMany?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
 }
 
 export type InviteAuthSessionCreateNestedManyWithoutUserInput = {
@@ -337,13 +403,66 @@ export type InviteAuthSessionUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
 }
 
-export type InviteAuthSessionCreateWithoutUserInput = {
+export type InviteAuthSessionCreateWithoutSelectedTenantInput = {
   tokenHash: string
+  expiresAt: Date | string
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutInviteAuthSessionsInput
+}
+
+export type InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput = {
+  tokenHash: string
+  userId: string
   expiresAt: Date | string
   createdAt?: Date | string
 }
 
+export type InviteAuthSessionCreateOrConnectWithoutSelectedTenantInput = {
+  where: Prisma.InviteAuthSessionWhereUniqueInput
+  create: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput>
+}
+
+export type InviteAuthSessionCreateManySelectedTenantInputEnvelope = {
+  data: Prisma.InviteAuthSessionCreateManySelectedTenantInput | Prisma.InviteAuthSessionCreateManySelectedTenantInput[]
+  skipDuplicates?: boolean
+}
+
+export type InviteAuthSessionUpsertWithWhereUniqueWithoutSelectedTenantInput = {
+  where: Prisma.InviteAuthSessionWhereUniqueInput
+  update: Prisma.XOR<Prisma.InviteAuthSessionUpdateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedUpdateWithoutSelectedTenantInput>
+  create: Prisma.XOR<Prisma.InviteAuthSessionCreateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedCreateWithoutSelectedTenantInput>
+}
+
+export type InviteAuthSessionUpdateWithWhereUniqueWithoutSelectedTenantInput = {
+  where: Prisma.InviteAuthSessionWhereUniqueInput
+  data: Prisma.XOR<Prisma.InviteAuthSessionUpdateWithoutSelectedTenantInput, Prisma.InviteAuthSessionUncheckedUpdateWithoutSelectedTenantInput>
+}
+
+export type InviteAuthSessionUpdateManyWithWhereWithoutSelectedTenantInput = {
+  where: Prisma.InviteAuthSessionScalarWhereInput
+  data: Prisma.XOR<Prisma.InviteAuthSessionUpdateManyMutationInput, Prisma.InviteAuthSessionUncheckedUpdateManyWithoutSelectedTenantInput>
+}
+
+export type InviteAuthSessionScalarWhereInput = {
+  AND?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
+  OR?: Prisma.InviteAuthSessionScalarWhereInput[]
+  NOT?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
+  selectedTenantId?: Prisma.UuidNullableFilter<"InviteAuthSession"> | string | null
+  tokenHash?: Prisma.StringFilter<"InviteAuthSession"> | string
+  userId?: Prisma.UuidFilter<"InviteAuthSession"> | string
+  expiresAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
+  createdAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
+}
+
+export type InviteAuthSessionCreateWithoutUserInput = {
+  tokenHash: string
+  expiresAt: Date | string
+  createdAt?: Date | string
+  selectedTenant?: Prisma.TenantCreateNestedOneWithoutSelectedSessionsInput
+}
+
 export type InviteAuthSessionUncheckedCreateWithoutUserInput = {
+  selectedTenantId?: string | null
   tokenHash: string
   expiresAt: Date | string
   createdAt?: Date | string
@@ -375,17 +494,36 @@ export type InviteAuthSessionUpdateManyWithWhereWithoutUserInput = {
   data: Prisma.XOR<Prisma.InviteAuthSessionUpdateManyMutationInput, Prisma.InviteAuthSessionUncheckedUpdateManyWithoutUserInput>
 }
 
-export type InviteAuthSessionScalarWhereInput = {
-  AND?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
-  OR?: Prisma.InviteAuthSessionScalarWhereInput[]
-  NOT?: Prisma.InviteAuthSessionScalarWhereInput | Prisma.InviteAuthSessionScalarWhereInput[]
-  tokenHash?: Prisma.StringFilter<"InviteAuthSession"> | string
-  userId?: Prisma.UuidFilter<"InviteAuthSession"> | string
-  expiresAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
-  createdAt?: Prisma.DateTimeFilter<"InviteAuthSession"> | Date | string
+export type InviteAuthSessionCreateManySelectedTenantInput = {
+  tokenHash: string
+  userId: string
+  expiresAt: Date | string
+  createdAt?: Date | string
+}
+
+export type InviteAuthSessionUpdateWithoutSelectedTenantInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutInviteAuthSessionsNestedInput
+}
+
+export type InviteAuthSessionUncheckedUpdateWithoutSelectedTenantInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type InviteAuthSessionUncheckedUpdateManyWithoutSelectedTenantInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type InviteAuthSessionCreateManyUserInput = {
+  selectedTenantId?: string | null
   tokenHash: string
   expiresAt: Date | string
   createdAt?: Date | string
@@ -395,15 +533,18 @@ export type InviteAuthSessionUpdateWithoutUserInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  selectedTenant?: Prisma.TenantUpdateOneWithoutSelectedSessionsNestedInput
 }
 
 export type InviteAuthSessionUncheckedUpdateWithoutUserInput = {
+  selectedTenantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type InviteAuthSessionUncheckedUpdateManyWithoutUserInput = {
+  selectedTenantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -412,53 +553,65 @@ export type InviteAuthSessionUncheckedUpdateManyWithoutUserInput = {
 
 
 export type InviteAuthSessionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  selectedTenantId?: boolean
   tokenHash?: boolean
   userId?: boolean
   expiresAt?: boolean
   createdAt?: boolean
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["inviteAuthSession"]>
 
 export type InviteAuthSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  selectedTenantId?: boolean
   tokenHash?: boolean
   userId?: boolean
   expiresAt?: boolean
   createdAt?: boolean
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["inviteAuthSession"]>
 
 export type InviteAuthSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  selectedTenantId?: boolean
   tokenHash?: boolean
   userId?: boolean
   expiresAt?: boolean
   createdAt?: boolean
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["inviteAuthSession"]>
 
 export type InviteAuthSessionSelectScalar = {
+  selectedTenantId?: boolean
   tokenHash?: boolean
   userId?: boolean
   expiresAt?: boolean
   createdAt?: boolean
 }
 
-export type InviteAuthSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tokenHash" | "userId" | "expiresAt" | "createdAt", ExtArgs["result"]["inviteAuthSession"]>
+export type InviteAuthSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"selectedTenantId" | "tokenHash" | "userId" | "expiresAt" | "createdAt", ExtArgs["result"]["inviteAuthSession"]>
 export type InviteAuthSessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type InviteAuthSessionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type InviteAuthSessionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  selectedTenant?: boolean | Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 
 export type $InviteAuthSessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "InviteAuthSession"
   objects: {
+    selectedTenant: Prisma.$TenantPayload<ExtArgs> | null
     user: Prisma.$UserPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    selectedTenantId: string | null
     tokenHash: string
     userId: string
     expiresAt: Date
@@ -546,8 +699,8 @@ export interface InviteAuthSessionDelegate<ExtArgs extends runtime.Types.Extensi
    * // Get first 10 InviteAuthSessions
    * const inviteAuthSessions = await prisma.inviteAuthSession.findMany({ take: 10 })
    * 
-   * // Only select the `tokenHash`
-   * const inviteAuthSessionWithTokenHashOnly = await prisma.inviteAuthSession.findMany({ select: { tokenHash: true } })
+   * // Only select the `selectedTenantId`
+   * const inviteAuthSessionWithSelectedTenantIdOnly = await prisma.inviteAuthSession.findMany({ select: { selectedTenantId: true } })
    * 
    */
   findMany<T extends InviteAuthSessionFindManyArgs>(args?: Prisma.SelectSubset<T, InviteAuthSessionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InviteAuthSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -591,9 +744,9 @@ export interface InviteAuthSessionDelegate<ExtArgs extends runtime.Types.Extensi
    *   ]
    * })
    * 
-   * // Create many InviteAuthSessions and only return the `tokenHash`
-   * const inviteAuthSessionWithTokenHashOnly = await prisma.inviteAuthSession.createManyAndReturn({
-   *   select: { tokenHash: true },
+   * // Create many InviteAuthSessions and only return the `selectedTenantId`
+   * const inviteAuthSessionWithSelectedTenantIdOnly = await prisma.inviteAuthSession.createManyAndReturn({
+   *   select: { selectedTenantId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -682,9 +835,9 @@ export interface InviteAuthSessionDelegate<ExtArgs extends runtime.Types.Extensi
    *   ]
    * })
    * 
-   * // Update zero or more InviteAuthSessions and only return the `tokenHash`
-   * const inviteAuthSessionWithTokenHashOnly = await prisma.inviteAuthSession.updateManyAndReturn({
-   *   select: { tokenHash: true },
+   * // Update zero or more InviteAuthSessions and only return the `selectedTenantId`
+   * const inviteAuthSessionWithSelectedTenantIdOnly = await prisma.inviteAuthSession.updateManyAndReturn({
+   *   select: { selectedTenantId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -857,6 +1010,7 @@ readonly fields: InviteAuthSessionFieldRefs;
  */
 export interface Prisma__InviteAuthSessionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  selectedTenant<T extends Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.InviteAuthSession$selectedTenantArgs<ExtArgs>>): Prisma.Prisma__TenantClient<runtime.Types.Result.GetResult<Prisma.$TenantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -887,6 +1041,7 @@ export interface Prisma__InviteAuthSessionClient<T, Null = never, ExtArgs extend
  * Fields of the InviteAuthSession model
  */
 export interface InviteAuthSessionFieldRefs {
+  readonly selectedTenantId: Prisma.FieldRef<"InviteAuthSession", 'String'>
   readonly tokenHash: Prisma.FieldRef<"InviteAuthSession", 'String'>
   readonly userId: Prisma.FieldRef<"InviteAuthSession", 'String'>
   readonly expiresAt: Prisma.FieldRef<"InviteAuthSession", 'DateTime'>
@@ -1289,6 +1444,25 @@ export type InviteAuthSessionDeleteManyArgs<ExtArgs extends runtime.Types.Extens
    * Limit how many InviteAuthSessions to delete.
    */
   limit?: number
+}
+
+/**
+ * InviteAuthSession.selectedTenant
+ */
+export type InviteAuthSession$selectedTenantArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Tenant
+   */
+  select?: Prisma.TenantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Tenant
+   */
+  omit?: Prisma.TenantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TenantInclude<ExtArgs> | null
+  where?: Prisma.TenantWhereInput
 }
 
 /**

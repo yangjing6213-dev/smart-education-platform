@@ -18,6 +18,36 @@ export { Prisma }
 export * as $Enums from './enums.js'
 export * from './enums.js';
 /**
+ * Model LicensingPlatformOwner
+ *
+ */
+export type LicensingPlatformOwner = Prisma.LicensingPlatformOwnerModel
+/**
+ * Model OrganizationLicense
+ *
+ */
+export type OrganizationLicense = Prisma.OrganizationLicenseModel
+/**
+ * Model OrganizationLicenseCode
+ *
+ */
+export type OrganizationLicenseCode = Prisma.OrganizationLicenseCodeModel
+/**
+ * Model OrganizationAdminInvitation
+ *
+ */
+export type OrganizationAdminInvitation = Prisma.OrganizationAdminInvitationModel
+/**
+ * Model LicensingRequestReceipt
+ *
+ */
+export type LicensingRequestReceipt = Prisma.LicensingRequestReceiptModel
+/**
+ * Model OrganizationAuthorizationEvent
+ *
+ */
+export type OrganizationAuthorizationEvent = Prisma.OrganizationAuthorizationEventModel
+/**
  * Model StaffLibraryItem
  *
  */

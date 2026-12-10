@@ -1,3 +1,4 @@
+import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import { createHash } from "node:crypto";
 import {
   parseOperationAuditFilter,
@@ -202,9 +203,8 @@ export class PrismaOperationAuditService {
   async list(c: OperationAuditContext, raw: unknown): Promise<OperationAuditPage> {
     const filter = parseOperationAuditFilter(raw);
     if (!filter) fail(400, "VALIDATION_FAILED");
-    return this.prisma.$transaction(
+    return readOnlyBusinessSnapshot(this.prisma,
       async (db) => {
-        await db.$executeRaw`SET TRANSACTION READ ONLY`;
         const access = await resolveCampusClassAccess(db, c);
         if (!access?.allClasses || !c.capabilities.includes("memberships:manage"))
           fail(403, "FORBIDDEN_SCOPE");
@@ -251,7 +251,6 @@ export class PrismaOperationAuditService {
         if (!result) throw new Error("Invalid operation audit projection");
         return result;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
   private query(

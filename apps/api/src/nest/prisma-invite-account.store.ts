@@ -121,16 +121,16 @@ function profileChangeRecord(value: {
 export class PrismaInviteAccountStore implements InviteAccountStore {
   private readonly configuredMembershipsByActorId = new Map<string, readonly TrustedMembership[]>();
 
-  public constructor(private readonly prisma: PrismaClient,private readonly directory?:PrivateDirectory) {}
+  public constructor(private readonly prisma: PrismaClient,private readonly directory?:PrivateDirectory, private readonly membershipStatusMode=false) {}
 
   public async getManagedAccount(scope: ManagedAccountAccessScope, targetActorId: string) {
     if (!this.directory) return { result: { ok: false as const, reason: "ACCOUNT_EDIT_UNAVAILABLE" as const } };
-    return new PrismaManagedAccountEditor(this.prisma, this.directory).read(scope, targetActorId);
+    return new PrismaManagedAccountEditor(this.prisma, this.directory, this.membershipStatusMode).read(scope, targetActorId);
   }
 
   public async editManagedAccount(input: ManagedAccountEditCommand & { readonly now: Date }) {
     if (!this.directory) return { result: { ok: false as const, reason: "ACCOUNT_EDIT_UNAVAILABLE" as const } };
-    return new PrismaManagedAccountEditor(this.prisma, this.directory).edit(input);
+    return new PrismaManagedAccountEditor(this.prisma, this.directory, this.membershipStatusMode).edit(input);
   }
 
   public async initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void> {
@@ -209,8 +209,8 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
       if (!scope.capabilities.includes("memberships:manage") || !managerRows.some((row) =>
         (sameCampusScope(row.campuses.map((campus) => campus.campusId), scope.campus_ids) || Boolean(this.directory && scope.campus_ids.length && scope.campus_ids.every(id=>row.campuses.some(c=>c.campusId===id)))))) return [];
       const rows = await tx.inviteAuthAccount.findMany({
-        where: { user: { status: { not: "REVOKED" }, memberships: { some: { tenantId: scope.tenant_id, status: "ACTIVE" } } } },
-        include: { user: { select: { status: true, memberships: { where: { tenantId: scope.tenant_id, status: "ACTIVE" }, include: { campuses: { select: { campusId: true } } } } } } },
+        where: { user: { status: { not: "REVOKED" }, memberships: { some: { tenantId: scope.tenant_id, status: this.membershipStatusMode?{in:["ACTIVE","SUSPENDED"]}:"ACTIVE" } } } },
+        include: { user: { select: { status: true, memberships: { where: { tenantId: scope.tenant_id, status: this.membershipStatusMode?{in:["ACTIVE","SUSPENDED"]}:"ACTIVE" }, include: { campuses: { select: { campusId: true } } } } } } },
       });
       const records: ManagedAccountRecord[] = [];
       for (const account of rows) {
@@ -220,7 +220,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           const configured = this.configuredMembershipsByActorId.get(account.userId)?.find((item) =>
             item.tenant_id === membership.tenantId && sameCampusScope(item.campus_ids, campusIds));
           const role = isManagedRole(membership.role) ? membership.role : configured ? managedAccountRoleFromMembership(configured) : undefined;
-          if (role) records.push(safeManagedRecord(account, role));
+          if (role) records.push(safeManagedRecord({...account,user:{status:membership.status==="SUSPENDED"?"SUSPENDED":account.user.status}}, role));
         }
       }
       return records.sort((left, right) => left.username.localeCompare(right.username));
@@ -343,11 +343,11 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
       });
       if (!target || target.user.status === "REVOKED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
       const memberships = target.user.memberships;
-      const inTenant = memberships.filter((membership) => membership.status === "ACTIVE" && membership.tenantId === input.scope.tenant_id);
+      const inTenant = memberships.filter((membership) => membership.tenantId === input.scope.tenant_id && (membership.status === "ACTIVE" || (this.membershipStatusMode && membership.status==="SUSPENDED")));
       if (!inTenant.length || !inTenant.some((membership) => withinCampusScope(membership.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
         return { ok: false, reason: "FORBIDDEN_SCOPE" };
       }
-      if (input.status !== "ACTIVE" && memberships.some((membership) =>
+      if (!this.membershipStatusMode && input.status !== "ACTIVE" && memberships.some((membership) =>
         membership.tenantId !== input.scope.tenant_id || !withinCampusScope(membership.campuses.map((campus) => campus.campusId), input.scope.campus_ids))) {
         return { ok: false, reason: "ACCOUNT_SCOPE_CONFLICT" };
       }
@@ -372,6 +372,15 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           return { ok: false, reason: "LAST_ADMIN_REQUIRED" };
         }
       }
+      if (this.membershipStatusMode && target.user.status==="ACTIVE") {
+        if (input.status===targetMembership.status) return {ok:true};
+        if (input.status==="ACTIVE" && targetMembership.status!=="SUSPENDED")return {ok:false,reason:"ACCOUNT_NOT_FOUND"};
+        const changed=await tx.membership.updateMany({where:{tenantId:input.scope.tenant_id,id:targetMembership.id,version:targetMembership.version},data:{status:input.status,version:{increment:1}}});
+        if(changed.count!==1)return {ok:false,reason:"ACCOUNT_SCOPE_CONFLICT"};
+        await tx.managedAccountAuditEvent.create({data:{tenantId:input.scope.tenant_id,actorUserId:input.scope.actor_id,subjectUserId:input.target_actor_id,role,action:input.status==="ACTIVE"?"RESTORED":input.status,createdAt:input.now}});
+        return {ok:true};
+      }
+      if(this.membershipStatusMode && memberships.some(m=>m.tenantId!==input.scope.tenant_id))return {ok:false,reason:"ACCOUNT_SCOPE_CONFLICT"};
       if (input.status === "ACTIVE" && target.user.status !== "SUSPENDED") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
       if (input.status === "SUSPENDED" && target.user.status !== "ACTIVE") return { ok: false, reason: "ACCOUNT_NOT_FOUND" };
       await tx.user.update({ where: { id: input.target_actor_id }, data: { status: input.status } });

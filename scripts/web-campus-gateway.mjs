@@ -14,3 +14,15 @@ export function withWebsiteCampusSelection(config) {
   assert.equal([...config.matchAll(anchor)].length, 1, "Unexpected private gateway header block");
   return config.replace(anchor, "$&\n$1proxy_set_header X-Campus-Selection $http_x_campus_selection;");
 }
+
+export function withWebsiteOrganizationSelection(config) {
+  const scoped = withWebsiteCampusSelection(config);
+  const existing = [...scoped.matchAll(/^\s*proxy_set_header\s+x-organization-selection\s+([^;]+);/gimu)];
+  if (existing.length) {
+    assert.equal(existing.length, 1);
+    assert.equal(existing[0][1].trim(), "$http_x_organization_selection");
+    return scoped;
+  }
+  return scoped.replace(/^([\t ]*)proxy_set_header Host \$server_name;$/gmu,
+    "$&\n$1proxy_set_header X-Organization-Selection $http_x_organization_selection;");
+}

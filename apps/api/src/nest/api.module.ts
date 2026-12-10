@@ -1,3 +1,5 @@
+import { LicensingModule } from "./licensing.module.js";
+import { businessScope, scopedTrusted } from "./licensing-guard.js";
 import {CampusOperationsModule} from "./campus-operations.module.js";
 import {CampusGovernanceModule} from "./campus-governance.module.js";
 import {CampusStaffOperationsModule} from "./campus-staff-operations.module.js";
@@ -73,8 +75,9 @@ export class ApiModule {
       options.parentLearningOperations !== undefined
     )
       throw new Error("Parent learning routes must have one operations provider.");
-    const rawTrusted: NonNullable<ApiAppOptions["getTrustedAuthResult"]> = options.getTrustedAuthResult ??
+    const baseTrusted: NonNullable<ApiAppOptions["getTrustedAuthResult"]> = options.getTrustedAuthResult ??
       ((request) => options.inviteAuthService?.getTrustedAuthResult(request));
+    const rawTrusted = options.licensing ? scopedTrusted(baseTrusted) : baseTrusted;
     const authOptions: ApiAppOptions = { ...options, getTrustedAuthResult: options.campusDirectoryOperations
       ? async request => {
           const raw=await rawTrusted(request),auth=resolveAuthContext(raw);
@@ -95,7 +98,7 @@ export class ApiModule {
         : authOptions;
     const fileOptions =
       authOptions.fileService === undefined
-        ? { ...auditOptions, fileService: new FileService(undefined, { auditService }) }
+        ? { ...auditOptions, fileService: new FileService(undefined, { auditService, ...(options.licensing?{readDeadline:()=>businessScope.getStore()?.licenseEndsAt}:{}) }) }
         : auditOptions;
     const partnerLinkOptions = {
       ...auditOptions,
@@ -106,6 +109,7 @@ export class ApiModule {
       module: ApiModule,
       imports: [
         HealthModule,
+        ...(options.licensing ? [LicensingModule.register(options.licensing,baseTrusted,options.licensingEntries)] : []),
         IdentityModule.register(authOptions),
         ...(authOptions.campusDirectoryOperations ? [CampusDirectoryModule.register(authOptions,rawTrusted)] : []),
         ...(authOptions.learningInstitutionSettingOperations

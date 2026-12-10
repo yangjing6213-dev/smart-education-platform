@@ -389,10 +389,6 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type StaffLibraryActivityCreateNestedManyWithoutMembershipCampusInput = {
   create?: Prisma.XOR<Prisma.StaffLibraryActivityCreateWithoutMembershipCampusInput, Prisma.StaffLibraryActivityUncheckedCreateWithoutMembershipCampusInput> | Prisma.StaffLibraryActivityCreateWithoutMembershipCampusInput[] | Prisma.StaffLibraryActivityUncheckedCreateWithoutMembershipCampusInput[]
   connectOrCreate?: Prisma.StaffLibraryActivityCreateOrConnectWithoutMembershipCampusInput | Prisma.StaffLibraryActivityCreateOrConnectWithoutMembershipCampusInput[]

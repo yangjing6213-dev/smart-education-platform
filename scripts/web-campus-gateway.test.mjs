@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { withWebsiteCampusSelection } from "./web-campus-gateway.mjs";
+import { withWebsiteCampusSelection, withWebsiteOrganizationSelection } from "./web-campus-gateway.mjs";
+test("organization gateway forwards the original selection exactly once", () => {
+  const after=withWebsiteOrganizationSelection(before);
+  assert.match(after,/X-Organization-Selection \$http_x_organization_selection;/u);
+  assert.equal(withWebsiteOrganizationSelection(after),after);
+  assert.throws(()=>withWebsiteOrganizationSelection(after.replace("$http_x_organization_selection","fixed")));
+});
 const before = "server {\n    location / {\n        proxy_pass_request_headers off;\n        proxy_set_header Host $server_name;\n        proxy_set_header Authorization $http_authorization;\n        proxy_pass http://127.0.0.1:14646;\n    }\n}\n";
 test("private website gateway forwards the chosen campus while preserving every existing directive", () => {
   const after = withWebsiteCampusSelection(before);

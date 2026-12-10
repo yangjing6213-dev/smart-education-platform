@@ -105,6 +105,7 @@ export interface FileSuccess<T> {
 export type FileResult<T> = FileSuccess<T> | FileFailure;
 
 export interface FileServiceOptions {
+  readonly readDeadline?: () => number|undefined;
   readonly now?: () => Date;
   readonly onAuditEvent?: (event: FileAuditEvent) => void;
   readonly auditService?: AuditService;
@@ -288,6 +289,7 @@ function projectIntent(intent: InternalUploadIntent): FileUploadIntentProjection
 }
 
 export class FileService {
+  private readonly readDeadline: (()=>number|undefined)|undefined;
   private readonly storage: CosStoragePort;
   private readonly now: () => Date;
   private readonly onAuditEvent: (event: FileAuditEvent) => void;
@@ -301,6 +303,7 @@ export class FileService {
     storage: CosStoragePort = new InMemoryCosStorage(),
     options: FileServiceOptions = {},
   ) {
+    this.readDeadline = options.readDeadline;
     this.storage = storage;
     this.now = options.now ?? (() => new Date());
     this.onAuditEvent = options.onAuditEvent ?? (() => undefined);
@@ -471,7 +474,9 @@ export class FileService {
     if (!recordResult.ok) return recordResult;
     if (recordResult.data.scan_state !== "APPROVED") return failure("SCAN_NOT_APPROVED");
     const token = `read:${randomUUID()}`;
-    const expiresAt = this.now().getTime() + READ_LINK_TTL_MS;
+    const now = this.now().getTime();
+    const expiresAt = this.readDeadline ? Math.min(now+60_000, this.readDeadline()??now) : now+READ_LINK_TTL_MS;
+    if (expiresAt<=now) return failure("READ_LINK_EXPIRED");
     this.readLinks.set(token, {
       file_id: fileId,
       token,

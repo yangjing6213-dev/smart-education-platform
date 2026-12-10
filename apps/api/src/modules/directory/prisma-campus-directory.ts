@@ -138,10 +138,13 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
     private readonly db: PrismaClient,
     private readonly privateData: PrivateDirectory,
     private readonly owner?: PersistedAccountOwner,
+    private readonly organizationMode=false,
   ) {}
 
   private async campusOwnerMembership(db: Tx, c: DirectoryContext) {
-    if (c.role !== "admin" || c.actorId !== this.owner?.actor_id || c.tenantId !== this.owner.tenant_id) {
+    const legacyOwner=c.actorId===this.owner?.actor_id && c.tenantId===this.owner?.tenant_id;
+    const newOrganization=this.organizationMode && c.tenantId!==this.owner?.tenant_id;
+    if (c.role !== "admin" || !(legacyOwner || newOrganization)) {
       directoryReject(403, "CAMPUS_CREATION_FORBIDDEN");
     }
     const members = await db.membershipCampus.findMany({

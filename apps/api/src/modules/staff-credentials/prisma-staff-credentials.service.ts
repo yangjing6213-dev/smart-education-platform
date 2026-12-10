@@ -1,3 +1,4 @@
+import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import { randomUUID } from "node:crypto";
 import {
   parseStaffCredentialCreate,
@@ -179,13 +180,11 @@ export class PrismaStaffCredentialsService {
   }
 
   async list(c: StaffCredentialsContext): Promise<StaffCredentialProjection> {
-    return this.prisma.$transaction(
+    return readOnlyBusinessSnapshot(this.prisma,
       async (db) => {
-        await db.$executeRaw`SET TRANSACTION READ ONLY`;
         await access(db, c);
         return this.projection(db, c);
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
   async create(c: StaffCredentialsContext, raw: unknown): Promise<StaffCredentialProjection> {

@@ -1,4 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
+import { verifyLegacyLicensingBinding } from "./licensing-cutover.js";
 import { createApiApp } from "./api-app.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
@@ -24,6 +25,7 @@ async function bootstrap(): Promise<void> {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({
       connectionString: databaseUrl,
+      options: "-c timezone=UTC",
       ...(invitedTrial ? { connectionTimeoutMillis: 4000 } : {}),
     }),
   });
@@ -31,6 +33,7 @@ async function bootstrap(): Promise<void> {
   try {
     await prisma.$connect();
     if (invitedTrial) await verifyInvitedTrialDatabase(prisma, inviteAccounts, owner);
+    if (owner) await verifyLegacyLicensingBinding(prisma, owner.tenant_id, process.env.LICENSING_LEGACY_PUBLIC_REF);
     app = await createApiApp(createProductionApiOptions(prisma, inviteAccounts, owner));
     app.enableShutdownHooks();
     await app.listen(listenConfig.port, listenConfig.host);

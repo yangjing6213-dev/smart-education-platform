@@ -240,6 +240,7 @@ export class InviteAuthService implements InviteAuthOperations {
     private readonly sessions: InviteSessionStore = new InMemoryInviteSessionStore(),
     accountStore?: InviteAccountStore,
     private readonly owner?: PersistedAccountOwner,
+    private readonly globalAccountMode = false,
   ) {
     const validated = validatedAccounts(accounts);
     this.accountsByActorId = new Map(
@@ -249,14 +250,14 @@ export class InviteAuthService implements InviteAuthOperations {
   }
 
   public async login(username: string, password: string): Promise<InviteLoginResult> {
-    if (this.accountsByActorId.size === 0 && !this.owner) return { ok: false, reason: "AUTH_NOT_CONFIGURED" };
+    if (this.accountsByActorId.size === 0 && !this.owner && !this.globalAccountMode) return { ok: false, reason: "AUTH_NOT_CONFIGURED" };
     await this.ensureInitialized();
 
     const normalized = normalizedUsername(username);
     const stored = normalized === undefined ? undefined : await this.accountStore.findByUsername(normalized);
     if (
       stored === undefined ||
-      stored.memberships.length === 0 ||
+      (!this.globalAccountMode && stored.memberships.length === 0) ||
       stored.account_status !== "ACTIVE"
     ) {
       await derivePasswordKey(password, DUMMY_SALT);
@@ -290,7 +291,7 @@ export class InviteAuthService implements InviteAuthOperations {
     const token = this.readBearerToken(request);
     if (token === undefined) return undefined;
     const tokenHash = this.hashToken(token);
-    if (!this.accountsByActorId.size && !this.owner) {
+    if (!this.accountsByActorId.size && !this.owner && !this.globalAccountMode) {
       await this.sessions.delete(tokenHash);
       return undefined;
     }
@@ -303,10 +304,10 @@ export class InviteAuthService implements InviteAuthOperations {
       await this.sessions.delete(tokenHash);
       return undefined;
     }
-    const account = this.accountsByActorId.get(session.actorId);
     const stored = await this.accountStore.findByActorId(session.actorId);
-    const memberships = stored?.memberships.length ? stored.memberships : account?.memberships;
-    if (stored === undefined || memberships === undefined || memberships.length === 0 || stored.account_status !== "ACTIVE") {
+    // Static invitation settings must never resurrect a removed membership.
+    const memberships = stored?.memberships;
+    if (stored === undefined || memberships === undefined || (!this.globalAccountMode && memberships.length === 0) || stored.account_status !== "ACTIVE") {
       await this.sessions.delete(tokenHash);
       return undefined;
     }
@@ -434,7 +435,7 @@ export class InviteAuthService implements InviteAuthOperations {
   public async updateManagedAccountStatus(input: ManagedAccountStatusInput): Promise<AccountUpdateResult> {
     await this.ensureInitialized();
     if (!this.canManageAccounts(input.scope)) return { ok: false, reason: "FORBIDDEN_SCOPE" };
-    if (this.owner && input.target_actor_id === this.owner.actor_id && input.status !== "ACTIVE") {
+    if (this.owner && input.scope.tenant_id === this.owner.tenant_id && input.target_actor_id === this.owner.actor_id && input.status !== "ACTIVE") {
       return { ok: false, reason: "CANNOT_DISABLE_SELF" };
     }
     return this.accountStore.updateManagedAccountStatus({ ...input, now: this.now() });
@@ -443,14 +444,14 @@ export class InviteAuthService implements InviteAuthOperations {
   public async getManagedAccount(scope: ManagedAccountAccessScope, targetActorId: string): Promise<ManagedAccountDetailResult> {
     await this.ensureInitialized();
     if (!this.canManageAccounts(scope)) return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
-    if (targetActorId === scope.actor_id || targetActorId === this.owner?.actor_id) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
+    if (targetActorId === scope.actor_id || (scope.tenant_id === this.owner?.tenant_id && targetActorId === this.owner.actor_id)) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
     return this.accountStore.getManagedAccount?.(scope, targetActorId) ?? { result: { ok: false, reason: "ACCOUNT_EDIT_UNAVAILABLE" } };
   }
 
   public async editManagedAccount(input: ManagedAccountEditCommand): Promise<ManagedAccountEditResult> {
     await this.ensureInitialized();
     if (!this.canManageAccounts(input.scope)) return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
-    if (input.target_actor_id === input.scope.actor_id || input.target_actor_id === this.owner?.actor_id) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
+    if (input.target_actor_id === input.scope.actor_id || (input.scope.tenant_id === this.owner?.tenant_id && input.target_actor_id === this.owner.actor_id)) return { result: { ok: false, reason: "CANNOT_EDIT_SELF" } };
     const name = cleanDisplayName(input.display_name);
     if (name === undefined) return { result: { ok: false, reason: "PROFILE_INVALID" } };
     return this.accountStore.editManagedAccount?.({ ...input, display_name: name, now: this.now() }) ?? { result: { ok: false, reason: "ACCOUNT_EDIT_UNAVAILABLE" } };
@@ -486,7 +487,7 @@ export class InviteAuthService implements InviteAuthOperations {
 
   private canManageAccounts(scope: ManagedAccountAccessScope): boolean {
     return scope.capabilities.includes("memberships:manage") &&
-      (!this.owner || (this.owner.actor_id === scope.actor_id && this.owner.tenant_id === scope.tenant_id));
+      (!this.owner || (this.globalAccountMode && scope.tenant_id !== this.owner.tenant_id) || (this.owner.actor_id === scope.actor_id && this.owner.tenant_id === scope.tenant_id));
   }
 
   private async verifyCurrentPassword(

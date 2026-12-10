@@ -681,6 +681,8 @@ export const STAFF_NOTICE_OPERATIONS = Symbol("STAFF_NOTICE_OPERATIONS");
 export const PARENT_NOTICE_OPERATIONS = Symbol("PARENT_NOTICE_OPERATIONS");
 
 export interface ApiAppOptions {
+  readonly licensing?: import("../modules/licensing/types.js").LicensingOperations;
+  readonly licensingEntries?: import("./licensing.module.js").EntryOptions;
   readonly staffLearningReview?: import("../modules/learning/prisma-staff-learning-review.service.js").PrismaStaffLearningReviewService;
   readonly campusContentOperations?: CampusContentOperations;
   readonly campusOperations?: CampusOperations;

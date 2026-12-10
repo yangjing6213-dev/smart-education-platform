@@ -94,6 +94,7 @@ async function authorizeRequest(
   request: ApiHttpRequest,
   getTrustedAuthResult: TrustedAuthProvider,
   requiredCapability: IdentityCapability,
+  ownAccount = false,
 ): Promise<AccessResult> {
   if (containsForgedIdentityClaim(request.query, request.headers)) {
     return {
@@ -113,7 +114,7 @@ async function authorizeRequest(
       message: "Authentication is required.",
     };
   }
-  if (!scopeAllowed(auth, request, requiredCapability)) {
+  if (!(ownAccount && Object.keys(request.query).length === 0) && !scopeAllowed(auth, request, requiredCapability)) {
     return {
       ok: false,
       status: 403,
@@ -194,7 +195,7 @@ function sendAccountFailure(
     PROFILE_CHANGE_NOT_FOUND: { status: 404, code: "PROFILE_CHANGE_NOT_FOUND", message: "该申请不存在或不在当前机构范围内。" },
     PROFILE_CHANGE_CONFLICT: { status: 409, code: "PROFILE_CHANGE_CONFLICT", message: "申请状态已变化，请刷新后重试。" },
     FORBIDDEN_SCOPE: { status: 403, code: "FORBIDDEN_SCOPE", message: "当前账号无权处理此机构范围。" },
-    ACCOUNT_SCOPE_CONFLICT: { status: 409, code: "ACCOUNT_SCOPE_CONFLICT", message: "该账号还关联其他管理范围，暂不能停用或删除。" },
+    ACCOUNT_SCOPE_CONFLICT: { status: 409, code: "ACCOUNT_SCOPE_CONFLICT", message: "该账号涉及多个管理范围，当前操作超出本机构的权限。" },
     CANNOT_DISABLE_SELF: { status: 409, code: "CANNOT_DISABLE_SELF", message: "不能停用或删除当前登录的管理员账号。" },
     LAST_ADMIN_REQUIRED: { status: 409, code: "LAST_ADMIN_REQUIRED", message: "机构至少需要保留一名可用管理员。" },
     MANAGED_ACCOUNT_ROLE_INVALID: { status: 400, code: "VALIDATION_FAILED", message: "账号角色无效。" },
@@ -305,7 +306,7 @@ export class IdentityController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read");
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
     const account = await this.inviteAuthService.getAccount(access.auth.context.identity.actor_id);
     if (!account) return sendAccountFailure(response, requestId, "ACCOUNT_NOT_FOUND");
@@ -429,7 +430,7 @@ export class IdentityController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read");
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
     if (!hasSelfServiceParentRole(access.auth)) {
       return response.status(403).json({
@@ -463,7 +464,7 @@ export class IdentityController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read");
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
     const input = exactObject(body, ["current_password", "new_username"]);
     if (
@@ -493,7 +494,7 @@ export class IdentityController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read");
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
     const input = exactObject(body, ["current_password", "new_password"]);
     if (
@@ -522,7 +523,7 @@ export class IdentityController {
     @Res() response: ApiHttpResponse,
   ): Promise<unknown> {
     const requestId = randomUUID();
-    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read");
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
     await this.inviteAuthService.logoutAll(request);
     return response.status(200).json({ data: { logged_out_all: true }, request_id: requestId });

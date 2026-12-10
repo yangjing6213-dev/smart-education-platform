@@ -397,6 +397,12 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  LicensingPlatformOwner: 'LicensingPlatformOwner',
+  OrganizationLicense: 'OrganizationLicense',
+  OrganizationLicenseCode: 'OrganizationLicenseCode',
+  OrganizationAdminInvitation: 'OrganizationAdminInvitation',
+  LicensingRequestReceipt: 'LicensingRequestReceipt',
+  OrganizationAuthorizationEvent: 'OrganizationAuthorizationEvent',
   StaffLibraryItem: 'StaffLibraryItem',
   StaffLibraryActivity: 'StaffLibraryActivity',
   Tenant: 'Tenant',
@@ -478,10 +484,454 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "staffLibraryItem" | "staffLibraryActivity" | "tenant" | "campus" | "institutionContentRecord" | "institutionContentPublicationEvent" | "user" | "inviteAuthSession" | "inviteAuthAccount" | "identitySecurityEvent" | "managedAccountAuditEvent" | "userProfileChangeRequest" | "membership" | "membershipCampus" | "membershipClass" | "student" | "studentTransferRequest" | "studentTransferAuditEvent" | "careRecord" | "careRecordRevision" | "careRecordReceipt" | "careRecordAuditEvent" | "careRecordAttendanceSource" | "careRecordMealPlanSource" | "careRecordPickupRecordSource" | "attendanceRecord" | "attendanceRecordRevision" | "attendanceCorrection" | "mealPlan" | "mealPublicationEvent" | "mealPlanItem" | "bindingApplication" | "guardianRelationship" | "guardianRelationshipAuditEvent" | "leaveRequest" | "leaveRequestRevision" | "pickupAuthorization" | "pickupCredential" | "pickupRecord" | "healthIncident" | "healthIncidentReceipt" | "notice" | "noticeReceipt" | "guardianConsent" | "parentLearningSession" | "parentLearningSummarySnapshot" | "parentLearningControl" | "parentLearningContactIntent" | "aIInstitutionSetting" | "workTask" | "pickupException" | "monthlyFeedbackReport" | "monthlyFeedbackEvent" | "childMonthlyReport" | "childMonthlyEvent" | "childMonthlyReceipt" | "staffDailyReport" | "staffDailyReportAuditEvent" | "staffDailyReportWorkTaskSource" | "staffDailyReportAttendanceSource" | "staffDailyReportCareRecordSource" | "staffDailyReportPickupRecordSource" | "staffDailyReportPickupExceptionSource" | "feeDocument" | "feeLedgerEntry" | "feeDocumentAuditEvent"
+    modelProps: "licensingPlatformOwner" | "organizationLicense" | "organizationLicenseCode" | "organizationAdminInvitation" | "licensingRequestReceipt" | "organizationAuthorizationEvent" | "staffLibraryItem" | "staffLibraryActivity" | "tenant" | "campus" | "institutionContentRecord" | "institutionContentPublicationEvent" | "user" | "inviteAuthSession" | "inviteAuthAccount" | "identitySecurityEvent" | "managedAccountAuditEvent" | "userProfileChangeRequest" | "membership" | "membershipCampus" | "membershipClass" | "student" | "studentTransferRequest" | "studentTransferAuditEvent" | "careRecord" | "careRecordRevision" | "careRecordReceipt" | "careRecordAuditEvent" | "careRecordAttendanceSource" | "careRecordMealPlanSource" | "careRecordPickupRecordSource" | "attendanceRecord" | "attendanceRecordRevision" | "attendanceCorrection" | "mealPlan" | "mealPublicationEvent" | "mealPlanItem" | "bindingApplication" | "guardianRelationship" | "guardianRelationshipAuditEvent" | "leaveRequest" | "leaveRequestRevision" | "pickupAuthorization" | "pickupCredential" | "pickupRecord" | "healthIncident" | "healthIncidentReceipt" | "notice" | "noticeReceipt" | "guardianConsent" | "parentLearningSession" | "parentLearningSummarySnapshot" | "parentLearningControl" | "parentLearningContactIntent" | "aIInstitutionSetting" | "workTask" | "pickupException" | "monthlyFeedbackReport" | "monthlyFeedbackEvent" | "childMonthlyReport" | "childMonthlyEvent" | "childMonthlyReceipt" | "staffDailyReport" | "staffDailyReportAuditEvent" | "staffDailyReportWorkTaskSource" | "staffDailyReportAttendanceSource" | "staffDailyReportCareRecordSource" | "staffDailyReportPickupRecordSource" | "staffDailyReportPickupExceptionSource" | "feeDocument" | "feeLedgerEntry" | "feeDocumentAuditEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    LicensingPlatformOwner: {
+      payload: Prisma.$LicensingPlatformOwnerPayload<ExtArgs>
+      fields: Prisma.LicensingPlatformOwnerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LicensingPlatformOwnerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LicensingPlatformOwnerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        findFirst: {
+          args: Prisma.LicensingPlatformOwnerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LicensingPlatformOwnerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        findMany: {
+          args: Prisma.LicensingPlatformOwnerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>[]
+        }
+        create: {
+          args: Prisma.LicensingPlatformOwnerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        createMany: {
+          args: Prisma.LicensingPlatformOwnerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LicensingPlatformOwnerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>[]
+        }
+        delete: {
+          args: Prisma.LicensingPlatformOwnerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        update: {
+          args: Prisma.LicensingPlatformOwnerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        deleteMany: {
+          args: Prisma.LicensingPlatformOwnerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LicensingPlatformOwnerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LicensingPlatformOwnerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>[]
+        }
+        upsert: {
+          args: Prisma.LicensingPlatformOwnerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingPlatformOwnerPayload>
+        }
+        aggregate: {
+          args: Prisma.LicensingPlatformOwnerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLicensingPlatformOwner>
+        }
+        groupBy: {
+          args: Prisma.LicensingPlatformOwnerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LicensingPlatformOwnerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LicensingPlatformOwnerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LicensingPlatformOwnerCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrganizationLicense: {
+      payload: Prisma.$OrganizationLicensePayload<ExtArgs>
+      fields: Prisma.OrganizationLicenseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationLicenseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationLicenseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationLicenseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationLicenseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationLicenseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationLicenseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationLicenseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationLicenseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationLicenseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        update: {
+          args: Prisma.OrganizationLicenseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationLicenseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationLicenseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationLicenseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationLicenseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicensePayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationLicenseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganizationLicense>
+        }
+        groupBy: {
+          args: Prisma.OrganizationLicenseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationLicenseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationLicenseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationLicenseCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrganizationLicenseCode: {
+      payload: Prisma.$OrganizationLicenseCodePayload<ExtArgs>
+      fields: Prisma.OrganizationLicenseCodeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationLicenseCodeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationLicenseCodeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationLicenseCodeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationLicenseCodeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationLicenseCodeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationLicenseCodeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationLicenseCodeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationLicenseCodeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationLicenseCodeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        update: {
+          args: Prisma.OrganizationLicenseCodeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationLicenseCodeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationLicenseCodeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationLicenseCodeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationLicenseCodeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationLicenseCodePayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationLicenseCodeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganizationLicenseCode>
+        }
+        groupBy: {
+          args: Prisma.OrganizationLicenseCodeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationLicenseCodeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationLicenseCodeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationLicenseCodeCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrganizationAdminInvitation: {
+      payload: Prisma.$OrganizationAdminInvitationPayload<ExtArgs>
+      fields: Prisma.OrganizationAdminInvitationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationAdminInvitationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationAdminInvitationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationAdminInvitationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationAdminInvitationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationAdminInvitationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationAdminInvitationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationAdminInvitationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationAdminInvitationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationAdminInvitationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        update: {
+          args: Prisma.OrganizationAdminInvitationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationAdminInvitationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationAdminInvitationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationAdminInvitationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationAdminInvitationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAdminInvitationPayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationAdminInvitationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganizationAdminInvitation>
+        }
+        groupBy: {
+          args: Prisma.OrganizationAdminInvitationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationAdminInvitationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationAdminInvitationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationAdminInvitationCountAggregateOutputType> | number
+        }
+      }
+    }
+    LicensingRequestReceipt: {
+      payload: Prisma.$LicensingRequestReceiptPayload<ExtArgs>
+      fields: Prisma.LicensingRequestReceiptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LicensingRequestReceiptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LicensingRequestReceiptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        findFirst: {
+          args: Prisma.LicensingRequestReceiptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LicensingRequestReceiptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        findMany: {
+          args: Prisma.LicensingRequestReceiptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>[]
+        }
+        create: {
+          args: Prisma.LicensingRequestReceiptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        createMany: {
+          args: Prisma.LicensingRequestReceiptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LicensingRequestReceiptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>[]
+        }
+        delete: {
+          args: Prisma.LicensingRequestReceiptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        update: {
+          args: Prisma.LicensingRequestReceiptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        deleteMany: {
+          args: Prisma.LicensingRequestReceiptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LicensingRequestReceiptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LicensingRequestReceiptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>[]
+        }
+        upsert: {
+          args: Prisma.LicensingRequestReceiptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LicensingRequestReceiptPayload>
+        }
+        aggregate: {
+          args: Prisma.LicensingRequestReceiptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLicensingRequestReceipt>
+        }
+        groupBy: {
+          args: Prisma.LicensingRequestReceiptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LicensingRequestReceiptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LicensingRequestReceiptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LicensingRequestReceiptCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrganizationAuthorizationEvent: {
+      payload: Prisma.$OrganizationAuthorizationEventPayload<ExtArgs>
+      fields: Prisma.OrganizationAuthorizationEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationAuthorizationEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationAuthorizationEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationAuthorizationEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationAuthorizationEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationAuthorizationEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationAuthorizationEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationAuthorizationEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationAuthorizationEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationAuthorizationEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        update: {
+          args: Prisma.OrganizationAuthorizationEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationAuthorizationEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationAuthorizationEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationAuthorizationEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationAuthorizationEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationAuthorizationEventPayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationAuthorizationEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganizationAuthorizationEvent>
+        }
+        groupBy: {
+          args: Prisma.OrganizationAuthorizationEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationAuthorizationEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationAuthorizationEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationAuthorizationEventCountAggregateOutputType> | number
+        }
+      }
+    }
     StaffLibraryItem: {
       payload: Prisma.$StaffLibraryItemPayload<ExtArgs>
       fields: Prisma.StaffLibraryItemFieldRefs
@@ -5405,6 +5855,95 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const LicensingPlatformOwnerScalarFieldEnum = {
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type LicensingPlatformOwnerScalarFieldEnum = (typeof LicensingPlatformOwnerScalarFieldEnum)[keyof typeof LicensingPlatformOwnerScalarFieldEnum]
+
+
+export const OrganizationLicenseScalarFieldEnum = {
+  tenantId: 'tenantId',
+  controlState: 'controlState',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  generation: 'generation',
+  version: 'version',
+  plan: 'plan',
+  features: 'features',
+  contact: 'contact',
+  brand: 'brand',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OrganizationLicenseScalarFieldEnum = (typeof OrganizationLicenseScalarFieldEnum)[keyof typeof OrganizationLicenseScalarFieldEnum]
+
+
+export const OrganizationLicenseCodeScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  digest: 'digest',
+  suffix: 'suffix',
+  generation: 'generation',
+  kind: 'kind',
+  days: 'days',
+  redeemBy: 'redeemBy',
+  features: 'features',
+  state: 'state',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  redeemedBy: 'redeemedBy',
+  redeemedAt: 'redeemedAt'
+} as const
+
+export type OrganizationLicenseCodeScalarFieldEnum = (typeof OrganizationLicenseCodeScalarFieldEnum)[keyof typeof OrganizationLicenseCodeScalarFieldEnum]
+
+
+export const OrganizationAdminInvitationScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  digest: 'digest',
+  suffix: 'suffix',
+  role: 'role',
+  expiresAt: 'expiresAt',
+  state: 'state',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  usedBy: 'usedBy',
+  usedAt: 'usedAt'
+} as const
+
+export type OrganizationAdminInvitationScalarFieldEnum = (typeof OrganizationAdminInvitationScalarFieldEnum)[keyof typeof OrganizationAdminInvitationScalarFieldEnum]
+
+
+export const LicensingRequestReceiptScalarFieldEnum = {
+  scopeHash: 'scopeHash',
+  requestId: 'requestId',
+  fingerprint: 'fingerprint',
+  response: 'response',
+  createdAt: 'createdAt'
+} as const
+
+export type LicensingRequestReceiptScalarFieldEnum = (typeof LicensingRequestReceiptScalarFieldEnum)[keyof typeof LicensingRequestReceiptScalarFieldEnum]
+
+
+export const OrganizationAuthorizationEventScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  actorId: 'actorId',
+  action: 'action',
+  result: 'result',
+  requestId: 'requestId',
+  reason: 'reason',
+  beforeState: 'beforeState',
+  afterState: 'afterState',
+  createdAt: 'createdAt'
+} as const
+
+export type OrganizationAuthorizationEventScalarFieldEnum = (typeof OrganizationAuthorizationEventScalarFieldEnum)[keyof typeof OrganizationAuthorizationEventScalarFieldEnum]
+
+
 export const StaffLibraryItemScalarFieldEnum = {
   tenantId: 'tenantId',
   campusId: 'campusId',
@@ -5511,6 +6050,7 @@ export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof User
 
 
 export const InviteAuthSessionScalarFieldEnum = {
+  selectedTenantId: 'selectedTenantId',
   tokenHash: 'tokenHash',
   userId: 'userId',
   expiresAt: 'expiresAt',
@@ -6529,20 +7069,20 @@ export const JsonNullValueInput = {
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 export const JsonNullValueFilter = {
@@ -6552,6 +7092,14 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -6603,13 +7151,6 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-    
-
-
-/**
  * Reference to a field of type 'Json'
  */
 export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -6620,6 +7161,13 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -7669,6 +8217,12 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
  */
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  licensingPlatformOwner?: Prisma.LicensingPlatformOwnerOmit
+  organizationLicense?: Prisma.OrganizationLicenseOmit
+  organizationLicenseCode?: Prisma.OrganizationLicenseCodeOmit
+  organizationAdminInvitation?: Prisma.OrganizationAdminInvitationOmit
+  licensingRequestReceipt?: Prisma.LicensingRequestReceiptOmit
+  organizationAuthorizationEvent?: Prisma.OrganizationAuthorizationEventOmit
   staffLibraryItem?: Prisma.StaffLibraryItemOmit
   staffLibraryActivity?: Prisma.StaffLibraryActivityOmit
   tenant?: Prisma.TenantOmit

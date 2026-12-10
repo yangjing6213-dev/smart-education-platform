@@ -7,6 +7,99 @@ datasource db {
   provider = "postgresql"
 }
 
+model LicensingPlatformOwner {
+  userId String @id @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user User @relation(fields:[userId], references:[id], onDelete:Restrict, onUpdate:Cascade)
+  @@map("licensing_platform_owners")
+}
+
+model OrganizationLicense {
+  tenantId String @id @map("tenant_id") @db.Uuid
+  controlState String @default("OPEN") @map("control_state") @db.VarChar(10)
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt DateTime? @map("ends_at") @db.Timestamptz(6)
+  generation Int @default(1)
+  version Int @default(1)
+  plan String @default("STANDARD") @db.VarChar(16)
+  features String[] @default([])
+  contact String @default("") @db.VarChar(120)
+  brand Json @default("{}")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  tenant Tenant @relation(fields:[tenantId], references:[id], onDelete:Restrict, onUpdate:Cascade)
+  codes OrganizationLicenseCode[]
+  invitations OrganizationAdminInvitation[]
+  @@map("organization_licenses")
+}
+
+model OrganizationLicenseCode {
+  id String @id @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  digest String @unique @db.Char(64)
+  suffix String @db.Char(6)
+  generation Int
+  kind String @db.VarChar(12)
+  days Int
+  redeemBy DateTime @map("redeem_by") @db.Timestamptz(6)
+  features String[]
+  state String @default("UNUSED") @db.VarChar(12)
+  createdBy String @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  redeemedBy String? @map("redeemed_by") @db.Uuid
+  redeemedAt DateTime? @map("redeemed_at") @db.Timestamptz(6)
+  license OrganizationLicense @relation(fields:[tenantId],references:[tenantId],onDelete:Restrict,onUpdate:Cascade)
+  creator User @relation("LicenseCodeCreator",fields:[createdBy],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  redeemer User? @relation("LicenseCodeRedeemer",fields:[redeemedBy],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@index([tenantId,createdAt(sort:Desc)],map:"organization_codes_scope_time")
+  @@map("organization_license_codes")
+}
+
+model OrganizationAdminInvitation {
+  id String @id @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  digest String @unique @db.Char(64)
+  suffix String @db.Char(6)
+  role String @default("INSTITUTION_ADMIN") @db.VarChar(24)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  state String @default("UNUSED") @db.VarChar(12)
+  createdBy String @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  usedBy String? @map("used_by") @db.Uuid
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  license OrganizationLicense @relation(fields:[tenantId],references:[tenantId],onDelete:Restrict,onUpdate:Cascade)
+  creator User @relation("AdminInviteCreator",fields:[createdBy],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  recipient User? @relation("AdminInviteUser",fields:[usedBy],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@index([tenantId,createdAt(sort:Desc)],map:"organization_invites_scope_time")
+  @@map("organization_admin_invitations")
+}
+
+model LicensingRequestReceipt {
+  scopeHash String @map("scope_hash") @db.Char(64)
+  requestId String @map("request_id") @db.VarChar(100)
+  fingerprint String @db.Char(64)
+  response Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@id([scopeHash,requestId])
+  @@map("licensing_request_receipts")
+}
+
+model OrganizationAuthorizationEvent {
+  id String @id @db.Uuid
+  tenantId String? @map("tenant_id") @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+  action String @db.VarChar(32)
+  result String @db.VarChar(8)
+  requestId String? @map("request_id") @db.VarChar(100)
+  reason String? @db.VarChar(240)
+  beforeState Json? @map("before_state")
+  afterState Json? @map("after_state")
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  tenant Tenant? @relation(fields:[tenantId],references:[id],onDelete:Restrict,onUpdate:Cascade)
+  @@index([tenantId,createdAt(sort:Desc)],map:"licensing_event_scope_time")
+  @@index([actorId,action,createdAt(sort:Desc)],map:"licensing_event_actor_time")
+  @@map("organization_authorization_events")
+}
+
 model StaffLibraryItem {
   tenantId   String   @map("tenant_id") @db.Uuid
   campusId   String   @map("campus_id") @db.Uuid
@@ -538,6 +631,9 @@ enum NoticeReceiptStatus {
 }
 
 model Tenant {
+  licensing                     OrganizationLicense?
+  selectedSessions              InviteAuthSession[]
+  authorizationEvents           OrganizationAuthorizationEvent[]
   id                                  String                               @id @default(uuid()) @db.Uuid
   name                                String
   slug                                String
@@ -643,6 +739,11 @@ model InstitutionContentPublicationEvent {
 }
 
 model User {
+  licensingOwner                LicensingPlatformOwner?
+  createdLicenseCodes           OrganizationLicenseCode[] @relation("LicenseCodeCreator")
+  redeemedLicenseCodes          OrganizationLicenseCode[] @relation("LicenseCodeRedeemer")
+  createdAdminInvites           OrganizationAdminInvitation[] @relation("AdminInviteCreator")
+  usedAdminInvites              OrganizationAdminInvitation[] @relation("AdminInviteUser")
   id                     String                  @id @default(uuid()) @db.Uuid
   status                 String
   createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -669,6 +770,8 @@ model User {
 }
 
 model InviteAuthSession {
+  selectedTenantId String? @map("selected_tenant_id") @db.Uuid
+  selectedTenant Tenant? @relation(fields: [selectedTenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   tokenHash String   @id @map("token_hash") @db.Char(64)
   userId    String   @map("user_id") @db.Uuid
   expiresAt DateTime @map("expires_at") @db.Timestamptz(6)

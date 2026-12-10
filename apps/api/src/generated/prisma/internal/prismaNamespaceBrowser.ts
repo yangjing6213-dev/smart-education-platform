@@ -51,6 +51,12 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  LicensingPlatformOwner: 'LicensingPlatformOwner',
+  OrganizationLicense: 'OrganizationLicense',
+  OrganizationLicenseCode: 'OrganizationLicenseCode',
+  OrganizationAdminInvitation: 'OrganizationAdminInvitation',
+  LicensingRequestReceipt: 'LicensingRequestReceipt',
+  OrganizationAuthorizationEvent: 'OrganizationAuthorizationEvent',
   StaffLibraryItem: 'StaffLibraryItem',
   StaffLibraryActivity: 'StaffLibraryActivity',
   Tenant: 'Tenant',
@@ -133,6 +139,95 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 } as const)
 
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+
+
+export const LicensingPlatformOwnerScalarFieldEnum = {
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type LicensingPlatformOwnerScalarFieldEnum = (typeof LicensingPlatformOwnerScalarFieldEnum)[keyof typeof LicensingPlatformOwnerScalarFieldEnum]
+
+
+export const OrganizationLicenseScalarFieldEnum = {
+  tenantId: 'tenantId',
+  controlState: 'controlState',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  generation: 'generation',
+  version: 'version',
+  plan: 'plan',
+  features: 'features',
+  contact: 'contact',
+  brand: 'brand',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OrganizationLicenseScalarFieldEnum = (typeof OrganizationLicenseScalarFieldEnum)[keyof typeof OrganizationLicenseScalarFieldEnum]
+
+
+export const OrganizationLicenseCodeScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  digest: 'digest',
+  suffix: 'suffix',
+  generation: 'generation',
+  kind: 'kind',
+  days: 'days',
+  redeemBy: 'redeemBy',
+  features: 'features',
+  state: 'state',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  redeemedBy: 'redeemedBy',
+  redeemedAt: 'redeemedAt'
+} as const
+
+export type OrganizationLicenseCodeScalarFieldEnum = (typeof OrganizationLicenseCodeScalarFieldEnum)[keyof typeof OrganizationLicenseCodeScalarFieldEnum]
+
+
+export const OrganizationAdminInvitationScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  digest: 'digest',
+  suffix: 'suffix',
+  role: 'role',
+  expiresAt: 'expiresAt',
+  state: 'state',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  usedBy: 'usedBy',
+  usedAt: 'usedAt'
+} as const
+
+export type OrganizationAdminInvitationScalarFieldEnum = (typeof OrganizationAdminInvitationScalarFieldEnum)[keyof typeof OrganizationAdminInvitationScalarFieldEnum]
+
+
+export const LicensingRequestReceiptScalarFieldEnum = {
+  scopeHash: 'scopeHash',
+  requestId: 'requestId',
+  fingerprint: 'fingerprint',
+  response: 'response',
+  createdAt: 'createdAt'
+} as const
+
+export type LicensingRequestReceiptScalarFieldEnum = (typeof LicensingRequestReceiptScalarFieldEnum)[keyof typeof LicensingRequestReceiptScalarFieldEnum]
+
+
+export const OrganizationAuthorizationEventScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  actorId: 'actorId',
+  action: 'action',
+  result: 'result',
+  requestId: 'requestId',
+  reason: 'reason',
+  beforeState: 'beforeState',
+  afterState: 'afterState',
+  createdAt: 'createdAt'
+} as const
+
+export type OrganizationAuthorizationEventScalarFieldEnum = (typeof OrganizationAuthorizationEventScalarFieldEnum)[keyof typeof OrganizationAuthorizationEventScalarFieldEnum]
 
 
 export const StaffLibraryItemScalarFieldEnum = {
@@ -241,6 +336,7 @@ export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof User
 
 
 export const InviteAuthSessionScalarFieldEnum = {
+  selectedTenantId: 'selectedTenantId',
   tokenHash: 'tokenHash',
   userId: 'userId',
   expiresAt: 'expiresAt',
@@ -1259,20 +1355,20 @@ export const JsonNullValueInput = {
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 export const JsonNullValueFilter = {
@@ -1282,4 +1378,12 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

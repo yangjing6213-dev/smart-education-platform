@@ -1,3 +1,4 @@
+import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import {
   parseStatisticsFilter,
   parseCampusStatistics,
@@ -31,9 +32,8 @@ export class PrismaCampusStatisticsService {
   async read(context: StatisticsContext, body: unknown): Promise<CampusStatistics> {
     const filters = parseStatisticsFilter(body);
     if (!filters) fail(400, "VALIDATION_FAILED");
-    return this.prisma.$transaction(
+    return readOnlyBusinessSnapshot(this.prisma,
       async (db) => {
-        await db.$executeRaw`SET TRANSACTION READ ONLY`;
         const member = await resolveCampusClassAccess(db, context);
         if (!member || !member.allClasses || !context.capabilities.includes("memberships:manage"))
           fail(403, "FORBIDDEN_SCOPE");
@@ -92,7 +92,6 @@ export class PrismaCampusStatisticsService {
         if (!value) throw new Error("STATISTICS_PROJECTION_INVALID");
         return value;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
 }

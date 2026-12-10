@@ -1,3 +1,6 @@
+import { LicensingStore } from "../modules/licensing/store.js";
+import { wechatCodeProvider } from "./wechat-organization-code.js";
+import { licensedDatabase } from "./licensed-database.js";
 import {PrismaCampusOperationsService} from "../modules/campus-operations/prisma-campus-operations.service.js";
 import {PrismaCampusGovernanceService} from "../modules/campus-operations/prisma-campus-governance.service.js";
 import {PrismaCampusStaffOperationsService} from "../modules/campus-operations/prisma-campus-staff-operations.service.js";
@@ -67,10 +70,12 @@ import { TeacherAttendanceService } from "../modules/teacher-attendance/service.
 import { PrismaPickupExceptionService } from "../modules/pickup/prisma-pickup-exception.service.js";
 
 export function createProductionApiOptions(
-  prisma: PrismaClient,
+  database: PrismaClient,
   inviteAccounts: ReturnType<typeof parseInviteAccountsJson>,
   owner?: PersistedAccountOwner,
 ): ApiAppOptions {
+  const licensing = new LicensingStore(database);
+  const prisma = licensedDatabase(database);
   const operationAudit=new PrismaOperationAuditService(prisma);
   const directory = configuredDirectory();
   const contentMedia = configuredCampusContent();
@@ -78,6 +83,11 @@ export function createProductionApiOptions(
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
   return {
+    licensing,
+    licensingEntries: {
+      ...(process.env.LICENSING_LEGACY_PUBLIC_REF ? {legacyPublicRef:process.env.LICENSING_LEGACY_PUBLIC_REF} : {}),
+      ...(process.env.LICENSING_WECHAT_ACCESS_TOKEN_FILE ? {wechatCode:wechatCodeProvider(process.env.LICENSING_WECHAT_ACCESS_TOKEN_FILE)!} : {}),
+    },
     campusOperations:new PrismaCampusOperationsService(prisma),
     campusStaffOperations:new PrismaCampusStaffOperationsService(prisma),
     platformOperations:new PrismaPlatformOperationsService(prisma),
@@ -93,9 +103,10 @@ export function createProductionApiOptions(
     inviteAuthService: new InviteAuthService(
       inviteAccounts,
       undefined,
-      new PrismaInviteSessionStore(prisma),
-      new PrismaInviteAccountStore(prisma,directory),
+      new PrismaInviteSessionStore(database),
+      new PrismaInviteAccountStore(prisma,directory,true),
       owner,
+      true,
     ),
     guardianBindingOperations: new PrismaGuardianBindingService(
       prisma,
@@ -147,7 +158,7 @@ export function createProductionApiOptions(
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     webContactOperations: new PrismaWebContactOperations(prisma),
     websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma,campusMediaService),
-    ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory,owner) } : {}),
+    ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory,owner,true) } : {}),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),
     mealPublicationAuditService: new PrismaMealPublicationAuditService(prisma),
     institutionService: new PrismaInstitutionService(prisma),

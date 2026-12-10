@@ -8,6 +8,12 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/LicensingPlatformOwner.js'
+export type * from './models/OrganizationLicense.js'
+export type * from './models/OrganizationLicenseCode.js'
+export type * from './models/OrganizationAdminInvitation.js'
+export type * from './models/LicensingRequestReceipt.js'
+export type * from './models/OrganizationAuthorizationEvent.js'
 export type * from './models/StaffLibraryItem.js'
 export type * from './models/StaffLibraryActivity.js'
 export type * from './models/Tenant.js'
