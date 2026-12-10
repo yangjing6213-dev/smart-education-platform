@@ -1423,7 +1423,13 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   });
   let privacyDeniedPhase = "INACTIVE", privacyDeniedUiVerified = false;
   const privacyDeniedResponses = [], privacyDeniedConsoleErrors = [];
+  const attendanceMonth = beijingMonth();
   const replayEndpointsByPage = new Map([
+    ["/admin/guides", ["/api/admin/content/files/guides"]],
+    ["/admin/resources", ["/api/admin/content/files/resources"]],
+    ["/admin/teacher-attendance/schedule", [
+      "/api/admin/identity/campuses", "/api/admin/teacher-attendance?month=" + attendanceMonth,
+    ]],
     ["/admin/teacher-attendance", ["/api/admin/teacher-attendance?month=" + beijingMonth()]],
     ["/admin/public-teachers", ["/api/admin/community"]],
     ["/admin/parent-reviews", ["/api/admin/community"]],
@@ -2258,7 +2264,6 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     exceptions: [],
     savedRules: [],
   };
-  const attendanceMonth = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
   const attendanceRule = (day, pointName, latitude, start) => ({
     id: day,
     effective_date: attendanceMonth + day,
