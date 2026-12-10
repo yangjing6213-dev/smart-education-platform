@@ -104,10 +104,20 @@ export interface StaffAttendanceView extends AttendanceView {
   radius_m: AttendanceRadius;
   enrolled_from: string | null;
 }
+export type TeacherCalendarMode = "WORK" | "REST" | "DEFAULT";
+export interface TeacherCalendarDayChange {
+  date: string;
+  mode: TeacherCalendarMode;
+  revision: string | null;
+}
+export interface AttendanceExceptionView extends AttendanceExceptionInput {
+  revision?: string | undefined;
+  schedule_override?: TeacherCalendarMode | undefined;
+}
 export interface AdminAttendanceView extends AttendanceView {
   teachers: { id: string; name: string; start_date: string | null }[];
   rules: (AttendanceRuleInput & { id: string })[];
-  exceptions: AttendanceExceptionInput[];
+  exceptions: AttendanceExceptionView[];
   campus_reports: { campus_id: string; campus_name: string; summary: AttendanceSummary }[];
 }
 export function summarizeAttendanceDays(days: AttendanceDay[], today: string): AttendanceSummary {

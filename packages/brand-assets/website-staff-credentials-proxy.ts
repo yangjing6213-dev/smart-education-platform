@@ -3,6 +3,7 @@ import {
   parseStaffCredentialEdit,
   parseStaffCredentialProjection,
 } from "../contracts/src/staff-credentials.ts";
+import { parseWorkbenchDraftDiscard } from "../contracts/src/workbench-draft.ts";
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
 import {
   readWebsiteSession,
@@ -85,8 +86,10 @@ export async function forwardWebsiteStaffCredentials(
     create = method === "POST" && tail.length === 0,
     edit = method === "POST" && tail.length === 2 && uuid(tail[0]) && tail[1] === "edit",
     photo = tail.length === 2 && uuid(tail[0]) && tail[1] === "photo" && (method === "GET" || method === "POST"),
-    uploadPhoto = photo && method === "POST";
-  if (!list && !create && !edit && !photo) return failure(404);
+    uploadPhoto = photo && method === "POST",
+    createWithPhoto = create && PHOTO_TYPES.includes(request.headers.get("content-type") ?? "");
+  const voiding = method === "POST" && tail.length === 2 && uuid(tail[0]) && tail[1] === "void";
+  if (!list && !create && !edit && !photo && !voiding) return failure(404);
   if (
     url.search ||
     url.hash ||
@@ -105,11 +108,15 @@ export async function forwardWebsiteStaffCredentials(
   if ((method !== "GET" || request.headers.has("origin")) && !websiteSameOrigin(request))
     return failure(403);
   let input: unknown;
-  if (create || edit) {
-    if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
+  if (create || edit || voiding) {
+    if (!createWithPhoto && !request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
     try {
-      const raw = await bounded(request, 16384);
-      input = create ? parseStaffCredentialCreate(raw) : parseStaffCredentialEdit(raw);
+      const metadata = request.headers.get("x-credential-draft") ?? "";
+      if (createWithPhoto && metadata.length > 512) return failure(400);
+      const raw: unknown = createWithPhoto ? JSON.parse(metadata) : await bounded(request, 16384);
+      const discardVersion = voiding ? parseWorkbenchDraftDiscard(raw) : null;
+      input = voiding ? (discardVersion === null ? null : { discard: true, version: discardVersion })
+        : create ? parseStaffCredentialCreate(raw) : parseStaffCredentialEdit(raw);
     } catch {
       return failure(400);
     }
@@ -161,10 +168,11 @@ export async function forwardWebsiteStaffCredentials(
       return failure(403);
     let photoBytes: Uint8Array | undefined;
     let photoVersion = 0;
-    if (uploadPhoto) {
+    if (uploadPhoto || createWithPhoto) {
       const mime = request.headers.get("content-type") ?? "";
       const revision = request.headers.get("x-photo-version") ?? "";
-      if (!PHOTO_TYPES.includes(mime) || !/^[1-9][0-9]{0,9}$/u.test(revision) || Number(revision) >= 2147483647)
+      if (!PHOTO_TYPES.includes(mime) ||
+        (uploadPhoto && (!/^[1-9][0-9]{0,9}$/u.test(revision) || Number(revision) >= 2147483647)))
         return failure(400);
       if (Number(request.headers.get("content-length")) > MAX_PHOTO_BYTES) return failure(413);
       try { photoBytes = await boundedBytes(request, MAX_PHOTO_BYTES); }
@@ -172,7 +180,8 @@ export async function forwardWebsiteStaffCredentials(
       if (!photoBytes.byteLength) return failure(400);
       photoVersion = Number(revision);
       headers.set("content-type", mime);
-      headers.set("x-photo-version", revision);
+      if (createWithPhoto) headers.set("x-credential-draft", JSON.stringify(input));
+      else headers.set("x-photo-version", revision);
     } else if (input) headers.set("content-type", "application/json");
     const upstream = await invoke(
       "/admin/staff-credentials" + (tail.length ? "/" + tail.join("/") : ""),
@@ -206,7 +215,7 @@ export async function forwardWebsiteStaffCredentials(
       );
       if (
         !row ||
-        row.version !== 1 ||
+        row.version !== (createWithPhoto ? 2 : 1) ||
         row.issueDate !== draft.issueDate ||
         row.expiryDate !== draft.expiryDate ||
         row.responsibleRole !== draft.responsibleRole
@@ -214,6 +223,7 @@ export async function forwardWebsiteStaffCredentials(
         return failure(502);
     }
     if (uploadPhoto && parsed.records.find((row) => row.id === tail[0])?.version !== photoVersion + 1) return failure(502);
+    if (voiding && parsed.records.some(row => row.id === tail[0])) return failure(502);
     if (edit) {
       const edit = parseStaffCredentialEdit(input)!,
         row = parsed.records.find((r) => r.id === tail[0]);

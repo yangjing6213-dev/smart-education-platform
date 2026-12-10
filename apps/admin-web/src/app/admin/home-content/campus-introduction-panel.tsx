@@ -103,7 +103,7 @@ export function CampusIntroductionPanel({ media }: { media: readonly CampusMedia
                 </option>)}
               </select>
             </label>
-            <a href="/admin/resources">前往校区资源上传或核对照片</a>
+            <a href="/admin/files">在展示文件管理中上传或核对照片</a>
             <div className={styles.actions}><button disabled={busy || !selectedPhoto || !description.trim()}>保存介绍草稿</button></div>
           </form>
           {draft && (

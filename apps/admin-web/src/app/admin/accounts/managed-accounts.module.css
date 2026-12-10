@@ -36,6 +36,9 @@
 .classChoices label:has(input:checked) { background: #eef5e1; }
 .classChoices label:focus-within { outline: 2px solid #28734a; outline-offset: -2px; }
 .editActions, .rowActions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.createActions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.createActions > .primary { flex: 0 0 auto; width: auto; }
+.card .createError { flex: 0 1 auto; min-width: min(100%, 8em); max-width: 100%; color: #9b3028; overflow-wrap: anywhere; }
 .editActions .primary { color: #103024; }
 .editNote { min-height: 1.5em; color: #31533a; }
 .card input:focus-visible,

@@ -210,6 +210,13 @@ export function createHealthIncidentClient(transport: HealthIncidentTransport) {
       return draft;
     },
 
+    async discardStaffDraft(id: string, version: number) {
+      if (!UUID.test(id) || !validVersion(version)) throw healthError("健康事项");
+      const value = await transport.post(`/staff/health-incidents/${id}/discard`, { version });
+      if (!value || typeof value !== "object" || !("discarded" in value) || value.discarded !== true)
+        throw healthError("健康事项");
+    },
+
     async loadParentNotices(): Promise<ParentHealthNotice[]> {
       const value = await transport.get("/parent/health-incidents");
       if (!Array.isArray(value)) throw healthError("家长健康消息");

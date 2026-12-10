@@ -14,9 +14,9 @@ const shape = rows.filter(
 const access = rows.filter(
   (x) => x.includes("/licensing/public-entry") || x.includes("/licensing/(?:"),
 );
-const headers = rows.filter((x) =>
+const headers = [...new Set(rows.filter((x) =>
   /^\s*proxy_set_header X-(?:Organization|Campus)-Selection /.test(x),
-);
+))];
 assert.equal(shape.length, 2);
 assert.equal(access.length, 3);
 assert.equal(headers.length, 2);
@@ -51,17 +51,21 @@ export function withMiniLicensingRoutes(config) {
   }
   insert("map $request_uri $trial_mini_shape {", shape);
   insert('map "$request_method:$trial_mini_shape" $trial_mini_access {', access);
-  for (const expected of headers) {
-    const name = expected.trim().split(/\s+/)[1];
-    const existing = lines.filter(
-      (row) => row.trim().split(/\s+/)[1]?.toLowerCase() === name.toLowerCase(),
-    );
-    assert.ok(
-      existing.length <= 1 && existing.every((row) => row.trim() === expected.trim()),
-      "Unexpected scope header forwarding.",
-    );
+  const proxies = lines.flatMap((line, i) => line.trim() === "proxy_set_header Host $server_name;" ? [i] : []);
+  assert.ok(proxies.length, "Missing Mini proxy location.");
+  for (const start of proxies.reverse()) {
+    const end = lines.findIndex((line, i) => i > start && !/^\s*proxy_set_header /.test(line));
+    assert.ok(end > start, "Incomplete Mini proxy location.");
+    const existing = lines.slice(start + 1, end);
+    const missing = headers.filter(expected => {
+      const name = expected.trim().split(/\s+/)[1].toLowerCase();
+      const matches = existing.filter(row => row.trim().split(/\s+/)[1]?.toLowerCase() === name);
+      assert.ok(matches.length <= 1 && matches.every(row => row.trim() === expected.trim()),
+        "Unexpected scope header forwarding.");
+      return !matches.length;
+    });
+    lines.splice(start + 1, 0, ...missing);
   }
-  insert("proxy_set_header Host $server_name;", headers);
   return lines.join(newline);
 }
 

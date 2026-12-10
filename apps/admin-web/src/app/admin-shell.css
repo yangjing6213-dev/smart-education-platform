@@ -2010,6 +2010,10 @@ a {
 .campus-composition-chart { width: 108px; height: 108px; border-radius: 50%; }
 .manager-queue-list { padding: 0; margin: 16px 0 0; list-style: none; }
 .manager-queue-list li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-top: 1px solid #dce7d3; }
+.class-directory .class-primary-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.class-directory .class-primary-actions .workspace-primary {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+}
 .class-directory .class-create { width: 100%; }
 .class-directory .class-create form { display: grid; gap: 12px; margin-block: 12px; grid-template-columns: minmax(0, 1fr); }
 .class-directory .class-create input:not([type="checkbox"]) { width: 100%; }

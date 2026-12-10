@@ -199,7 +199,7 @@ export function StudentTransfersPanel() {
       <p role="status" aria-live="polite" className={styles.notice}>
         {message}
       </p>
-      {state === "AUTH" && <a href="/admin/login?next=%2Fadmin%2Fstudent-transfers">重新登录</a>}
+      {state === "AUTH" && <a className="workspace-button" href="/admin/login?next=%2Fadmin%2Fstudent-transfers">重新登录</a>}
       {snapshot.canRequest && (
         <section className={styles.card} aria-label="发起转班申请">
           <h2>发起申请</h2>

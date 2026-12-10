@@ -289,6 +289,7 @@ function scopeWhere(staff: StaffScope) {
   return {
     tenantId,
     campusId,
+    discardedAt: null,
     ...campusClassWhere(staff),
   };
 }
@@ -871,6 +872,30 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
     body: unknown,
   ): Promise<StaffDailyResult<unknown>> {
     return this.update(context, reportId, body, "edit");
+  }
+
+  public discard(
+    context: StaffDailyContext,
+    reportId: string,
+    version: number,
+  ): Promise<StaffDailyResult<{ discarded: boolean }>> {
+    return execute(() => this.prisma.$transaction(async (transaction) => {
+      const staff = await resolveStaff(transaction, context, "daily:create");
+      if (staff.length !== 1) throw forbidden();
+      const member = staff[0]!;
+      const record = await getRecord(transaction, member, reportId);
+      if (record.version !== version || !["DRAFT", "RETURNED"].includes(record.status))
+        throw conflict();
+      const changed = await transaction.staffDailyReport.updateMany({
+        where: {
+          tenantId: record.tenantId, campusId: record.campusId, id: reportId,
+          createdByMembershipId: member.membershipId, discardedAt: null, version,
+        },
+        data: { discardedAt: new Date(), updatedByMembershipId: member.membershipId, version: { increment: 1 } },
+      });
+      if (changed.count !== 1) throw conflict();
+      return { discarded: true };
+    }, { isolationLevel: "Serializable" }));
   }
 
   public resubmit(

@@ -1,0 +1,30 @@
+.ranking {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ranking li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.55rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid #dce7d3;
+}
+.ranking strong { min-width: 0; overflow-wrap: anywhere; }
+.ranking meter {
+  appearance: none;
+  display: block;
+  justify-self: start;
+  inline-size: 100%;
+  block-size: 0.7rem;
+}
+.ranking meter::-webkit-meter-bar { background: #e6eedf; border: 0; border-radius: 999px; }
+.ranking meter::-webkit-meter-optimum-value { background: #39763d; border-radius: 999px; }
+.ranking meter::-moz-meter-bar { background: #39763d; border-radius: 999px; }
+
+@media (max-width: 600px) {
+  .ranking li { grid-template-columns: minmax(0, 1fr) max-content; }
+  .ranking meter { grid-column: 1 / -1; grid-row: 2; }
+}

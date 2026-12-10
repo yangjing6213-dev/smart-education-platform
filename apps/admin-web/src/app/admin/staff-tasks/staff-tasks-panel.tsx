@@ -64,6 +64,7 @@ export function StaffTasksPanel() {
   const clientRef = useRef<Connection | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [listView, setListView] = useState<"all" | "review">("all");
+  const [history, setHistory] = useState(false);
   const [assigneeIndex, setAssigneeIndex] = useState(0);
 
   useEffect(() => {
@@ -154,7 +155,7 @@ export function StaffTasksPanel() {
   };
 
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
-  const rows = listView === "review" ? snapshot.review : snapshot.tasks;
+  const rows = listView === "review" ? snapshot.review : snapshot.tasks.filter(task => history || task.status !== "CANCELLED");
 
   return (
     <section
@@ -189,7 +190,7 @@ export function StaffTasksPanel() {
         <div className={styles.stateCard} role="alert">
           <h2>暂时无法查看任务</h2>
           {snapshot.status === "UNAUTHENTICATED" ? (
-            <Link href="/admin/login?next=%2Fadmin%2Fstaff-tasks" prefetch={false}>
+            <Link className="workspace-button" href="/admin/login?next=%2Fadmin%2Fstaff-tasks" prefetch={false}>
               登录管理工作台
             </Link>
           ) : null}
@@ -306,6 +307,11 @@ export function StaffTasksPanel() {
               </button>
             </div>
           </div>
+          {listView === "all" && snapshot.tasks.some(task => task.status === "CANCELLED") && (
+            <button className={styles.viewButton} type="button" onClick={() => setHistory(!history)}>
+              {history ? "收起取消记录" : "查看取消记录"}
+            </button>
+          )}
           {rows.length === 0 ? (
             <p className={styles.stateCard}>
               {listView === "review" ? "当前没有待检查的任务。" : "当前校区还没有任务。"}
@@ -403,7 +409,7 @@ export function StaffTasksPanel() {
                             }
                             type="button"
                           >
-                            取消任务
+                            删除任务
                           </button>
                         ) : null}
                       </div>

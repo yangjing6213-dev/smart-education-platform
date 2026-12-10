@@ -1,4 +1,7 @@
 import type { OrganizationAccess, OrganizationTransport } from "../organization/access.ts";
+import { CAMPUS_FILE_PART_BYTES, isCampusFileFolder, isCampusFileId, type CampusFileFolder } from "../../../../packages/contracts/src/campus-files.ts";
+import { directoryUuid } from "../../../../packages/contracts/src/campus-directory.ts";
+import { parseStaffCredentialCreate } from "../../../../packages/contracts/src/staff-credentials.ts";
 import {parseLearningSafetyFilter} from "../../../../packages/contracts/src/campus-operations.ts";
 import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
@@ -25,7 +28,15 @@ export type InviteRequestOptions = {
   readonly method: "GET" | "POST" | "PATCH";
   readonly headers: Readonly<Record<string, string>>;
   readonly data?: unknown;
+  readonly download?: boolean;
 };
+
+type BinaryUpload = { contentType: string; headers?: Record<string, string> };
+const bufferSize = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+function binarySize(bytes: ArrayBuffer): number {
+  try { return bufferSize?.call(bytes) ?? 0; }
+  catch { return 0; }
+}
 
 export type InviteRequestResult = {
   readonly statusCode: number;
@@ -277,21 +288,23 @@ export class InviteSession {
       readonly method: "GET" | "POST" | "PATCH";
       readonly data?: unknown;
       readonly accessToken?: string;
-      readonly photoVersion?: number;
+      readonly upload?: BinaryUpload;
+      readonly download?: boolean;
       readonly organizationId?: string;
     },
   ): Promise<unknown> {
     if (!this.baseUrl)
       throw Object.assign(new Error("账号服务地址尚未配置。"), { statusCode: 503 });
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (options.data !== undefined) headers["Content-Type"] = options.photoVersion ? "image/png" : "application/json";
-    if (options.photoVersion) headers["X-Record-Version"] = String(options.photoVersion);
+    if (options.data !== undefined) headers["Content-Type"] = options.upload?.contentType ?? "application/json";
+    if (options.upload?.headers) Object.assign(headers, options.upload.headers);
     if (options.organizationId) headers["x-organization-selection"] = options.organizationId;
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
     const response = await this.request(new URL(path, this.baseUrl).toString(), {
       method: options.method,
       headers,
       ...(options.data === undefined ? {} : { data: options.data }),
+      ...(options.download ? { download: true } : {}),
     });
     if (
       !Number.isInteger(response.statusCode) ||
@@ -322,24 +335,28 @@ export class InviteSession {
     path: string,
     method: InviteRequestOptions["method"],
     data?: unknown,
-    photoVersion?: number,
+    upload?: BinaryUpload,
+    download = false,
   ): Promise<unknown> {
     const day = method === "GET" ? /^\/staff\/attendance-records\?service_date=(\d{4}-\d{2}-\d{2})$/u.exec(path)?.[1] : undefined;
     const date = day ? new Date(day + "T00:00:00.000Z") : undefined;
     const dayQuery = date !== undefined && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
     const attendanceMonth = method === "GET" && /^\/staff\/teacher-attendance\?month=20\d\d-(?:0[1-9]|1[0-2])$/u.test(path);
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    const accounts = /^\/identity\/managed-accounts(?:\/([a-z0-9-]+)\/status)?\?tenant_id=([a-z0-9-]+)$/iu.exec(path);
+    const managedAccounts = Boolean(accounts && directoryUuid(accounts[2]) &&
+      (accounts[1] ? method === "PATCH" && directoryUuid(accounts[1]) : method === "GET"));
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const epoch = this.organizations?.generation;
     this.organizations?.guard(path);
-    const required = path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
+    const required = managedAccounts || path.startsWith("/admin/") ? "ADMIN" : path.startsWith("/staff/") ? "STAFF" :
       path.startsWith("/parent/") || path.startsWith("/guardian-binding/") || path.startsWith("/guardian-relationships") ? "PARENT" : undefined;
     const credential = this.credential;
     if (before.status !== "READY" || !credential) throw new Error("请先登录后再使用此服务。");
     if (required && !before.roles.includes(required)) throw Object.assign(new Error("当前账号不能进入此角色的服务。"), { statusCode: 403 });
 
     try {
-      const result = await this.send(path, { method, data, accessToken: credential.accessToken, organizationId: this.organizations?.state.selected?.id, ...(photoVersion ? { photoVersion } : {}) });
+      const result = await this.send(path, { method, data, accessToken: credential.accessToken, organizationId: this.organizations?.state.selected?.id, ...(upload ? { upload } : {}), download });
       if (this.snapshot !== before || this.organizations?.generation !== epoch) throw new Error("账号或机构已变化，请重新读取。");
       return result;
     } catch (cause) {
@@ -372,19 +389,61 @@ export class InviteSession {
   }
 
   public postPhotoAuthenticated(path: string, bytes: ArrayBuffer, version: number): Promise<unknown> {
-    let byteLength = 0;
-    try {
-      // wx file reads can return buffers from another JavaScript context.
-      // The native getter checks the buffer's internal slot without trusting a tag.
-      byteLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get?.call(bytes) ?? 0;
-    } catch {
-      return Promise.reject(new Error("请选择不超过 3 MB 的 PNG 照片。"));
-    }
+    // wx file reads can return buffers from a different JavaScript context.
+    const byteLength = binarySize(bytes);
     if (!/^\/admin\/community\/teachers\/[0-9a-f-]{36}\/photo$/iu.test(path) ||
         !Number.isSafeInteger(version) || version < 1 ||
         byteLength < 33 || byteLength > 3145728)
       return Promise.reject(new Error("请选择不超过 3 MB 的 PNG 照片。"));
-    return this.authenticated(path, "POST", bytes, version);
+    return this.authenticated(path, "POST", bytes, { contentType: "image/png", headers: { "X-Record-Version": String(version) } });
+  }
+
+  public saveCredentialPhoto(bytes: ArrayBuffer, mime: string, draft: unknown, existing?: { id: string; version: number }): Promise<unknown> {
+    const size = binarySize(bytes);
+    if (size < 1 || size > 3145728 || !["image/png", "image/jpeg", "image/webp"].includes(mime))
+      return Promise.reject(new Error("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。"));
+    if (existing) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(existing.id) ||
+        !Number.isSafeInteger(existing.version) || existing.version < 1 || existing.version >= 2147483647)
+        return Promise.reject(new Error("资格材料版本无效，请刷新后重试。"));
+      return this.authenticated("/admin/staff-credentials/" + existing.id + "/photo", "POST", bytes, {
+        contentType: mime,
+        headers: { "X-Photo-Version": String(existing.version) },
+      });
+    }
+    const metadata = parseStaffCredentialCreate(draft);
+    if (!metadata) return Promise.reject(new Error("请选择有效人员和日期，到期日期不能早于签发日期。"));
+    return this.authenticated("/admin/staff-credentials", "POST", bytes, {
+      contentType: mime,
+      headers: { "X-Credential-Draft": JSON.stringify(metadata) },
+    });
+  }
+
+  public campusFileCommand(folder: CampusFileFolder, campusId: string, suffix: string, method: "POST" | "PATCH", data?: unknown) {
+    if (!isCampusFileFolder(folder) || !isCampusFileId(campusId) ||
+      (suffix && !/^\/[a-f0-9-]{36}(?:\/(?:finish|remove))?$/u.test(suffix)))
+      return Promise.reject(new Error("请刷新后核对当前校区。"));
+    return this.authenticated("/admin/content/files/" + folder + suffix, method, data, {
+      contentType: "application/json", headers: { "x-file-campus": campusId },
+    });
+  }
+
+  public postCampusFilePart(folder: CampusFileFolder, campusId: string, id: string, part: number, bytes: ArrayBuffer) {
+    const size = binarySize(bytes);
+    if (!isCampusFileFolder(folder) || !isCampusFileId(campusId) || !isCampusFileId(id) || !Number.isSafeInteger(part) || part < 0 ||
+      part > Math.floor(Number.MAX_SAFE_INTEGER / CAMPUS_FILE_PART_BYTES) || size < 1 || size > CAMPUS_FILE_PART_BYTES)
+      return Promise.reject(new Error("此文件片段无法读取。"));
+    return this.authenticated("/admin/content/files/" + folder + "/" + id + "/parts/" + part,
+      "POST", bytes, { contentType: "application/octet-stream", headers: { "x-file-campus": campusId } });
+  }
+
+  public async downloadCampusFile(folder: CampusFileFolder, id: string) {
+    if (!isCampusFileFolder(folder) || !isCampusFileId(id)) throw new Error("文件链接无效。");
+    const downloaded = await this.authenticated("/admin/content/files/" + folder + "/" + id + "/file",
+      "GET", undefined, undefined, true);
+    if (!object(downloaded) || typeof downloaded.path !== "string" || !downloaded.path)
+      throw new Error("文件暂时无法打开。");
+    return downloaded.path;
   }
 
   private organizationRequest(accessToken: string): OrganizationTransport {
@@ -473,6 +532,10 @@ export class InviteSession {
       postAuthenticated:(path:string,data:unknown)=>guarded(()=>session.postAuthenticated(path,data)),
       patchAuthenticated:(path:string,data:unknown)=>guarded(()=>session.patchAuthenticated(path,data)),
       postPhotoAuthenticated:(path:string,bytes:ArrayBuffer,version:number)=>guarded(()=>session.postPhotoAuthenticated(path,bytes,version)),
+      saveCredentialPhoto:(...args:Parameters<InviteSession["saveCredentialPhoto"]>)=>guarded(()=>session.saveCredentialPhoto(...args)),
+      campusFileCommand:(...args:Parameters<InviteSession["campusFileCommand"]>)=>guarded(()=>session.campusFileCommand(...args)),
+      postCampusFilePart:(...args:Parameters<InviteSession["postCampusFilePart"]>)=>guarded(()=>session.postCampusFilePart(...args)),
+      downloadCampusFile:(...args:Parameters<InviteSession["downloadCampusFile"]>)=>guarded(()=>session.downloadCampusFile(...args)),
     };
   }
 

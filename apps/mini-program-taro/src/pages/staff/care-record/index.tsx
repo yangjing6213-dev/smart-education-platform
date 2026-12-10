@@ -63,6 +63,8 @@ export default function StaffCareRecordPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前老师有权处理的成长记录…");
   const [records, setRecords] = useState<StaffCareRecord[]>([]);
+  const [history, setHistory] = useState(false);
+  const visibleRecords = records.filter(record => history || record.status !== "CANCELLED");
   const [students, setStudents] = useState<CareRecordStudent[]>([]);
   const [studentId, setStudentId] = useState("");
   const [serviceDate, setServiceDate] = useState(today());
@@ -169,7 +171,7 @@ export default function StaffCareRecordPage() {
           : action === "publish"
             ? "单独发布"
             : action === "withdraw"
-              ? "撤回记录"
+              ? "删除记录"
               : "撤销发布";
     const content =
       action === "publish"
@@ -418,13 +420,16 @@ export default function StaffCareRecordPage() {
         <Text className="staff-care-section-title">记录与审核进度</Text>
         <Text className="staff-care-copy">列表和操作均来自机构服务当前授权范围。</Text>
       </View>
-      {status === "READY" && records.length === 0 ? (
+      {status === "READY" && records.some(row => row.status === "CANCELLED") && (
+        <Button onClick={() => setHistory(!history)}>{history ? "收起撤回记录" : "查看撤回记录"}</Button>
+      )}
+      {status === "READY" && visibleRecords.length === 0 ? (
         <View className="staff-care-state">
           <Text className="staff-care-copy">当前范围内暂无成长记录。</Text>
         </View>
       ) : null}
       {status === "READY"
-        ? records.map((record) => (
+        ? visibleRecords.map((record) => (
             <View className="staff-care-card" key={record.id}>
               <View className="staff-care-card-heading">
                 <View>
@@ -502,7 +507,7 @@ export default function StaffCareRecordPage() {
                     loading={busyId === record.id}
                     onClick={() => void submitAction(record, "withdraw")}
                   >
-                    撤回记录
+                    删除记录
                   </Button>
                 ) : null}
                 {record.actions.includes("revoke-publication") ? (

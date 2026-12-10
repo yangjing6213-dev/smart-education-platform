@@ -13,7 +13,7 @@ export type ParentBindingReceipt = {
 export type ParentBindingApplication = {
   readonly id: string;
   readonly studentId: string;
-  readonly status: "PENDING" | "APPROVED" | "REJECTED";
+  readonly status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
   readonly version: number;
   readonly submittedAt: string;
   readonly reviewedAt: string | null;
@@ -46,7 +46,7 @@ export function canSubmitParentBinding(
   const latest = studentApplications[studentApplications.length - 1];
   if (!latest) return true;
   if (latest.status === "PENDING") return false;
-  if (latest.status === "REJECTED") return true;
+  if (latest.status === "REJECTED" || latest.status === "WITHDRAWN") return true;
   if (latest.status !== "APPROVED") return false;
 
   return relationships.some(
@@ -131,7 +131,7 @@ export async function loadParentBindingApplications(
       typeof item.student_candidate_ref !== "string" ||
       !UUID.test(item.student_candidate_ref) ||
       item.relationship !== "GUARDIAN" ||
-      (item.status !== "PENDING" && item.status !== "APPROVED" && item.status !== "REJECTED") ||
+      (item.status !== "PENDING" && item.status !== "APPROVED" && item.status !== "REJECTED" && item.status !== "WITHDRAWN") ||
       !Number.isSafeInteger(item.version) ||
       (item.version as number) < 1 ||
       !timestamp(item.submitted_at) ||

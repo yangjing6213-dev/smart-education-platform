@@ -127,7 +127,11 @@ export const readAdminAttendance: Reader<AdminAttendanceView> = object({
     }),
   ),
   exceptions: list(
-    object({ date: text, teacher_id: nullableText, slots: list(slot), reason: text }),
+    object({
+      date: text, teacher_id: nullableText, slots: list(slot), reason: text,
+      revision: v => v == null ? undefined : text(v),
+      schedule_override: v => v === "WORK" || v === "REST" || v === "DEFAULT" ? v : undefined,
+    }),
   ),
   campus_reports: list(object({ campus_id: text, campus_name: text, summary })),
 });

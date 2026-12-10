@@ -61,10 +61,15 @@ export const inviteSession = new InviteSession({
   organizations: organizationAccess,
   request: async (url, options) => {
     const campus = options.headers["x-organization-selection"] ? selectedCampus() : undefined;
+    const header = { ...options.headers, ...(campus ? { "x-campus-selection": campus } : {}) };
+    if (options.download) {
+      const response = await Taro.downloadFile({ url, header });
+      return { statusCode: response.statusCode, data: { data: { path: response.tempFilePath } } };
+    }
     const response = await Taro.request({
       url,
       method: options.method,
-      header: { ...options.headers, ...(campus ? { "x-campus-selection": campus } : {}) },
+      header,
       ...(options.data === undefined ? {} : { data: options.data }),
       timeout: 8000,
     });

@@ -1,1 +1,1 @@
-export default { navigationBarTitleText: "老师资格证照" };
+export default { navigationBarTitleText: "资格证管理" };

@@ -51,6 +51,7 @@ export interface CampusDirectoryOperations {
   createCampus?(ctx: DirectoryContext, name: string): Promise<{ campus_id: string; name: string }>;
   createClass(ctx: DirectoryContext, name: string, teachers?: readonly string[]): Promise<void>;
   classList(ctx: DirectoryContext): Promise<DirectoryClassList>;
+  archiveClass?(ctx: DirectoryContext, ref: string, version: number): Promise<void>;
   renameClass(
     ctx: DirectoryContext,
     ref: string,
@@ -318,6 +319,22 @@ class CampusDirectoryController {
         ...(teachers === undefined ? {} : { teachers, assignmentRevision: assignmentRevision as string }),
       }),
     );
+    return { data: { saved: true } };
+  }
+  @Post("admin/directory/classes/archive")
+  @Header("Cache-Control", "private, no-store")
+  async archive(@Req() r: ApiHttpRequest, @Body() value: unknown) {
+    const c = await this.context(r, "admin");
+    if (!directoryObject(value) || Object.keys(value).length !== 3 ||
+      !directoryUuid(value.campus_id) || typeof value.class_ref !== "string" ||
+      value.class_ref.trim() !== value.class_ref || !value.class_ref || value.class_ref.length > 80 ||
+      /[\u0000-\u001f<>]/u.test(value.class_ref) ||
+      !Number.isSafeInteger(value.version) || Number(value.version) < 1 || Number(value.version) >= 2147483647)
+      directoryReject(400, "INVALID_INPUT");
+    if (value.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
+    const archive = this.ops.archiveClass;
+    if (!archive) directoryReject(503, "DIRECTORY_UNAVAILABLE");
+    await this.run(() => archive.call(this.ops, c, value.class_ref as string, Number(value.version)));
     return { data: { saved: true } };
   }
   @Post("admin/directory/students/:id/transfer")

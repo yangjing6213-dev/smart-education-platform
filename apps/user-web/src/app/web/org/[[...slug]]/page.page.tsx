@@ -25,7 +25,7 @@ export default async function InstitutionEntry({
             ? "请打开所在机构提供的专属链接，或登录选择已加入的机构。"
             : "机构服务暂时无法连接，请稍后重试。"}
         </p>
-        <a href="/web/organizations">登录并选择机构</a>
+        <a className={styles.actionLink} href="/web/organizations">登录并选择机构</a>
       </main>
     );
   const brand = org.brand ?? {},
@@ -46,7 +46,7 @@ export default async function InstitutionEntry({
             {hero && <img className={styles.hero} alt="机构首页展示" src={hero} />}{" "}
             {brand.shareText && <p>{brand.shareText}</p>}
             {brand.address && <p>地址 {brand.address}</p>}
-            <a href={"/web/workspace?organization=" + encodeURIComponent(org.publicRef)}>进入成员工作台</a>
+            <a className={styles.actionLink} href={"/web/workspace?organization=" + encodeURIComponent(org.publicRef)}>进入成员工作台</a>
           </>
         ) : (
           <p>机构服务暂不可用，请联系机构负责人。</p>

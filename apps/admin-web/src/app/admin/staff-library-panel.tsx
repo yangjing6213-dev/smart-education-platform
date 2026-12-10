@@ -222,7 +222,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
         {message}
       </p>
       {needsLogin && (
-        <a href={kind === "RESOURCE" ? "/admin/login?next=/admin/resources" : "/admin/login?next=/admin/guides"}>
+        <a className="workspace-button" href={kind === "RESOURCE" ? "/admin/login?next=/admin/resources" : "/admin/login?next=/admin/guides"}>
           管理员登录
         </a>
       )}

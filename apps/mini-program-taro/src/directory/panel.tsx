@@ -12,6 +12,7 @@ import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { communityId } from "../community/client";
 import {
+  directoryObject, directoryUuid,
   parseDirectoryPayload,
   parseDirectoryStudentInput,
   parseDirectoryStaffInput,
@@ -306,6 +307,7 @@ export function DirectoryPanel({
                 班级清单与创建
               </Button>
               <NewAccount data={data} busy={busy} save={(value) => save("/accounts", value)} />
+              <ManagedLogins key={data.campus.id} tenantId={data.campus.tenant_id} />
             </>
           ) : null}
           {role !== "parent" ? (
@@ -874,6 +876,73 @@ function StaffForm({
   );
 }
 
+function ManagedLogins({ tenantId }: { tenantId: string }) {
+  const session = useOrganizationPageSession();
+  const [rows, setRows] = useState<{ id: string; name: string }[]>();
+  const [selected, setSelected] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const lock = useRef(false);
+  const query = "?tenant_id=" + tenantId;
+
+  async function load() {
+    const [identity, list] = await Promise.all([
+      session.getAuthenticated("/me"),
+      session.getAuthenticated("/identity/managed-accounts" + query),
+    ]);
+    if (!directoryObject(identity) || !directoryUuid(identity.actor_id) || !Array.isArray(list))
+      throw new Error("账号名单暂时无法读取。");
+    const values = list.flatMap(row => directoryObject(row) && directoryUuid(row.actor_id) &&
+      row.actor_id !== identity.actor_id && typeof row.display_name === "string" &&
+      (row.account_status === "ACTIVE" || row.account_status === "SUSPENDED")
+      ? [{ id: row.actor_id, name: row.display_name + " · " +
+        (row.role === "STAFF" ? "老师" : row.role === "GUARDIAN" ? "家长" : "机构管理员") }] : []);
+    setRows(values);
+    setSelected(0);
+    return values;
+  }
+
+  async function run(remove: boolean) {
+    const row = rows?.[selected];
+    if (lock.current || (remove && !row)) return;
+    lock.current = true;
+    setBusy(true);
+    setStatus("");
+    try {
+      if (remove && row) {
+        const choice = await Taro.showModal({
+          title: "删除登录账号", content: "将撤销「" + row.name + "」的登录资格，历史业务记录保留。",
+        });
+        if (!choice.confirm) return;
+        const receipt = await session.patchAuthenticated("/identity/managed-accounts/" + row.id + "/status" + query, { status: "REVOKED" });
+        if (!directoryObject(receipt) || receipt.updated !== true || receipt.status !== "REVOKED")
+          throw new Error("账号删除结果暂时无法核对。");
+      }
+      const current = await load();
+      if (remove && !current.some(item => item.id === row?.id)) setStatus("登录资格已撤销。");
+    } catch {
+      setStatus("暂时无法读取或修改账号，请核对当前校区和账号权限。");
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  }
+
+  return <View className="mini-community-row">
+    <Text className="mini-section-title">登录账号</Text>
+    <Button disabled={busy} onClick={() => void run(false)}>{rows ? "刷新账号" : "读取账号"}</Button>
+    {rows && rows.length > 0 && <>
+      <Picker range={rows.map(row => row.name)} value={selected} disabled={busy}
+        onChange={event => setSelected(Number(event.detail.value))}>
+        <View className="mini-field">{rows[selected]?.name}</View>
+      </Picker>
+      <Button disabled={busy || !rows[selected]} onClick={() => void run(true)}>删除账号</Button>
+    </>}
+    {rows?.length === 0 && <Text>当前校区没有可管理的其他账号。</Text>}
+    {status && <Text>{status}</Text>}
+  </View>;
+}
+
 function NewAccount({
   data,
   busy,
@@ -892,7 +961,8 @@ function NewAccount({
     [relation, setRelation] = useState(""),
     [phone, setPhone] = useState(""),
     [confirmed, setConfirmed] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [createError, setCreateError] = useState("");
   const students = data.students.filter((s) => s.record_status === "ACTIVE"),
     roles = ["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"] as const,
     labels = ["家长", "老师", "机构管理员"];
@@ -904,15 +974,16 @@ function NewAccount({
       !name.trim() ||
       !campusChosen
     ) {
-      setMessage("请选择校区，填写姓名、至少六位的账号和包含英文与数字的密码。");
+      setCreateError("请选择校区，填写姓名、至少六位的账号和包含英文与数字的密码。");
       return;
     }
     if (
       (role === "GUARDIAN" && (!student || !relation.trim() || !phone.trim() || !confirmed))
     ) {
-      setMessage("请补齐学生绑定资料。");
+      setCreateError("请补齐学生绑定资料。");
       return;
     }
+    setCreateError("");
     const guardian: GuardianLink | undefined =
       role === "GUARDIAN"
         ? { student_id: student, relation: relation.trim(), phone: phone.trim(), confirmed: true }
@@ -935,6 +1006,8 @@ function NewAccount({
       setConfirmed(false);
       setStudent("");
       setMessage("账号已创建。请通过可靠方式把初始密码交给本人。");
+    } else {
+      setCreateError("账号创建未完成，请核对账号和校区后重试。");
     }
   }
   return (
@@ -1026,9 +1099,11 @@ function NewAccount({
           </View>
         </>
       ) : null}
-      <Button className="mini-primary" disabled={busy} onClick={() => void submit()}>
-        创建账号
-      </Button>
+      <View style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16rpx" }}>
+        <Button className="mini-primary" style={{ width: "auto", margin: 0 }} disabled={busy}
+          onClick={() => void submit()}>创建账号</Button>
+        {createError && <Text style={{ flex: "1 1 180rpx", color: "#9b3028" }}>{createError}</Text>}
+      </View>
     </View>
   );
 }

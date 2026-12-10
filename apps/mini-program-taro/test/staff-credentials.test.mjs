@@ -75,6 +75,37 @@ test("Mini credential manual metadata travels through real admin session paths",
   assert.equal(calls[1].path, "/admin/staff-credentials");
   assert.deepEqual(calls[1].data, draft);
 });
+test("Mini registration sends the photo atomically with schema-checked metadata", async () => {
+  const calls = [];
+  const session = new InviteSession({
+    baseUrl: "https://api.example.invalid",
+    allowLocalHttp: false,
+    sessionStore: {
+      load: () => ({ accessToken: "a".repeat(43), expiresAt: "2099-01-01T00:00:00.000Z" }),
+      save() {},
+      clear() {},
+    },
+    request: async (url, options) => {
+      if (new URL(url).pathname === "/me") return { statusCode: 200, data: { data: {
+        actor_id: id, display_name: "虚构管理员",
+        memberships: [{ status: "ACTIVE", capabilities: ["memberships:manage"] }],
+      } } };
+      calls.push({ url, options });
+      return { statusCode: 201, data: { data } };
+    },
+  });
+  await session.restore();
+  const bytes = new ArrayBuffer(64);
+  await assert.rejects(session.saveCredentialPhoto(bytes, "image/png", { ...draft, tenantId: id }));
+  await assert.rejects(session.saveCredentialPhoto(bytes, "text/html", draft));
+  assert.equal(calls.length, 0);
+  await session.bindOrganizationPage().saveCredentialPhoto(bytes, "image/png", draft);
+  const [{ url, options }] = calls;
+  assert.equal(new URL(url).pathname, "/admin/staff-credentials");
+  assert.equal(options.headers["Content-Type"], "image/png");
+  assert.deepEqual(JSON.parse(options.headers["X-Credential-Draft"]), draft);
+  assert.equal(options.data, bytes);
+});
 test("Mini rejects forged input and stale or private credential receipts", async () => {
   let calls = 0;
   await assert.rejects(

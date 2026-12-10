@@ -213,6 +213,24 @@ export class GuardianBindingController {
     return sendResult(await this.service.submit(access.context, input), response, requestId, 201);
   }
 
+  @Post("guardian-binding/applications/:applicationId/withdraw")
+  public async withdraw(
+    @Param("applicationId") applicationId: string,
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await authorizeBindingRequest(request, "binding:apply", this.getTrustedAuthResult);
+    if (!access.ok) return sendBindingAccessError(response, requestId, access);
+    const input = releaseInput(body);
+    if (Object.keys(request.query).length || !isUuid(applicationId) || !input)
+      return response.status(400).json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    if (!this.service.withdraw)
+      return response.status(503).json(errorBody("CONFLICT_STATE", "Withdrawal is unavailable.", requestId));
+    return sendResult(await this.service.withdraw(access.context, applicationId, input.version), response, requestId, 200);
+  }
+
   @Get("guardian-binding/applications")
   public async listMine(
     @Req() request: ApiHttpRequest,

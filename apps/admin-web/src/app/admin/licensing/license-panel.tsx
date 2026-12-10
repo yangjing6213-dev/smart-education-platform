@@ -161,7 +161,7 @@ export function LicensePanel({ initial, institution }: {
         </dl>
         {status.status === "ACTIVE" && (
           <>
-            <a href="/admin/institution">进入机构工作台</a>
+            <a className="workspace-button" href="/admin/institution">进入工作台</a>
             {status.remainingDays !== undefined && status.remainingDays <= 30 && (
               <p className={styles.notice}>
                 授权将在 {beijingDate(status.endsAt)} 到期，请及时安排续期。
@@ -204,7 +204,7 @@ export function LicensePanel({ initial, institution }: {
       {status.status === "ACTIVE" && (
         <section className={styles.card}>
           <h2>机构品牌资料</h2>
-          <a href={institution.entryHref}>查看机构公开页面</a>
+          <a className="workspace-button" href={institution.entryHref}>查看公开页</a>
           <form onSubmit={(e) => void submit(e, "brand")}>
             <fieldset disabled={!!busy}>
               <label>

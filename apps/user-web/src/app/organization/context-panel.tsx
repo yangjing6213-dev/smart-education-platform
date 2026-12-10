@@ -197,7 +197,7 @@ export function OrganizationUnavailable({
       <h2>机构服务暂不可用</h2>
       <p>请联系机构负责人了解服务恢复安排。</p>
       {status.brand?.phone && <p>机构联系电话 {status.brand.phone}</p>}
-      <a href="/web/workspace">重新检查服务状态</a>
+      <a className={styles.actionLink} href="/web/workspace">重新检查服务状态</a>
     </main>
   );
 }

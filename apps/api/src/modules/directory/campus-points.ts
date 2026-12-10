@@ -6,7 +6,7 @@ type Tx = Prisma.TransactionClient;
 
 export async function campusPointState(tx: Tx, c: DirectoryContext): Promise<CampusPointState> {
   const options = await tx.$queryRaw<PointOption[]>`SELECT id,kind,label,points,active,version
-    FROM campus_point_options WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY kind,label,id`;
+    FROM campus_point_options WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND archived_at IS NULL ORDER BY kind,label,id`;
   const ranking = await tx.$queryRaw<{ student_id: string; class_ref: string; score: bigint; balance: bigint }[]>`
     SELECT s.id AS student_id,s.class_ref,
       COALESCE(sum(e.delta) FILTER (WHERE e.kind<>'REDEEM'),0) AS score,COALESCE(sum(e.delta),0) AS balance
@@ -30,9 +30,22 @@ export async function applyCampusPointCommand(tx: Tx, c: DirectoryContext, actor
       const changed = await tx.$executeRaw`UPDATE campus_point_options SET label=${command.label},points=${command.points},
         active=${command.active},version=version+1,updated_at=now(),updated_by_membership_id=${actor}::uuid
         WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.id}::uuid
-          AND kind=${command.kind} AND version=${command.version}`;
+          AND kind=${command.kind} AND version=${command.version} AND archived_at IS NULL`;
       if (changed !== 1) directoryReject(409, "POINT_OPTION_CHANGED");
     }
+    return;
+  }
+
+  if (command.action === "DELETE_OPTION") {
+    const changed = await tx.$executeRaw`UPDATE public.campus_point_options
+      SET archived_at=now(),active=false,version=version+1,updated_at=now(),updated_by_membership_id=${actor}::uuid
+      WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.option_id}::uuid
+        AND version=${command.option_version} AND archived_at IS NULL`;
+    if (changed === 1) return;
+    const [receipt] = await tx.$queryRaw<{ archived: boolean }[]>`SELECT archived_at IS NOT NULL AS archived
+      FROM public.campus_point_options WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid
+        AND id=${command.option_id}::uuid AND version=${command.option_version + 1} AND updated_by_membership_id=${actor}::uuid`;
+    if (!receipt?.archived) directoryReject(409, "POINT_OPTION_CHANGED");
     return;
   }
 
@@ -48,7 +61,7 @@ export async function applyCampusPointCommand(tx: Tx, c: DirectoryContext, actor
   if (!await tx.student.findFirst({ where: { ...scope, id: command.student_id, status: "ACTIVE" }, select: { id: true } }))
     directoryReject(404, "STUDENT_NOT_FOUND");
   const [option] = await tx.$queryRaw<PointOption[]>`SELECT id,kind,label,points,active,version FROM campus_point_options
-    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.option_id}::uuid`;
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${command.option_id}::uuid AND archived_at IS NULL`;
   if (!option || !option.active || option.version !== command.option_version) directoryReject(409, "POINT_OPTION_CHANGED");
   const delta = option.kind === "AWARD" ? option.points : -option.points;
   const [balance] = await tx.$queryRaw<{ total: bigint }[]>`SELECT COALESCE(sum(delta),0) AS total FROM campus_point_events

@@ -6,6 +6,7 @@ import {
   POINT_LABELS, parseCampusPointCommand, parseCampusPointState,
   type CampusPointState, type PointOption,
 } from "../../../../../../packages/contracts/src/campus-points";
+import styles from "./points-panel.module.css";
 
 const endpoint = "/api/admin/directory/points";
 const errorMessage = (status: number) => status === 401 ? "登录已失效，请重新登录。"
@@ -66,7 +67,7 @@ export function PointsPanel() {
     return () => { operation.current?.abort(); operation.current = undefined; };
   }, []);
 
-  async function save(fields: Record<string, unknown>, form: HTMLFormElement, success: string) {
+  async function save(fields: Record<string, unknown>, form: HTMLFormElement | null, success: string) {
     if (!state || operation.current) return;
     const key = JSON.stringify([state.campus_id, fields]);
     const submission = lastSubmission.current?.key === key ? lastSubmission.current : { key, id: crypto.randomUUID() };
@@ -83,7 +84,7 @@ export function PointsPanel() {
       if (controller.signal.aborted) return;
       setState(data);
       setEditor(undefined);
-      form.reset();
+      form?.reset();
       setMessage(success);
       lastSubmission.current = undefined;
     } catch (error) {
@@ -114,7 +115,8 @@ export function PointsPanel() {
   }
 
   const names = new Map(directory?.students.map((student) => [student.id, student.name]));
-  const ranking = state?.ranking.filter((row) => !classRef || row.class_ref === classRef) ?? [];
+  const ranking = state?.ranking.filter((row) => !classRef || row.class_ref === classRef)
+    .sort((a, b) => b.score - a.score) ?? [];
   const highest = Math.max(1, ranking[0]?.score ?? 0);
   const options = state?.options.filter((option) => option.active) ?? [];
   const classLabel = (ref: string) => directory ? directoryClassLabel(directory, ref) : ref;
@@ -132,10 +134,10 @@ export function PointsPanel() {
             <option value="">校区全部班级</option>
             {directory.classes.map((item) => <option key={item.name} value={item.name}>{classLabel(item.name)}</option>)}
           </select></label>
-          {!ranking.length ? <p>当前范围内没有在园学生。</p> : <ol className="manager-queue-list">
+          {!ranking.length ? <p>当前范围内没有在园学生。</p> : <ol className={styles.ranking}>
             {ranking.map((row, rank) => <li key={row.student_id}>
               <strong>{rank + 1}. {names.get(row.student_id) ?? "学生"}</strong>
-              <meter min={0} max={highest} value={row.score} aria-label={(names.get(row.student_id) ?? "学生") + "累计积分"} />
+              <meter min={0} max={highest} value={Math.max(0,row.score)} aria-label={(names.get(row.student_id) ?? "学生") + "累计积分"} />
               <span>{row.score} 分 · 可用 {row.balance} 分</span>
             </li>)}
           </ol>}
@@ -156,13 +158,28 @@ export function PointsPanel() {
             <div><button disabled={busy || options.length === 0 || state.ranking.length === 0}>确认登记</button></div>
           </form></div>
         </section>
+        <section className="workspace-card" aria-labelledby="points-history">
+          <h2 id="points-history">积分记录</h2>
+          {!state.history.length ? <p>暂无积分记录。</p> : <ul className="manager-queue-list">
+            {state.history.map((row) => <li key={row.id}>
+              <span>{names.get(row.student_id) ?? "学生"} · {row.label} · {POINT_LABELS[row.kind]}</span>
+              <span>{row.delta > 0 ? "+" : ""}{row.delta} 分 · {new Date(row.at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</span>
+            </li>)}
+          </ul>}
+        </section>
         <section className="workspace-card class-directory" aria-labelledby="points-options">
           <div className="workspace-card-heading"><h2 id="points-options">积分规则与奖品</h2>
             {editor && <button type="button" disabled={busy} onClick={() => setEditor(undefined)}>新增项目</button>}
           </div>
           <ul className="manager-queue-list">{state.options.map((option) => <li key={option.id}>
             <span>{option.label} · {POINT_LABELS[option.kind]} · {option.points} 分{option.active ? "" : " · 已停用"}</span>
-            <button type="button" disabled={busy} onClick={() => setEditor(option)}>编辑</button>
+            <div className="workspace-actions">
+              <button type="button" disabled={busy} onClick={() => setEditor(option)}>编辑</button>
+              <button type="button" disabled={busy} onClick={() => {
+                if (window.confirm("删除「" + option.label + "」？已有积分记录仍可查看。"))
+                  void save({ action: "DELETE_OPTION", option_id: option.id, option_version: option.version }, null, "积分项目已删除。");
+              }}>删除</button>
+            </div>
           </li>)}</ul>
           <div className="class-create"><form onSubmit={saveOption} key={editor?.id ?? "new"}>
             <h3>{editor ? "编辑项目" : "新增项目"}</h3>
@@ -172,17 +189,8 @@ export function PointsPanel() {
             <label>项目名称 <input name="label" required maxLength={80} defaultValue={editor?.label ?? ""} disabled={busy} /></label>
             <label>积分 <input name="points" type="number" min={1} max={1000} required defaultValue={editor?.points ?? 1} disabled={busy} /></label>
             <label><input name="active" type="checkbox" defaultChecked={editor?.active ?? true} disabled={busy} /> 启用项目</label>
-            <div><button type="submit" disabled={busy}>保存项目</button></div>
+            <div><button type="submit" disabled={busy}>保存</button></div>
           </form></div>
-        </section>
-        <section className="workspace-card" aria-labelledby="points-history">
-          <h2 id="points-history">近期积分记录</h2>
-          {!state.history.length ? <p>暂无积分记录。</p> : <ul className="manager-queue-list">
-            {state.history.map((row) => <li key={row.id}>
-              <span>{names.get(row.student_id) ?? "学生"} · {row.label} · {POINT_LABELS[row.kind]}</span>
-              <span>{row.delta > 0 ? "+" : ""}{row.delta} 分 · {new Date(row.at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</span>
-            </li>)}
-          </ul>}
         </section>
       </>}
     </>

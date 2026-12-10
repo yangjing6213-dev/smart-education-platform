@@ -2,7 +2,7 @@ import {
   ATTENDANCE_SLOTS,
   type AttendanceCorrection,
   type AttendanceDay,
-  type AttendanceExceptionInput,
+  type AttendanceExceptionView,
   type AttendanceRuleInput,
   type AttendanceSlotDefinition,
   type AttendanceSlotRecord,
@@ -22,9 +22,9 @@ export interface Assignment {
 export interface Rule {
   id: string;
   campus_id: string;
-  payload: AttendanceRuleInput;
+  payload: AttendanceRuleInput & { removed?: true };
 }
-export interface Exception extends AttendanceExceptionInput {
+export interface Exception extends AttendanceExceptionView {
   campus_id: string;
 }
 export interface Fact {
@@ -87,11 +87,39 @@ function isEnabledAt(member: Assignment, events: StatusEvent[], instant: number)
   if (events.length) return events[events.length - 1]!.action === "SUSPENDED";
   return member.user_status === "ACTIVE";
 }
+export function effectiveRules(rows: Rule[]): Rule[] {
+  // Input is newest-first within each campus and effective date.
+  const dates = new Set<string>();
+  return rows.filter(({ campus_id, payload }) => {
+    const key = campus_id + "/" + payload.effective_date;
+    if (dates.has(key)) return false;
+    dates.add(key);
+    return payload.removed !== true;
+  });
+}
+
+export function scheduledSlots(
+  rows: Pick<Exception, "teacher_id" | "slots" | "schedule_override">[],
+  teacher: string | null,
+  rule: AttendanceRuleInput,
+  date: string,
+) {
+  const personal = teacher === null ? undefined : rows.find(row => row.teacher_id === teacher);
+  const campus = rows.find(row => row.teacher_id === null);
+  const active = rule.slots.filter(slot => slot.enabled);
+  if (personal?.schedule_override === "WORK") return active.map(slot => slot.slot);
+  if (personal?.schedule_override === "REST") return [];
+  if (personal && personal.schedule_override !== "DEFAULT") return personal.slots;
+  if (campus) return campus.slots;
+  const weekday = new Date(date + "T00:00:00Z").getUTCDay() || 7;
+  return rule.weekdays.includes(weekday) ? active.map(slot => slot.slot) : [];
+}
+
 export function project(s: Snapshot, month: string, now: Date): Projection {
   const today = businessDate(now),
     current = businessTime(now),
     cutoff = dateShift(today, -7);
-  const groupRules = group(s.rules, (x) => x.campus_id),
+  const groupRules = group(effectiveRules(s.rules), (x) => x.campus_id),
     groups = group(s.assignments, (x) => x.teacher_id),
     events = group(s.events, (x) => x.teacher_id),
     exceptions = group(s.exceptions, (x) => x.campus_id + "/" + x.date),
@@ -150,11 +178,8 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
             )
               continue;
             const overrides = exceptions.get(m.campus_id + "/" + date) ?? [];
-            const exception =
-              overrides.find((x) => x.teacher_id === teacher) ??
-              overrides.find((x) => x.teacher_id === null);
             const normallyDue = def.enabled && rule.payload.weekdays.includes(weekday),
-              due = exception ? exception.slots.includes(slot) : normallyDue;
+              due = scheduledSlots(overrides, teacher, rule.payload, date).includes(slot);
             if (!normallyDue && !due) continue;
             if (joined > start) {
               // A new hire does not inherit an open window. A transfer may need manual reconciliation.

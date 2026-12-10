@@ -53,15 +53,16 @@ async function allowedClasses(tx: Tx, c: DirectoryContext) {
   if (c.role === "parent") return [];
   if (c.role === "admin") {
     const registered = await tx.$queryRaw<
-      { class_ref: string }[]
-    >`SELECT class_ref FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND status='ACTIVE'`;
+      { class_ref: string; status: string }[]
+    >`SELECT class_ref,status FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`;
     const existing = await tx.student.findMany({
       where: { tenantId: c.tenantId, campusId: c.campusId },
       select: { classRef: true },
       distinct: ["classRef"],
     });
     return [
-      ...new Set([...registered.map((r) => r.class_ref), ...existing.map((r) => r.classRef)]),
+      ...new Set([...registered.filter(row => row.status === "ACTIVE").map(row => row.class_ref),
+        ...existing.filter(row => !registered.some(classroom => classroom.class_ref === row.classRef)).map(row => row.classRef)]),
     ];
   }
   return (
@@ -471,6 +472,25 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       },
       { isolationLevel: "Serializable" },
     );
+  }
+  async archiveClass(c: DirectoryContext, ref: string, version: number) {
+    if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");
+    await this.db.$transaction(async tx => {
+      await membership(tx, c);
+      const [row] = await tx.$queryRaw<{ version: number }[]>`SELECT version FROM public.campus_classes
+        WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${ref} AND status='ACTIVE'
+        FOR UPDATE`;
+      if (!row) directoryReject(404, "CLASS_NOT_FOUND");
+      if (version !== row.version) directoryReject(409, "VERSION_CONFLICT");
+      const [students, assignments] = await Promise.all([
+        tx.student.count({ where: { tenantId: c.tenantId, campusId: c.campusId, classRef: ref, status: "ACTIVE" } }),
+        tx.membershipClass.count({ where: { tenantId: c.tenantId, campusId: c.campusId, classRef: ref } }),
+      ]);
+      if (students || assignments) directoryReject(409, "CLASS_IN_USE");
+      await tx.$executeRaw`UPDATE public.campus_classes SET status='ARCHIVED',version=version+1,updated_at=now()
+        WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND class_ref=${ref}`;
+      await event(tx, c, ref, "CLASS_ARCHIVED", version + 1);
+    }, { isolationLevel: "Serializable" });
   }
   async requestTransfer(
     c: DirectoryContext,

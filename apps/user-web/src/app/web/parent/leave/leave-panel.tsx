@@ -40,6 +40,8 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
   const clientRef = useRef<{ client: LeaveClient; busy: boolean } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const [history, setHistory] = useState(false);
+  const requests = snapshot.requests.filter(row => role !== "parent" || history || row.status !== "WITHDRAWN");
   const [input, setInput] = useState(initialInput);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -299,10 +301,15 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
             aria-label={role === "parent" ? "我的请假记录" : "班级请假记录"}
             className={styles.recordList}
           >
-            {snapshot.requests.length === 0 ? (
+            {role === "parent" && snapshot.requests.some(row => row.status === "WITHDRAWN") && (
+              <button className={sharedStyles.secondaryButton} type="button" onClick={() => setHistory(!history)}>
+                {history ? "收起撤回记录" : "查看撤回记录"}
+              </button>
+            )}
+            {requests.length === 0 ? (
               <p className={styles.stateCard}>当前没有可查看的请假记录。</p>
             ) : (
-              snapshot.requests.map((row) => (
+              requests.map((row) => (
                 <article
                   className={styles.recordCard}
                   data-leave-record
@@ -396,14 +403,14 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                           if (clientRef.current?.busy) return;
                           if (
                             window.confirm(
-                              `确认撤回${row.studentLabel}在${row.startDate}至${row.endDate}的请假申请？`,
+                              `删除${row.studentLabel}在${row.startDate}至${row.endDate}的请假申请？申请会撤回并从当前列表移出。`,
                             )
                           )
                             void perform((client) => client.withdraw(row.id, row.version));
                         }}
                         type="button"
                       >
-                        撤回申请
+                        删除申请
                       </button>
                     ) : null}
                     {role === "parent" &&

@@ -110,7 +110,7 @@ export function ProviderPanel() {
       {current && <ProviderEditor key={current.id + ":" + current.revision} row={current} busy={busy}
         setBusy={setBusy} setMessage={setMessage} onSaved={setRows} onFailure={failed} />}
       <p role="status" aria-live="polite" className={styles.status}>{message}</p>
-      {needsLogin && <a href="/admin/login">前往登录</a>}
+      {needsLogin && <a className="workspace-button" href="/admin/login">前往登录</a>}
     </div>
   </section>;
 }

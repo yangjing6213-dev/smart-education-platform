@@ -66,7 +66,7 @@ export function InstitutionOverviewPanel({ directoryEnabled }: { directoryEnable
           <section className="workspace-card" aria-labelledby="campus-classes">
             <div className="workspace-card-heading">
               <h2 id="campus-classes">班级与负责老师</h2>
-              <Link href="/admin/classes" prefetch={false}>查看班级清单</Link>
+              <Link className="workspace-button" href="/admin/classes" prefetch={false}>查看班级清单</Link>
             </div>
             {classes.length > 0 ? (
               <div className="workspace-table-scroll">

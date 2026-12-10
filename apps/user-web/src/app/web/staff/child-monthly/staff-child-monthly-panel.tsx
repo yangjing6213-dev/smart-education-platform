@@ -1,5 +1,7 @@
 "use client";
 
+import { DiscardDraftButton } from "../discard-draft-button";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ChildMonthlyStaffReport, MonthlyFeedbackSupplements } from "@student-care/contracts";
 import {
@@ -331,7 +333,13 @@ export function StaffChildMonthlyPanel() {
                     {row.status === "DRAFT" ? "编辑草稿" : "核对并修改"}
                   </button>
                 ) : null}
-                {row.actions.includes("submit") ? (
+                {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit")) && (
+                    <DiscardDraftButton
+                      kind="child-monthly-reports" id={row.id} version={row.version} disabled={busy}
+                      className={styles.secondaryButton} onDiscarded={() => refresh()}
+                    />
+                  )}
+                  {row.actions.includes("submit") ? (
                   <button
                     className={styles.primaryButton}
                     type="button"

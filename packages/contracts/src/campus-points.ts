@@ -5,6 +5,7 @@ type Scope = { campus_id: string; id: string };
 export type CampusPointCommand = Scope & (
   | { action: "SAVE_OPTION"; version: number; kind: PointKind; label: string; points: number; active: boolean }
   | { action: "APPLY"; option_id: string; option_version: number; student_id: string }
+  | { action: "DELETE_OPTION"; option_id: string; option_version: number }
 );
 export interface PointOption {
   id: string; kind: PointKind; label: string; points: number; active: boolean; version: number;
@@ -31,6 +32,9 @@ export function parseCampusPointCommand(v: unknown): CampusPointCommand | undefi
   if (v.action === "SAVE_OPTION" && Object.keys(v).length === 8 && version(v.version, true) &&
     kind(v.kind) && label(v.label) && points(v.points) && typeof v.active === "boolean") {
     return { ...scope, action: v.action, version: v.version, kind: v.kind, label: v.label, points: v.points, active: v.active };
+  }
+  if (v.action === "DELETE_OPTION" && Object.keys(v).length === 5 && id(v.option_id) && version(v.option_version)) {
+    return { ...scope, action: v.action, option_id: v.option_id.toLowerCase(), option_version: v.option_version };
   }
   if (v.action === "APPLY" && Object.keys(v).length === 6 && id(v.option_id) && version(v.option_version) && id(v.student_id)) {
     return { ...scope, action: v.action, option_id: v.option_id.toLowerCase(), option_version: v.option_version, student_id: v.student_id.toLowerCase() };

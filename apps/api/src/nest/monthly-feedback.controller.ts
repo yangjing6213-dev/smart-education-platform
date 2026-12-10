@@ -2,6 +2,7 @@ import { resolveAuthContext } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import type {
   MonthlyFeedbackCapability,
   MonthlyFeedbackContext,
@@ -185,6 +186,9 @@ export class MonthlyFeedbackController {
     const requestId = randomUUID();
     const access = await this.authorize(request, ["feedback:create"]);
     if (!access.ok) return error(response, access.status, requestId);
+    const version = parseWorkbenchDraftDiscard(body);
+    if (version !== null && !Object.keys(request.query).length && validId(id) && this.service.discard)
+      return send(await this.service.discard(access.context, id, version), response, requestId);
     if (
       Object.keys(request.query).length ||
       !validId(id) ||

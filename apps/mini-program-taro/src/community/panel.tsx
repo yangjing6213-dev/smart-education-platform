@@ -486,7 +486,10 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           )}
         </>
       )}
-      {admin && data ? <><Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/operations/index"})}>管理与复核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/statistics/index"})}>运营统计</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/staff-credentials/index"})}>老师资格证照</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
+      {admin && data ? <><Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/operations/index"})}>管理与复核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/statistics/index"})}>运营统计</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/staff-credentials/index"})}>资格证管理</Button>
+        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/campus-files/index?folder=guides"})}>校区管理规范</Button>
+        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/campus-files/index?folder=resources"})}>校区资源</Button>
+        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/learning/index"})}>学习辅助</Button><Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
       {admin ? (
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>
       ) : null}

@@ -1895,6 +1895,7 @@ model MonthlyFeedbackReport {
   reviewedByMembershipId    String?                   @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId     String                    @map("updated_by_membership_id") @db.Uuid
   updatedAt                 DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  discardedAt               DateTime?                 @map("discarded_at") @db.Timestamptz(6)
   campus                    Campus                    @relation("MonthlyFeedbackCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "monthly_feedback_campus_fkey")
   createdBy                 MembershipCampus          @relation("MonthlyFeedbackCreator", fields: [tenantId, createdByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade, map: "monthly_feedback_creator_fkey")
   reviewedBy                MembershipCampus?         @relation("MonthlyFeedbackReviewer", fields: [tenantId, reviewedByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade, map: "monthly_feedback_reviewer_fkey")
@@ -1902,7 +1903,6 @@ model MonthlyFeedbackReport {
   events                    MonthlyFeedbackEvent[]    @relation("MonthlyFeedbackEvents")
 
   @@id([tenantId, campusId, id])
-  @@unique([tenantId, campusId, classRef, month], map: "monthly_feedback_reports_tenant_id_campus_id_class_ref_month_ke")
   @@index([tenantId, campusId, classRef, status], map: "monthly_feedback_reports_tenant_id_campus_id_class_ref_status_i")
   @@map("monthly_feedback_reports")
 }
@@ -1944,6 +1944,7 @@ model ChildMonthlyReport {
   reviewedByMembershipId    String?                   @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId     String                    @map("updated_by_membership_id") @db.Uuid
   updatedAt                 DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  discardedAt               DateTime?                 @map("discarded_at") @db.Timestamptz(6)
   campus                    Campus                    @relation("ChildMonthlyCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "child_monthly_campus_fkey")
   student                   Student                   @relation("ChildMonthlyStudent", fields: [tenantId, campusId, studentId], references: [tenantId, campusId, id], onDelete: Restrict, onUpdate: Cascade, map: "child_monthly_student_fkey")
   createdBy                 MembershipCampus          @relation("ChildMonthlyCreator", fields: [tenantId, createdByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade, map: "child_monthly_creator_fkey")
@@ -1953,7 +1954,6 @@ model ChildMonthlyReport {
   receipts                  ChildMonthlyReceipt[]     @relation("ChildMonthlyReceipts")
 
   @@id([tenantId, campusId, id], map: "child_monthly_reports_pkey")
-  @@unique([tenantId, campusId, studentId, month], map: "child_monthly_student_month_key")
   @@unique([tenantId, campusId, id, studentId], map: "child_monthly_report_student_key")
   @@index([tenantId, campusId, classRef, status], map: "child_monthly_class_status_idx")
   @@map("child_monthly_reports")
@@ -2011,6 +2011,7 @@ model StaffDailyReport {
   reviewedByMembershipId String?                                 @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId  String                                  @map("updated_by_membership_id") @db.Uuid
   updatedAt              DateTime                                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  discardedAt            DateTime?                               @map("discarded_at") @db.Timestamptz(6)
   campus                 Campus                                  @relation("StaffDailyReportCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade)
   createdBy              MembershipCampus                        @relation("StaffDailyReportCreator", fields: [tenantId, createdByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade)
   reviewedBy             MembershipCampus?                       @relation("StaffDailyReportReviewer", fields: [tenantId, reviewedByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade)
@@ -2023,7 +2024,6 @@ model StaffDailyReport {
   auditEvents            StaffDailyReportAuditEvent[]             @relation("StaffDailyAuditReport")
 
   @@id([tenantId, campusId, id])
-  @@unique([tenantId, campusId, createdByMembershipId, date])
   @@index([tenantId, campusId, classRef, date, status])
   @@map("staff_daily_reports")
 }

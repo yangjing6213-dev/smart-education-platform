@@ -209,7 +209,7 @@ export function HomeContentPanel({ heading, embedded = false }: Readonly<{ headi
       ) : mode === "UNAUTHENTICATED" ? (
         <div className="home-content-card" role="alert">
           <p>{error}</p>
-          <Link href="/admin/login?next=%2Fadmin%2Fhome-content">前往管理端登录</Link>
+          <Link className="workspace-button" href="/admin/login?next=%2Fadmin%2Fhome-content">前往管理端登录</Link>
         </div>
       ) : mode === "FORBIDDEN" || mode === "ERROR" || mode === "CONFLICT" ? (
         <div className="home-content-card" role="alert">

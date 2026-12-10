@@ -5,6 +5,7 @@ import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { loadStaffCredentials, saveStaffCredential } from "../../../staff-credentials/client";
 import {
+  parseStaffCredentialProjection,
   STAFF_CREDENTIAL_CATEGORY_LABELS,
   STAFF_CREDENTIAL_RESPONSIBLE_LABELS,
   STAFF_CREDENTIAL_EXPIRY_LABELS,
@@ -19,6 +20,13 @@ const categories = Object.keys(STAFF_CREDENTIAL_CATEGORY_LABELS) as CredentialCa
   responsibilities = Object.keys(
     STAFF_CREDENTIAL_RESPONSIBLE_LABELS,
   ) as CredentialResponsibleRole[];
+type Photo = { path: string; name: string; mime: string };
+const photoTypes: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+};
 export default function Page() {
   const inviteSession = useOrganizationPageSession();
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
@@ -26,6 +34,7 @@ export default function Page() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取资格材料…"),
     [selected, setSelected] = useState<StaffCredentialRow | null>(null),
+    [photo, setPhoto] = useState<Photo | null>(null),
     [staffId, setStaffId] = useState(""),
     [category, setCategory] = useState<CredentialCategory>("TEACHING_QUALIFICATION"),
     [issueDate, setIssueDate] = useState(today),
@@ -33,6 +42,7 @@ export default function Page() {
     [responsibleRole, setResponsibleRole] = useState<CredentialResponsibleRole>("CAMPUS_OWNER");
   const active = useRef(false),
     inFlight = useRef(false),
+    choosing = useRef(false),
     shown = useRef(false),
     session = useRef(inviteSession.snapshot);
   const current = () =>
@@ -42,6 +52,7 @@ export default function Page() {
   function project(value: StaffCredentialProjection) {
     setData(value);
     setSelected(null);
+    setPhoto(null);
     setStaffId(value.staff.find((s) => s.status === "ACTIVE")?.id ?? "");
   }
   async function load() {
@@ -81,10 +92,11 @@ export default function Page() {
     };
   }, []);
   useDidShow(() => {
-    if (shown.current) void load();
+    if (shown.current && !choosing.current && !photo) void load();
     shown.current = true;
   });
   function choose(row: StaffCredentialRow) {
+    setPhoto(null);
     setSelected(row);
     setStaffId(row.staffId);
     setCategory(row.category);
@@ -92,31 +104,95 @@ export default function Page() {
     setExpiryDate(row.expiryDate);
     setResponsibleRole(row.responsibleRole);
   }
-  async function save() {
+  async function choosePhoto() {
+    if (inFlight.current || choosing.current || !current()) return;
+    choosing.current = true;
+    try {
+      const { tempFiles } = await Taro.chooseMessageFile({ count: 1, type: "all" });
+      const file = tempFiles[0];
+      if (!current() || !file) return;
+      const mime = photoTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
+      if (!mime || file.size < 1 || file.size > 3145728) {
+        setMessage("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。");
+        return;
+      }
+      setPhoto({ path: file.path, name: file.name, mime });
+      setMessage("");
+    } catch (error) {
+      if (current() && !String((error as { errMsg?: string })?.errMsg).includes("cancel"))
+        setMessage("无法选择照片，请重试。");
+    } finally {
+      choosing.current = false;
+    }
+  }
+
+  async function voidCredential(row: StaffCredentialRow) {
     if (inFlight.current || !current()) return;
     inFlight.current = true;
     setBusy(true);
     try {
       const confirmation = await Taro.showModal({
-        title: selected ? "确认保存修改" : "确认登记材料",
+        title: "作废资格材料", content: "作废后从有效材料中移除，保留机构操作记录。",
+      });
+      if (!confirmation.confirm || !current()) return;
+      const value = parseStaffCredentialProjection(await inviteSession.postAuthenticated(
+        "/admin/staff-credentials/" + row.id + "/void", { discard: true, version: row.version },
+      ));
+      if (!value || value.records.some(item => item.id === row.id)) throw new Error("作废结果无法确认。");
+      if (current()) {
+        project(value);
+        setMessage("资格材料已作废。");
+      }
+    } catch {
+      if (current()) setMessage("无法作废，请刷新后重试。");
+    } finally {
+      inFlight.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+  async function save(photoOnly = false) {
+    if (inFlight.current || !current()) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      if (photoOnly && (!selected || !photo)) return;
+      const confirmation = await Taro.showModal({
+        title: photoOnly ? "保存照片" : selected ? "确认保存修改" : "确认登记材料",
         content: "期限只作提醒，材料真伪和实际从业资格由机构人工核实。",
       });
-      if (!confirmation.confirm) return;
+      if (!confirmation.confirm || !current()) return;
       const input = selected
         ? { version: selected.version, issueDate, expiryDate, responsibleRole }
         : { staffId, category, issueDate, expiryDate, responsibleRole };
-      const value = await saveStaffCredential(
-        (path, body) => inviteSession.postAuthenticated(path, body),
-        selected?.id ?? null,
-        input,
-      );
+      let value: StaffCredentialProjection;
+      if (photo && (!selected || photoOnly)) {
+        const bytes = await new Promise<ArrayBuffer>((resolve, reject) =>
+          Taro.getFileSystemManager().readFile({
+            filePath: photo.path,
+            success: ({ data }) => typeof data === "string" ? reject(new Error("无法读取照片。")) : resolve(data),
+            fail: () => reject(new Error("无法读取照片，请重新选择。")),
+          }),
+        );
+        if (!current()) return;
+        const projection = parseStaffCredentialProjection(await inviteSession.saveCredentialPhoto(
+          bytes, photo.mime, input, selected ? { id: selected.id, version: selected.version } : undefined,
+        ));
+        const row = projection?.records.find((record) => record.staffId === staffId && record.category === category);
+        if (!projection || !row || row.version !== (selected ? selected.version + 1 : 2))
+          throw new Error("照片保存回执不正确，请刷新核对。");
+        value = projection;
+      } else {
+        value = await saveStaffCredential(
+          (path, body) => inviteSession.postAuthenticated(path, body), selected?.id ?? null, input,
+        );
+      }
       if (current()) {
         project(value);
-        setMessage("资格材料已保存，修改历史已保留。");
+        setMessage(photoOnly ? "证照照片已保存。" : photo && !selected
+          ? "资格材料及照片已保存。" : "资格材料已保存，修改历史已保留。");
       }
     } catch (error) {
       if (active.current) {
-        setData(null);
         setMessage(error instanceof Error ? error.message : "材料暂时无法保存，请刷新核对。");
       }
     } finally {
@@ -133,7 +209,7 @@ export default function Page() {
         </Button>
       </View>
       <View className="mini-credentials-card">
-        <Text className="mini-credentials-title">老师资格证照</Text>
+        <Text className="mini-credentials-title">资格证管理</Text>
         <Text>管理当前校区资格材料，保留每次修改历史。</Text>
         <Text>到期只作提醒，不会自动停用老师账号或改变服务权限。</Text>
         <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
@@ -212,15 +288,25 @@ export default function Page() {
                   责任岗位：{STAFF_CREDENTIAL_RESPONSIBLE_LABELS[responsibleRole]}
                 </View>
               </Picker>
+              <Button disabled={busy} onClick={() => void choosePhoto()}>
+                {photo ? "更换资格证照片" : "选择资格证照片"}
+              </Button>
+              {photo ? (
+                <View>
+                  <Text>{photo.name}</Text>
+                  <Button disabled={busy} onClick={() => setPhoto(null)}>移除所选照片</Button>
+                  {selected && <Button disabled={busy} onClick={() => void save(true)}>保存照片</Button>}
+                </View>
+              ) : <Text>支持 PNG、JPEG、WebP，最大 3 MB。</Text>}
               <Button
                 className="mini-primary"
-                disabled={busy || !staffId}
+                disabled={busy || !staffId || (!!selected && !!photo)}
                 onClick={() => void save()}
               >
                 {selected ? "保存修改" : "登记材料"}
               </Button>
               {selected ? (
-                <Button disabled={busy} onClick={() => setSelected(null)}>
+                <Button disabled={busy} onClick={() => project(data)}>
                   取消编辑
                 </Button>
               ) : null}
@@ -247,6 +333,7 @@ export default function Page() {
               ) : (
                 <Text>所属人员当前未启用，保留历史。</Text>
               )}
+              <Button disabled={busy} onClick={() => void voidCredential(row)}>作废材料</Button>
               <Text>修改历史</Text>
               {row.history.map((h) => (
                 <Text key={h.version}>

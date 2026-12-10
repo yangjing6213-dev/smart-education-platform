@@ -1,6 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
+import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import type { StaffDailyValues } from "../../../../../../packages/contracts/src/staff-daily";
@@ -368,6 +369,11 @@ export default function StaffDailyReportPage() {
                     修改内容
                   </Button>
                 ) : null}
+                {(record.status === "DRAFT" || record.status === "RETURNED") && (record.actions.includes("edit") || record.actions.includes("resubmit")) && (
+                  <DiscardDraftButton path={"/staff/daily-reports/" + record.id} version={record.version}
+                    patch={inviteSession.patchAuthenticated} disabled={!!editing}
+                    onDiscarded={() => void refresh()} />
+                )}
                 {record.actions.includes("submit") ? (
                   <Button
                     className="daily-primary-button"

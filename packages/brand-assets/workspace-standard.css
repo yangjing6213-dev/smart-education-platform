@@ -164,10 +164,10 @@
 }
 [data-tongxin-web]
   .workspace-standard
-  :is(button, a.button, a[class*="Button"], a[class*="button"]) {
+  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a) {
   min-block-size: 44px;
   padding: 10px 16px;
-  border: 1px solid #b5cba2;
+  border: 1px solid #829673;
   border-radius: 8px;
   background: #fff;
   color: var(--ws-action);
@@ -188,8 +188,23 @@
   background: var(--ws-action);
   border-color: var(--ws-action);
 }
-[data-tongxin-web] .workspace-standard :is(button, a.button):hover:not(:disabled) {
+[data-tongxin-web] .workspace-standard
+  :is(a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a) {
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  text-align: center;
+}
+[data-tongxin-web] .workspace-standard
+  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a):hover:not(:disabled) {
   filter: brightness(0.97);
+}
+[data-tongxin-web] .workspace-standard
+  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a):focus-visible {
+  outline: 2px solid var(--ws-action);
+  outline-offset: 3px;
 }
 [data-tongxin-web]
   .workspace-standard
@@ -505,6 +520,5 @@
 [data-tongxin-web] .workspace-standard .workspace-content>:has(>[data-page-hero]){display:grid;gap:24px}
 [data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){border:1px solid #d9e3d0;border-radius:16px;background:#fff;box-shadow:none;padding:32px;min-inline-size:0}
 .workspace-standard .workspace-panel-body{display:grid;gap:20px}
-.workspace-standard .workspace-actions a{color:#477b21;text-underline-offset:3px;min-block-size:44px;display:inline-flex;align-items:center}
 @media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(280px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
 @media(max-width:600px){[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){padding:20px}}

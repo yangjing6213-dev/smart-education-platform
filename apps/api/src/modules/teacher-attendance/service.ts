@@ -4,6 +4,9 @@ import {
   type AdminAttendanceView,
   type AttendanceCorrection,
   type AttendanceExceptionInput,
+  type AttendanceExceptionView,
+  type TeacherCalendarDayChange,
+  type AttendanceRuleInput,
   type StaffAttendanceView,
   type TeacherPunchInput,
 } from "@student-care/contracts";
@@ -25,7 +28,9 @@ import {
   validateOverride,
 } from "./rules.js";
 import {
+  effectiveRules,
   project,
+  scheduledSlots,
   slotKey,
   type Assignment,
   type Exception,
@@ -95,7 +100,7 @@ async function snapshot(
     Assignment[]
   >`SELECT m.user_id AS teacher_id,coalesce(a.display_name,'老师') AS name, mc.campus_id,c.name AS campus_name,
     greatest(m.created_at,mc.created_at) AS from_at, CASE WHEN m.status='ACTIVE' THEN NULL ELSE m.updated_at END AS until_at,
-    e.start_date::text, u.status AS user_status FROM memberships m JOIN users u ON u.id=m.user_id
+    coalesce(e.start_date,c.teacher_attendance_default_from)::text AS start_date, u.status AS user_status FROM memberships m JOIN users u ON u.id=m.user_id
     JOIN membership_campuses mc ON mc.tenant_id=m.tenant_id AND mc.membership_id=m.id JOIN campuses c ON c.tenant_id=mc.tenant_id AND c.id=mc.campus_id
     LEFT JOIN invite_auth_accounts a ON a.user_id=m.user_id LEFT JOIN teacher_attendance_enrollments e ON e.tenant_id=m.tenant_id AND e.teacher_id=m.user_id
     WHERE m.tenant_id=${c.tenant}::uuid AND m.role='STAFF' ${roster}
@@ -111,7 +116,7 @@ async function snapshot(
     AND r.campus_id::text IN (${campusesToCompute}) ORDER BY r.effective_date DESC,r.created_at DESC,r.id DESC`;
   const exceptions = await tx.$queryRaw<
     Exception[]
-  >`SELECT campus_id,teacher_id,day::text AS date,slots,reason FROM teacher_attendance_exceptions
+  >`SELECT campus_id,teacher_id,day::text AS date,slots,reason,id AS revision,schedule_override FROM teacher_attendance_exceptions
     WHERE tenant_id=${c.tenant}::uuid AND day>=${first}::date AND day<${next}::date
     AND campus_id::text IN (${campusesToCompute}) AND (teacher_id IS NULL OR teacher_id::text IN (${teacherList}))
     ORDER BY created_at DESC,id DESC`;
@@ -137,7 +142,7 @@ async function snapshot(
     : [];
   return { assignments, rules, exceptions, facts, corrections, events };
 }
-function exposedExceptions(rows: Exception[], campus: string): AttendanceExceptionInput[] {
+function exposedExceptions(rows: Exception[], campus: string): AttendanceExceptionView[] {
   const seen = new Set<string>();
   return rows
     .filter((x) => {
@@ -146,7 +151,9 @@ function exposedExceptions(rows: Exception[], campus: string): AttendanceExcepti
       seen.add(key);
       return true;
     })
-    .map(({ date, teacher_id, slots, reason }) => ({ date, teacher_id, slots, reason }));
+    .map(({ date, teacher_id, slots, reason, revision, schedule_override }) => ({
+      date, teacher_id, slots, reason, revision, schedule_override: schedule_override ?? undefined,
+    }));
 }
 async function saveFact(tx: Tx, c: TeacherAttendanceContext, plan: Planned, date: string) {
   const definition = { ...plan.definition, requires_review: plan.row.status === "REVIEW" };
@@ -222,7 +229,7 @@ export class TeacherAttendanceService {
           );
           const rule =
             current?.rule ??
-            data.rules.find((x) => x.campus_id === c.campus && x.payload.effective_date <= today);
+            effectiveRules(data.rules).find((x) => x.campus_id === c.campus && x.payload.effective_date <= today);
           return {
             ...base,
             current_slot: current?.row.slot ?? null,
@@ -243,7 +250,7 @@ export class TeacherAttendanceService {
               ]),
             ).values(),
           ],
-          rules: data.rules
+          rules: effectiveRules(data.rules)
             .filter((x) => x.campus_id === c.campus)
             .map((x) => ({ ...x.payload, id: x.id })),
           exceptions: exposedExceptions(data.exceptions, c.campus),
@@ -273,19 +280,9 @@ export class TeacherAttendanceService {
       const now = this.now(),
         today = businessDate(now);
       if (op === "rules") {
-        const input = ruleInput(b);
-        if (input.effective_date <= today) reject("INVALID_INPUT");
-        if (input.enabled !== false) {
-          const upcoming = await tx.$queryRaw<
-            { slots: AttendanceExceptionInput["slots"] }[]
-          >`SELECT DISTINCT ON (day,teacher_id) slots FROM teacher_attendance_exceptions
-            WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid AND day>=${input.effective_date}::date
-            AND day<coalesce((SELECT min(effective_date) FROM teacher_attendance_rules WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid
-            AND effective_date>${input.effective_date}::date),'infinity'::date) ORDER BY day,teacher_id,created_at DESC,id DESC`;
-          for (const exception of upcoming) validateOverride(input, exception.slots);
-        }
-        await tx.$executeRaw`INSERT INTO teacher_attendance_rules(tenant_id,campus_id,effective_date,payload,actor_id)
-          VALUES(${c.tenant}::uuid,${c.campus}::uuid,${input.effective_date}::date,${JSON.stringify(input)}::jsonb,${c.actor}::uuid)`;
+        await this.saveRule(tx, c, b, today);
+      } else if (op === "exception" && record(b, ["action", "campus_id", "teacher_id", "month", "changes"]) && b.action === "SAVE_SCHEDULE") {
+        await this.saveSchedule(tx, c, b, today);
       } else if (op === "enroll" || op === "exception") {
         await this.schedule(tx, c, op, b, today, now);
       } else if (op === "review") {
@@ -306,6 +303,115 @@ export class TeacherAttendanceService {
       return { saved: true as const };
     });
   }
+  private async campusRules(tx: Tx, c: TeacherAttendanceContext) {
+    return effectiveRules(await tx.$queryRaw<Rule[]>`SELECT id,campus_id,payload FROM teacher_attendance_rules
+      WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid
+      ORDER BY effective_date DESC,created_at DESC,id DESC`);
+  }
+
+  private async saveRule(tx: Tx, c: TeacherAttendanceContext, value: unknown, today: string) {
+    const current = await this.campusRules(tx, c);
+    let next: AttendanceRuleInput & { removed?: true };
+    if (
+      (record(value, ["action", "rule_id"]) && (value.action === "DELETE" || value.action === "DISABLE")) ||
+      (record(value, ["action", "rule_id", "rule"]) && value.action === "EDIT")
+    ) {
+      if (!validUuid(value.rule_id)) reject("INVALID_INPUT");
+      const prior = current.find(row => row.id === value.rule_id);
+      if (!prior) reject("CONFLICT", 409);
+      const date = prior.payload.effective_date;
+      const scheduled = date > today;
+      if (!scheduled && (value.action === "DELETE" || current.find(row => row.payload.effective_date <= today)?.id !== prior.id))
+        reject("CONFLICT", 409);
+      if (value.action === "EDIT") {
+        next = ruleInput(value.rule);
+        if (scheduled ? next.effective_date !== date : next.effective_date <= today)
+          reject("INVALID_INPUT");
+      } else {
+        next = {
+          ...prior.payload,
+          effective_date: scheduled ? date : dateShift(today, 1),
+          enabled: false,
+          ...(value.action === "DELETE" ? { removed: true } : {}),
+        };
+      }
+      if (!scheduled && current.some(row => row.payload.effective_date === next.effective_date))
+        reject("CONFLICT", 409);
+    } else next = ruleInput(value);
+
+    const date = next.effective_date;
+    if (date <= today) reject("INVALID_INPUT");
+    const fallback = current.find(row => row.payload.effective_date < date)?.payload;
+    const upcoming = current.filter(row => row.payload.effective_date > date).at(-1)?.payload.effective_date;
+    const applicable = next.removed ? fallback : next;
+    if (applicable && applicable.enabled !== false) {
+      const exceptions = await tx.$queryRaw<{ slots: AttendanceExceptionInput["slots"] }[]>`SELECT DISTINCT ON (day,teacher_id) slots
+        FROM teacher_attendance_exceptions WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid
+        AND day>=${date}::date AND day<coalesce(${upcoming ?? null}::date,'infinity'::date)
+        ORDER BY day,teacher_id,created_at DESC,id DESC`;
+      for (const exception of exceptions) validateOverride(applicable, exception.slots);
+    }
+    await tx.$executeRaw`INSERT INTO teacher_attendance_rules(tenant_id,campus_id,effective_date,payload,actor_id)
+      VALUES(${c.tenant}::uuid,${c.campus}::uuid,${date}::date,${JSON.stringify(next)}::jsonb,${c.actor}::uuid)`;
+  }
+
+  private async checkStaff(tx: Tx, c: TeacherAttendanceContext, teacherId: string) {
+    const member = await tx.membership.findFirst({
+      where: {
+        tenantId: c.tenant,
+        userId: teacherId,
+        status: "ACTIVE",
+        role: "STAFF",
+        user: { status: "ACTIVE" },
+        campuses: { some: { campusId: c.campus } },
+      },
+      select: { id: true },
+    });
+    if (!member) reject("FORBIDDEN_SCOPE", 403);
+  }
+
+  private async saveSchedule(tx: Tx, c: TeacherAttendanceContext, value: Record<string, unknown>, today: string) {
+    if (value.campus_id !== c.campus) reject("CONFLICT", 409);
+    if (!validUuid(value.teacher_id) || typeof value.month !== "string" ||
+      !/^20\d\d-(?:0[1-9]|1[0-2])$/u.test(value.month) ||
+      !Array.isArray(value.changes) || value.changes.length < 1 || value.changes.length > 31)
+      reject("INVALID_INPUT");
+
+    const dates = new Set<string>();
+    const changes: TeacherCalendarDayChange[] = [];
+    for (const input of value.changes) {
+      if (!record(input, ["date", "mode", "revision"]) || !validDate(input.date) ||
+        !input.date.startsWith(value.month + "-") || input.date <= today || dates.has(input.date) ||
+        (input.mode !== "WORK" && input.mode !== "REST" && input.mode !== "DEFAULT") ||
+        (input.revision !== null && !validUuid(input.revision))) reject("INVALID_INPUT");
+      dates.add(input.date);
+      changes.push({ date: input.date, mode: input.mode, revision: input.revision });
+    }
+
+    await this.checkStaff(tx, c, value.teacher_id);
+    const [enrolled] = await tx.$queryRaw<{ from: string }[]>`SELECT coalesce(e.start_date,a.teacher_attendance_default_from)::text AS "from"
+      FROM campuses a LEFT JOIN teacher_attendance_enrollments e ON e.tenant_id=a.tenant_id AND e.teacher_id=${value.teacher_id}::uuid
+      WHERE a.tenant_id=${c.tenant}::uuid AND a.id=${c.campus}::uuid`;
+    const rules = await this.campusRules(tx, c);
+    const existing = await tx.$queryRaw<{ date: string; id: string }[]>`SELECT DISTINCT ON (day) day::text AS date,id
+      FROM teacher_attendance_exceptions WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid
+      AND teacher_id=${value.teacher_id}::uuid AND day::text IN (${Prisma.join(changes.map(change => change.date))})
+      ORDER BY day,created_at DESC,id DESC`;
+    const revisionByDate = new Map(existing.map(row => [row.date, row.id]));
+    for (const change of changes) {
+      if ((revisionByDate.get(change.date) ?? null) !== change.revision) reject("CONFLICT", 409);
+      const rule = rules.find(row => row.payload.effective_date <= change.date);
+      if (!rule || rule.payload.enabled === false || !enrolled || enrolled.from > change.date)
+        reject("NOT_SCHEDULED", 409);
+      const reason = change.mode === "WORK" ? "老师排班 · 工作日" : change.mode === "REST"
+        ? "老师排班 · 休息日" : "老师排班 · 恢复默认";
+      await tx.$executeRaw`INSERT INTO teacher_attendance_exceptions
+        (tenant_id,campus_id,teacher_id,day,slots,reason,actor_id,schedule_override)
+        VALUES(${c.tenant}::uuid,${c.campus}::uuid,${value.teacher_id}::uuid,${change.date}::date,
+          '[]'::jsonb,${reason},${c.actor}::uuid,${change.mode})`;
+    }
+  }
+
   private async schedule(
     tx: Tx,
     c: TeacherAttendanceContext,
@@ -333,19 +439,7 @@ export class TeacherAttendanceService {
       !validText(b.reason, 300)
     )
       reject("INVALID_INPUT");
-    if (b.teacher_id !== null) {
-      const member = await tx.membership.findFirst({
-        where: {
-          tenantId: c.tenant,
-          userId: String(b.teacher_id),
-          status: "ACTIVE",
-          role: "STAFF",
-          user: { status: "ACTIVE" },
-          campuses: { some: { campusId: c.campus } },
-        },
-      });
-      if (!member) reject("FORBIDDEN_SCOPE", 403);
-    }
+    if (b.teacher_id !== null) await this.checkStaff(tx, c, String(b.teacher_id));
     if (op === "enroll") {
       const n =
         await tx.$executeRaw`INSERT INTO teacher_attendance_enrollments(tenant_id,campus_id,teacher_id,start_date,actor_id)
@@ -355,28 +449,17 @@ export class TeacherAttendanceService {
       if (!n) reject("CONFLICT", 409);
     } else {
       const input = b as unknown as AttendanceExceptionInput;
-      const [rule] = await tx.$queryRaw<
-        Rule[]
-      >`SELECT id,campus_id,payload FROM teacher_attendance_rules
-        WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid AND effective_date<=${input.date}::date
-        ORDER BY effective_date DESC,created_at DESC,id DESC LIMIT 1`;
+      const rule = (await this.campusRules(tx, c)).find(row => row.payload.effective_date <= input.date);
       if (!rule || rule.payload.enabled === false) reject("NOT_SCHEDULED", 409);
       validateOverride(rule.payload, input.slots);
       if (input.date === today) {
         // Only adjust unopened slots; a mid-day leave can still exempt the afternoon.
         const overrides = await tx.$queryRaw<
-            Pick<Exception, "teacher_id" | "slots">[]
-          >`SELECT teacher_id,slots FROM teacher_attendance_exceptions
+            Pick<Exception, "teacher_id" | "slots" | "schedule_override">[]
+          >`SELECT teacher_id,slots,schedule_override FROM teacher_attendance_exceptions
           WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid AND day=${today}::date
-          AND (teacher_id IS NULL OR teacher_id=${input.teacher_id}::uuid) ORDER BY created_at DESC,id DESC`,
-          dayOfWeek = new Date(today + "T00:00:00Z").getUTCDay() || 7;
-        const base = rule.payload.slots
-          .filter((s) => s.enabled && rule.payload.weekdays.includes(dayOfWeek))
-          .map((s) => s.slot);
-        const previous =
-          overrides.find((e) => e.teacher_id === input.teacher_id) ??
-          overrides.find((e) => e.teacher_id === null);
-        const before = previous?.slots ?? base;
+          AND (teacher_id IS NULL OR teacher_id=${input.teacher_id}::uuid) ORDER BY created_at DESC,id DESC`;
+        const before = scheduledSlots(overrides, input.teacher_id, rule.payload, today);
         if (
           rule.payload.slots.some(
             (s) =>

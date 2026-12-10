@@ -12,6 +12,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { WEBSITE_USAGE_GUIDES } from "../packages/contracts/src/website-usage-guide.ts";
+import { welcomeMedia } from "./stage-website-media.mjs";
 
 const limits = { entries: 50_000, bytes: 1024 ** 3, fileBytes: 256 * 1024 ** 2, depth: 100 };
 const licenseName = /^(?:licen[cs]e|copying|notice)(?:[._-].*)?$/iu;
@@ -242,6 +243,15 @@ export function packageNextStandalone({
   totalBytes = [...files.values()].reduce((total, file) => total + file.bytes, 0);
   addTree(path.join(appRoot, "public"), `apps/${app}/public`, false);
   addTree(path.join(buildRoot, "static"), `apps/${app}/${distDir}/static`, true);
+
+  if (app === "user-web" && files.has(`apps/user-web/${distDir}/server/app/page.js`.toLowerCase())) {
+    for (const [name, bytes, sha256] of welcomeMedia) {
+      const asset = files.get("apps/user-web/public/assets/" + name);
+      if (!asset) throw Error("WELCOME_MEDIA_MISSING " + name);
+      if (asset.bytes !== bytes || hash(readFileSync(asset.source)) !== sha256)
+        throw Error("WELCOME_MEDIA_MISMATCH " + name);
+    }
+  }
 
   const guideSegment = app === "admin-web" ? "admin" : "web";
   const guidePage = `apps/${app}/${distDir}/server/app/${guideSegment}/usage-guide/page.js`;

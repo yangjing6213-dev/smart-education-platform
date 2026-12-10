@@ -1,7 +1,7 @@
 import {createHash,createCipheriv,createDecipheriv,hkdfSync,randomBytes} from "node:crypto";
 import {crc32} from "node:zlib";
 export const MAX_CAMPUS_MEDIA_BYTES=5*1024*1024;
-type MediaScope={tenantId:string;campusId:string;fileId:string};
+type MediaScope={tenantId:string;campusId:string;fileId:string;partNumber?:number};
 type Mime="image/png"|"image/jpeg"|"image/webp"|"application/pdf"|"video/mp4";
 const sha=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex");
 function invalid():never{throw Object.assign(new Error("Media content is invalid."),{statusCode:400,code:"INVALID_MEDIA"});}
@@ -90,11 +90,13 @@ export function inspectCampusMedia(mime:string,data:Uint8Array):{mime:Mime;sizeB
 function aad(s:MediaScope,checksum:string,domain:string){
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
  if(![s.tenantId,s.campusId,s.fileId].every(v=>uuid.test(v))||!/^[a-f0-9]{64}$/u.test(checksum))throw new Error("Media data is unavailable.");
- return Buffer.from(JSON.stringify([domain,s.tenantId.toLowerCase(),s.campusId.toLowerCase(),s.fileId.toLowerCase(),checksum]));
+  const scope = [domain,s.tenantId.toLowerCase(),s.campusId.toLowerCase(),s.fileId.toLowerCase(),checksum];
+ if (s.partNumber !== undefined) return Buffer.from(JSON.stringify([...scope,s.partNumber]));
+ return Buffer.from(JSON.stringify(scope));
 }
 export class PrivateCampusMedia {
  #key:Buffer;
- constructor(master:Uint8Array,private readonly domain:"campus-media-v1"|"staff-credentials-v1"|"fee-collection-v1"="campus-media-v1"){
+ constructor(master:Uint8Array,private readonly domain:"campus-media-v1"|"staff-credentials-v1"|"fee-collection-v1"|"campus-file-v1"="campus-media-v1"){
   if(master.byteLength!==32)throw new Error("Media encryption configuration is unavailable.");
   this.#key=Buffer.from(hkdfSync("sha256",master,Buffer.from("tongxin-media-key-v1"),Buffer.from(domain),32));
  }

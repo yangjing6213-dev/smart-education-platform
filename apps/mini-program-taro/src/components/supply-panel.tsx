@@ -22,6 +22,7 @@ const catalogs = Object.keys(SUPPLY_CATALOG_LABELS) as SupplyDraft["catalog"][],
   purposes = Object.keys(SUPPLY_PURPOSE_LABELS) as SupplyDraft["purpose"][];
 export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   const inviteSession = useOrganizationPageSession();
+  const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在核对账号和物资记录…"),
     [busy, setBusy] = useState(false);
@@ -304,7 +305,10 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           ) : null}
         </View>
       ) : null}
-      {data?.records.map((row) => {
+      {!admin && data?.records.some(row => row.status === "CANCELLED") && (
+        <Button onClick={() => setHistory(!history)}>{history ? "收起取消记录" : "查看取消记录"}</Button>
+      )}
+      {data?.records.filter(row => admin || history || row.status !== "CANCELLED").map((row) => {
         const actions: SupplyAction[] = admin
           ? row.status === "SUBMITTED"
             ? ["CONFIRM", "RETURN", "OUT_OF_STOCK"]
@@ -347,7 +351,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             ) : null}
             {actions.map((action) => (
               <Button key={action} disabled={busy} onClick={() => void command(row, action)}>
-                {SUPPLY_ACTION_LABELS[action]}
+                {action === "CANCEL" && row.status === "DRAFT" ? "删除草稿" : SUPPLY_ACTION_LABELS[action]}
               </Button>
             ))}
           </View>

@@ -60,6 +60,8 @@ export function StaffCarePanel() {
   const clientRef = useRef<Connection | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const [history, setHistory] = useState(false);
+  const records = snapshot.records.filter(record => history || record.status !== "CANCELLED");
   const [editing, setEditing] = useState<Editing | null>(null);
 
   useEffect(() => {
@@ -320,12 +322,16 @@ export function StaffCarePanel() {
 
           <div className={styles.sectionHeading}>
             <h2>成长记录列表</h2>
+            {snapshot.records.some(row => row.status === "CANCELLED") && <button type="button"
+              className={sharedStyles.secondaryButton} onClick={() => setHistory(!history)}>
+              {history ? "收起撤回记录" : "查看撤回记录"}
+            </button>}
           </div>
-          {snapshot.records.length === 0 ? (
+          {records.length === 0 ? (
             <p className={styles.stateCard}>当前负责范围内没有成长记录。</p>
           ) : (
             <div className={styles.recordList}>
-              {snapshot.records.map((record, index) => {
+              {records.map((record, index) => {
                 const canEdit = record.actions.includes("edit") && !record.published;
                 const canSubmit = record.actions.includes("submit");
                 const canResubmit = record.actions.includes("resubmit");
@@ -402,7 +408,7 @@ export function StaffCarePanel() {
                           onClick={() => {
                             if (
                               !window.confirm(
-                                "撤回后这条成长记录将取消，家长无法查看。确定撤回吗？",
+                                "删除成长记录？撤回后将从当前列表移出，家长无法查看。",
                               )
                             )
                               return;
@@ -410,7 +416,7 @@ export function StaffCarePanel() {
                           }}
                           type="button"
                         >
-                          撤回记录
+                          删除记录
                         </button>
                       ) : null}
                       {canRevokePublication ? (

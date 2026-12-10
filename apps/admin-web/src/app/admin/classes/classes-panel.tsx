@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import {
   parseDirectoryClassList,
   type DirectoryClassList,
@@ -17,6 +18,9 @@ async function request(path = "", body?: unknown) {
     throw new Error("网络连接中断，请检查网络后重试。");
   });
   const v: unknown = await r.json().catch(() => null);
+  if (!r.ok && path === "/archive" && r.status === 409 && v && typeof v === "object" && "error" in v) {
+    throw new Error((v.error as { message?: string } | null)?.message ?? "请刷新班级后重试。");
+  }
   if (!r.ok)
     throw new Error(
       r.status === 401
@@ -50,7 +54,12 @@ export function ClassesPanel() {
     [message, setMessage] = useState("正在读取班级…"),
     [query, setQuery] = useState(""),
     [editing, setEditing] = useState<DirectoryClassRow>(),
-    [name, setName] = useState("");
+    [name, setName] = useState(""),
+    [creating, setCreating] = useState(false);
+  const createName = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (creating) createName.current?.focus();
+  }, [creating]);
   async function refresh() {
     const parsed = parseDirectoryClassList(await request());
     if (!parsed) throw new Error("班级资料格式不正确，请稍后重试。");
@@ -94,6 +103,7 @@ export function ClassesPanel() {
       setEditing(undefined);
       setName("");
       form.reset();
+      if (!rename) setCreating(false);
       setMessage(
         rename ? "班级资料已保存，相关名单已同步。" : "班级已创建。",
       );
@@ -102,6 +112,20 @@ export function ClassesPanel() {
     } finally {
       setBusy(false);
     }
+  }
+  async function archive(row: DirectoryClassRow) {
+    if (!data || busy || !window.confirm("删除「" + row.name + "」？该班将从当前清单移除，历史记录保留。")) return;
+    setBusy(true);
+    try {
+      const response = await request("/archive", { class_ref: row.ref, campus_id: data.campus.id, version: row.version });
+      if (typeof response !== "object" || response === null || !("saved" in response) || response.saved !== true)
+        throw new Error("暂时无法确认删除结果，请刷新清单。");
+      await refresh();
+      setEditing(undefined);
+      setMessage("班级已归档。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "班级删除未完成。");
+    } finally { setBusy(false); }
   }
   const rows =
     data?.classes.filter(
@@ -122,9 +146,13 @@ export function ClassesPanel() {
           <h2>当前校区的班级</h2>
           <p>在园人数包含正常与请假学生，退园学生保留在历史名单。</p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={busy}>
-          刷新清单
-        </button>
+        <div className="workspace-actions class-primary-actions">
+          <button type="button" onClick={() => void load()} disabled={busy}>刷新</button>
+          {data && <button type="button" className="workspace-primary" aria-expanded={creating}
+            aria-controls="class-create-form" disabled={busy} onClick={() => setCreating(!creating)}>
+            <Plus aria-hidden="true" size={18} />创建班级
+          </button>}
+        </div>
       </div>
       <p role="status" aria-live="polite">
         {message}
@@ -140,19 +168,20 @@ export function ClassesPanel() {
           />
         </label>
       </div>
-      <details className="class-create">
-          <summary>创建班级</summary>
+      {creating && data && (
+        <div className="class-create" id="class-create-form">
           <form onSubmit={(e) => void save(e)}>
             <label>
               班级名称
-              <input name="name" required maxLength={80} disabled={busy} />
+              <input ref={createName} name="name" required maxLength={80} disabled={busy} />
             </label>
             {data?.teacher_choices && <TeacherChoices choices={data.teacher_choices} disabled={busy} />}
             <button type="submit" className="workspace-primary" disabled={busy || !data}>
-              创建班级
+              确认创建
             </button>
           </form>
-      </details>
+        </div>
+      )}
       {data && (
         <>
           <div className="workspace-table-scroll">
@@ -199,6 +228,8 @@ export function ClassesPanel() {
                         <a href={"/admin/campus-people?class=" + encodeURIComponent(c.ref)}>
                           查看名单
                         </a>
+                        {c.students === 0 && c.teachers.length === 0 && <button type="button" disabled={busy}
+                          onClick={() => void archive(c)}>删除班级</button>}
                       </div>
                     </td>
                   </tr>
@@ -236,7 +267,7 @@ export function ClassesPanel() {
           {data?.teacher_choices && editing.assignment_revision && <TeacherChoices choices={data.teacher_choices} selected={editing.teachers.map((teacher) => teacher.actor_id)} disabled={busy} />}
           <div className="workspace-actions">
             <button type="submit" className="workspace-primary" disabled={busy}>
-              保存班级
+              保存
             </button>
             <button type="button" disabled={busy} onClick={() => setEditing(undefined)}>
               取消

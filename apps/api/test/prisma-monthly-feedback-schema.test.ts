@@ -7,10 +7,10 @@ test("monthly class reports persist tenant/campus, membership provenance and one
   const model = schema.match(/model MonthlyFeedbackReport \{[\s\S]*?\n\}/u)?.[0];
   assert.ok(model, "The persistent monthly feedback model is missing");
   assert.match(model, /@@id\(\[tenantId, campusId, id\]\)/u);
-  assert.match(
-    model,
-    /@@unique\(\[tenantId, campusId, classRef, month\], map: "monthly_feedback_reports_tenant_id_campus_id_class_ref_month_ke"\)/u,
-  );
+  assert.match(model, /discardedAt\s+DateTime\?.*@map\("discarded_at"\)/u);
+  const draftMigration = readFileSync("apps/api/prisma/migrations/202612110002_discard_workbench_drafts/migration.sql", "utf8");
+  assert.match(draftMigration, /CREATE UNIQUE INDEX class_monthly_active_period_key\s+ON public\.monthly_feedback_reports\(tenant_id,campus_id,class_ref,month\) WHERE discarded_at IS NULL/u);
+  assert.match(draftMigration, /class_monthly_discard_draft CHECK \(discarded_at IS NULL OR status IN \('DRAFT','RETURNED'\)\)/u);
   assert.match(model, /sources\s+Json/u);
   assert.match(model, /sourceVersion\s+Int/u);
   assert.match(model, /references: \[tenantId, membershipId, campusId\]/u);

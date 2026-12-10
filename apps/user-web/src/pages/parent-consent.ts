@@ -786,6 +786,7 @@ export class ParentConsentClient {
 }
 
 export class ParentInviteConsentClient {
+  private pendingApplicationVersion: number | null = null;
   private readonly fetcher: typeof fetch;
   private readonly baseUrl: string;
   private generation = 0;
@@ -908,6 +909,27 @@ export class ParentInviteConsentClient {
           ? "申请已提交，但暂未核对到最新状态。请刷新后重试。"
           : this.errorMessage(error),
       };
+    }
+  }
+
+  async withdrawBinding(): Promise<void> {
+    const applicationId = this.bindingId;
+    const version = this.pendingApplicationVersion;
+    if (!applicationId || version === null || this.value.status !== "READY" || this.value.bindingStatus !== "PENDING") return;
+    const generation = this.generation;
+    this.value = { ...this.value, status: "BUSY", message: "正在撤回绑定申请…" };
+    try {
+      const receipt = this.dataOf(await this.request("/api-local/guardian-binding/applications/" + applicationId + "/withdraw", {
+        method: "POST", body: JSON.stringify({ version }),
+      }));
+      if (!object(receipt) || receipt.id !== applicationId || receipt.status !== "WITHDRAWN" || receipt.version !== version + 1)
+        throw new LocalApiError("BINDING_NOT_READ_BACK");
+      await this.load(generation, "绑定申请已撤回。");
+      if (this.value.bindingStatus === "PENDING" && this.bindingId === applicationId)
+        throw new LocalApiError("BINDING_NOT_READ_BACK");
+    } catch (error) {
+      if (generation !== this.generation) return;
+      this.value = { ...this.value, status: "READY", message: this.errorMessage(error) };
     }
   }
 
@@ -1113,6 +1135,10 @@ export class ParentInviteConsentClient {
     this.candidates = candidates;
     this.selectedStudentId = selectedStudentId;
     this.bindingId = application.id;
+    const pending = application.status === "PENDING" && Array.isArray(rows)
+      ? rows.find(row => object(row) && row.id === application.id) : undefined;
+    this.pendingApplicationVersion = object(pending) && Number.isSafeInteger(pending.version) && Number(pending.version) > 0
+      ? Number(pending.version) : null;
     this.value = {
       status: "READY",
       bindingStatus,

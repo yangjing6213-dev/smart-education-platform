@@ -371,6 +371,41 @@ test(
         radius_m: 100,
         slots: rule.slots.map((s) => (s.slot === "AM_OUT" ? { ...s, open: "11:50" } : s)),
       });
+      const editDay = "2031-06-10";
+      await service.write(managerA, "rules", { ...rule, effective_date: editDay, radius_m: 100 });
+      const listRules = async () => ((await service.read(managerA, month)) as AdminAttendanceView).rules;
+      const initial = (await listRules()).find(row => row.effective_date === editDay)!;
+      const update = { action: "EDIT", rule_id: initial.id, rule: { ...rule, effective_date: editDay, radius_m: 50 } };
+      await assert.rejects(service.write(managerB, "rules", update), /CONFLICT/);
+      await service.write(managerA, "rules", update);
+      const edited = (await listRules()).find(row => row.effective_date === editDay)!;
+      assert.equal(edited.radius_m, 50);
+      assert.notEqual(edited.id, initial.id);
+      await assert.rejects(service.write(managerA, "rules", update), /CONFLICT/);
+      await service.write(managerA, "rules", { action: "DISABLE", rule_id: edited.id });
+      const disabled = (await listRules()).find(row => row.effective_date === editDay)!;
+      assert.equal(disabled.enabled, false);
+      await service.write(managerA, "rules", { action: "DELETE", rule_id: disabled.id });
+      assert.equal((await listRules()).some(row => row.effective_date === editDay), false);
+      // An active teacher is scheduled before an explicit enrollment is entered.
+      const scheduled = (await service.read(staffA, month)) as StaffAttendanceView;
+      assert.ok(scheduled.days.find(row => row.date === date)?.slots.some(slot => slot.status !== "EXEMPT"));
+      const scheduleDate = "2031-06-12";
+      const schedule = (mode: "WORK" | "REST" | "DEFAULT", revision: string | null) => ({
+        action: "SAVE_SCHEDULE", campus_id: a, teacher_id: teacher, month,
+        changes: [{ date: scheduleDate, mode, revision }],
+      });
+      await assert.rejects(service.write(managerB, "exception", schedule("REST", null)), /CONFLICT/);
+      await assert.rejects(service.write(staffA, "exception", schedule("REST", null)), /FORBIDDEN_SCOPE/);
+      await service.write(managerA, "exception", schedule("REST", null));
+      const rested = (await service.read(managerA, month)) as AdminAttendanceView;
+      assert.ok(rested.days.find(row => row.date === scheduleDate)?.slots.every(slot => slot.status === "EXEMPT"));
+      const revision = rested.exceptions.find(row => row.date === scheduleDate && row.teacher_id === teacher)?.revision;
+      assert.ok(revision);
+      await assert.rejects(service.write(managerA, "exception", schedule("WORK", null)), /CONFLICT/);
+      await service.write(managerA, "exception", schedule("DEFAULT", revision));
+      const defaultSchedule = (await service.read(staffA, month)) as StaffAttendanceView;
+      assert.ok(defaultSchedule.days.find(row => row.date === scheduleDate)?.slots.some(slot => slot.status !== "EXEMPT"));
       await service.write(managerA, "enroll", { teacher_id: teacher, start_date: date });
       await service.write(managerA, "exception", {
         date: "2031-06-06",

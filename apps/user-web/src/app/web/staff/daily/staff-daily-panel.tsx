@@ -1,5 +1,7 @@
 "use client";
 
+import { DiscardDraftButton } from "../discard-draft-button";
+
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { STAFF_DAILY_OPTIONS, type StaffDailyValues } from "../../../../local-synthetic/staff-daily";
@@ -283,6 +285,12 @@ export function StaffDailyPanel() {
                       {row.status === "RETURNED" ? "修改并重新提交" : "编辑草稿"}
                     </button>
                   ) : null}
+                  {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit") || row.actions.includes("resubmit")) && (
+                    <DiscardDraftButton
+                      kind="daily-reports" id={row.id} version={row.version} disabled={busy}
+                      className={styles.secondaryButton} onDiscarded={() => run(client => client.refresh())}
+                    />
+                  )}
                   {row.actions.includes("submit") ? (
                     <button
                       className={styles.primaryButton}

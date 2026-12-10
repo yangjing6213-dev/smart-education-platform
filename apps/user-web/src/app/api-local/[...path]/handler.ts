@@ -1,3 +1,4 @@
+import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteLearningSessions} from "../../../../../../packages/brand-assets/website-learning-session-proxy.ts";
@@ -159,6 +160,8 @@ function allowed(method: string, segments: readonly string[]): boolean {
   )
     return method === "POST";
   if (path === "/guardian-binding/applications") return method === "GET" || method === "POST";
+  if (segments[0] === "guardian-binding" && segments[1] === "applications" &&
+    segments.length === 4 && UUID.test(segments[2] ?? "") && segments[3] === "withdraw") return method === "POST";
   if (
     segments[0] === "staff" &&
     segments[1] === "library" &&
@@ -365,7 +368,12 @@ function validMonth(value: unknown): value is string {
   return typeof value === "string" && /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/u.test(value);
 }
 
+function workbenchDiscard(path: readonly string[], value: unknown) {
+  return path[0] === "staff" && path.length === 3 && parseWorkbenchDraftDiscard(value) !== null;
+}
+
 function validMonthlyBody(path: readonly string[], value: unknown): boolean {
+  if (workbenchDiscard(path, value)) return true;
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (path.length === 4) return keys.length === 1 && positiveVersion(value.version);
@@ -435,6 +443,7 @@ function monthlyPayload(value: unknown, listing: boolean) {
 }
 
 function validChildMonthlyBody(path: readonly string[], value: unknown): boolean {
+  if (workbenchDiscard(path, value)) return true;
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (path[0] === "parent") {
@@ -939,6 +948,11 @@ async function handle(request: Request, context: RouteContext): Promise<Response
           response.status,
           responseHeaders,
         );
+      }
+      if (workbenchDiscard(path, body.value)) {
+        const data = isRecord(payload) ? payload.data : undefined;
+        return isRecord(data) && data.discarded === true ? json({ data: { discarded: true } }, response.status)
+          : error(502, "INVALID_LOCAL_API_RESPONSE");
       }
       const data = isChildMonthly
         ? childMonthlyPayload(

@@ -539,7 +539,7 @@ export default function ParentHomePage() {
                 disabled={refreshing || controlBusy}
                 onClick={() => openParentFixedLearning(selectedStudent.studentId)}
               >
-                固定题目练习
+                进入固定题目练习
               </Button>
             </View>
           ) : null}

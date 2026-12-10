@@ -169,6 +169,28 @@ export default function StaffHealthReportPage() {
     });
   }
 
+  async function discardDraft() {
+    if (!draft || draft.status !== "DRAFT") return;
+    await runHealthIncidentSingleFlight(inFlight, async () => {
+      setBusy(true);
+      try {
+        const choice = await Taro.showModal({ title: "删除草稿", content: "删除后可重新填写健康事项。" });
+        if (!choice.confirm || !mounted.current) return;
+        await client.discardStaffDraft(draft.id, draft.version);
+        if (!mounted.current) return;
+        setSavedDrafts(rows => rows.filter(row => row.id !== draft.id));
+        setDraft(null);
+        setResumeIndex(-1);
+        setNewRecordSelected(true);
+        setMessage("健康事项草稿已删除。");
+      } catch (error) {
+        if (mounted.current) setMessage(errorMessage(error));
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    });
+  }
+
   async function submitDraft() {
     if (!draft || draft.status !== "DRAFT") return;
     await runHealthIncidentSingleFlight(inFlight, async () => {
@@ -289,6 +311,8 @@ export default function StaffHealthReportPage() {
           >
             提交审核
           </Button>
+          {draft?.status === "DRAFT" && <Button className="health-report-button health-report-button-secondary"
+            disabled={busy} onClick={() => void discardDraft()}>删除草稿</Button>}
         </View>
         <Text className="health-report-message">{message}</Text>
         {draft ? (

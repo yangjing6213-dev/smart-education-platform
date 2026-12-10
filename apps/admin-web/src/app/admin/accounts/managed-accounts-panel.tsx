@@ -103,6 +103,7 @@ export function ManagedAccountsPanel() {
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<ManagedRole>("GUARDIAN");
   const [password, setPassword] = useState("");
+  const [createError, setCreateError] = useState("");
   const [message, setMessage] = useState("正在读取账号和机构范围…");
   const [busy, setBusy] = useState(false);
   const [editDetail, setEditDetail] = useState<ManagedAccountEditDetail>();
@@ -171,6 +172,7 @@ export function ManagedAccountsPanel() {
     if (busy || !id || id === campusId || !campuses?.campuses.some(c => c.id === id)) return;
     setBusy(true);
     setMessage("正在切换校区并重新读取账号名单…");
+    setCreateError("");
     setDirectory(undefined);setRows([]);setStudentId("");setRelation("");setPhone("");setConfirmed(false);setPassword("");
     try {
       await switchWebsiteCampus(true, id);
@@ -182,10 +184,21 @@ export function ManagedAccountsPanel() {
     }
   }
 
+  function showCreateValidation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input = event.currentTarget.querySelector<HTMLInputElement | HTMLSelectElement>("input:invalid, select:invalid");
+    if (!input || event.target !== input) return;
+    const label = input.labels?.[0]?.textContent?.trim();
+    setCreateError(input.validity.patternMismatch && input.title ? input.title : label ? "请填写" + label + "。" : "请补全账号资料。");
+    input.focus();
+  }
+
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!tenantId || !campusId || !directory || campusId!==directory.campus.id) return;
+    if (busy || !tenantId || !campusId || !directory || campusId!==directory.campus.id) return;
+    setCreateError("");
     setBusy(true);
+    let created = false;
     try {
       const value = await request(
         `identity/managed-accounts?tenant_id=${encodeURIComponent(tenantId)}`,
@@ -193,14 +206,15 @@ export function ManagedAccountsPanel() {
         { username: username.trim(), display_name: displayName.trim(), role, password,campus_id:campusId,
           ...(role==="GUARDIAN"?{guardian:{student_id:studentId,relation:relation.trim(),phone:phone.trim(),confirmed}}:{}) },
       );
-      if (!isManagedAccount(value)) throw new Error("账号已创建，但响应内容无法确认。请刷新列表核对。");
+      if (!isManagedAccount(value)) throw new Error("创建结果暂时无法确认，请刷新列表核对。");
+      created = true;
       setUsername("");
       setDisplayName("");
       setPassword("");setStudentId("");setRelation("");setPhone("");setConfirmed(false);
       await loadRows(tenantId);
       setMessage("账号已创建。初始密码不会显示在列表中。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "账号创建未能完成。");
+      setCreateError(created ? "账号已创建，请刷新列表查看。" : error instanceof Error ? error.message : "账号创建未能完成。");
     } finally {
       setBusy(false);
     }
@@ -329,7 +343,8 @@ export function ManagedAccountsPanel() {
           <section className={styles.card} aria-labelledby="managed-account-create-title">
             <h2 id="managed-account-create-title">创建账号</h2>
             <p>新账号归入所选校区。老师的负责班级在「班级清单」设置。</p>
-            <form className={styles.form} onSubmit={(event) => void createAccount(event)}>
+            <form className={styles.form} onSubmit={(event) => void createAccount(event)}
+              onInvalid={showCreateValidation} onChange={() => { if (createError) setCreateError(""); }}>
               <label htmlFor="managed-account-campus">所属校区</label>
               <select id="managed-account-campus" value={campusId} onChange={e=>void selectCampus(e.currentTarget.value)} required disabled={busy}>
                 <option value="">请选择校区</option>
@@ -356,7 +371,12 @@ export function ManagedAccountsPanel() {
               <label htmlFor="managed-account-password">初始密码</label>
               <input id="managed-account-password" type="password" autoComplete="new-password" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" title="密码须包含英文字母和数字" value={password} onChange={(event) => setPassword(event.currentTarget.value)} required />
               <p className={styles.help}>用户名至少 6 个字符。密码须包含英文字母和数字。</p>
-              <button className={styles.primary} type="submit" disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
+              <div className={styles.createActions}>
+                <button className={styles.primary} type="submit"
+                  aria-describedby={createError ? "managed-account-create-error" : undefined}
+                  disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
+                {createError && <p className={styles.createError} id="managed-account-create-error" role="alert">{createError}</p>}
+              </div>
             </form>
           </section>
         </>

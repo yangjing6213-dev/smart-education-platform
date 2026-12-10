@@ -16,6 +16,7 @@ export function ClassDirectory() {
     [name, setName] = useState(""),
     [editing, setEditing] = useState<DirectoryClassRow>(),
     [query, setQuery] = useState(""),
+    [creating, setCreating] = useState(false),
     [teachers, setTeachers] = useState<string[]>([]);
   async function refresh() {
     const session = await inviteSession.restore();
@@ -61,12 +62,29 @@ export function ClassDirectory() {
       setEditing(undefined);
       setName("");
       setTeachers([]);
+      setCreating(false);
       setMessage("已保存，班级清单与名单已同步。");
     } catch {
       setMessage("未能保存，名称可能已使用或版本已更新，请刷新后重试。");
     } finally {
       setBusy(false);
     }
+  }
+  async function archive(row: DirectoryClassRow) {
+    if (busy || !data) return;
+    setBusy(true);
+    try {
+      const confirm = await Taro.showModal({ title: "删除班级", content: "该班将从当前清单移除，历史记录保留。" });
+      if (!confirm.confirm) return;
+      const result = await inviteSession.postAuthenticated("/admin/directory/classes/archive", {
+        class_ref: row.ref, campus_id: data.campus.id, version: row.version,
+      }) as { saved?: boolean } | null;
+      if (result?.saved !== true) throw new Error();
+      await refresh();
+      setEditing(undefined);
+      setMessage("班级已归档。");
+    } catch { setMessage("请核对班级是否还有学生或负责老师，再刷新清单。"); }
+    finally { setBusy(false); }
   }
   return (
     <View className="community-mini mini-workspace">
@@ -75,9 +93,15 @@ export function ClassDirectory() {
         <Text>创建班级，分配负责老师，查看在园人数。</Text>
       </View>
       <Text className="mini-status">{message}</Text>
-      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
-        刷新清单
-      </Button>
+      <View className="mini-action-grid">
+        {data && <Button className="mini-primary" disabled={busy} onClick={() => {
+          setEditing(undefined);
+          setName("");
+          setTeachers([]);
+          setCreating(!creating || !!editing);
+        }}>创建班级</Button>}
+        <Button disabled={busy} onClick={() => void load()}>刷新清单</Button>
+      </View>
       {data && (
         <>
           <Input
@@ -87,42 +111,7 @@ export function ClassDirectory() {
             value={query}
             onInput={(e) => setQuery(e.detail.value)}
           />
-          {data.classes
-            .filter(
-              (c) =>
-                !query.trim() ||
-                [c.name, ...c.teachers.map((t) => t.name)].some((v) => v.includes(query.trim())),
-            )
-            .map((c) => (
-              <View className="mini-community-row" key={c.ref}>
-                <Text className="mini-section-title">{c.name}</Text>
-                <Text>校区：{data.campus.name}</Text>
-                <Text>负责老师：{c.teachers.map((t) => t.name).join("、") || "待分配老师"}</Text>
-                <Text>
-                  在园 {c.students} 人 · 正常 {c.normal} · 请假 {c.on_leave} · 退园 {c.withdrawn}
-                </Text>
-                <Button
-                  disabled={busy}
-                  onClick={() => {
-                    setEditing(c);
-                    setName(c.name);
-                    setTeachers(c.teachers.map((teacher) => teacher.actor_id));
-                  }}
-                >
-                  编辑班级
-                </Button>
-                <Button
-                  onClick={() =>
-                    void Taro.navigateTo({
-                      url: "/pages/admin/campus-people/index?class=" + encodeURIComponent(c.ref),
-                    })
-                  }
-                >
-                  查看名单
-                </Button>
-              </View>
-            ))}
-          {!data.classes.length && <Text>当前校区暂无班级。</Text>}
+          {(creating || editing) && (
           <View className="mini-community-row">
             <Text className="mini-section-title">{editing ? "编辑班级" : "创建班级"}</Text>
             <Text>在当前校区选择负责老师。班级权限将随保存更新。</Text>
@@ -144,12 +133,13 @@ export function ClassDirectory() {
               disabled={busy || !name.trim()}
               onClick={() => void save()}
             >
-              {editing ? "保存班级" : "创建班级"}
+              {editing ? "保存班级" : "确认创建"}
             </Button>
-            {editing && (
+            {(
               <Button
                 disabled={busy}
                 onClick={() => {
+                  setCreating(false);
                   setEditing(undefined);
                   setName("");
                   setTeachers([]);
@@ -159,6 +149,46 @@ export function ClassDirectory() {
               </Button>
             )}
           </View>
+          )}
+          {data.classes
+            .filter(
+              (c) =>
+                !query.trim() ||
+                [c.name, ...c.teachers.map((t) => t.name)].some((v) => v.includes(query.trim())),
+            )
+            .map((c) => (
+              <View className="mini-community-row" key={c.ref}>
+                <Text className="mini-section-title">{c.name}</Text>
+                <Text>校区：{data.campus.name}</Text>
+                <Text>负责老师：{c.teachers.map((t) => t.name).join("、") || "待分配老师"}</Text>
+                <Text>
+                  在园 {c.students} 人 · 正常 {c.normal} · 请假 {c.on_leave} · 退园 {c.withdrawn}
+                </Text>
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    setEditing(c);
+                    setCreating(false);
+                    setName(c.name);
+                    setTeachers(c.teachers.map((teacher) => teacher.actor_id));
+                  }}
+                >
+                  编辑班级
+                </Button>
+                <Button
+                  onClick={() =>
+                    void Taro.navigateTo({
+                      url: "/pages/admin/campus-people/index?class=" + encodeURIComponent(c.ref),
+                    })
+                  }
+                >
+                  查看名单
+                </Button>
+                {c.students === 0 && c.teachers.length === 0 && <Button disabled={busy}
+                  onClick={() => void archive(c)}>删除班级</Button>}
+              </View>
+            ))}
+          {!data.classes.length && <Text>当前校区暂无班级。</Text>}
         </>
       )}
       <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>

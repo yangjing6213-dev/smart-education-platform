@@ -552,6 +552,25 @@ export class PrismaHealthIncidentReviewService
     }
   }
 
+  public discard(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown) {
+    const input = versionBody(body);
+    return this.prisma.$transaction(async database => {
+      const staff = await resolveStaff(database, context, "health:create");
+      const record = await findScoped(database, staff, incidentId);
+      if (record.createdByMembershipId !== staff.membershipId) throw forbidden();
+      versionMatches(record, input.version);
+      const result = await database.healthIncident.updateMany({
+        where: {
+          ...scopedWhere(staff, incidentId), createdByMembershipId: staff.membershipId,
+          version: input.version, status: "DRAFT", published: false,
+        },
+        data: { status: "WITHDRAWN", updatedByMembershipId: staff.membershipId, version: { increment: 1 } },
+      });
+      if (result.count !== 1) throw conflict();
+      return { discarded: true };
+    });
+  }
+
   public review(
     context: StaffHealthIncidentReviewContext,
     incidentId: string,

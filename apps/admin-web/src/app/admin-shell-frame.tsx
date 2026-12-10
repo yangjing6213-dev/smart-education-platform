@@ -156,7 +156,7 @@ export function AdminShellFrame({
         <div className="admin-workspace-bar">
           <span>校区管理工作台</span>
           {campusDirectory && <AdminPeopleSearch />}
-          <nav aria-label="管理快捷入口"><Link href={homeHref} prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
+          <nav aria-label="管理快捷入口"><Link href="/home" prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
         </div>
         {currentRoute && currentPath !== "/admin/workbench" ? (
           <WebsiteBreadcrumb

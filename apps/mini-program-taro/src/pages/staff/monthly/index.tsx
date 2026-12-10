@@ -2,6 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
+import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
@@ -465,6 +466,11 @@ export default function StaffMonthlyPage() {
                     {record.status === "DRAFT" ? "编辑草稿" : "核对并修改"}
                   </Button>
                 ) : null}
+                {(record.status === "DRAFT" || record.status === "RETURNED") && (record.actions.includes("edit")) && (
+                  <DiscardDraftButton path={"/staff/monthly-feedback/" + record.id} version={record.version}
+                    patch={inviteSession.patchAuthenticated} disabled={!!editing}
+                    onDiscarded={() => void perform()} />
+                )}
                 {record.actions.includes("submit") ? (
                   <Button
                     className="staff-monthly-button"

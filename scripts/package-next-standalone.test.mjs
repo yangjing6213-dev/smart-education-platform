@@ -147,6 +147,12 @@ test("a built guide cannot be packaged with missing screenshots", () => {
   rejectWithoutOutput(f, /USAGE_GUIDE_SCREENSHOT_MISSING/u);
 });
 
+test("a built welcome page cannot be packaged without its approved video and poster", () => {
+  const f = fixture("user-web");
+  write(path.join(f.standalone, "apps/user-web/.next/server/app/page.js"), "");
+  rejectWithoutOutput(f, /WELCOME_MEDIA_MISSING/u);
+});
+
 test("existing destinations are rejected without overwriting their contents", () => {
   const f = fixture();
   write(path.join(f.options.destination, "keep.txt"), "keep");

@@ -84,7 +84,7 @@ function validCreateBody(value: unknown): boolean {
 }
 
 function validBody(
-  action: "submit" | "review" | "supplement" | "publish" | "revoke",
+  action: "submit" | "discard" | "review" | "supplement" | "publish" | "revoke",
   value: unknown,
 ) {
   if (!record(value)) return false;
@@ -268,6 +268,16 @@ export class StaffHealthIncidentReviewController {
     return this.mutate("submit", request, response, incidentId, body);
   }
 
+  @Post(":incidentId/discard")
+  public async discard(
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+    @Param("incidentId") incidentId: string,
+    @Body() body: unknown,
+  ): Promise<unknown> {
+    return this.mutate("discard", request, response, incidentId, body);
+  }
+
   @Post(":incidentId/supplement")
   public async supplement(
     @Req() request: ApiHttpRequest,
@@ -299,7 +309,7 @@ export class StaffHealthIncidentReviewController {
   }
 
   private async mutate(
-    action: "submit" | "review" | "supplement" | "publish" | "revoke",
+    action: "submit" | "discard" | "review" | "supplement" | "publish" | "revoke",
     request: ApiHttpRequest,
     response: ApiHttpResponse,
     incidentId: string,
@@ -308,7 +318,7 @@ export class StaffHealthIncidentReviewController {
     const requestId = randomUUID();
     if (!UUID.test(incidentId) || !validBody(action, body))
       return responseError(response, 400, "VALIDATION_FAILED", requestId);
-    const capability = `health:${action}` as Capability;
+    const capability = action === "discard" ? "health:create" : `health:${action}` as Capability;
     const allowed = await this.authorize(request, capability);
     if (!allowed.ok) return responseError(response, allowed.status, allowed.code, requestId);
     if (Object.keys(request.query).length > 0)

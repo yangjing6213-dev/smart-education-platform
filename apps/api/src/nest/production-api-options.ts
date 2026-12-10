@@ -26,7 +26,7 @@ function configuredDirectory():PrivateDirectory|undefined {
     return new PrivateDirectory(key);
   } catch {throw new Error("Directory encryption configuration is unavailable.");}
 }
-function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
+function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" | "campus-file-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
   const file=process.env.CAMPUS_CONTENT_PRIVATE_KEY_FILE;
   if(!file)return;
   try {
@@ -47,6 +47,7 @@ import { PrismaStaffDailyService } from "../modules/staff-daily/prisma-staff-dai
 import { PrismaMonthlyFeedbackService } from "../modules/monthly-feedback/prisma-monthly-feedback.service.js";
 import { PrismaChildMonthlyService } from "../modules/monthly-feedback/prisma-child-monthly.service.js";
 import { PrismaStaffTaskWorkbenchService } from "../modules/tasks/prisma-staff-task-workbench.service.js";
+import { PrismaCampusFilesService } from "../modules/campus-content/prisma-campus-files.service.js";
 import { PrismaStaffLibraryOperations } from "../modules/staff-library/prisma-staff-library.js";
 import { PrismaNoticeService } from "../modules/notices/prisma-notice.service.js";
 import { PrismaParentLearningSummaryService } from "../modules/learning/prisma-parent-learning-summary.service.js";
@@ -79,6 +80,7 @@ export function createProductionApiOptions(
   const operationAudit=new PrismaOperationAuditService(prisma);
   const directory = configuredDirectory();
   const contentMedia = configuredCampusContent();
+  const campusFileCrypto = configuredCampusContent("campus-file-v1");
   const campusMediaService=contentMedia?new PrismaCampusMediaService(prisma,contentMedia):undefined;
   const healthIncidentReviewService = new PrismaHealthIncidentReviewService(prisma);
   const noticeService = new PrismaNoticeService(prisma);
@@ -94,6 +96,7 @@ export function createProductionApiOptions(
     ...(directory?{campusGovernanceOperations:new PrismaCampusGovernanceService(prisma,directory)}:{}),
     ...(campusMediaService ? { campusContentOperations: {
       media: campusMediaService,
+      ...(campusFileCrypto ? { files: new PrismaCampusFilesService(prisma, campusFileCrypto) } : {}),
       links: campusMediaService,
       activities: new PrismaCampusActivityService(prisma),
       gallery: new PrismaCampusGalleryService(prisma, process.env.LICENSING_LEGACY_PUBLIC_REF, owner?.tenant_id),

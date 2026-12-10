@@ -223,3 +223,30 @@
 .mapPicker summary { cursor: pointer; font-weight: 650; }
 .mapPicker label { margin-block: 12px; }
 .mapPicker button { margin-block-end: 4px; }
+.ruleCards { display: grid; gap: 1rem; }
+.ruleCards h2 { margin: .4rem 0 0; }
+.ruleCardHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.ruleCardHeader h3 { margin: 0; }
+.ruleCardHeader > span { color: #365d3d; }
+.ruleFacts, .ruleSlots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .8rem; }
+.ruleFacts dt, .ruleSlots span { color: #52675a; }
+.ruleFacts dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
+.ruleSlots { margin: 1rem 0; }
+.ruleSlots > div { display: grid; gap: .3rem; padding: .7rem .8rem; background: #f5f8f0; border: 1px solid #e0e9da; border-radius: 9px; }
+.scheduleLink { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem .8rem; color: #234b36; font-weight: 650; }
+.scheduleGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, .8vw, 10px); margin: 1rem 0; }
+.weekLabel { text-align: center; color: #466352; padding-bottom: .3rem; }
+.scheduleDay {
+  min-height: 56px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding-block: .4rem;
+  color: #466352;
+  background: #f5f7f2;
+  border: 1px solid #dce6d4;
+  border-radius: 8px;
+}
+.scheduleDay[data-working="true"] { color: #214d31; background: #e5f2df; border-color: #a5c69b; }
+.scheduleDay input { accent-color: #32633c; margin: 0; }
+.scheduleDay:focus-within { outline: 2px solid #32633c; }

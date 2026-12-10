@@ -37,6 +37,8 @@ export default defineAppConfig({
     "pages/admin/supplies/index",
     "pages/admin/statistics/index",
     "pages/admin/staff-credentials/index",
+    "pages/admin/campus-files/index",
+    "pages/admin/learning/index",
     "pages/admin/audit/index",
     "pages/staff/pickup/index",
     "pages/staff/care-record/index",

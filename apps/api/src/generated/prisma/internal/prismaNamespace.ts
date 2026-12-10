@@ -6831,7 +6831,8 @@ export const MonthlyFeedbackReportScalarFieldEnum = {
   createdByMembershipId: 'createdByMembershipId',
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  discardedAt: 'discardedAt'
 } as const
 
 export type MonthlyFeedbackReportScalarFieldEnum = (typeof MonthlyFeedbackReportScalarFieldEnum)[keyof typeof MonthlyFeedbackReportScalarFieldEnum]
@@ -6871,7 +6872,8 @@ export const ChildMonthlyReportScalarFieldEnum = {
   createdByMembershipId: 'createdByMembershipId',
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  discardedAt: 'discardedAt'
 } as const
 
 export type ChildMonthlyReportScalarFieldEnum = (typeof ChildMonthlyReportScalarFieldEnum)[keyof typeof ChildMonthlyReportScalarFieldEnum]
@@ -6923,7 +6925,8 @@ export const StaffDailyReportScalarFieldEnum = {
   createdByMembershipId: 'createdByMembershipId',
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  discardedAt: 'discardedAt'
 } as const
 
 export type StaffDailyReportScalarFieldEnum = (typeof StaffDailyReportScalarFieldEnum)[keyof typeof StaffDailyReportScalarFieldEnum]

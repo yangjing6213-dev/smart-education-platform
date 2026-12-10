@@ -2,6 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
+import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
@@ -466,6 +467,11 @@ export default function StaffChildMonthlyPage() {
                     修改草稿
                   </Button>
                 ) : null}
+                {(record.status === "DRAFT" || record.status === "RETURNED") && (record.actions.includes("edit")) && (
+                  <DiscardDraftButton path={"/staff/child-monthly-reports/" + record.id} version={record.version}
+                    patch={inviteSession.patchAuthenticated} disabled={!!editing}
+                    onDiscarded={() => void perform()} />
+                )}
                 {record.actions.includes("submit") ? (
                   <Button className="child-monthly-button" disabled={!!editing || context.current.busy || record.sourceCounts.GROWTH_RECORD + record.sourceCounts.ATTENDANCE_OVERVIEW === 0} onClick={() => void submit(record)}>
                     提交负责人审核

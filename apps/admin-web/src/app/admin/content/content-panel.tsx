@@ -18,7 +18,6 @@ import { statisticsToday } from "../../../../../../packages/contracts/src/campus
 import styles from "./content-panel.module.css";
 import {GalleryPanel} from "./gallery-panel";
 import { CampusIntroductionPanel } from "../home-content/campus-introduction-panel";
-import {ContentLinksPanel} from "./links-panel";
 type Mode = "files" | "activities" | "publishing";
 type Confirmation =
   | { kind: "media"; row: CampusMediaRow; action: CampusMediaCommand["action"] }
@@ -463,7 +462,6 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
       ) : null}
       {data && mode === "files" ? (
         <>
-          <ContentLinksPanel media={data.media}/>
           <section className={styles.card}>
             <h2>上传素材</h2>
             <p>
@@ -505,7 +503,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
               </button>
             </form>
           </section>
-          <section className={styles.list} aria-label="校区素材">
+          <section className={styles.list} aria-label="展示文件">
             <h2>素材 {data.media.length} / 200</h2>
             {data.media.length === 0 ? (
               <p>当前校区还没有上传素材。</p>
@@ -716,7 +714,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                   新建活动
                 </button>
               ) : (
-                <a href="/admin/activities">前往活动编辑</a>
+                <a className="workspace-button" href="/admin/activities">编辑活动</a>
               )}
             </div>
             {data.activities.length === 0 ? (
@@ -939,7 +937,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                         ))}
                     </select>
                   </label>
-                  <a href="/admin/resources#campus-files">打开素材管理</a>
+                  <a className="workspace-button" href="/admin/files">管理展示文件</a>
                 </fieldset>
                 <label>
                   内部备注（不会公开）

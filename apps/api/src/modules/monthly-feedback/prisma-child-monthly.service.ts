@@ -333,6 +333,7 @@ export class PrismaChildMonthlyService {
       const actors = await staffAccess(db, context, "feedback:read");
       const reports = await db.childMonthlyReport.findMany({
         where: {
+          discardedAt: null,
           OR: actors.map((actor) => ({
             tenantId: actor.tenantId,
             campusId: actor.campusId,
@@ -419,6 +420,31 @@ export class PrismaChildMonthlyService {
   public edit(context: MonthlyFeedbackContext, id: string, body: unknown) {
     return this.change(context, id, body, "edit");
   }
+  public discard(context: MonthlyFeedbackContext, id: string, version: number) {
+    return this.transaction(async (db) => {
+      if (!uuid(id)) return fail("VALIDATION_FAILED");
+      const staff = await staffAccess(db, context, "feedback:create");
+      const report = await db.childMonthlyReport.findFirst({
+        where: {
+          id,
+          discardedAt: null,
+          OR: staff.map(actor => ({ ...scoped(actor), createdByMembershipId: actor.membershipId })),
+        },
+        include,
+      });
+      if (!report) return fail("NOT_FOUND_SCOPED");
+      const actor = staff.find(a => a.tenantId === report.tenantId && a.campusId === report.campusId &&
+        a.membershipId === report.createdByMembershipId && matchesCampusClass(a, report.classRef))!;
+      if (report.version !== version || !["DRAFT", "RETURNED"].includes(report.status) || report.publicationVersion !== 0)
+        return fail("CONFLICT_STATE");
+      await save(db, report, actor.actorId, "DISCARD", {
+        discardedAt: new Date(),
+        updatedByMembershipId: actor.membershipId,
+      });
+      return { ok: true as const, data: { discarded: true } };
+    });
+  }
+
   public submit(context: MonthlyFeedbackContext, id: string, body: unknown) {
     return this.change(context, id, body, "submit");
   }
@@ -457,6 +483,7 @@ export class PrismaChildMonthlyService {
       const report = await db.childMonthlyReport.findFirst({
         where: {
           id,
+          discardedAt: null,
           OR: actors.map((actor) => ({
             ...scoped(actor),
             student: { status: "ACTIVE", ...campusClassWhere(actor) },
@@ -566,6 +593,7 @@ export class PrismaChildMonthlyService {
       const relationship = await parentAccess(db, scope, relationshipId);
       const reports = await db.childMonthlyReport.findMany({
         where: {
+          discardedAt: null,
           tenantId: relationship.tenantId,
           campusId: relationship.campusId,
           studentId: relationship.studentId,

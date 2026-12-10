@@ -4,7 +4,7 @@ import { AdminShell } from "../../admin-shell";
 import { StaffCredentialsPanel } from "./staff-credentials-panel";
 import styles from "./staff-credentials.module.css";
 
-export const metadata: Metadata = { title: "老师资格证照" };
+export const metadata: Metadata = { title: "资格证管理" };
 
 type PageProps = Readonly<{
   searchParams: Promise<{ localServicePort?: string }>;
@@ -24,7 +24,7 @@ export default async function StaffCredentialsPage({ searchParams }: PageProps) 
 
         <header className={styles.header} data-page-hero>
 
-          <h1>老师资格证照</h1>
+          <h1>资格证管理</h1>
           <p>查看校区内固定示例资格材料，并维护签发与到期日期。</p>
 
         </header>

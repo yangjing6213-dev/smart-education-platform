@@ -11,6 +11,10 @@ import {
   type StaffCredentialRow,
 } from "../../../../../../packages/contracts/src/staff-credentials";
 import styles from "./staff-credentials.module.css";
+const photoMimes = ["image/png", "image/jpeg", "image/webp"];
+const photoFits = (file: File) => file.size > 0 && file.size <= 3145728 && photoMimes.includes(file.type);
+const photoFormatMessage = "请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。";
+
 function fields(form: HTMLFormElement) {
   const v = new FormData(form);
   return {
@@ -67,7 +71,7 @@ export function PersistentStaffCredentialsPanel() {
     [preview, setPreview] = useState<{ id: string; failed: boolean }>();
   const active = useRef(false),
     inFlight = useRef(false);
-  async function run(tail = "", body?: unknown, photo?: { file: File; version: number }) {
+  async function run(tail = "", body?: unknown, photo?: { file: File; version?: number }) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -78,7 +82,12 @@ export function PersistentStaffCredentialsPanel() {
         method: body || photo ? "POST" : "GET",
         cache: "no-store",
         ...(photo
-          ? { headers: { "content-type": photo.file.type, "x-photo-version": String(photo.version) }, body: photo.file }
+          ? {
+            headers: photo.version === undefined
+              ? { "content-type": photo.file.type, "x-credential-draft": JSON.stringify(body) }
+              : { "content-type": photo.file.type, "x-photo-version": String(photo.version) },
+            body: photo.file,
+          }
           : body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
       });
       if (!response.ok)
@@ -100,11 +109,12 @@ export function PersistentStaffCredentialsPanel() {
       if (!value) throw new Error("材料响应不正确，请刷新核对。");
       if (active.current) {
         setData(value);
-        setMessage(photo ? "证照照片已保存。" : body ? "资格材料已保存，修改历史已保留。" : "");
+        setMessage(tail.endsWith("/void") ? "资格材料已作废。" : photo && body ? "资格材料及照片已保存。" : photo ? "证照照片已保存。" : body ? "资格材料已保存，修改历史已保留。" : "");
+        return true;
       }
     } catch (error) {
       if (active.current) {
-        setData(null);
+        if (!body && !photo) setData(null);
         setMessage(error instanceof Error ? error.message : "暂时无法处理。");
       }
     } finally {
@@ -132,8 +142,16 @@ export function PersistentStaffCredentialsPanel() {
       setMessage("请选择有效人员和日期，到期日期不能早于签发日期。");
       return;
     }
+    const chosen = v.get("photo");
+    const photo = chosen instanceof File && chosen.name ? chosen : undefined;
+    if (photo && !photoFits(photo)) {
+      setMessage(photoFormatMessage);
+      return;
+    }
     if (window.confirm("确认登记这项资格材料？期限仅作提醒，不会改变人员权限。"))
-      void run("", input);
+      void run("", input, photo ? { file: photo } : undefined).then((saved) => {
+        if (saved) form.reset();
+      });
   }
   function edit(e: FormEvent<HTMLFormElement>, row: StaffCredentialRow) {
     e.preventDefault();
@@ -147,8 +165,8 @@ export function PersistentStaffCredentialsPanel() {
   function uploadPhoto(event: FormEvent<HTMLFormElement>, row: StaffCredentialRow) {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get("photo");
-    if (!(file instanceof File) || file.size < 1 || file.size > 3145728 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setMessage("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。");
+    if (!(file instanceof File) || !photoFits(file)) {
+      setMessage(photoFormatMessage);
       return;
     }
     void run("/" + row.id + "/photo", undefined, { file, version: row.version });
@@ -157,7 +175,7 @@ export function PersistentStaffCredentialsPanel() {
   return (
     <main className={styles.page} data-staff-credentials>
       <header className={styles.header} data-page-hero>
-        <h1>老师资格证照</h1>
+        <h1>资格证管理</h1>
         <p>按当前校区管理老师资格材料、责任岗位与日期，保留每次修改历史。</p>
       </header>
       <section className={styles.panel}>
@@ -169,7 +187,7 @@ export function PersistentStaffCredentialsPanel() {
             disabled={busy}
             onClick={() => void run()}
           >
-            刷新资格材料
+            刷新
           </button>
         </div>
         <p className={styles.notice}>
@@ -215,6 +233,10 @@ export function PersistentStaffCredentialsPanel() {
                   </select>
                 </label>
                 <DateFields disabled={busy} />
+                <label>
+                  资格证照片（选填，最大 3 MB）
+                  <input type="file" name="photo" accept={photoMimes.join(",")} disabled={busy} />
+                </label>
                 <button className={styles.primaryButton} disabled={busy} type="submit">
                   登记材料
                 </button>
@@ -268,6 +290,10 @@ export function PersistentStaffCredentialsPanel() {
                   ) : (
                     <p>所属人员当前未启用，保留历史供核对。</p>
                   )}
+                  <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => {
+                    if (window.confirm("作废这份资格材料？该材料会从有效列表移除，机构操作记录保留。"))
+                      void run("/" + row.id + "/void", { discard: true, version: row.version });
+                  }}>作废材料</button>
                   <details className={styles.edit} onToggle={(event) => {
                     if (!event.currentTarget.open && preview?.id === row.id) setPreview(undefined);
                   }}>
@@ -275,7 +301,7 @@ export function PersistentStaffCredentialsPanel() {
                     {available.some((person) => person.id === row.staffId) && (
                       <form onSubmit={(event) => uploadPhoto(event, row)}>
                         <label>选择照片（最大 3 MB）<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required disabled={busy} /></label>
-                        <button className={styles.primaryButton} disabled={busy} type="submit">保存证照照片</button>
+                        <button className={styles.primaryButton} disabled={busy} type="submit">保存照片</button>
                       </form>
                     )}
                     <button className={styles.secondaryButton} disabled={busy} type="button"

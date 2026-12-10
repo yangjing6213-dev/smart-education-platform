@@ -152,7 +152,7 @@ test(
         if (server.exitCode !== null)
           throw new Error("Isolated Next service exited; inspect local sanitized log.");
         try {
-          const response = await fetch(baseUrl + "/admin/institution", {
+          const response = await fetch(baseUrl + "/admin/learning", {
             signal: AbortSignal.timeout(1500),
           });
           if (response.ok) {
@@ -168,7 +168,7 @@ test(
       browser = await chromium.launch({ headless: true });
       const unhydrated = await browser.newContext({ javaScriptEnabled: false });
       const unhydratedPage = await unhydrated.newPage();
-      await unhydratedPage.goto(baseUrl + "/admin/login?next=%2Fadmin%2Finstitution");
+      await unhydratedPage.goto(baseUrl + "/admin/login?next=%2Fadmin%2Flearning");
       assert.equal(await unhydratedPage.locator("#admin-login-username").isDisabled(), true);
       assert.equal(await unhydratedPage.locator("#admin-login-password").isDisabled(), true);
       assert.equal(
@@ -189,15 +189,14 @@ test(
       const page = await context.newPage();
       activePage = page;
       const panel = page.locator("[data-learning-institution-setting]");
-      await page.goto(baseUrl + "/admin/institution");
-      await panel.locator('a[href*="/admin/login"]').click();
+      await page.goto(baseUrl + "/admin/login?next=%2Fadmin%2Flearning");
       await page.locator("#admin-login-username").fill("a310-owner");
       await page.locator("#admin-login-password").fill(password);
       await page.getByRole("button", { name: "登录", exact: true }).click();
-      await page.waitForURL("**/admin/institution");
+      await page.waitForURL("**/admin/learning");
       await page.locator('[data-learning-institution-setting-state="READY"]').waitFor();
       const stale = await context.newPage();
-      await stale.goto(baseUrl + "/admin/institution");
+      await stale.goto(baseUrl + "/admin/learning");
       await stale.locator('[data-learning-institution-setting-state="READY"]').waitFor();
       await panel.getByRole("button", { name: "开启学习辅助", exact: true }).dblclick();
       await panel.getByText("本校区已保存开启设置。", { exact: true }).waitFor();
@@ -215,7 +214,7 @@ test(
       await page.reload();
       await panel.getByRole("button", { name: "关闭学习辅助", exact: true }).waitFor();
       await page.goto(baseUrl + "/admin/login");
-      await page.goto(baseUrl + "/admin/institution");
+      await page.goto(baseUrl + "/admin/learning");
       await panel.getByRole("button", { name: "关闭学习辅助", exact: true }).waitFor();
       for (const width of [1365, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });
@@ -241,11 +240,11 @@ test(
       assert.equal(stored.enabled, false);
       assert.equal(stored.version, 2);
       await context.clearCookies();
-      await page.goto(baseUrl + "/admin/login?next=%2Fadmin%2Finstitution");
+      await page.goto(baseUrl + "/admin/login?next=%2Fadmin%2Flearning");
       await page.locator("#admin-login-username").fill("a310-denied");
       await page.locator("#admin-login-password").fill(password);
       await page.getByRole("button", { name: "登录", exact: true }).click();
-      await page.waitForURL("**/admin/institution");
+      await page.waitForURL("**/admin/learning");
       await page.locator('[data-learning-institution-setting-state="DENIED"]').waitFor();
       assert.equal(await panel.locator("[data-learning-institution-setting-toggle]").count(), 0);
       assert.equal(

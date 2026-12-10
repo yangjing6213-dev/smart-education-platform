@@ -2,6 +2,7 @@ import { resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import { resolveScope, type ScopeContext } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   STAFF_DAILY_OPERATIONS,
@@ -325,6 +326,9 @@ export class StaffDailyController {
     const requestId = randomUUID();
     const access = await this.authorize(request, "daily:create");
     if (!access.ok) return this.sendAccessError(response, requestId, access);
+    const version = parseWorkbenchDraftDiscard(body);
+    if (version !== null && !this.rejectQuery(request) && isUuid(reportId) && this.service.discard)
+      return sendResult(await this.service.discard(access.context, reportId, version), response, requestId);
     const input = updateBody(body);
     if (this.rejectQuery(request) || !isUuid(reportId) || !input)
       return response

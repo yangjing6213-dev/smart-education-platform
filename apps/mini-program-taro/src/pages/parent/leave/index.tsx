@@ -64,6 +64,8 @@ export default function ParentLeavePage() {
   const [message, setMessage] = useState("正在读取已关联学生和请假申请…");
   const [students, setStudents] = useState<LeaveStudent[]>([]);
   const [requests, setRequests] = useState<ParentLeaveRequest[]>([]);
+  const [history, setHistory] = useState(false);
+  const visibleRequests = requests.filter(request => history || request.status !== "WITHDRAWN");
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [startDate, setStartDate] = useState(currentDate());
   const [endDate, setEndDate] = useState(currentDate());
@@ -205,10 +207,10 @@ export default function ParentLeavePage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
-    const actionName = action === "withdraw" ? "撤回" : "确认已查看";
+    const actionName = action === "withdraw" ? "删除申请" : "确认已查看";
     const confirmation = await Taro.showModal({
       title: `确认${actionName}`,
-      content: action === "withdraw" ? "撤回后，老师将不再审核这条申请。" : "确认已查看本次请假申请结果。",
+      content: action === "withdraw" ? "申请会撤回并从当前列表移出，老师将不再审核。" : "确认已查看本次请假申请结果。",
       confirmText: actionName,
       cancelText: "再看看",
     });
@@ -338,9 +340,14 @@ export default function ParentLeavePage() {
               刷新申请
             </Button>
           </View>
-          {requests.length === 0 ? (
+          {requests.some(row => row.status === "WITHDRAWN") && (
+            <Button className="leave-button leave-button-secondary" onClick={() => setHistory(!history)}>
+              {history ? "收起撤回记录" : "查看撤回记录"}
+            </Button>
+          )}
+          {visibleRequests.length === 0 ? (
             <View className="leave-card"><Text className="leave-copy">目前没有请假申请。</Text></View>
-          ) : requests.map((request) => (
+          ) : visibleRequests.map((request) => (
             <View className="leave-card" key={request.id}>
               <Text className="leave-eyebrow">{STATUS_LABEL[request.status]}</Text>
               <Text className="leave-student">{request.studentLabel}</Text>
@@ -350,7 +357,7 @@ export default function ParentLeavePage() {
               {request.actions.some((action) => ["withdraw", "resubmit", "acknowledge"].includes(action)) ? (
                 <View className="leave-action-row">
                   {request.actions.includes("withdraw") ? (
-                    <Button className="leave-button leave-button-secondary" disabled={!!busyId} onClick={() => void runAction(request, "withdraw")}>撤回</Button>
+                    <Button className="leave-button leave-button-secondary" disabled={!!busyId} onClick={() => void runAction(request, "withdraw")}>删除申请</Button>
                   ) : null}
                   {request.actions.includes("resubmit") ? (
                     <Button className="leave-button" disabled={!!busyId} onClick={() => void runAction(request, "resubmit")}>修改并重提</Button>

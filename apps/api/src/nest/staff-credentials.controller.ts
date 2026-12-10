@@ -1,5 +1,5 @@
 import { resolveAuthContext } from "@student-care/auth";
-import { parseStaffCredentialCreate, parseStaffCredentialEdit } from "@student-care/contracts";
+import { parseStaffCredentialCreate, parseStaffCredentialEdit, parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import { Controller, Get, Post, Param, Body, Inject, Req, Res, Header, HttpException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { binaryBody } from "./campus-content.module.js";
@@ -105,14 +105,27 @@ export class StaffCredentialsController {
     return this.execute(
       req,
       res,
-      (c) => {
-        const input = parseStaffCredentialCreate(body);
+      async (c) => {
+        const mime = req.headers["content-type"];
+        const hasPhoto = typeof mime === "string" && (STAFF_CREDENTIAL_IMAGE_TYPES as readonly string[]).includes(mime);
+        let draft = body;
+        if (hasPhoto) {
+          const metadata = req.headers["x-credential-draft"];
+          if (typeof metadata !== "string" || metadata.length > 512) draft = undefined;
+          else {
+            try { draft = JSON.parse(metadata); }
+            catch { draft = undefined; }
+          }
+        }
+        const input = parseStaffCredentialCreate(draft);
         if (!input)
           throw Object.assign(new Error("VALIDATION_FAILED"), {
             statusCode: 400,
             code: "VALIDATION_FAILED",
           });
-        return this.service.create(c, input);
+        return hasPhoto
+          ? this.service.create(c, input, { mime, bytes: await binaryBody(req, STAFF_CREDENTIAL_IMAGE_BYTES) })
+          : this.service.create(c, input);
       },
       201,
     );
@@ -143,6 +156,16 @@ export class StaffCredentialsController {
       res.setHeader("Content-Type", mime);
       res.setHeader("X-Content-Type-Options", "nosniff");
       return res.send(bytes);
+    });
+  }
+  @Post("admin/staff-credentials/:id/void")
+  @Header("Cache-Control", "private, no-store")
+  voidCredential(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Param("id") id: string, @Body() body: unknown) {
+    return this.execute(req, res, c => {
+      const version = parseWorkbenchDraftDiscard(body);
+      if (version === null) throw Object.assign(new Error("VALIDATION_FAILED"), { statusCode: 400, code: "VALIDATION_FAILED" });
+      if (!this.service.voidCredential) throw Object.assign(new Error("UNAVAILABLE"), { statusCode: 503, code: "UNAVAILABLE" });
+      return this.service.voidCredential(c, id, version);
     });
   }
   @Post("admin/staff-credentials/:id/edit") edit(

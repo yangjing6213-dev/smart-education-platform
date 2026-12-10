@@ -275,6 +275,7 @@ export class PrismaMonthlyFeedbackService {
       const staff = await staffAccess(db, context, "feedback:read");
       const records = await db.monthlyFeedbackReport.findMany({
         where: {
+          discardedAt: null,
           OR: staff.map((s) => ({
             ...scoped(s),
             ...(s.capabilities.includes("feedback:review") ||
@@ -346,6 +347,31 @@ export class PrismaMonthlyFeedbackService {
   public edit(context: MonthlyFeedbackContext, id: string, body: unknown) {
     return this.change(context, id, body, "edit");
   }
+  public discard(context: MonthlyFeedbackContext, id: string, version: number) {
+    return this.transaction(async (db) => {
+      if (!uuid(id)) return fail("VALIDATION_FAILED");
+      const staff = await staffAccess(db, context, "feedback:create");
+      const record = await db.monthlyFeedbackReport.findFirst({
+        where: {
+          id,
+          discardedAt: null,
+          OR: staff.map(actor => ({ ...scoped(actor), createdByMembershipId: actor.membershipId })),
+        },
+        include,
+      });
+      if (!record) return fail("NOT_FOUND_SCOPED");
+      const actor = staff.find(a => a.tenantId === record.tenantId && a.campusId === record.campusId &&
+        a.membershipId === record.createdByMembershipId && matchesCampusClass(a, record.classRef))!;
+      if (record.version !== version || !["DRAFT", "RETURNED"].includes(record.status))
+        throw conflict();
+      await save(db, record, actor, "DISCARD", {
+        discardedAt: new Date(),
+        updatedByMembershipId: actor.membershipId,
+      });
+      return { ok: true as const, data: { discarded: true } };
+    });
+  }
+
   public submit(context: MonthlyFeedbackContext, id: string, body: unknown) {
     return this.change(context, id, body, "submit");
   }
@@ -384,6 +410,7 @@ export class PrismaMonthlyFeedbackService {
       const record = await db.monthlyFeedbackReport.findFirst({
         where: {
           id,
+          discardedAt: null,
           OR: staff.map((s) => ({
             ...scoped(s),
             ...(reviewer

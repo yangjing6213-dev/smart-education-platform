@@ -5,6 +5,7 @@ import { parseManagedAccountEditInput, parseManagedAccountEditDetail, parseManag
 import {forwardWebsiteGovernance} from "../../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteStaffOperations} from "../../../../../../../packages/brand-assets/website-campus-staff-operations-proxy.ts";
 import {forwardWebsitePlatformOperations} from "../../../../../../../packages/brand-assets/website-platform-operations-proxy.ts";
+import { forwardWebsiteCampusFiles } from "../../../../../../../packages/brand-assets/website-campus-files-proxy.ts";
 import {forwardWebsiteCampusContent} from "../../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { mealPhotoAssetId } from "../../../../../../../packages/contracts/src/campus-content.ts";
 import {forwardWebsiteOperationAudit} from "../../../../../../../packages/brand-assets/website-operation-audit-proxy.ts";
@@ -1840,6 +1841,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if(staffOperations)return staffOperations;
   const platformOperations=await forwardWebsitePlatformOperations(request,path,apiOrigin()?.toString());
   if(platformOperations)return platformOperations;
+  const campusFiles=await forwardWebsiteCampusFiles(request,path,apiOrigin()?.toString());
+  if(campusFiles)return campusFiles;
   const content=await forwardWebsiteCampusContent(request,path,apiOrigin()?.toString());
   if(content)return content;
   const campus = await forwardWebsiteCampus(request,path,apiOrigin()?.toString(),true);

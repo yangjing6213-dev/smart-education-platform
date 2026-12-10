@@ -62,6 +62,8 @@ export * from "./staff-credentials.js";
 export * from "./operation-audit.js";
 
 export * from "./campus-content.js";
+export * from "./campus-files.js";
+export * from "./workbench-draft.js";
 export * from "./campus-gallery.js";
 export * from "./campus-operations.js";
 export * from "./campus-governance.js";

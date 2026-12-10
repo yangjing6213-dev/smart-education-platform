@@ -28,6 +28,7 @@ test("credential HTTP derives one trusted campus, parses manual writes and conce
     multi: trusted(["memberships:manage"], [campus, tenant]),
   };
   let calls = 0;
+  let uploaded: { mime: string; bytes: Buffer } | undefined;
   const result: StaffCredentialProjection = { asOf: "2026-12-01", staff: [], records: [] };
   const app = await createApiApp({
     staffCredentialsOperations: {
@@ -36,8 +37,9 @@ test("credential HTTP derives one trusted campus, parses manual writes and conce
         assert.equal(c.campusId, campus);
         return result;
       },
-      create: async (c, input) => {
+      create: async (c, input, photo) => {
         calls++;
+        uploaded = photo;
         assert.equal(c.tenantId, tenant);
         assert.deepEqual(input, {
           staffId: actor,
@@ -103,4 +105,21 @@ test("credential HTTP derives one trusted campus, parses manual writes and conce
   assert.equal((await post("", { ...draft, tenantId: tenant })).status, 400);
   assert.equal((await post("/" + actor + "/edit", { ...edit, staffId: actor })).status, 400);
   assert.equal(calls, 3);
+
+  const photo = Buffer.from("synthetic photo body");
+  const withPhoto = (token: string, metadata: unknown) =>
+    fetch(base + "/admin/staff-credentials", {
+      method: "POST",
+      headers: {
+        authorization: token,
+        "content-type": "image/png",
+        "x-credential-draft": JSON.stringify(metadata),
+      },
+      body: photo,
+    });
+  assert.equal((await withPhoto("staff", draft)).status, 403);
+  assert.equal((await withPhoto("admin", { ...draft, tenantId: tenant })).status, 400);
+  assert.equal((await withPhoto("admin", draft)).status, 201);
+  assert.deepEqual(uploaded, { mime: "image/png", bytes: photo });
+  assert.equal(calls, 4);
 });

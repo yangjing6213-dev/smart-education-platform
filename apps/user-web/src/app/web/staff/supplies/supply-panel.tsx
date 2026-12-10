@@ -22,6 +22,7 @@ const blank: SupplyDraft = {
   purpose: "CLASS_ACTIVITY",
 };
 export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
+  const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在读取物资申请…"),
     [busy, setBusy] = useState(false),
@@ -207,7 +208,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       <p className={styles.message} role="status" aria-live="polite">
         {message}
       </p>
-      {login ? <a href="/web/login">前往账号登录</a> : null}
+      {login ? <a className="workspace-button" href="/web/login">登录</a> : null}
       {data?.canCreate ? (
         <form className={styles.card} onSubmit={save}>
           <h2>{editing ? "修改物资申请" : "新增物资申请"}</h2>
@@ -338,7 +339,10 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
           {!data.records.length ? (
             <p className={styles.card}>当前校区暂无{admin ? "待处理及历史" : "本人"}物资申请。</p>
           ) : null}
-          {data.records.map((row) => {
+          {!admin && data.records.some(row => row.status === "CANCELLED") && (
+            <button type="button" onClick={() => setHistory(!history)}>{history ? "收起取消记录" : "查看取消记录"}</button>
+          )}
+          {data.records.filter(row => admin || history || row.status !== "CANCELLED").map((row) => {
             const actions: SupplyAction[] = admin
               ? row.status === "SUBMITTED"
                 ? ["CONFIRM", "RETURN", "OUT_OF_STOCK"]
@@ -402,7 +406,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                           disabled={busy || !checks[row.id]}
                           onClick={() => command(row, action)}
                         >
-                          {SUPPLY_ACTION_LABELS[action]}
+                          {action === "CANCEL" && row.status === "DRAFT" ? "删除草稿" : SUPPLY_ACTION_LABELS[action]}
                         </button>
                       ))}
                     </div>

@@ -231,7 +231,7 @@ test(
     assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
     assert.equal(await radius.inputValue(), "100");
     await radius.selectOption("50");
-    await admin.getByRole("button", { name: "保存校区规则" }).click();
+    await admin.getByRole("button", { name: "保存规则" }).click();
     await admin.getByText("校区考勤规则已保存。", { exact: true }).waitFor();
     await admin.getByText(/查看规则及生效记录/).click();
     await admin.getByText(/打卡范围 50 米/).waitFor();

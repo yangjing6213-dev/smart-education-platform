@@ -43,6 +43,8 @@ export interface GuardianBindingOperations {
     context: GuardianBindingContext,
     input: GuardianBindingApplicationInput,
   ): MaybePromise<GuardianBindingResult<GuardianBindingApplicationProjection>>;
+  withdraw?(context: GuardianBindingContext, applicationId: string, version: number):
+    MaybePromise<GuardianBindingResult<GuardianBindingApplicationProjection>>;
   listApplications(
     context: GuardianBindingContext,
   ): MaybePromise<readonly GuardianBindingApplicationProjection[]>;

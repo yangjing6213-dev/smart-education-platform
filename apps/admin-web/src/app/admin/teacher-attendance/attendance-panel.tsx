@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   summarizeAttendanceDays,
@@ -460,6 +462,7 @@ export function AttendancePanel() {
                 {name}
               </button>
             ))}
+            <Link className={styles.scheduleLink} href="/admin/teacher-attendance/schedule" prefetch={false}>老师排班</Link>
           </nav>
           {withMonth && (
             <label>

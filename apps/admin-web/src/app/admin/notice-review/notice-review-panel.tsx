@@ -180,7 +180,7 @@ export function NoticeReviewPanel() {
 
       {snapshot.status === "UNAUTHENTICATED" ? (
         <p className="notice-review-empty">
-          <Link href="/admin/login?next=%2Fadmin%2Fnotice-review">前往管理端登录</Link>
+          <Link className="workspace-button" href="/admin/login?next=%2Fadmin%2Fnotice-review">前往管理端登录</Link>
         </p>
       ) : null}
 

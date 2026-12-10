@@ -149,6 +149,30 @@ export default function ParentBindingPage() {
     }
   }
 
+  async function withdraw(application: ParentBindingApplication) {
+    if (busy || operationInFlight.current || application.status !== "PENDING") return;
+    operationInFlight.current = true;
+    setBusy(true);
+    try {
+      const choice = await Taro.showModal({ title: "撤回绑定申请", content: "撤回后可重新发起申请。" });
+      if (!choice.confirm || !mounted.current) return;
+      await inviteSession.postAuthenticated("/guardian-binding/applications/" + application.id + "/withdraw", { version: application.version });
+      const rows = await loadParentBindingApplications(path => inviteSession.getAuthenticated(path));
+      if (!rows.some(row => row.id === application.id && row.status === "WITHDRAWN" && row.version === application.version + 1))
+        throw new Error("暂时无法确认撤回状态，请刷新。");
+      if (mounted.current) {
+        setApplications(rows);
+        setReceipt(null);
+        setMessage("绑定申请已撤回。");
+      }
+    } catch (error) {
+      if (mounted.current) setMessage(errorMessage(error));
+    } finally {
+      operationInFlight.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
   async function releaseRelationship(relationship: ParentGuardianRelationship) {
     if (operationInFlight.current || busy || relationship.status !== "ACTIVE") return;
     if (!hasRoleAccess(inviteSession.snapshot, "PARENT")) {
@@ -214,6 +238,7 @@ export default function ParentBindingPage() {
     PENDING: "等待老师审核",
     APPROVED: "审核已通过",
     REJECTED: "审核未通过",
+    WITHDRAWN: "已撤回",
   };
   const relationshipStatus: Record<ParentGuardianRelationship["status"], string> = {
     ACTIVE: "监护关系已建立",
@@ -364,6 +389,7 @@ export default function ParentBindingPage() {
                 <View className="binding-application-row" key={application.id}>
                   <Text className="binding-application-name">{option.label}</Text>
                   <Text className="binding-message">{applicationStatus[application.status]}</Text>
+                  {application.status === "PENDING" && <Button disabled={busy} onClick={() => void withdraw(application)}>撤回申请</Button>}
                 </View>
               );
             })}

@@ -188,6 +188,26 @@ export class PrismaGuardianBindingService implements GuardianBindingOperations {
     }
   }
 
+  public async withdraw(context: GuardianBindingContext, applicationId: string, version: number) {
+    const applicantUserId = context.scopes[0]?.actorId;
+    const pairs = scopePairs(context);
+    if (!applicantUserId || !pairs.length || context.scopes.some(scope => scope.actorId !== applicantUserId))
+      return failure<GuardianBindingApplicationProjection>("NOT_FOUND_SCOPED", "Application was not found.");
+    return this.prisma.$transaction(async tx => {
+      const where = { id: applicationId, applicantUserId, OR: pairs };
+      const current = await tx.bindingApplication.findFirst({ where });
+      if (!current) return failure<GuardianBindingApplicationProjection>("NOT_FOUND_SCOPED", "Application was not found.");
+      if (current.version !== version) return failure<GuardianBindingApplicationProjection>("VERSION_MISMATCH", "Application version is stale.");
+      const changed = await tx.bindingApplication.updateMany({
+        where: { ...where, status: "PENDING", version },
+        data: { status: "WITHDRAWN", version: { increment: 1 } },
+      });
+      return changed.count === 1
+        ? { ok: true as const, data: applicationProjection({ ...current, status: "WITHDRAWN", version: version + 1 }) }
+        : failure<GuardianBindingApplicationProjection>("CONFLICT_STATE", "Application is no longer pending.");
+    });
+  }
+
   public async listApplications(
     context: GuardianBindingContext,
   ): Promise<readonly GuardianBindingApplicationProjection[]> {

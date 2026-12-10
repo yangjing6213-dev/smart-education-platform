@@ -31,92 +31,121 @@ function RuleEditor({ view, save, busy }: Props) {
   const [date, setDate] = useState(earliest);
   const [requested, setRequested] = useState(earliest);
   const [edited, setEdited] = useState(false);
+  const [editingId, setEditingId] = useState<string>();
+  const form = useRef<HTMLDivElement>(null);
+  const current = history.find(rule => rule.effective_date <= view.today);
+  const selected = history.find(rule => rule.id === editingId);
+  const lockedDate = !!selected && selected.effective_date > view.today;
   const versionAt = (day: string) => history.find((rule) => rule.effective_date <= day);
-  const base = versionAt(date);
+  const base = selected ?? versionAt(date);
   const switching = requested !== date;
   const valid = (day: string) => /^20\d\d-\d\d-\d\d$/.test(day) && day >= earliest;
   function choose(next: string) {
     setRequested(next);
     if (!valid(next)) return;
-    const changed = versionAt(next)?.id !== base?.id;
+    const changed = !selected && versionAt(next)?.id !== base?.id;
     if (changed && edited) return;
     if (changed) setEdited(false);
     setDate(next);
   }
+  function select(rule?: AdminAttendanceView["rules"][number]) {
+    if (edited && rule?.id !== selected?.id && !window.confirm("放弃当前未保存的修改？")) return;
+    const targetDate = rule && rule.effective_date > view.today ? rule.effective_date : earliest;
+    setEditingId(rule?.id);
+    setDate(targetDate);
+    setRequested(targetDate);
+    setEdited(false);
+    form.current?.scrollIntoView({ block: "start" });
+  }
+  function command(action: "DISABLE" | "DELETE", rule: AdminAttendanceView["rules"][number]) {
+    const disable = action === "DISABLE";
+    const effective = rule.effective_date > view.today ? rule.effective_date : earliest;
+    const prompt = disable
+      ? "确定从 " + effective + " 起停用这条规则？历史打卡保留。"
+      : "删除 " + rule.effective_date + " 的规则？这段时间将按其他有效规则排班。";
+    if (!window.confirm(prompt)) return;
+    void save("/rules", { action, rule_id: rule.id }, disable ? "考勤规则已安排停用。" : "考勤规则已删除。");
+  }
   return (
-    <section className="workspace-card">
-      <h2>{view.campus_name}考勤点与班表</h2>
-      <p>按校区设置打卡范围。新规则最早从次日生效。</p>
-      {history.length > 0 && (
-        <details className={styles.detail}>
-          <summary>查看规则及生效记录（{history.length}）</summary>
-          <ul className={styles.history}>
-            {history.map((r) => (
-              <li key={r.id}>
-                <strong>
-                  {r.effective_date} 起 · {r.point_name}
-                </strong>
-                <span>
-                  {r.enabled === false ? "已安排停用" : "启用考勤"} ·{" "}
-                  打卡范围 {r.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M} 米 ·{" "}
-                  {r.weekdays.map((d) => weekNames[d]).join("、")}
-                </span>
-                {r.slots
-                  .filter((s) => s.enabled)
-                  .map((s) => (
-                    <span key={s.slot}>
-                      {slotNames[s.slot]} {s.target}（{s.open}–{s.close}，宽限 {s.grace} 分钟）
-                    </span>
-                  ))}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className={styles.form}>
-        <label>
-          生效日期
-          <input
-            type="date"
-            value={requested}
-            min={earliest}
-            max="2099-12-31"
-            required
-            disabled={busy}
-            onChange={(e) => choose(e.target.value)}
-          />
-        </label>
-        {switching && valid(requested) && (
-          <div className={styles.preview}>
-            <p>
-              {date} 的班表有未保存的修改。载入 {requested} 的规则会放弃这份草稿。
-            </p>
-            <div className="workspace-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  setEdited(false);
-                  setDate(requested);
-                }}
-              >
-                载入所选日期的规则
-              </button>
-              <button type="button" onClick={() => setRequested(date)}>
-                继续编辑原日期
-              </button>
-            </div>
+    <>
+      <section className="workspace-card" ref={form}>
+        <header className={styles.ruleCardHeader}>
+          <div>
+            <h2>{selected ? "编辑考勤规则" : view.campus_name + " · 新建考勤规则"}</h2>
+            <p>按校区设置打卡范围。新规则最早从次日生效。</p>
           </div>
-        )}
-      </div>
-      <RuleForm
-        key={base?.id ?? "new"}
-        base={base}
-        date={date}
-        busy={busy || switching}
-        save={save}
-        onEdit={() => setEdited(true)}
-      />
-    </section>
+          {selected && <button type="button" disabled={busy} onClick={() => select()}>新建考勤规则</button>}
+        </header>
+        <div className={styles.form}>
+          <label>
+            生效日期
+            <input
+              type="date" value={requested} min={earliest} max="2099-12-31"
+              required disabled={busy || lockedDate} onChange={(e) => choose(e.target.value)}
+            />
+          </label>
+          {switching && valid(requested) && (
+            <div className={styles.preview}>
+              <p>{date} 的班表有未保存的修改。载入 {requested} 的规则会放弃这份草稿。</p>
+              <div className="workspace-actions">
+                <button type="button" onClick={() => { setEdited(false); setDate(requested); }}>载入所选日期的规则</button>
+                <button type="button" onClick={() => setRequested(date)}>继续编辑原日期</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <RuleForm
+          key={(base?.id ?? "new") + (selected ? "-edit" : "-new")}
+          base={base}
+          date={date}
+          busy={busy || switching}
+          save={selected
+            ? (path, input, message) => save(path, { action: "EDIT", rule_id: selected.id, rule: input }, message)
+            : save}
+          onEdit={() => setEdited(true)}
+        />
+      </section>
+      <section aria-label="已保存考勤规则" className={styles.ruleCards}>
+        <h2>已保存考勤规则</h2>
+        {history.length === 0 && <p>当前校区暂无考勤规则。</p>}
+        {history.map(rule => {
+          const scheduled = rule.effective_date > view.today;
+          const editable = scheduled || rule.id === current?.id;
+          const status = scheduled
+            ? rule.enabled === false ? "已安排停用" : "待生效"
+            : editable ? rule.enabled === false ? "已停用" : "生效中" : "历史规则";
+          return (
+            <article className="workspace-card" key={rule.id} data-attendance-rule-id={rule.id}>
+              <header className={styles.ruleCardHeader}>
+                <h3>{rule.point_name}</h3>
+                <span>{status}</span>
+              </header>
+              <dl className={styles.ruleFacts}>
+                <div><dt>生效日期</dt><dd>{rule.effective_date}</dd></div>
+                <div><dt>打卡范围</dt><dd>{rule.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M} 米</dd></div>
+                <div><dt>考勤点坐标</dt><dd>{rule.latitude.toFixed(6)}, {rule.longitude.toFixed(6)}</dd></div>
+                <div><dt>采点精度</dt><dd>{rule.accuracy} 米</dd></div>
+                <div><dt>考勤日</dt><dd>{rule.weekdays.map(day => weekNames[day]).join("、")}</dd></div>
+              </dl>
+              <div className={styles.ruleSlots}>
+                {rule.slots.map(slot => (
+                  <div key={slot.slot}>
+                    <strong>{slotNames[slot.slot]}</strong>
+                    <span>{slot.enabled ? "规定 " + slot.target : "未启用"}</span>
+                    {slot.enabled && <span>{slot.open}–{slot.close} · 宽限 {slot.grace} 分钟</span>}
+                  </div>
+                ))}
+              </div>
+              {editable && <div className="workspace-actions">
+                <button type="button" disabled={busy} onClick={() => select(rule)}>编辑规则</button>
+                {rule.enabled !== false && <button type="button" disabled={busy} onClick={() => command("DISABLE", rule)}>停用规则</button>}
+                {scheduled && <button type="button" disabled={busy} onClick={() => command("DELETE", rule)}>删除规则</button>}
+              </div>}
+            </article>
+          );
+        })}
+      </section>
+    </>
   );
 }
 
@@ -371,74 +400,9 @@ function RuleForm({
       )}
       {message && <p role="status">{message}</p>}
       <button type="submit" className="workspace-primary" disabled={locating || busy}>
-        保存校区规则
+        保存规则
       </button>
     </form>
-  );
-}
-
-function Enrollment({ view, save, busy }: Props) {
-  const next = addDays(view.today, 1);
-  const pending = view.teachers.filter((t) => !t.start_date);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const values = new FormData(e.currentTarget);
-    await save(
-      "/enrollments",
-      { teacher_id: values.get("teacher"), start_date: values.get("start") },
-      "已确认老师开始排班的日期。",
-    );
-  }
-  return (
-    <section className="workspace-card">
-      <h2>老师开始排班日期</h2>
-      <p>从已确认的日期开始计算应勤，首次启用前的日期无需补卡。</p>
-      <div className="workspace-table-scroll">
-        <table className="workspace-table">
-          <thead>
-            <tr>
-              <th>老师</th>
-              <th>开始日期</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.teachers.map((t) => (
-              <tr key={t.id}>
-                <th scope="row" data-label="老师">
-                  {t.name}
-                </th>
-                <td data-label="开始日期">{t.start_date || "待确认"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {pending.length > 0 && (
-        <form className={styles.inline} onSubmit={(e) => void submit(e)}>
-          <label>
-            待排班老师
-            <select aria-label="待排班老师" name="teacher" required defaultValue="">
-              <option value="" disabled>
-                选择老师
-              </option>
-              {pending.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            开始排班日期
-            <input name="start" type="date" required min={next} defaultValue={next} />
-          </label>
-          <button className="workspace-primary" disabled={busy}>
-            确认开始排班
-          </button>
-        </form>
-      )}
-      {!view.teachers.length && <p>当前校区暂无可排班老师。</p>}
-    </section>
   );
 }
 
@@ -557,7 +521,6 @@ export function AttendanceRules(props: Props) {
   return (
     <>
       <RuleEditor {...props} />
-      <Enrollment {...props} />
       <Exceptions {...props} />
     </>
   );

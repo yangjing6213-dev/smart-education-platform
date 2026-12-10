@@ -53,6 +53,7 @@ export type MonthlyFeedbackReportMinAggregateOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
+  discardedAt: Date | null
 }
 
 export type MonthlyFeedbackReportMaxAggregateOutputType = {
@@ -72,6 +73,7 @@ export type MonthlyFeedbackReportMaxAggregateOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
+  discardedAt: Date | null
 }
 
 export type MonthlyFeedbackReportCountAggregateOutputType = {
@@ -92,6 +94,7 @@ export type MonthlyFeedbackReportCountAggregateOutputType = {
   reviewedByMembershipId: number
   updatedByMembershipId: number
   updatedAt: number
+  discardedAt: number
   _all: number
 }
 
@@ -123,6 +126,7 @@ export type MonthlyFeedbackReportMinAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  discardedAt?: true
 }
 
 export type MonthlyFeedbackReportMaxAggregateInputType = {
@@ -142,6 +146,7 @@ export type MonthlyFeedbackReportMaxAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  discardedAt?: true
 }
 
 export type MonthlyFeedbackReportCountAggregateInputType = {
@@ -162,6 +167,7 @@ export type MonthlyFeedbackReportCountAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  discardedAt?: true
   _all?: true
 }
 
@@ -269,6 +275,7 @@ export type MonthlyFeedbackReportGroupByOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string
   updatedAt: Date
+  discardedAt: Date | null
   _count: MonthlyFeedbackReportCountAggregateOutputType | null
   _avg: MonthlyFeedbackReportAvgAggregateOutputType | null
   _sum: MonthlyFeedbackReportSumAggregateOutputType | null
@@ -312,6 +319,7 @@ export type MonthlyFeedbackReportWhereInput = {
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"MonthlyFeedbackReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"MonthlyFeedbackReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"MonthlyFeedbackReport"> | Date | string
+  discardedAt?: Prisma.DateTimeNullableFilter<"MonthlyFeedbackReport"> | Date | string | null
   campus?: Prisma.XOR<Prisma.CampusScalarRelationFilter, Prisma.CampusWhereInput>
   createdBy?: Prisma.XOR<Prisma.MembershipCampusScalarRelationFilter, Prisma.MembershipCampusWhereInput>
   reviewedBy?: Prisma.XOR<Prisma.MembershipCampusNullableScalarRelationFilter, Prisma.MembershipCampusWhereInput> | null
@@ -337,6 +345,7 @@ export type MonthlyFeedbackReportOrderByWithRelationInput = {
   reviewedByMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  discardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   campus?: Prisma.CampusOrderByWithRelationInput
   createdBy?: Prisma.MembershipCampusOrderByWithRelationInput
   reviewedBy?: Prisma.MembershipCampusOrderByWithRelationInput
@@ -345,7 +354,6 @@ export type MonthlyFeedbackReportOrderByWithRelationInput = {
 }
 
 export type MonthlyFeedbackReportWhereUniqueInput = Prisma.AtLeast<{
-  tenantId_campusId_classRef_month?: Prisma.MonthlyFeedbackReportTenantIdCampusIdClassRefMonthCompoundUniqueInput
   tenantId_campusId_id?: Prisma.MonthlyFeedbackReportTenantIdCampusIdIdCompoundUniqueInput
   AND?: Prisma.MonthlyFeedbackReportWhereInput | Prisma.MonthlyFeedbackReportWhereInput[]
   OR?: Prisma.MonthlyFeedbackReportWhereInput[]
@@ -367,12 +375,13 @@ export type MonthlyFeedbackReportWhereUniqueInput = Prisma.AtLeast<{
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"MonthlyFeedbackReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"MonthlyFeedbackReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"MonthlyFeedbackReport"> | Date | string
+  discardedAt?: Prisma.DateTimeNullableFilter<"MonthlyFeedbackReport"> | Date | string | null
   campus?: Prisma.XOR<Prisma.CampusScalarRelationFilter, Prisma.CampusWhereInput>
   createdBy?: Prisma.XOR<Prisma.MembershipCampusScalarRelationFilter, Prisma.MembershipCampusWhereInput>
   reviewedBy?: Prisma.XOR<Prisma.MembershipCampusNullableScalarRelationFilter, Prisma.MembershipCampusWhereInput> | null
   updatedBy?: Prisma.XOR<Prisma.MembershipCampusScalarRelationFilter, Prisma.MembershipCampusWhereInput>
   events?: Prisma.MonthlyFeedbackEventListRelationFilter
-}, "tenantId_campusId_id" | "tenantId_campusId_classRef_month">
+}, "tenantId_campusId_id">
 
 export type MonthlyFeedbackReportOrderByWithAggregationInput = {
   tenantId?: Prisma.SortOrder
@@ -392,6 +401,7 @@ export type MonthlyFeedbackReportOrderByWithAggregationInput = {
   reviewedByMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  discardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.MonthlyFeedbackReportCountOrderByAggregateInput
   _avg?: Prisma.MonthlyFeedbackReportAvgOrderByAggregateInput
   _max?: Prisma.MonthlyFeedbackReportMaxOrderByAggregateInput
@@ -420,6 +430,7 @@ export type MonthlyFeedbackReportScalarWhereWithAggregatesInput = {
   reviewedByMembershipId?: Prisma.UuidNullableWithAggregatesFilter<"MonthlyFeedbackReport"> | string | null
   updatedByMembershipId?: Prisma.UuidWithAggregatesFilter<"MonthlyFeedbackReport"> | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"MonthlyFeedbackReport"> | Date | string
+  discardedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"MonthlyFeedbackReport"> | Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateInput = {
@@ -435,6 +446,7 @@ export type MonthlyFeedbackReportCreateInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutMonthlyFeedbackReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackCreatedInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackReviewedInput
@@ -460,6 +472,7 @@ export type MonthlyFeedbackReportUncheckedCreateInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedCreateNestedManyWithoutReportInput
 }
 
@@ -476,6 +489,7 @@ export type MonthlyFeedbackReportUpdateInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutMonthlyFeedbackReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackCreatedNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutMonthlyFeedbackReviewedNestedInput
@@ -501,6 +515,7 @@ export type MonthlyFeedbackReportUncheckedUpdateInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedUpdateManyWithoutReportNestedInput
 }
 
@@ -522,6 +537,7 @@ export type MonthlyFeedbackReportCreateManyInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportUpdateManyMutationInput = {
@@ -537,6 +553,7 @@ export type MonthlyFeedbackReportUpdateManyMutationInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportUncheckedUpdateManyInput = {
@@ -557,6 +574,7 @@ export type MonthlyFeedbackReportUncheckedUpdateManyInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportListRelationFilter = {
@@ -567,13 +585,6 @@ export type MonthlyFeedbackReportListRelationFilter = {
 
 export type MonthlyFeedbackReportOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type MonthlyFeedbackReportTenantIdCampusIdClassRefMonthCompoundUniqueInput = {
-  tenantId: string
-  campusId: string
-  classRef: string
-  month: string
 }
 
 export type MonthlyFeedbackReportTenantIdCampusIdIdCompoundUniqueInput = {
@@ -600,6 +611,7 @@ export type MonthlyFeedbackReportCountOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  discardedAt?: Prisma.SortOrder
 }
 
 export type MonthlyFeedbackReportAvgOrderByAggregateInput = {
@@ -624,6 +636,7 @@ export type MonthlyFeedbackReportMaxOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  discardedAt?: Prisma.SortOrder
 }
 
 export type MonthlyFeedbackReportMinOrderByAggregateInput = {
@@ -643,6 +656,7 @@ export type MonthlyFeedbackReportMinOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  discardedAt?: Prisma.SortOrder
 }
 
 export type MonthlyFeedbackReportSumOrderByAggregateInput = {
@@ -858,6 +872,7 @@ export type MonthlyFeedbackReportCreateWithoutCampusInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackCreatedInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackReviewedInput
   updatedBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackUpdatedInput
@@ -880,6 +895,7 @@ export type MonthlyFeedbackReportUncheckedCreateWithoutCampusInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedCreateNestedManyWithoutReportInput
 }
 
@@ -930,6 +946,7 @@ export type MonthlyFeedbackReportScalarWhereInput = {
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"MonthlyFeedbackReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"MonthlyFeedbackReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"MonthlyFeedbackReport"> | Date | string
+  discardedAt?: Prisma.DateTimeNullableFilter<"MonthlyFeedbackReport"> | Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateWithoutCreatedByInput = {
@@ -945,6 +962,7 @@ export type MonthlyFeedbackReportCreateWithoutCreatedByInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutMonthlyFeedbackReportsInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackReviewedInput
   updatedBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackUpdatedInput
@@ -966,6 +984,7 @@ export type MonthlyFeedbackReportUncheckedCreateWithoutCreatedByInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedCreateNestedManyWithoutReportInput
 }
 
@@ -992,6 +1011,7 @@ export type MonthlyFeedbackReportCreateWithoutReviewedByInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutMonthlyFeedbackReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackCreatedInput
   updatedBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackUpdatedInput
@@ -1013,6 +1033,7 @@ export type MonthlyFeedbackReportUncheckedCreateWithoutReviewedByInput = {
   createdByMembershipId: string
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedCreateNestedManyWithoutReportInput
 }
 
@@ -1039,6 +1060,7 @@ export type MonthlyFeedbackReportCreateWithoutUpdatedByInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutMonthlyFeedbackReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackCreatedInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackReviewedInput
@@ -1060,6 +1082,7 @@ export type MonthlyFeedbackReportUncheckedCreateWithoutUpdatedByInput = {
   createdByMembershipId: string
   reviewedByMembershipId?: string | null
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedCreateNestedManyWithoutReportInput
 }
 
@@ -1134,6 +1157,7 @@ export type MonthlyFeedbackReportCreateWithoutEventsInput = {
   sourceVersion?: number
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutMonthlyFeedbackReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackCreatedInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutMonthlyFeedbackReviewedInput
@@ -1158,6 +1182,7 @@ export type MonthlyFeedbackReportUncheckedCreateWithoutEventsInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateOrConnectWithoutEventsInput = {
@@ -1189,6 +1214,7 @@ export type MonthlyFeedbackReportUpdateWithoutEventsInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutMonthlyFeedbackReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackCreatedNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutMonthlyFeedbackReviewedNestedInput
@@ -1213,6 +1239,7 @@ export type MonthlyFeedbackReportUncheckedUpdateWithoutEventsInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateManyCampusInput = {
@@ -1231,6 +1258,7 @@ export type MonthlyFeedbackReportCreateManyCampusInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportUpdateWithoutCampusInput = {
@@ -1246,6 +1274,7 @@ export type MonthlyFeedbackReportUpdateWithoutCampusInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackCreatedNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutMonthlyFeedbackReviewedNestedInput
   updatedBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackUpdatedNestedInput
@@ -1268,6 +1297,7 @@ export type MonthlyFeedbackReportUncheckedUpdateWithoutCampusInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedUpdateManyWithoutReportNestedInput
 }
 
@@ -1287,6 +1317,7 @@ export type MonthlyFeedbackReportUncheckedUpdateManyWithoutCampusInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateManyCreatedByInput = {
@@ -1304,6 +1335,7 @@ export type MonthlyFeedbackReportCreateManyCreatedByInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateManyReviewedByInput = {
@@ -1321,6 +1353,7 @@ export type MonthlyFeedbackReportCreateManyReviewedByInput = {
   createdByMembershipId: string
   updatedByMembershipId: string
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportCreateManyUpdatedByInput = {
@@ -1338,6 +1371,7 @@ export type MonthlyFeedbackReportCreateManyUpdatedByInput = {
   createdByMembershipId: string
   reviewedByMembershipId?: string | null
   updatedAt?: Date | string
+  discardedAt?: Date | string | null
 }
 
 export type MonthlyFeedbackReportUpdateWithoutCreatedByInput = {
@@ -1353,6 +1387,7 @@ export type MonthlyFeedbackReportUpdateWithoutCreatedByInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutMonthlyFeedbackReportsNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutMonthlyFeedbackReviewedNestedInput
   updatedBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackUpdatedNestedInput
@@ -1374,6 +1409,7 @@ export type MonthlyFeedbackReportUncheckedUpdateWithoutCreatedByInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedUpdateManyWithoutReportNestedInput
 }
 
@@ -1392,6 +1428,7 @@ export type MonthlyFeedbackReportUncheckedUpdateManyWithoutCreatedByInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportUpdateWithoutReviewedByInput = {
@@ -1407,6 +1444,7 @@ export type MonthlyFeedbackReportUpdateWithoutReviewedByInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutMonthlyFeedbackReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackCreatedNestedInput
   updatedBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackUpdatedNestedInput
@@ -1428,6 +1466,7 @@ export type MonthlyFeedbackReportUncheckedUpdateWithoutReviewedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedUpdateManyWithoutReportNestedInput
 }
 
@@ -1446,6 +1485,7 @@ export type MonthlyFeedbackReportUncheckedUpdateManyWithoutReviewedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type MonthlyFeedbackReportUpdateWithoutUpdatedByInput = {
@@ -1461,6 +1501,7 @@ export type MonthlyFeedbackReportUpdateWithoutUpdatedByInput = {
   sourceVersion?: Prisma.IntFieldUpdateOperationsInput | number
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutMonthlyFeedbackReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutMonthlyFeedbackCreatedNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutMonthlyFeedbackReviewedNestedInput
@@ -1482,6 +1523,7 @@ export type MonthlyFeedbackReportUncheckedUpdateWithoutUpdatedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   events?: Prisma.MonthlyFeedbackEventUncheckedUpdateManyWithoutReportNestedInput
 }
 
@@ -1500,6 +1542,7 @@ export type MonthlyFeedbackReportUncheckedUpdateManyWithoutUpdatedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -1551,6 +1594,7 @@ export type MonthlyFeedbackReportSelect<ExtArgs extends runtime.Types.Extensions
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.MonthlyFeedbackReport$reviewedByArgs<ExtArgs>
@@ -1577,6 +1621,7 @@ export type MonthlyFeedbackReportSelectCreateManyAndReturn<ExtArgs extends runti
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.MonthlyFeedbackReport$reviewedByArgs<ExtArgs>
@@ -1601,6 +1646,7 @@ export type MonthlyFeedbackReportSelectUpdateManyAndReturn<ExtArgs extends runti
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.MonthlyFeedbackReport$reviewedByArgs<ExtArgs>
@@ -1625,9 +1671,10 @@ export type MonthlyFeedbackReportSelectScalar = {
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  discardedAt?: boolean
 }
 
-export type MonthlyFeedbackReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "month" | "learningParticipation" | "dailyHabits" | "activityParticipation" | "familySchoolCollaboration" | "status" | "version" | "sourceVersion" | "sources" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["monthlyFeedbackReport"]>
+export type MonthlyFeedbackReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "month" | "learningParticipation" | "dailyHabits" | "activityParticipation" | "familySchoolCollaboration" | "status" | "version" | "sourceVersion" | "sources" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt" | "discardedAt", ExtArgs["result"]["monthlyFeedbackReport"]>
 export type MonthlyFeedbackReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -1676,6 +1723,7 @@ export type $MonthlyFeedbackReportPayload<ExtArgs extends runtime.Types.Extensio
     reviewedByMembershipId: string | null
     updatedByMembershipId: string
     updatedAt: Date
+    discardedAt: Date | null
   }, ExtArgs["result"]["monthlyFeedbackReport"]>
   composites: {}
 }
@@ -2121,6 +2169,7 @@ export interface MonthlyFeedbackReportFieldRefs {
   readonly reviewedByMembershipId: Prisma.FieldRef<"MonthlyFeedbackReport", 'String'>
   readonly updatedByMembershipId: Prisma.FieldRef<"MonthlyFeedbackReport", 'String'>
   readonly updatedAt: Prisma.FieldRef<"MonthlyFeedbackReport", 'DateTime'>
+  readonly discardedAt: Prisma.FieldRef<"MonthlyFeedbackReport", 'DateTime'>
 }
     
 

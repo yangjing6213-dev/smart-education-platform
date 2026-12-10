@@ -1,6 +1,7 @@
 export const ADMIN_ROUTES = [
   { href: "/admin/workbench", label: "管理员工作台" },
   { href: "/admin/institution", label: "校区概览" },
+  { href: "/admin/learning", label: "学习辅助" },
   { href: "/admin/usage-guide", label: "使用指导" },
   { href: "/admin/home-content", label: "首页展示" },
   { href: "/admin/parent-reviews", label: "家长评价审核" },
@@ -16,7 +17,7 @@ export const ADMIN_ROUTES = [
   { href: "/admin/points", label: "积分管理" },
   { href: "/admin/teacher-attendance", label: "考勤管理" },
   { href: "/admin/campus-people", label: "校区名单" },
-  { href: "/admin/staff-credentials", label: "老师资格证照" },
+  { href: "/admin/staff-credentials", label: "资格证管理" },
   { href: "/admin/staff-operations", label: "老师工作管理" },
   { href: "/admin/staff-tasks", label: "任务分派与检查" },
   { href: "/admin/staff-daily-review", label: "老师工作日报" },
@@ -46,6 +47,7 @@ export const ADMIN_NAV_GROUPS = [
     "hrefs": [
       "/admin/workbench",
       "/admin/institution",
+      "/admin/learning",
       "/admin/accounts",
       "/admin/usage-guide",
       "/admin/staff-tasks",

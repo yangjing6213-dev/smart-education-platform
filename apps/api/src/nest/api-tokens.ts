@@ -66,11 +66,11 @@ export type ChildMonthlyOperations = Pick<
   | "resolveParentScope"
   | "listParent"
   | "acknowledgeParent"
->;
+> & Partial<Pick<PrismaChildMonthlyService, "discard">>;
 export type MonthlyFeedbackOperations = Pick<
   PrismaMonthlyFeedbackService,
   "list" | "create" | "edit" | "submit" | "review" | "publish"
->;
+> & Partial<Pick<PrismaMonthlyFeedbackService, "discard">>;
 export const GUIDE_SERVICE = Symbol("GUIDE_SERVICE");
 export const STAFF_GUIDE_SCOPE_PROVIDER = Symbol("STAFF_GUIDE_SCOPE_PROVIDER");
 export const RESOURCE_SERVICE = Symbol("RESOURCE_SERVICE");
@@ -570,6 +570,9 @@ export type StaffDailyResult<T> =
     };
 
 export interface StaffDailyOperations {
+  discard?(
+    context: StaffDailyContext, reportId: string, version: number,
+  ): Promise<StaffDailyResult<{ discarded: boolean }>>;
   reviewList(
     context: StaffDailyContext,
   ):
@@ -633,6 +636,7 @@ export interface StaffHealthIncidentReviewOperations {
   list(context: StaffHealthIncidentReviewContext): unknown;
   create?(context: StaffHealthIncidentReviewContext, body: unknown): unknown;
   submit?(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown): unknown;
+  discard?(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown): unknown;
   review(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown): unknown;
   supplement(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown): unknown;
   publish(context: StaffHealthIncidentReviewContext, incidentId: string, body: unknown): unknown;

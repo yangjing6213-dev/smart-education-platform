@@ -114,7 +114,7 @@ export function ParentMonthlyPanel() {
       ) : !snapshot.relationships.length ? (
         <div className={styles.stateCard}>
           <p>当前没有已批准的孩子关系。</p>
-          <a href="/web/parent/binding">前往关系绑定与授权</a>
+          <a className="workspace-button" href="/web/parent/binding">查看关系与授权</a>
         </div>
       ) : (
         <>

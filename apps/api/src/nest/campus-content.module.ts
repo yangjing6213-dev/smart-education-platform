@@ -27,7 +27,13 @@ import {
   parseCampusIntroductionCommand,
   resolveWebsiteIdentity,
 } from "@student-care/contracts";
-import type { IncomingMessage } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
+import {
+  CAMPUS_FILE_PART_BYTES, isCampusFileFolder, parseCampusFileStart,
+  parseCampusFileEdit, parseCampusFileRemove,
+} from "@student-care/contracts";
+import type { PrismaCampusFilesService } from "../modules/campus-content/prisma-campus-files.service.js";
 import type {
   PrismaCampusMediaService,
   CampusMediaContext,
@@ -45,6 +51,7 @@ import {
   type PublicMealScopeProvider,
 } from "./api-tokens.js";
 export interface CampusContentOperations {
+  files?: PrismaCampusFilesService;
   links?:Pick<PrismaCampusMediaService,"linkTargets"|"linkTeacher"|"linkLibrary"|"libraryAttachments"|"readLibraryAttachment">;
   gallery?: Pick<PrismaCampusGalleryService, "list" | "editor" | "save" | "command" | "publicList">;
   introductions?: Pick<PrismaCampusIntroductionsService, "get" | "write" | "publicList">;
@@ -237,6 +244,88 @@ class CampusContentController {
       })),
     };
   }
+  private files(folder: string) {
+    if (!isCampusFileFolder(folder) || !this.ops.files) reject(404, "FILES_NOT_CONFIGURED");
+    return { service: this.ops.files, folder };
+  }
+
+  private async fileWriteContext(r: ApiHttpRequest) {
+    const context = await this.context(r, "content:write");
+    if (r.headers["x-file-campus"] !== context.campusId) reject(409, "CAMPUS_CHANGED");
+    return context;
+  }
+
+  @Get("admin/content/files/:folder")
+  async campusFiles(@Req() r: ApiHttpRequest, @Param("folder") key: string) {
+    const c = await this.context(r, "memberships:manage");
+    const { service, folder } = this.files(key);
+    return { data: { campusId: c.campusId, files: await this.run(() => service.list(c, folder)) } };
+  }
+
+  @Post("admin/content/files/:folder")
+  async beginCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Body() body: unknown) {
+    const c = await this.fileWriteContext(r);
+    const { service, folder } = this.files(key);
+    const input = parseCampusFileStart(body);
+    if (!input) reject(400, "INVALID_FILE");
+    return { data: await this.run(() => service.start(c, folder, input)) };
+  }
+
+  @Post("admin/content/files/:folder/:id/parts/:part")
+  async campusFilePart(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Param("part") part: string) {
+    const c = await this.fileWriteContext(r);
+    const { service, folder } = this.files(key);
+    if (r.headers["content-type"] !== "application/octet-stream" || !/^(0|[1-9][0-9]{0,11})$/u.test(part))
+      reject(400, "INVALID_FILE_PART");
+    const bytes = await binaryBody(r, CAMPUS_FILE_PART_BYTES);
+    return { data: await this.run(() => service.uploadPart(c, folder, id, Number(part), bytes)) };
+  }
+
+  @Post("admin/content/files/:folder/:id/finish")
+  async finishCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string) {
+    const c = await this.fileWriteContext(r);
+    const { service, folder } = this.files(key);
+    return { data: await this.run(() => service.finish(c, folder, id)) };
+  }
+
+  @Patch("admin/content/files/:folder/:id")
+  async editCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Body() body: unknown) {
+    const c = await this.fileWriteContext(r);
+    const { service, folder } = this.files(key);
+    const input = parseCampusFileEdit(body);
+    if (!input) reject(400, "INVALID_FILE");
+    return { data: await this.run(() => service.edit(c, folder, id, input)) };
+  }
+
+  @Post("admin/content/files/:folder/:id/remove")
+  async removeCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Body() body: unknown) {
+    const c = await this.fileWriteContext(r);
+    const { service, folder } = this.files(key);
+    const command = parseCampusFileRemove(body);
+    if (command === null) reject(400, "INVALID_FILE_VERSION");
+    return { data: await this.run(() => service.remove(c, folder, id, command.version, command.draftOnly)) };
+  }
+
+  @Get("admin/content/files/:folder/:id/file")
+  async previewCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Res() response: ServerResponse) {
+    const c = await this.context(r, "memberships:manage");
+    const { service, folder } = this.files(key);
+    const { file, stream } = await this.run(() => service.read(c, folder, id));
+    const inline = file.mime !== "application/octet-stream";
+    const filename = encodeURIComponent(file.name).replace(/['()*]/g, (char) => "%" + char.charCodeAt(0).toString(16));
+    response.setHeader("Content-Type", file.mime);
+    response.setHeader("Content-Length", file.sizeBytes.toString());
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox; frame-ancestors 'self'");
+    response.setHeader("Content-Disposition", (inline ? "inline" : "attachment") + "; filename*=UTF-8''" + filename);
+    try { await pipeline(stream, response); }
+    catch {
+      // The response can be partially sent when authorization or the connection changes.
+      response.destroy();
+    }
+  }
+
   @Get("admin/content/links")
   @Header("Cache-Control","private, no-store")
   async linkTargets(@Req() r:ApiHttpRequest){

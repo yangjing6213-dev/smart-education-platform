@@ -31,11 +31,10 @@ export function LearningInstitutionSettingPanel() {
       data-learning-institution-setting
       data-learning-institution-setting-state={snapshot.status}
     >
-      <header className={styles.heading}>
+      <header className={styles.heading} data-page-hero>
         <div>
-          <p className={styles.eyebrow}>校区设置</p>
-          <h2 id="learning-institution-setting-title">机构学习辅助</h2>
-          <p>设置本校区是否允许学习辅助。使用时仍需符合监护同意和家长监督要求。</p>
+          <h1 id="learning-institution-setting-title">学习辅助</h1>
+          <p>管理本校区的固定题目练习。家长可在学习摘要或小程序家长首页进入陪伴练习。</p>
         </div>
         <span
           className={styles.badge}
@@ -64,7 +63,7 @@ export function LearningInstitutionSettingPanel() {
         </button>
       ) : null}
       {snapshot.status === "UNAUTHENTICATED" ? (
-        <a className={styles.toggle} href="/admin/login?next=%2Fadmin%2Finstitution">
+        <a className={styles.toggle} href="/admin/login?next=%2Fadmin%2Flearning">
           登录机构账号
         </a>
       ) : null}
@@ -74,7 +73,7 @@ export function LearningInstitutionSettingPanel() {
         </button>
       ) : null}
       <p className={styles.note}>
-        设置保存后会保留。正式练习入口尚未开放，当前开启设置不会自动启动学生练习。
+        开启后，已审核关联孩子的家长可以在确认学习授权、设置好监督时长后开始练习。关闭后，本校区暂停开始或继续练习。
       </p>
     </section>
   );

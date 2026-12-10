@@ -169,6 +169,10 @@ export function ParentBindingPanel() {
           <h2>申请已提交，等待机构审核</h2>
           <p>审核通过后，可在家长首页查看已发布的成长记录。</p>
           <p className={styles.syntheticNote}>{selectedStudent?.label} · 监护人</p>
+          <button className={styles.secondaryButton} disabled={!ready} type="button" onClick={() => {
+            if (window.confirm("撤回这份待审核的监护关系申请？撤回后可重新申请。"))
+              void perform(client => client.withdrawBinding());
+          }}>撤回申请</button>
         </div>
       ) : snapshot.bindingStatus === "ENDED" && snapshot.relationship?.status === "RELEASED" ? (
         <div className={styles.stateCard} data-parent-relationship-released>

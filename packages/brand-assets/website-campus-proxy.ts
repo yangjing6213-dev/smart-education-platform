@@ -78,7 +78,7 @@ export async function forwardWebsiteCampus(
       role &&
       method === "POST" &&
       ((role === "admin" && tail.length === 1 && ["classes", "accounts"].includes(tail[0] ?? "")) ||
-        (role === "admin" && tail.join("/") === "classes/rename") ||
+        (role === "admin" && ["classes/rename", "classes/archive"].includes(tail.join("/"))) ||
         (role !== "parent" &&
           tail.length === 3 &&
           tail[0] === "students" &&
@@ -205,6 +205,11 @@ export async function forwardWebsiteCampus(
     const upstream = await invoke(target, { method, ...(body ? { body } : {}) });
     if (!upstream.ok) {
       if (upstream.status === 401) clearWebsiteSessionCookies(responseHeaders, request.url);
+      if (upstream.status === 409 && role === "admin" && tail.join("/") === "classes/archive") {
+        const payload: unknown = await upstream.json().catch(() => null);
+        if (directoryObject(payload) && directoryObject(payload.error) && payload.error.code === "CLASS_IN_USE")
+          return json({ error: { message: "请先移出在园学生并取消老师分配。" } }, 409);
+      }
       return fail(
         [400, 401, 403, 404, 409, 413, 429].includes(upstream.status) ? upstream.status : 503,
         responseHeaders,

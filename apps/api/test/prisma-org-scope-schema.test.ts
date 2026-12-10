@@ -1214,7 +1214,10 @@ test("staff daily reports keep fixed values and typed sources within one campus"
     assert.match(report, new RegExp("^\\s*" + field + "\\s+", "m"));
   }
   assert.match(report, /@@id\(\[tenantId, campusId, id\]\)/);
-  assert.match(report, /@@unique\(\[tenantId, campusId, createdByMembershipId, date\]\)/);
+  assert.match(report, /discardedAt\s+DateTime\?.*@map\("discarded_at"\)/u);
+  const draftMigration = readFileSync(join(apiRoot, "prisma", "migrations", "202612110002_discard_workbench_drafts", "migration.sql"), "utf8");
+  assert.match(draftMigration, /CREATE UNIQUE INDEX staff_daily_active_draft_date_key\s+ON public\.staff_daily_reports\(tenant_id,campus_id,created_by_membership_id,date\) WHERE discarded_at IS NULL/u);
+  assert.match(draftMigration, /staff_daily_discard_draft CHECK \(discarded_at IS NULL OR status IN \('DRAFT','RETURNED'\)\)/u);
   assert.doesNotMatch(
     report,
     /\b(name|phone|address|studentId|summary|handoff|nextFocus|description|notes|freeText)\b/i,
