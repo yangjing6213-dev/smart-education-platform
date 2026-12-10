@@ -15,7 +15,7 @@ import {
 type PanelMode = "CHECKING" | "READY" | "UNAUTHENTICATED" | "FORBIDDEN" | "ERROR" | "CONFLICT";
 
 const INITIAL_DRAFT: HomeContentDraft = {
-  title: "同芯学园校区服务介绍",
+  title: "校区服务介绍",
   summary: "欢迎了解课程安排、成长记录和家校沟通服务。",
   text: "本内容为虚构的首页示例，请编辑并保存后再发布。",
 };

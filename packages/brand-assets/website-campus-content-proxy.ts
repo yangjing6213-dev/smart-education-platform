@@ -355,12 +355,12 @@ export async function forwardWebsiteCampusContent(
       });
     }
     const payload = await decoded(upstream, 8388608);
-    if (
-      !record(payload) ||
-      Object.keys(payload).length !== 1 ||
-      !Object.hasOwn(payload, "data")
-    )
+    if (!record(payload) || !Object.hasOwn(payload, "data")) return failure(502);
+    const hasGalleryPermission = galleryRead && Object.hasOwn(payload, "allowLegacyPresets");
+    if (Object.keys(payload).length !== (hasGalleryPermission ? 2 : 1) ||
+        (hasGalleryPermission && typeof payload.allowLegacyPresets !== "boolean")) {
       return failure(502);
+    }
     if(linksRead){const value=parseCampusContentLinks(payload.data);return value?json({data:value},upstream.status,responseHeaders):failure(502);}
     if(attachments){const value=parseCampusLibraryAttachments(payload.data);return value?json({data:{attachments:value}},upstream.status,responseHeaders):failure(502);}
     if(linkTeacher||linkLibrary){
@@ -374,10 +374,11 @@ export async function forwardWebsiteCampusContent(
       return json({ data: introduction }, upstream.status, responseHeaders);
     }
     if (galleryRead || gallerySave || galleryCommand) {
-      if (galleryRead && payload.data === null) return json({data:null}, upstream.status, responseHeaders);
+      const permission = hasGalleryPermission ? { allowLegacyPresets: payload.allowLegacyPresets } : {};
+      if (galleryRead && payload.data === null) return json({data:null, ...permission}, upstream.status, responseHeaders);
       const gallery = parseCampusGalleryRow(payload.data);
       if (!gallery || (!galleryRead && gallery.version !== expectedVersion + 1)) return failure(502);
-      return json({data:gallery}, upstream.status, responseHeaders);
+      return json({data:gallery, ...permission}, upstream.status, responseHeaders);
     }
     const parsed = list
       ? parseCampusContentProjection(payload.data)

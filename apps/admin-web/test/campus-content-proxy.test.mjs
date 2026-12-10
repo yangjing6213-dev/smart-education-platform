@@ -36,6 +36,26 @@ function request(path = "", method = "GET", body, headers = {}) {
 const invoke = (req, path = ["content"], origin = "https://api.example") =>
   forwardWebsiteCampusContent(req, path, origin);
 
+test("gallery reads only accept the server's boolean permission for the original institution photos", async () => {
+  const original = globalThis.fetch;
+  const read = (data) => {
+    globalThis.fetch = fixtureFetch("admin", async () => Response.json(data));
+    return invoke(request("/gallery"), ["content", "gallery"]);
+  };
+  try {
+    for (const allowLegacyPresets of [true, false]) {
+      const payload = { data: null, allowLegacyPresets };
+      const response = await read(payload);
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), payload);
+    }
+    assert.equal((await read({ data: null, allowLegacyPresets: "true" })).status, 502);
+    assert.equal((await read({ data: null, allowLegacyPresets: true, other: 1 })).status, 502);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("gallery and content links BFF preserves null configuration, explicit withdrawal, role and response field boundaries",async()=>{
   const original=globalThis.fetch;
   const hidden={configured:true,version:4,status:"UNPUBLISHED",photos:[]};
