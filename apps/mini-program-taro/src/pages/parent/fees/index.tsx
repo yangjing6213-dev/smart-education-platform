@@ -1,4 +1,5 @@
-import { Button, Text, View } from "@tarojs/components";
+import { Button, Image, Text, View } from "@tarojs/components";
+import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../packages/contracts/src/fee-collections";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -19,11 +20,27 @@ export default function ParentFeesPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState(loadingMessage);
   const [model, setModel] = useState<ParentFeesPageModel | null>(null);
-  const context = useRef({ active: false, generation: 0, busy: false });
+  const [collections, setCollections] = useState<ParentFeeCollection[]>([]);
+  const [activeCode, setActiveCode] = useState<{ id: string; src: string } | null>(null);
+  const [paying, setPaying] = useState(false);
+  const context = useRef({ active: false, generation: 0, busy: false, paymentBusy: false, qrFile: "" });
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
   const displaySession = useRef<typeof inviteSession.snapshot | null>(null);
 
+  function clearCode() {
+    const path = context.current.qrFile;
+    if (path) {
+      context.current.qrFile = "";
+      try { Taro.getFileSystemManager().unlinkSync(path); } catch { /* The platform may have removed it. */ }
+    }
+    setActiveCode(null);
+  }
+
   function clearView(next: PageStatus, text: string) {
+    clearCode();
+    setCollections([]);
+    context.current.paymentBusy = false;
+    setPaying(false);
     displaySession.current = null;
     setModel(null);
     setStatus(next);
@@ -89,9 +106,21 @@ export default function ParentFeesPage() {
       if (!checkSession()) return;
       const projection = await loadParentFees((path) => inviteSession.getAuthenticated(path));
       if (!checkSession()) return;
+      let rows: ParentFeeCollection[] = [];
+      let collectionsUnavailable = false;
+      try {
+        const parsed = parseParentFeeCollections(await inviteSession.getAuthenticated("/parent/fees/collections"));
+        if (!parsed) throw new Error();
+        rows = parsed;
+      } catch (error) {
+        const missing = typeof error === "object" && error !== null && "statusCode" in error && error.statusCode === 404;
+        collectionsUnavailable = !missing;
+      }
+      if (!checkSession()) return;
+      setCollections(rows);
       displaySession.current = session;
       setModel(buildParentFeesPageModel(projection));
-      setMessage("仅显示当前家长账号可查看的费用资料。");
+      setMessage(collectionsUnavailable ? "费用资料已更新。收款码和付款确认暂时无法读取。" : "仅显示当前家长账号可查看的费用资料。");
       setStatus("READY");
     } catch (error) {
       if (!isCurrent() || (session && !checkSession())) return;
@@ -105,6 +134,52 @@ export default function ParentFeesPage() {
       else clearView("ERROR", "费用信息暂时无法读取，请稍后重试。");
     } finally {
       if (isCurrent()) state.busy = false;
+    }
+  }
+
+  async function paymentAction(row: ParentFeeCollection, action: "code" | "confirm") {
+    const state = context.current;
+    const session = displaySession.current;
+    const generation = state.generation;
+    const current = () => state.active && generation === state.generation && session === inviteSession.snapshot;
+    if (!current() || !session || state.busy || state.paymentBusy) return;
+    if (action === "code" && activeCode?.id === row.id) {
+      clearCode();
+      return;
+    }
+    state.paymentBusy = true;
+    setPaying(true);
+    try {
+      if (action === "confirm") {
+        const answer = await Taro.showModal({ title: "确认已付款", content: "请在完成付款后提交，机构将核对收款。", confirmText: "确认提交" });
+        if (!answer.confirm || !current()) return;
+        const receipt = await inviteSession.postAuthenticated(`/parent/fees/${row.id}/confirm`, { expected_version: row.version });
+        if (!current()) return;
+        if (typeof receipt !== "object" || receipt === null || !("confirmed" in receipt) || receipt.confirmed !== true) throw new Error();
+        setCollections(items => items.map(item => item.id === row.id ? { ...item, confirmed: true } : item));
+        clearCode();
+        setMessage("付款确认已提交，等待机构核对。");
+      } else {
+        const image = parseFeeCode(await inviteSession.getAuthenticated(`/parent/fees/${row.id}/collection-code`));
+        if (!current()) return;
+        if (!image) throw new Error();
+        clearCode();
+        const src = `${Taro.env.USER_DATA_PATH}/tongxin-fee-collection.${image.mime === "image/png" ? "png" : "jpg"}`;
+        Taro.getFileSystemManager().writeFileSync(src, image.base64, "base64");
+        state.qrFile = src;
+        setActiveCode({ id: row.id, src });
+      }
+    } catch {
+      if (current()) {
+        clearCode();
+        setMessage("费用操作未完成，请重新读取费用后重试。");
+      }
+    } finally {
+      if (generation === state.generation) {
+        state.paymentBusy = false;
+        setPaying(false);
+        if (state.active && inviteSession.snapshot.status === "SIGNED_OUT") clearView("LOGIN", "请重新登录后查看费用信息。");
+      }
     }
   }
 
@@ -127,7 +202,7 @@ export default function ParentFeesPage() {
         <Text className="parent-fees-eyebrow">同芯学园 · 家长服务</Text>
         <Text className="parent-fees-title">费用信息</Text>
         <Text className="parent-fees-copy">
-          查看已发布的费用资料和汇总信息。本页面仅供查看，不处理支付、退款或签约。
+          查看已发布的费用资料、收款码和付款确认进度。
         </Text>
       </View>
 
@@ -168,8 +243,9 @@ export default function ParentFeesPage() {
           ) : (
             <View className="parent-fees-list">
               <Text className="parent-fees-section-title">已发布资料</Text>
-              {model.documents.map((document) => (
-                <View className="parent-fees-card" key={document.key}>
+              {model.documents.map((document) => {
+                const payment = collections.find(row => row.id === document.key);
+                return <View className="parent-fees-card" key={document.key}>
                   <View className="parent-fees-card-heading">
                     <Text className="parent-fees-card-title">{document.title}</Text>
                     <Text className="parent-fees-status">{document.statusText}</Text>
@@ -179,15 +255,29 @@ export default function ParentFeesPage() {
                   <Text className="parent-fees-amount">{document.amountText}</Text>
                   <Text className="parent-fees-muted">{document.validityText}</Text>
                   <Text className="parent-fees-summary">{document.summary}</Text>
-                </View>
-              ))}
+                  {payment ? <View className="parent-fees-payment">
+                    {payment.confirmed ? <Text className="parent-fees-status">已提交付款确认，待机构核对</Text> : <>
+                      <View className="parent-fees-payment-actions">
+                        {payment.has_qr ? <Button className="parent-fees-button" disabled={paying} onClick={() => void paymentAction(payment, "code")}>
+                          {activeCode?.id === document.key ? "收起收款码" : "查看收款码"}
+                        </Button> : null}
+                        <Button className="parent-fees-button" disabled={paying} onClick={() => void paymentAction(payment, "confirm")}>确认已付款</Button>
+                      </View>
+                      {activeCode?.id === document.key ? <>
+                        <Image className="parent-fees-qr" src={activeCode.src} mode="widthFix" ariaLabel="校区收款二维码" />
+                        <Text className="parent-fees-muted">请核对收款方及金额后付款。</Text>
+                      </> : null}
+                    </>}
+                  </View> : null}
+                </View>;
+              })}
             </View>
           )}
         </>
       ) : null}
 
       <Text className="parent-fees-footnote">
-        本页不提供在线支付、退款或签约；费用问题请联系机构工作人员。
+        付款确认提交后，由机构核对实际收款。
       </Text>
     </View>
   );

@@ -104,6 +104,7 @@ async function mount({ cancel = false, size = pngBytes.length, deferPicker = fal
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@tarojs/taro": taro,
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Picker", "Switch", "Text", "Textarea", "View"].map(type => [type, type])),
+    "../directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" },
     "../auth/runtime-session": { inviteSession: session },
     "../auth/role-gate": roles,
     "../campus/current-campus": { selectedCampus: () => selected },

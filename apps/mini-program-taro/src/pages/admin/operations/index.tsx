@@ -40,7 +40,7 @@ const labels = {
   learning: "学习安全",
   consents: "数据授权",
   privacy: "隐私申请",
-  staff: "老师支持与招聘",
+  staff: "老师工作管理",
   platform: "平台支持",
 } as const;
 type Tab = keyof typeof labels;

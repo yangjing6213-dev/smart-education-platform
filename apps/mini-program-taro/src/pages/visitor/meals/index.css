@@ -156,3 +156,10 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+.visitor-meal-photo {
+  display: block;
+  width: 100%;
+  height: 320rpx;
+  border-radius: 18rpx;
+}

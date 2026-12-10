@@ -1,5 +1,5 @@
 import Taro from "@tarojs/taro";
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import { useEffect, useState } from "react";
 import { loadPublicMeals, type PublicMeal } from "../../../public/visitor-meals";
 import "./index.css";
@@ -120,6 +120,7 @@ export default function VisitorMeals() {
           {meals.map((meal) => (
             <View className="visitor-meal-card" key={meal.id}>
               <Text className="visitor-meal-type">{MEAL_LABELS[meal.mealType]}</Text>
+              {meal.photoUrl && <Image src={meal.photoUrl} className="visitor-meal-photo" mode="aspectFill" ariaLabel={MEAL_LABELS[meal.mealType] + "照片"} />}
               <View className="visitor-meal-items">
                 {meal.items.map((item, index) => (
                   <Text className="visitor-meal-item" key={`${index}-${item}`}>

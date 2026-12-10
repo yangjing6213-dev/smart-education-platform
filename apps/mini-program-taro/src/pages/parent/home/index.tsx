@@ -1,6 +1,7 @@
 import { DirectoryPanel } from "../../../directory/panel";
 import { Button, Image, Picker, Switch, Text, View } from "@tarojs/components";
 import brandLogo from "../../../assets/brand-logo.png";
+import { MiniPeopleSearch } from "../../../directory/people-search";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -407,6 +408,7 @@ export default function ParentHomePage() {
         </Button>
       </View>
 
+      {status === "READY" && <MiniPeopleSearch role="PARENT" />}
       <View className="parent-intro">
         <Text className="parent-title">孩子学习摘要</Text>
         <Text className="parent-copy">{displayName ? `${displayName.endsWith("家长")?displayName:displayName+"家长"}，你好！` : "你好。"}</Text>

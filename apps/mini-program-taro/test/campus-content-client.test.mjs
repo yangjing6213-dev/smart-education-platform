@@ -24,7 +24,7 @@ test("Mini public activity client uses only configured public scope and fresh va
   let calls=0;
   const api=client(async options=>{
     calls++;const url=new URL(options.url);
-    assert.equal(url.pathname,"/public/content/activities");assert.equal(url.searchParams.get("public_ref"),"synthetic");
+    assert.equal(url.pathname,"/public/content/activities-with-media");assert.equal(url.searchParams.get("public_ref"),"synthetic");
     assert.equal(options.method,"GET");assert.equal(options.header,undefined);
     return {statusCode:200,data:{data:{activities:calls===1?[row]:[]}}};
   });
@@ -83,4 +83,32 @@ test("actual Mini activity hook discards hidden and unmounted replies and refres
   assert.equal(render().activities.length,0);
   void render().reload();assert.equal(pending.length,3);cleanup();unmounted=true;pending[2]([row]);await new Promise(resolve=>setImmediate(resolve));
   assert.equal(lateWrites,0);
+});
+
+test("Mini campus introduction reads public-only campus cards and uses scoped photo paths", async () => {
+  const campus = { id: row.id, name: "虚构校区", description: "虚构介绍。", hasPhoto: true };
+  const api = client(async (options) => {
+    const url = new URL(options.url);
+    assert.equal(url.pathname, "/public/content/introductions");
+    assert.equal(url.searchParams.get("public_ref"), "synthetic");
+    assert.equal(options.header, undefined);
+    return { statusCode: 200, data: { data: [campus] } };
+  });
+  assert.deepEqual(await api.loadPublicCampusIntroductions(), [campus]);
+  assert.equal(new URL(api.publicCampusContentUrl("introductions/" + row.id + "/photo")).pathname, "/public/content/introductions/" + row.id + "/photo");
+  assert.throws(() => api.publicCampusContentUrl("introductions/" + row.id + "/photo/extra"));
+  await assert.rejects(client(async () => ({ statusCode: 200, data: { data: [{ ...campus, privateNotes: "private" }] } })).loadPublicCampusIntroductions());
+});
+
+test("Mini public activities accept published MP4 and fall back for older API versions", async () => {
+  const video = {...row,images:[{id:row.id,alt:"虚构视频",mime:"video/mp4"}]};
+  assert.deepEqual(await client(async () => ({statusCode:200,data:{data:{activities:[video]}}})).loadPublicCampusActivities(),[video]);
+  const paths = [];
+  const legacy = client(async options => {
+    const path = new URL(options.url).pathname;
+    paths.push(path);
+    return path.endsWith("-with-media") ? {statusCode:404} : {statusCode:200,data:{data:{activities:[row]}}};
+  });
+  assert.deepEqual(await legacy.loadPublicCampusActivities(),[row]);
+  assert.deepEqual(paths,["/public/content/activities-with-media","/public/content/activities"]);
 });

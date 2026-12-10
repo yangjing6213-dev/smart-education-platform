@@ -161,3 +161,11 @@ test("Taro visitor meal page is registered, date-filtered, read-only, and has cl
   assert.doesNotMatch(pageSource, /tenant_id|campus_id|student_id|Authorization|Bearer/u);
   assert.doesNotMatch(pageSource, /模拟数据|示例餐单|虚构菜单/u);
 });
+
+test("visitor meal photos derive only from a valid linked media identifier and the same public scope", async () => {
+  const [result] = await load({
+    baseUrl: "https://api.example.test", publicReference: "public-campus-01", date: meal.meal_date, allowLocalHttp: false,
+    request: async () => ({ statusCode: 200, data: { data: [{ ...meal, media_ref: "file-ref:/campus-media/" + meal.id }], request_id: requestId } }),
+  });
+  assert.equal(result.photoUrl, "https://api.example.test/public/content/media/" + meal.id + "?public_ref=public-campus-01");
+});

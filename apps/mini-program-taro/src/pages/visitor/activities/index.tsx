@@ -64,7 +64,9 @@ export default function VisitorActivities() {
 
       {activities.length > 0 ? (
         <View className="activities-list">
-          {activities.map((activity) => (
+          {activities.map((activity) => {
+            const cover = activity.images.find(item => item.mime !== "video/mp4");
+            return (
             <Button
               key={activity.id}
               className="activity-card"
@@ -78,12 +80,13 @@ export default function VisitorActivities() {
                 <Text className="activity-category">校园活动</Text>
                 <Text className="activity-date">{activity.startDate} 至 {activity.endDate}</Text>
               </View>
-              {activity.images[0]?<Image src={publicCampusContentUrl("media/"+activity.images[0].id)} className="activity-cover" mode="aspectFill" ariaLabel={activity.images[0].alt}/>:null}
+              {cover?<Image src={publicCampusContentUrl("media/"+cover.id)} className="activity-cover" mode="aspectFill" ariaLabel={cover.alt}/>:null}
               <Text className="activity-title">{activity.title}</Text>
               <Text className="activity-summary">{activity.summary}</Text>
               <Text className="activity-open">查看活动 ▶</Text>
             </Button>
-          ))}
+            );
+          })}
         </View>
       ) : !loading&&!error?(
         <View className="activities-empty-state">

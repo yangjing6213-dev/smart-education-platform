@@ -11,7 +11,7 @@ const read = async (path) => {
   }
 };
 
-test("Taro visitor home shows owner-provided activity and teacher photos accessibly", async () => {
+test("Taro visitor home shows owner-provided activity photos and the published campus introduction accessibly", async () => {
   const [page, style, imageModuleTypes, activityPhoto, outdoorPhoto, campusPhoto] =
     await Promise.all([
       read("../src/pages/visitor/home/index.tsx"),
@@ -34,11 +34,11 @@ test("Taro visitor home shows owner-provided activity and teacher photos accessi
   assert.match(page, /mini-activity-caption/u);
   assert.match(page, /interval=\{3000\}/u);
   assert.match(page, /ariaLabel=\{alt\}/u);
-  assert.match(page, /teacher-team-outdoor\.jpg/u);
-  assert.match(page, /teacher-team-campus\.jpg/u);
-  assert.match(page, /ariaLabel=\{index===0\?"教师团队户外合影":"教师团队校区合影"\}/u);
+  assert.doesNotMatch(page, /teacher-team-(?:outdoor|campus)\.jpg/u);
+  assert.match(page, /同芯校区介绍/u);
+  assert.match(page, /ariaLabel=\{campus.name \+ "照片"\}/u);
   assert.match(page, /mode="aspectFill"/u);
-  assert.match(style, /\.teacher-team-photo\s*\{/u);
+  assert.match(style, /\.mini-campus-introduction-photo\s*\{/u);
   assert.match(style, /\.mini-campus-slide\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%/u);
   assert.match(imageModuleTypes, /declare module ["']\*\.jpg["']/u);
   assert.ok(

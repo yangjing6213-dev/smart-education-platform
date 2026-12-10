@@ -1,0 +1,9 @@
+.mini-people-search { margin: 0 0 20rpx; min-width: 0; }
+.mini-people-search-form { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; min-width: 0; }
+.mini-people-search-form .mini-field { flex: 1 1 0; min-width: 0; margin: 0; }
+.mini-people-search-form button { flex: 0 0 auto; margin: 0; width: auto; }
+.mini-people-search-results { background: #fff; border: 1px solid #dce7d3; border-radius: 20rpx; margin-top: 12rpx; padding: 20rpx; }
+.mini-people-search-person { padding: 8rpx 0; border-top: 1px solid #e2ebdc; }
+.mini-people-search-person button { width: 100%; text-align: left; margin: 0; }
+.mini-people-search-field { display: grid; gap: 4rpx; padding: 8rpx; overflow-wrap: anywhere; line-height: 1.5; }
+.mini-people-search-field text:first-child { font-weight: 650; }

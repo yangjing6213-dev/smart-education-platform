@@ -2,6 +2,7 @@ import { directoryObject } from "../../../../../../packages/contracts/src/campus
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
 import brandLogo from "../../../assets/brand-logo.png";
+import { MiniPeopleSearch } from "../../../directory/people-search";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { inviteSession } from "../../../auth/runtime-session";
@@ -150,6 +151,7 @@ export default function StaffWorkbenchPage() {
         <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:"/pages/visitor/home/index"})}>返回首页</Button>
       </View>
 
+      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
       <View className="staff-intro">
         <Text className="staff-title">老师工作台</Text>
         <Text className="staff-copy">

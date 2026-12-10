@@ -2,11 +2,9 @@ import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
 import { useEffect,useRef, useState } from "react";
-import {usePublicCampusActivities,usePublicCampusGallery} from "../../../public/use-campus-activities";
+import { usePublicCampusActivities, usePublicCampusGallery, usePublicCampusIntroductions } from "../../../public/use-campus-activities";
 import {publicCampusContentUrl} from "../../../public/campus-content-client";
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
-import teacherTeamCampus from "../../../assets/teacher-team-campus.jpg";
-import teacherTeamOutdoor from "../../../assets/teacher-team-outdoor.jpg";
 import { INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import { loadPublicCommunity } from "../../../community/client";
 import type { PublicCommunity } from "../../../../../../packages/contracts/src/website-community";
@@ -17,6 +15,7 @@ export default function VisitorHome(){
   const [community,setCommunity]=useState<PublicCommunity|null>(null),[error,setError]=useState(""),[paused,setPaused]=useState(false),[visible,setVisible]=useState(true),[current,setCurrent]=useState(0);
   const {activities,error:activityError,loading:activityLoading,reload}=usePublicCampusActivities();
   const {gallery,error:galleryError,loading:galleryLoading,reload:reloadGallery}=usePublicCampusGallery();
+  const { introductions, error: introError, reload: reloadIntro } = usePublicCampusIntroductions();
   const slides=gallery?.configured?gallery.photos.map(photo=>[photo.source==="preset"?"https://www.enhe-tongxin.com/assets/campus-dynamics/"+photo.id+".webp":publicCampusContentUrl("media/"+photo.id),photo.alt] as const):gallery?defaultSlides:[];
   const shown=slides.length?current%slides.length:0,alive=useRef(false),generation=useRef(0),wasHidden=useRef(false);
   async function load(){const request=++generation.current;try{const value=await loadPublicCommunity();if(alive.current&&request===generation.current){setCommunity(value);setError("");}}catch{if(alive.current&&request===generation.current){setCommunity(null);setError("家长评价暂时无法读取，请稍后重试。");}}}
@@ -51,8 +50,19 @@ export default function VisitorHome(){
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
     {activityError?<><Text aria-live="polite">{activityError}</Text><Button className="mini-refresh-button" onClick={()=>void reload()}>重新读取活动</Button></>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}
-    <Text className="mini-section-title">用心陪伴孩子成长</Text>
-    <View className="teacher-team-list">{[teacherTeamOutdoor,teacherTeamCampus].map((src,index)=><Image key={src} className="teacher-team-photo" src={src} mode="aspectFill" ariaLabel={index===0?"教师团队户外合影":"教师团队校区合影"}/>)}</View>
+    <Text className="mini-section-title">同芯校区介绍</Text>
+    {introError ? <><Text aria-live="polite">{introError}</Text>
+      <Button className="mini-refresh-button" onClick={() => void reloadIntro()}>重新读取校区介绍</Button>
+    </> : introductions?.length === 0 ? <Text>校区介绍整理中。</Text> : null}
+    {introductions && introductions.length > 0 && <View className="mini-campus-introduction-list">
+      {introductions.map((campus) => <View className="mini-community-row" key={campus.id}>
+        {campus.hasPhoto && <Image className="mini-campus-introduction-photo"
+          src={publicCampusContentUrl("introductions/" + campus.id + "/photo")}
+          mode="aspectFill" ariaLabel={campus.name + "照片"} />}
+        <Text className="mini-section-title">{campus.name}</Text>
+        <Text className="mini-campus-introduction-description">{campus.description}</Text>
+      </View>)}
+    </View>}
     <Text className="mini-section-title">家长评价</Text>
     {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
     {error?<><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}

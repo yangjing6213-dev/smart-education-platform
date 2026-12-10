@@ -14,7 +14,8 @@ export function ClassDirectory() {
     [message, setMessage] = useState("正在读取班级…"),
     [name, setName] = useState(""),
     [editing, setEditing] = useState<DirectoryClassRow>(),
-    [query, setQuery] = useState("");
+    [query, setQuery] = useState(""),
+    [teachers, setTeachers] = useState<string[]>([]);
   async function refresh() {
     const session = await inviteSession.restore();
     if (!hasRoleAccess(session, "ADMIN")) throw new Error("当前账号无权管理班级。");
@@ -28,6 +29,9 @@ export function ClassDirectory() {
     setBusy(true);
     try {
       await refresh();
+      setEditing(undefined);
+      setName("");
+      setTeachers([]);
       setMessage("班级清单已更新。");
     } catch {
       setData(undefined);
@@ -40,18 +44,22 @@ export function ClassDirectory() {
     void load();
   }, []);
   async function save() {
-    if (busy || !name.trim()) return;
+    if (busy || !data || !name.trim()) return;
     setBusy(true);
     try {
+      const assignment = data.teacher_choices && (!editing || editing.assignment_revision)
+        ? { teacher_actor_ids: teachers }
+        : {};
       await inviteSession.postAuthenticated(
         "/admin/directory/classes" + (editing ? "/rename" : ""),
         editing
-          ? { class_ref: editing.ref, name: name.trim(), version: editing.version }
-          : { name: name.trim() },
+          ? { class_ref: editing.ref, name: name.trim(), version: editing.version, assignment_revision: editing.assignment_revision, ...assignment }
+          : { name: name.trim(), ...(data.teacher_choices ? { campus_id: data.campus.id } : {}), ...assignment },
       );
       await refresh();
       setEditing(undefined);
       setName("");
+      setTeachers([]);
       setMessage("已保存，班级清单与名单已同步。");
     } catch {
       setMessage("未能保存，名称可能已使用或版本已更新，请刷新后重试。");
@@ -63,7 +71,7 @@ export function ClassDirectory() {
     <View className="community-mini mini-workspace">
       <View className="mini-page-hero">
         <Text className="mini-title">班级清单</Text>
-        <Text>创建班级，查看老师和在园人数，维护班级名称。</Text>
+        <Text>创建班级，分配负责老师，查看在园人数。</Text>
       </View>
       <Text className="mini-status">{message}</Text>
       <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
@@ -97,9 +105,10 @@ export function ClassDirectory() {
                   onClick={() => {
                     setEditing(c);
                     setName(c.name);
+                    setTeachers(c.teachers.map((teacher) => teacher.actor_id));
                   }}
                 >
-                  编辑名称
+                  编辑班级
                 </Button>
                 <Button
                   onClick={() =>
@@ -114,8 +123,8 @@ export function ClassDirectory() {
             ))}
           {!data.classes.length && <Text>当前校区暂无班级。</Text>}
           <View className="mini-community-row">
-            <Text className="mini-section-title">{editing ? "修改班级名称" : "创建班级"}</Text>
-            <Text>改名保留班级关联和历史记录；退园学生不计入在园人数。</Text>
+            <Text className="mini-section-title">{editing ? "编辑班级" : "创建班级"}</Text>
+            <Text>在当前校区选择负责老师。班级权限将随保存更新。</Text>
             <Input
               className="mini-field"
               ariaLabel="班级名称"
@@ -124,12 +133,17 @@ export function ClassDirectory() {
               disabled={busy}
               onInput={(e) => setName(e.detail.value)}
             />
+            {data.teacher_choices && (!editing || editing.assignment_revision) && <View>
+              <Text>负责老师（可多选）</Text>
+              {data.teacher_choices.map((teacher) => <Button key={teacher.actor_id} size="mini" disabled={busy} ariaLabel={(teachers.includes(teacher.actor_id) ? "已选择 " : "选择 ") + teacher.name} onClick={() => setTeachers((current) => current.includes(teacher.actor_id) ? current.filter((id) => id !== teacher.actor_id) : [...current, teacher.actor_id])}>{teachers.includes(teacher.actor_id) ? "已选 · " : ""}{teacher.name}</Button>)}
+              {data.teacher_choices.length === 0 && <Text>当前校区暂无可分配的老师。</Text>}
+            </View>}
             <Button
               className="mini-primary"
               disabled={busy || !name.trim()}
               onClick={() => void save()}
             >
-              {editing ? "保存名称" : "创建班级"}
+              {editing ? "保存班级" : "创建班级"}
             </Button>
             {editing && (
               <Button
@@ -137,6 +151,7 @@ export function ClassDirectory() {
                 onClick={() => {
                   setEditing(undefined);
                   setName("");
+                  setTeachers([]);
                 }}
               >
                 取消

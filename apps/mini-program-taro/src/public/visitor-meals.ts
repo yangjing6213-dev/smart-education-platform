@@ -1,3 +1,5 @@
+import { mealPhotoAssetId } from "../../../../packages/contracts/src/campus-content.ts";
+
 export type PublicMealType = "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER";
 
 export type PublicMeal = {
@@ -7,6 +9,7 @@ export type PublicMeal = {
   readonly items: readonly string[];
   readonly notes: string;
   readonly publishedAt: string;
+  readonly photoUrl?: string;
 };
 
 type PublicMealRequestOptions = {
@@ -75,7 +78,7 @@ function apiOrigin(value: string, allowLocalHttp: boolean): string {
   throw new Error("餐食服务必须使用 HTTPS；开发版仅可明确启用本机地址。");
 }
 
-function parseMeal(value: unknown, date: string): PublicMeal {
+function parseMeal(value: unknown, date: string, origin: string, publicRef: string): PublicMeal {
   if (!record(value)) throw new Error("餐食信息格式无效。");
   if (Object.keys(value).some((key) => !MEAL_FIELDS.has(key)))
     throw new Error("餐食信息包含不可公开的字段。");
@@ -96,6 +99,9 @@ function parseMeal(value: unknown, date: string): PublicMeal {
     throw new Error("餐食信息格式无效。");
   }
 
+  const photoId = mealPhotoAssetId(value.media_ref);
+  const url = photoId ? new URL("/public/content/media/" + photoId, origin) : undefined;
+  url?.searchParams.set("public_ref", publicRef);
   return {
     id: value.id,
     date: value.meal_date,
@@ -103,6 +109,7 @@ function parseMeal(value: unknown, date: string): PublicMeal {
     items: value.items as string[],
     notes: value.notes,
     publishedAt: value.published_at,
+    ...(url ? { photoUrl: url.toString() } : {}),
   };
 }
 
@@ -137,5 +144,5 @@ export async function loadPublicMeals(
     throw new Error("餐食信息格式无效。");
   }
 
-  return envelope.data.map((meal) => parseMeal(meal, options.date));
+  return envelope.data.map((meal) => parseMeal(meal, options.date, origin, options.publicReference));
 }

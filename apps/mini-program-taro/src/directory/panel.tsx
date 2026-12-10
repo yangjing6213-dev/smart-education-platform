@@ -1,10 +1,7 @@
 import Taro from "@tarojs/taro";
 import {
   Button,
-  Checkbox,
-  CheckboxGroup,
   Input,
-  Label,
   Picker,
   Switch,
   Text,
@@ -256,7 +253,7 @@ export function DirectoryPanel({
       ) : null}
       {role !== "parent" ? (
         <View className="mini-page-hero">
-          <Text className="mini-title">{role === "admin" ? "校区人员名单" : "班级学生名单"}</Text>
+          <Text className="mini-title">{role === "admin" ? "校区名单" : "班级学生名单"}</Text>
           <Text>
             {role === "admin" ? "管理当前校区的学生、老师和班级。" : "仅显示你负责班级的学生。"}
           </Text>
@@ -579,7 +576,6 @@ export function DirectoryPanel({
                         <StaffForm
                           key={s.actor_id + "-" + s.version}
                           staff={s}
-                          classes={data.classes.map((c) => c.name)}
                           labels={labels}
                           busy={busy}
                           save={(v) => save("/staff/" + s.actor_id, v)}
@@ -789,18 +785,15 @@ function StudentForm({
 }
 function StaffForm({
   staff: s,
-  classes,
   labels,
   busy,
   save,
 }: {
   staff: DirectoryStaff;
-  classes: string[];
   labels: Record<string, string>;
   busy: boolean;
   save: (v: unknown) => Promise<boolean>;
 }) {
-  const [assigned, setAssigned] = useState(s.classes);
   const [education, setEducation] = useState(s.education),
     [phone, setPhone] = useState(s.phone),
     [emergency, setEmergency] = useState(s.emergency_contact),
@@ -812,7 +805,7 @@ function StaffForm({
       phone,
       emergency_contact: emergency,
       work_status: status,
-      classes: assigned,
+      classes: s.classes,
       version: s.version,
     });
     if (!input) {
@@ -826,15 +819,7 @@ function StaffForm({
       <Text className="mini-section-title">{s.name}</Text>
       <Text>负责班级：{s.classes.map((c) => labels[c] ?? c).join("、") || "尚未分配"}</Text>
       <Text>{message}</Text>
-      <Text>负责班级（可多选）</Text>
-      <CheckboxGroup onChange={(e) => setAssigned(e.detail.value)}>
-        {classes.map((cls) => (
-          <Label key={cls}>
-            <Checkbox value={cls} checked={assigned.includes(cls)} disabled={busy} />
-            <Text>{labels[cls] ?? cls}</Text>
-          </Label>
-        ))}
-      </CheckboxGroup>
+      <Text>请在班级清单调整负责老师。</Text>
       <Text>学历</Text>
       <Input
         className="mini-field"
@@ -902,7 +887,6 @@ function NewAccount({
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [campusChosen, setCampusChosen] = useState(false),
-    [assignedClasses, setAssignedClasses] = useState<string[]>([]),
     [student, setStudent] = useState(""),
     [relation, setRelation] = useState(""),
     [phone, setPhone] = useState(""),
@@ -923,10 +907,9 @@ function NewAccount({
       return;
     }
     if (
-      (role === "STAFF" && !assignedClasses.length) ||
       (role === "GUARDIAN" && (!student || !relation.trim() || !phone.trim() || !confirmed))
     ) {
-      setMessage("请补齐负责班级或学生绑定资料。");
+      setMessage("请补齐学生绑定资料。");
       return;
     }
     const guardian: GuardianLink | undefined =
@@ -940,7 +923,6 @@ function NewAccount({
         password,
         role,
         campus_id: data.campus.id,
-        ...(role === "STAFF" ? { class_refs: assignedClasses } : {}),
         ...(guardian ? { guardian } : {}),
       })
     ) {
@@ -1002,23 +984,7 @@ function NewAccount({
       >
         <View className="mini-field">角色：{labels[roles.indexOf(role)]} ▼</View>
       </Picker>
-      {role === "STAFF" ? (
-        <View>
-          <Text>负责班级（可多选）</Text>
-          <CheckboxGroup onChange={(e) => setAssignedClasses(e.detail.value)}>
-            {data.classes.map((c) => (
-              <Label className="mini-class-choice" key={c.name}>
-                <Text>{c.display_name ?? c.name}</Text>
-                <Checkbox
-                  value={c.name}
-                  checked={assignedClasses.includes(c.name)}
-                  disabled={busy}
-                />
-              </Label>
-            ))}
-          </CheckboxGroup>
-        </View>
-      ) : null}
+      {role === "STAFF" && <Text>创建后到「班级清单」分配负责班级。</Text>}
       {role === "GUARDIAN" ? (
         <>
           <Picker

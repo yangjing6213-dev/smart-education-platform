@@ -198,3 +198,8 @@
   line-height: 1.6;
   text-align: center;
 }
+
+.parent-fees-payment { display: flex; flex-direction: column; gap: 16rpx; margin-top: 12rpx; }
+.parent-fees-payment-actions { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.parent-fees-payment-actions .parent-fees-button { flex: 1; width: auto; max-width: none; margin: 0; }
+.parent-fees-qr { align-self: center; width: 440rpx; max-width: 100%; background: #fff; }

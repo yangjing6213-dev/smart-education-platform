@@ -1,3 +1,4 @@
+import { MiniPeopleSearch } from "../directory/people-search";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { Button, Input, Picker, Switch, Text, Textarea, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
@@ -225,6 +226,14 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
       if (photoSelection.current === selection) discardPhoto();
     }
   }
+  async function archiveTeacher(row: ManagedTeacher) {
+    const { confirm } = await Taro.showModal({ title: "删除教师展示资料", content: "删除后从公开页面撤下。资料可以重新编辑和发布。" });
+    if (!confirm) return;
+    await action("/teachers/" + row.id, {
+      name: row.name, education: row.education, position: row.position, specialties: row.specialties,
+      campus_id: row.campus_id, version: row.version, status: "ARCHIVED",
+    });
+  }
   async function decide(row: ManagedReview, status: "APPROVED" | "REJECTED", featured: boolean) {
     await action("/reviews/" + row.id, {
       status,
@@ -240,14 +249,15 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
         返回首页
       </Button>
       </View>
+      {admin && data && <MiniPeopleSearch role="ADMIN" />}
       <View className="mini-page-hero">
-        <Text className="mini-title">{admin ? "机构管理" : "我的评价"}</Text>
+        <Text className="mini-title">{admin ? "校区管理工作台" : "我的评价"}</Text>
         <Text>{admin ? "维护教师团队和家长评价。" : "分享真实体验，让陪伴更好。"}</Text>
       </View>
       {admin ? <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/classes/index"})}>班级清单</Button> : null}
       {admin ? (
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/admin/campus-people/index" })}>
-          校区人员与账号管理
+          校区名单与账号管理
         </Button>
       ) : null}
       <Text className="mini-status" aria-live="polite">
@@ -331,7 +341,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
                     {row.education} · {row.position}
                   </Text>
                   <Text>专长：{row.specialties}</Text>
-                  <Text>{row.status === "PUBLISHED" ? "公开展示中" : "未公开"}</Text>
+                  <Text>{row.status === "PUBLISHED" ? "公开展示中" : row.status === "ARCHIVED" ? "已归档" : "未公开"}</Text>
                   <Button
                     disabled={busy}
                     onClick={() => {
@@ -352,24 +362,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
                     从微信聊天选PNG
                   </Button>
                   <Text>支持 PNG 图片或文件，最大 3 MB。</Text>
-                  {row.status === "PUBLISHED" ? (
-                    <Button
-                      disabled={busy}
-                      onClick={() =>
-                        void action("/teachers/" + row.id, {
-                          name: row.name,
-                          education: row.education,
-                          position: row.position,
-                          specialties: row.specialties,
-                          campus_id: row.campus_id,
-                          version: row.version,
-                          status: "ARCHIVED",
-                        })
-                      }
-                    >
-                      撤下公开资料
-                    </Button>
-                  ) : null}
+                  {row.status !== "ARCHIVED" && <Button disabled={busy} onClick={() => void archiveTeacher(row)}>删除资料</Button>}
                 </View>
               ))}
             </>

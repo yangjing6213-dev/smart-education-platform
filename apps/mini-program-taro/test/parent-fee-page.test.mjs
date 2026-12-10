@@ -5,6 +5,7 @@ import vm from "node:vm";
 import test from "node:test";
 import { InviteSession } from "../src/auth/invite-session.ts";
 import * as roles from "../src/auth/role-gate.ts";
+import * as collections from "../../../packages/contracts/src/fee-collections.ts";
 
 const feesModule = await import("../src/fees/parent-fees.ts").catch((error) => {
   if (error?.code === "ERR_MODULE_NOT_FOUND") return null;
@@ -20,20 +21,21 @@ const parentHome = await readFile(
   "utf8",
 );
 
-test("parent fee page is registered, role-gated, read-only, and returns to the parent home", () => {
+test("parent fee page is registered, role-gated, supports confirmation, and returns to the parent home", () => {
   assert.match(appConfig, /pages\/parent\/fees\/index/u);
   assert.match(parentHome, /费用信息/u);
   assert.match(parentHome, /pages\/parent\/fees\/index/u);
   assert.match(feePage, /inviteSession\.restore\(\)/u);
   assert.match(feePage, /hasRoleAccess\(session, "PARENT"\)/u);
   assert.match(feePage, /inviteSession\.getAuthenticated\(path\)/u);
-  assert.doesNotMatch(feePage, /postAuthenticated|patchAuthenticated/u);
+  assert.match(feePage, /postAuthenticated\(\x60\/parent\/fees\/\$\{row\.id\}\/confirm\x60/u);
+  assert.doesNotMatch(feePage, /requestPayment|patchAuthenticated/u);
   assert.match(feePage, /pages\/parent\/home\/index/u);
   assert.match(feePage, /useState<PageStatus>\("LOADING"\)/u);
   assert.match(feePage, /status === "ERROR"/u);
   assert.match(feePage, /model\.empty/u);
   assert.match(feePage, /model\.documents\.map/u);
-  assert.match(feePage, /不处理支付、退款或签约/u);
+  assert.match(feePage, /由机构核对实际收款/u);
 });
 
 function feesFixture(studentLabel = "合成学生甲", amount = 480) {
@@ -190,6 +192,7 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false } = {}) {
           },
         };
       }
+      if (path === "/parent/fees/collections") return { statusCode: 404, data: {} };
       assert.equal(path, "/parent/fees");
       readAccounts.push(options.headers.Authorization.endsWith("a") ? "A" : "B");
       return new Promise((resolve) =>
@@ -242,7 +245,8 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false } = {}) {
     require(name) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
-      if (name === "@tarojs/components") return { Button: "Button", Text: "Text", View: "View" };
+      if (name === "@tarojs/components") return { Button: "Button", Image: "Image", Text: "Text", View: "View" };
+      if (name.endsWith("/fee-collections")) return collections;
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
       if (name.endsWith("/runtime-session")) return { inviteSession: session };
       if (name.endsWith("/role-gate")) return roles;

@@ -1,5 +1,5 @@
 import Taro, { useRouter } from "@tarojs/taro";
-import { Button,Image, Text, View } from "@tarojs/components";
+import { Button, Image, Text, Video, View } from "@tarojs/components";
 import { getPublishedCampusActivity,publicCampusContentUrl } from "../../../public/campus-content-client";
 import {usePublicCampusActivities} from "../../../public/use-campus-activities";
 import { navigateBackOrRedirect } from "../../../navigation";
@@ -37,7 +37,9 @@ export default function VisitorActivityDetail() {
           <Text className="activity-detail-title">{activity.title}</Text>
           <Text className="activity-detail-summary">{activity.summary}</Text>
           <Text className="activity-detail-summary">{activity.location}</Text>
-          {activity.images.map(image=><Image key={image.id} src={publicCampusContentUrl("media/"+image.id)} className="activity-detail-image" mode="widthFix" ariaLabel={image.alt}/>)}
+          {activity.images.map(media => media.mime === "video/mp4"
+            ? <Video key={media.id} src={publicCampusContentUrl("media/" + media.id)} className="activity-detail-video" controls objectFit="contain" title={media.alt} />
+            : <Image key={media.id} src={publicCampusContentUrl("media/" + media.id)} className="activity-detail-image" mode="widthFix" ariaLabel={media.alt} />)}
           <View className="activity-detail-body">
             {activity.body.split(/\n+/u).map((paragraph,index) => (
               <Text className="activity-detail-paragraph" key={index}>

@@ -43,16 +43,18 @@ function mountHome(route) {
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
+      if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };
       if (name.endsWith("parent-learning-summary")) return {
         selectParentLearningStudent: () => undefined,
         loadParentLearningSummary: unused, requestParentLearningContact: unused, saveParentLearningControls: unused,
       };
       if (name.endsWith("use-campus-activities")) return {
+        usePublicCampusIntroductions: () => ({ introductions: [{ id: "synthetic-east", name: "虚构东校区", description: "虚构校区简介。", hasPhoto: true }], error: "", reload: unused }),
         usePublicCampusActivities: () => ({ activities: [], error: "", loading: false, reload: unused }),
         usePublicCampusGallery: () => ({ gallery: { configured: true, photos: [{ source: "preset", id: "photo-one", alt: "合成照片一" }, { source: "preset", id: "photo-two", alt: "合成照片二" }] }, error: "", loading: false, reload: unused }),
       };
-      if (name.endsWith("campus-content-client")) return { publicCampusContentUrl: unused };
+      if (name.endsWith("campus-content-client")) return { publicCampusContentUrl: path => "/public/content/" + path };
       if (name.endsWith("campus-dynamics")) return { DEFAULT_CAMPUS_PHOTOS: [] };
       if (name.endsWith("institution-profile")) return { INSTITUTION_INTRODUCTION: "模拟机构介绍" };
       if (name.endsWith("community/client")) return { loadPublicCommunity: unused };
@@ -146,7 +148,11 @@ test("visitor login stays beside the logo and three full-width actions follow th
   assert.equal(p.within(header, "Button").length, 1, "The login remains the only top button");
   assert.equal(p.within(p.findClass("mini-home-hero"), "Button").length, 0);
   assert.equal(p.button("了解教师团队"), undefined);
-  assert.equal(p.within(p.findClass("teacher-team-list"), "Image").length, 2);
+  const intros = p.findClass("mini-campus-introduction-list");
+  assert.match(p.text(intros), /虚构东校区虚构校区简介。/u);
+  assert.equal(p.within(intros, "Image").length, 1);
+  assert.equal(p.within(intros, "Image")[0].props.src, "/public/content/introductions/synthetic-east/photo");
+  assert.equal(p.within(intros, "Image")[0].props.ariaLabel, "虚构东校区照片");
   await p.click(login);
   assert.deepEqual(p.routes, [{ method: "navigateTo", url: "/pages/auth/login/index" }], "Login must not also trigger the logo home action");
   for (const label of labels) await p.click(p.button(label, footer));
