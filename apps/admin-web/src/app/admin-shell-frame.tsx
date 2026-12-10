@@ -37,6 +37,10 @@ export function AdminShellFrame({
   const MenuIcon = isNavigationOpen ? X : Menu;
   const currentRoute = adminRoutesByHref.get(currentPath);
   const homeHref = institution?.homeHref ?? "/home";
+  const brandName = institution?.name ?? "同芯学园";
+  const brandLogo = institution ? institution.logo : "/assets/admin-brand-logo.png";
+  const [unavailableLogo, setUnavailableLogo] = useState<string>();
+
   useEffect(()=>{setOpenGroup(ADMIN_NAV_GROUPS.find(g=>(g.hrefs as readonly string[]).includes(currentPath))?.id??null);},[currentPath]);
 
   useEffect(() => {
@@ -94,8 +98,12 @@ export function AdminShellFrame({
       ) : null}
       <aside className="admin-sidebar" ref={sidebarRef}>
         <header className="admin-brand">
-          <Link href={homeHref} prefetch={false} aria-label={(institution?.name??"同芯学园")+"首页"} className="admin-brand-link">
-            {institution && !institution.logo ? <strong>{institution.name}</strong> : <img src={institution?.logo??"/assets/admin-brand-logo.png"} alt={institution?.name??"同芯学园 TONG XIN XUE YUAN"} width={762} height={226}/>}
+          <Link href={homeHref} prefetch={false} aria-label={brandName + "首页"} className="admin-brand-link">
+            {brandLogo && brandLogo !== unavailableLogo ? (
+              <img src={brandLogo} alt={brandName} onError={() => setUnavailableLogo(brandLogo)} />
+            ) : (
+              <strong>{brandName}</strong>
+            )}
           </Link>
         </header>
         <nav aria-label="机构管理页面" id="admin-navigation">

@@ -4,6 +4,10 @@ import { resolve } from "node:path";
 const nextConfig: NextConfig = {
   agentRules: false,
   headers: async()=>[{source:"/_next/static/media/:font(.*\\.ttf)",headers:[{key:"Access-Control-Allow-Origin",value:"*"}]}],
+  rewrites: async () => [{
+    source: "/assets/organization-logo/:slug/:file",
+    destination: "/api-local/licensing/public-logo/:slug/:file",
+  }],
   output: "standalone",
   outputFileTracingRoot: resolve(__dirname, "../.."),
   outputFileTracingIncludes: { "/web/usage-guide": ["../../docs/user-guides/screenshots/website/*.webp"] },

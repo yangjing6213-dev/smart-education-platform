@@ -72,3 +72,4 @@ export * from "./managed-account-edit.js";
 export * from "./teacher-attendance.js";
 
 export * from "./fee-collections.js";
+export * from "./organization-logo.js";

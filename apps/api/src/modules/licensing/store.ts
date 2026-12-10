@@ -1,6 +1,14 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import {
+  ORGANIZATION_LOGO_ASSET_PATH,
+  ORGANIZATION_LOGO_MAX_BYTES,
+  ORGANIZATION_LOGO_MIME,
+  organizationLogoFileMime,
+  type OrganizationLogoMime,
+} from "@student-care/contracts";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { createInvitePasswordHash } from "../../nest/invite-auth.service.js";
+import { inspectCampusMedia } from "../campus-content/private-media.js";
 import {
   LicensingError,
   type EffectiveState,
@@ -395,6 +403,27 @@ export class LicensingStore {
     >`SELECT id FROM tenants WHERE lower(slug)=lower(${slug})`;
     if (!r) return missing();
     return this.publicView(r.id);
+  }
+  async publicLogo(slug: string, file: string) {
+    const mime = organizationLogoFileMime(file);
+    if (!mime || !/^[a-z0-9][a-z0-9-]{0,62}$/u.test(slug)) return missing();
+    return this.read(async (tx) => {
+      const tenant = await tx.tenant.findFirst({
+        where: { slug: { equals: slug, mode: "insensitive" } },
+        select: { id: true },
+      });
+      if (!tenant) return missing();
+      const r = await row(tx, tenant.id);
+      if (state(r, await serverNow(tx), r.tenant.status) !== "ACTIVE" ||
+          !obj(r.brand) || r.brand.logo !== ORGANIZATION_LOGO_ASSET_PATH + slug + "/" + file) return missing();
+      const encoded = r.brand.logoBase64;
+      if (typeof encoded !== "string" || encoded.length > Math.ceil(ORGANIZATION_LOGO_MAX_BYTES / 3) * 4)
+        return missing();
+      const bytes = Buffer.from(encoded, "base64");
+      if (!bytes.length || bytes.length > ORGANIZATION_LOGO_MAX_BYTES ||
+          createHash("sha256").update(bytes).digest("hex") !== file.slice(0, 64)) return missing();
+      return { mime, bytes };
+    });
   }
   async publicByRef(ref: string) {
     if (!/^[A-Za-z0-9._~-]{1,128}$/.test(ref)) return missing();
@@ -1102,7 +1131,12 @@ export class LicensingStore {
       },
     );
   }
-  async brand(actor: string, org: string, input: unknown): Promise<OrganizationBrand> {
+  async brand(
+    actor: string,
+    org: string,
+    input: unknown,
+    upload?: { mime: OrganizationLogoMime; bytes: Buffer },
+  ): Promise<OrganizationBrand> {
     const b = body(input, [
       "name",
       "logo",
@@ -1114,7 +1148,20 @@ export class LicensingStore {
       "requestId",
     ]);
     const id = b.requestId === undefined ? randomUUID() : requestId(b);
-    if (!Object.keys(b).some((key) => key !== "requestId")) return invalid();
+    if (!upload && !Object.keys(b).some((key) => key !== "requestId")) return invalid();
+    let uploadedFile: string | undefined;
+    if (upload) {
+      if ("logo" in b) return invalid();
+      if (upload.bytes.length > ORGANIZATION_LOGO_MAX_BYTES)
+        return fail("LOGO_TOO_LARGE", 413, "Logo 文件不能超过 512 KB。");
+      const extension = Object.entries(ORGANIZATION_LOGO_MIME).find(([, mime]) => mime === upload.mime)?.[0];
+      if (!extension) return invalid();
+      try {
+        uploadedFile = inspectCampusMedia(upload.mime, upload.bytes).checksum + "." + extension;
+      } catch {
+        return fail("INVALID_LOGO", 400, "图片无法读取，请选择有效的 PNG、JPG 或 WebP 文件。");
+      }
+    }
     const patch: OrganizationBrand = {};
     const limits = {
       name: 100,
@@ -1142,12 +1189,13 @@ export class LicensingStore {
           value !== "/icon.png"
         )
           return invalid();
-        if (![...PERMITTED_ASSETS, ...approved].includes(value)) return invalid();
+        const managedLogo = key === "logo" && value.startsWith(ORGANIZATION_LOGO_ASSET_PATH);
+        if (!managedLogo && ![...PERMITTED_ASSETS, ...approved].includes(value)) return invalid();
       }
       patch[key] = value;
     }
     return this.command(
-      { actor, org: uuid(org), id, action: "BRAND", input: b, access: "admin" },
+      { actor, org: uuid(org), id, action: "BRAND", input: uploadedFile ? { ...b, uploadedFile } : b, access: "admin" },
       async (tx) => {
         const r = await row(tx, org),
           now = await serverNow(tx),
@@ -1155,12 +1203,22 @@ export class LicensingStore {
         ensureOpen(s);
         if (s !== "ACTIVE")
           return fail("ORGANIZATION_" + s, 403, "机构服务暂不可用，请联系机构管理员。");
-        const brand = { ...brandData(r.brand), ...patch };
+        const current = brandData(r.brand);
+        const previousImage = obj(r.brand) && typeof r.brand.logoBase64 === "string" ? r.brand.logoBase64 : undefined;
+        if (patch.logo?.startsWith(ORGANIZATION_LOGO_ASSET_PATH) &&
+            (patch.logo !== current.logo || !previousImage)) return invalid();
+        if (upload && uploadedFile) {
+          const slug = r.tenant.slug.toLowerCase();
+          if (!/^[a-z0-9][a-z0-9-]{0,62}$/u.test(slug)) return invalid();
+          patch.logo = ORGANIZATION_LOGO_ASSET_PATH + slug + "/" + uploadedFile;
+        }
+        const brand = { ...current, ...patch };
         for (const key of Object.keys(brand) as (keyof OrganizationBrand)[])
           if (!brand[key]) delete brand[key];
+        const logoBase64 = upload ? upload.bytes.toString("base64") : brand.logo === current.logo ? previousImage : undefined;
         await tx.organizationLicense.update({
           where: { tenantId: org },
-          data: { brand: json(brand), updatedAt: now },
+          data: { brand: json(logoBase64 ? { ...brand, logoBase64 } : brand), updatedAt: now },
         });
         await audit(tx, { org, actor, id, action: "BRAND", after: { fields: Object.keys(patch) } });
         return brand;

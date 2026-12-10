@@ -228,8 +228,8 @@ export function OwnerPanel() {
     <main id="main-content" className={`${styles.page} ${platform.dashboard}`}>
       <header className={platform.platformHeader}>
         <div>
-          <p className={platform.brand}>ENHE</p>
-          <h1>平台所有者后台</h1>
+          <img className={platform.platformLogo} src="/admin/owner/assets/enhe-logo.png" alt="ENHE" width={1024} height={341} />
+          <h1>平台托管教育管理系统管理台</h1>
           <p>查看各机构的授权状态，管理管理员邀请与授权码。</p>
         </div>
         <button className={platform.signOut} type="button" disabled={signingOut} onClick={() => void signOut()}>

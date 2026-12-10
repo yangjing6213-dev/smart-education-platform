@@ -37,8 +37,10 @@ export default async function InstitutionEntry({
         className={styles.card}
         style={{ borderTop: "5px solid " + (safeBrandColor(brand.color) ?? "#336b49") }}
       >
-        {website.logo && <img className={styles.logo} src={website.logo} alt="机构标识" />}
-        <h1>{website.name}</h1>
+        <header className={styles.brandHeading}>
+          {website.logo && <img className={styles.logo} src={website.logo} alt="机构标识" />}
+          <h1>{website.name}</h1>
+        </header>
         {org.available ? (
           <>
             {hero && <img className={styles.hero} alt="机构首页展示" src={hero} />}{" "}

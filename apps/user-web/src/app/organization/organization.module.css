@@ -148,6 +148,58 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.65rem 1rem;
 }
+.brandHeading {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.brandHeading .logo,
+.brandLogoPreview {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 208px);
+  max-height: 80px;
+  object-fit: contain;
+}
+
+.brandLogoControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.panel .brandLogoControls label {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.brandLogoPreview {
+  align-self: center;
+  max-width: min(100%, 104px);
+  max-height: 48px;
+}
+
+.brandLogoControls input::file-selector-button {
+  margin-inline-end: 8px;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #e8f0e7;
+  color: #183d30;
+  font: inherit;
+}
+
+.brandLogoHint {
+  margin: 8px 0 16px;
+  color: #486554;
+  font-size: 0.875rem;
+}
+
 .rows {
   list-style: none;
   padding: 0;

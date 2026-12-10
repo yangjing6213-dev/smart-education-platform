@@ -44,6 +44,7 @@ export type LicensingOperations = Pick<
   | "getSelection"
   | "select"
   | "effect"
+  | "publicLogo"
   | "publicBySlug"
   | "publicByRef"
   | "status"

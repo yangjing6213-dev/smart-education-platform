@@ -36,8 +36,7 @@
   text-wrap: balance;
 }
 
-.signInHeading .brand,
-.platformHeader .brand {
+.signInHeading .brand {
   margin: 0;
   color: var(--platform-blue);
   font-size: 0.875rem;
@@ -140,6 +139,13 @@
   border: 1px solid var(--platform-border);
   border-radius: 16px;
   background: #f0f6ff;
+}
+
+.platformLogo {
+  display: block;
+  width: min(168px, 100%);
+  height: auto;
+  margin-inline-start: -18px;
 }
 
 .platformHeader .signOut {

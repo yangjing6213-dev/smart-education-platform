@@ -11,7 +11,9 @@ import {
   Post,
   Query,
   Req,
+  StreamableFile,
 } from "@nestjs/common";
+import { ORGANIZATION_LOGO_MAX_BYTES, isOrganizationLogoMime } from "@student-care/contracts";
 import { codeImageType } from "./wechat-organization-code.js";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import type { ApiHttpRequest, InviteAuthOperations, TrustedAuthProvider } from "./api-tokens.js";
@@ -111,6 +113,15 @@ class LicensingController {
   @Get("public/:slug") publicOrg(@Param("slug") slug: string) {
     return this.data(() => this.db.publicBySlug(slug));
   }
+  @Get("public-logo/:slug/:file")
+  @Header("Cache-Control", noStore)
+  @Header("X-Content-Type-Options", "nosniff")
+  publicLogo(@Param("slug") slug: string, @Param("file") file: string) {
+    return checked(async () => {
+      const { mime, bytes } = await this.db.publicLogo(slug, file);
+      return new StreamableFile(bytes, { type: mime, length: bytes.length });
+    });
+  }
   @Get("public-ref/:ref") publicRef(@Param("ref") ref: string) {
     return this.data(() => this.db.publicByRef(ref));
   }
@@ -157,6 +168,28 @@ class LicensingController {
     return this.data(async () => {
       const { user, org } = await this.org(r);
       return this.db.brand(user, org.id, b);
+    });
+  }
+  @Post("brand/logo")
+  @HttpCode(200)
+  uploadLogo(@Req() r: Request) {
+    return this.data(async () => {
+      const { user, org } = await this.org(r);
+      if (org.role !== "INSTITUTION_ADMIN")
+        licensingFailure(403, "FORBIDDEN", "当前账号没有上传 Logo 的权限。");
+      const mime = r.headers["content-type"], requestId = r.headers["x-brand-request-id"];
+      if (!isOrganizationLogoMime(mime) || typeof requestId !== "string")
+        licensingFailure(400, "INVALID_LOGO", "请选择有效的 PNG、JPG 或 WebP 文件。");
+      this.limits.take("brand-logo:" + user, 8);
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const chunk of r as unknown as AsyncIterable<Buffer>) {
+        size += chunk.length;
+        if (size > ORGANIZATION_LOGO_MAX_BYTES)
+          licensingFailure(413, "LOGO_TOO_LARGE", "Logo 文件不能超过 512 KB。");
+        chunks.push(chunk);
+      }
+      return this.db.brand(user, org.id, { requestId }, { mime, bytes: Buffer.concat(chunks) });
     });
   }
   @Post("owner/login")

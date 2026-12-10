@@ -1,3 +1,10 @@
+### 机构品牌居中与电脑 Logo 上传（2026-12-11）
+
+- 核实线上基线 `253bdddf783414f36440609d6e6fd04168b55246` 和公开素材入口。保留现有机构名称、导航路径及授权规则，在工作台侧栏和机构公开页居中呈现品牌。品牌资料继续支持批准的素材路径，并允许当前机构管理员选择 PNG、JPG 或 WebP 文件上传。
+- CREATE `packages/contracts/src/organization-logo.ts`。MODIFY `packages/contracts/src/index.ts`、`apps/api/src/modules/licensing/store.ts`、`apps/api/src/modules/licensing/types.ts`、`apps/api/src/nest/licensing.module.ts`、`apps/user-web/src/app/organization/licensing-api.ts`、`apps/user-web/next.config.ts`、`apps/user-web/src/app/organization/organization.module.css`、`apps/user-web/src/app/web/org/[[...slug]]/page.page.tsx`、`apps/admin-web/src/app/admin-shell-frame.tsx`、`apps/admin-web/src/app/admin-shell.css`、`apps/admin-web/src/app/admin/licensing/license-panel.tsx`、`tests/e2e/organization-licensing-web.test.mjs`、`tests/e2e/organization-licensing-browser.spec.mjs` 和本执行记录。以现有品牌数据字段保存限量图片，复用许可事务、权限和审计。没有数据库迁移或新资源。
+- 平台管理台使用提供标识的同版静态图。CREATE `apps/admin-web/public/admin/owner/assets/enhe-logo.png`。MODIFY `apps/admin-web/src/app/admin/owner/owner-panel.tsx`、`apps/admin-web/src/app/admin/owner/page.page.tsx`、`apps/admin-web/src/app/admin/owner/owner.module.css`。标题统一为“平台托管教育管理系统管理台”。
+- 先复现上传入口缺失，再核对文件限制、同机构刷新读回、其他机构拒绝、授权暂停和宽窄屏。按现有网站发布门禁验证候选及 Linux 构建，保留既有 API/网站回退点。
+
 ### 校区工作台品牌与导航（2026-12-11）
 
 - 基线 `b45a64e47ff5b1115deef0a8c9cc4ce33300cfa6`，本地分支 `codex/tongxin-workbench-navigation`。先复现旧品牌、首页链接及选择机构行为，按已配对的正式公开入口恢复同芯学园品牌，并依据服务器已选机构与成员角色分流。管理区域左对齐人员搜索，在内部管理进入独立授权码页面。暂停或到期时仍可打开授权恢复页面，多机构成员可在授权页访问机构选择。

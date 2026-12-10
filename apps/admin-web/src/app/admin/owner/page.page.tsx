@@ -4,7 +4,7 @@ import { OwnerPanel } from "./owner-panel";
 import { hasPlatformOwnerSession } from "./owner-session";
 
 export const metadata: Metadata = {
-  title: { absolute: "ENHE 平台所有者后台" },
+  title: { absolute: "平台托管教育管理系统管理台" },
   description: "ENHE 平台机构与授权管理。",
   robots: { index: false, follow: false },
 };

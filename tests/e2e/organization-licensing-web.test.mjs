@@ -265,3 +265,43 @@ test("platform sign-in issues only the platform cookie and ordinary sessions can
     "student_care_platform_owner_session=",
   ]);
 });
+
+test("institution brand logo upload forwards a bounded file with the administrator and organization scope", async () => {
+  const { forwardLicensing, scopeWebsiteRequest } = await api();
+  const path = ["licensing", "brand", "logo"];
+  const bytes = new Uint8Array([137, 80, 78, 71]);
+  const receipt = "60000000-0000-4000-8000-000000000001";
+  const createUpload = (size, cookie = a) => new Request(base + "/api/admin/licensing/brand/logo", {
+    method: "POST",
+    headers: {
+      origin: base,
+      host: "127.0.0.1:4321",
+      cookie: "student_care_admin_session=" + "a".repeat(43) + "; " + cookieName + "=" + cookie,
+      "x-organization-selection": a,
+      "x-brand-request-id": receipt,
+      "content-type": "image/png",
+    },
+    body: size === bytes.byteLength ? bytes : new Uint8Array(size),
+  });
+  const upload = scopeWebsiteRequest(createUpload(bytes.byteLength));
+  assert.ok(upload instanceof Request);
+  const verifiedPath = "/assets/organization-logo/synthetic-a/" + "a".repeat(64) + ".png";
+  const saved = await forwardLicensing(upload, path, new URL(base), true, async (url, init) => {
+    assert.equal(new URL(url).pathname, "/licensing/brand/logo");
+    assert.equal(init.headers.get("authorization"), "Bearer " + "a".repeat(43));
+    assert.equal(init.headers.get("x-organization-selection"), a);
+    assert.equal(init.headers.get("x-brand-request-id"), receipt);
+    assert.equal(init.headers.get("content-type"), "image/png");
+    assert.deepEqual(new Uint8Array(await new Response(init.body).arrayBuffer()), bytes);
+    return Response.json({ data: { logo: verifiedPath } });
+  });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(await saved.json(), { data: { logo: verifiedPath } });
+  const oversized = await forwardLicensing(createUpload(512 * 1024 + 1), path, new URL(base), true, () => {
+    throw new Error("Oversized data should never be relayed.");
+  });
+  assert.equal(oversized.status, 413);
+  const wrongOrganization = scopeWebsiteRequest(createUpload(bytes.byteLength, b));
+  assert.ok(wrongOrganization instanceof Response);
+  assert.equal(wrongOrganization.status, 409);
+});

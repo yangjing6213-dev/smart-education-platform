@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { localProductionSite } from "./helpers/organization-licensing-site.mjs";
 const credentialFile = process.env.LICENSING_WEB_SYNTHETIC_FIXTURE;
 const localApi = process.env.LICENSING_WEB_TEST_API;
@@ -32,6 +33,12 @@ test(
     const slug = "web-" + randomUUID().slice(0, 8),
       name = "模拟机构 " + slug;
     const visible = (locator) => locator.first().waitFor({ state: "visible", timeout: 20000 });
+    const evidence = process.env.BRAND_LOGO_EVIDENCE_DIR;
+    async function screenshot(page, name) {
+      if (!evidence) return;
+      await mkdir(evidence, { recursive: true });
+      await page.screenshot({ path: join(evidence, name), fullPage: true });
+    }
     const issue = (page, requestPath) =>
       page.waitForResponse(
         (r) => r.request().method() === "POST" && new URL(r.url()).pathname.endsWith(requestPath),
@@ -50,7 +57,13 @@ test(
     await owner.getByLabel("账号", { exact: true }).fill(users.owner.username);
     await owner.getByLabel("密码", { exact: true }).fill(users.owner.password);
     await owner.getByRole("button", { name: "进入平台后台", exact: true }).click();
-    await visible(owner.getByRole("heading", { name: "平台所有者后台" }));
+    await visible(owner.getByRole("heading", { name: "平台托管教育管理系统管理台" }));
+    const platformLogo = owner.getByRole("img", { name: "ENHE", exact: true });
+    assert.ok(await platformLogo.evaluate(async (image) => {
+      await image.decode();
+      return image.naturalWidth === 1024;
+    }));
+    await screenshot(owner, "platform-header.png");
     assert.equal((await owner.request.get(origin + "/api/admin/licensing/context")).status(), 401);
     await owner.locator("summary").filter({ hasText: "新建机构" }).click();
     await owner.getByLabel("机构名称", { exact: true }).fill(name);
@@ -99,13 +112,53 @@ test(
       await visible(admin.getByText("兑换成功，机构授权已更新。", { exact: true }));
     };
     await redeem(activation);
+    await admin.reload();
     await admin.getByLabel("公开机构名称").fill("模拟新品牌 " + slug);
     await admin.getByLabel("分享文案").fill("本机构独立的公开课程");
     await admin.getByRole("button", { name: "保存品牌资料" }).click();
     await visible(admin.getByText("品牌资料已保存，公开页面已更新。"));
+    const centered = await admin.locator(".admin-brand-link").evaluate((link) => {
+      const text = link.querySelector("strong").getBoundingClientRect();
+      const container = link.getBoundingClientRect();
+      return Math.abs(text.x + text.width / 2 - container.x - container.width / 2) <= 2;
+    });
+    assert.equal(centered, true, "The fallback name is centered within the sidebar link");
+    const upload = admin.getByLabel("从电脑选择 Logo");
+    const sample = await readFile(new URL("../../apps/admin-web/public/assets/admin-brand-logo.png", import.meta.url));
+    await upload.setInputFiles({ name: "synthetic-school-logo.png", mimeType: "image/png", buffer: sample });
+    await admin.getByRole("button", { name: "上传 Logo", exact: true }).click();
+    await visible(admin.getByText("Logo 已上传并用于网站展示。"));
+    const logoPath = await admin.getByLabel("Logo 资源路径").inputValue();
+    assert.match(logoPath, /^\/assets\/organization-logo\/web-[a-f0-9]{8}\/[a-f0-9]{64}\.png$/u);
+    const imageResponse = await admin.request.get(origin + logoPath);
+    assert.equal(imageResponse.headers()["content-type"], "image/png");
+    assert.deepEqual(await imageResponse.body(), sample);
+    assert.equal((await admin.request.get(origin + logoPath.replace("/" + slug + "/", "/" + users.b.slug + "/"))).status(), 404);
+    await admin.reload();
+    assert.equal(await admin.getByLabel("Logo 资源路径").inputValue(), logoPath);
+    const sidebarLogo = admin.locator(".admin-brand-link img");
+    assert.equal(await sidebarLogo.getAttribute("src"), logoPath);
+    assert.ok(await sidebarLogo.evaluate(async (image) => {
+      await image.decode();
+      const logo = image.getBoundingClientRect(), link = image.parentElement.getBoundingClientRect();
+      return image.naturalWidth > 0 && Math.abs(logo.x + logo.width / 2 - link.x - link.width / 2) <= 2;
+    }));
+    await admin.getByLabel("分享文案").fill("模拟机构品牌读回检查");
+    await admin.getByRole("button", { name: "保存品牌资料" }).click();
+    await visible(admin.getByText("品牌资料已保存，公开页面已更新。"));
+    assert.equal(await admin.getByLabel("Logo 资源路径").inputValue(), logoPath);
     const publicPage = await adminContext.newPage();
     await publicPage.goto(origin + "/web/org/" + slug);
     await visible(publicPage.getByRole("heading", { name: "模拟新品牌 " + slug }));
+    const publicLogo = publicPage.getByRole("img", { name: "机构标识" });
+    assert.equal(await publicLogo.getAttribute("src"), logoPath);
+    assert.ok(await publicLogo.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
+    await screenshot(publicPage, "organization-entry.png");
+    await screenshot(admin, "organization-logo-desktop.png");
+    await admin.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await screenshot(admin, "organization-logo-mobile.png");
+    await admin.setViewportSize({ width: 1280, height: 720 });
     await publicPage.close();
     await owner.reload();
     await owner.getByLabel("搜索机构").fill(slug);
@@ -148,6 +201,7 @@ test(
         .filter({ hasText: "基础业务、教师上下班考勤" }),
     );
     await state("SUSPEND", "暂停");
+    assert.equal((await admin.request.get(origin + logoPath)).status(), 404);
     const legacy = await adminContext.newPage();
     await legacy.goto(origin + "/home?slug=" + slug);
     await visible(legacy.getByText("机构服务暂不可用，请联系机构负责人。"));

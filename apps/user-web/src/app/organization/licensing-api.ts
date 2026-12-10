@@ -1,4 +1,9 @@
 import {
+  ORGANIZATION_LOGO_MAX_BYTES,
+  isOrganizationLogoMime,
+  organizationLogoFileMime,
+} from "../../../../../packages/contracts/src/organization-logo.ts";
+import {
   platformOwnerSessionCookie,
   readPlatformOwnerSession,
   readWebsiteSession,
@@ -20,6 +25,8 @@ const msg: Record<string, string> = {
   FORBIDDEN: "当前账号无权执行这项操作。",
   NOT_FOUND: "没有找到对应的机构或记录。",
   INVALID_INPUT: "请检查填写的内容。",
+  INVALID_LOGO: "图片无法读取，请选择有效的 PNG、JPG 或 WebP 文件。",
+  LOGO_TOO_LARGE: "Logo 文件不能超过 512 KB。",
   INVALID_CREDENTIAL: "凭证无效或已失效，请核对后重试。",
   CODE_USED: "授权码已兑换，请刷新授权记录。",
   INVITE_USED: "该邀请已使用，请登录已绑定的账号。",
@@ -208,7 +215,7 @@ function project(path: readonly string[], method: string, data: unknown) {
   if (op === "accept") return pick(data, ["organizationId", "userId"]);
   if (op === "select") return pick(data, ["selectedId"]);
   if (op === "void") return pick(data, ["id", "status"]);
-  if (op === "brand") return pick(data, fields.brand);
+  if (path[1] === "brand") return pick(data, fields.brand);
   if (op === "entry-code") {
     if (method === "GET") return pick(data, ["page", "scene", "path", "officialCodeAvailable"]);
     const image = data.imageBase64;
@@ -242,6 +249,10 @@ function allowed(path: readonly string[], method: string, admin: boolean) {
   if (part.length === 2 && part[0] === "public-ref")
     return method === "GET" && /^[A-Za-z0-9._~-]{1,128}$/u.test(part[1]!);
   if (part.length === 2 && part[0] === "public") return method === "GET" && slug.test(part[1]!);
+  if (part.length === 3 && part[0] === "public-logo")
+    return method === "GET" && slug.test(part[1]!) && !!organizationLogoFileMime(part[2]!);
+  if (part.length === 2 && part[0] === "brand" && part[1] === "logo")
+    return admin && method === "POST";
   if (part.length === 2 && part[0] === "invites" && part[1] === "accept") return method === "POST";
   if (!admin || part[0] !== "owner") return false;
   if (part.length === 2 && part[1] === "context") return method === "GET";
@@ -265,6 +276,35 @@ function allowed(path: readonly string[], method: string, admin: boolean) {
     part[5] === "void"
   );
 }
+// Both uploads and image reads have an independent limit, including streamed bodies.
+async function readBoundedBody(message: Request | Response, limit: number) {
+  const reader = message.body?.getReader();
+  if (!reader) return undefined;
+  if (Number(message.headers.get("content-length")) > limit) {
+    await reader.cancel();
+    return undefined;
+  }
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    size += chunk.value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(chunk.value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
 export async function forwardLicensing(
   request: Request,
   path: readonly string[],
@@ -293,7 +333,9 @@ export async function forwardLicensing(
     )
   )
     return failure(400, "INVALID_INPUT");
-  const publicRoute = ["public", "public-ref", "public-entry"].includes(path[1] ?? "");
+  const logoUpload = path[1] === "brand" && path[2] === "logo";
+  const logoType = path[1] === "public-logo" ? organizationLogoFileMime(path[3]!) : undefined;
+  const publicRoute = !!logoType || ["public", "public-ref", "public-entry"].includes(path[1] ?? "");
   const platformRoute = path[1] === "owner";
   const platformLogin = platformRoute && path[2] === "login";
   const platformLogout = platformRoute && path[2] === "logout";
@@ -308,41 +350,41 @@ export async function forwardLicensing(
   }
   if (!publicRoute && !accepting && !platformLogin && !token) return failure(401, "UNAUTHENTICATED");
   if (!origin) return failure(503, "SERVICE_UNAVAILABLE");
-  const headers = new Headers({ accept: "application/json" });
+  const headers = new Headers({ accept: logoType ?? "application/json" });
   if (!publicRoute && !platformLogin && token) headers.set("authorization", "Bearer " + token);
   const selection = websiteOrganization(request.headers.get("cookie"));
   if (selection && ["status", "history", "redeem", "brand"].includes(path[1] ?? ""))
     headers.set("x-organization-selection", selection);
   let input: Record<string, unknown> | undefined;
+  let binary: ArrayBuffer | undefined;
   if (method === "POST") {
-    if (
-      request.headers.get("content-type")?.split(";")[0] !== "application/json" ||
-      Number(request.headers.get("content-length")) > 16384
-    )
-      return failure(400, "INVALID_INPUT");
-    try {
-      const reader = request.body?.getReader();
-      if (!reader) return failure(400, "INVALID_INPUT");
-      const decoder = new TextDecoder();
-      let text = "",
-        size = 0;
-      for (;;) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        size += chunk.value.byteLength;
-        if (size > 16384) {
-          await reader.cancel();
-          return failure(400, "INVALID_INPUT");
-        }
-        text += decoder.decode(chunk.value, { stream: true });
+    const contentType = request.headers.get("content-type")?.split(";")[0];
+    if (logoUpload) {
+      const id = request.headers.get("x-brand-request-id");
+      if (!isOrganizationLogoMime(contentType) || !id || !organizationId.test(id))
+        return failure(400, "INVALID_LOGO");
+      try {
+        binary = await readBoundedBody(request, ORGANIZATION_LOGO_MAX_BYTES);
+      } catch {
+        return failure(400, "INVALID_LOGO");
       }
-      const value: unknown = JSON.parse(text + decoder.decode());
-      if (!object(value)) return failure(400, "INVALID_INPUT");
-      input = value;
-    } catch {
-      return failure(400, "INVALID_INPUT");
+      if (!binary) return failure(413, "LOGO_TOO_LARGE");
+      if (!binary.byteLength) return failure(400, "INVALID_LOGO");
+      headers.set("content-type", contentType);
+      headers.set("x-brand-request-id", id);
+    } else {
+      if (contentType !== "application/json") return failure(400, "INVALID_INPUT");
+      try {
+        const bytes = await readBoundedBody(request, 16384);
+        if (!bytes) return failure(400, "INVALID_INPUT");
+        const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        if (!object(value)) return failure(400, "INVALID_INPUT");
+        input = value;
+      } catch {
+        return failure(400, "INVALID_INPUT");
+      }
+      headers.set("content-type", "application/json");
     }
-    headers.set("content-type", "application/json");
   }
   try {
     const target = new URL("/" + path.join("/"), origin);
@@ -350,11 +392,23 @@ export async function forwardLicensing(
     const upstream = await transport(target, {
       method,
       headers,
-      ...(input ? { body: JSON.stringify(input) } : {}),
+      ...(binary ? { body: binary } : input ? { body: JSON.stringify(input) } : {}),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(10000),
     });
+    if (logoType && upstream.ok) {
+      if (upstream.headers.get("content-type") !== logoType) return failure(502, "SERVICE_UNAVAILABLE");
+      const bytes = await readBoundedBody(upstream, ORGANIZATION_LOGO_MAX_BYTES);
+      if (!bytes?.byteLength) return failure(502, "SERVICE_UNAVAILABLE");
+      return new Response(bytes, {
+        headers: {
+          "cache-control": "no-store",
+          "content-type": logoType,
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
     const payload: unknown = await upstream.json();
     if (!upstream.ok) {
       const raw = object(payload) && object(payload.error) ? payload.error.code : undefined;

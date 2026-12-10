@@ -1,11 +1,18 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ORGANIZATION_LOGO_MAX_BYTES,
+  ORGANIZATION_LOGO_MIME,
+  isOrganizationLogoMime,
+} from "../../../../../../packages/contracts/src/organization-logo";
 import {
   actionNames,
   beijingDate,
   featureNames,
   licensing,
   requestId,
+  safePublicAsset,
   stateNames,
   type Brand,
   type HistoryRow,
@@ -14,7 +21,6 @@ import {
 import styles from "../../../../../user-web/src/app/organization/organization.module.css";
 const brandFields: readonly [keyof Brand, string, number][] = [
   ["name", "公开机构名称", 100],
-  ["logo", "Logo 资源路径", 240],
   ["color", "品牌色", 7],
   ["phone", "公开联系电话", 40],
   ["address", "地址", 200],
@@ -25,6 +31,7 @@ export function LicensePanel({ initial, institution }: {
   initial: LicenseStatus;
   institution: { name: string; entryHref: string };
 }) {
+  const router = useRouter();
   const [status, setStatus] = useState(initial),
     [logs, setLogs] = useState<HistoryRow[]>([]),
     [logError, setLogError] = useState(""),
@@ -32,6 +39,11 @@ export function LicensePanel({ initial, institution }: {
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
+  const [logoPath, setLogoPath] = useState(initial.brand?.logo ?? "");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+  const logoRequestId = useRef("");
+  const currentLogo = safePublicAsset(status.brand?.logo);
   const pending = useRef({ value: "", id: "" });
   useEffect(() => {
     const abort = new AbortController();
@@ -53,7 +65,10 @@ export function LicensePanel({ initial, institution }: {
       d = new FormData(form);
     const data: Record<string, string> = {};
     if (type === "redeem") data.code = String(d.get("code") ?? "").trim();
-    else for (const [key] of brandFields) data[key] = String(d.get(key) ?? "").trim();
+    else {
+      for (const [key] of brandFields) data[key] = String(d.get(key) ?? "").trim();
+      data.logo = logoPath.trim();
+    }
     const fingerprint = type + JSON.stringify(data);
     if (pending.current.value !== fingerprint)
       pending.current = { value: fingerprint, id: requestId() };
@@ -71,8 +86,11 @@ export function LicensePanel({ initial, institution }: {
         setStatus(out as LicenseStatus);
         setMessage("兑换成功，机构授权已更新。");
       } else {
-        setStatus((s) => ({ ...s, brand: out as Brand }));
+        const brand = out as Brand;
+        setStatus((s) => ({ ...s, brand }));
+        setLogoPath(brand.logo ?? "");
         setMessage("品牌资料已保存，公开页面已更新。");
+        router.refresh();
       }
       setRevision((n) => n + 1);
     } catch (e) {
@@ -81,6 +99,48 @@ export function LicensePanel({ initial, institution }: {
       setBusy("");
     }
   }
+  async function uploadLogo() {
+    if (!logoFile || busy) return;
+    setError("");
+    setMessage("");
+    if (!isOrganizationLogoMime(logoFile.type)) {
+      setError("请选择 PNG、JPG 或 WebP 图片。");
+      return;
+    }
+    if (!logoFile.size || logoFile.size > ORGANIZATION_LOGO_MAX_BYTES) {
+      setError("请选择不超过 512 KB 的有效图片。");
+      return;
+    }
+    logoRequestId.current ||= requestId();
+    setBusy("logo");
+    try {
+      const response = await fetch("/api/admin/licensing/brand/logo", {
+        method: "POST",
+        headers: { "content-type": logoFile.type, "x-brand-request-id": logoRequestId.current },
+        body: logoFile,
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error",
+      });
+      const result = await response.json().catch(() => null) as { data?: Brand; error?: { message?: string } } | null;
+      if (!response.ok || !result?.data?.logo)
+        throw new Error(result?.error?.message ?? "Logo 上传失败，请重试。");
+      const brand = result.data;
+      setStatus((s) => ({ ...s, brand }));
+      setLogoPath(brand.logo ?? "");
+      setLogoFile(null);
+      if (logoInput.current) logoInput.current.value = "";
+      logoRequestId.current = "";
+      setMessage("Logo 已上传并用于网站展示。");
+      setRevision((n) => n + 1);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Logo 上传失败，请重试。");
+    } finally {
+      setBusy("");
+    }
+  }
+
   const locked = status.status === "SUSPENDED" || status.status === "REVOKED";
   return (
     <div className={styles.panel}>
@@ -147,6 +207,30 @@ export function LicensePanel({ initial, institution }: {
           <a href={institution.entryHref}>查看机构公开页面</a>
           <form onSubmit={(e) => void submit(e, "brand")}>
             <fieldset disabled={!!busy}>
+              <label>
+                Logo 资源路径
+                <input name="logo" maxLength={240} value={logoPath} onChange={(e) => setLogoPath(e.target.value)} placeholder="/assets/…" />
+              </label>
+              <div className={styles.brandLogoControls}>
+                {currentLogo && <img className={styles.brandLogoPreview} src={currentLogo} alt="当前 Logo" />}
+                <label>
+                  从电脑选择 Logo
+                  <input
+                    ref={logoInput}
+                    type="file"
+                    accept={Object.values(ORGANIZATION_LOGO_MIME).join(",")}
+                    aria-describedby="brand-logo-upload-hint"
+                    onChange={(e) => {
+                      setLogoFile(e.target.files?.[0] ?? null);
+                      logoRequestId.current = "";
+                    }}
+                  />
+                </label>
+                <button type="button" disabled={!logoFile || !!busy} onClick={() => void uploadLogo()}>
+                  {busy === "logo" ? "正在上传…" : "上传 Logo"}
+                </button>
+              </div>
+              <p id="brand-logo-upload-hint" className={styles.brandLogoHint}>PNG、JPG 或 WebP，最大 512 KB。上传后用于网站展示。</p>
               <div className={styles.grid}>
                 {brandFields.map(([key, label, max]) => (
                   <label key={key}>
@@ -157,14 +241,14 @@ export function LicensePanel({ initial, institution }: {
                       defaultValue={status.brand?.[key] ?? ""}
                       {...(key === "color"
                         ? { placeholder: "#286243", pattern: "#[0-9A-Fa-f]{6}" }
-                        : key === "logo" || key === "hero"
+                        : key === "hero"
                           ? { placeholder: "/assets/…" }
                           : {})}
                     />
                   </label>
                 ))}
               </div>
-              <p>Logo 和首页图可填写平台已批准的公开素材路径。</p>
+              <p>Logo 和首页图也可填写平台已批准的公开素材路径。</p>
               <button>{busy === "brand" ? "正在保存…" : "保存品牌资料"}</button>
             </fieldset>
           </form>

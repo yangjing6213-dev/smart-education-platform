@@ -87,15 +87,30 @@ a {
   font-size: 18px;
 }
 
-.admin-brand strong a { color: inherit; text-decoration: none; }
-.admin-brand strong a:hover { text-decoration: underline; }
-
 .admin-brand span {
   color: #64786a;
   font-size: 13px;
 }
-.admin-brand-link { display:block; line-height:0; }
-.admin-brand-link img { display:block; width:100%; max-width:208px; height:auto; }
+.admin-brand-link {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-brand-link:hover { text-decoration: underline; }
+
+.admin-brand-link img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 208px);
+  max-height: 62px;
+  object-fit: contain;
+}
 
 .admin-brand .preview-badge {
   width: fit-content;
