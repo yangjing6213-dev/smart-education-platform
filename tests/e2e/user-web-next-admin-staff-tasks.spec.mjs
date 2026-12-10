@@ -930,9 +930,16 @@ test(
           view.page,
           "document.querySelector('[data-admin-task-view=review]')?.getAttribute('aria-pressed')==='true'",
         ));
+      const showingHistory = view.role === "admin" && !review && await evaluate(
+        view.page,
+        "Array.from(document.querySelectorAll('button')).some(button => button.textContent.trim() === '收起取消记录')",
+      );
+      const expected = view.role === "staff" ? await staffTasks() : review ? await queue() : await adminTasks();
       await assertTasks(
         view,
-        view.role === "staff" ? await staffTasks() : review ? await queue() : await adminTasks(),
+        view.role === "admin" && !review && !showingHistory
+          ? expected.filter(task => task.status !== "CANCELLED")
+          : expected,
       );
       if (view.role === "admin") {
         for (const [mode, rows] of [
@@ -1513,6 +1520,19 @@ test(
     assert.equal(studentTask.result, "BLOCKED");
     assert.equal(studentTask.overdue, false);
     await showView("all");
+    assert.ok(await evaluate(admin.page, `(() => {
+      const link = Array.from(document.querySelectorAll('button'))
+        .find(button => button.textContent.trim() === '查看取消记录');
+      if (!link) return false;
+      link.click();
+      return true;
+    })()`), "已删除任务应提供取消历史入口。");
+    await waitForExpression(
+      admin.page,
+      "Array.from(document.querySelectorAll('button')).some(button => button.textContent.trim() === '收起取消记录')",
+      "展开历史后应可查看原任务。",
+    );
+    await assertCurrent(admin);
     await refresh(staff);
     for (const view of views) {
       const selector = await cardSelector(view, studentTask);

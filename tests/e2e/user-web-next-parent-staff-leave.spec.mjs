@@ -641,9 +641,22 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
     "第二条合成申请应显示在请假列表中。",
   );
   await click(page, `${parentSelector} [data-leave-action='withdraw']`);
+  const parentRows = JSON.stringify(`${parentSelector} ${rowSelector}`);
   await waitForExpression(
     page,
-    `Array.from(document.querySelectorAll(${JSON.stringify(`${parentSelector} ${rowSelector}`)})).some((row)=>row.dataset.leaveStatus==='WITHDRAWN'&&row.innerText.includes('2026-10-25'))`,
+    `document.querySelectorAll(${parentRows}).length===1&&${query(`${parentSelector} ${rowSelector}`)}?.dataset.leaveStatus==='CONFIRMED'`,
+    "删除的申请应从家长当前列表移除，已审核申请应保留。",
+  );
+  assert.ok(await evaluate(page, `(() => {
+    const link = Array.from(${query(parentSelector)}.querySelectorAll('button'))
+      .find(button => button.textContent.trim() === '查看撤回记录');
+    if (!link) return false;
+    link.click();
+    return true;
+  })()`), "撤回历史入口应可见。");
+  await waitForExpression(
+    page,
+    `Array.from(document.querySelectorAll(${parentRows})).some((row)=>row.dataset.leaveStatus==='WITHDRAWN'&&row.innerText.includes('2026-10-25'))`,
     "家长确认后应撤回第二条待审核申请。",
   );
   assert.equal(dialogs, 1, "撤回前必须出现一次确认提示。");
