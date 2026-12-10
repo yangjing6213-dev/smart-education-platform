@@ -65,7 +65,7 @@ export async function organizationAccess(
   const org = context.organizations.find((item) => item.id === context.selectedId);
   if (!org)
     redirect(
-      !context.organizations.length && context.owner ? "/admin/owner" : "/web/organizations",
+      "/web/organizations",
     );
   if (expected && org.role !== expected) redirect(roleHome(org.role));
   const reply = await readOrganization<LicenseStatus>(origin, "status", admin, org.id);

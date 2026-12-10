@@ -1,11 +1,16 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { apiOrigin } from "../../api/admin/[...path]/handler";
-import { requireOrganizationContext } from "../../../../../user-web/src/app/organization/workbench-access";
 import { OwnerPanel } from "./owner-panel";
-export const metadata = { title: "平台所有者后台" };
+import { hasPlatformOwnerSession } from "./owner-session";
+
+export const metadata: Metadata = {
+  title: { absolute: "ENHE 平台所有者后台" },
+  description: "ENHE 平台机构与授权管理。",
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
+
 export default async function OwnerPage() {
-  const context = await requireOrganizationContext(apiOrigin(), true);
-  if (!context.owner) redirect("/web/organizations");
+  if (!(await hasPlatformOwnerSession())) redirect("/admin/owner/login");
   return <OwnerPanel />;
 }

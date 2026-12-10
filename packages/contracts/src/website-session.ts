@@ -1,6 +1,8 @@
 export const WEBSITE_SESSION_COOKIE = "student_care_session";
+const PLATFORM_OWNER_SESSION_COOKIE = "student_care_platform_owner_session";
 export const WEBSITE_KEEP_LOGIN_HEADER = "x-tongxin-keep-login";
 const TOKEN = /^[A-Za-z0-9_-]{40,160}$/u;
+const PLATFORM_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 const LEGACY = [
   ["student_care_local_session", "/api-local"],
   ["student_care_admin_session", "/api/admin"],
@@ -21,6 +23,20 @@ export function readWebsiteSession(
     return TOKEN.test(token) ? { token, legacy } : null;
   }
   return null;
+}
+
+export function readPlatformOwnerSession(header: string | null): string | undefined {
+  const name = PLATFORM_OWNER_SESSION_COOKIE + "=";
+  const token = (header ?? "").split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(name))?.slice(name.length);
+  return token && PLATFORM_TOKEN.test(token) ? token : undefined;
+}
+
+export function platformOwnerSessionCookie(token: string, requestUrl: string): string {
+  if (token !== "" && !PLATFORM_TOKEN.test(token)) throw new Error("Invalid platform session cookie.");
+  return PLATFORM_OWNER_SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Lax" +
+    (token === "" ? "; Max-Age=0" : "") +
+    (new URL(requestUrl).protocol === "https:" ? "; Secure" : "");
 }
 
 export function websiteSessionCookie(

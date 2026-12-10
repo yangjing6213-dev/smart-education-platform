@@ -178,7 +178,6 @@ export function OrganizationPicker({ context }: { context: OrganizationContext }
       )}
       <p role="alert">{message}</p>
       <nav className={styles.bar}>
-        {context.owner && <a href="/admin/owner">平台所有者后台</a>}
         <a href="/web/login">账号登录</a>
       </nav>
     </main>

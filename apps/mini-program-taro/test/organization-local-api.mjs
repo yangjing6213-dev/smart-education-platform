@@ -1,3 +1,4 @@
+/* global URL, process, fetch, console */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -92,19 +93,19 @@ if (process.env.MINI_TEST_MUTATE === "isolated-synthetic") {
       );
     return payload.data;
   }
-  const owner = await post("/identity/login", {
+  const owner = await post("/licensing/owner/login", {
     username: fixture.owner.username,
     password: fixture.owner.password,
   });
-  const adminToken = owner.access_token;
+  const ownerToken = owner.access_token;
   const tag = randomBytes(8).toString("hex");
   const org = await post(
     "/licensing/owner/organizations",
     { name: "模拟小程序授权校", slug: "mini-" + tag, requestId: randomUUID() },
-    adminToken,
+    ownerToken,
   );
   const ownerPath = "/licensing/owner/organizations/" + org.id;
-  const invite = await post(ownerPath + "/invites", { requestId: randomUUID() }, adminToken);
+  const invite = await post(ownerPath + "/invites", { requestId: randomUUID() }, ownerToken);
   const username = "mini-" + tag,
     password = randomBytes(19).toString("hex") + "A1";
   await post("/licensing/invites/accept", {
@@ -127,7 +128,7 @@ if (process.env.MINI_TEST_MUTATE === "isolated-synthetic") {
         features: ["core"],
         requestId: randomUUID(),
       },
-      adminToken,
+      ownerToken,
     );
   const activation = await issue("ACTIVATE");
   await session.redeemOrganizationCode(activation.code, randomUUID());
@@ -140,7 +141,7 @@ if (process.env.MINI_TEST_MUTATE === "isolated-synthetic") {
   await post(
     ownerPath + "/state",
     { action: "SUSPEND", reason: "局部合成验收", requestId: randomUUID() },
-    adminToken,
+    ownerToken,
   );
   await session.checkOrganization();
   assert.equal(access.state.license.status, "SUSPENDED");
@@ -148,14 +149,14 @@ if (process.env.MINI_TEST_MUTATE === "isolated-synthetic") {
   await post(
     ownerPath + "/state",
     { action: "RESUME", reason: "局部合成验收", requestId: randomUUID() },
-    adminToken,
+    ownerToken,
   );
   await session.restore();
   assert.equal(access.state.license.status, "ACTIVE");
   await post(
     ownerPath + "/state",
     { action: "REVOKE", reason: "局部合成验收", requestId: randomUUID() },
-    adminToken,
+    ownerToken,
   );
   await session.checkOrganization();
   assert.equal(access.state.license.status, "REVOKED");
@@ -168,7 +169,7 @@ if (process.env.MINI_TEST_MUTATE === "isolated-synthetic") {
   const metadata = await session.organizationEntryCode();
   assert.equal(metadata.officialCodeAvailable, false);
   await session.logout();
-  await post("/identity/logout", {}, adminToken);
+  await post("/licensing/owner/logout", {}, ownerToken);
   console.log(
     "PASS: isolated invitation, activation, renewal, feature limit, suspension, resume, revocation, history, public closure and unconfigured official Mini code.",
   );

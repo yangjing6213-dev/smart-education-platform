@@ -109,7 +109,7 @@ export class ApiModule {
       module: ApiModule,
       imports: [
         HealthModule,
-        ...(options.licensing ? [LicensingModule.register(options.licensing,baseTrusted,options.licensingEntries)] : []),
+        ...(options.licensing ? [LicensingModule.register(options.licensing,baseTrusted,options.licensingEntries,options.inviteAuthService)] : []),
         IdentityModule.register(authOptions),
         ...(authOptions.campusDirectoryOperations ? [CampusDirectoryModule.register(authOptions,rawTrusted)] : []),
         ...(authOptions.learningInstitutionSettingOperations

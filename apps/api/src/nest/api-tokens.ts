@@ -181,6 +181,13 @@ export interface ProfileChangeRecord {
 
 export interface InviteAuthOperations {
   login(username: string, password: string): Promise<InviteLoginResult>;
+  loginPlatformOwner?(
+    username: string,
+    password: string,
+    isOwner: (actorId: string) => Promise<boolean>,
+  ): Promise<InviteLoginResult>;
+  getTrustedPlatformOwnerAuthResult?(request: ApiHttpRequest): Promise<TrustedAuthResult | undefined>;
+  logoutPlatformOwner?(request: ApiHttpRequest): Promise<void>;
   getTrustedAuthResult(
     request: ApiHttpRequest,
   ): TrustedAuthResult | undefined | Promise<TrustedAuthResult | undefined>;

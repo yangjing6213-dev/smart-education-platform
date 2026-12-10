@@ -1,3 +1,15 @@
+### ENHE 平台所有者独立入口（2026-12-10）
+
+基线 `c16fa8cd237836c6d6c6f7928fa3f49def216304`，独立工作区 `codex/tongxin-platform-owner`。按“独立登录与会话、平台工作台、本地验收”三阶段实施。本轮使用附件 JPG 为登录页背景，复用已绑定的全局账号和平台授权规则。平台会话在原会话表中使用独立的哈希域，平台端与机构端分别验签和退出。保留既有 API 会话格式、机构业务鉴权和生产数据结构。平台后台以全机构的授权视图提供开通、邀请、签发、状态操作和授权审计。公网发布及真实账号权限变更另行遵循本项目授权规则。
+
+- CREATE `apps/admin-web/public/admin/owner/assets/enhe-reception.jpg`、`apps/admin-web/src/app/admin/owner/owner-session.ts`、`apps/admin-web/src/app/admin/owner/owner.module.css`、`apps/admin-web/src/app/admin/owner/login/page.page.tsx`、`apps/admin-web/src/app/admin/owner/login/owner-login-form.tsx`。
+- MODIFY `apps/admin-web/src/app/admin/login/login-panel.tsx`、`apps/admin-web/src/app/admin/owner/page.page.tsx`、`apps/admin-web/src/app/admin/owner/owner-panel.tsx`、`apps/user-web/src/app/organization/licensing-api.ts`、`apps/user-web/src/app/organization/context-panel.tsx`、`apps/user-web/src/app/organization/workbench-access.tsx`、`packages/contracts/src/website-session.ts`。
+- MODIFY `apps/api/src/nest/api-tokens.ts`、`apps/api/src/nest/api.module.ts`、`apps/api/src/nest/invite-auth.service.ts`、`apps/api/src/nest/identity.controller.ts`、`apps/api/src/nest/licensing.module.ts`。
+- MODIFY `apps/api/test/organization-licensing-http.test.ts`、`tests/e2e/organization-licensing-web.test.mjs`、`tests/e2e/organization-licensing-browser.spec.mjs`、`apps/mini-program-taro/test/organization-local-api.mjs`、`docs/exec-plans/active/project-completion.md`。在隔离环境验证两类登录、直接访问、两类会话的双向隔离、权限撤销、单端退出、旧路径和桌面与窄屏布局。小程序合成夹具通过独立平台会话准备机构、邀请和授权码。
+- 本地验收 PASS。API 类型检查和改动文件 ESLint 通过。授权网关单测 9/9，HTTP 测试 3/3，授权与入口测试 10/10，Chromium 端到端 1/1。小程序合成 API 用例通过机构切换、角色限制、激活续期、暂停恢复和撤销。该用例最初复现了旧的平台会话无法创建模拟机构，改用新平台登录和退出地址后复测通过。
+- 管理端和用户端 Next 构建成功，Chromium 验证了原背景 JPG 的读取和解码、1440px 与 390px 登录布局及平台后台。截图位于本地 `artifacts/platform-owner-preview/`，只含合成数据。已移除本次隔离验收库和临时账号文件。
+- 上线准备。本次独立入口需要网站管理端、用户端和 API 同一候选上线，沿用既有授权表和账号绑定。当前离线复用了同一锁文件的已安装依赖，本地 Next 独立打包跳过了工作树外依赖，正式发布时须在发布环境重新打包并按现有门禁复验。正式代理可能让平台登录共享来源地址限额，发布联查时核对登录可用性。当前保存本地源码，正式发布及实际权限仍按已有授权范围执行。
+
 ### 同芯多机构授权首版（2026-12-10，本地实现与验收）
 
 依据负责人本轮授权与开发指令 SHA-256 `C23D4A78AF6432A572D60E0661A277F6F608279A15AAA85014E3B01BAF5BC6D1`。三阶段为核实与设计、实施与隔离验证、全量验收与上线准备。实施记录及接口约定见 [多机构商业授权](../../multi-org-licensing/implementation.md)。线上网站基线 19ab77d37，已提交微信审核的小程序 1.0.12 基线 447c8e5a0。生产启用、首次所有者绑定、同芯授权时长和商业配置按[正式切换清单](../../multi-org-licensing/operations.md)集中确认。[逐项验收与上线准备](../../multi-org-licensing/acceptance.md)记录了数据库、两端构建、浏览器、微信及真机的实际验证范围。本轮候选 `447df901c` 已通过 15 项本地发布检查，用户网页浏览器 65/65、管理网页浏览器 16/16。最终小程序包已使用微信原生编译器验证。2026-12-10 22:16（北京时间），iPhone 使用本地隔离接口通过机构入口、登录后切换机构、暂停后旧页拦截、恢复后原班级读回共 4 项重点检查。正式小程序码、正式环境复核和生产操作待负责人确认。

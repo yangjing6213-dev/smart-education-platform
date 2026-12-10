@@ -55,7 +55,6 @@ export function AdminLoginPanel() {
       await response.json();
       setPassword("");
       const context=await licensing<OrganizationContext>(true,"context");
-      if (context.owner) {window.location.replace("/admin/owner");return;}
       if (!context.selectedId) {window.location.replace("/web/organizations");return;}
       if (context.organizations.some(org=>org.id===context.selectedId && org.role==="INSTITUTION_ADMIN")) {
         const state=await licensing<{status:string}>(true,"status");

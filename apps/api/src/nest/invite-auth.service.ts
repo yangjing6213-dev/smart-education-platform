@@ -229,6 +229,27 @@ export async function createInvitePasswordHash(password: string): Promise<string
   ].join("$");
 }
 
+export function loginInput(value: unknown): { username: string; password: string } | undefined {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    Object.keys(value).some((key) => key !== "username" && key !== "password")
+  ) {
+    return undefined;
+  }
+  const input = value as Record<string, unknown>;
+  if (
+    typeof input.username !== "string" ||
+    !input.username.trim() ||
+    typeof input.password !== "string" ||
+    !input.password
+  ) {
+    return undefined;
+  }
+  return { username: input.username, password: input.password };
+}
+
 export class InviteAuthService implements InviteAuthOperations {
   private readonly accountsByActorId: ReadonlyMap<string, InviteAccountConfiguration>;
   private readonly accountStore: InviteAccountStore;
@@ -249,7 +270,24 @@ export class InviteAuthService implements InviteAuthOperations {
     this.accountStore = accountStore ?? new InMemoryInviteAccountStore(this.sessions);
   }
 
-  public async login(username: string, password: string): Promise<InviteLoginResult> {
+  public login(username: string, password: string): Promise<InviteLoginResult> {
+    return this.signIn(username, password);
+  }
+
+  public loginPlatformOwner(
+    username: string,
+    password: string,
+    isOwner: (actorId: string) => Promise<boolean>,
+  ): Promise<InviteLoginResult> {
+    return this.signIn(username, password, isOwner);
+  }
+
+  private async signIn(
+    username: string,
+    password: string,
+    isOwner?: (actorId: string) => Promise<boolean>,
+  ): Promise<InviteLoginResult> {
+    const platformOwner = isOwner !== undefined;
     if (this.accountsByActorId.size === 0 && !this.owner && !this.globalAccountMode) return { ok: false, reason: "AUTH_NOT_CONFIGURED" };
     await this.ensureInitialized();
 
@@ -257,14 +295,14 @@ export class InviteAuthService implements InviteAuthOperations {
     const stored = normalized === undefined ? undefined : await this.accountStore.findByUsername(normalized);
     if (
       stored === undefined ||
-      (!this.globalAccountMode && stored.memberships.length === 0) ||
+      (!platformOwner && !this.globalAccountMode && stored.memberships.length === 0) ||
       stored.account_status !== "ACTIVE"
     ) {
       await derivePasswordKey(password, DUMMY_SALT);
       return { ok: false, reason: "INVALID_CREDENTIALS" };
     }
 
-    if (!(await passwordMatches(password, stored.password_hash))) {
+    if (!(await passwordMatches(password, stored.password_hash)) || (isOwner && !(await isOwner(stored.actor_id)))) {
       return { ok: false, reason: "INVALID_CREDENTIALS" };
     }
 
@@ -273,7 +311,7 @@ export class InviteAuthService implements InviteAuthOperations {
     const expiresAt = now + SESSION_LIFETIME_MS;
     const accessToken = randomBytes(32).toString("base64url");
     const created = await this.sessions.create({
-      tokenHash: this.hashToken(accessToken),
+      tokenHash: this.hashToken(accessToken, platformOwner),
       actorId: stored.actor_id,
       expiresAt: new Date(expiresAt),
     });
@@ -285,12 +323,23 @@ export class InviteAuthService implements InviteAuthOperations {
     };
   }
 
-  public async getTrustedAuthResult(
+  public getTrustedAuthResult(request: ApiHttpRequest): Promise<TrustedAuthResult | undefined> {
+    return this.trustedSession(request, false);
+  }
+
+  public getTrustedPlatformOwnerAuthResult(
     request: ApiHttpRequest,
+  ): Promise<TrustedAuthResult | undefined> {
+    return this.trustedSession(request, true);
+  }
+
+  private async trustedSession(
+    request: ApiHttpRequest,
+    platformOwner: boolean,
   ): Promise<TrustedAuthResult | undefined> {
     const token = this.readBearerToken(request);
     if (token === undefined) return undefined;
-    const tokenHash = this.hashToken(token);
+    const tokenHash = this.hashToken(token, platformOwner);
     if (!this.accountsByActorId.size && !this.owner && !this.globalAccountMode) {
       await this.sessions.delete(tokenHash);
       return undefined;
@@ -307,7 +356,7 @@ export class InviteAuthService implements InviteAuthOperations {
     const stored = await this.accountStore.findByActorId(session.actorId);
     // Static invitation settings must never resurrect a removed membership.
     const memberships = stored?.memberships;
-    if (stored === undefined || memberships === undefined || (!this.globalAccountMode && memberships.length === 0) || stored.account_status !== "ACTIVE") {
+    if (stored === undefined || memberships === undefined || (!platformOwner && !this.globalAccountMode && memberships.length === 0) || stored.account_status !== "ACTIVE") {
       await this.sessions.delete(tokenHash);
       return undefined;
     }
@@ -320,7 +369,7 @@ export class InviteAuthService implements InviteAuthOperations {
         expires_at: session.expiresAt.toISOString(),
       },
       identity: { actor_id: session.actorId, display_name: stored.display_name },
-      memberships: memberships.map((membership) =>
+      memberships: platformOwner ? [] : memberships.map((membership) =>
         this.owner?.actor_id === session.actorId && this.owner.tenant_id === membership.tenant_id &&
         membership.status === "ACTIVE" && membership.capabilities.includes("memberships:manage")
           ? { ...membership, capabilities: [...new Set([...membership.capabilities, ...OWNER_CAPABILITIES])] }
@@ -331,6 +380,11 @@ export class InviteAuthService implements InviteAuthOperations {
   public async logout(request: ApiHttpRequest): Promise<void> {
     const token = this.readBearerToken(request);
     if (token !== undefined) await this.sessions.delete(this.hashToken(token));
+  }
+
+  public async logoutPlatformOwner(request: ApiHttpRequest): Promise<void> {
+    const token = this.readBearerToken(request);
+    if (token !== undefined) await this.sessions.delete(this.hashToken(token, true));
   }
 
   public async logoutAll(request: ApiHttpRequest): Promise<void> {
@@ -526,7 +580,8 @@ export class InviteAuthService implements InviteAuthOperations {
     return match?.[1];
   }
 
-  private hashToken(token: string): string {
-    return createHash("sha256").update(token).digest("hex");
+  private hashToken(token: string, platformOwner = false): string {
+    // The original hash remains valid for existing institution and Mini Program sessions.
+    return createHash("sha256").update(platformOwner ? "platform-owner\0" + token : token).digest("hex");
   }
 }

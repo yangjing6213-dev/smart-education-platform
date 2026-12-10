@@ -1,9 +1,10 @@
 import { directoryUuid,parseGuardianLink,parseManagedAccountEditInput } from "@student-care/contracts";
 import { activeMemberships, resolveAuthContext, type AuthResolution } from "@student-care/auth";
-import type { InviteLoginRequest, InviteLoginResponse, InviteLogoutResponse } from "@student-care/contracts";
+import type { InviteLoginResponse, InviteLogoutResponse } from "@student-care/contracts";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { loginInput } from "./invite-auth.service.js";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   TRUSTED_AUTH_PROVIDER,
@@ -134,27 +135,6 @@ function sendError(
   return response
     .status(result.status)
     .json({ error: { code: result.code, message: result.message }, request_id: requestId });
-}
-
-function loginInput(value: unknown): InviteLoginRequest | undefined {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value) ||
-    Object.keys(value).some((key) => key !== "username" && key !== "password")
-  ) {
-    return undefined;
-  }
-  const input = value as Record<string, unknown>;
-  if (
-    typeof input.username !== "string" ||
-    !input.username.trim() ||
-    typeof input.password !== "string" ||
-    !input.password
-  ) {
-    return undefined;
-  }
-  return { username: input.username, password: input.password };
 }
 
 function exactObject(value: unknown, keys: readonly string[]): Record<string, unknown> | undefined {

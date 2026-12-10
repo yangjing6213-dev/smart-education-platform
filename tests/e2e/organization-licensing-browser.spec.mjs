@@ -44,8 +44,14 @@ test(
       await page.getByLabel("密码", { exact: true }).fill(who.password);
       await page.getByRole("button", { name: "登录", exact: true }).click();
     };
-    await login(owner, users.owner);
+    await owner.goto(origin + "/admin/owner");
+    await owner.waitForURL("**/admin/owner/login");
+    await visible(owner.getByRole("heading", { name: "平台所有者登录" }));
+    await owner.getByLabel("账号", { exact: true }).fill(users.owner.username);
+    await owner.getByLabel("密码", { exact: true }).fill(users.owner.password);
+    await owner.getByRole("button", { name: "进入平台后台", exact: true }).click();
     await visible(owner.getByRole("heading", { name: "平台所有者后台" }));
+    assert.equal((await owner.request.get(origin + "/api/admin/licensing/context")).status(), 401);
     await owner.locator("summary").filter({ hasText: "新建机构" }).click();
     await owner.getByLabel("机构名称", { exact: true }).fill(name);
     await owner.getByLabel("网址标识").fill(slug);
@@ -224,7 +230,8 @@ test(
     assert.equal(await multi.getByRole("link", { name: "平台所有者后台" }).count(), 0);
     assert.equal(await multi.getByRole("link", { name: "授权码管理" }).count(), 0);
     await multi.goto(origin + "/admin/owner");
-    await visible(multi.getByRole("heading", { name: "选择机构" }));
+    await multi.waitForURL("**/admin/owner/login");
+    await visible(multi.getByRole("heading", { name: "平台所有者登录" }));
     await multi.goto(origin + "/web/org");
     assert.ok(await multi.locator("main h1").count());
     const teacherContext = await browser.newContext(),
@@ -273,5 +280,8 @@ test(
     const institutions = returning.getByRole("listitem");
     await visible(institutions.filter({ hasText: secondName }));
     assert.equal(await institutions.count(), 2);
+    await owner.getByRole("button", { name: "退出平台", exact: true }).click();
+    await owner.waitForURL("**/admin/owner/login");
+    assert.equal((await owner.request.get(origin + "/api/admin/licensing/owner/organizations")).status(), 401);
   },
 );

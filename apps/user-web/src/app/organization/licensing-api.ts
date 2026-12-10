@@ -1,4 +1,6 @@
 import {
+  platformOwnerSessionCookie,
+  readPlatformOwnerSession,
   readWebsiteSession,
   websiteSameOrigin,
 } from "../../../../../packages/contracts/src/website-session.ts";
@@ -241,7 +243,10 @@ function allowed(path: readonly string[], method: string, admin: boolean) {
     return method === "GET" && /^[A-Za-z0-9._~-]{1,128}$/u.test(part[1]!);
   if (part.length === 2 && part[0] === "public") return method === "GET" && slug.test(part[1]!);
   if (part.length === 2 && part[0] === "invites" && part[1] === "accept") return method === "POST";
-  if (!admin || part[0] !== "owner" || part[1] !== "organizations") return false;
+  if (!admin || part[0] !== "owner") return false;
+  if (part.length === 2 && part[1] === "context") return method === "GET";
+  if (part.length === 2 && ["login", "logout"].includes(part[1]!)) return method === "POST";
+  if (part[1] !== "organizations") return false;
   if (part.length === 2) return true;
   if (!organizationId.test(part[2] ?? "")) return false;
   if (part.length === 3) return method === "GET";
@@ -289,15 +294,22 @@ export async function forwardLicensing(
   )
     return failure(400, "INVALID_INPUT");
   const publicRoute = ["public", "public-ref", "public-entry"].includes(path[1] ?? "");
-  const token = readWebsiteSession(
-    request.headers.get("cookie"),
-    admin ? "student_care_admin_session" : "student_care_local_session",
-  )?.token;
+  const platformRoute = path[1] === "owner";
+  const platformLogin = platformRoute && path[2] === "login";
+  const platformLogout = platformRoute && path[2] === "logout";
+  const cookie = request.headers.get("cookie");
+  const token = platformRoute
+    ? readPlatformOwnerSession(cookie)
+    : readWebsiteSession(cookie, admin ? "student_care_admin_session" : "student_care_local_session")?.token;
   const accepting = path.join("/") === "licensing/invites/accept";
-  if (!publicRoute && !accepting && !token) return failure(401, "UNAUTHENTICATED");
+  if (platformLogout && !token) {
+    const headers = new Headers({ "set-cookie": platformOwnerSessionCookie("", request.url) });
+    return response({ data: { logged_out: true } }, 200, headers);
+  }
+  if (!publicRoute && !accepting && !platformLogin && !token) return failure(401, "UNAUTHENTICATED");
   if (!origin) return failure(503, "SERVICE_UNAVAILABLE");
   const headers = new Headers({ accept: "application/json" });
-  if (!publicRoute && token) headers.set("authorization", "Bearer " + token);
+  if (!publicRoute && !platformLogin && token) headers.set("authorization", "Bearer " + token);
   const selection = websiteOrganization(request.headers.get("cookie"));
   if (selection && ["status", "history", "redeem", "brand"].includes(path[1] ?? ""))
     headers.set("x-organization-selection", selection);
@@ -362,8 +374,26 @@ export async function forwardLicensing(
       );
     }
     if (!object(payload) || !("data" in payload)) return failure(502, "SERVICE_UNAVAILABLE");
-    const data = project(path, method, payload.data);
     const outgoing = new Headers();
+    if (platformLogin) {
+      if (!object(payload.data) || typeof payload.data.access_token !== "string" ||
+          !/^[A-Za-z0-9_-]{43}$/u.test(payload.data.access_token))
+        return failure(502, "SERVICE_UNAVAILABLE");
+      outgoing.set("set-cookie", platformOwnerSessionCookie(payload.data.access_token, request.url));
+      return response({ data: { logged_in: true } }, upstream.status, outgoing);
+    }
+    if (platformLogout) {
+      if (!object(payload.data) || payload.data.logged_out !== true)
+        return failure(502, "SERVICE_UNAVAILABLE");
+      outgoing.set("set-cookie", platformOwnerSessionCookie("", request.url));
+      return response({ data: { logged_out: true } }, upstream.status, outgoing);
+    }
+    if (platformRoute && path[2] === "context") {
+      if (!object(payload.data) || payload.data.owner !== true)
+        return failure(502, "SERVICE_UNAVAILABLE");
+      return response({ data: { owner: true } }, upstream.status, outgoing);
+    }
+    const data = project(path, method, payload.data);
     if (path[1] === "select") {
       if (
         !object(data) ||

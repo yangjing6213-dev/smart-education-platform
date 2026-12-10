@@ -16,6 +16,7 @@ import {
   type Organization,
 } from "../../../../../user-web/src/app/organization/licensing-client";
 import styles from "../../../../../user-web/src/app/organization/organization.module.css";
+import platform from "./owner.module.css";
 
 const base = "owner/organizations";
 const string = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -138,7 +139,8 @@ export function OwnerPanel() {
   const [notice, setNotice] = useState(""),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
-    [creating, setCreating] = useState(false);
+    [creating, setCreating] = useState(false),
+    [signingOut, setSigningOut] = useState(false);
   const pending = useRef({ fingerprint: "", id: "" });
   useEffect(() => {
     const abort = new AbortController();
@@ -198,12 +200,50 @@ export function OwnerPanel() {
       setCreating(false);
     }
   }
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/licensing/owner/logout", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        redirect: "error",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error();
+      window.location.replace("/admin/owner/login");
+    } catch {
+      setError("无法退出平台，请检查网络后重试。");
+      setSigningOut(false);
+    }
+  }
+
+  const active = list.filter((row) => row.status === "ACTIVE").length;
+  const pendingActivation = list.filter((row) => row.status === "UNACTIVATED").length;
+
   return (
-    <main id="main-content" className={styles.page}>
-      <header>
-        <h1>平台所有者后台</h1>
-        <a href="/web/organizations">我的机构</a>
+    <main id="main-content" className={`${styles.page} ${platform.dashboard}`}>
+      <header className={platform.platformHeader}>
+        <div>
+          <p className={platform.brand}>ENHE</p>
+          <h1>平台所有者后台</h1>
+          <p>查看各机构的授权状态，管理管理员邀请与授权码。</p>
+        </div>
+        <button className={platform.signOut} type="button" disabled={signingOut} onClick={() => void signOut()}>
+          {signingOut ? "正在退出…" : "退出平台"}
+        </button>
       </header>
+      {!loading && !error && (
+        <dl className={platform.summary} aria-label={query ? "匹配机构概览" : "平台机构概览"}>
+          <div><dt>{query ? "匹配机构" : "机构总数"}</dt><dd>{list.length}</dd></div>
+          <div><dt>有效授权</dt><dd>{active}</dd></div>
+          <div><dt>待激活</dt><dd>{pendingActivation}</dd></div>
+          <div><dt>到期、暂停或撤销</dt><dd>{list.length - active - pendingActivation}</dd></div>
+        </dl>
+      )}
       <section className={styles.card}>
         <h2>机构管理</h2>
         <form

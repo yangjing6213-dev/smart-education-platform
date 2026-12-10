@@ -14,7 +14,9 @@ import {
 } from "@nestjs/common";
 import { codeImageType } from "./wechat-organization-code.js";
 import { APP_INTERCEPTOR } from "@nestjs/core";
-import type { ApiHttpRequest, TrustedAuthProvider } from "./api-tokens.js";
+import type { ApiHttpRequest, InviteAuthOperations, TrustedAuthProvider } from "./api-tokens.js";
+import { loginInput } from "./invite-auth.service.js";
+import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import type { LicensingOperations } from "../modules/licensing/types.js";
 import {
   checked,
@@ -27,6 +29,7 @@ import {
 
 const STORE = Symbol("licensing store"),
   AUTH = Symbol("licensing identity"),
+  PLATFORM_AUTH = Symbol("platform owner identity"),
   SETTINGS = Symbol("licensing entries");
 export type EntryOptions = {
   legacyPublicRef?: string;
@@ -60,13 +63,17 @@ class LicensingController {
   constructor(
     @Inject(STORE) private readonly db: LicensingOperations,
     @Inject(AUTH) private readonly auth: TrustedAuthProvider,
+    @Inject(PLATFORM_AUTH) private readonly platformAuth: InviteAuthOperations | null,
     @Inject(SETTINGS) private readonly settings: EntryOptions,
   ) {}
   private data<T>(operation: () => Promise<T>) {
     return checked(async () => ({ data: await operation() }));
   }
   private async owner(r: Request) {
-    const s = await sessionFor(this.auth, r);
+    const s = await sessionFor(
+      (request) => this.platformAuth?.getTrustedPlatformOwnerAuthResult?.(request),
+      r,
+    );
     if (!(await this.db.isOwner(s.actorId)))
       licensingFailure(403, "PLATFORM_OWNER_REQUIRED", "仅平台所有者可访问。");
     return s.actorId;
@@ -76,10 +83,8 @@ class LicensingController {
       org = await organizationFor(this.db, session, r);
     return { user: session.actorId, org };
   }
-  private responseContext(s: Awaited<ReturnType<typeof sessionFor>>) {
-    return Promise.all([this.db.isOwner(s.actorId), selection(this.db, s)]).then(
-      ([owner, ctx]) => ({ owner, ...ctx }),
-    );
+  private async responseContext(s: Awaited<ReturnType<typeof sessionFor>>) {
+    return { owner: false, ...(await selection(this.db, s)) };
   }
   @Get("context")
   @Header("Cache-Control", noStore)
@@ -154,6 +159,48 @@ class LicensingController {
       return this.db.brand(user, org.id, b);
     });
   }
+  @Post("owner/login")
+  @HttpCode(200)
+  @Header("Cache-Control", noStore)
+  ownerLogin(@Req() request: Request, @Body() body: unknown) {
+    return this.data(async () => {
+      const input = loginInput(body);
+      if (!input || input.username.length > 128 || input.password.length > 1024)
+        licensingFailure(400, "INVALID_INPUT", "请填写有效的账号和密码。");
+      if (containsForgedIdentityClaim(request.query, request.headers))
+        licensingFailure(401, "UNAUTHENTICATED", "请使用平台所有者账号登录。");
+      this.limits.take("owner-login:" + (request.socket?.remoteAddress ?? "local"), 16);
+      this.limits.take("owner-account:" + input.username.trim().toLowerCase(), 8);
+      const auth = this.platformAuth;
+      if (!auth?.loginPlatformOwner)
+        licensingFailure(503, "SERVICE_UNAVAILABLE", "平台登录暂不可用，请稍后重试。");
+      const result = await auth.loginPlatformOwner(input.username, input.password, (actor) => this.db.isOwner(actor));
+      if (!result.ok) {
+        if (result.reason === "AUTH_NOT_CONFIGURED")
+          licensingFailure(503, "SERVICE_UNAVAILABLE", "平台登录暂不可用，请稍后重试。");
+        licensingFailure(401, "UNAUTHENTICATED", "账号或密码不正确，请核对后重试。");
+      }
+      return { access_token: result.access_token, expires_at: result.expires_at };
+    });
+  }
+
+  @Get("owner/context")
+  ownerContext(@Req() request: Request) {
+    return this.data(async () => {
+      await this.owner(request);
+      return { owner: true };
+    });
+  }
+
+  @Post("owner/logout")
+  @HttpCode(200)
+  ownerLogout(@Req() request: Request) {
+    return this.data(async () => {
+      await this.platformAuth?.logoutPlatformOwner?.(request);
+      return { logged_out: true };
+    });
+  }
+
   @Get("owner/organizations") list(@Req() r: Request, @Query("q") q?: string) {
     return this.data(async () => this.db.ownerList(await this.owner(r), q));
   }
@@ -263,6 +310,7 @@ export class LicensingModule {
     db: LicensingOperations,
     auth: TrustedAuthProvider,
     settings: EntryOptions = {},
+    platformAuth: InviteAuthOperations | null = null,
   ): DynamicModule {
     return {
       module: LicensingModule,
@@ -270,6 +318,7 @@ export class LicensingModule {
       providers: [
         { provide: STORE, useValue: db },
         { provide: AUTH, useValue: auth },
+        { provide: PLATFORM_AUTH, useValue: platformAuth },
         { provide: SETTINGS, useValue: settings },
         { provide: APP_INTERCEPTOR, useValue: new OrganizationInterceptor(db, auth) },
       ],

@@ -4,6 +4,7 @@ import test from "node:test";
 import type { AddressInfo } from "node:net";
 import type { TrustedAuthResult, TrustedMembership } from "@student-care/auth";
 import { createApiApp } from "../src/nest/api-app.js";
+import { createInvitePasswordHash, InviteAuthService } from "../src/nest/invite-auth.service.js";
 import type { LicensingOperations } from "../src/modules/licensing/types.js";
 
 test("business access stays in the selected organization; closed licenses and stale selections fail at HTTP", async () => {
@@ -81,11 +82,80 @@ test("business access stays in the selected organization; closed licenses and st
     assert.equal((await get("/licensing/context")).status, 200);
     unavailable = true;
     assert.equal((await get("/identity/managed-accounts", a)).status, 503);
-    assert.equal((await get("/licensing/owner/organizations")).status, 403);
+    assert.equal((await get("/licensing/owner/organizations")).status, 401);
     assert.equal((await fetch(base + "/licensing/context")).status, 401);
   } finally {
     await app.close();
   }
+});
+
+
+test("platform credentials create a separate owner session and platform logout preserves the institution session", async (t) => {
+  const tenant = randomUUID();
+  const owner = randomUUID();
+  const admin = randomUUID();
+  const password = "SyntheticPlatformPwd123!";
+  const passwordHash = await createInvitePasswordHash(password);
+  const loginAccounts = [
+    { actorId: owner, username: "synthetic-owner" },
+    { actorId: admin, username: "synthetic-admin" },
+  ];
+  const inviteAuthService = new InviteAuthService(loginAccounts.map(({ actorId, username }) => ({
+    username,
+    password_hash: passwordHash,
+    identity: { actor_id: actorId, display_name: username },
+    memberships: [{ tenant_id: tenant, campus_ids: [], status: "ACTIVE", capabilities: ["identity:read"] }],
+  })));
+  let ownsPlatform = true;
+  const organization = { id: tenant, name: "模拟机构", slug: "synthetic-org", role: "INSTITUTION_ADMIN" };
+  const licensing = {
+    isOwner: async (actorId: string) => ownsPlatform && actorId === owner,
+    ownerList: async () => [organization],
+    getSelection: async () => null,
+    listMemberships: async () => [organization],
+    effect: async () => ({ status: "ACTIVE", features: ["core"] }),
+  };
+  const app = await createApiApp({
+    inviteAuthService,
+    getTrustedAuthResult: (request) => inviteAuthService.getTrustedAuthResult(request),
+    licensing: licensing as unknown as LicensingOperations,
+  });
+  t.after(() => app.close());
+  await app.listen(0, "127.0.0.1");
+  const base = "http://127.0.0.1:" + (app.getHttpServer().address() as AddressInfo).port;
+  const call = (path: string, token?: string, body?: object) => fetch(base + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: {
+      ...(token ? { authorization: "Bearer " + token } : {}),
+      ...(body === undefined ? {} : { "content-type": "application/json" }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const login = async (path: string, username: string) => {
+    const response = await call(path, undefined, { username, password });
+    assert.equal(response.status, 200);
+    return ((await response.json()) as { data: { access_token: string } }).data.access_token;
+  };
+  assert.equal((await call("/licensing/owner/login", undefined, { username: "synthetic-admin", password })).status, 401);
+
+  const institution = await login("/identity/login", "synthetic-owner");
+  const regularContext = await call("/licensing/context", institution);
+  assert.equal(regularContext.status, 200);
+  assert.equal(((await regularContext.json()) as { data: { owner: boolean } }).data.owner, false);
+  assert.equal((await call("/licensing/owner/organizations", institution)).status, 401);
+
+  const platform = await login("/licensing/owner/login", "synthetic-owner");
+  assert.notEqual(platform, institution);
+  assert.equal((await call("/licensing/owner/context", platform)).status, 200);
+  assert.equal((await call("/licensing/owner/organizations", platform)).status, 200);
+  assert.equal((await call("/licensing/context", platform)).status, 401);
+  assert.equal((await call("/me", platform)).status, 401);
+  ownsPlatform = false;
+  assert.equal((await call("/licensing/owner/organizations", platform)).status, 403);
+  ownsPlatform = true;
+  assert.equal((await call("/licensing/owner/logout", platform, {})).status, 200);
+  assert.equal((await call("/licensing/owner/context", platform)).status, 401);
+  assert.equal((await call("/licensing/context", institution)).status, 200);
 });
 
 import { createHash, randomBytes } from "node:crypto";
@@ -177,21 +247,21 @@ test(
           password: u.password,
         })
       ).access_token;
-    const owner = await login(f.owner),
+    const owner = (
+      await call<{ access_token: string }>("/licensing/owner/login", 200, undefined, {
+        username: f.owner.username,
+        password: f.owner.password,
+      })
+    ).access_token,
       adminA = await login(f.a.admin),
       adminB = await login(f.b.admin),
       multi = await login(f.multi),
       teacher = await login(f.teacher);
-    const context = await call<{ owner: boolean; organizations: unknown[] }>(
-      "/licensing/context",
-      200,
-      owner,
-    );
+    const context = await call<{ owner: boolean }>("/licensing/owner/context", 200, owner);
     assert.equal(context.owner, true);
-    assert.deepEqual(context.organizations, []);
-    await call("/admin/fees", 403, owner);
-    await call("/licensing/owner/organizations", 403, adminA);
-    await call("/licensing/owner/organizations", 403, teacher);
+    await call("/admin/fees", 401, owner);
+    await call("/licensing/owner/organizations", 401, adminA);
+    await call("/licensing/owner/organizations", 401, teacher);
     await call("/me", 409, multi);
     await call("/licensing/select", 200, multi, { organizationId: f.a.id });
     await call("/admin/fees", 200, multi, undefined, f.a.id);

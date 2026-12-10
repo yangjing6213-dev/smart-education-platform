@@ -7,6 +7,7 @@ const a = "10000001-0000-4000-8000-000000000001";
 const b = "10000002-0000-4000-8000-000000000002";
 const cookieName = "student_care_org";
 const sessionCookie = "student_care_session=" + "s".repeat(45);
+const platformCookie = "student_care_platform_owner_session=" + "o".repeat(43);
 const base = "http://127.0.0.1:4321";
 
 test("existing business gateways send the chosen organization alongside its campus", () => {
@@ -147,7 +148,7 @@ test("code and invitation queries expose only masked suffixes even if upstream a
     },
   ];
   const response = await forwardLicensing(
-    request(path.slice(1).join("/")),
+    request(path.slice(1).join("/"), undefined, platformCookie),
     path,
     new URL(base),
     true,
@@ -168,7 +169,7 @@ test("official Mini code previews preserve the validated PNG or JPEG format", as
     ["image/jpeg", "/9j/4AAQ"],
   ]) {
     const result = await forwardLicensing(
-      request(path.slice(1).join("/"), {}),
+      request(path.slice(1).join("/"), {}, platformCookie),
       path,
       new URL(base),
       true,
@@ -194,4 +195,73 @@ test("unknown upstream errors cannot expose database messages, tokens or credent
   );
   assert.equal(response.status, 503);
   assert.doesNotMatch(JSON.stringify(await response.json()), /private data|DATABASE_ERROR/);
+});
+
+test("platform sign-in issues only the platform cookie and ordinary sessions cannot call platform operations", async () => {
+  const { forwardLicensing } = await api();
+  const platformToken = "o".repeat(43);
+  const login = await forwardLicensing(
+    request("owner/login", { username: "synthetic-owner", password: "LocalTestOnly123" }),
+    ["licensing", "owner", "login"],
+    new URL(base),
+    true,
+    async (url, init) => {
+      assert.equal(new URL(url).pathname, "/licensing/owner/login");
+      assert.equal(init.headers.get("authorization"), null);
+      return Response.json({ data: { access_token: platformToken } });
+    },
+  );
+  assert.equal(login.status, 200);
+  assert.deepEqual(await login.json(), { data: { logged_in: true } });
+  const cookies = login.headers.getSetCookie();
+  assert.equal(cookies.length, 1);
+  assert.match(cookies[0], new RegExp("^" + platformCookie + ";"));
+  assert.match(cookies[0], /HttpOnly/);
+  assert.match(cookies[0], /SameSite=Lax/);
+
+  const route = ["licensing", "owner", "organizations"];
+  const never = () => assert.fail("ordinary sessions should stop before platform transport");
+  assert.equal(
+    (await forwardLicensing(request("owner/organizations"), route, new URL(base), true, never)).status,
+    401,
+  );
+  const response = await forwardLicensing(
+    request("owner/organizations", undefined, sessionCookie + "; " + platformCookie),
+    route,
+    new URL(base),
+    true,
+    async (_, init) => {
+      assert.equal(init.headers.get("authorization"), "Bearer " + platformToken);
+      assert.equal(init.headers.has("x-organization-selection"), false);
+      return Response.json({ data: [] });
+    },
+  );
+  assert.equal(response.status, 200);
+
+  assert.equal(
+    (await forwardLicensing(request("status", undefined, platformCookie), ["licensing", "status"], new URL(base), true, never)).status,
+    401,
+  );
+
+  const foreign = request("owner/login", { username: "synthetic-owner", password: "LocalTestOnly123" });
+  foreign.headers.set("origin", "https://another.invalid");
+  assert.equal(
+    (await forwardLicensing(foreign, ["licensing", "owner", "login"], new URL(base), true, never)).status,
+    403,
+  );
+
+  const logout = await forwardLicensing(
+    request("owner/logout", {}, sessionCookie + "; " + platformCookie),
+    ["licensing", "owner", "logout"],
+    new URL(base),
+    true,
+    async (_, init) => {
+      assert.equal(init.headers.get("authorization"), "Bearer " + platformToken);
+      return Response.json({ data: { logged_out: true } });
+    },
+  );
+  assert.equal(logout.status, 200);
+  assert.deepEqual(logout.headers.getSetCookie().map((value) => value.split(";")[0]), [
+    "student_care_platform_owner_session=",
+  ]);
 });
