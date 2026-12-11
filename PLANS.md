@@ -1,5 +1,7 @@
 ### 校区工作台上线反馈修正（2026-12-11）
 
+- 最后复测的 iPhone 回执为 6/6。老师从工作台进入我的账号后读回上岗日期，两次原生本地文件检查分别为 10,485,760 与 10,485,761 字节，只有前者触发隔离上传。此前 iPhone 已通过已开通考勤的工作台、未开通考勤的工作台及中文 TXT 预览。最终候选通过 15 项发布检查及微信原生编译，两次独立构建的 196 个小程序文件一致，摘要为 `1001b92a3a7edc69671ad4338c16702acf8798a3808a47a8a4e3f3c67c9979a9`。
+- 资格证照片真机反馈的补充写集为 MODIFY `apps/mini-program-taro/src/pages/admin/staff-credentials/index.tsx`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。微信开发者工具已复现当前 Taro 运行时直接返回原生接口结果，不代办文件选择的 Promise。页面补全微信成功及失败回调，保持大小、类型和保存校验。操作入口、10 MiB 保存、超限拦截在模拟器复现后由 iPhone 使用隔离资料复核。
 - 普通老师考勤权限专项已用现有接口复现缺陷。修复后通过真实 PostgreSQL 的 3 项 HTTP 回归和小程序 341 项测试，覆盖已开通、未开通、组织暂停和其它角色。修复仅修改应用接口和界面，已批准的两份 SQL 内容不变。
 - 真机验收准备中发现普通老师的授权接口省略了套餐字段，网站及小程序因此无法显示已开通的考勤。修复仅返回当前老师可用考勤的布尔值，继续由现有服务校验访问权限。精确 MODIFY `apps/api/src/modules/licensing/types.ts`、`apps/api/src/modules/licensing/store.ts`、`apps/api/test/organization-licensing-http.test.ts`、`apps/user-web/src/app/organization/licensing-client.ts`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/mini-program-taro/src/organization/access.ts`、`apps/mini-program-taro/src/pages/staff/workbench/index.tsx`、`apps/mini-program-taro/test/organization-access.test.mjs`、`tests/e2e/helpers/user-web-organization-fixture.mjs`。生产迁移及配套权限已获批准，以修复版真机验收通过为前提。
 - 15 项本地发布检查全部通过（`node scripts/local-release-preflight.mjs --run-local --artifact-root=artifacts/campus-followup-release-gate/run`）。本地检查生成的小程序包与上述原生编译包的文件数及逐文件 SHA-256 清单一致。正式数据库迁移与配套权限须单独批准。真机验证完成后核对实际发布目标及产物，再执行正式动作。

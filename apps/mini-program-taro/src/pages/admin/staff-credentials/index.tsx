@@ -109,7 +109,11 @@ export default function Page() {
     if (inFlight.current || choosing.current || !current()) return;
     choosing.current = true;
     try {
-      const { tempFiles } = await Taro.chooseMessageFile({ count: 1, type: "all" });
+      const { tempFiles } = await new Promise<Taro.chooseMessageFile.SuccessCallbackResult>((resolve, reject) => {
+        void Promise.resolve(
+          Taro.chooseMessageFile({ count: 1, type: "all", success: resolve, fail: reject }),
+        ).catch(reject);
+      });
       const file = tempFiles[0];
       if (!current() || !file) return;
       const mime = photoTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
