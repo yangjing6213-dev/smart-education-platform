@@ -1,5 +1,7 @@
 ### 校区工作台上线反馈修正（2026-12-11）
 
+- 普通老师考勤权限专项已用现有接口复现缺陷。修复后通过真实 PostgreSQL 的 3 项 HTTP 回归和小程序 341 项测试，覆盖已开通、未开通、组织暂停和其它角色。修复仅修改应用接口和界面，已批准的两份 SQL 内容不变。
+- 真机验收准备中发现普通老师的授权接口省略了套餐字段，网站及小程序因此无法显示已开通的考勤。修复仅返回当前老师可用考勤的布尔值，继续由现有服务校验访问权限。精确 MODIFY `apps/api/src/modules/licensing/types.ts`、`apps/api/src/modules/licensing/store.ts`、`apps/api/test/organization-licensing-http.test.ts`、`apps/user-web/src/app/organization/licensing-client.ts`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/mini-program-taro/src/organization/access.ts`、`apps/mini-program-taro/src/pages/staff/workbench/index.tsx`、`apps/mini-program-taro/test/organization-access.test.mjs`、`tests/e2e/helpers/user-web-organization-fixture.mjs`。生产迁移及配套权限已获批准，以修复版真机验收通过为前提。
 - 15 项本地发布检查全部通过（`node scripts/local-release-preflight.mjs --run-local --artifact-root=artifacts/campus-followup-release-gate/run`）。本地检查生成的小程序包与上述原生编译包的文件数及逐文件 SHA-256 清单一致。正式数据库迁移与配套权限须单独批准。真机验证完成后核对实际发布目标及产物，再执行正式动作。
 - 本轮候选已验证管理端浏览器 18/18、用户端专项浏览器 45/45、隔离 API 16/16、网关配置 7/7、小程序 340/340。资格证原图精确 10 MiB 可上传、读回；超限拦截。最新小程序包原生编译 196 个文件、47 个注册页面，产物摘要 `373aeb3a43ffd41e710c9c63d31ed9a5366144395941eebc849192ba41ce5aeb`。正式站公开 Logo 与附件字节一致；品牌资料页的上传链路修复已在本地验证。微信开发者工具没有提供自动化连接，当前候选真机待验证。
 - 补充精确 MODIFY `apps/user-web/src/app/web/website-session-context.tsx`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`tests/e2e/helpers/user-web-organization-fixture.mjs`。宽回归发现老师页面在套餐未开通考勤时自动请求考勤接口。沿用服务器已查验的机构功能清单，在双端控制考勤摘要的读取。正向浏览器样例明确开通功能，其他用例原请求与权限断言保留。

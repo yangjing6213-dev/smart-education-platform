@@ -22,6 +22,7 @@ export type License = {
   name: string;
   status: LicenseStatus;
   brand: Brand;
+  attendanceEnabled?: boolean;
   plan?: string;
   features?: string[];
   endsAt?: string | null;
@@ -92,8 +93,14 @@ function parseLicense(value: unknown, org: Organization): License {
     status: value.status as LicenseStatus,
     brand: parseBrand(value.brand),
   };
-  if (org.role !== "INSTITUTION_ADMIN")
-    return { ...common, status: common.status === "ACTIVE" ? "ACTIVE" : "UNAVAILABLE" };
+  if (org.role !== "INSTITUTION_ADMIN") {
+    const active = common.status === "ACTIVE";
+    return {
+      ...common,
+      status: active ? "ACTIVE" : "UNAVAILABLE",
+      ...(org.role === "STAFF" ? { attendanceEnabled: active && value.attendanceEnabled === true } : {}),
+    };
+  }
   if (
     !Array.isArray(value.features) ||
     !value.features.every((f) => typeof f === "string") ||
@@ -217,6 +224,7 @@ export class OrganizationAccess {
       if (
         prior?.status === "ACTIVE" &&
         (license.status !== "ACTIVE" ||
+          prior.attendanceEnabled !== license.attendanceEnabled ||
           (prior.features ?? []).join() !== (license.features ?? []).join())
       )
         this.changed();

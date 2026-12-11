@@ -256,7 +256,13 @@ test(
       adminA = await login(f.a.admin),
       adminB = await login(f.b.admin),
       multi = await login(f.multi),
-      teacher = await login(f.teacher);
+      teacher = await login(f.teacher),
+      parent = await login(f.parent);
+    const teacherAccess = await call<Record<string, unknown>>("/licensing/status", 200, teacher);
+    assert.equal(teacherAccess.attendanceEnabled, true);
+    for (const key of ["features", "plan", "endsAt", "contact"]) assert.equal(key in teacherAccess, false);
+    const parentAccess = await call<Record<string, unknown>>("/licensing/status", 200, parent);
+    assert.equal("attendanceEnabled" in parentAccess, false);
     const context = await call<{ owner: boolean }>("/licensing/owner/context", 200, owner);
     assert.equal(context.owner, true);
     await call("/admin/fees", 401, owner);
@@ -401,6 +407,7 @@ test(
     await call(privatePath, 403, adminA);
     await call("/admin/fees", 403, adminA);
     await call("/public/content/gallery?public_ref=" + f.a.publicRef, 403);
+    assert.equal((await call<{ attendanceEnabled: boolean }>("/licensing/status", 200, teacher)).attendanceEnabled, false);
     await call("/licensing/status", 200, adminA);
     await call("/admin/fees", 200, adminB);
     const visitor = await call<{ available: boolean; brand: Record<string, string> }>(
@@ -423,6 +430,7 @@ test(
     });
     await call("/admin/fees", 403, adminA);
     await call("/staff/teacher-attendance", 403, teacher);
+    assert.equal((await call<{ attendanceEnabled: boolean }>("/licensing/status", 200, teacher)).attendanceEnabled, false);
     await call("/identity/managed-accounts?tenant_id=" + f.a.id, 200, adminA);
     await call("/licensing/owner/organizations/" + f.a.id + "/entry-code", 200, owner, {});
     await call("/licensing/public-entry", 200);

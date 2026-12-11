@@ -27,6 +27,7 @@ export interface MemberStatus {
   name: string;
   status: "ACTIVE" | "UNAVAILABLE";
   brand: OrganizationBrand;
+  attendanceEnabled?: boolean;
 }
 export class LicensingError extends Error {
   constructor(

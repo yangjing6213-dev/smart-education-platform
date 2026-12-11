@@ -9,6 +9,6 @@ export default async function StaffLayout({ children }: { readonly children: Rea
   const {org,status}=await organizationAccess(apiOrigin(),false,"STAFF");
   if (status.status!=="ACTIVE") return <OrganizationUnavailable org={org} status={status}/>;
   const identity = await requireWebsiteIdentity("staff",org.id);
-  const session = { ...identity, attendanceEnabled: status.features?.includes("attendance") === true };
+  const session = { ...identity, attendanceEnabled: status.attendanceEnabled === true };
   return <OrganizationDocument organizationId={org.id} brand={{name:status.brand?.name||org.name,slug:org.slug,logo:status.brand?.logo}}><WebsiteIdentityProvider value={session}><div className="workspace-standard" data-workspace-role="staff"><OrganizationBar org={org} status={status}/>{children}</div></WebsiteIdentityProvider></OrganizationDocument>;
 }

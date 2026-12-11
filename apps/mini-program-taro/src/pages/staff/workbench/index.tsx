@@ -83,7 +83,7 @@ export default function StaffWorkbenchPage() {
   }
 
   function attendanceEnabled() {
-    return inviteSession.organization?.license?.features?.includes("attendance") === true;
+    return inviteSession.organization?.license?.attendanceEnabled === true;
   }
 
   async function refreshAttendance() {

@@ -29,6 +29,7 @@ export interface LicenseStatus {
   name: string;
   slug?: string;
   status: LicenseState | "UNAVAILABLE";
+  attendanceEnabled?: boolean;
   plan?: string;
   features?: string[];
   startsAt?: string | null;

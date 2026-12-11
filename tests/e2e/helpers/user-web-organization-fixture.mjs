@@ -92,7 +92,11 @@ export async function startOrganizationFixture(t, { memberApi, publicRef, featur
         const pinned = req.headers["x-organization-selection"];
         if (pinned !== undefined && pinned !== selected.id) return fail(409, "ORGANIZATION_CHANGED");
         return json(200, {
-          data: { organizationId: selected.id, name: selected.name, status: "ACTIVE", brand: {}, ...(features.length ? { features } : {}) },
+          data: {
+            organizationId: selected.id, name: selected.name, status: "ACTIVE", brand: {},
+            ...(selected.role === "STAFF" ? { attendanceEnabled: features.includes("attendance") } : {}),
+            ...(selected.role === "INSTITUTION_ADMIN" && features.length ? { features } : {}),
+          },
         });
       }
       return fail(404, "NOT_FOUND");

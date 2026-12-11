@@ -352,3 +352,21 @@ test("server verification controls license expiry and a changed feature can be u
   assert.equal(a.calls.filter((c) => c.path === "/admin/classes").length, 1);
   assert.equal(a.access.state.license.status, "EXPIRED");
 });
+
+test("teacher workbench receives its attendance availability without requiring package details", async () => {
+  const teacher = { ...orgB, role: "STAFF" };
+  const access = new OrganizationAccess(() => {});
+  const refresh = (organization, status, attendanceEnabled) => access.refresh(async path =>
+    path === "/licensing/context"
+      ? { organizations: [organization], selectedId: organization.id }
+      : { ...license(organization, status), attendanceEnabled });
+  await refresh(teacher, "ACTIVE", true);
+  assert.equal(access.state.license?.attendanceEnabled, true);
+  assert.equal(access.state.license?.features, undefined);
+  await refresh(teacher, "ACTIVE", false);
+  assert.equal(access.state.license?.attendanceEnabled, false);
+  await refresh(teacher, "UNAVAILABLE", true);
+  assert.equal(access.state.license?.attendanceEnabled, false);
+  await refresh(orgB, "ACTIVE", true);
+  assert.equal(access.state.license?.attendanceEnabled, undefined);
+});

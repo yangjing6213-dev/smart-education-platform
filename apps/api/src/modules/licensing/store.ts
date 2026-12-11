@@ -446,6 +446,7 @@ export class LicensingStore {
         name: s.name,
         status: s.status === "ACTIVE" ? "ACTIVE" : "UNAVAILABLE",
         brand: publicBrand(r.brand, s.status === "ACTIVE"),
+        ...(role === "STAFF" ? { attendanceEnabled: s.status === "ACTIVE" && s.features.includes("attendance") } : {}),
       };
     });
   }
