@@ -28,3 +28,12 @@
   .ranking li { grid-template-columns: minmax(0, 1fr) max-content; }
   .ranking meter { grid-column: 1 / -1; grid-row: 2; }
 }
+
+.entryFields {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .entryFields { grid-template-columns: minmax(0, 1fr); }
+}

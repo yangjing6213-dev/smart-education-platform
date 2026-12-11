@@ -149,21 +149,22 @@ export default function CampusFilesPage() {
       setText(undefined);
       const ext = file.name.split(".").pop()?.toLowerCase();
       const documentType = documentTypes.find(type => type === ext) as DocumentType | undefined;
-      if (!file.mime.startsWith("image/") && file.mime !== "text/plain" && !documentType)
+      const isText = ext === "txt";
+      if (!file.mime.startsWith("image/") && !isText && !documentType)
         throw new Error("此格式暂不支持微信预览，可在网站下载后打开。");
-      const path = await session.downloadCampusFile(folder, file.id);
+      const path = await session.downloadCampusFile(folder, file.id, isText ? "text" : "file");
       previewPath.current = path;
       if (!isCurrent()) { clearPreview(); return; }
       if (file.mime.startsWith("image/")) await Taro.previewImage({ current: path, urls: [path] });
-      else if (file.mime === "text/plain") {
+      else if (isText) {
         const data = await new Promise<string>((resolve, reject) =>
           Taro.getFileSystemManager().readFile({
-            filePath: path, encoding: "utf8", position: 0, length: Math.min(file.sizeBytes, 32768),
+            filePath: path, encoding: "utf8",
             success: ({ data }) => typeof data === "string" ? resolve(data) : reject(new Error("无法预览此文件。")),
             fail: () => reject(new Error("无法预览此文件。")),
           }),
         );
-        if (isCurrent()) setText(data + (file.sizeBytes > 32768 ? "\n\n完整内容请在网站下载。" : ""));
+        if (isCurrent()) setText(data);
         clearPreview();
       } else await Taro.openDocument({ filePath: path, fileType: documentType, showMenu: false });
     });

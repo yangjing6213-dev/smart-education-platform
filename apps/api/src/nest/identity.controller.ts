@@ -1,4 +1,4 @@
-import { directoryUuid,parseGuardianLink,parseManagedAccountEditInput } from "@student-care/contracts";
+import { directoryUuid,isStaffStartDate,parseGuardianLink,parseManagedAccountEditInput } from "@student-care/contracts";
 import { activeMemberships, resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import type { InviteLoginResponse, InviteLogoutResponse } from "@student-care/contracts";
 import { resolveScope } from "@student-care/tenant";
@@ -288,10 +288,14 @@ export class IdentityController {
     const requestId = randomUUID();
     const access = await authorizeRequest(request, this.getTrustedAuthResult, "identity:read", true);
     if (!access.ok) return sendError(response, requestId, access);
-    const account = await this.inviteAuthService.getAccount(access.auth.context.identity.actor_id);
+    const memberships = activeMemberships(access.auth);
+    const tenantIds = new Set(memberships.map(membership => membership.tenant_id));
+    const account = await this.inviteAuthService.getAccount(
+      access.auth.context.identity.actor_id, tenantIds.size === 1 ? memberships[0]?.tenant_id : undefined,
+    );
     if (!account) return sendAccountFailure(response, requestId, "ACCOUNT_NOT_FOUND");
     return response.status(200).json({
-      data: { ...account, memberships: activeMemberships(access.auth) },
+      data: { ...account, memberships },
       request_id: requestId,
     });
   }
@@ -322,7 +326,7 @@ export class IdentityController {
     const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
     if (!access.ok) return sendError(response, requestId, access);
     const scope = managedAccountScope(access.auth, request);
-    const input = exactObject(body, ["username", "display_name", "role", "password", "campus_id", "class_refs", "guardian"]);
+    const input = exactObject(body, ["username", "display_name", "role", "password", "campus_id", "class_refs", "guardian", "staff_start_date"]);
     if (
       !scope || !input ||
       typeof input.username !== "string" ||
@@ -331,7 +335,8 @@ export class IdentityController {
       !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role)) ||
       (input.campus_id !== undefined && (!directoryUuid(input.campus_id) || !scope.campus_ids.includes(input.campus_id))) ||
       (input.class_refs !== undefined && (!Array.isArray(input.class_refs) || input.class_refs.length>30 || !input.class_refs.every(c=>typeof c==="string"&&c.trim()===c&&c.length>0&&c.length<=80))) ||
-      (input.guardian !== undefined && !parseGuardianLink(input.guardian))
+      (input.guardian !== undefined && !parseGuardianLink(input.guardian)) ||
+      (input.staff_start_date !== undefined && (input.role !== "STAFF" || !isStaffStartDate(input.staff_start_date)))
     ) {
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "账号资料、角色或密码不符合要求。" },
@@ -347,6 +352,7 @@ export class IdentityController {
       campus_id: typeof input.campus_id==="string"?input.campus_id:undefined,
       class_refs: Array.isArray(input.class_refs)?input.class_refs as string[]:undefined,
       guardian: input.guardian===undefined?undefined:parseGuardianLink(input.guardian),
+      staff_start_date: isStaffStartDate(input.staff_start_date) ? input.staff_start_date : undefined,
     });
     if (!created.result.ok) return sendAccountFailure(response, requestId, created.result.reason);
     return response.status(201).json({ data: created.account, request_id: requestId });

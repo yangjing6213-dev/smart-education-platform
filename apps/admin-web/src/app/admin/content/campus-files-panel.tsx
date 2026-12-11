@@ -191,6 +191,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
       {files?.map(file => {
         const visible = opened === file.id;
         const preview = base + "/" + file.id + "/file";
+        const isText = file.name.toLowerCase().endsWith(".txt");
         return (
           <article className={styles.card} key={file.id}>
             <button
@@ -207,8 +208,8 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
                 {file.description && <p>{file.description}</p>}
                 {file.mime.startsWith("image/")
                   ? <img className={styles.image} alt={file.title} src={preview} />
-                  : file.mime === "application/pdf" || file.mime === "text/plain"
-                    ? <iframe className={styles.preview} title={"预览 " + file.title} src={preview} />
+                  : file.mime === "application/pdf" || isText
+                    ? <iframe className={styles.preview} title={"预览 " + file.title} src={isText ? base + "/" + file.id + "/text" : preview} />
                     : <p>此格式可下载后用本机应用打开。</p>}
                 <div className={styles.actions}>
                   <a href={preview} download={file.name}>下载文件</a>

@@ -1,3 +1,4 @@
+import { STAFF_CREDENTIAL_IMAGE_BYTES } from "@student-care/contracts";
 import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -23,7 +24,7 @@ export type StaffCredentialsOperations = Pick<
   PrismaStaffCredentialsService,
   "list" | "create" | "edit"
 > & Partial<Pick<PrismaStaffCredentialsService, "savePhoto" | "readPhoto" | "voidCredential">>;
-export const STAFF_CREDENTIAL_IMAGE_BYTES = 3 * 1024 * 1024;
+export { STAFF_CREDENTIAL_IMAGE_BYTES };
 export const STAFF_CREDENTIAL_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 type CredentialPhoto = { mime: string; bytes: Buffer };
 type Db = Prisma.TransactionClient;
@@ -143,7 +144,7 @@ export class PrismaStaffCredentialsService {
     if (!(STAFF_CREDENTIAL_IMAGE_TYPES as readonly string[]).includes(mime) || bytes.byteLength > STAFF_CREDENTIAL_IMAGE_BYTES)
       fail(400, "VALIDATION_FAILED");
     let checksum: string;
-    try { checksum = inspectCampusMedia(mime, bytes).checksum; }
+    try { checksum = inspectCampusMedia(mime, bytes, STAFF_CREDENTIAL_IMAGE_BYTES).checksum; }
     catch { fail(400, "VALIDATION_FAILED"); }
     const fileId = randomUUID();
     const encrypted = crypto.seal(bytes, { ...c, fileId }, checksum);

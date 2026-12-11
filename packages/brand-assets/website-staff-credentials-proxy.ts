@@ -1,3 +1,4 @@
+import { STAFF_CREDENTIAL_IMAGE_BYTES } from "../contracts/src/staff-credentials.ts";
 import {
   parseStaffCredentialCreate,
   parseStaffCredentialEdit,
@@ -11,7 +12,7 @@ import {
   websiteSameOrigin,
 } from "../contracts/src/website-session.ts";
 import { websiteCampusHeaders } from "../contracts/src/website-campus.ts";
-const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+const MAX_PHOTO_BYTES = STAFF_CREDENTIAL_IMAGE_BYTES;
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -33,7 +34,7 @@ function failure(status: number, headers?: Headers) {
             ? "登录已失效，请重新登录。"
             : status === 403
               ? "当前账号没有这项权限。"
-              : status === 413 ? "证照照片不能超过 3 MB。"
+              : status === 413 ? "证照照片不能超过 10 MB。"
               : status === 409
                 ? "证照已更新或同类材料已存在，请刷新确认。"
                 : "资格材料暂时无法处理，请刷新后重试。",

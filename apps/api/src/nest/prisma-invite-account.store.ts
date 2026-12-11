@@ -188,6 +188,15 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         };
   }
 
+  public async readStaffStartDate(actorId: string, tenantId: string) {
+    const [staff] = await this.prisma.$queryRaw<{ date: string | null }[]>`
+      SELECT to_char(m.staff_start_date, 'YYYY-MM-DD') AS date FROM public.memberships m
+      JOIN public.users u ON u.id = m.user_id
+      WHERE m.tenant_id = ${tenantId}::uuid AND m.user_id = ${actorId}::uuid
+        AND m.status = 'ACTIVE' AND m.role = 'STAFF' AND u.status = 'ACTIVE'`;
+    return staff?.date;
+  }
+
   public async findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined> {
     const [row] = await this.prisma.$queryRaw<{ user_id: string }[]>`
       SELECT user_id FROM public.invite_auth_accounts
@@ -236,6 +245,7 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
     readonly campus_id?: string | undefined;
     readonly class_refs?: ManagedAccountAssignment["class_refs"];
     readonly guardian?: ManagedAccountAssignment["guardian"];
+    readonly staff_start_date?: ManagedAccountAssignment["staff_start_date"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -279,6 +289,11 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           status: "ACTIVE",
           role: input.role,
         } });
+        if (input.role === "STAFF" && input.staff_start_date) {
+          await tx.$executeRaw`UPDATE public.memberships
+            SET staff_start_date = ${input.staff_start_date}::date
+            WHERE tenant_id = ${input.scope.tenant_id}::uuid AND id = ${membershipId}::uuid AND role = 'STAFF'`;
+        }
         const campusIds=input.campus_id?[input.campus_id]:input.scope.campus_ids;
         if (campusIds.length) {
           await tx.membershipCampus.createMany({ data: campusIds.map((campusId) => ({

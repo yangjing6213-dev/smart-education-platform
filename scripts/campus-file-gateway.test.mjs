@@ -15,10 +15,10 @@ for (const kind of ["mini", "web"]) {
     assert.equal(output, config, "Checked-in templates must carry the released rules.");
     assert.equal(withCampusFileRoutes(output, kind), output);
     assert.equal((output.match(/client_max_body_size 64k;/g) ?? []).length, 1);
-    assert.equal((output.match(/client_max_body_size 512k;/g) ?? []).length, 1);
-    assert.equal((output.match(/client_max_body_size 3m;/g) ?? []).length, 1);
-    assert.equal((output.match(/proxy_pass_request_headers off;/g) ?? []).length, 3);
-    assert.equal((output.match(/proxy_set_header Authorization /g) ?? []).length, 3);
+    assert.equal((output.match(/client_max_body_size 512k;/g) ?? []).length, kind === "web" ? 2 : 1);
+    assert.equal((output.match(/client_max_body_size 10m;/g) ?? []).length, 1);
+    assert.equal((output.match(/proxy_pass_request_headers off;/g) ?? []).length, kind === "web" ? 4 : 3);
+    assert.equal((output.match(/proxy_set_header Authorization /g) ?? []).length, kind === "web" ? 4 : 3);
     assert.match(output, /proxy_set_header X-File-Campus \$trial_campus_\w+_scope;/);
     assert.match(output, /proxy_set_header X-Credential-Draft \$trial_campus_\w+_draft;/);
     assert.match(output, /proxy_set_header X-Photo-Version \$trial_campus_\w+_version;/);
@@ -46,7 +46,7 @@ test("public website forwards larger certificate photos through precisely the tw
     "    }\n}\n";
   const staged = withPublicCredentialRoutes(baseline);
   assert.equal(withPublicCredentialRoutes(staged), staged);
-  assert.equal((staged.match(/client_max_body_size 3m;/g) ?? []).length, 2);
+  assert.equal((staged.match(/client_max_body_size 10m;/g) ?? []).length, 2);
   assert.equal((staged.match(/proxy_pass http:\/\/127\.0\.0\.1:18522;/g) ?? []).length, 3);
   assert.equal((staged.match(/include \/etc\/nginx\/website-proxy\.inc;/g) ?? []).length, 3);
   assert.match(staged, /location = \/api\/admin\/staff-credentials \{/);
@@ -62,4 +62,16 @@ test("uncertain upload gateway layouts fail before modifying existing routes", (
     assert.throws(() => withCampusFileRoutes(source.replace("client_max_body_size 512k;", ""), kind),
       /partial file gateway/i);
   }
+});
+
+test("only the private Logo upload location forwards the validated request ID and 512 KB body", () => {
+  const config = withCampusFileRoutes(template("web"), "web");
+  const logo = config.match(/location = \/licensing\/brand\/logo \{([\s\S]*?)\n    \}/u)?.[1] ?? "";
+  assert.match(logo, /client_max_body_size 512k;/u);
+  assert.match(logo, /proxy_pass_request_headers off;/u);
+  assert.match(logo, /proxy_set_header X-Brand-Request-Id \$trial_campus_brand_logo_request;/u);
+  assert.equal((config.match(/proxy_set_header X-Brand-Request-Id /gu) ?? []).length, 1);
+});
+test("Mini authorizes the dedicated UTF-8 text preview by its literal path", () => {
+  assert.match(template("mini"), /~\^GET:\/admin\/content\/files\/\(\?:guides\|resources\)\(\?:\/@\/\(\?:file\|text\)\)\?\$" session;/u);
 });

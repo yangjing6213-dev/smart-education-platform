@@ -24,6 +24,7 @@ export interface StoredInviteAccount extends AccountCenterRecord {
 export interface InviteAccountStore {
   initialize(accounts: readonly InviteAccountConfiguration[]): Promise<void>;
   findByActorId(actorId: string): Promise<StoredInviteAccount | undefined>;
+  readStaffStartDate?(actorId: string, tenantId: string): Promise<string | null | undefined>;
   findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined>;
   listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]>;
   getManagedAccount?(scope: ManagedAccountAccessScope, targetActorId: string): Promise<ManagedAccountDetailResult>;
@@ -37,6 +38,7 @@ export interface InviteAccountStore {
     readonly campus_id?: string | undefined;
     readonly class_refs?: ManagedAccountAssignment["class_refs"];
     readonly guardian?: ManagedAccountAssignment["guardian"];
+    readonly staff_start_date?: ManagedAccountAssignment["staff_start_date"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -84,6 +86,7 @@ interface MemoryAccount {
   displayName: string;
   memberships: readonly TrustedMembership[];
   accountStatus: AccountCenterRecord["account_status"];
+  staffStartDate?: { tenantId: string; date: string | null };
 }
 
 interface ManagedAccountAuditEvent {
@@ -246,6 +249,14 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     return account === undefined ? undefined : this.toStored(account);
   }
 
+  public async readStaffStartDate(actorId: string, tenantId: string) {
+    const account = this.accountsByActorId.get(actorId);
+    const staffDate = account?.staffStartDate;
+    if (account?.accountStatus === "ACTIVE" && staffDate?.tenantId === tenantId &&
+      account.memberships.some(membership => membership.tenant_id === tenantId && membership.status === "ACTIVE"))
+      return staffDate.date;
+  }
+
   public async findByUsername(normalizedUsername: string): Promise<StoredInviteAccount | undefined> {
     const actorId = this.actorIdByUsername.get(normalizedUsername);
     return actorId === undefined ? undefined : this.findByActorId(actorId);
@@ -272,6 +283,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
     readonly campus_id?: string | undefined;
     readonly class_refs?: ManagedAccountAssignment["class_refs"];
     readonly guardian?: ManagedAccountAssignment["guardian"];
+    readonly staff_start_date?: ManagedAccountAssignment["staff_start_date"];
     readonly role: ManagedAccountRole;
     readonly scope: ManagedAccountAccessScope;
     readonly now: Date;
@@ -293,6 +305,7 @@ export class InMemoryInviteAccountStore implements InviteAccountStore {
       displayName: input.display_name,
       memberships: [membership],
       accountStatus: "ACTIVE",
+      ...(input.role === "STAFF" ? { staffStartDate: { tenantId: input.scope.tenant_id, date: input.staff_start_date ?? null } } : {}),
     };
     if (this.accountsByActorId.has(account.actorId)) return { result: { ok: false, reason: "ACCOUNT_NOT_FOUND" } };
     this.accountsByActorId.set(account.actorId, account);

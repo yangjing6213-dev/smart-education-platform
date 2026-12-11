@@ -98,3 +98,11 @@
 .completionForm button {
   align-self: flex-end;
 }
+
+.attendanceSummary {
+  padding-block: 0.9rem;
+  border-block-start: 1px solid #d9e3d0;
+}
+.attendanceSummary h3, .attendanceSummary p { margin: 0 0 0.45rem; }
+.attendanceSummary ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.attendanceSummary li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; }

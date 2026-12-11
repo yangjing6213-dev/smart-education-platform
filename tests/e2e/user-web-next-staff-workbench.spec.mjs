@@ -149,6 +149,24 @@ async function createSyntheticApi() {
         });
       }
 
+      if (url.pathname === "/staff/teacher-attendance" && request.method === "GET") {
+        if (role !== "staff") return reply(response, 403, { error: { code: "FORBIDDEN" } });
+        return reply(response, 200, { data: {
+          today: "2026-10-19", month: "2026-10", campus_id: ids.campus, campus_name: "模拟排班校区",
+          radius_m: 200, current_slot: null, enrolled_from: "2026-10-10", corrections: [],
+          summary: { scheduled_days: 10, due_days: 6, punched_days: 6, onsite_days: 6, complete_days: 5,
+            abnormal_days: 1, late_count: 1, early_count: 0, missing_count: 0, manual_count: 0 },
+          days: [{ date: "2026-10-19", teacher_id: ids.staff, teacher_name: "示例教师甲",
+            slots: [{ slot: "AM_IN", campus_id: ids.campus, campus_name: "模拟排班校区", target: "08:30",
+              open: "07:30", close: "09:00", status: "LATE", actual_time: "08:44", source: "MINI", can_correct: true }] }],
+        } });
+      }
+      if (url.pathname === "/identity/account" && request.method === "GET" && role === "staff") {
+        return reply(response, 200, { data: { actor_id: ids.staff, display_name: "示例教师甲",
+          username: accounts.staff.username, account_status: "ACTIVE", staff_start_date: "2026-10-10",
+          memberships: [{ tenant_id: ids.tenant, campus_ids: [ids.campus], status: "ACTIVE", capabilities: ["task:read"] }] },
+        });
+      }
       if (url.pathname === "/guardian-binding/applications" && request.method === "GET") {
         if (role !== "parent") return reply(response, 403, { error: { code: "FORBIDDEN" } });
         return reply(response, 200, {
@@ -430,7 +448,7 @@ async function startBrowser(t, apiUrl, onPageEvent = () => {}) {
   await access(nextCli);
   const nextPort = await freePort();
   const baseUrl = `http://127.0.0.1:${nextPort}`;
-  const organization = await startOrganizationFixture(t, { memberApi: apiUrl });
+  const organization = await startOrganizationFixture(t, { memberApi: apiUrl, features: ["core", "attendance"] });
   const nextProcess = spawn(
     process.execPath,
     [nextCli, "start", "--hostname", "127.0.0.1", "--port", String(nextPort)],
@@ -609,6 +627,11 @@ test("invited parent and staff complete relationship review and task lifecycle i
     "有审核权限的老师应看到关系审核入口。",
   );
 
+  await waitForExpression(instrumented,
+    "document.querySelector('#staff-attendance-summary')?.parentElement?.innerText.includes('08:44 · 迟到')",
+    "老师工作台应读取当前排班及打卡状态。");
+  assert.ok(await evaluate(instrumented,
+    "document.querySelector('#staff-attendance-summary').parentElement.innerText.includes('本月排班 10 天 · 已打卡 6 天')"));
   await clickParentControl(instrumented, "[data-staff-workbench-action=claim]");
   await waitForExpression(
     instrumented,
@@ -656,6 +679,9 @@ test("invited parent and staff complete relationship review and task lifecycle i
     "批准后待审核队列应更新。",
   );
 
+  await navigate(instrumented, baseUrl + "/web/account", "document.querySelector('#account-title')");
+  await waitForExpression(instrumented, "Array.from(document.querySelectorAll('dd')).some(node=>node.innerText==='2026-10-10')",
+    "老师的账号页应回读上岗日期。");
   await logout(instrumented, baseUrl);
   await navigate(
     instrumented,

@@ -95,7 +95,8 @@ test("Mini registration sends the photo atomically with schema-checked metadata"
     },
   });
   await session.restore();
-  const bytes = new ArrayBuffer(64);
+  const bytes = new ArrayBuffer(10 * 1024 * 1024);
+  await assert.rejects(session.saveCredentialPhoto(new ArrayBuffer(bytes.byteLength + 1), "image/png", draft), /10 MB/u);
   await assert.rejects(session.saveCredentialPhoto(bytes, "image/png", { ...draft, tenantId: id }));
   await assert.rejects(session.saveCredentialPhoto(bytes, "text/html", draft));
   assert.equal(calls.length, 0);
@@ -105,6 +106,9 @@ test("Mini registration sends the photo atomically with schema-checked metadata"
   assert.equal(options.headers["Content-Type"], "image/png");
   assert.deepEqual(JSON.parse(options.headers["X-Credential-Draft"]), draft);
   assert.equal(options.data, bytes);
+  await session.saveCredentialPhoto(bytes, "image/png", draft, { id, version: 1 });
+  assert.equal(new URL(calls[1].url).pathname, "/admin/staff-credentials/" + id + "/photo");
+  assert.equal(calls[1].options.headers["X-Photo-Version"], "1");
 });
 test("Mini rejects forged input and stale or private credential receipts", async () => {
   let calls = 0;

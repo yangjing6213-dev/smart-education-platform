@@ -18,6 +18,7 @@ type Account = {
   readonly username: string;
   readonly display_name: string;
   readonly account_status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+  readonly staff_start_date?: string | null;
   readonly memberships: readonly Membership[];
 };
 
@@ -229,6 +230,7 @@ export function AccountPanel() {
             {identity?.campusDirectory?<CampusSelector/>:null}
             <dl className={styles.details}>
               <div><dt>登录用户名</dt><dd>{account.username}</dd></div>
+              {account.staff_start_date !== undefined && <div><dt>上岗日期</dt><dd>{account.staff_start_date ?? "未设置"}</dd></div>}
               <div><dt>账号编号</dt><dd>{account.actor_id}</dd></div>
               <div><dt>账号状态</dt><dd>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</dd></div>
               <div><dt>当前角色</dt><dd>{identity?.roleLabel??"已登录账号"}</dd></div>

@@ -36,7 +36,7 @@ export async function forwardWebsiteCampusFiles(request: Request, path: readonly
   const [folder, id, action, part] = path.slice(2);
   const method = request.method;
   const listing = path.length === 3 && ["GET", "POST"].includes(method);
-  const download = path.length === 5 && action === "file" && method === "GET";
+  const download = path.length === 5 && (action === "file" || action === "text") && method === "GET";
   const edit = path.length === 4 && method === "PATCH";
   const finish = path.length === 5 && action === "finish" && method === "POST";
   const remove = path.length === 5 && action === "remove" && method === "POST";
@@ -97,7 +97,7 @@ export async function forwardWebsiteCampusFiles(request: Request, path: readonly
     if (download) {
       const mime = upstream.headers.get("content-type") ?? "";
       responseHeaders.set("content-type",
-        ["image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain"].includes(mime) ? mime : "application/octet-stream",
+        ["image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain", "text/plain; charset=utf-8"].includes(mime) ? mime : "application/octet-stream",
       );
       responseHeaders.set("content-security-policy", "default-src 'none'; sandbox; frame-ancestors 'self'");
       for (const key of ["content-length", "content-disposition"]) {

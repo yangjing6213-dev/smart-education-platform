@@ -103,6 +103,7 @@ export function ManagedAccountsPanel() {
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<ManagedRole>("GUARDIAN");
   const [password, setPassword] = useState("");
+  const [staffStartDate, setStaffStartDate] = useState("");
   const [createError, setCreateError] = useState("");
   const [message, setMessage] = useState("正在读取账号和机构范围…");
   const [busy, setBusy] = useState(false);
@@ -204,12 +205,14 @@ export function ManagedAccountsPanel() {
         `identity/managed-accounts?tenant_id=${encodeURIComponent(tenantId)}`,
         "POST",
         { username: username.trim(), display_name: displayName.trim(), role, password,campus_id:campusId,
+          ...(role === "STAFF" && staffStartDate ? { staff_start_date: staffStartDate } : {}),
           ...(role==="GUARDIAN"?{guardian:{student_id:studentId,relation:relation.trim(),phone:phone.trim(),confirmed}}:{}) },
       );
       if (!isManagedAccount(value)) throw new Error("创建结果暂时无法确认，请刷新列表核对。");
       created = true;
       setUsername("");
       setDisplayName("");
+      setStaffStartDate("");
       setPassword("");setStudentId("");setRelation("");setPhone("");setConfirmed(false);
       await loadRows(tenantId);
       setMessage("账号已创建。初始密码不会显示在列表中。");
@@ -360,6 +363,11 @@ export function ManagedAccountsPanel() {
                 <option value="STAFF">老师</option>
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
               </select>
+              {role === "STAFF" && <>
+                <label htmlFor="managed-account-staff-start">上岗日期（选填）</label>
+                <input id="managed-account-staff-start" type="date" min="1900-01-01" max="2099-12-31"
+                  value={staffStartDate} onChange={event => setStaffStartDate(event.currentTarget.value)} />
+              </>}
               {role==="GUARDIAN"?<>
                 <label htmlFor="managed-account-student">绑定学生</label>
                 <select id="managed-account-student" value={studentId} onChange={e=>setStudentId(e.currentTarget.value)} required><option value="">请选择同校区学生</option>

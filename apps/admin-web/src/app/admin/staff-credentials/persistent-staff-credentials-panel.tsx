@@ -1,4 +1,5 @@
 "use client";
+import { STAFF_CREDENTIAL_IMAGE_BYTES } from "../../../../../../packages/contracts/src/staff-credentials";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   STAFF_CREDENTIAL_CATEGORY_LABELS,
@@ -12,8 +13,8 @@ import {
 } from "../../../../../../packages/contracts/src/staff-credentials";
 import styles from "./staff-credentials.module.css";
 const photoMimes = ["image/png", "image/jpeg", "image/webp"];
-const photoFits = (file: File) => file.size > 0 && file.size <= 3145728 && photoMimes.includes(file.type);
-const photoFormatMessage = "请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。";
+const photoFits = (file: File) => file.size > 0 && file.size <= STAFF_CREDENTIAL_IMAGE_BYTES && photoMimes.includes(file.type);
+const photoFormatMessage = "请选择不超过 10 MB 的 PNG、JPEG 或 WebP 照片。";
 
 function fields(form: HTMLFormElement) {
   const v = new FormData(form);
@@ -210,8 +211,9 @@ export function PersistentStaffCredentialsPanel() {
               ))}
             </div>
             {available.length ? (
-              <form className={styles.createForm} onSubmit={create} data-credential-create>
-                <h3>登记资格材料</h3>
+              <details className="workspace-disclosure">
+                <summary><strong>登记资格材料</strong></summary>
+                <form className={styles.createForm} onSubmit={create} data-credential-create>
                 <label>
                   所属老师
                   <select name="staffId" required disabled={busy}>
@@ -234,13 +236,14 @@ export function PersistentStaffCredentialsPanel() {
                 </label>
                 <DateFields disabled={busy} />
                 <label>
-                  资格证照片（选填，最大 3 MB）
+                  资格证照片（选填，最大 10 MB）
                   <input type="file" name="photo" accept={photoMimes.join(",")} disabled={busy} />
                 </label>
                 <button className={styles.primaryButton} disabled={busy} type="submit">
                   登记材料
                 </button>
-              </form>
+                </form>
+              </details>
             ) : (
               <p className={styles.empty}>当前校区没有可登记材料的有效老师账号。</p>
             )}
@@ -251,14 +254,15 @@ export function PersistentStaffCredentialsPanel() {
                   key={row.id + "/" + row.version}
                   data-credential-id={row.id}
                 >
-                  <div className={styles.recordHeader}>
-                    <h3>
-                      {row.staffLabel} · {STAFF_CREDENTIAL_CATEGORY_LABELS[row.category]}
-                    </h3>
-                    <span className={styles.status} data-credential-status={row.expiryStatus}>
-                      {STAFF_CREDENTIAL_EXPIRY_LABELS[row.expiryStatus]}
-                    </span>
-                  </div>
+                  <details className="workspace-disclosure" onToggle={event => {
+                    if (!event.currentTarget.open && preview?.id === row.id) setPreview(undefined);
+                  }}>
+                    <summary>
+                      <strong>{row.staffLabel} · {STAFF_CREDENTIAL_CATEGORY_LABELS[row.category]}</strong>
+                      <span className={styles.status} data-credential-status={row.expiryStatus}>
+                        {STAFF_CREDENTIAL_EXPIRY_LABELS[row.expiryStatus]}
+                      </span>
+                    </summary>
                   <dl className={styles.details}>
                     <div>
                       <dt>签发日期</dt>
@@ -300,7 +304,7 @@ export function PersistentStaffCredentialsPanel() {
                     <summary>证照照片</summary>
                     {available.some((person) => person.id === row.staffId) && (
                       <form onSubmit={(event) => uploadPhoto(event, row)}>
-                        <label>选择照片（最大 3 MB）<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required disabled={busy} /></label>
+                        <label>选择照片（最大 10 MB）<input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required disabled={busy} /></label>
                         <button className={styles.primaryButton} disabled={busy} type="submit">保存照片</button>
                       </form>
                     )}
@@ -328,6 +332,7 @@ export function PersistentStaffCredentialsPanel() {
                         </li>
                       ))}
                     </ol>
+                  </details>
                   </details>
                 </article>
               ))}

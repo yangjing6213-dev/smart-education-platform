@@ -1,3 +1,5 @@
+export const CAMPUS_TEXT_PREVIEW_BYTES = 128 * 1024;
+
 export const CAMPUS_FILE_PART_BYTES = 512 * 1024;
 export const campusFileFolders = ["guides", "resources"] as const;
 export type CampusFileFolder = typeof campusFileFolders[number];

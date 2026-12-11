@@ -462,7 +462,7 @@ export function AttendancePanel() {
                 {name}
               </button>
             ))}
-            <Link className={styles.scheduleLink} href="/admin/teacher-attendance/schedule" prefetch={false}>老师排班</Link>
+            <Link className="workspace-button" href="/admin/teacher-attendance/schedule" prefetch={false}>老师排班</Link>
           </nav>
           {withMonth && (
             <label>

@@ -1,3 +1,4 @@
+import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
 import {forwardWebsiteTeacherAttendance} from "../../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
@@ -631,7 +632,8 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
   if (path.length === 3 && path[0] === "identity" && path[1] === "managed-accounts" && method === "PATCH") return Boolean(parseManagedAccountEditInput(value));
   if (joined === "/identity/managed-accounts" && method === "POST")
     return (
-      keys.every(k=>["username","display_name","role","password","campus_id","class_refs","guardian"].includes(k)) &&
+      keys.every(k=>["username","display_name","role","password","campus_id","class_refs","guardian","staff_start_date"].includes(k)) &&
+      (value.staff_start_date===undefined||value.role==="STAFF"&&isStaffStartDate(value.staff_start_date)) &&
       (value.campus_id===undefined||directoryUuid(value.campus_id)) &&
       (value.class_refs===undefined||Array.isArray(value.class_refs)&&value.class_refs.length<=30&&value.class_refs.every(c=>typeof c==="string"&&c.length>0&&c.length<=80)) &&
       (value.guardian===undefined||Boolean(parseGuardianLink(value.guardian))) &&
@@ -910,6 +912,8 @@ function safeAccount(payload: unknown): unknown | undefined {
       username: value.username,
       display_name: value.display_name,
       account_status: value.account_status,
+      ...(value.staff_start_date === null || isStaffStartDate(value.staff_start_date)
+        ? { staff_start_date: value.staff_start_date } : {}),
       memberships,
     },
   };

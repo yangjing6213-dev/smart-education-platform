@@ -422,3 +422,23 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   render();
   assert.doesNotMatch(label(tree), /合成交接记录|08:26/);
 });
+
+test("workbench summarizes scheduled shifts and punch times; unscheduled days are distinct from rest", async () => {
+  const { staffAttendanceSummary, teacherScheduleLabel } = await import("../../../packages/contracts/src/teacher-attendance-calendar.ts");
+  const shared = { campus_id: "case", campus_name: "合成校区", target: "08:30", slot: "AM_IN" };
+  const view = {
+    today: "2026-12-11", month: "2026-12", campus_name: "合成校区",
+    summary: { scheduled_days: 2, punched_days: 1 }, days: [
+      { date: "2026-12-11", slots: [{ ...shared, status: "LATE", actual_time: "08:44" }, { ...shared, status: "EXEMPT" }] },
+      { date: "2026-12-12", slots: [{ ...shared, status: "PENDING" }] },
+    ],
+  };
+  const summary = staffAttendanceSummary(view);
+  assert.deepEqual(summary.rows.map(row => [row.name, row.result]), [["上午上班", "08:44 · 迟到"]]);
+  assert.equal(summary.nextDate, "2026-12-12");
+  assert.deepEqual([summary.scheduledDays, summary.punchedDays], [2, 1]);
+  assert.equal(teacherScheduleLabel(false, true, false, false), "未排班");
+  assert.equal(teacherScheduleLabel(false, false, true, true), "未排班");
+  assert.equal(teacherScheduleLabel(false, false, true, false), "休息");
+  assert.equal(teacherScheduleLabel(true, true, true, true), "上班");
+});

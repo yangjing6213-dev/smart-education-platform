@@ -1,3 +1,5 @@
+import { decodeCampusText } from "../modules/campus-content/campus-text-preview.js";
+import { CAMPUS_TEXT_PREVIEW_BYTES } from "@student-care/contracts";
 import {
   Body,
   Controller,
@@ -304,6 +306,33 @@ class CampusContentController {
     const command = parseCampusFileRemove(body);
     if (command === null) reject(400, "INVALID_FILE_VERSION");
     return { data: await this.run(() => service.remove(c, folder, id, command.version, command.draftOnly)) };
+  }
+
+  @Get("admin/content/files/:folder/:id/text")
+  async previewCampusText(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Res() response: ServerResponse) {
+    const c = await this.context(r, "memberships:manage");
+    const { service, folder } = this.files(key);
+    const { file, stream } = await this.run(() => service.read(c, folder, id));
+    if (!file.name.toLowerCase().endsWith(".txt")) {
+      stream.destroy();
+      return reject(404, "NOT_FOUND_SCOPED");
+    }
+    let text: string | undefined;
+    const truncated = file.sizeBytes > CAMPUS_TEXT_PREVIEW_BYTES;
+    try {
+      for await (const bytes of stream) {
+        text = decodeCampusText(bytes.subarray(0, CAMPUS_TEXT_PREVIEW_BYTES), truncated);
+        break;
+      }
+    } catch (error) {
+      return this.run(async () => { throw error; });
+    }
+    response.setHeader("Content-Type", "text/plain; charset=utf-8");
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox; frame-ancestors 'self'");
+    response.end(text === undefined ? "暂时无法识别此文本的编码，请下载原文件后打开。"
+      : text + (truncated ? "\n\n完整内容请下载原文件。" : ""));
   }
 
   @Get("admin/content/files/:folder/:id/file")

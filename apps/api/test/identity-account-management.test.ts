@@ -364,3 +364,21 @@ test("revoking an invited account removes access and listing without permitting 
     assert.equal((await call(baseUrl, "PATCH", path, { status: "ACTIVE" }, admin)).status, 404);
   });
 });
+
+test("teacher start date is validated and only included in the teacher's own account", async () => {
+  await withIdentityApp(async (baseUrl) => {
+    const admin = await login(baseUrl, "admin.demo", INITIAL_PASSWORD);
+    const payload = { username: "staff.dated", display_name: "合成排班老师", role: "STAFF",
+      password: "Trial-2026", staff_start_date: "2026-12-11" };
+    const url = "/identity/managed-accounts?tenant_id=" + TENANT_ID;
+    assert.equal((await call(baseUrl, "POST", url, { ...payload, staff_start_date: "2026-02-30" }, admin)).status, 400);
+    assert.equal((await call(baseUrl, "POST", url, { ...payload, role: "GUARDIAN" }, admin)).status, 400);
+    assert.equal((await call(baseUrl, "POST", url, payload, admin)).status, 201);
+    const staff = await login(baseUrl, payload.username, payload.password);
+    const own = await call(baseUrl, "GET", "/identity/account", undefined, staff);
+    assert.equal(own.status, 200);
+    assert.equal((own.body.data as Record<string, unknown>).staff_start_date, "2026-12-11");
+    const manager = await call(baseUrl, "GET", "/identity/account", undefined, admin);
+    assert.equal((manager.body.data as Record<string, unknown>).staff_start_date, undefined);
+  });
+});

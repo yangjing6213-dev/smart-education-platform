@@ -19,6 +19,7 @@ type Account = {
   readonly username: string;
   readonly display_name: string;
   readonly account_status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+  readonly staff_start_date?: string | null;
   readonly memberships: readonly Membership[];
 };
 type Payload = { readonly data?: unknown };
@@ -159,6 +160,7 @@ export default function AccountPage() {
           <CampusSelector/>
           <Text className="account-copy">本小程序使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。</Text>
           <View className="account-detail"><Text>登录用户名</Text><Text>{account.username}</Text></View>
+          {account.staff_start_date !== undefined && <View className="account-detail"><Text>上岗日期</Text><Text>{account.staff_start_date ?? "未设置"}</Text></View>}
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>
           <View className="account-detail"><Text>账号状态</Text><Text>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</Text></View>
           <View className="account-detail"><Text>当前角色</Text><Text>{roles.map((role) => role === "PARENT" ? "家长" : role === "ADMIN" ? "管理员" : "老师").join(" · ")}</Text></View>

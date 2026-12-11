@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
+import { crc32 } from "node:zlib";
 import type { AddressInfo } from "node:net";
 import type { TrustedAuthResult } from "@student-care/auth";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { CAMPUS_FILE_PART_BYTES, type StaffCredentialProjection } from "@student-care/contracts";
+import { CAMPUS_FILE_PART_BYTES, parseCampusPointCommand, pointBarPercentage, type StaffCredentialProjection } from "@student-care/contracts";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaCampusFilesService } from "../src/modules/campus-content/prisma-campus-files.service.js";
 import { PrivateCampusMedia } from "../src/modules/campus-content/private-media.js";
@@ -14,6 +15,7 @@ import { PrismaGuardianBindingService } from "../src/modules/guardian-bindings/p
 import { PrismaHealthIncidentReviewService } from "../src/modules/health-incidents/prisma-health-incident-review.service.js";
 import { PrismaStaffCredentialsService } from "../src/modules/staff-credentials/prisma-staff-credentials.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
+import { PrismaInviteAccountStore } from "../src/nest/prisma-invite-account.store.js";
 import { listenOnFetchSafePort } from "./support/fetch-safe-port.js";
 
 const database = process.env.TEST_CAMPUS_FILES_DATABASE_URL;
@@ -83,7 +85,7 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
     await assert.rejects(files.remove(c, "guides", saved.id, 1), { statusCode: 409 });
     await assert.rejects(files.remove(c, "guides", saved.id, 2, true), { statusCode: 404 });
 
-    const next = Buffer.from("Synthetic document");
+    const next = Buffer.from("模拟中文规范，UTF-8 文本。");
     const replacement = await files.start(c, "guides", { name: "虚构替换文件.txt", sizeBytes: next.length, replace: { id: saved.id, version: 2 } });
     assert.equal((await files.list(c, "guides"))[0]?.id, saved.id);
     await files.uploadPart(c, "guides", replacement.id, 0, next);
@@ -158,12 +160,37 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
         assert.equal((await readJson<{ data: { receivedBytes: number } }>(uploaded)).data.receivedBytes, next.length);
         const finished = await fetch(fileUrl + "/" + id + "/finish", { method: "POST", headers: writeHeaders });
         assert.equal(finished.status, 201);
+        const utf8Preview = await fetch(fileUrl + "/" + id + "/text", { headers: auth });
+        assert.equal(utf8Preview.status, 200);
+        assert.equal(utf8Preview.headers.get("content-type"), "text/plain; charset=utf-8");
+        assert.equal(await utf8Preview.text(), next.toString("utf8"));
         const download = await fetch(fileUrl + "/" + id + "/file", { headers: auth });
         assert.equal(download.status, 200);
         assert.equal(download.headers.get("cache-control"), "private, no-store");
         assert.equal(download.headers.get("content-type"), "text/plain");
         assert.equal(digest(new Uint8Array(await download.arrayBuffer())), digest(next));
+        for (const [name, body] of [
+          ["合成国标文本.txt", Buffer.from("d6d0cec4", "hex")],
+          ["合成带标记文本.txt", Buffer.concat([Buffer.from([255,254]), Buffer.from("中文", "utf16le")])],
+        ] as const) {
+          const init = await fetch(fileUrl, {
+            method: "POST", headers: { ...writeHeaders, "content-type": "application/json" },
+            body: JSON.stringify({ name, sizeBytes: body.length }),
+          });
+          assert.equal(init.status, 201);
+          const key = (await readJson<{ data: { id: string } }>(init)).data.id;
+          assert.equal((await fetch(fileUrl + "/" + key + "/parts/0", {
+            method: "POST", headers: { ...writeHeaders, "content-type": "application/octet-stream" }, body,
+          })).status, 201);
+          assert.equal((await fetch(fileUrl + "/" + key + "/finish", { method: "POST", headers: writeHeaders })).status, 201);
+          const preview = await fetch(fileUrl + "/" + key + "/text", { headers: auth });
+          assert.equal(preview.status, 200);
+          assert.equal(await preview.text(), "中文");
+          const unchanged = await fetch(fileUrl + "/" + key + "/file", { headers: auth });
+          assert.deepEqual(Buffer.from(await unchanged.arrayBuffer()), body);
+        }
         selectedCampus = otherCampus;
+        assert.equal((await fetch(fileUrl + "/" + id + "/text", { headers: auth })).status, 404);
         assert.equal((await fetch(fileUrl + "/" + id + "/file", { headers: auth })).status, 404);
         selectedCampus = campusId;
         const remove = await fetch(fileUrl + "/" + id + "/remove", {
@@ -189,7 +216,16 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
         });
         assert.equal((await submitCredential(Buffer.from("invalid PNG"))).status, 400);
         assert.equal((await credentialPhotos.list(c)).records.length, 0, "Failed photo cannot leave a partial certificate.");
-        const newCredential = await submitCredential(png);
+        const ceiling = 10 * 1024 * 1024;
+        const labelChunk = Buffer.alloc(ceiling - png.length, 0x61);
+        labelChunk.writeUInt32BE(labelChunk.length - 12);
+        labelChunk.write("tEXt", 4);
+        labelChunk.write("Comment\0", 8);
+        labelChunk.writeUInt32BE(crc32(labelChunk.subarray(4, -4)), labelChunk.length - 4);
+        const fullPhoto = Buffer.concat([png.subarray(0, -12), labelChunk, png.subarray(-12)]);
+        assert.equal(fullPhoto.byteLength, ceiling);
+        assert.equal((await submitCredential(Buffer.concat([fullPhoto, Buffer.from([0])]))).status, 413);
+        const newCredential = await submitCredential(fullPhoto);
         assert.equal(newCredential.status, 201, await newCredential.clone().text());
         const response = await readJson<{ data: StaffCredentialProjection }>(newCredential);
         const row = response.data.records[0];
@@ -199,7 +235,7 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
         const photoUrl = credentialUrl + "/" + row.id + "/photo";
         const downloadedPhoto = await fetch(photoUrl, { headers: auth });
         assert.equal(downloadedPhoto.status, 200);
-        assert.equal(digest(new Uint8Array(await downloadedPhoto.arrayBuffer())), digest(png));
+        assert.equal(digest(new Uint8Array(await downloadedPhoto.arrayBuffer())), digest(fullPhoto));
         selectedCampus = otherCampus;
         assert.equal((await fetch(photoUrl, { headers: auth })).status, 404);
         selectedCampus = campusId;
@@ -221,6 +257,23 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
       } finally {
         await app.close();
       }
+    });
+    await t.test("managed teacher start date is stored with the institution membership", async () => {
+      const account = new PrismaInviteAccountStore(db);
+      const newActor = randomUUID(), login = "teacher-" + newActor.slice(0, 9);
+      const created = await account.createManagedAccount({
+        actor_id: newActor, username: login, normalized_username: login, display_name: "合成上岗老师",
+        password_hash: "synthetic-credential-for-database-only",
+        role: "STAFF", scope: {
+          actor_id: actorId, tenant_id: tenantId, campus_ids: [campusId, otherCampus], capabilities: ["memberships:manage"],
+        },
+        campus_id: campusId, staff_start_date: "2026-12-11", now: new Date(),
+      });
+      assert.ok(created.result.ok, JSON.stringify(created.result));
+      assert.equal(await account.readStaffStartDate(newActor, tenantId), "2026-12-11");
+      assert.equal(await account.readStaffStartDate(newActor, randomUUID()), undefined);
+      assert.equal(await account.readStaffStartDate(actorId, tenantId), undefined);
+      assert.equal(await account.readStaffStartDate(staff, tenantId), null);
     });
     await t.test("archiving preserves historical classes and ledger entries; owners can withdraw pending drafts", async () => {
       const directory = new PrismaCampusDirectory(db, new PrivateDirectory(randomBytes(32)));
@@ -245,8 +298,14 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
       const option = randomUUID();
       await directory.points(admin, { action: "SAVE_OPTION", campus_id: campusId, id: option,
         label: "虚构奖分", kind: "AWARD", version: 0, points: 15, active: true });
-      const ledger = await directory.points(admin, { action: "APPLY", campus_id: campusId, id: randomUUID(),
-        option_id: option, option_version: 1, student_id: activeStudent });
+      const award = parseCampusPointCommand({ action: "APPLY", campus_id: campusId, id: randomUUID(),
+        option_id: option, option_version: 1, student_id: activeStudent, points: 22 });
+      assert.ok(award);
+      const ledger = await directory.points(admin, award);
+      assert.equal(ledger.ranking[0]?.balance, 22);
+      assert.equal(ledger.history[0]?.delta, 22);
+      assert.ok(pointBarPercentage(5) < pointBarPercentage(10));
+      assert.ok(pointBarPercentage(100) < pointBarPercentage(200));
       // A retired rule stays linked to the immutable ledger.
       const removal = { action: "DELETE_OPTION" as const, campus_id: campusId, id: randomUUID(), option_id: option, option_version: 1 };
       const archived = await directory.points(admin, removal);
@@ -256,6 +315,35 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
       assert.deepEqual(await directory.points(admin, removal), archived);
       await assert.rejects(directory.points(admin, { action: "APPLY", campus_id: campusId, id: randomUUID(),
         option_id: option, option_version: 1, student_id: activeStudent }), { status: 409 });
+
+      const prize = randomUUID();
+      await directory.points(admin, { action: "SAVE_OPTION", campus_id: campusId, id: prize, kind: "REDEEM",
+        label: "合成兑换", version: 0, points: 10, active: true });
+      const redemption = randomUUID();
+      await directory.points(admin, { action: "APPLY", campus_id: campusId, id: redemption, option_id: prize,
+        option_version: 1, student_id: activeStudent });
+      const revise = { action: "EDIT_RECORD" as const, campus_id: campusId, id: randomUUID(),
+        record_id: award.id, revision: 0, points: 11 };
+      await assert.rejects(directory.points(teacher, revise), { status: 403 });
+      await assert.rejects(directory.points({ ...admin, campusId: otherCampus }, { ...revise, campus_id: otherCampus }), { status: 409 });
+      const changed = await directory.points(admin, revise);
+      assert.equal(changed.ranking[0]?.score, 11);
+      assert.equal(changed.ranking[0]?.balance, 1);
+      assert.equal(changed.history.find(entry => entry.id === award.id)?.revision, 1);
+      assert.deepEqual(await directory.points(admin, revise), changed);
+      await assert.rejects(directory.points(admin, { ...revise, id: randomUUID() }), { status: 409 });
+      const deleteAward = { action: "DELETE_RECORD" as const, campus_id: campusId, id: randomUUID(),
+        record_id: award.id, revision: 1 };
+      await assert.rejects(directory.points(admin, deleteAward), { status: 409 });
+      const removedRedemption = await directory.points(admin, { ...deleteAward, id: randomUUID(), record_id: redemption, revision: 0 });
+      assert.equal(removedRedemption.ranking[0]?.balance, 11);
+      const removed = await directory.points(admin, deleteAward);
+      assert.deepEqual(removed.history, []);
+      assert.equal(removed.ranking[0]?.balance, 0);
+      assert.deepEqual(await directory.points(admin, deleteAward), removed);
+      const originalPoints = await db.$queryRaw<{ delta: number }[]>`SELECT delta FROM campus_point_events
+        WHERE tenant_id=${tenantId}::uuid AND campus_id=${campusId}::uuid ORDER BY delta`;
+      assert.deepEqual(originalPoints.map(entry => entry.delta), [-10, 22]);
 
       const parentId = randomUUID(), reviewedBindingId = randomUUID(), pendingId = randomUUID(), relationshipId = randomUUID();
       await db.user.create({ data: { id: parentId, status: "ACTIVE" } });

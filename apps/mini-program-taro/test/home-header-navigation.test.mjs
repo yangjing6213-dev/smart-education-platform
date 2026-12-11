@@ -43,6 +43,8 @@ function mountHome(route) {
       if (name.endsWith("role-gate")) return { hasRoleAccess: unused };
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
+      if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
+      if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
       if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };

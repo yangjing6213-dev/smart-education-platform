@@ -1,3 +1,4 @@
+import { isStaffStartDate } from "@student-care/contracts";
 import {
   Body,
   Controller,
@@ -239,6 +240,7 @@ class CampusDirectoryController {
             "campus_id",
             "class_refs",
             "guardian",
+            "staff_start_date",
           ].includes(k),
       ) ||
       typeof v.username !== "string" ||
@@ -252,7 +254,8 @@ class CampusDirectoryController {
           !v.class_refs.every(
             (s) => typeof s === "string" && s.trim() === s && s.length > 0 && s.length <= 80,
           ))) ||
-      (v.guardian !== undefined && !parseGuardianLink(v.guardian))
+      (v.guardian !== undefined && !parseGuardianLink(v.guardian)) ||
+      (v.staff_start_date !== undefined && (v.role !== "STAFF" || !isStaffStartDate(v.staff_start_date)))
     )
       directoryReject(400, "INVALID_INPUT");
     const result = await this.accounts.createManagedAccount({
@@ -269,6 +272,7 @@ class CampusDirectoryController {
       campus_id: c.campusId,
       class_refs: Array.isArray(v.class_refs) ? (v.class_refs as string[]) : undefined,
       guardian: v.guardian === undefined ? undefined : parseGuardianLink(v.guardian),
+      staff_start_date: isStaffStartDate(v.staff_start_date) ? v.staff_start_date : undefined,
     });
     if (!result.result.ok)
       directoryReject(

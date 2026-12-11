@@ -233,7 +233,6 @@
 .ruleFacts dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
 .ruleSlots { margin: 1rem 0; }
 .ruleSlots > div { display: grid; gap: .3rem; padding: .7rem .8rem; background: #f5f8f0; border: 1px solid #e0e9da; border-radius: 9px; }
-.scheduleLink { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem .8rem; color: #234b36; font-weight: 650; }
 .scheduleGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, .8vw, 10px); margin: 1rem 0; }
 .weekLabel { text-align: center; color: #466352; padding-bottom: .3rem; }
 .scheduleDay {

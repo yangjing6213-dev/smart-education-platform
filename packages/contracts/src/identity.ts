@@ -80,6 +80,7 @@ export interface MeResponseDto extends MeDto {
 }
 
 export interface AccountCenterDto extends MeDto {
+  readonly staff_start_date?: string | null;
   readonly username: string;
   readonly account_status: "ACTIVE" | "SUSPENDED" | "REVOKED";
   readonly memberships: readonly MembershipDto[];
@@ -97,3 +98,9 @@ export interface ProfileChangeRequestDto {
 }
 
 export type MembershipsResponseDto = readonly MembershipDto[];
+
+export function isStaffStartDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^(?:19|20)\d\d-\d\d-\d\d$/u.test(value)) return false;
+  const day = new Date(value + "T00:00:00Z");
+  return Number.isFinite(day.valueOf()) && day.toISOString().slice(0, 10) === value;
+}

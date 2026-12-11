@@ -957,6 +957,7 @@ function NewAccount({
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [campusChosen, setCampusChosen] = useState(false),
+    [staffStartDate, setStaffStartDate] = useState(""),
     [student, setStudent] = useState(""),
     [relation, setRelation] = useState(""),
     [phone, setPhone] = useState(""),
@@ -995,12 +996,14 @@ function NewAccount({
         password,
         role,
         campus_id: data.campus.id,
+        ...(role === "STAFF" && staffStartDate ? { staff_start_date: staffStartDate } : {}),
         ...(guardian ? { guardian } : {}),
       })
     ) {
       setUsername("");
       setName("");
       setPassword("");
+      setStaffStartDate("");
       setRelation("");
       setPhone("");
       setConfirmed(false);
@@ -1058,7 +1061,13 @@ function NewAccount({
       >
         <View className="mini-field">角色：{labels[roles.indexOf(role)]} ▼</View>
       </Picker>
-      {role === "STAFF" && <Text>创建后到「班级清单」分配负责班级。</Text>}
+      {role === "STAFF" && <>
+        <Picker mode="date" value={staffStartDate} start="1900-01-01" end="2099-12-31"
+          disabled={busy} onChange={event => setStaffStartDate(String(event.detail.value))}>
+          <View className="mini-field">上岗日期（选填）：{staffStartDate || "请选择"} ▼</View>
+        </Picker>
+        <Text>创建后到「班级清单」分配负责班级。</Text>
+      </>}
       {role === "GUARDIAN" ? (
         <>
           <Picker

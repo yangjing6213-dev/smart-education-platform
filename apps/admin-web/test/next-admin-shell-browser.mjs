@@ -1214,11 +1214,37 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.route("**/api/admin/directory/points", (route) => {
     if (route.request().method() === "POST") {
       const request = route.request().postDataJSON();
-      assert.equal(request.action, "DELETE_OPTION");
-      assert.equal(request.option_id, pointsOption.id);
-      assert.equal(request.option_version, 1);
       assert.equal(request.campus_id, communityCampus.id);
-      points.options = [];
+      const leader = points.ranking[1];
+      if (request.action === "APPLY") {
+        assert.equal(request.option_id, pointsOption.id);
+        assert.equal(request.student_id, leader.student_id);
+        assert.equal(request.points, 12);
+        leader.score += request.points;
+        leader.balance += request.points;
+        points.history.unshift({ id: request.id, student_id: request.student_id, kind: "AWARD",
+          label: pointsOption.label, delta: request.points, at: activityStamp, revision: 0 });
+      } else if (request.action === "EDIT_RECORD" || request.action === "DELETE_RECORD") {
+        const old = points.history[0];
+        assert.equal(request.record_id, old.id);
+        assert.equal(request.revision, old.revision);
+        if (request.action === "EDIT_RECORD") {
+          assert.equal(request.points, 17);
+          leader.score += request.points - old.delta;
+          leader.balance += request.points - old.delta;
+          old.delta = request.points;
+          old.revision++;
+        } else {
+          leader.score -= old.delta;
+          leader.balance -= old.delta;
+          points.history.shift();
+        }
+      } else {
+        assert.equal(request.action, "DELETE_OPTION");
+        assert.equal(request.option_id, pointsOption.id);
+        assert.equal(request.option_version, 1);
+        points.options = [];
+      }
     }
     return fulfillJson(route, { data: points });
   });
@@ -2403,7 +2429,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     const method = request.method();
     fileCalls.push({ folder, action, method, type: request.headers()["content-type"], bytes: request.postDataBuffer()?.length });
     if (method === "GET" && !id) return fulfillJson(route, { data: { campusId: fixtureCampusId, files: rows } });
-    if (method === "GET" && action === "file") return route.fulfill({ contentType: "text/plain", body: "Synthetic campus document" });
+    if (method === "GET" && ["file", "text"].includes(action)) return route.fulfill({
+      contentType: action === "text" ? "text/plain; charset=utf-8" : "text/plain",
+      body: "虚构校区规范中文预览",
+    });
     assert.equal(request.headers()["x-file-campus"], fixtureCampusId);
     if (method === "POST" && !id) {
       const {name, sizeBytes} = request.postDataJSON();
@@ -2504,12 +2533,36 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const ranking = page.getByRole("region", { name: "积分排行榜" });
       const meters = ranking.locator("meter");
       await meters.first().waitFor();
-      assert.deepEqual(await meters.evaluateAll(elements => elements.map(node => node.value)), [9, 3]);
+      const [firstWidth, secondWidth] = await meters.evaluateAll(elements => elements.map(node => node.value));
+      assert.ok(firstWidth > secondWidth && firstWidth < 100);
       assert.equal((await meters.first().boundingBox()).x, (await meters.last().boundingBox()).x);
       const history = page.getByRole("region", { name: "积分记录" });
       const options = page.getByRole("region", { name: "积分规则与奖品" });
       assert.ok((await history.boundingBox()).y < (await options.boundingBox()).y);
+      assert.equal(await history.locator("details").getAttribute("open"), null);
+      assert.equal(await options.locator("details").getAttribute("open"), null);
+      await history.locator("summary").click();
+      await options.locator("summary").click();
       await history.getByText(/合成学习奖励/u).waitFor();
+      const apply = page.getByRole("region", { name: "奖扣与兑换" });
+      await apply.locator('select[name="student"]').selectOption(pointStudents[1]);
+      await apply.getByLabel("积分项目").selectOption(pointsOption.id);
+      assert.equal(await apply.getByLabel("本次积分").inputValue(), "9");
+      await apply.getByLabel("本次积分").fill("12");
+      await apply.getByRole("button", { name: "确认登记" }).click();
+      await page.getByText("积分已更新。", { exact: true }).waitFor();
+      const grown = await meters.first().evaluate(node => node.value);
+      assert.ok(grown > firstWidth);
+      const inserted = history.getByRole("listitem").first();
+      await inserted.getByRole("button", { name: "编辑记录" }).click();
+      await inserted.getByLabel("更正积分").fill("17");
+      await inserted.getByRole("button", { name: "保存更正" }).click();
+      await page.getByText("积分记录已更正。", { exact: true }).waitFor();
+      assert.ok(await meters.first().evaluate(node => node.value) > grown);
+      page.once("dialog", dialog => dialog.accept());
+      await inserted.getByRole("button", { name: "删除记录" }).click();
+      await page.getByText("积分记录已删除。", { exact: true }).waitFor();
+      assert.deepEqual(await meters.evaluateAll(elements => elements.map(node => node.value)), [firstWidth, secondWidth]);
       await page.setViewportSize({ width: 390, height: 844 });
       assert.equal((await meters.first().boundingBox()).x, (await meters.last().boundingBox()).x);
       await page.setViewportSize({ width: 1365, height: 900 });
@@ -2521,7 +2574,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByText("积分项目已删除。", { exact: true }).waitFor();
       assert.equal(await options.getByText(/合成学习奖励/u).count(), 0);
       assert.equal(await history.getByText(/合成学习奖励/u).count(), 1);
-      assert.deepEqual(await meters.evaluateAll(elements => elements.map(node => node.value)), [9, 3]);
+      assert.deepEqual(await meters.evaluateAll(elements => elements.map(node => node.value)), [firstWidth, secondWidth]);
     } else if (href === "/admin/usage-guide") {
       const guide = page.locator(".usage-guide-reader");
       const topic = guide.locator("details").filter({ hasText: "导航、校区与日常运营顺序" });
@@ -3304,7 +3357,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await titleButton.click();
       await titleButton.click();
       assert.equal(await card.getByRole("link", { name: "下载文件" }).getAttribute("download"), name);
-      await card.frameLocator("iframe").getByText("Synthetic campus document").waitFor();
+      assert.match(await card.locator("iframe").getAttribute("src"), /\/text$/u);
+      await card.frameLocator("iframe").getByText("虚构校区规范中文预览").waitFor();
       assert.ok(Math.abs((await card.boundingBox()).width - (await files.getByRole("group", { name: "上传文件" }).boundingBox()).width) < 2);
       await card.getByRole("button", { name: "编辑文件" }).click();
       await card.getByLabel("文件名称").fill("合成文件已编辑");
@@ -3342,7 +3396,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByText("实打 08:27 · 人工补卡", { exact: true }).waitFor();
       await page.getByRole("button", { name: "考勤规则", exact: true }).click();
       await page.getByRole("button", { name: "在当前位置采点" }).waitFor();
-      assert.equal(await page.getByRole("link", { name: "老师排班", exact: true }).getAttribute("href"), "/admin/teacher-attendance/schedule");
+      const scheduleLink = page.getByRole("link", { name: "老师排班", exact: true });
+      assert.equal(await scheduleLink.getAttribute("href"), "/admin/teacher-attendance/schedule");
+      const borderWidth = button => button.evaluate(node => getComputedStyle(node).borderTopWidth);
+      assert.equal(await borderWidth(scheduleLink), await borderWidth(page.getByRole("button", { name: "考勤规则", exact: true })));
+      assert.equal(await borderWidth(scheduleLink), "1px");
       assert.equal(await page.getByText("老师开始排班日期", { exact: true }).count(), 0);
       const effective = page.getByLabel("生效日期", { exact: true });
       const point = page.getByLabel("考勤点名称");
@@ -3373,6 +3431,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(savedRule.slots[0].target, "09:00");
       const savedCard = page.locator('[data-attendance-rule-id="saved-rule"]');
       await savedCard.getByText("模拟新校门已调整", { exact: true }).waitFor();
+      assert.equal(await savedCard.locator("details").getAttribute("open"), null);
+      await savedCard.locator("summary").click();
       for (const label of ["编辑规则", "停用规则", "删除规则"])
         assert.equal(await savedCard.getByRole("button", { name: label }).isEnabled(), true);
       assert.match(await savedCard.innerText(), /上午上班.+09:00/su);

@@ -4,7 +4,9 @@ export const POINT_LABELS: Readonly<Record<PointKind, string>> = { AWARD: "å¥–åˆ
 type Scope = { campus_id: string; id: string };
 export type CampusPointCommand = Scope & (
   | { action: "SAVE_OPTION"; version: number; kind: PointKind; label: string; points: number; active: boolean }
-  | { action: "APPLY"; option_id: string; option_version: number; student_id: string }
+  | { action: "APPLY"; option_id: string; option_version: number; student_id: string; points?: number }
+  | { action: "EDIT_RECORD"; record_id: string; revision: number; points: number }
+  | { action: "DELETE_RECORD"; record_id: string; revision: number }
   | { action: "DELETE_OPTION"; option_id: string; option_version: number }
 );
 export interface PointOption {
@@ -14,7 +16,7 @@ export interface CampusPointState {
   campus_id: string;
   options: PointOption[];
   ranking: { student_id: string; class_ref: string; score: number; balance: number }[];
-  history: { id: string; student_id: string; kind: PointKind; label: string; delta: number; at: string }[];
+  history: { id: string; student_id: string; kind: PointKind; label: string; delta: number; at: string; revision: number }[];
 }
 const id = (v: unknown): v is string =>
   typeof v === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/iu.test(v);
@@ -36,8 +38,17 @@ export function parseCampusPointCommand(v: unknown): CampusPointCommand | undefi
   if (v.action === "DELETE_OPTION" && Object.keys(v).length === 5 && id(v.option_id) && version(v.option_version)) {
     return { ...scope, action: v.action, option_id: v.option_id.toLowerCase(), option_version: v.option_version };
   }
-  if (v.action === "APPLY" && Object.keys(v).length === 6 && id(v.option_id) && version(v.option_version) && id(v.student_id)) {
-    return { ...scope, action: v.action, option_id: v.option_id.toLowerCase(), option_version: v.option_version, student_id: v.student_id.toLowerCase() };
+  if (v.action === "APPLY" && id(v.option_id) && version(v.option_version) && id(v.student_id) &&
+    ((Object.keys(v).length === 6 && !Object.hasOwn(v, "points")) || (Object.keys(v).length === 7 && points(v.points)))) {
+    return { ...scope, action: v.action, option_id: v.option_id.toLowerCase(), option_version: v.option_version,
+      student_id: v.student_id.toLowerCase(), ...(points(v.points) ? { points: v.points } : {}) };
+  }
+  if (id(v.record_id) && version(v.revision, true)) {
+    const record = { ...scope, record_id: v.record_id.toLowerCase(), revision: v.revision };
+    if (v.action === "EDIT_RECORD" && Object.keys(v).length === 6 && points(v.points))
+      return { ...record, action: v.action, points: v.points };
+    if (v.action === "DELETE_RECORD" && Object.keys(v).length === 5)
+      return { ...record, action: v.action };
   }
 }
 
@@ -58,8 +69,16 @@ export function parseCampusPointState(v: unknown): CampusPointState | undefined 
   }
   for (const row of v.history) {
     if (!object(row) || !id(row.id) || !id(row.student_id) || !kind(row.kind) || !label(row.label) ||
-      !points(Math.abs(Number(row.delta))) || typeof row.at !== "string" || !Number.isFinite(Date.parse(row.at))) return;
-    history.push({ id: row.id, student_id: row.student_id, kind: row.kind, label: row.label, delta: Number(row.delta), at: row.at });
+      typeof row.delta !== "number" || !points(Math.abs(row.delta)) || typeof row.at !== "string" ||
+      !Number.isFinite(Date.parse(row.at)) || (row.revision !== undefined && !version(row.revision, true))) return;
+    history.push({ id: row.id, student_id: row.student_id, kind: row.kind, label: row.label,
+      delta: row.delta, at: row.at, revision: row.revision ?? 0 });
   }
   return { campus_id: v.campus_id, options, ranking, history };
+}
+
+export function pointBarPercentage(score: number): number {
+  if (score <= 0) return 0;
+  // 100 points mark the midpoint. The scale stays fixed as rank and filters change.
+  return (score / (score + 100)) * 100;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readAdminAttendance } from "../../../../../../packages/contracts/src/teacher-attendance-view";
+import { teacherScheduleLabel } from "../../../../../../packages/contracts/src/teacher-attendance-calendar";
 import type {
   AdminAttendanceView, TeacherCalendarDayChange, TeacherCalendarMode,
 } from "../../../../../../packages/contracts/src/teacher-attendance";
@@ -65,7 +66,8 @@ export function TeacherSchedule() {
       ?.slots.some(slot => slot.campus_id === view.campus_id && slot.status !== "EXEMPT");
     const mode = changes[date];
     const checked = isPast ? attended : mode === "WORK" ? true : mode === "REST" ? false : mode === "DEFAULT" ? usual : current;
-    return { date, usual, current, checked, editable: eligible && !isPast, exception };
+    const label = teacherScheduleLabel(checked, isPast, eligible, rule?.weekdays.includes(dayOf(date)) ?? dayOf(date) <= 5);
+    return { date, usual, current, checked, label, editable: eligible && !isPast, exception };
   });
   const pending = Object.keys(changes).length;
   const abandon = () => pending === 0 || window.confirm("放弃未保存的排班修改？");
@@ -140,7 +142,7 @@ export function TeacherSchedule() {
                     return next;
                   });
                 }} />
-              <small>{item.checked ? "上班" : "休息"}</small>
+              <small>{item.label}</small>
             </label>)}
           </div>
           <div className="workspace-actions">

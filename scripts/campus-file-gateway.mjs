@@ -8,6 +8,9 @@ const index = "(?:0|[1-9][0-9]{0,11})";
 const folders = "/admin/content/files/(?:guides|resources)";
 const partPath = folders + "/" + uuid + "/parts/" + index;
 const filePaths = folders + "(?:/" + uuid + "(?:/(?:finish|remove|file)|/parts/" + index + ")?)?";
+const logoLocation = "    location = /licensing/brand/logo {";
+const logoHeader = "$trial_campus_brand_logo_request";
+const fallback = /^    location \/ \{\n([\s\S]*?)^    \}$/gm;
 const credentialPath = "/admin/staff-credentials";
 const photoPath = credentialPath + "/" + uuid + "/photo";
 const credentialPaths = credentialPath + "(?:/" + uuid + "/photo)?";
@@ -28,7 +31,7 @@ function addMiniRoutes(config) {
     '"~^/identity/managed-accounts/' + uuid + '/status\\?tenant_id=' + uuid + '$" @campus-managed-account-status;',
   ]);
   config = insertAfter(config, 'map "$request_method:$trial_mini_shape" $trial_mini_access {', [
-    '"~^GET:' + folders + '(?:/@/file)?$" session;',
+    '"~^GET:' + folders + '(?:/@/(?:file|text))?$" session;',
     '"~^POST:' + folders + '(?:/@/(?:finish|remove|parts/@))?$" session;',
     '"~^PATCH:' + folders + '/@$" session;',
     '"~^GET:/admin/learning-institution-setting$" session;',
@@ -89,23 +92,63 @@ function headerMaps(prefix, kind) {
   ].join("\n");
 }
 
+function upgradeInstalled(config, kind) {
+  const photos = '    location ~ "^' + credentialPaths + '$" {';
+  const start = config.indexOf(photos);
+  assert.ok(start >= 0, "Partial file gateway configuration.");
+  const end = config.indexOf("\n    }", start);
+  assert.ok(end > start, "Partial file gateway configuration.");
+  const room = config.slice(start, end);
+  config = config.slice(0, start) +
+    room.replace("client_max_body_size 3m;", "client_max_body_size 10m;") + config.slice(end);
+  return kind === "mini"
+    ? config.replace(folders + '(?:/@/file)?$" session;', folders + '(?:/@/(?:file|text))?$" session;')
+    : config;
+}
+
+function withBrandLogoRoute(config) {
+  const header = "        proxy_set_header X-Brand-Request-Id " + logoHeader + ";";
+  if (config.includes(logoLocation) || config.includes(logoHeader)) {
+    assert.ok(config.includes(logoLocation + "\n        client_max_body_size 512k;") &&
+      config.includes(header) && config.includes("map $http_x_brand_request_id " + logoHeader + " {"),
+    "Partial private logo gateway configuration.");
+    return config;
+  }
+  const matches = [...config.matchAll(fallback)];
+  assert.equal(matches.length, 1, "Expected one private fallback location.");
+  const [original, body] = matches[0];
+  assert.ok(body.includes("client_max_body_size 64k;") && body.includes("proxy_pass_request_headers off;") &&
+    body.includes("proxy_set_header Authorization "), "Private logo upload requires the existing proxy controls.");
+  const route = logoLocation + "\n" +
+    body.replace("client_max_body_size 64k;", "client_max_body_size 512k;")
+      .replace(/^(        proxy_set_header Content-Type [^;]+;\n)/m, "$1" + header + "\n") +
+    "    }\n\n";
+  const headerMap = "map $http_x_brand_request_id " + logoHeader + " {\n" +
+    '    default "";\n    "~^' + uuid + '$" $http_x_brand_request_id;\n}\n\n';
+  return headerMap + config.replace(original, () => route + original);
+}
+
 export function withCampusFileRoutes(source, kind) {
   assert.ok(kind === "mini" || kind === "web", "Select the Mini or private website gateway.");
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
   const prefix = "$trial_campus_" + kind;
   let config = source.replaceAll("\r\n", "\n");
   if (config.includes(marker)) {
+    config = upgradeInstalled(config, kind);
+    const part = config.indexOf('    location ~ "^' + partPath + '$" {');
+    const partEnd = config.indexOf("\n    }", part);
+    assert.ok(part >= 0 && partEnd > part && config.slice(part, partEnd).includes("client_max_body_size 512k;"),
+      "Partial file gateway configuration.");
     for (const anchor of [
-      "client_max_body_size 512k;", "client_max_body_size 3m;",
+      "client_max_body_size 10m;",
       "proxy_set_header X-File-Campus " + prefix + "_scope;",
       "proxy_set_header X-Credential-Draft " + prefix + "_draft;",
       "proxy_set_header X-Photo-Version " + prefix + "_version;",
     ]) assert.ok(config.includes(anchor), "Partial file gateway configuration.");
-    return source;
+    return (kind === "web" ? withBrandLogoRoute(config) : config).replaceAll("\n", newline);
   }
   assert.ok(!config.includes(prefix), "Partial file gateway configuration.");
   if (kind === "mini") config = addMiniRoutes(config);
-  const fallback = /^    location \/ \{\n([\s\S]*?)^    \}$/gm;
   const matches = [...config.matchAll(fallback)];
   assert.equal(matches.length, 1, "Expected one private fallback location.");
   const body = matches[0][1];
@@ -125,10 +168,11 @@ export function withCampusFileRoutes(source, kind) {
     "    }\n";
   const photos = '    location ~ "^' + credentialPaths + '$" {\n' +
     "        if (" + prefix + "_credential = 0) { return 404; }\n" +
-    fallbackBody.replace("client_max_body_size 64k;", "client_max_body_size 3m;") +
+    fallbackBody.replace("client_max_body_size 64k;", "client_max_body_size 10m;") +
     "    }\n";
   config = config.replace(fallback, () => parts + "\n" + photos + "\n    location / {\n" + fallbackBody + "    }");
-  return (headerMaps(prefix, kind) + "\n" + config).replaceAll("\n", newline);
+  const staged = headerMaps(prefix, kind) + "\n" + config;
+  return (kind === "web" ? withBrandLogoRoute(staged) : staged).replaceAll("\n", newline);
 }
 
 export function withPublicCredentialRoutes(source) {
@@ -137,10 +181,13 @@ export function withPublicCredentialRoutes(source) {
   const base = "    location = /api" + credentialPath + " {";
   const photo = '        location ~ "^/api' + photoPath + '$" {';
   if (config.includes(base) || config.includes(photo)) {
-    assert.ok(config.includes(base + "\n        client_max_body_size 3m;\n") &&
-      config.includes(photo + "\n            client_max_body_size 3m;\n"),
+    const migrated = config
+      .replace(base + "\n        client_max_body_size 3m;\n", base + "\n        client_max_body_size 10m;\n")
+      .replace(photo + "\n            client_max_body_size 3m;\n", photo + "\n            client_max_body_size 10m;\n");
+    assert.ok(migrated.includes(base + "\n        client_max_body_size 10m;\n") &&
+      migrated.includes(photo + "\n            client_max_body_size 10m;\n"),
     "Partial website credential proxy configuration.");
-    return source;
+    return migrated.replaceAll("\n", newline);
   }
 
   const fallback = /^(    location \^~ \/api\/admin\/ \{\n)([\s\S]*?)(^    \})/gm;
@@ -151,8 +198,8 @@ export function withPublicCredentialRoutes(source) {
   assert.doesNotMatch(body, /location|client_max_body_size/, "Expected a simple public admin proxy.");
   const nestedProxy = body.replace(/^        /gm, "            ");
   return config.replace(fallback, () =>
-    base + "\n        client_max_body_size 3m;\n" + body + "    }\n\n" +
-    start + photo + "\n            client_max_body_size 3m;\n" + nestedProxy + "        }\n" + body + end,
+    base + "\n        client_max_body_size 10m;\n" + body + "    }\n\n" +
+    start + photo + "\n            client_max_body_size 10m;\n" + nestedProxy + "        }\n" + body + end,
   ).replaceAll("\n", newline);
 }
 

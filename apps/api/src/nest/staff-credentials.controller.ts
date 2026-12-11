@@ -87,7 +87,7 @@ export class StaffCredentialsController {
             message:
               status === 409
                 ? "证照已更新或同类材料已存在，请刷新后编辑现有记录。"
-                : status === 413 ? "证照照片不能超过 3 MB。"
+                : status === 413 ? "证照照片不能超过 10 MB。"
                   : "资格材料暂时无法处理，请核对当前校区、人员和日期后重试。",
           },
           request_id: requestId,

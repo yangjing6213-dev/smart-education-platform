@@ -115,11 +115,9 @@ function RuleEditor({ view, save, busy }: Props) {
             ? rule.enabled === false ? "已安排停用" : "待生效"
             : editable ? rule.enabled === false ? "已停用" : "生效中" : "历史规则";
           return (
-            <article className="workspace-card" key={rule.id} data-attendance-rule-id={rule.id}>
-              <header className={styles.ruleCardHeader}>
-                <h3>{rule.point_name}</h3>
-                <span>{status}</span>
-              </header>
+            <article className="workspace-card workspace-compact" key={rule.id} data-attendance-rule-id={rule.id}>
+              <details className="workspace-disclosure">
+                <summary><strong>{rule.point_name}</strong><span>{rule.effective_date} · {status}</span></summary>
               <dl className={styles.ruleFacts}>
                 <div><dt>生效日期</dt><dd>{rule.effective_date}</dd></div>
                 <div><dt>打卡范围</dt><dd>{rule.radius_m ?? DEFAULT_ATTENDANCE_RADIUS_M} 米</dd></div>
@@ -141,6 +139,7 @@ function RuleEditor({ view, save, busy }: Props) {
                 {rule.enabled !== false && <button type="button" disabled={busy} onClick={() => command("DISABLE", rule)}>停用规则</button>}
                 {scheduled && <button type="button" disabled={busy} onClick={() => command("DELETE", rule)}>删除规则</button>}
               </div>}
+              </details>
             </article>
           );
         })}

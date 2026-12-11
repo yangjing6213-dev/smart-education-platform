@@ -12,6 +12,8 @@ import { DirectionIcon } from "../../direction-icon";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import styles from "../../parent/home/parent-home.module.css";
 import workbenchStyles from "./staff-workbench.module.css";
+import { StaffAttendanceSummary } from "./staff-attendance-summary";
+import { useWebsiteIdentity } from "../../website-session-context";
 
 const initialSnapshot: InviteStaffTaskSnapshot = {
   status: "CONNECTING",
@@ -46,6 +48,7 @@ export function StaffWorkbenchPanel() {
   const clientRef = useRef<Connection | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [services, setServices] = useState<string[]>([]);
+  const attendanceEnabled = useWebsiteIdentity()?.attendanceEnabled === true;
 
   useEffect(() => {
     let disposed = false;
@@ -133,6 +136,7 @@ export function StaffWorkbenchPanel() {
         </h2>
         <p>只显示当前受邀账号在授权校区内可处理的任务。</p>
       </div>
+      {attendanceEnabled && services.includes("/web/staff/attendance") && <StaffAttendanceSummary />}
       <div className={`${styles.toolbar} ${workbenchStyles.toolbar}`}>
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}

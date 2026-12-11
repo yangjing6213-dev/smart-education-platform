@@ -1,3 +1,4 @@
+import { isStaffStartDate } from "@student-care/contracts";
 import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import {
   isRecord,
@@ -396,15 +397,17 @@ export class InviteAuthService implements InviteAuthOperations {
     await this.accountStore.logoutAll(session.actorId, this.now());
   }
 
-  public async getAccount(actorId: string): Promise<AccountCenterRecord | undefined> {
+  public async getAccount(actorId: string, tenantId?: string): Promise<AccountCenterRecord | undefined> {
     await this.ensureInitialized();
     const account = await this.accountStore.findByActorId(actorId);
     if (account === undefined) return undefined;
+    const startDate = tenantId ? await this.accountStore.readStaffStartDate?.(actorId, tenantId) : undefined;
     return {
       actor_id: account.actor_id,
       username: account.username,
       display_name: account.display_name,
       account_status: account.account_status,
+      ...(startDate === undefined ? {} : { staff_start_date: startDate }),
     };
   }
 
@@ -469,6 +472,8 @@ export class InviteAuthService implements InviteAuthOperations {
     if (!("GUARDIAN" === input.role || "STAFF" === input.role || "INSTITUTION_ADMIN" === input.role)) {
       return { result: { ok: false, reason: "MANAGED_ACCOUNT_ROLE_INVALID" } };
     }
+    if (input.staff_start_date !== undefined && (input.role !== "STAFF" || !isStaffStartDate(input.staff_start_date)))
+      return { result: { ok: false, reason: "PROFILE_INVALID" } };
     const passwordHash = await createInvitePasswordHash(input.password);
     const result = await this.accountStore.createManagedAccount({
       actor_id: randomUUID(),
@@ -480,6 +485,7 @@ export class InviteAuthService implements InviteAuthOperations {
       campus_id: input.campus_id,
       class_refs: input.class_refs,
       guardian: input.guardian,
+      staff_start_date: input.staff_start_date,
       scope: input.scope,
       now: this.now(),
     });

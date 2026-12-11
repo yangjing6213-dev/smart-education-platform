@@ -1,3 +1,4 @@
+import { STAFF_CREDENTIAL_IMAGE_BYTES } from "../../../../../../packages/contracts/src/staff-credentials";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -112,8 +113,8 @@ export default function Page() {
       const file = tempFiles[0];
       if (!current() || !file) return;
       const mime = photoTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
-      if (!mime || file.size < 1 || file.size > 3145728) {
-        setMessage("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。");
+      if (!mime || file.size < 1 || file.size > STAFF_CREDENTIAL_IMAGE_BYTES) {
+        setMessage("请选择不超过 10 MB 的 PNG、JPEG 或 WebP 照片。");
         return;
       }
       setPhoto({ path: file.path, name: file.name, mime });
@@ -297,7 +298,7 @@ export default function Page() {
                   <Button disabled={busy} onClick={() => setPhoto(null)}>移除所选照片</Button>
                   {selected && <Button disabled={busy} onClick={() => void save(true)}>保存照片</Button>}
                 </View>
-              ) : <Text>支持 PNG、JPEG、WebP，最大 3 MB。</Text>}
+              ) : <Text>支持 PNG、JPEG、WebP，最大 10 MB。</Text>}
               <Button
                 className="mini-primary"
                 disabled={busy || !staffId || (!!selected && !!photo)}

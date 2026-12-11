@@ -219,3 +219,20 @@
   line-height: 1.6;
   text-align: center;
 }
+
+.staff-attendance-summary {
+  padding: 22rpx 24rpx;
+  margin: 24rpx 0;
+  border: 1rpx solid #d9e3d0;
+  border-radius: 24rpx;
+  background: #fff;
+}
+.staff-attendance-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6rpx 16rpx;
+  padding: 8rpx 0;
+  font-size: 26rpx;
+  color: #214332;
+}

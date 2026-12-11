@@ -12,7 +12,7 @@ const roles = { admin: "INSTITUTION_ADMIN", parent: "GUARDIAN", staff: "STAFF" }
 
 // These single-institution business fixtures already authenticate their own members via /me.
 // Their business requests stay on the original server. The monthly database test uses its real license.
-export async function startOrganizationFixture(t, { memberApi, publicRef } = {}) {
+export async function startOrganizationFixture(t, { memberApi, publicRef, features = [] } = {}) {
   const upstream = memberApi ? new URL(memberApi) : undefined;
   if (upstream) {
     assert.equal(upstream.protocol, "http:");
@@ -92,7 +92,7 @@ export async function startOrganizationFixture(t, { memberApi, publicRef } = {})
         const pinned = req.headers["x-organization-selection"];
         if (pinned !== undefined && pinned !== selected.id) return fail(409, "ORGANIZATION_CHANGED");
         return json(200, {
-          data: { organizationId: selected.id, name: selected.name, status: "ACTIVE", brand: {} },
+          data: { organizationId: selected.id, name: selected.name, status: "ACTIVE", brand: {}, ...(features.length ? { features } : {}) },
         });
       }
       return fail(404, "NOT_FOUND");

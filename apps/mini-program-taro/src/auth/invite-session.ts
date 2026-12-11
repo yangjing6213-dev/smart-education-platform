@@ -1,7 +1,7 @@
 import type { OrganizationAccess, OrganizationTransport } from "../organization/access.ts";
 import { CAMPUS_FILE_PART_BYTES, isCampusFileFolder, isCampusFileId, type CampusFileFolder } from "../../../../packages/contracts/src/campus-files.ts";
 import { directoryUuid } from "../../../../packages/contracts/src/campus-directory.ts";
-import { parseStaffCredentialCreate } from "../../../../packages/contracts/src/staff-credentials.ts";
+import { parseStaffCredentialCreate, STAFF_CREDENTIAL_IMAGE_BYTES } from "../../../../packages/contracts/src/staff-credentials.ts";
 import {parseLearningSafetyFilter} from "../../../../packages/contracts/src/campus-operations.ts";
 import {parseOperationAuditFilter} from "../../../../packages/contracts/src/operation-audit.ts";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role.ts";
@@ -400,8 +400,8 @@ export class InviteSession {
 
   public saveCredentialPhoto(bytes: ArrayBuffer, mime: string, draft: unknown, existing?: { id: string; version: number }): Promise<unknown> {
     const size = binarySize(bytes);
-    if (size < 1 || size > 3145728 || !["image/png", "image/jpeg", "image/webp"].includes(mime))
-      return Promise.reject(new Error("请选择不超过 3 MB 的 PNG、JPEG 或 WebP 照片。"));
+    if (size < 1 || size > STAFF_CREDENTIAL_IMAGE_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(mime))
+      return Promise.reject(new Error("请选择不超过 10 MB 的 PNG、JPEG 或 WebP 照片。"));
     if (existing) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(existing.id) ||
         !Number.isSafeInteger(existing.version) || existing.version < 1 || existing.version >= 2147483647)
@@ -437,9 +437,9 @@ export class InviteSession {
       "POST", bytes, { contentType: "application/octet-stream", headers: { "x-file-campus": campusId } });
   }
 
-  public async downloadCampusFile(folder: CampusFileFolder, id: string) {
+  public async downloadCampusFile(folder: CampusFileFolder, id: string, kind: "file" | "text" = "file") {
     if (!isCampusFileFolder(folder) || !isCampusFileId(id)) throw new Error("文件链接无效。");
-    const downloaded = await this.authenticated("/admin/content/files/" + folder + "/" + id + "/file",
+    const downloaded = await this.authenticated("/admin/content/files/" + folder + "/" + id + "/" + kind,
       "GET", undefined, undefined, true);
     if (!object(downloaded) || typeof downloaded.path !== "string" || !downloaded.path)
       throw new Error("文件暂时无法打开。");

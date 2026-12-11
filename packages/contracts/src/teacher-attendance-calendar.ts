@@ -56,3 +56,30 @@ export function selectedAttendanceDay(
     available[available.length - 1]
   );
 }
+
+const workbenchSlotNames = {
+  AM_IN: "上午上班", AM_OUT: "上午下班", PM_IN: "下午上班", PM_OUT: "下午下班",
+} as const;
+const workbenchSlotStatus = {
+  NORMAL: "正常", LATE: "迟到", EARLY: "早退", PENDING: "待打卡",
+  MISSING: "缺卡", REVIEW: "待核对", EXEMPT: "免打",
+} as const;
+
+export function staffAttendanceSummary(view: StaffAttendanceView) {
+  const scheduled = (slots: readonly AttendanceSlotRecord[]) => slots.filter(slot => slot.status !== "EXEMPT");
+  const today = view.days.find(day => day.date === view.today);
+  const rows = scheduled(today?.slots ?? []).map(slot => ({
+    id: slot.campus_id + "/" + slot.slot,
+    name: workbenchSlotNames[slot.slot],
+    target: slot.target,
+    result: slot.actual_time ? slot.actual_time + " · " + workbenchSlotStatus[slot.status] : workbenchSlotStatus[slot.status],
+  }));
+  const next = view.days.find(day => day.date > view.today && scheduled(day.slots).length > 0);
+  return { rows, nextDate: next?.date, campus: view.campus_name, month: view.month,
+    scheduledDays: view.summary.scheduled_days, punchedDays: view.summary.punched_days };
+}
+
+export function teacherScheduleLabel(working: boolean, historical: boolean, eligible: boolean, workday: boolean) {
+  if (working) return "上班";
+  return historical || !eligible || workday ? "未排班" : "休息";
+}

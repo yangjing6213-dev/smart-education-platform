@@ -124,6 +124,7 @@ export type AccountUpdateResult =
   | { readonly ok: false; readonly reason: AccountUpdateFailure };
 
 export interface AccountCenterRecord {
+  readonly staff_start_date?: string | null;
   readonly actor_id: string;
   readonly username: string;
   readonly display_name: string;
@@ -144,6 +145,7 @@ export interface ManagedAccountRecord extends AccountCenterRecord {
 }
 
 export interface ManagedAccountAssignment {
+  readonly staff_start_date?: string | undefined;
   readonly campus_id?: string | undefined;
   readonly class_refs?: readonly string[] | undefined;
   readonly guardian?: GuardianLink | undefined;
@@ -193,7 +195,7 @@ export interface InviteAuthOperations {
   ): TrustedAuthResult | undefined | Promise<TrustedAuthResult | undefined>;
   logout(request: ApiHttpRequest): void | Promise<void>;
   logoutAll(request: ApiHttpRequest): Promise<void>;
-  getAccount(actorId: string): Promise<AccountCenterRecord | undefined>;
+  getAccount(actorId: string, tenantId?: string): Promise<AccountCenterRecord | undefined>;
   listManagedAccounts(scope: ManagedAccountAccessScope): Promise<readonly ManagedAccountRecord[]>;
   createManagedAccount(input: ManagedAccountCreateInput): Promise<{
     readonly result: AccountUpdateResult;

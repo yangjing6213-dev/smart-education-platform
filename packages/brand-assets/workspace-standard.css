@@ -522,3 +522,32 @@
 .workspace-standard .workspace-panel-body{display:grid;gap:20px}
 @media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(280px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
 @media(max-width:600px){[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){padding:20px}}
+
+[data-tongxin-web] .workspace-standard .workspace-compact {
+  padding: 12px clamp(16px, 3vw, 32px);
+}
+.workspace-standard .workspace-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+}
+.workspace-standard .workspace-disclosure > summary::-webkit-details-marker { display: none; }
+.workspace-standard .workspace-disclosure > summary::after {
+  content: "";
+  margin-inline-start: auto;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  transform: rotate(45deg);
+}
+.workspace-standard .workspace-disclosure[open] > summary::after { transform: rotate(225deg); }
+.workspace-standard .workspace-disclosure > summary > strong { font-size: 18px; }
+.workspace-standard .workspace-disclosure > summary > span {
+  color: var(--ws-muted);
+  font-size: 14px;
+}
+.workspace-standard .workspace-disclosure[open] > summary { margin-block-end: 12px; }

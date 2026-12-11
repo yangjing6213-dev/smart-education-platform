@@ -1,6 +1,8 @@
 import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
+import { staffAttendanceSummary } from "../../../../../../packages/contracts/src/teacher-attendance-calendar";
+import { readAttendance } from "../../../attendance/staff-attendance";
 import { MiniPeopleSearch } from "../../../directory/people-search";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -36,6 +38,9 @@ export default function StaffWorkbenchPage() {
   const inviteSession = useOrganizationPageSession();
   const [canReportHealth,setCanReportHealth]=useState(false);
   const [services,setServices]=useState<string[]>([]);
+  const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
+  const [attendanceError, setAttendanceError] = useState(false);
+  const attendanceRead = useRef(0);
   const servicesRef=useRef<string[]>([]);
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取老师任务…");
@@ -52,6 +57,7 @@ export default function StaffWorkbenchPage() {
     return () => {
       mounted.current = false;
       initialLoadDone.current = false;
+      attendanceRead.current++;
     };
   }, []);
 
@@ -76,12 +82,34 @@ export default function StaffWorkbenchPage() {
     }catch{setQueue([]);setStatus("ERROR");setMessage("老师任务暂时无法读取，请重试。");}
   }
 
+  function attendanceEnabled() {
+    return inviteSession.organization?.license?.features?.includes("attendance") === true;
+  }
+
+  async function refreshAttendance() {
+    if (!attendanceEnabled() || !servicesRef.current.includes("/web/staff/attendance")) return;
+    const sequence = ++attendanceRead.current;
+    try {
+      const view = await readAttendance(path => inviteSession.getAuthenticated(path));
+      if (mounted.current && attendanceRead.current === sequence) {
+        setAttendance(staffAttendanceSummary(view));
+        setAttendanceError(false);
+      }
+    } catch {
+      if (mounted.current && attendanceRead.current === sequence) {
+        setAttendance(undefined);
+        setAttendanceError(true);
+      }
+    }
+  }
+
   async function refreshQueue(resultMessage?: string) {
     if (queueRefreshInFlight.current) return;
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    void refreshAttendance();
     if(!servicesRef.current.includes("/web/staff/binding")){setQueue([]);setStatus("READY");setMessage("请选择下方已开通的老师任务。");return;}
     queueRefreshInFlight.current = true;
     setStatus("LOADING");
@@ -158,6 +186,16 @@ export default function StaffWorkbenchPage() {
           查看当前校区、负责班级和已开通的工作任务。
         </Text>
       </View>
+
+      {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">
+        <Text className="staff-section-title">我的排班与打卡</Text>
+        {!attendance ? <Text className="staff-copy">{attendanceError ? "考勤暂时无法读取，可进入「考勤打卡」重试。" : "正在读取考勤…"}</Text> : <>
+          <Text className="staff-copy">{attendance.campus} · 本月排班 {attendance.scheduledDays} 天 · 已打卡 {attendance.punchedDays} 天</Text>
+          {attendance.rows.length ? attendance.rows.map(slot => <View className="staff-attendance-row" key={slot.id}>
+            <Text>{slot.name} · {slot.target}</Text><Text>{slot.result}</Text>
+          </View>) : <Text className="staff-copy">今日未排班{attendance.nextDate && " · 下次排班 " + attendance.nextDate}</Text>}
+        </>}
+      </View>}
 
       <View className="staff-section-heading">
         <View>
