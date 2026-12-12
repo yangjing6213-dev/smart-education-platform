@@ -7,7 +7,7 @@
   padding: clamp(24px, 4vw, 56px);
   background: #f5f8ec;
   border: 1px solid #d8e4ca;
-  border-radius: 20px;
+  border-radius: 0;
 }
 .heading h1 {
   margin: 0 0 12px;
@@ -27,7 +27,7 @@
 .card {
   padding: clamp(18px, 3vw, 32px);
   border: 1px solid #d8e4ca;
-  border-radius: 16px;
+  border-radius: 0;
   background: #fff;
   min-width: 0;
 }
@@ -105,7 +105,7 @@
   min-height: 44px;
   padding: 10px 20px;
   border: 1px solid #c9d8bb;
-  border-radius: 8px;
+  border-radius: 0;
   font: inherit;
   font-weight: 600;
   background: #f5f8ec;

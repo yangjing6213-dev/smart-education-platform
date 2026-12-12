@@ -17,7 +17,7 @@
   margin: 0 0 24rpx;
   padding: 20rpx 22rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 24rpx;
+  border-radius: 0;
   background: #fff;
   color: #4c762b;
   font-size: 28rpx;
@@ -32,7 +32,7 @@
 .activity-detail-card {
   padding: 30rpx 28rpx;
   border: 1rpx solid #d9e3d0;
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   overflow-wrap: anywhere;
 }
@@ -69,9 +69,8 @@
 
 .activity-detail-body {
   margin-top: 24rpx;
-  padding: 20rpx 22rpx;
-  border-radius: 24rpx;
-  background: rgba(155, 207, 66, 0.1);
+  padding: 18rpx 0;
+  border-top: 1rpx solid #d9e3d0;
 }
 
 .activity-detail-paragraph {

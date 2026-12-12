@@ -19,19 +19,27 @@
 
 .usage-guide-sections {
   display: grid;
-  gap: 0.75rem;
+  gap: 0;
   margin-top: 1rem;
+  border: 1px solid #d9e3d0;
 }
 
 .usage-guide-reader .usage-guide-section {
   min-width: 0;
-  padding: 0 1.25rem;
-  border: 1px solid #d9e3d0;
-  border-radius: 1rem;
+  padding: 0 clamp(0.875rem, 2vw, 1.25rem);
+  border: 0;
+  border-radius: 0;
   background: #fff;
   overflow-wrap: anywhere;
 }
 
+.usage-guide-sections .usage-guide-section + .usage-guide-section {
+  border-top: 1px solid #d9e3d0;
+}
+.usage-guide-section[open] > summary,
+.usage-guide-section > summary:hover {
+  color: #1d653b;
+}
 .usage-guide-section > summary {
   min-height: 2.75rem;
   padding-block: 0.875rem;
@@ -43,7 +51,7 @@
 .usage-guide-section > summary:focus-visible {
   outline: 2px solid #2e6942;
   outline-offset: 3px;
-  border-radius: 0.25rem;
+  border-radius: 0;
 }
 
 .usage-guide-section-body {

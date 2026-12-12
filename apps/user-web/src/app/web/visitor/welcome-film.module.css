@@ -33,7 +33,8 @@
   margin: 0;
   max-inline-size: none;
   color: inherit;
-  font: 520 clamp(2.7rem, 5.4vi, 6.6rem)/1.17 var(--font-body);
+  font: 600 clamp(2.45rem, 5.2vi, 6rem)/1.2 var(--font-body);
+  text-wrap: balance;
   text-shadow: 0 2px 14px rgb(14 31 19 / .55);
 }
 .copy h1 span { display: block; }
@@ -42,14 +43,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(.45rem, 1vi, .8rem);
-  inline-size: min(100%, 21.5rem);
+  inline-size: min(100%, 23rem);
 }
 .actions a, .control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border-radius: 2rem;
+  border-radius: 0;
 }
 .actions a {
   gap: .55rem;

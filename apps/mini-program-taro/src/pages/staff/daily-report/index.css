@@ -10,7 +10,7 @@
 .daily-record-card {
   padding: 28rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.95);
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   box-shadow: none;
 }
@@ -76,7 +76,7 @@
   margin: 0 0 0 14rpx;
   padding: 0 18rpx;
   border: 0;
-  border-radius: 20rpx;
+  border-radius: 0;
   background: #1c7039;
   color: #fff;
   font-size: 24rpx;
@@ -142,7 +142,7 @@
   margin: 0;
   padding: 0 22rpx;
   border: 0;
-  border-radius: 22rpx;
+  border-radius: 0;
   background: #1c7039;
   color: #fff;
   font-size: 28rpx;

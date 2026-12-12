@@ -19,7 +19,7 @@
   gap: 20px 24px;
   padding: 26px 28px 18px;
   border: 1px solid var(--home-border);
-  border-radius: 16px;
+  border-radius: 0;
   background: #f5f8ef;
 }
 
@@ -69,7 +69,7 @@
   gap: 10px;
   padding: 7px 13px;
   border: 1px solid var(--home-border);
-  border-radius: 10px;
+  border-radius: 0;
   background: #fff;
   color: var(--home-accent);
   font-size: 0.9375rem;
@@ -87,7 +87,7 @@
 }
 
 .serviceNavigation {
-  margin-block: 30px 34px;
+  margin-block: 20px 24px;
 }
 
 .serviceNavigation h2 {
@@ -115,20 +115,24 @@
 .stateCard {
   min-width: 0;
   border: 1px solid #dce7d3;
-  border-radius: 18px;
+  border-radius: 0;
   background: rgb(255 255 255 / 88%);
   box-shadow: 0 12px 30px rgb(34 65 44 / 6%);
   overflow-wrap: anywhere;
 }
 
+.entryCard:focus-visible {
+  outline: 3px solid var(--home-accent);
+  outline-offset: -3px;
+}
 .entryCard {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 78px;
+  min-height: 68px;
   align-items: center;
   gap: 11px;
   padding: 10px 8px;
-  border-radius: 10px;
+  border-radius: 0;
   color: var(--home-heading);
   text-decoration: none;
   transition: background-color 150ms var(--home-curve);
@@ -216,6 +220,14 @@
   gap: 18px;
 }
 
+.panel :is(.recordCard, .stateCard) {
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid #dce7d3;
+  background: transparent;
+  box-shadow: none;
+}
+
 .services {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -264,7 +276,7 @@
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid #e0e9d7;
-  border-radius: 14px;
+  border-radius: 0;
   background: rgb(255 255 255 / 82%);
 }
 
@@ -345,7 +357,7 @@
 .homeMain .stateCard {
   gap: 12px;
   padding: 18px;
-  border-radius: 14px;
+  border-radius: 0;
   box-shadow: none;
 }
 
@@ -436,9 +448,8 @@
 
 .detailItem {
   min-width: 0;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: #f5f8ef;
+  padding: 1rem 0;
+  border-top: 1px solid #d9e3d0;
 }
 
 .detailItem dt {

@@ -61,7 +61,7 @@
   margin: 0 0 26px;
   padding: 12px 16px;
   border: 1px solid #dce9c7;
-  border-radius: 12px;
+  border-radius: 0;
   color: #586b43;
   background: #f7faee;
   font-size: 14px;
@@ -80,7 +80,7 @@
   gap: 16px;
   padding: 16px 18px;
   border: 1px solid #e0e9d7;
-  border-radius: 14px;
+  border-radius: 0;
   background: rgb(255 255 255 / 82%);
 }
 
@@ -98,10 +98,8 @@
 .studentCard {
   display: grid;
   gap: 22px;
-  padding: clamp(18px, 3vw, 28px);
-  border: 1px solid #e0e9d7;
-  border-radius: 20px;
-  background: #fff;
+  padding-block-start: 18px;
+  border-top: 1px solid #e0e9d7;
   box-shadow: 0 14px 36px rgb(34 65 44 / 7%);
 }
 
@@ -139,9 +137,8 @@
 .controls {
   display: grid;
   gap: 14px;
-  padding: 20px;
-  border-radius: 16px;
-  background: #f8faf4;
+  padding: 1rem 0;
+  border-top: 1px solid #d9e3d0;
 }
 
 .summary h3,
@@ -162,10 +159,8 @@
   display: grid;
   gap: 8px;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid #e2ead9;
-  border-radius: 12px;
-  background: #fff;
+  padding: 1rem 0;
+  border-top: 1px solid #e2ead9;
 }
 
 .metrics dt {
@@ -193,10 +188,9 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 14px;
-  padding: 11px 12px;
-  border-radius: 10px;
+  padding: 1rem 0;
   color: #435849;
-  background: #fff;
+  border-top: 1px solid #d9e3d0;
 }
 
 .muted {
@@ -247,7 +241,7 @@
   justify-content: center;
   padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 0;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -309,7 +303,7 @@
   gap: 12px;
   padding: 24px;
   border: 1px solid #e0e9d7;
-  border-radius: 16px;
+  border-radius: 0;
   color: #506657;
   background: #fff;
   line-height: 1.6;

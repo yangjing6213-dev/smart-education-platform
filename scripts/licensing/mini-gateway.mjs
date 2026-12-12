@@ -14,6 +14,8 @@ const shape = rows.filter(
 const access = rows.filter(
   (x) => x.includes("/licensing/public-entry") || x.includes("/licensing/(?:"),
 );
+const media = rows.filter((line) => line.trim() === "~^POST:/licensing/entry-code:$ 1;");
+assert.equal(media.length, 1);
 const headers = [...new Set(rows.filter((x) =>
   /^\s*proxy_set_header X-(?:Organization|Campus)-Selection /.test(x),
 ))];
@@ -29,7 +31,7 @@ export function withMiniLicensingRoutes(config) {
     assert.equal(matches.length, 1, "Unexpected Mini gateway anchor: " + text);
     return matches[0];
   }
-  const validRules = new Set([...shape, ...access].map((x) => x.trim()));
+  const validRules = new Set([...shape, ...access, ...media].map((x) => x.trim()));
   for (const line of lines) {
     if (
       !line.trimStart().startsWith("#") &&
@@ -51,6 +53,7 @@ export function withMiniLicensingRoutes(config) {
   }
   insert("map $request_uri $trial_mini_shape {", shape);
   insert('map "$request_method:$trial_mini_shape" $trial_mini_access {', access);
+  insert('map "$request_method:$trial_mini_shape:$http_content_type" $trial_mini_media_ok {', media);
   const proxies = lines.flatMap((line, i) => line.trim() === "proxy_set_header Host $server_name;" ? [i] : []);
   assert.ok(proxies.length, "Missing Mini proxy location.");
   for (const start of proxies.reverse()) {
@@ -60,7 +63,11 @@ export function withMiniLicensingRoutes(config) {
     const missing = headers.filter(expected => {
       const name = expected.trim().split(/\s+/)[1].toLowerCase();
       const matches = existing.filter(row => row.trim().split(/\s+/)[1]?.toLowerCase() === name);
-      assert.ok(matches.length <= 1 && matches.every(row => row.trim() === expected.trim()),
+      assert.ok(matches.length <= 1 && matches.every(row =>
+          row.trim() === expected.trim() ||
+          (name === "x-campus-selection" &&
+            row.trim() === "proxy_set_header X-Campus-Selection $trial_mini_campus_selection;")
+        ),
         "Unexpected scope header forwarding.");
       return !matches.length;
     });

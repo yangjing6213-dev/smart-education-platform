@@ -145,9 +145,9 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
               </a>
             ))}
           </nav>
+          {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
         </div>
       </header>
-      {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
     </>
   );
 }

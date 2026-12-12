@@ -23,7 +23,7 @@
 .panel,
 .stateCard {
   border: 1px solid #e0e9d2;
-  border-radius: 22px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 12px 30px rgba(48, 79, 31, 0.07);
 }
@@ -64,7 +64,7 @@
 .notice {
   margin: 14px 0 0;
   padding: 12px 14px;
-  border-radius: 13px;
+  border-radius: 0;
   background: #f3f7e9;
 }
 
@@ -139,7 +139,7 @@
 .stateCard,
 .empty {
   border: 1px solid #e5ecd9;
-  border-radius: 18px;
+  border-radius: 0;
   background: #fbfcf7;
 }
 
@@ -209,7 +209,7 @@
   min-height: 42px;
   padding: 0 17px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 0;
   font: inherit;
   font-weight: 750;
   cursor: pointer;
@@ -277,7 +277,7 @@
 
   .header,
   .panel {
-    border-radius: 18px;
+    border-radius: 0;
     padding: 18px;
   }
 

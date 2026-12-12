@@ -10,7 +10,7 @@
 .staff-care-card {
   padding: 30rpx;
   border: 1rpx solid rgba(255, 255, 255, 0.95);
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   box-shadow: none;
 }
@@ -87,7 +87,7 @@
   margin: 18rpx 0 0;
   padding: 0 24rpx;
   border: 0;
-  border-radius: 22rpx;
+  border-radius: 0;
   background: #1c7039;
   color: #fff;
   font-size: 28rpx;
@@ -212,9 +212,8 @@
   display: flex;
   flex-wrap: wrap;
   margin-top: 16rpx;
-  padding: 16rpx;
-  border-radius: 18rpx;
-  background: rgba(245, 248, 236, 0.82);
+  padding: 18rpx 0;
+  border-top: 1rpx solid #d9e3d0;
 }
 
 .staff-care-value {

@@ -12,8 +12,12 @@
 .usage-guide-chapter {
   min-width: 0;
   border: 1rpx solid #d9e3d0;
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
+}
+
+.usage-guide-chapter {
+  overflow: hidden;
 }
 
 .usage-guide-intro {
@@ -96,7 +100,7 @@ page button.usage-guide-screenshot-open:not([size="mini"]) {
   margin: 0 0 10rpx;
   padding: 0;
   border: 1rpx solid #d9e3d0;
-  border-radius: 18rpx;
+  border-radius: 0;
   background: #f5f8ec;
   overflow: hidden;
 }

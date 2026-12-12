@@ -193,7 +193,7 @@ function identity(value: unknown, organizationId?: string): Identity {
 }
 
 function serviceMessage(statusCode: number | undefined): string {
-  if (statusCode === 401) return "账号或密码不正确，或登录状态已过期。";
+  if (statusCode === 401) return "登录已过期，请重新登录。";
   if (statusCode === 403) return "当前账号尚未开通可用服务，请联系机构负责人。";
   if (statusCode === 503) return "账号服务尚未配置，当前可以先浏览访客首页。";
   return "账号服务暂时无法连接，请稍后重试。";
@@ -548,6 +548,7 @@ export class InviteSession {
     }
     this.busy = true;
     this.current = { ...signedOut("正在核对受邀账号…"), status: "BUSY" };
+    let verifyingIdentity = false;
     try {
       const result = await this.send("/identity/login", {
         method: "POST",
@@ -569,6 +570,7 @@ export class InviteSession {
         this.current = storageLogoutWarning();
         return this.current;
       }
+      verifyingIdentity = true;
       const verified = await this.readIdentity(accessToken);
       if (!this.matchesStorage(null)) return this.current;
       if (Date.parse(expiresAt) <= Date.now())
@@ -594,7 +596,10 @@ export class InviteSession {
       if (!this.matchesStorage(null)) return this.current;
       const statusCode =
         object(cause) && typeof cause.statusCode === "number" ? cause.statusCode : undefined;
-      this.current = { ...signedOut(serviceMessage(statusCode)), status: "ERROR" };
+      const message = statusCode !== 401 ? serviceMessage(statusCode)
+        : verifyingIdentity ? "登录后身份核验失败，请重新登录。"
+        : "账号或密码不正确，请核对账号、密码大小写和空格。";
+      this.current = { ...signedOut(message), status: "ERROR" };
     } finally {
       this.busy = false;
     }

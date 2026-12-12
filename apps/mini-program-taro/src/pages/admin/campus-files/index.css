@@ -10,8 +10,9 @@
 .campus-files-upload, .campus-files-card {
   background: #fff;
   border: 1px solid #d9e4cf;
-  border-radius: 20px;
+  border-radius: var(--mini-card-radius);
 }
+.campus-files-card { overflow: hidden; }
 .campus-files-upload, .campus-files-detail { display: flex; flex-direction: column; gap: 16px; padding: 22px; }
 .campus-files-page .campus-files-card-toggle {
   display: flex; flex-direction: column; align-items: flex-start;
@@ -19,7 +20,7 @@
 }
 .campus-files-name { font-weight: 650; overflow-wrap: anywhere; }
 .campus-files-meta, .campus-files-message { color: #466352; font-size: 26px; overflow-wrap: anywhere; }
-.campus-files-detail input, .campus-files-text { border: 1px solid #adbea2; border-radius: 12px; padding: 16px; text-align: left; }
-.campus-files-text { max-height: 460px; overflow: auto; white-space: pre-wrap; }
+.campus-files-detail input { border: 1px solid #adbea2; border-radius: 12px; padding: 16px; text-align: left; }
+.campus-files-text { max-height: 460px; overflow: auto; white-space: pre-wrap; border-top: 1px solid #adbea2; padding: 16px 0; text-align: left; }
 .campus-files-page .campus-files-primary { background: #336c43; color: #fff; width: 100%; }
 .campus-files-page .campus-files-danger { color: #8a302b; }

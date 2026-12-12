@@ -28,14 +28,14 @@
   margin: 0;
   padding: 0.9rem 1rem;
   border: 1px solid #d8e6c9;
-  border-radius: 0.8rem;
+  border-radius: 0;
   background: #f5f9ef;
   line-height: 1.6;
 }
 .card {
   padding: 1.25rem;
   border: 1px solid #e1e6dc;
-  border-radius: 1rem;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 6px 20px rgb(24 39 18 / 5%);
 }
@@ -81,7 +81,7 @@
   min-height: 44px;
   padding: 0.65rem 1.15rem;
   border: 1px solid #477b21;
-  border-radius: 0.65rem;
+  border-radius: 0;
   background: #477b21;
   color: white;
   font: inherit;

@@ -33,7 +33,7 @@
 .notice,
 .secret {
   border: 1px solid #bccfc2;
-  border-radius: 12px;
+  border-radius: 0;
   background: #fff;
   padding: clamp(0.95rem, 2vw, 1.5rem);
   margin: 1rem 0;
@@ -56,10 +56,10 @@
   gap: 0.5rem 1rem;
 }
 .bar {
-  padding: 0.65rem 1rem;
-  background: #e8f0e7;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+  padding: 0.2rem clamp(1rem, 3vw, 2rem);
+  background: #edf4eb;
+  border-block-end: 1px solid #d3e1d0;
+  margin-bottom: 0;
   color: #173b2d;
 }
 .bar a,
@@ -69,8 +69,10 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+.bar a:first-of-type { margin-inline-start: auto; }
 .bar a {
   display: inline-flex;
+  font-weight: 600;
   min-height: 44px;
   align-items: center;
 }
@@ -83,7 +85,7 @@
   align-items: center;
   padding: 8px 16px;
   border: 1px solid #829673;
-  border-radius: 8px;
+  border-radius: 0;
   background: #fff;
   color: #245337;
   font-weight: 650;
@@ -94,7 +96,7 @@
 .panel button {
   font: inherit;
   border: 1px solid #22643f;
-  border-radius: 7px;
+  border-radius: 0;
   background: #235c40;
   color: white;
   font-weight: 600;
@@ -211,7 +213,7 @@
 .brandLogoControls input::file-selector-button {
   margin-inline-end: 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 4px 8px;
   background: #e8f0e7;
   color: #183d30;
@@ -262,7 +264,7 @@
   max-height: 20rem;
   width: 100%;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .logo {
   height: 3.5rem;
@@ -274,7 +276,7 @@
   padding: 1rem;
   background: #fff4ed;
   border: 1px solid #c69375;
-  border-radius: 7px;
+  border-radius: 0;
 }
 .tabs {
   display: flex;

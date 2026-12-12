@@ -8,7 +8,7 @@
 .header,
 .card {
   border: 1px solid #dce7d3;
-  border-radius: 18px;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 12px 30px rgb(37 70 47 / 6%);
 }
@@ -29,7 +29,7 @@
 .card input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; flex: 0 0 20px; margin: 0; accent-color: #28734a; }
 .classChoices { min-width: 0; margin: 8px 0; padding: 0; border: 0; }
 .classChoices legend { padding: 0 0 10px; color: #31533a; font-weight: 650; }
-.classChoices ul { display: grid; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #d4e1c9; border-radius: 10px; }
+.classChoices ul { display: grid; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #d4e1c9; border-radius: 0; }
 .classChoices li + li { border-top: 1px solid #e3ebdc; }
 .classChoices label { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; padding: 12px 16px; cursor: pointer; }
 .classChoices label span { min-width: 0; overflow-wrap: anywhere; }
@@ -49,7 +49,7 @@
 .help { font-size: 14px; }
 .primary,
 .secondary,
-.danger { min-height: 42px; width: fit-content; max-width: 100%; border-radius: 10px; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+.danger { min-height: 42px; width: fit-content; max-width: 100%; border-radius: 0; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; }
 .primary { border: 1px solid #78a832; background: #78a832; color: #fff; }
 .secondary { border: 1px solid #d5e2ca; background: #f6f9f1; color: #31533a; }
 .danger { border: 1px solid #a3453b; background: #fff; color: #8c332b; }

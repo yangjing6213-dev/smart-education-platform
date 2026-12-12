@@ -19,7 +19,7 @@
   margin: 0 0 24rpx;
   padding: 20rpx 24rpx;
   border: 1rpx solid #cbd8c0;
-  border-radius: 20rpx;
+  border-radius: 0;
   background: #fff;
   color: #244b32;
   font-size: 28rpx;
@@ -35,7 +35,7 @@
   margin-top: 24rpx;
   padding: 28rpx;
   border: 1rpx solid #d9e3d0;
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
 }
 
@@ -77,7 +77,7 @@
   margin: 0 0 16rpx;
   padding: 24rpx;
   border: 1rpx solid #d9e3d0;
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   color: #244b32;
   text-align: left;

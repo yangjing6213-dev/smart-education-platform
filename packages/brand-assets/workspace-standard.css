@@ -1,9 +1,10 @@
 /* Approved workspace template: scoped to authenticated workspaces, public pages unchanged. */
 .workspace-standard {
   --ws-ink: #173b2d;
-  --ws-muted: #53685a;
-  --ws-line: #d9e3d0;
-  --ws-action: #477b21;
+  --ws-muted: #506358;
+  --ws-line: var(--tx-line);
+  --ws-action: var(--tx-action);
+  --ws-gutter: clamp(16px, 2.1vw, 28px);
   color: var(--ws-ink);
   background: #f4f7ed;
   font-family: "OPPO Sans 4.0", sans-serif;
@@ -44,7 +45,6 @@
 [data-tongxin-web]
   .workspace-standard
   :is(
-    [data-page-hero],
     .workspace-card,
     .directory-person,
     [class*="_card__"],
@@ -52,18 +52,24 @@
     .institution-overview-scope > div
   ) {
   border: 1px solid var(--ws-line);
-  border-radius: 16px;
+  border-radius: 0;
   background: #fff;
   box-shadow: none;
-  padding: 32px;
+  padding: var(--ws-gutter);
   min-inline-size: 0;
 }
 [data-tongxin-web] .workspace-standard [data-page-hero] {
+  border: 0;
+  border-inline-start: 4px solid var(--ws-action);
+  padding: 0 0 0 16px;
+  background: transparent;
+  box-shadow: none;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 6px;
   inline-size: 100%;
   max-inline-size: none;
   min-block-size: 0;
@@ -80,7 +86,7 @@
   padding-inline: 0;
 }
 [data-tongxin-web] .workspace-standard [data-page-hero] h1 + p {
-  margin-block-start: 12px;
+  margin-block-start: 4px;
 }
 [data-tongxin-web] .workspace-standard [data-page-hero] [class*="eyebrow"] {
   font-size: 14px;
@@ -145,30 +151,37 @@
   text-align: start;
 }
 .workspace-standard .workspace-table :is(td, th) {
-  padding: 18px 12px;
+  padding: 14px 12px;
   border-block-end: 1px solid var(--ws-line);
   vertical-align: top;
   font-size: 16px;
   line-height: 24px;
 }
+.workspace-standard .workspace-table tbody tr:focus-within {
+  background: var(--tx-highlight);
+}
 .workspace-standard .workspace-table thead {
-  background: #f4f7ed;
+  color: var(--ws-ink);
+  background: var(--tx-tint);
 }
 .workspace-standard .workspace-table th {
   font-weight: 600;
 }
 .workspace-standard .workspace-empty {
-  padding: 24px;
-  border: 1px dashed var(--ws-line);
-  border-radius: 12px;
+  padding: 20px;
+  color: var(--ws-muted);
+  background: var(--tx-tint);
+  border: 0;
+  border-inline-start: 3px solid var(--ws-line);
+  border-radius: 0;
 }
 [data-tongxin-web]
   .workspace-standard
   :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a) {
   min-block-size: 44px;
   padding: 10px 16px;
-  border: 1px solid #829673;
-  border-radius: 8px;
+  border: 1px solid var(--tx-control-line);
+  border-radius: 0;
   background: #fff;
   color: var(--ws-action);
   font-size: 16px;
@@ -208,14 +221,14 @@
 }
 [data-tongxin-web]
   .workspace-standard
-  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  :is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"]), select, textarea) {
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 44px;
   padding: 10px 12px;
-  border: 1px solid #bdcbb0;
-  border-radius: 8px;
+  border: 1px solid var(--tx-control-line);
+  border-radius: 4px;
   color: var(--ws-ink);
   background: #fff;
   font: inherit;
@@ -259,17 +272,17 @@
 .workspace-standard .admin-main {
   inline-size: 100%;
   max-inline-size: 1344px;
-  padding: 32px;
+  padding: 24px var(--ws-gutter) 48px;
   margin-inline: auto;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 }
 .workspace-standard .admin-workspace-bar {
   margin: 0;
-  padding: 16px 24px;
-  border-radius: 16px;
+  padding: 12px 20px;
+  border-radius: 0;
 }
 .workspace-standard .website-breadcrumb {
   margin: 0;
@@ -305,7 +318,7 @@
 .workspace-standard .institution-overview-link {
   block-size: 100%;
   padding: 24px;
-  border-radius: 16px;
+  border-radius: 0;
 }
 .workspace-standard .directory-panel {
   gap: 24px;
@@ -380,12 +393,12 @@
   gap: 24px;
 }
 .workspace-standard [aria-label="老师任务"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 4px;
+  padding: 8px;
   border: 1px solid var(--ws-line);
-  border-radius: 12px;
+  border-radius: 0;
   background: #fff;
 }
 .workspace-standard [aria-label="老师任务"] > p {
@@ -397,7 +410,7 @@
   gap: 8px;
   min-block-size: 44px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 14px;
 }
 .workspace-standard [aria-label="老师任务"] > a > svg:last-child {
@@ -455,7 +468,6 @@
   [data-tongxin-web]
     .workspace-standard
     :is(
-      [data-page-hero],
       .workspace-card,
       .directory-person,
       [class*="_card__"],
@@ -518,9 +530,9 @@
 /* The page container owns layout; a title never nests inside a padded cover. */
 [data-tongxin-web] .workspace-standard .workspace-content>:has([data-page-hero]),[data-tongxin-web] .workspace-standard[data-workspace-role] main>[class*="_container__"]{padding:0;border:0;box-shadow:none;background:transparent;max-inline-size:none;inline-size:100%;margin-inline:0;border-radius:0}
 [data-tongxin-web] .workspace-standard .workspace-content>:has(>[data-page-hero]){display:grid;gap:24px}
-[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){border:1px solid #d9e3d0;border-radius:16px;background:#fff;box-shadow:none;padding:32px;min-inline-size:0}
+[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){border:1px solid #d9e3d0;border-radius:0;background:#fff;box-shadow:none;padding:var(--ws-gutter);min-inline-size:0}
 .workspace-standard .workspace-panel-body{display:grid;gap:20px}
-@media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:88px 20px 24px}.workspace-standard .admin-sidebar{inline-size:min(280px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
+@media(max-width:900px){.workspace-standard.admin-layout{display:block}.workspace-standard .admin-main{padding:80px 16px 24px}.workspace-standard .admin-sidebar{inline-size:min(280px,88vw)}[data-tongxin-web] .workspace-standard .drawer-backdrop{padding:0;border:0;border-radius:0;background:rgb(15 35 24 / 35%)}.workspace-standard .admin-main[inert]{pointer-events:none}}
 @media(max-width:600px){[data-tongxin-web] .workspace-standard :is([class*="_panel__"],.workspace-panel-body):not(:has([data-page-hero])){padding:20px}}
 
 [data-tongxin-web] .workspace-standard .workspace-compact {
@@ -551,3 +563,52 @@
   font-size: 14px;
 }
 .workspace-standard .workspace-disclosure[open] > summary { margin-block-end: 12px; }
+
+/* Inside an existing panel, separate records without drawing a second card. */
+[data-tongxin-web] .workspace-standard
+  :is(.workspace-card, .workspace-panel-body, [class*="_panel__"], [class*="_section__"], [class*="_card__"]):not(:has([data-page-hero]))
+  :is(.workspace-card, .workspace-panel-body, .directory-person, [class*="_card__"], [class*="_section__"]) {
+  padding: 1rem 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ws-line);
+  box-shadow: none;
+}
+
+/* Keep the current section visible while moving through a long work list. */
+.workspace-standard [aria-label="老师任务"] a[aria-current="page"],
+.workspace-standard .admin-nav-link[aria-current="page"] {
+  color: var(--ws-ink);
+  background: var(--tx-highlight);
+  box-shadow: inset 3px 0 var(--ws-action);
+  font-weight: 700;
+}
+.workspace-standard :is(.workspace-toolbar, .directory-toolbar, .workspace-actions) > * {
+  max-inline-size: 100%;
+}
+.workspace-standard .workspace-table :is(td, th),
+.workspace-standard :is(dl, .workspace-card) dd {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.workspace-standard .workspace-disclosure > summary:hover { color: var(--ws-action); }
+.workspace-standard .workspace-disclosure[open] > summary {
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--ws-line);
+}
+.workspace-standard [data-page-hero] p { text-wrap: pretty; }
+.workspace-standard[data-workspace-role] > main :is(h2, h3) { text-wrap: pretty; }
+.workspace-standard[data-workspace-role] .site-footer { margin-block-start: 0; }
+@media (max-width: 600px) {
+  [data-tongxin-web] .workspace-standard[data-workspace-role] > main { padding: 16px; }
+  .workspace-standard .workspace-content,
+  .workspace-standard[data-workspace-role] main > [class*="_container__"],
+  [data-tongxin-web] .workspace-standard .workspace-content > :has(> [data-page-hero]) {
+    gap: 16px;
+  }
+  [data-tongxin-web] .workspace-standard [data-page-hero] { padding-inline-start: 12px; }
+  .workspace-standard [aria-label="老师任务"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-standard [aria-label="老师任务"] > a { padding: 8px; }
+  .workspace-standard .workspace-actions { gap: 8px; }
+  .workspace-standard .workspace-table tr + tr { border-block-start: 2px solid var(--ws-line); }
+}

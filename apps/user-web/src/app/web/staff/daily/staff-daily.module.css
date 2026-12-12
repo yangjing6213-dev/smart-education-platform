@@ -11,7 +11,7 @@
   align-content: start;
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid #dce7d3;
-  border-radius: 18px;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 8px 26px rgb(35 70 48 / 7%);
 }
@@ -68,17 +68,15 @@
 
 .error {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   color: #8f302b;
   background: #fff3f1;
 }
 
 .form,
 .card {
-  padding: clamp(14px, 2vw, 20px);
-  border: 1px solid #e1e9d7;
-  border-radius: 14px;
-  background: #fbfcf8;
+  padding: 1rem 0;
+  border-top: 1px solid #e1e9d7;
 }
 
 .fields,
@@ -119,7 +117,7 @@
   min-height: 42px;
   padding: 9px 15px;
   border: 1px solid #6c963f;
-  border-radius: 10px;
+  border-radius: 0;
   font: inherit;
   font-weight: 700;
   line-height: 1.4;
@@ -179,7 +177,7 @@
 
 .notice {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 0;
   background: #f7faef;
 }
 

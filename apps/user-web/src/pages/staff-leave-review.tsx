@@ -124,7 +124,7 @@ const STAFF_LEAVE_REVIEW_STYLES = `
 .staff-leave-review > [role="status"] {
   padding: 12px 16px;
   border: 1px solid #dce9bd;
-  border-radius: 12px;
+  border-radius: 0;
   color: #315c31;
   background: #f4f9e9;
 }
@@ -136,7 +136,7 @@ const STAFF_LEAVE_REVIEW_STYLES = `
   gap: 12px;
   padding: 20px;
   border: 1px solid #e8eddd;
-  border-radius: 18px;
+  border-radius: 0;
   background: linear-gradient(120deg, #f4f9e8, #fffbed);
 }
 
@@ -151,7 +151,7 @@ const STAFF_LEAVE_REVIEW_STYLES = `
   min-block-size: 44px;
   padding: 10px 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   color: #234a27;
   background: #eaf3d8;
   font: inherit;
@@ -192,7 +192,7 @@ const STAFF_LEAVE_REVIEW_STYLES = `
   min-inline-size: 0;
   padding: 22px;
   border: 1px solid #e5ebdc;
-  border-radius: 18px;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 10px 26px rgb(49 79 38 / 7%);
 }

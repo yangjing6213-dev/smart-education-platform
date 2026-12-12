@@ -1,4 +1,5 @@
 page {
+  --mini-card-radius: 12rpx;
   min-height: 100%;
   background: #f5f8ec;
   color: #244b32;
@@ -24,7 +25,6 @@ page button:not([size="mini"]) {
   align-items: center;
   justify-content: center;
   padding: 18rpx 24rpx;
-  border-radius: 24rpx;
   font-family: inherit;
   font-size: 28rpx;
   font-weight: 600;
@@ -60,6 +60,11 @@ page button.mini-refresh-button:not([size="mini"]) {
   flex: 0 0 auto;
   margin-left: auto;
   margin-right: 0;
+}
+
+page button,
+page button::after {
+  border-radius: 0;
 }
 
 page button::after {
@@ -135,7 +140,7 @@ page picker view {
 
 /* Approved workspace density; Mini keeps native controls and vertical cards. */
 .mini-workspace{background:#f4f7ed;color:#173b2d;font-size:32px;line-height:1.5;gap:32px;padding:32px}
-.mini-workspace .mini-page-hero,.mini-workspace .mini-community-row{padding:32px;border:1px solid #d9e3d0;border-radius:24px;background:#fff;gap:20px}
+.mini-workspace .mini-page-hero,.mini-workspace .mini-community-row{padding:32px;border:1px solid #d9e3d0;border-radius:var(--mini-card-radius);background:#fff;gap:20px}
 .mini-workspace .mini-title{font-size:44px;font-weight:700;color:#173b2d;line-height:1.4}
 .mini-workspace .mini-section-title{font-size:36px;font-weight:600;color:#173b2d}
 .mini-workspace .mini-status{color:#53685a;font-size:28px}
@@ -175,4 +180,12 @@ page button.mini-home-return:not([size="mini"]) {
   margin: 0;
   padding: 18rpx 24rpx;
   line-height: 1.45;
+}
+
+.mini-workspace .mini-community-row .mini-community-row {
+  padding: 20rpx 0;
+  border: 0;
+  border-top: 1rpx solid #d9e3d0;
+  background: transparent;
+  border-radius: 0;
 }

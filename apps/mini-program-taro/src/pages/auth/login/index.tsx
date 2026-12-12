@@ -1,4 +1,4 @@
-import { Button, Checkbox, CheckboxGroup, Image, Input, Label, Text, View } from "@tarojs/components";
+import { Button, Checkbox, CheckboxGroup, Form, Image, Input, Label, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -50,17 +50,21 @@ export default function InviteLoginPage() {
     };
   }, []);
 
-  async function submitLogin() {
+  async function submitLogin(fields: Record<string, unknown> = {}) {
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
-    const pending = inviteSession.login(username, password, keepLogin);
+    // 微信原生表单提交时，自动填充或刚输入的最后一个字符可能尚未同步到 React。
+    const account = typeof fields.username === "string" ? fields.username.trim() : "";
+    const secret = typeof fields.password === "string" ? fields.password : "";
+    const pending = inviteSession.login(account, secret, keepLogin);
+    setUsername(account);
     setPassword("");
     try {
       const next = await pending;
       if (next.status === "READY") {
         try {
-          saveRememberedInviteUsername(keepLogin ? username.trim() : "");
+          saveRememberedInviteUsername(keepLogin ? account : "");
         } catch {
           setSnapshot({ ...next, message: "已登录，本机的记住账号设置暂未保存。" });
           return;
@@ -130,9 +134,10 @@ export default function InviteLoginPage() {
             </Button>
           </View>
         ) : (
-          <View className="auth-form">
+          <Form className="auth-form" onSubmit={(event) => submitLogin(event.detail.value)}>
             <Input
               className="auth-input"
+              name="username"
               value={username}
               maxlength={-1}
               placeholder="受邀账号"
@@ -142,6 +147,7 @@ export default function InviteLoginPage() {
             />
             <Input
               className="auth-input"
+              name="password"
               value={password}
               maxlength={-1}
               password
@@ -160,11 +166,11 @@ export default function InviteLoginPage() {
               className="auth-submit"
               disabled={busy}
               loading={busy}
-              onClick={() => void submitLogin()}
+              formType="submit"
             >
               登录
             </Button>
-          </View>
+          </Form>
         )}
 
         <Text className={`auth-message ${snapshot.status === "ERROR" ? "auth-message-error" : ""}`}>

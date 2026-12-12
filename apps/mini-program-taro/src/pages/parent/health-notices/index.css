@@ -37,7 +37,7 @@
   margin-bottom: 22rpx;
   padding: 28rpx;
   border: 1rpx solid rgba(124, 174, 56, 0.18);
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   box-shadow: none;
 }
@@ -75,10 +75,8 @@
 
 .parent-health-notice {
   margin-top: 18rpx;
-  padding: 22rpx;
-  border: 1rpx solid #e2ebd5;
-  border-radius: 20rpx;
-  background: #fbfcf7;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #e2ebd5;
 }
 
 .parent-health-student {
@@ -108,7 +106,7 @@
   margin: 18rpx 0 0;
   padding: 0 18rpx;
   border: 0;
-  border-radius: 22rpx;
+  border-radius: 0;
   background: #1c7039;
   color: #fff;
   font-size: 28rpx;

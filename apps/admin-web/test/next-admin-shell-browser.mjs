@@ -434,6 +434,76 @@ test("Tongxin workbench presents the school brand, left-aligned search and inter
   await page.getByLabel("激活码 / 续期码").waitFor();
 });
 
+test("workbench keeps square actions usable on narrow screens and retries only unavailable queues", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t, { campusDirectory: true, organization: originalOrganization });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let bindingReads = 0;
+  let empty = false;
+  await page.route("**/api/admin/staff/guardian-binding/applications", (route) => {
+    bindingReads++;
+    return route.fulfill({ json: { data: empty ? [] : [{ id: "synthetic-pending" }] } });
+  });
+  await page.route("**/api/admin/staff/leave-requests", (route) =>
+    route.fulfill({ json: { data: empty ? [] : [{ id: "leave-1" }, { id: "leave-2" }] } }));
+  await page.route("**/api/admin/student-transfers", (route) => route.fulfill({
+    json: { data: { canReview: true, canRequest: false, students: [], destinationClasses: [], requests: [] } },
+  }));
+  await page.goto(baseUrl + "/admin/workbench");
+  const pending = page.getByRole("region", { name: "审核待办", exact: true });
+  const quickLinks = page.getByRole("region", { name: "常用工作", exact: true });
+  await pending.getByText("共 3 项待处理").waitFor();
+  await pending.getByText("1 类暂无待办").waitFor();
+  assert.match(await pending.getByRole("listitem").first().innerText(), /请假审核/);
+  const refresh = pending.getByRole("button", { name: "刷新待办", exact: true });
+  assert.equal(await pending.getByRole("link", { name: "去处理，请假审核" }).getAttribute("href"), "/admin/leave-review");
+  const originalSize = page.viewportSize();
+  for (const width of [1365, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width < 900) {
+      await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
+      const message = await page.getByRole("button", { name: "站内信息" }).boundingBox();
+      const bar = await page.locator(".mobile-navigation-bar").boundingBox();
+      assert.ok(message.y >= bar.y && message.y + message.height <= bar.y + bar.height);
+    }
+    for (const region of [pending, quickLinks]) {
+      assert.deepEqual(await region.evaluate((node) => {
+        const elements = [node, ...node.querySelectorAll("button, a, summary")];
+        return elements.filter((item) => getComputedStyle(item).borderRadius !== "0px").map((item) => item.tagName);
+      }), []);
+      assert.equal(await region.evaluate((node) => node.scrollWidth <= node.clientWidth), true);
+    }
+    const columns = await quickLinks.getByRole("link").evaluateAll((links) =>
+      new Set(links.map((link) => link.getBoundingClientRect().left)).size);
+    assert.equal(columns, width > 600 ? 4 : 2);
+    if (process.env.ADMIN_NEXT_EVIDENCE_DIR) {
+      const evidence = resolve(process.env.ADMIN_NEXT_EVIDENCE_DIR);
+      await mkdir(evidence, { recursive: true });
+      await page.screenshot({ path: resolve(evidence, "workbench-" + width + ".png"), fullPage: true, animations: "disabled" });
+    }
+  }
+  await page.setViewportSize(originalSize);
+  await page.route("**/api/admin/staff/leave-requests", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await refresh.click();
+  const retry = pending.getByRole("button", { name: "重试，请假审核" });
+  await retry.waitFor();
+  await pending.getByRole("link", { name: "去处理，家长关系审核" }).waitFor();
+  const beforeRetry = bindingReads;
+  await retry.click();
+  await pending.getByRole("link", { name: "去处理，请假审核" }).waitFor();
+  assert.equal(bindingReads, beforeRetry);
+  await page.route("**/api/admin/staff/guardian-binding/applications", (route) => route.fulfill({ status: 403 }), { times: 1 });
+  await refresh.click();
+  await quickLinks.locator('a[href="/admin/binding-review"]').waitFor({ state: "detached" });
+  assert.equal(await pending.getByText("家长关系审核").count(), 0);
+  empty = true;
+  await refresh.click();
+  await pending.getByText("当前暂无待办").click();
+  assert.equal(await pending.getByRole("link").count(), 3);
+  assert.deepEqual(errors, []);
+});
+
 test("ordinary institution admin has no platform navigation or platform configuration", { timeout: 90000 }, async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
@@ -2502,6 +2572,30 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       `${pageTitle} | 同芯学园管理端`,
     );
     assert.equal(await page.title(), `${pageTitle} | 同芯学园管理端`);
+    if (process.env.ADMIN_NEXT_EVIDENCE_DIR) {
+      const routesDir = resolve(process.env.ADMIN_NEXT_EVIDENCE_DIR, "routes");
+      await mkdir(routesDir, { recursive: true });
+      const originalViewport = page.viewportSize();
+      try {
+        for (const width of [1365, 390]) {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+          await page.evaluate(() => document.fonts.ready.then(() => true));
+          const geometry = await page.evaluate(() => ({
+            width: document.documentElement.scrollWidth,
+            title: document.querySelector("h1")?.getBoundingClientRect().width,
+            inputHeight: Array.from(document.querySelectorAll('main input:is([type="text"], [type="search"])'))
+              .filter(field => field.getBoundingClientRect().height > 0)
+              .map(field => field.getBoundingClientRect().height),
+          }));
+          const label = href.slice(1).replaceAll("/", "-");
+          await page.screenshot({ path: resolve(routesDir, label + "-" + width + ".png"), animations: "disabled" });
+          assert.ok(geometry.title > 0 && geometry.width <= width, href + " " + JSON.stringify(geometry));
+          assert.ok(geometry.inputHeight.every(height => height >= 44), href + " " + JSON.stringify(geometry));
+        }
+      } finally {
+        await page.setViewportSize(originalViewport);
+      }
+    }
     if (href === "/admin/institution") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       await page.getByRole("row", { name: /虚构一班.*待分配/u }).waitFor();

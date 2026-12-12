@@ -32,14 +32,20 @@ function mountHome(route) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/components") return Object.fromEntries(
-        ["Button", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem"].map(type => [type, type]),
+        ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem"].map(type => [type, type]),
       );
       if (name === "@tarojs/taro") return { __esModule: true, default: taro,
         useDidShow: () => {}, useDidHide: () => {}, useUnload: () => {} };
       if (name.endsWith("public-boundary")) return { withPublicOrganization: Page => Page };
       if (name.endsWith("runtime-session")) { const brand={name:"同芯学园",logo:"brand-logo.png"}; const fixture={ brand, publicHome:"/pages/visitor/home/index",
         snapshot: { status: "SIGNED_OUT", displayName: "", roles: [], message: "" }, logout: async () => { sessionCalls.push("logout"); },
-      }; return { inviteSession: fixture, useOrganizationPageSession: () => fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
+        organizations: { state: { selected: { id: "mock" } } },
+        login: async (...args) => {
+          sessionCalls.push(args);
+          return { status: "READY", roles: ["PARENT"] };
+        },
+      }; return { rememberedInviteUsername: () => "old-account", saveRememberedInviteUsername: () => {},
+        publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
       if (name.endsWith("role-gate")) return { hasRoleAccess: unused };
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
@@ -95,6 +101,21 @@ function mountHome(route) {
   }
   return { tree, routes, sessionCalls, nodes, text, within, findClass, button, click };
 }
+
+test("WeChat submit reads both current native fields even before a React rerender", async () => {
+  const page = mountHome("auth/login");
+  const form = page.within(page.tree, "Form")[0];
+  assert.ok(form);
+  const inputs = page.within(form, "Input");
+  assert.deepEqual(inputs.map(node => node.props.name), ["username", "password"]);
+  assert.ok(inputs[1].props.password);
+  assert.equal(page.button("登录", form).props.formType, "submit");
+  const value = { username: "Parent-Demo2", password: " A+b%#示例9 " };
+  await Promise.all([form.props.onSubmit({ detail: { value } }), form.props.onSubmit({ detail: { value } })]);
+  await setImmediate();
+  assert.deepEqual(page.sessionCalls, [[value.username, value.password, true]]);
+  assert.deepEqual(page.routes, [{ method: "reLaunch", url: "/pages/parent/home/index" }]);
+});
 
 test("staff home moves the existing home action beside the logo and keeps account/logout together", async () => {
   const p = mountHome("staff/workbench"), header = p.findClass("staff-brand");

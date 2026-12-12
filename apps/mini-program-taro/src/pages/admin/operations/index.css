@@ -8,7 +8,7 @@
   padding: 28rpx;
   background: #fff;
   border: 1rpx solid #d6e3cb;
-  border-radius: 20rpx;
+  border-radius: var(--mini-card-radius);
   display: flex;
   flex-direction: column;
   gap: 20rpx;

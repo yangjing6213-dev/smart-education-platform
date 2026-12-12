@@ -9,7 +9,7 @@
 .panel,
 .stateCard {
   border: 1px solid var(--admin-border, #dce6d5);
-  border-radius: 1.25rem;
+  border-radius: 0;
   background: var(--admin-surface, #fff);
   box-shadow: 0 10px 30px rgb(28 58 35 / 5%);
 }
@@ -102,7 +102,7 @@
   min-height: 2.65rem;
   padding: 0.6rem 1rem;
   border: 1px solid var(--admin-border, #ccd9c4);
-  border-radius: 999px;
+  border-radius: 0;
   background: #f8faf5;
   color: var(--admin-ink, #203c29);
   font: inherit;
@@ -129,7 +129,7 @@
 .readOnlyNote {
   margin: 0;
   padding: 0.75rem 1rem;
-  border-radius: 0.8rem;
+  border-radius: 0;
   background: #f3f7ec;
 }
 
@@ -146,7 +146,7 @@
   min-width: 0;
   padding: 1rem;
   border: 1px solid var(--admin-border, #e1e9db);
-  border-radius: 1rem;
+  border-radius: 0;
   background: #fbfcf8;
 }
 
@@ -177,10 +177,8 @@
   gap: 0.6rem;
   min-width: 0;
   min-height: 5.5rem;
-  padding: 0.85rem;
-  border: 1px solid #e5ebdf;
-  border-radius: 0.8rem;
-  background: white;
+  padding: 1rem 0;
+  border-top: 1px solid #e5ebdf;
 }
 
 .metric span {
@@ -241,7 +239,7 @@
 
 .references {
   padding: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: 0;
   background: #f4f7ed;
 }
 

@@ -7,7 +7,7 @@
   margin-block-end: 26px;
   padding: clamp(18px, 3vw, 28px);
   border: 1px solid #dce7d3;
-  border-radius: 16px;
+  border-radius: 0;
   background: #f5f8ef;
 }
 

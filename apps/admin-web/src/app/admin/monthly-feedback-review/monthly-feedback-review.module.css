@@ -25,7 +25,7 @@
   min-width: 0;
   padding: clamp(18px, 3vw, 30px);
   border: 1px solid #e0e9d4;
-  border-radius: 24px;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 12px 30px rgb(35 69 47 / 7%);
 }
@@ -63,7 +63,7 @@
 .notice {
   margin-top: 16px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 0;
   background: #f3f7e9;
   color: #56713e;
   line-height: 1.55;
@@ -102,7 +102,7 @@
   justify-content: center;
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 13px;
+  border-radius: 0;
   font: inherit;
   font-weight: 750;
   line-height: 1.2;
@@ -130,7 +130,7 @@
 .feedback {
   margin: 0;
   padding: 11px 14px;
-  border-radius: 13px;
+  border-radius: 0;
   background: #f3f7e9;
   color: #48643b;
   line-height: 1.5;
@@ -151,10 +151,8 @@
 
 .count {
   min-width: 0;
-  padding: 13px 14px;
-  border: 1px solid #e5edd9;
-  border-radius: 15px;
-  background: #fbfcf8;
+  padding: 1rem 0;
+  border-top: 1px solid #e5edd9;
 }
 
 .count dt {
@@ -178,10 +176,8 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-  padding: 20px;
-  border: 1px solid #e3ecd8;
-  border-radius: 19px;
-  background: #fffefa;
+  padding: 1rem 0;
+  border-top: 1px solid #e3ecd8;
 }
 
 .row h3 {
@@ -200,9 +196,8 @@
 
 .sourceSection {
   min-width: 0;
-  padding: 15px;
-  border-radius: 15px;
-  background: #f5f8ee;
+  padding: 1rem 0;
+  border-top: 1px solid #d9e3d0;
 }
 
 .sourceSection h4 {
@@ -241,9 +236,8 @@
 
 .fields div {
   min-width: 0;
-  padding: 12px;
-  border-radius: 13px;
-  background: #f7f9f1;
+  padding: 1rem 0;
+  border-top: 1px solid #d9e3d0;
 }
 
 .fields dt {
@@ -262,7 +256,7 @@
   margin: 0;
   padding: 22px;
   border: 1px dashed #d9e5ca;
-  border-radius: 16px;
+  border-radius: 0;
   color: #637567;
   text-align: center;
   line-height: 1.55;
@@ -294,7 +288,7 @@
   .panel,
   .stateCard {
     padding: 17px;
-    border-radius: 19px;
+    border-radius: 0;
   }
 
   .toolbar {

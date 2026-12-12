@@ -1,11 +1,12 @@
 "use client";
 
-import { ClipboardCheck, Files, NotebookPen, UsersRound } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Files, NotebookPen, RefreshCw, TriangleAlert, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
 import { parseTransferListing } from "../student-transfers/student-transfers-client";
 import { directoryObject, directoryUuid } from "../../../../../../packages/contracts/src/campus-directory";
+import styles from "./workbench.module.css";
 
 const quickLinks = [
   { href: "/admin/binding-review", title: "家长关系审核", icon: ClipboardCheck },
@@ -38,31 +39,51 @@ const queues = [
 type QueueState = number | "UNAVAILABLE" | "FORBIDDEN";
 
 export function AdminWorkbenchPanel() {
-  const [counts, setCounts] = useState<Record<string, QueueState>>({});
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
+  const [counts, setCounts] = useState<Record<string, QueueState | undefined>>({});
+  const requests = useRef(new Map<string, AbortController>());
+
+  const load = useCallback(async (queue: typeof queues[number]) => {
+    const { endpoint } = queue;
+    requests.current.get(endpoint)?.abort();
     const controller = new AbortController();
-    for (const queue of queues) {
-      void (async () => {
-        let outcome: QueueState = "UNAVAILABLE";
-        try {
-          const response = await fetch("/api/admin/" + queue.endpoint, {
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (response.status === 403) outcome = "FORBIDDEN";
-          if (response.ok) {
-            const body: unknown = await response.json();
-            if (directoryObject(body)) outcome = queue.count(body.data) ?? "UNAVAILABLE";
-          }
-        } catch {
-          if (controller.signal.aborted) return;
-        }
-        if (!controller.signal.aborted) setCounts((current) => ({ ...current, [queue.endpoint]: outcome }));
-      })();
+    requests.current.set(endpoint, controller);
+    let outcome: QueueState = "UNAVAILABLE";
+    try {
+      const response = await fetch("/api/admin/" + endpoint, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (response.status === 403) outcome = "FORBIDDEN";
+      if (response.ok) {
+        const body: unknown = await response.json();
+        if (directoryObject(body)) outcome = queue.count(body.data) ?? "UNAVAILABLE";
+      }
+    } catch {
+      if (controller.signal.aborted) return;
     }
-    return () => controller.abort();
-  }, [revision]);
+    if (!controller.signal.aborted) {
+      requests.current.delete(endpoint);
+      setCounts((current) => ({ ...current, [endpoint]: outcome }));
+    }
+  }, []);
+
+  useEffect(() => {
+    const active = requests.current;
+    queues.forEach(load);
+    return () => active.forEach((request) => request.abort());
+  }, [load]);
+
+  const visible = queues
+    .map((queue) => ({ queue, count: counts[queue.endpoint] }))
+    .filter((queue) => queue.count !== "FORBIDDEN");
+  const empty = visible.filter((queue) => queue.count === 0);
+  const amount = (value: QueueState | undefined) => typeof value === "number" ? value : 0;
+  const rows = visible.filter((queue) => queue.count !== 0).sort((a, b) => amount(b.count) - amount(a.count));
+  const total = rows.reduce((sum, row) => sum + amount(row.count), 0);
+  const partial = rows.some((row) => typeof row.count !== "number");
+  const shortcuts = quickLinks.filter((link) => !queues.some(
+    (queue) => queue.href === link.href && counts[queue.endpoint] === "FORBIDDEN"
+  ));
 
   return (
     <>
@@ -70,38 +91,75 @@ export function AdminWorkbenchPanel() {
         <h1>管理员工作台</h1>
         <p>查看当前授权范围内的待办，进入常用管理页面。</p>
       </header>
-      <section className="workspace-card" aria-labelledby="manager-queue">
-        <div className="workspace-card-heading">
+      <section className={`${styles.block} ${styles.inbox} ${rows.length ? "" : styles.compact}`} aria-labelledby="manager-queue">
+        <header className={styles.header}>
           <h2 id="manager-queue">审核待办</h2>
-          <button type="button" onClick={() => { setCounts({}); setRevision((value) => value + 1); }}>刷新待办</button>
+          {total > 0 && <span className={styles.total}>{partial ? "已读取 " : "共 "}<b>{total}</b> 项待处理</span>}
+          <button type="button" className={`${styles.action} ${styles.refresh}`} aria-label="刷新待办"
+            onClick={() => { setCounts({}); queues.forEach(load); }}>
+            <RefreshCw aria-hidden="true" />刷新
+          </button>
+        </header>
+        <div className={styles.statuses} aria-live="polite">
+          {!visible.length && <p className={styles.permission}>当前账号没有这些审核入口的权限。</p>}
+          {rows.length > 0 && (
+            <ul className={styles.rows}>
+              {rows.map(({ queue, count }) => (
+                <li key={queue.endpoint} className={styles.row}>
+                  <span className={styles.name}>{queue.title}</span>
+                  {typeof count === "number" ? (
+                    <>
+                      <span className={styles.amount}><strong>{count}</strong> 项待处理</span>
+                      <Link href={queue.href} prefetch={false} className={`${styles.action} ${styles.process}`} aria-label={`去处理，${queue.title}`}>
+                        去处理<ArrowRight aria-hidden="true" />
+                      </Link>
+                    </>
+                  ) : count === "UNAVAILABLE" ? (
+                    <>
+                      <span className={styles.warning}><TriangleAlert aria-hidden="true" />读取失败</span>
+                      <button type="button" className={styles.action} aria-label={`重试，${queue.title}`}
+                        onClick={() => {
+                          setCounts((current) => ({ ...current, [queue.endpoint]: undefined }));
+                          void load(queue);
+                        }}>重试</button>
+                    </>
+                  ) : <span className={styles.reading}>读取中…</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {empty.length > 0 && (
+            <details className={styles.completed}>
+              <summary>
+                <CircleCheck aria-hidden="true" />{rows.length ? `${empty.length} 类暂无待办` : "当前暂无待办"}
+                <ChevronDown aria-hidden="true" />
+              </summary>
+              <ul aria-label="暂无待办的审核入口">
+                {empty.map(({ queue: { href, title } }) => (
+                  <li key={href}><Link href={href} prefetch={false}>{title}<ChevronRight aria-hidden="true" /></Link></li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
-        <ul className="manager-queue-list" aria-live="polite">
-          {queues.filter((queue) => counts[queue.endpoint] !== "FORBIDDEN").map((queue) => {
-            const count = counts[queue.endpoint];
-            return (
-              <li key={queue.endpoint}>
-                <Link href={queue.href} prefetch={false}>{queue.title}</Link>
-                <span>{count === undefined ? "读取中" : count === "UNAVAILABLE" ? "暂时无法读取" : count === 0 ? "暂无待办" : count + " 项待处理"}</span>
-              </li>
-            );
-          })}
-          {queues.every((queue) => counts[queue.endpoint] === "FORBIDDEN") && <li>当前账号没有这些审核入口的权限。</li>}
-        </ul>
       </section>
-      <CampusCreation />
-      <section className="institution-overview-work" aria-labelledby="manager-quick-links">
-        <div className="institution-overview-section-heading"><h2 id="manager-quick-links">常用工作</h2></div>
-        <ul className="institution-overview-links">
-          {quickLinks.map(({ href, title, icon: Icon }) => (
+      <section className={`${styles.block} ${styles.work}`} aria-labelledby="manager-quick-links">
+        <h2 id="manager-quick-links">常用工作</h2>
+        <ul className={styles.links}>
+          {shortcuts.map(({ href, title, icon: Icon }) => (
             <li key={href}>
-              <Link className="institution-overview-link" href={href} prefetch={false}>
-                <Icon aria-hidden="true" className="institution-overview-icon" size={22} />
-                <strong>{title}</strong>
+              <Link className={styles.shortcut} href={href} aria-label={title} prefetch={false}>
+                <span className={styles.linkIcon}><Icon aria-hidden="true" /></span>
+                <span>{title === "成长记录审核与发布"
+                  ? <><span className={styles.phrase}>成长记录</span><wbr /><span className={styles.phrase}>审核与发布</span></>
+                  : title}</span>
+                <ChevronRight aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ul>
       </section>
+      <CampusCreation />
     </>
   );
 }

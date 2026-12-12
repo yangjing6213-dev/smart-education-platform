@@ -29,6 +29,16 @@ test("adds only the exact Mini recovery and public controls to a copy of an inst
   assert.equal(withMiniLicensingRoutes(current), current);
   assert.match(patched, /X-Organization-Selection \$http_x_organization_selection;/);
   assert.ok(!patched.includes("/licensing/owner"));
+  assert.ok(!patched.includes("invites/accept"));
+  assert.ok(patched.includes('"~^POST:/licensing/(?:select|redeem|entry-code)$" session;'));
+  assert.ok(patched.includes("~^POST:/licensing/entry-code:$ 1;"));
+  const deployed = installed.replaceAll("X-Campus-Selection $http_x_campus_selection;", "X-Campus-Selection $trial_mini_campus_selection;");
+  const upgraded = withMiniLicensingRoutes(deployed);
+  assert.equal(withMiniLicensingRoutes(upgraded), upgraded);
+  assert.equal(upgraded.split("X-Campus-Selection $trial_mini_campus_selection;").length, 4);
+  assert.equal(upgraded.split("X-Organization-Selection $http_x_organization_selection;").length, 4);
+  assert.throws(() => withMiniLicensingRoutes(deployed.replace("$trial_mini_campus_selection;", "fixed;")));
+  assert.ok(upgraded.includes('"~^POST:@public-contact$" public;'));
   assert.throws(() =>
     withMiniLicensingRoutes(
       installed.replace("map $request_uri $trial_mini_shape {", "map $uri $other {"),

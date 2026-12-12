@@ -92,10 +92,26 @@ test("invalid invitation credentials never request identity or save a session", 
 
   await session.login("parent-demo", "wrong-synthetic-password");
 
+  assert.match(session.snapshot.message, /账号或密码不正确/);
+  assert.doesNotMatch(session.snapshot.message, /过期/);
   assert.deepEqual(paths, ["/identity/login"]);
   assert.equal(storage.value, null);
   assert.deepEqual(storage.saves, []);
   assert.notEqual(session.snapshot.status, "READY");
+});
+
+test("a rejected identity lookup does not blame the password or keep a session", async () => {
+  const { session, storage } = createHarness({
+    request: async (url) => new URL(url).pathname === "/identity/login"
+      ? { statusCode: 200, data: { data: { access_token: token, token_type: "Bearer", expires_at: expiresAt } } }
+      : { statusCode: 401, data: {} },
+  });
+  const result = await session.login("mock-guardian", "example-only");
+  assert.equal(result.status, "ERROR");
+  assert.match(result.message, /身份核验/);
+  assert.doesNotMatch(result.message, /密码|example-only/);
+  assert.deepEqual(storage.saves, []);
+  assert.equal(storage.value, null);
 });
 
 test("an unchecked login survives page navigation but cannot be restored on a fresh launch", async () => {

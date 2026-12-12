@@ -32,7 +32,7 @@
 .staff-pickup-card {
   padding: 28rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
   box-shadow: none;
 }
@@ -93,7 +93,7 @@
   margin: 20rpx 0 0;
   padding: 0 22rpx;
   border: 0;
-  border-radius: 21rpx;
+  border-radius: 0;
   background: #1c7039;
   color: #fff;
   font-size: 28rpx;
@@ -141,9 +141,8 @@
 
 .staff-pickup-preview-row {
   margin-top: 18rpx;
-  padding: 18rpx 20rpx;
-  border-radius: 18rpx;
-  background: #f8faef;
+  padding: 18rpx 0;
+  border-top: 1rpx solid #d9e3d0;
 }
 
 .staff-pickup-preview-value {
@@ -173,7 +172,7 @@ button.staff-pickup-check-row {
   margin: 10rpx 0 0;
   padding: 14rpx 20rpx;
   border: 1rpx solid #d7e2c8;
-  border-radius: 18rpx;
+  border-radius: 0;
   background: #fff;
   color: #31583a;
   font-size: 28rpx;
@@ -206,4 +205,4 @@ button.staff-pickup-check-row {
   text-align: center;
 }
 .staff-pickup-incidents { gap: 24rpx; }
-.staff-pickup-incident-field, .staff-pickup-incident-row { display: flex; flex-direction: column; gap: 12rpx; padding: 24rpx; border: 1rpx solid #dce7d3; border-radius: 16rpx; background: #fbfcf8; color: #173b2d; }
+.staff-pickup-incident-field, .staff-pickup-incident-row { display: flex; flex-direction: column; gap: 12rpx; padding: 18rpx 0; border-top: 1rpx solid #dce7d3; color: #173b2d; }

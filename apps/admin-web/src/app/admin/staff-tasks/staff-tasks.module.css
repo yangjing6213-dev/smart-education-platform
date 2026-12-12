@@ -57,7 +57,7 @@
 .notice {
   padding: 12px 16px;
   border: 1px solid #dce9c7;
-  border-radius: 12px;
+  border-radius: 0;
   background: #f7faee;
 }
 
@@ -68,7 +68,7 @@
   min-width: 0;
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid #dce7d3;
-  border-radius: 16px;
+  border-radius: 0;
   background: #fff;
   overflow-wrap: anywhere;
 }
@@ -136,7 +136,7 @@
   min-height: 44px;
   padding: 10px 16px;
   border: 1px solid #6c963f;
-  border-radius: 10px;
+  border-radius: 0;
   font: inherit;
   font-weight: 700;
   line-height: 1.4;

@@ -70,9 +70,8 @@
   margin: 1rem 0;
 }
 .metrics div {
-  padding: 0.8rem 1rem;
-  border-radius: 0.65rem;
-  background: #f2f6ed;
+  padding: 1rem 0;
+  border-top: 1px solid #d9e3d0;
 }
 .metrics dt {
   font-size: 0.9rem;
@@ -111,9 +110,8 @@
 .history li {
   display: grid;
   gap: 0.3rem;
-  padding: 0.75rem;
-  border: 1px solid #d7e3cc;
-  border-radius: 0.65rem;
+  padding: 1rem 0;
+  border-top: 1px solid #d7e3cc;
 }
 .history {
   display: grid;
@@ -136,9 +134,8 @@
 }
 .request {
   margin: 1rem 0;
-  padding: 1rem;
-  border: 1px solid #d7e3cc;
-  border-radius: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid #d7e3cc;
   overflow-wrap: anywhere;
 }
 .request form,
@@ -150,7 +147,7 @@
   display: grid;
   gap: 0.8rem;
   border: 1px solid #d7e3cc;
-  border-radius: 0.7rem;
+  border-radius: 0;
   min-width: 0;
   padding: 0.8rem 1rem 1rem;
 }
@@ -192,7 +189,7 @@
 .preview {
   background: #f2f6ed;
   padding: 0.85rem;
-  border-radius: 0.6rem;
+  border-radius: 0;
   margin: 0;
 }
 @media (max-width: 680px) {
@@ -219,7 +216,7 @@
   }
 }
 
-.mapPicker { border: 1px solid #dce7d3; border-radius: 12px; padding: 12px; }
+.mapPicker { border: 1px solid #dce7d3; border-radius: 0; padding: 12px; }
 .mapPicker summary { cursor: pointer; font-weight: 650; }
 .mapPicker label { margin-block: 12px; }
 .mapPicker button { margin-block-end: 4px; }
@@ -232,7 +229,7 @@
 .ruleFacts dt, .ruleSlots span { color: #52675a; }
 .ruleFacts dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
 .ruleSlots { margin: 1rem 0; }
-.ruleSlots > div { display: grid; gap: .3rem; padding: .7rem .8rem; background: #f5f8f0; border: 1px solid #e0e9da; border-radius: 9px; }
+.ruleSlots > div { display: grid; gap: .3rem; padding: 1rem 0; border-top: 1px solid #e0e9da; }
 .scheduleGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, .8vw, 10px); margin: 1rem 0; }
 .weekLabel { text-align: center; color: #466352; padding-bottom: .3rem; }
 .scheduleDay {
@@ -244,7 +241,7 @@
   color: #466352;
   background: #f5f7f2;
   border: 1px solid #dce6d4;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .scheduleDay[data-working="true"] { color: #214d31; background: #e5f2df; border-color: #a5c69b; }
 .scheduleDay input { accent-color: #32633c; margin: 0; }

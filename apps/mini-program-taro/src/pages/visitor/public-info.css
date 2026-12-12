@@ -14,7 +14,7 @@
   margin: 24rpx 0 0;
   padding: 20rpx 24rpx;
   border: 1rpx solid #cbd8c0;
-  border-radius: 20rpx;
+  border-radius: 0;
   background: #fff;
   color: #244b32;
   font-size: 28rpx;
@@ -34,7 +34,7 @@
   margin: 0 0 24rpx;
   padding: 20rpx 24rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.22);
-  border-radius: 20rpx;
+  border-radius: 0;
   background: #fff;
   color: #244b32;
   font-size: 28rpx;
@@ -51,7 +51,7 @@
 .public-info-card,
 .public-info-note {
   border: 1rpx solid #d9e3d0;
-  border-radius: 24rpx;
+  border-radius: var(--mini-card-radius);
   background: #fff;
 }
 
@@ -167,7 +167,7 @@
   margin: 0;
   padding: 20rpx 18rpx;
   border: 1rpx solid rgba(125, 174, 59, 0.2);
-  border-radius: 20rpx;
+  border-radius: 0;
   background: #fff;
   color: #244b32;
   font-size: 28rpx;
@@ -192,4 +192,13 @@
 .public-info-note-copy {
   margin-top: 6rpx;
   font-size: 26rpx;
+}
+
+.public-info-section .public-info-card {
+  padding: 20rpx 0;
+  border: 0;
+  border-top: 1rpx solid #d9e3d0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
 }
