@@ -13,9 +13,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "使用指导", robots: { index: false, follow: false } };
 
 export default async function UsageGuidePage() {
-  const { org, status } = await organizationAccess(apiOrigin(), false);
-  const identity = await requireWebsiteIdentity(undefined, org.id);
+  const identity = await requireWebsiteIdentity();
   if (identity.role === "admin") redirect("/admin/usage-guide");
+  const { org, status } = await organizationAccess(
+    apiOrigin(), false, identity.role === "parent" ? "GUARDIAN" : "STAFF",
+  );
   if (status.status !== "ACTIVE") return <OrganizationUnavailable org={org} status={status} />;
   return (
     <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, status.brand)}>
