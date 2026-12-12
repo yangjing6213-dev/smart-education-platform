@@ -565,8 +565,12 @@ test("OpenAPI monthly feedback inputs reject unknown fields and non-string suppl
     assert.equal(schema.type, "object");
     assert.equal(schema.additionalProperties, false);
     assert.deepEqual([...schema.required].sort(), [...fields].sort());
-    assert.deepEqual(Object.keys(schema.properties).sort(), [...fields].sort());
+    const optional = name === "MonthlyFeedbackSupplements" ? ["reportNote"] : [];
+    assert.deepEqual(Object.keys(schema.properties).sort(), [...fields, ...optional].sort());
   }
+  const note = schemas.MonthlyFeedbackSupplements.properties.reportNote;
+  assert.equal(note.type, "string");
+  assert.equal(note.maxLength, 500);
   const month = schemas.MonthlyFeedbackCreateInput.properties.month;
   assert.equal(month.type, "string");
   const monthPattern = new RegExp(month.pattern, "u");
@@ -588,6 +592,8 @@ test("OpenAPI monthly feedback inputs reject unknown fields and non-string suppl
       "KEEP_WATCHING",
       "PROGRESSING",
       "FOLLOW_UP",
+      "EXCELLENT",
+      "CUSTOM",
     ]);
   }
   for (const name of ["MonthlyFeedbackCreateInput", "MonthlyFeedbackEditInput"])
