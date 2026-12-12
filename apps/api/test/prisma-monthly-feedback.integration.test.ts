@@ -715,7 +715,7 @@ test(
             report = dataOf(await service.submit(writer, report.id, { version: report.version }));
             await db.membership.updateMany({
               where: { tenantId, id: people.writer.membershipId },
-              data: { status: "SUSPENDED" },
+              data: { status: "REVOKED" },
             });
             await db.membership.create({
               data: {
@@ -754,7 +754,7 @@ test(
           } finally {
             await db.membership.updateMany({
               where: { tenantId, id: replacementMembershipId },
-              data: { status: "SUSPENDED" },
+              data: { status: "REVOKED" },
             });
             await db.membership.updateMany({
               where: { tenantId, id: people.writer.membershipId },

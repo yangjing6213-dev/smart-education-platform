@@ -345,7 +345,7 @@ test(
       const replacementMembershipId = randomUUID();
       await prisma.membership.updateMany({
         where: { tenantId, id: writerMembershipId },
-        data: { status: "SUSPENDED" },
+        data: { status: "REVOKED" },
       });
       await prisma.membership.create({
         data: { id: replacementMembershipId, tenantId, userId: writerId, status: "ACTIVE" },
@@ -365,7 +365,7 @@ test(
       assert.equal((await review(3, "CONFIRM", "selfreview")).status, 404);
       await prisma.membership.updateMany({
         where: { tenantId, id: replacementMembershipId },
-        data: { status: "SUSPENDED" },
+        data: { status: "REVOKED" },
       });
       await prisma.membership.updateMany({
         where: { tenantId, id: writerMembershipId },

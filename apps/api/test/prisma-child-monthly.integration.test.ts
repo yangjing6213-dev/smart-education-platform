@@ -788,23 +788,25 @@ test(
               data: { status: "ACTIVE" },
             });
           }
-          const duplicate = await db.membership.create({
-            data: { tenantId, id: randomUUID(), userId: people.guardian.userId, status: "ACTIVE" },
-          });
-          await db.membershipCampus.create({
-            data: { tenantId, campusId, membershipId: duplicate.id },
-          });
-          try {
-            assert.equal(
-              errorOf(await service.listParent(parentScope, relation.id)),
-              "FORBIDDEN_SCOPE",
-            );
-          } finally {
-            await db.membership.updateMany({
-              where: { tenantId, id: duplicate.id },
-              data: { status: "REVOKED" },
-            });
-          }
+          // An active duplicate is blocked at write time by memberships_tenant_user_key.
+          await assert.rejects(
+            db.membership.create({
+              data: {
+                tenantId,
+                id: randomUUID(),
+                userId: people.guardian.userId,
+                status: "ACTIVE",
+              },
+            }),
+            { code: "P2002" },
+          );
+          assert.equal(
+            await db.membership.count({
+              where: { tenantId, userId: people.guardian.userId, status: "ACTIVE" },
+            }),
+            1,
+          );
+          dataOf(await service.listParent(parentScope, relation.id));
         },
       );
 
