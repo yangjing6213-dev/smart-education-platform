@@ -323,6 +323,9 @@ a {
 .admin-workspace-bar a[aria-current="page"] { font-weight:700; }
 .admin-workspace-bar a:focus-visible { outline:2px solid #a8ce7a; outline-offset:4px; }
 .admin-main > [data-page-hero] { min-height:0; height:auto; min-block-size:0; block-size:auto; text-align:left; align-items:flex-start; justify-content:flex-start; }
+[data-tongxin-web] .workspace-standard .admin-main [data-page-hero] {
+  background-color: #f4f7ed;
+}
 .admin-main > .community-panel { width:100%; }
 .admin-main .community-review-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
 .admin-main .community-review-toolbar h2 { margin:0; font-size:22px; }
