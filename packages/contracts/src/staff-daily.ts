@@ -1,10 +1,11 @@
-export type StaffDailyArrivalCode = "ARRIVED_AS_PLANNED" | "LATE" | "ABSENT";
-export type StaffDailyHomeworkCode = "COMPLETED" | "IN_PROGRESS" | "NEEDS_SUPPORT";
-export type StaffDailyActivityCode = "PARTICIPATED" | "OBSERVED" | "NOT_RECORDED";
-export type StaffDailyClassroomCode = "ROUTINE" | "NEEDS_ATTENTION" | "NEEDS_FOLLOW_UP";
-export type StaffDailyFollowUpCode = "NONE" | "OBSERVE_TOMORROW" | "OWNER_ATTENTION";
+export type StaffDailyArrivalCode = "ARRIVED_AS_PLANNED" | "LATE" | "ABSENT" | "CUSTOM";
+export type StaffDailyHomeworkCode = "COMPLETED" | "IN_PROGRESS" | "NEEDS_SUPPORT" | "CUSTOM";
+export type StaffDailyActivityCode = "PARTICIPATED" | "OBSERVED" | "NOT_RECORDED" | "NONE" | "CUSTOM";
+export type StaffDailyClassroomCode = "ROUTINE" | "NEEDS_ATTENTION" | "NEEDS_FOLLOW_UP" | "CUSTOM";
+export type StaffDailyFollowUpCode = "NONE" | "OBSERVE_TOMORROW" | "OWNER_ATTENTION" | "SEE_NOTE" | "CUSTOM";
 
 export interface StaffDailyValues {
+  readonly reportNote?: string;
   readonly arrival: StaffDailyArrivalCode;
   readonly homework: StaffDailyHomeworkCode;
   readonly activity: StaffDailyActivityCode;

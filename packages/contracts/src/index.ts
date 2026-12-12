@@ -21,6 +21,7 @@ export * from "./partner-links.js";
 export * from "./requests.js";
 export * from "./resource-library.js";
 export * from "./staff-daily.js";
+export * from "./report-fields.js";
 export * from "./staff-tasks.js";
 export * from "./supply-request.js";
 export * from "./student-transfer.js";

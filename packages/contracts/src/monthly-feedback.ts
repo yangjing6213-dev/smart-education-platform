@@ -1,4 +1,4 @@
-export type MonthlyFeedbackSupplementCode = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
+export type MonthlyFeedbackSupplementCode = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP" | "EXCELLENT" | "CUSTOM";
 
 export type MonthlyFeedbackItem =
   | "LEARNING_PARTICIPATION"
@@ -7,6 +7,7 @@ export type MonthlyFeedbackItem =
   | "FAMILY_SCHOOL_COLLABORATION";
 
 export interface MonthlyFeedbackSupplements {
+  readonly reportNote?: string;
   readonly learningParticipation: MonthlyFeedbackSupplementCode;
   readonly dailyHabits: MonthlyFeedbackSupplementCode;
   readonly activityParticipation: MonthlyFeedbackSupplementCode;

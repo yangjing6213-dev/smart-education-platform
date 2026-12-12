@@ -16821,7 +16821,8 @@
                 "enum": [
                   "ARRIVED_AS_PLANNED",
                   "LATE",
-                  "ABSENT"
+                  "ABSENT",
+                  "CUSTOM"
                 ]
               },
               "homework": {
@@ -16829,7 +16830,8 @@
                 "enum": [
                   "COMPLETED",
                   "IN_PROGRESS",
-                  "NEEDS_SUPPORT"
+                  "NEEDS_SUPPORT",
+                  "CUSTOM"
                 ]
               },
               "activity": {
@@ -16837,7 +16839,9 @@
                 "enum": [
                   "PARTICIPATED",
                   "OBSERVED",
-                  "NOT_RECORDED"
+                  "NOT_RECORDED",
+                  "NONE",
+                  "CUSTOM"
                 ]
               },
               "classroom": {
@@ -16845,7 +16849,8 @@
                 "enum": [
                   "ROUTINE",
                   "NEEDS_ATTENTION",
-                  "NEEDS_FOLLOW_UP"
+                  "NEEDS_FOLLOW_UP",
+                  "CUSTOM"
                 ]
               },
               "followUp": {
@@ -16853,8 +16858,15 @@
                 "enum": [
                   "NONE",
                   "OBSERVE_TOMORROW",
-                  "OWNER_ATTENTION"
+                  "OWNER_ATTENTION",
+                  "SEE_NOTE",
+                  "CUSTOM"
                 ]
+              },
+              "reportNote": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Required for CUSTOM or SEE_NOTE. Personal monthly feedback is available to the guardian only after review and publication."
               }
             }
           },
@@ -17833,7 +17845,9 @@
             "enum": [
               "KEEP_WATCHING",
               "PROGRESSING",
-              "FOLLOW_UP"
+              "FOLLOW_UP",
+              "EXCELLENT",
+              "CUSTOM"
             ]
           },
           "dailyHabits": {
@@ -17841,7 +17855,9 @@
             "enum": [
               "KEEP_WATCHING",
               "PROGRESSING",
-              "FOLLOW_UP"
+              "FOLLOW_UP",
+              "EXCELLENT",
+              "CUSTOM"
             ]
           },
           "activityParticipation": {
@@ -17849,7 +17865,9 @@
             "enum": [
               "KEEP_WATCHING",
               "PROGRESSING",
-              "FOLLOW_UP"
+              "FOLLOW_UP",
+              "EXCELLENT",
+              "CUSTOM"
             ]
           },
           "familySchoolCollaboration": {
@@ -17857,8 +17875,15 @@
             "enum": [
               "KEEP_WATCHING",
               "PROGRESSING",
-              "FOLLOW_UP"
+              "FOLLOW_UP",
+              "EXCELLENT",
+              "CUSTOM"
             ]
+          },
+          "reportNote": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required for CUSTOM or SEE_NOTE. Personal monthly feedback is available to the guardian only after review and publication."
           }
         }
       },

@@ -337,6 +337,7 @@ enum StaffDailyArrivalCode {
   ARRIVED_AS_PLANNED
   LATE
   ABSENT
+  CUSTOM
 
   @@map("staff_daily_arrival_code")
 }
@@ -345,6 +346,7 @@ enum StaffDailyHomeworkCode {
   COMPLETED
   IN_PROGRESS
   NEEDS_SUPPORT
+  CUSTOM
 
   @@map("staff_daily_homework_code")
 }
@@ -353,6 +355,8 @@ enum StaffDailyActivityCode {
   PARTICIPATED
   OBSERVED
   NOT_RECORDED
+  NONE
+  CUSTOM
 
   @@map("staff_daily_activity_code")
 }
@@ -361,6 +365,7 @@ enum StaffDailyClassroomCode {
   ROUTINE
   NEEDS_ATTENTION
   NEEDS_FOLLOW_UP
+  CUSTOM
 
   @@map("staff_daily_classroom_code")
 }
@@ -369,6 +374,8 @@ enum StaffDailyFollowUpCode {
   NONE
   OBSERVE_TOMORROW
   OWNER_ATTENTION
+  SEE_NOTE
+  CUSTOM
 
   @@map("staff_daily_follow_up_code")
 }
@@ -1873,6 +1880,8 @@ enum MonthlyFeedbackSupplement {
   KEEP_WATCHING
   PROGRESSING
   FOLLOW_UP
+  EXCELLENT
+  CUSTOM
 
   @@map("monthly_feedback_supplement")
 }
@@ -1895,6 +1904,7 @@ model MonthlyFeedbackReport {
   reviewedByMembershipId    String?                   @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId     String                    @map("updated_by_membership_id") @db.Uuid
   updatedAt                 DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  reportNote                String?                   @map("report_note") @db.VarChar(500)
   discardedAt               DateTime?                 @map("discarded_at") @db.Timestamptz(6)
   campus                    Campus                    @relation("MonthlyFeedbackCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "monthly_feedback_campus_fkey")
   createdBy                 MembershipCampus          @relation("MonthlyFeedbackCreator", fields: [tenantId, createdByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade, map: "monthly_feedback_creator_fkey")
@@ -1944,6 +1954,7 @@ model ChildMonthlyReport {
   reviewedByMembershipId    String?                   @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId     String                    @map("updated_by_membership_id") @db.Uuid
   updatedAt                 DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  reportNote                String?                   @map("report_note") @db.VarChar(500)
   discardedAt               DateTime?                 @map("discarded_at") @db.Timestamptz(6)
   campus                    Campus                    @relation("ChildMonthlyCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "child_monthly_campus_fkey")
   student                   Student                   @relation("ChildMonthlyStudent", fields: [tenantId, campusId, studentId], references: [tenantId, campusId, id], onDelete: Restrict, onUpdate: Cascade, map: "child_monthly_student_fkey")
@@ -2011,6 +2022,7 @@ model StaffDailyReport {
   reviewedByMembershipId String?                                 @map("reviewed_by_membership_id") @db.Uuid
   updatedByMembershipId  String                                  @map("updated_by_membership_id") @db.Uuid
   updatedAt              DateTime                                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  reportNote             String?                                 @map("report_note") @db.VarChar(500)
   discardedAt            DateTime?                               @map("discarded_at") @db.Timestamptz(6)
   campus                 Campus                                  @relation("StaffDailyReportCampus", fields: [tenantId, campusId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade)
   createdBy              MembershipCampus                        @relation("StaffDailyReportCreator", fields: [tenantId, createdByMembershipId, campusId], references: [tenantId, membershipId, campusId], onDelete: Restrict, onUpdate: Cascade)

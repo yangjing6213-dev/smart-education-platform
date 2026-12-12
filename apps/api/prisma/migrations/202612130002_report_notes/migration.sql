@@ -1,0 +1,14 @@
+BEGIN;
+ALTER TYPE public.staff_daily_arrival_code ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE public.staff_daily_homework_code ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE public.staff_daily_activity_code ADD VALUE IF NOT EXISTS 'NONE';
+ALTER TYPE public.staff_daily_activity_code ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE public.staff_daily_classroom_code ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE public.staff_daily_follow_up_code ADD VALUE IF NOT EXISTS 'SEE_NOTE';
+ALTER TYPE public.staff_daily_follow_up_code ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE public.monthly_feedback_supplement ADD VALUE IF NOT EXISTS 'EXCELLENT';
+ALTER TYPE public.monthly_feedback_supplement ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TABLE public.staff_daily_reports ADD COLUMN report_note varchar(500);
+ALTER TABLE public.monthly_feedback_reports ADD COLUMN report_note varchar(500);
+ALTER TABLE public.child_monthly_reports ADD COLUMN report_note varchar(500);
+COMMIT;
