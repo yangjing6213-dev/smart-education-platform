@@ -2,7 +2,7 @@ import { resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import { resolveScope, type ScopeContext } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { parseWorkbenchDraftDiscard } from "@student-care/contracts";
+import { parseDailyReportFields, parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   STAFF_DAILY_OPERATIONS,
@@ -64,10 +64,8 @@ function isDate(value: unknown): value is string {
 }
 
 function values(value: unknown): Record<string, string> | undefined {
-  const fields = ["arrival", "homework", "activity", "classroom", "followUp"] as const;
-  if (!exactBody(value, fields)) return undefined;
-  if (fields.some((field) => typeof value[field] !== "string")) return undefined;
-  return value as Record<string, string>;
+  const fields = parseDailyReportFields(value);
+  return fields ? { ...fields } : undefined;
 }
 
 function createBody(

@@ -1,4 +1,9 @@
-import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
+import { parseMonthlyReportFields } from "@student-care/contracts";
+import {
+  resolveCampusClassAccess,
+  matchesCampusClass,
+  campusClassWhere,
+} from "../access/campus-class-access.js";
 import { isDeepStrictEqual } from "node:util";
 import type { ScopeContext } from "@student-care/tenant";
 import type {
@@ -16,13 +21,6 @@ import type {
 
 type Database = Prisma.TransactionClient;
 type Code = "FORBIDDEN_SCOPE" | "VALIDATION_FAILED" | "NOT_FOUND_SCOPED" | "CONFLICT_STATE";
-type Supplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
-type Supplements = {
-  learningParticipation: Supplement;
-  dailyHabits: Supplement;
-  activityParticipation: Supplement;
-  familySchoolCollaboration: Supplement;
-};
 type Staff = {
   tenantId: string;
   campusId: string;
@@ -76,20 +74,10 @@ function versionOf(value: unknown): number {
     return fail("VALIDATION_FAILED");
   return value;
 }
-function supplements(value: unknown): Supplements {
-  const input = exact(value, [
-    "learningParticipation",
-    "dailyHabits",
-    "activityParticipation",
-    "familySchoolCollaboration",
-  ]);
-  if (
-    Object.values(input).some(
-      (v) => typeof v !== "string" || !["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"].includes(v),
-    )
-  )
-    return fail("VALIDATION_FAILED");
-  return input as Supplements;
+function supplements(value: unknown) {
+  const fields = parseMonthlyReportFields(value);
+  if (!fields) return fail("VALIDATION_FAILED");
+  return { ...fields, reportNote: fields.reportNote ?? null };
 }
 const key = (r: Report) => ({ tenantId: r.tenantId, campusId: r.campusId, id: r.id });
 const scoped = (s: Staff) => ({
@@ -199,6 +187,7 @@ function content(report: Report) {
       dailyHabits: report.dailyHabits,
       activityParticipation: report.activityParticipation,
       familySchoolCollaboration: report.familySchoolCollaboration,
+      ...(report.reportNote ? { reportNote: report.reportNote } : {}),
     },
     sourceCounts,
   };

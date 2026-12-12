@@ -12,6 +12,7 @@ export interface StaffDailyValues extends Record<StaffDailyField, string> {
   activity: string;
   classroom: string;
   followUp: string;
+  readonly reportNote?: string;
 }
 
 export const STAFF_DAILY_OPTIONS: Readonly<

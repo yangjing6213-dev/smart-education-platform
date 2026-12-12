@@ -340,7 +340,13 @@ test(
             }),
           );
           assert.equal(returned.status, "RETURNED");
-          const revisedValues = { ...supplements, dailyHabits: "PROGRESSING" };
+          const revisedValues = {
+            ...supplements,
+            dailyHabits: "PROGRESSING",
+            learningParticipation: "EXCELLENT",
+            activityParticipation: "CUSTOM",
+            reportNote: "模拟数据：本月积极参与阅读活动。",
+          };
           const revised = dataOf(
             await service.edit(writer, draft.id, {
               version: returned.version,
@@ -357,6 +363,7 @@ test(
             }),
           );
           assert.equal(confirmed.status, "CONFIRMED");
+          assert.deepEqual(confirmed.supplements, revisedValues);
           assert.deepEqual(await parentRecords(), []);
           const published = dataOf(
             await service.publish(reviewer, draft.id, { version: confirmed.version }),
@@ -881,6 +888,16 @@ test(
           for (const body of [
             { studentId: child.id, month: "2026-09", supplements, tenantId },
             { studentId: child.id, month: "2026-13", supplements },
+            {
+              studentId: child.id,
+              month: "2026-09",
+              supplements: { ...supplements, reportNote: "文".repeat(501) },
+            },
+            {
+              studentId: child.id,
+              month: "2026-09",
+              supplements: { ...supplements, activityParticipation: "CUSTOM" },
+            },
             {
               studentId: child.id,
               month: "2026-09",

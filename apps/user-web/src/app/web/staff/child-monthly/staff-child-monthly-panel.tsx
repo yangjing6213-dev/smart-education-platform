@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -17,11 +18,13 @@ const labels = {
   activityParticipation: "活动参与",
   familySchoolCollaboration: "家校协作",
 } as const;
-const fields = Object.keys(labels) as (keyof MonthlyFeedbackSupplements)[];
+const fields = Object.keys(labels) as (keyof typeof labels)[];
 const options = {
   KEEP_WATCHING: "保持关注",
   PROGRESSING: "已有进步",
   FOLLOW_UP: "需要跟进",
+  EXCELLENT: "优秀肯定",
+  CUSTOM: "自定义（见学园反馈）",
 } as const;
 const statuses = {
   DRAFT: "草稿",
@@ -260,6 +263,13 @@ export function StaffChildMonthlyPanel() {
               </label>
             ))}
           </div>
+          <ReportNoteField
+            label="学园反馈"
+            value={values.reportNote}
+            required={fields.some((field) => values[field] === "CUSTOM")}
+            disabled={busy}
+            onChange={(reportNote) => setValues((previous) => ({ ...previous, reportNote }))}
+          />
           {!editor && existing ? (
             <p className={styles.notice}>
               这个孩子该月份已有月报，请编辑下方记录，或选择其他孩子、月份。
@@ -316,6 +326,14 @@ export function StaffChildMonthlyPanel() {
                     <dd>{options[row.supplements[field]]}</dd>
                   </div>
                 ))}
+                {row.supplements.reportNote ? (
+                  <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                    <dt>学园反馈</dt>
+                    <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {row.supplements.reportNote}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <p className={styles.note}>
                 来源数量：成长记录 {row.sourceCounts.GROWTH_RECORD} · 考勤概览{" "}
@@ -347,7 +365,7 @@ export function StaffChildMonthlyPanel() {
                     onClick={() => void run((client) => client.submit(row.id, row.version))}
                     data-staff-child-monthly-action="submit"
                   >
-                    提交负责人审核
+                    提交审核
                   </button>
                 ) : null}
               </div>

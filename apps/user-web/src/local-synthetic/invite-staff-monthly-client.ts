@@ -1,14 +1,16 @@
-import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "@student-care/contracts";
+import {
+  parseMonthlyReportFields,
+  type MonthlyFeedbackSupplements,
+  type MonthlyFeedbackSupplementCode,
+  resolveWebsiteIdentity,
+  staffClassAssignmentMissing,
+  STAFF_CLASS_REQUIRED_MESSAGE,
+} from "@student-care/contracts";
 export type InviteStaffMonthlyStatus =
   "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED" | "PUBLISHED" | "REVIEW_REQUIRED";
 export type InviteStaffMonthlyAction = "edit" | "submit" | "confirm" | "return" | "publish";
-export type MonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
-export interface MonthlySupplements {
-  readonly learningParticipation: MonthlySupplement;
-  readonly dailyHabits: MonthlySupplement;
-  readonly activityParticipation: MonthlySupplement;
-  readonly familySchoolCollaboration: MonthlySupplement;
-}
+export type MonthlySupplement = MonthlyFeedbackSupplementCode;
+export type MonthlySupplements = MonthlyFeedbackSupplements;
 export interface InviteStaffMonthlyRecord {
   readonly id: string;
   readonly version: number;
@@ -36,12 +38,6 @@ export interface InviteStaffMonthlySnapshot extends MonthlyListing {
   readonly requiresLogin: boolean;
 }
 export type MonthlyMutationOutcome = "saved" | "conflict" | "failed" | "ignored";
-const fields = [
-  "learningParticipation",
-  "dailyHabits",
-  "activityParticipation",
-  "familySchoolCollaboration",
-] as const;
 const statuses: readonly string[] = [
   "DRAFT",
   "SUBMITTED",
@@ -51,7 +47,6 @@ const statuses: readonly string[] = [
   "REVIEW_REQUIRED",
 ];
 const actions: readonly string[] = ["edit", "submit", "confirm", "return", "publish"];
-const options: readonly string[] = ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -62,17 +57,9 @@ const month = (value: unknown): value is string =>
 const invalid = () => new Error("班级月度总结数据格式不正确，请刷新重试。");
 
 function parseSupplements(value: unknown): MonthlySupplements {
-  if (
-    !object(value) ||
-    fields.some((field) => typeof value[field] !== "string" || !options.includes(value[field]))
-  )
-    throw invalid();
-  return {
-    learningParticipation: value.learningParticipation as MonthlySupplement,
-    dailyHabits: value.dailyHabits as MonthlySupplement,
-    activityParticipation: value.activityParticipation as MonthlySupplement,
-    familySchoolCollaboration: value.familySchoolCollaboration as MonthlySupplement,
-  };
+  const parsed = parseMonthlyReportFields(value, true);
+  if (!parsed) throw invalid();
+  return parsed;
 }
 
 /** Whitelist the internal staff projection; never retain source IDs or upstream private fields. */

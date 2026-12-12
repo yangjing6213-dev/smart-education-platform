@@ -1,3 +1,5 @@
+import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
+import type { MonthlyFeedbackSupplements } from "../../../../../../packages/contracts/src/monthly-feedback.js";
 const STATUSES = [
   "DRAFT",
   "SUBMITTED",
@@ -5,13 +7,6 @@ const STATUSES = [
   "CONFIRMED",
   "PUBLISHED",
   "REVIEW_REQUIRED",
-] as const;
-const OPTIONS = ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"] as const;
-const FIELDS = [
-  "learningParticipation",
-  "dailyHabits",
-  "activityParticipation",
-  "familySchoolCollaboration",
 ] as const;
 const SOURCES = ["GROWTH_RECORD", "ATTENDANCE_OVERVIEW", "STAFF_DAILY"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -33,7 +28,7 @@ export type MonthlyFeedbackReviewRow = Readonly<{
   classRef: string;
   audience: "STAFF_INTERNAL";
   status: Status;
-  supplements: Readonly<Record<(typeof FIELDS)[number], (typeof OPTIONS)[number]>>;
+  supplements: MonthlyFeedbackSupplements;
   sourceCounts: Readonly<Record<(typeof SOURCES)[number], number>>;
   actions: readonly Action[];
 }>;
@@ -74,11 +69,11 @@ export function parseMonthlyRecord(value: unknown): MonthlyFeedbackReviewRow | u
     !Array.isArray(value.actions)
   )
     return undefined;
-  const supplements = value.supplements,
+  const supplements = parseMonthlyReportFields(value.supplements, true),
     counts = value.sourceCounts;
   const status = value.status as Status;
   if (
-    !FIELDS.every((key) => (OPTIONS as readonly unknown[]).includes(supplements[key])) ||
+    !supplements ||
     !SOURCES.every((key) => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0) ||
     new Set(value.actions).size !== value.actions.length ||
     !value.actions.every(
@@ -95,9 +90,7 @@ export function parseMonthlyRecord(value: unknown): MonthlyFeedbackReviewRow | u
     classRef: value.classRef,
     audience: "STAFF_INTERNAL",
     status,
-    supplements: Object.fromEntries(
-      FIELDS.map((key) => [key, supplements[key]]),
-    ) as MonthlyFeedbackReviewRow["supplements"],
+    supplements,
     sourceCounts: Object.fromEntries(
       SOURCES.map((key) => [key, Number(counts[key])]),
     ) as MonthlyFeedbackReviewRow["sourceCounts"],

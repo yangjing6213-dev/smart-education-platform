@@ -1,4 +1,5 @@
-import { STAFF_DAILY_OPTIONS, type StaffDailyValues } from "./staff-daily.js";
+import { parseDailyReportFields } from "@student-care/contracts";
+import type { StaffDailyValues } from "./staff-daily.js";
 
 export type InviteStaffDailyStatus = "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED";
 export type InviteStaffDailyAction = "edit" | "submit" | "resubmit";
@@ -37,7 +38,6 @@ interface Listing {
   readonly canCreate: boolean;
 }
 
-type DailyField = keyof StaffDailyValues;
 type ClientError = Error & { readonly status?: number };
 
 const sourceKinds: readonly InviteStaffDailySourceKind[] = [
@@ -71,16 +71,9 @@ function validDate(value: unknown): value is string {
 }
 
 function parseValues(value: unknown): StaffDailyValues {
-  const fields: readonly DailyField[] = ["arrival", "homework", "activity", "classroom", "followUp"];
-  if (!isObject(value) || !exactKeys(value, fields)) throw new Error("工作日报内容格式不正确。");
-  for (const field of fields) {
-    if (
-      typeof value[field] !== "string" ||
-      !STAFF_DAILY_OPTIONS[field].some(([code]) => code === value[field])
-    )
-      throw new Error("工作日报包含无效选项。");
-  }
-  return value as unknown as StaffDailyValues;
+  const fields = parseDailyReportFields(value);
+  if (!fields) throw new Error("工作日报内容格式不正确。");
+  return fields;
 }
 
 function parseCounts(value: unknown): Readonly<Record<InviteStaffDailySourceKind, number>> {

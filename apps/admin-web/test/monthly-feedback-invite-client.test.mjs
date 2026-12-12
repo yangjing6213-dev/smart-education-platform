@@ -1,9 +1,7 @@
 /* global Response, URL, Buffer, Headers, ReadableStream */
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import ts from "typescript";
 
 async function load() {
   const file = new URL(
@@ -11,13 +9,7 @@ async function load() {
     import.meta.url,
   );
   assert.ok(existsSync(file), "The monthly review invite client must be implemented.");
-  const source = await readFile(file, "utf8");
-  return import(
-    "data:text/javascript;base64," +
-      Buffer.from(
-        ts.transpile(source, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 }),
-      ).toString("base64")
-  );
+  return import(file.href);
 }
 
 const identity = {

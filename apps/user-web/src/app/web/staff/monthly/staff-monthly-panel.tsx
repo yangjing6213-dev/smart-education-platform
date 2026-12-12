@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -18,11 +19,13 @@ const labels = {
   activityParticipation: "活动参与",
   familySchoolCollaboration: "家校协作",
 } as const;
-const fields = Object.keys(labels) as (keyof MonthlySupplements)[];
+const fields = Object.keys(labels) as (keyof typeof labels)[];
 const options = {
   KEEP_WATCHING: "保持关注",
   PROGRESSING: "已有进步",
   FOLLOW_UP: "需要跟进",
+  EXCELLENT: "优秀肯定",
+  CUSTOM: "自定义（见补充说明）",
 } as const;
 const statuses = {
   DRAFT: "草稿",
@@ -161,7 +164,7 @@ export function StaffMonthlyPanel() {
         >
           <h3>{editor ? "编辑班级月度总结" : "填写班级月度总结"}</h3>
           {editingRow && ["RETURNED", "REVIEW_REQUIRED"].includes(editingRow.status) ? (
-            <p className={styles.notice}>核对来源后保存草稿，再单独提交负责人审核。</p>
+            <p className={styles.notice}>核对来源后保存草稿，再单独提交审核。</p>
           ) : null}
           <label className={styles.field}>
             月份
@@ -198,6 +201,13 @@ export function StaffMonthlyPanel() {
               </label>
             ))}
           </div>
+          <ReportNoteField
+            label="补充说明"
+            value={values.reportNote}
+            required={fields.some((field) => values[field] === "CUSTOM")}
+            disabled={busy}
+            onChange={(reportNote) => setValues((previous) => ({ ...previous, reportNote }))}
+          />
           <div className={styles.actions}>
             <button
               className={styles.primaryButton}
@@ -258,6 +268,14 @@ export function StaffMonthlyPanel() {
                     <dd>{options[row.supplements[field]]}</dd>
                   </div>
                 ))}
+                {row.supplements.reportNote ? (
+                  <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                    <dt>补充说明</dt>
+                    <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {row.supplements.reportNote}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <p className={styles.note}>
                 来源数量：成长记录 {row.sourceCounts.GROWTH_RECORD} · 考勤概览{" "}
@@ -291,13 +309,13 @@ export function StaffMonthlyPanel() {
                       onClick={() => void submit(row)}
                       data-staff-monthly-submit={index}
                     >
-                      提交负责人审核
+                      提交审核
                     </button>
                   ) : null}
                 </div>
               ) : null}
               {editor?.id === row.id ? (
-                <p className={styles.notice}>请先保存草稿或取消编辑，再提交负责人审核。</p>
+                <p className={styles.notice}>请先保存草稿或取消编辑，再提交审核。</p>
               ) : null}
             </article>
           ))}

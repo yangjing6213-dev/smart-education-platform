@@ -1,3 +1,4 @@
+import { parseDailyReportFields } from "../../../../../../../packages/contracts/src/report-fields.ts";
 import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
@@ -1672,13 +1673,6 @@ type AdminDaily = Readonly<{
   actions: readonly ("confirm" | "return" | "withdraw")[];
 }>;
 const DAILY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-const DAILY_VALUES = {
-  arrival: ["ARRIVED_AS_PLANNED", "LATE", "ABSENT"],
-  homework: ["COMPLETED", "IN_PROGRESS", "NEEDS_SUPPORT"],
-  activity: ["PARTICIPATED", "OBSERVED", "NOT_RECORDED"],
-  classroom: ["ROUTINE", "NEEDS_ATTENTION", "NEEDS_FOLLOW_UP"],
-  followUp: ["NONE", "OBSERVE_TOMORROW", "OWNER_ATTENTION"],
-} as const;
 const DAILY_SOURCES = ["TASK", "ATTENDANCE", "CARE_RECORD", "PICKUP", "PICKUP_EXCEPTION"] as const;
 function safeDailyRecord(value: unknown): AdminDaily | undefined {
   if (
@@ -1700,13 +1694,10 @@ function safeDailyRecord(value: unknown): AdminDaily | undefined {
     !Array.isArray(value.actions)
   )
     return undefined;
-  const values = value.values,
+  const values = parseDailyReportFields(value.values),
     counts = value.sourceCounts;
   if (
-    Object.keys(values).length !== 5 ||
-    !Object.entries(DAILY_VALUES).every(([key, options]) =>
-      (options as readonly unknown[]).includes(values[key]),
-    ) ||
+    !values ||
     !DAILY_SOURCES.every((key) => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)
   )
     return undefined;
@@ -1743,9 +1734,7 @@ function safeDailyRecord(value: unknown): AdminDaily | undefined {
     date: value.date,
     authorLabel: value.authorLabel,
     status: value.status as AdminDaily["status"],
-    values: Object.fromEntries(
-      Object.keys(DAILY_VALUES).map((key) => [key, values[key] as string]),
-    ),
+    values: { ...values },
     sourceCounts: Object.fromEntries(DAILY_SOURCES.map((key) => [key, Number(counts[key])])),
     learningSummary,
     actions: value.actions as AdminDaily["actions"],

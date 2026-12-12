@@ -28,6 +28,8 @@ const valueLabels = {
   KEEP_WATCHING: "保持关注",
   PROGRESSING: "已有进步",
   FOLLOW_UP: "需要跟进",
+  EXCELLENT: "优秀肯定",
+  CUSTOM: "自定义（见学园反馈）",
 } as const;
 
 export function ParentMonthlyPanel() {
@@ -163,6 +165,14 @@ export function ParentMonthlyPanel() {
                         <dd>{valueLabels[row.supplements[field]]}</dd>
                       </div>
                     ))}
+                    {row.supplements.reportNote ? (
+                      <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                        <dt>学园反馈</dt>
+                        <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                          {row.supplements.reportNote}
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                   <p className={styles.summary}>
                     本月汇总成长记录 {row.sourceCounts.GROWTH_RECORD} 条、考勤概览{" "}

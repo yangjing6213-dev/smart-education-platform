@@ -1,6 +1,10 @@
 import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
-import type { StaffDailyAuditEvent } from "@student-care/contracts";
+import {
+  parseDailyReportFields,
+  type StaffDailyAuditEvent,
+  type StaffDailyValues as DailyValues,
+} from "@student-care/contracts";
 import { careSourcesFresh } from "../care-records/care-record-sources.js";
 import { matchesFrozenSources } from "../monthly-feedback/monthly-source-freshness.js";
 import type {
@@ -12,13 +16,6 @@ import type {
 } from "../../nest/api-tokens.js";
 
 type Database = PrismaClient | Prisma.TransactionClient;
-type DailyValues = {
-  readonly arrival: "ARRIVED_AS_PLANNED" | "LATE" | "ABSENT";
-  readonly homework: "COMPLETED" | "IN_PROGRESS" | "NEEDS_SUPPORT";
-  readonly activity: "PARTICIPATED" | "OBSERVED" | "NOT_RECORDED";
-  readonly classroom: "ROUTINE" | "NEEDS_ATTENTION" | "NEEDS_FOLLOW_UP";
-  readonly followUp: "NONE" | "OBSERVE_TOMORROW" | "OWNER_ATTENTION";
-};
 type StaffScope = {
   readonly access: StaffDailyScopeAccess;
   readonly membershipId: string;
@@ -77,31 +74,10 @@ function isDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-const options: { readonly [K in keyof DailyValues]: readonly DailyValues[K][] } = {
-  arrival: ["ARRIVED_AS_PLANNED", "LATE", "ABSENT"],
-  homework: ["COMPLETED", "IN_PROGRESS", "NEEDS_SUPPORT"],
-  activity: ["PARTICIPATED", "OBSERVED", "NOT_RECORDED"],
-  classroom: ["ROUTINE", "NEEDS_ATTENTION", "NEEDS_FOLLOW_UP"],
-  followUp: ["NONE", "OBSERVE_TOMORROW", "OWNER_ATTENTION"],
-};
-
 function parseValues(value: unknown): DailyValues {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw invalid();
-  const data = value as Record<string, unknown>;
-  const keys = ["arrival", "homework", "activity", "classroom", "followUp"];
-  if (
-    Object.keys(data).length !== keys.length ||
-    Object.keys(data).some((key) => !keys.includes(key))
-  )
-    throw invalid();
-  for (const key of keys as (keyof DailyValues)[]) {
-    if (
-      typeof data[key] !== "string" ||
-      !(options[key] as readonly string[]).includes(data[key] as string)
-    )
-      throw invalid();
-  }
-  return data as DailyValues;
+  const fields = parseDailyReportFields(value);
+  if (!fields) throw invalid();
+  return fields;
 }
 
 function exactObject(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
@@ -200,7 +176,7 @@ async function resolveStaff(
   for (const access of requiredAccess(context, capability)) {
     const { actorId, tenantId, campusId } = access.scope;
     if (campusId === undefined) continue;
-    const membership = await resolveCampusClassAccess(database, { tenantId, campusId, actorId: access.scope.actorId });
+    const membership = await resolveCampusClassAccess(database, { tenantId, campusId, actorId });
     if (!membership) continue;
     scopes.push({
       access,
@@ -246,6 +222,7 @@ function projection(record: DailyRecord, staff: StaffScope) {
       activity: record.activity,
       classroom: record.classroom,
       followUp: record.followUp,
+      ...(record.reportNote ? { reportNote: record.reportNote } : {}),
     },
     sourceCounts: sourceCounts(record),
     learningSummary: null,
@@ -841,6 +818,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               activity: input.values.activity,
               classroom: input.values.classroom,
               followUp: input.values.followUp,
+              reportNote: input.values.reportNote ?? null,
               status: "DRAFT",
               version: 1,
               createdByMembershipId: member.membershipId,
@@ -954,6 +932,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               activity: input.values.activity,
               classroom: input.values.classroom,
               followUp: input.values.followUp,
+              reportNote: input.values.reportNote ?? null,
               status: action === "edit" ? "DRAFT" : "SUBMITTED",
               reviewedByMembershipId: null,
               updatedByMembershipId: member.membershipId,

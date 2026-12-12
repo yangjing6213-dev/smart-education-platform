@@ -264,3 +264,25 @@ test("child monthly proxy keeps valid rows beyond five hundred and fails closed 
     assert.equal(failed.status, 503);
     assert.doesNotMatch(JSON.stringify(await failed.json()), /private transport/u);
   }));
+
+test("published child monthly feedback preserves only the reviewed report note and recognized choices", async () =>
+  env(async () => {
+    const extended = {
+      ...supplements,
+      learningParticipation: "EXCELLENT",
+      dailyHabits: "CUSTOM",
+      reportNote: "模拟反馈：坚持整理书包",
+    };
+    globalThis.fetch = fixtureFetch("mixed", async () =>
+      Response.json({
+        data: { records: [{ ...parentRow, supplements: { ...extended, note: "internal" } }] },
+      }),
+    );
+    const result = await GET(req(parent), ctx(parent));
+    assert.equal(result.status, 200);
+    assert.deepEqual((await result.json()).data.records[0].supplements, extended);
+    for (const reportNote of [" ", 0, "长".repeat(501), "https://example.invalid"]) {
+      const body = { studentId, month: row.month, supplements: { ...extended, reportNote } };
+      assert.equal((await POST(req(staff, "POST", body), ctx(staff))).status, 400);
+    }
+  }));

@@ -42,7 +42,7 @@ const OPTIONS: Readonly<Record<Field, readonly (readonly [string, string])[]>> =
 const FIELDS: readonly Field[] = ["arrival", "homework", "activity", "classroom", "followUp"];
 const FIELD_LABELS: Record<Field, string> = {
   arrival: "到校状态",
-  homework: "作业整理",
+  homework: "作业批改",
   activity: "活动参与",
   classroom: "班级秩序",
   followUp: "后续安排",

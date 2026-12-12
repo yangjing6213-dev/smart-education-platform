@@ -1,4 +1,9 @@
-import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
+import { parseMonthlyReportFields } from "@student-care/contracts";
+import {
+  resolveCampusClassAccess,
+  matchesCampusClass,
+  campusClassWhere,
+} from "../access/campus-class-access.js";
 import { isDeepStrictEqual } from "node:util";
 import type { ScopeContext } from "@student-care/tenant";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -20,13 +25,6 @@ export type MonthlyFeedbackResult<T> =
       readonly error: { readonly code: FailureCode; readonly message: string };
     };
 type Database = Prisma.TransactionClient;
-type Supplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
-type Supplements = {
-  learningParticipation: Supplement;
-  dailyHabits: Supplement;
-  activityParticipation: Supplement;
-  familySchoolCollaboration: Supplement;
-};
 type Staff = {
   tenantId: string;
   campusId: string;
@@ -79,20 +77,10 @@ function exact(value: unknown, keys: readonly string[]): Record<string, unknown>
     return fail("VALIDATION_FAILED");
   return value as Record<string, unknown>;
 }
-function supplements(value: unknown): Supplements {
-  const input = exact(value, [
-    "learningParticipation",
-    "dailyHabits",
-    "activityParticipation",
-    "familySchoolCollaboration",
-  ]);
-  if (
-    Object.values(input).some(
-      (v) => typeof v !== "string" || !["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"].includes(v),
-    )
-  )
-    return fail("VALIDATION_FAILED");
-  return input as Supplements;
+function supplements(value: unknown) {
+  const fields = parseMonthlyReportFields(value);
+  if (!fields) return fail("VALIDATION_FAILED");
+  return { ...fields, reportNote: fields.reportNote ?? null };
 }
 function versionOf(value: unknown): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
@@ -207,6 +195,7 @@ function projection(record: Report, actor: Staff) {
       dailyHabits: record.dailyHabits,
       activityParticipation: record.activityParticipation,
       familySchoolCollaboration: record.familySchoolCollaboration,
+      ...(record.reportNote ? { reportNote: record.reportNote } : {}),
     },
     sourceCounts,
     actions: actions(record, actor),

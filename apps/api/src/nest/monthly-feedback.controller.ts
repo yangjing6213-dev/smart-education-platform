@@ -2,7 +2,7 @@ import { resolveAuthContext } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { parseWorkbenchDraftDiscard } from "@student-care/contracts";
+import { parseMonthlyReportFields, parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import type {
   MonthlyFeedbackCapability,
   MonthlyFeedbackContext,
@@ -37,18 +37,7 @@ function exact(value: unknown, keys: readonly string[]): value is Record<string,
   );
 }
 function validSupplements(value: unknown): boolean {
-  return (
-    exact(value, [
-      "learningParticipation",
-      "dailyHabits",
-      "activityParticipation",
-      "familySchoolCollaboration",
-    ]) &&
-    Object.values(value).every(
-      (item) =>
-        typeof item === "string" && ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"].includes(item),
-    )
-  );
+  return parseMonthlyReportFields(value) !== undefined;
 }
 function validVersion(value: unknown): boolean {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;

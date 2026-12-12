@@ -27,6 +27,8 @@ const VALUE_LABEL = {
   KEEP_WATCHING: "保持关注",
   PROGRESSING: "已有进步",
   FOLLOW_UP: "需要跟进",
+  EXCELLENT: "优秀肯定",
+  CUSTOM: "自定义（见补充说明）",
 } as const;
 const SOURCE_LABELS = {
   GROWTH_RECORD: "已发布成长记录",
@@ -166,6 +168,14 @@ export function MonthlyFeedbackReviewPanel() {
                     <dd>{VALUE_LABEL[row.supplements[field as keyof typeof FIELD_LABELS]]}</dd>
                   </div>
                 ))}
+                {row.supplements.reportNote ? (
+                  <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                    <dt>补充说明</dt>
+                    <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {row.supplements.reportNote}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <div className={styles.rowActions}>
                 {row.actions

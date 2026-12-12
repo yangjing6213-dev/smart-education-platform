@@ -391,6 +391,15 @@ test(
       "负责人必须从实际管理导航进入审核页面。",
     );
 
+    await choose(teacherPage, '[data-staff-daily-form] select[name="activity"]', "无");
+    await choose(teacherPage, '[data-staff-daily-form] select[name="followUp"]', "查看补充说明");
+    assert.equal(
+      await evaluate(teacherPage, "document.querySelector('textarea[name=reportNote]')?.checkValidity()"),
+      false,
+      "后续安排选择查看补充说明时必须填写说明。",
+    );
+    await choose(teacherPage, '[data-staff-daily-form] select[name="followUp"]', "无需跟进");
+    await choose(teacherPage, '[data-staff-daily-form] select[name="activity"]', "参与活动");
     await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "需要协助");
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
@@ -406,7 +415,7 @@ test(
       "老师保存草稿",
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
-    await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "已完成整理");
+    await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "已完成批改");
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
       teacherPage,

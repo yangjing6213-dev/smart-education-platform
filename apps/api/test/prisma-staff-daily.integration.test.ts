@@ -269,6 +269,7 @@ test(
               status: string;
               version: number;
               actions: string[];
+              values: Record<string, string>;
               authorLabel: string;
             }[];
           }
@@ -291,12 +292,27 @@ test(
       });
       assert.equal(duplicate.status, 409);
 
+      const revised = {
+        ...values,
+        activity: "NONE",
+        classroom: "CUSTOM",
+        followUp: "SEE_NOTE",
+        reportNote: "模拟数据：整理书架，次日检查。",
+      };
+      const invalidNote = await requestJson(
+        api.baseUrl,
+        "/staff/daily-reports/" + createdData.id,
+        "writer",
+        "PATCH",
+        { version: 1, values: { ...revised, reportNote: "  " } },
+      );
+      assert.equal(invalidNote.status, 400);
       const edited = await requestJson(
         api.baseUrl,
         `/staff/daily-reports/${createdData.id}`,
         "writer",
         "PATCH",
-        { version: 1, values: { ...values, followUp: "OBSERVE_TOMORROW" } },
+        { version: 1, values: revised },
       );
       assert.equal(edited.status, 200);
       assert.equal((edited.body.data as { version: number }).version, 2);
@@ -313,6 +329,7 @@ test(
       const submittedQueue = await queue();
       assert.equal(submittedQueue.status, 200);
       assert.equal(recordsOf(submittedQueue.body)[0]?.id, createdData.id);
+      assert.deepEqual(recordsOf(submittedQueue.body)[0]?.values, revised);
       assert.equal(recordsOf(submittedQueue.body)[0]?.authorLabel, "合成员工");
       assert.deepEqual(recordsOf(submittedQueue.body)[0]?.actions, ["confirm", "return"]);
       assert.doesNotMatch(
@@ -463,6 +480,7 @@ test(
         { version: 4, values },
       );
       assert.equal(resubmitted.status, 200);
+      assert.deepEqual(recordsOf((await queue()).body)[0]?.values, values);
       assert.equal(
         (resubmitted.body.data as { status: string; version: number }).status,
         "SUBMITTED",

@@ -1,3 +1,4 @@
+import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
 import type {
   ChildMonthlyAction,
   ChildMonthlyStaffList,
@@ -13,7 +14,6 @@ const STATUSES = [
   "PUBLISHED",
   "REVIEW_REQUIRED",
 ] as const;
-const OPTIONS = ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"] as const;
 const SOURCES = ["GROWTH_RECORD", "ATTENDANCE_OVERVIEW"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 type Status = ChildMonthlyStaffReport["status"];
@@ -41,11 +41,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validLabel(value: unknown, maximum: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maximum;
 }
-function validSupplement(
-  value: unknown,
-): value is ChildMonthlyReviewRow["supplements"]["learningParticipation"] {
-  return typeof value === "string" && (OPTIONS as readonly string[]).includes(value);
-}
 export function parseChildMonthlyRecord(value: unknown): ChildMonthlyReviewRow | undefined {
   if (
     !isRecord(value) ||
@@ -70,14 +65,11 @@ export function parseChildMonthlyRecord(value: unknown): ChildMonthlyReviewRow |
     !Array.isArray(value.actions)
   )
     return undefined;
-  const supplements = value.supplements,
+  const supplements = parseMonthlyReportFields(value.supplements, true),
     counts = value.sourceCounts;
   const status = value.status as Status;
   if (
-    !validSupplement(supplements.learningParticipation) ||
-    !validSupplement(supplements.dailyHabits) ||
-    !validSupplement(supplements.activityParticipation) ||
-    !validSupplement(supplements.familySchoolCollaboration) ||
+    !supplements ||
     !SOURCES.every((key) => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0) ||
     new Set(value.actions).size !== value.actions.length ||
     !value.actions.every(
@@ -96,12 +88,7 @@ export function parseChildMonthlyRecord(value: unknown): ChildMonthlyReviewRow |
     version: Number(value.version),
     sourceVersion: Number(value.sourceVersion),
     publicationVersion: Number(value.publicationVersion),
-    supplements: {
-      learningParticipation: supplements.learningParticipation,
-      dailyHabits: supplements.dailyHabits,
-      activityParticipation: supplements.activityParticipation,
-      familySchoolCollaboration: supplements.familySchoolCollaboration,
-    },
+    supplements,
     sourceCounts: {
       GROWTH_RECORD: Number(counts.GROWTH_RECORD),
       ATTENDANCE_OVERVIEW: Number(counts.ATTENDANCE_OVERVIEW),

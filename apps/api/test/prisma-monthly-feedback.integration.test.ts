@@ -477,11 +477,22 @@ test(
           report = dataOf(
             await service.edit(writer, report.id, {
               version: report.version,
-              supplements: { ...supplements, dailyHabits: "PROGRESSING" },
+              supplements: {
+                ...supplements,
+                dailyHabits: "PROGRESSING",
+                learningParticipation: "EXCELLENT",
+                activityParticipation: "CUSTOM",
+                reportNote: "模拟数据：本月开展阅读分享。",
+              },
             }),
           );
           report = dataOf(await service.submit(writer, report.id, { version: report.version }));
           assert.equal(report.status, "SUBMITTED");
+          assert.equal(
+            (await listed(report.id)).supplements.reportNote,
+            "模拟数据：本月开展阅读分享。",
+          );
+          assert.equal(report.supplements.learningParticipation, "EXCELLENT");
           assert.equal(
             errorOf(
               await service.review(writer, report.id, {
@@ -500,6 +511,11 @@ test(
           assert.equal(report.status, "RETURNED");
           report = dataOf(
             await service.edit(writer, report.id, { version: report.version, supplements }),
+          );
+          assert.deepEqual(
+            report.supplements,
+            supplements,
+            "clearing a note removes its previous value",
           );
           report = await confirm(report.id, report.version);
           assert.equal(report.status, "CONFIRMED");

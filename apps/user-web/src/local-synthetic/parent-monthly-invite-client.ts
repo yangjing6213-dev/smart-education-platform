@@ -1,3 +1,4 @@
+import { parseMonthlyReportFields } from "@student-care/contracts";
 import type {
   ChildMonthlyParentSummary,
   MonthlyFeedbackSupplements,
@@ -36,28 +37,10 @@ const object = (value: unknown): value is Record<string, unknown> =>
 const integer = (value: unknown, minimum = 1): value is number =>
   Number.isSafeInteger(value) && (value as number) >= minimum;
 const invalid = () => new Error("孩子月报数据格式不正确。");
-const fields = [
-  "learningParticipation",
-  "dailyHabits",
-  "activityParticipation",
-  "familySchoolCollaboration",
-] as const;
 function supplements(value: unknown): MonthlyFeedbackSupplements {
-  if (
-    !object(value) ||
-    fields.some(
-      (key) =>
-        typeof value[key] !== "string" ||
-        !["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"].includes(value[key]),
-    )
-  )
-    throw invalid();
-  return {
-    learningParticipation: value.learningParticipation,
-    dailyHabits: value.dailyHabits,
-    activityParticipation: value.activityParticipation,
-    familySchoolCollaboration: value.familySchoolCollaboration,
-  } as MonthlyFeedbackSupplements;
+  const parsed = parseMonthlyReportFields(value, true);
+  if (!parsed) throw invalid();
+  return parsed;
 }
 function counts(value: unknown): ChildMonthlySourceCounts {
   if (!object(value) || !integer(value.GROWTH_RECORD, 0) || !integer(value.ATTENDANCE_OVERVIEW, 0))

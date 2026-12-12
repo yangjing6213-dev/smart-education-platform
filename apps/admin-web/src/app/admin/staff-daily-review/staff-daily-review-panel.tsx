@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  STAFF_DAILY_REVIEW_FIELD_LABELS,
-  STAFF_DAILY_REVIEW_OPTIONS,
-} from "../../../local-review/staff-daily";
+import { STAFF_DAILY_REVIEW_FIELD_LABELS } from "../../../local-review/staff-daily";
+import { DAILY_REPORT_OPTIONS as STAFF_DAILY_REVIEW_OPTIONS } from "../../../../../../packages/contracts/src/report-fields.ts";
 import Link from "next/link";
 import {
   StaffDailyReviewClient,
@@ -164,6 +162,14 @@ export function StaffDailyReviewPanel() {
                     </div>
                   );
                 })}
+                {row.values.reportNote ? (
+                  <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                    <dt>补充说明</dt>
+                    <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {row.values.reportNote}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <p className={styles.note}>
                 来源分类：任务 {row.sourceCounts.TASK} · 考勤 {row.sourceCounts.ATTENDANCE} ·
@@ -262,7 +268,7 @@ export function StaffDailyReviewPanel() {
         <p className={styles.empty}>当前授权范围没有待审核日报。</p>
       ) : null}
       <p className={styles.footnote}>
-        页面只显示固定工作选项、来源分类数量和已批准的汇总提示；不会展示学生身份或练习明细。
+        请核对工作内容和补充说明。日报仅供内部查看，避免填写个人隐私。
       </p>
     </section>
   );

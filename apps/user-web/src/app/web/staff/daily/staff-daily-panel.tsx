@@ -1,10 +1,12 @@
 "use client";
 
+import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { STAFF_DAILY_OPTIONS, type StaffDailyValues } from "../../../../local-synthetic/staff-daily";
+import { DAILY_REPORT_OPTIONS as STAFF_DAILY_OPTIONS } from "../../../../../../../packages/contracts/src/report-fields.ts";
+import type { StaffDailyValues } from "../../../../local-synthetic/staff-daily";
 import {
   InviteStaffDailyClient,
   type InviteStaffDailyRecord,
@@ -16,7 +18,7 @@ const fields = ["arrival", "homework", "activity", "classroom", "followUp"] as c
 type Field = (typeof fields)[number];
 const labels: Record<Field, string> = {
   arrival: "到校状态",
-  homework: "作业整理",
+  homework: "作业批改",
   activity: "活动参与",
   classroom: "班级秩序",
   followUp: "后续安排",
@@ -150,7 +152,7 @@ export function StaffDailyPanel() {
         <div>
           <p className={styles.eyebrow}>老师内部流程 · 受邀账号权限范围内</p>
           <h2 id="staff-daily-title">工作日报</h2>
-          <p>记录固定选项，提交后显示待审核状态；日报不会发送给家长。</p>
+          <p>填写工作内容后提交审核，日报仅供内部查看。</p>
         </div>
         {snapshot.status === "ERROR" ? (
           <button
@@ -219,6 +221,15 @@ export function StaffDailyPanel() {
               </label>
             ))}
           </div>
+          <ReportNoteField
+            label="补充说明"
+            value={values.reportNote}
+            required={fields.some(
+              (field) => values[field] === "CUSTOM" || values[field] === "SEE_NOTE",
+            )}
+            disabled={busy}
+            onChange={(reportNote) => setValues((previous) => ({ ...previous, reportNote }))}
+          />
           <div className={styles.actions}>
             <button
               className={styles.primaryButton}
@@ -269,6 +280,14 @@ export function StaffDailyPanel() {
                     <dd>{optionLabel(field, row.values[field])}</dd>
                   </div>
                 ))}
+                {row.values.reportNote ? (
+                  <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+                    <dt>补充说明</dt>
+                    <dd style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {row.values.reportNote}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               <p className={styles.note}>{sourceLabel(row)}</p>
               {learningLabel(row) ? <p className={styles.note}>{learningLabel(row)}</p> : null}
@@ -299,7 +318,7 @@ export function StaffDailyPanel() {
                       onClick={() => run((client) => client.submit(row.id, row.version))}
                       data-staff-daily-submit={index}
                     >
-                      提交负责人审核
+                      提交审核
                     </button>
                   ) : null}
                 </div>
@@ -308,7 +327,7 @@ export function StaffDailyPanel() {
           ))}
         </div>
       ) : snapshot.status === "READY" ? (
-        <p className={styles.notice}>当前没有工作日报。填写上方固定选项即可保存一份草稿。</p>
+        <p className={styles.notice}>当前没有工作日报。填写上方表单后可保存草稿。</p>
       ) : null}
       <p className={styles.footnote}>
         页面只展示本人可处理的日报摘要，不展示学生姓名、来源记录编号或练习明细。

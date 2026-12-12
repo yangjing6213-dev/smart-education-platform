@@ -1,3 +1,4 @@
+import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
 import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
@@ -319,12 +320,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const MONTHLY_FIELDS = [
-  "learningParticipation",
-  "dailyHabits",
-  "activityParticipation",
-  "familySchoolCollaboration",
-] as const;
 const MONTHLY_COUNTS = ["GROWTH_RECORD", "ATTENDANCE_OVERVIEW", "STAFF_DAILY"] as const;
 const MONTHLY_STATUSES = [
   "DRAFT",
@@ -349,19 +344,8 @@ function positiveVersion(value: unknown): boolean {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
-function validSupplements(
-  value: unknown,
-  allowUnknown = false,
-): value is Record<(typeof MONTHLY_FIELDS)[number], string> {
-  return (
-    isRecord(value) &&
-    (allowUnknown || Object.keys(value).length === MONTHLY_FIELDS.length) &&
-    MONTHLY_FIELDS.every(
-      (key) =>
-        typeof value[key] === "string" &&
-        ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"].includes(value[key]),
-    )
-  );
+function validSupplements(value: unknown, allowUnknown = false): boolean {
+  return parseMonthlyReportFields(value, allowUnknown) !== undefined;
 }
 
 function validMonth(value: unknown): value is string {
@@ -423,7 +407,7 @@ function monthlyRecord(value: unknown) {
     classRef: value.classRef,
     audience: value.audience,
     status: value.status,
-    supplements: Object.fromEntries(MONTHLY_FIELDS.map((key) => [key, supplements[key]])),
+    supplements: parseMonthlyReportFields(supplements, true),
     sourceCounts: Object.fromEntries(MONTHLY_COUNTS.map((key) => [key, counts[key]])),
     actions: [...value.actions],
   };
@@ -496,7 +480,7 @@ function childMonthlyRecord(value: unknown, parent: boolean) {
     studentId: value.studentId,
     studentLabel: value.studentLabel,
     month: value.month,
-    supplements: Object.fromEntries(MONTHLY_FIELDS.map((key) => [key, supplements[key]])),
+    supplements: parseMonthlyReportFields(supplements, true),
     sourceCounts: Object.fromEntries(countKeys.map((key) => [key, counts[key]])),
   };
   if (parent) {
