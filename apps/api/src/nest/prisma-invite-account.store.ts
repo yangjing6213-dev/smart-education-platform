@@ -416,7 +416,19 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
   }
 
   public async updateProfile(actorId: string, displayName: string): Promise<AccountUpdateResult> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx): Promise<AccountUpdateResult> => {
+      // The display name is shared across organizations. A guardian session only sees its selected membership.
+      const rows = await tx.membership.findMany({
+        where: { userId: actorId, status: "ACTIVE" },
+        select: { tenantId: true, status: true, role: true, campuses: { select: { campusId: true } } },
+      });
+      const memberships = storedMemberships(actorId, rows, this.configuredMembershipsByActorId.get(actorId) ?? []);
+      const capabilities = new Set(memberships.flatMap((membership) => membership.capabilities));
+      const guardian = capabilities.has("binding:apply") || capabilities.has("leave:apply") || capabilities.has("learning:summary");
+      if (!guardian || capabilities.has("memberships:manage") || capabilities.has("care:write") ||
+          capabilities.has("care:review") || capabilities.has("daily:create"))
+        return { ok: false, reason: "FORBIDDEN_SCOPE" };
+
       const updated = await tx.inviteAuthAccount.updateMany({
         where: { userId: actorId, user: { status: "ACTIVE" } },
         data: { displayName },
@@ -426,6 +438,9 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         data: { userId: actorId, eventType: "PROFILE_UPDATED", outcome: "SUCCESS" },
       });
       return { ok: true };
+    }, { isolationLevel: "Serializable", maxWait: 4000, timeout: 8000 }).catch((error) => {
+      if (prismaCode(error) === "P2034") return { ok: false, reason: "ACCOUNT_EDIT_CONFLICT" } as const;
+      throw error;
     });
   }
 

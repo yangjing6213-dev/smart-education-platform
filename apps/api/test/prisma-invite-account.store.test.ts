@@ -33,6 +33,7 @@ class FakePrisma {
   public readonly memberships: MembershipRow[] = [];
   public readonly auditEvents: Record<string, unknown>[] = [];
   public readonly deletedSessionUsers: string[] = [];
+  public readonly securityEvents: Record<string, unknown>[] = [];
 
   private accountWithMemberships(userId: string): (StoredRow & {
     user: { status: string; memberships: MembershipRow[] };
@@ -55,6 +56,12 @@ class FakePrisma {
   }
 
   public readonly inviteAuthAccount = {
+    updateMany: async ({ where, data }: { where: { userId: string; user: { status: string } }; data: { displayName: string } }) => {
+      const account = this.accounts.get(where.userId);
+      if (!account || account.user.status !== where.user.status) return { count: 0 };
+      account.displayName = data.displayName;
+      return { count: 1 };
+    },
     findUnique: async ({ where }: { where: { userId?: string; normalizedUsername?: string } }) => {
       const account = where.userId
         ? this.accounts.get(where.userId)
@@ -132,7 +139,10 @@ class FakePrisma {
   };
 
   public readonly identitySecurityEvent = {
-    create: async () => ({ id: "event" }),
+    create: async ({ data }: { data: Record<string, unknown> }) => {
+      this.securityEvents.push({ ...data });
+      return { id: "event" };
+    },
     count: async () => 0,
   };
 
@@ -248,6 +258,37 @@ test("persisted multi-campus membership preserves configured capabilities per ca
       },
     ],
   );
+});
+
+test("self-service rename checks the account's active roles in every organization", async () => {
+  const prisma = new FakePrisma();
+  const store = new PrismaInviteAccountStore(prisma as unknown as PrismaClient);
+  await store.initialize([managerConfiguration()]);
+  const actor = prisma.accounts.get(ACTOR_ID)!;
+  actor.displayName = "模拟原姓名";
+  const other: MembershipRow = {
+    id: "other-organization", tenantId: TENANT_ID, userId: ACTOR_ID,
+    status: "ACTIVE", role: "STAFF", campuses: [{ campusId: CAMPUS_ID }],
+  };
+  prisma.memberships.push(
+    { id: "selected-guardian", tenantId: "00000000-0000-4000-8000-000000000301", userId: ACTOR_ID,
+      status: "ACTIVE", role: "GUARDIAN", campuses: [{ campusId: WEST_CAMPUS_ID }] },
+    other,
+  );
+
+  // A null legacy role still has the administrator capabilities from the invite configuration.
+  for (const role of ["STAFF", "INSTITUTION_ADMIN", null]) {
+    other.role = role;
+    assert.deepEqual(await store.updateProfile(ACTOR_ID, "模拟新姓名"), { ok: false, reason: "FORBIDDEN_SCOPE" });
+    assert.equal(actor.displayName, "模拟原姓名");
+    assert.deepEqual(prisma.securityEvents, []);
+  }
+
+  other.status = "SUSPENDED";
+  prisma.memberships.push({ ...other, id: "another-actor", userId: "another-actor", status: "ACTIVE", role: "STAFF" });
+  assert.deepEqual(await store.updateProfile(ACTOR_ID, "模拟家长新姓名"), { ok: true });
+  assert.equal(actor.displayName, "模拟家长新姓名");
+  assert.deepEqual(prisma.securityEvents, [{ userId: ACTOR_ID, eventType: "PROFILE_UPDATED", outcome: "SUCCESS" }]);
 });
 
 test("Prisma account management persists only scoped memberships and audit events", async () => {
