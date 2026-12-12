@@ -18,7 +18,7 @@ export default async function AccountPage() {
   const identity = await requireWebsiteIdentity(undefined,org.id);
   if(identity.role==="admin")redirect("/admin/account");
   return (
-    <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, status.brand)}><WebsiteIdentityProvider value={identity}><div className="workspace-standard" data-workspace-role={identity.role}>
+    <OrganizationDocument organizationId={org.id} organizationName={org.name} brand={organizationWebsiteBrand(org, status.brand)}><WebsiteIdentityProvider value={identity}><div className="workspace-standard" data-workspace-role={identity.role}>
       <SiteHeader active="account" />
       <main id="main-content" className="page-shell">
         <AccountPanel />

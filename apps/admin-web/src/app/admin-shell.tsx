@@ -23,7 +23,7 @@ export function AdminOrganizationLayout({
   readonly identity: WebsiteIdentity;
 }) {
   return (
-    <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, license.brand)}>
+    <OrganizationDocument organizationId={org.id} organizationName={org.name} brand={organizationWebsiteBrand(org, license.brand)}>
       <AdminShellFrame
         currentPath={currentPath}
         institution={organizationWebsiteBrand(org, license.brand)}

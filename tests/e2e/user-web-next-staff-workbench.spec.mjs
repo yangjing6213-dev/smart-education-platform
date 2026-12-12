@@ -139,6 +139,7 @@ async function createSyntheticApi() {
             display_name: isParent ? "示例监护人甲" : "示例教师甲",
             memberships: [
               {
+                tenant_id: ids.tenant,
                 status: "ACTIVE",
                 capabilities: isParent
                   ? ["binding:apply", "binding:read"]
@@ -622,9 +623,9 @@ test("invited parent and staff complete relationship review and task lifecycle i
   assert.ok(
     await evaluate(
       instrumented,
-      "Boolean(document.querySelector('[data-staff-workbench-state=READY] a[href=\"/web/staff/binding\"]'))",
+      "Boolean(document.querySelector('nav[aria-label=老师任务] a[href=\"/web/staff/binding\"]'))",
     ),
-    "有审核权限的老师应看到关系审核入口。",
+    "有审核权限的老师应在主菜单看到关系审核入口。",
   );
 
   await waitForExpression(instrumented,
@@ -653,7 +654,7 @@ test("invited parent and staff complete relationship review and task lifecycle i
 
   await clickParentControl(
     instrumented,
-    '[data-staff-workbench-state=READY] a[href="/web/staff/binding"]',
+    'nav[aria-label=老师任务] a[href="/web/staff/binding"]',
   );
   await waitForExpression(
     instrumented,

@@ -49,6 +49,7 @@
   gap: 0.5rem 1rem;
 }
 .toolbar { justify-content: space-between; }
+.toolbar .taskTitle { margin-block: 0; }
 .toolbar > button { margin-inline-start: auto; gap: 8px; }
 .sortHint {
   grid-column: 1 / -1;

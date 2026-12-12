@@ -6,6 +6,7 @@ import {
   type AttendanceStaffProjection,
   type DirectoryStudent,
 } from "@student-care/contracts";
+import { useWebsiteIdentity } from "../../website-session-context";
 import { callDirectory } from "../../directory-panel";
 import styles from "./arrivals.module.css";
 
@@ -103,6 +104,14 @@ async function recordAttendance(item: Item, day: string, action: Action) {
 }
 
 export function ArrivalsPanel() {
+  const identity = useWebsiteIdentity();
+  if (!identity?.services.some(service => service.href === "/web/staff/arrivals")) {
+    return <p role="status">当前账号未开通登记到校，请联系校区负责人。</p>;
+  }
+  return <ArrivalRoster />;
+}
+
+function ArrivalRoster() {
   const [roster, setRoster] = useState<Roster>();
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState("正在读取今日名单…");

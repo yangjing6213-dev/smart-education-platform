@@ -1,6 +1,6 @@
 "use client";
 
-import { useOrganizationBrand } from "../../organization/context-panel";
+import { useActiveOrganization } from "../../organization/context-panel";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
@@ -63,7 +63,8 @@ async function accountRequest(
 }
 
 export function AccountPanel() {
-  const organizationName = useOrganizationBrand()?.name || "暂时无法读取机构名称";
+  const organization = useActiveOrganization();
+  const organizationName = organization?.name || "暂时无法读取机构名称";
   const identity=useWebsiteIdentity();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -92,9 +93,15 @@ export function AccountPanel() {
     try {
       const value = await accountRequest("identity/account", "GET");
       if (!isAccount(value)) throw new Error("账号资料格式不正确，请稍后重试。");
-      setAccount(value);
+      const current = value.memberships.filter(item => item.status === "ACTIVE" && item.tenant_id === organization?.id);
+      if (!current.length) {
+        setAccount(null);
+        setTenantId("");
+        throw new Error("所属机构已变更，请重新进入工作台。");
+      }
+      setAccount({ ...value, memberships: current });
       setDisplayName(value.display_name);
-      setTenantId((current) => current || value.memberships.find((item) => item.status === "ACTIVE")?.tenant_id || "");
+      setTenantId(organization?.id ?? "");
       setMessage("账号资料已更新。");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "账号服务暂时无法连接。");
@@ -214,7 +221,7 @@ export function AccountPanel() {
     <section className={styles.account} aria-labelledby="account-title" aria-busy={busy}>
       <SiteBreadcrumb current="我的账号" />
       <header className={styles.header} data-page-hero>
-        <p className={styles.eyebrow}>同芯学园 · 账号安全</p>
+        <p className={styles.eyebrow}>账号安全</p>
         <h1 id="account-title">我的账号</h1>
         <p role="status" aria-live="polite">{message}</p>
       </header>
@@ -243,7 +250,8 @@ export function AccountPanel() {
 
           <section className={styles.card} aria-labelledby="account-name-heading">
             <h2 id="account-name-heading">展示姓名</h2>
-            <form onSubmit={(event) => void (isParent || !hasOrganizationRole ? submitProfile(event) : requestOrganizationName(event))}>
+            <p>更名生效后，使用此账号的各机构都会显示新姓名。</p>
+            <form onSubmit={(event) => void (canEditOwnName ? submitProfile(event) : requestOrganizationName(event))}>
               <label htmlFor="account-display-name">显示姓名</label>
               <input id="account-display-name" autoComplete="name" maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} required />
               {canEditOwnName ? (
@@ -252,7 +260,7 @@ export function AccountPanel() {
                 <>
                   <label htmlFor="account-tenant">所属机构</label>
                   <input id="account-tenant" readOnly value={organizationName} />
-                  <button className={styles.buttonPrimary} type="submit" disabled={busy}>提交更名申请</button>
+                  <button className={styles.buttonPrimary} type="submit" disabled={busy || !tenantId}>提交更名申请</button>
                 </>
               )}
             </form>

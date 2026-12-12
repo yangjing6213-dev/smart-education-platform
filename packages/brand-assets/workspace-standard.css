@@ -608,13 +608,18 @@
   .workspace-standard .workspace-table tr + tr { border-block-start: 2px solid var(--ws-line); }
 }
 
-.workspace-standard[data-workspace-role] :is(.site-header-inner, .site-footer-inner) {
+.workspace-standard[data-workspace-role] .site-header-inner {
   inline-size: min(100% - 64px, 1280px);
 }
 @media (max-width: 600px) {
-  .workspace-standard[data-workspace-role] :is(.site-header-inner, .site-footer-inner) {
+  .workspace-standard[data-workspace-role] .site-header-inner {
     inline-size: calc(100% - 32px);
   }
+}
+
+/* The shared Tongxin PNG has 50 transparent columns out of 766. */
+.workspace-standard[data-workspace-role] .site-header img[src="/assets/admin-brand-logo.png"] {
+  transform: translateX(-6.5274%);
 }
 
 [data-tongxin-web] nav[aria-label="老师任务"] > a {

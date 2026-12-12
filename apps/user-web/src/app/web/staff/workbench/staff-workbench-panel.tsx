@@ -143,7 +143,7 @@ export function StaffWorkbenchPanel() {
         </button>
       </div>
       {attendanceEnabled && <StaffAttendanceSummary />}
-      {snapshot.status === "READY" && <WorkProgress />}
+      {(snapshot.status === "READY" || snapshot.status === "ERROR") && <WorkProgress />}
       {(busy || snapshot.status === "READY") && snapshot.message && (
         <p className={styles.status} role="status" aria-live="polite">{snapshot.message}</p>
       )}

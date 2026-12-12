@@ -20,16 +20,22 @@ import styles from "./organization.module.css";
 let documentOrganization: { id: string; reads: AbortController } | undefined;
 
 type WebsiteBrand = { name: string; homeHref: string; logo?: string | undefined };
+const ActiveOrganization = createContext<Pick<Organization, "id" | "name"> | null>(null);
+export function useActiveOrganization() {
+  return useContext(ActiveOrganization);
+}
 const IdentityBrand = createContext<WebsiteBrand | undefined>(undefined);
 export function useOrganizationBrand() {
   return useContext(IdentityBrand);
 }
 export function OrganizationDocument({
   organizationId,
+  organizationName,
   brand,
   children,
 }: {
   organizationId: string;
+  organizationName?: string;
   brand?: WebsiteBrand;
   children: ReactNode;
 }) {
@@ -101,7 +107,9 @@ export function OrganizationDocument({
       正在加载…
     </p>
   ) : (
-    <IdentityBrand.Provider value={brand}>{children}</IdentityBrand.Provider>
+    <ActiveOrganization.Provider value={organizationName ? { id: organizationId, name: organizationName } : null}>
+      <IdentityBrand.Provider value={brand}>{children}</IdentityBrand.Provider>
+    </ActiveOrganization.Provider>
   );
 }
 function OrganizationBar({

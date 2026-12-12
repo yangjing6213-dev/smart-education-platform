@@ -1,6 +1,6 @@
 "use client";
 
-import { useOrganizationBrand } from "../../../../../user-web/src/app/organization/context-panel";
+import { useActiveOrganization } from "../../../../../user-web/src/app/organization/context-panel";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
@@ -62,7 +62,8 @@ async function request(path: string, method: "GET" | "POST" | "PATCH", body?: Re
 }
 
 export function AccountPanel() {
-  const organizationName = useOrganizationBrand()?.name || "暂时无法读取机构名称";
+  const organization = useActiveOrganization();
+  const organizationName = organization?.name || "暂时无法读取机构名称";
   const [account, setAccount] = useState<Account | null>(null);
   const [tenantId, setTenantId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -84,12 +85,17 @@ export function AccountPanel() {
     try {
       const value = await request("identity/account", "GET");
       if (!isAccount(value)) throw new Error("账号资料格式不正确。");
-      setAccount(value);
+      const current = value.memberships.filter(item => item.status === "ACTIVE" && item.tenant_id === organization?.id);
+      if (!current.length) {
+        setAccount(null);
+        setTenantId("");
+        throw new Error("所属机构已变更，请重新进入工作台。");
+      }
+      setAccount({ ...value, memberships: current });
       setDisplayName(value.display_name);
-      const nextTenant = manageableTenants.find((item) => item.tenant_id === tenantId)?.tenant_id ??
-        value.memberships.find((item) => item.status === "ACTIVE" && item.capabilities.includes("memberships:manage"))?.tenant_id ?? "";
+      const nextTenant = current.find(item => item.capabilities.includes("memberships:manage"))?.tenant_id ?? "";
+      setTenantId(nextTenant);
       if (nextTenant) {
-        setTenantId(nextTenant);
         await loadRequests(nextTenant);
         setMessage("账号资料已加载。");
       } else {
@@ -183,7 +189,7 @@ export function AccountPanel() {
           </section>
           <section className={styles.card} aria-labelledby="name-heading">
             <h2 id="name-heading">机构身份名称</h2>
-            <p>更改显示姓名需要由所属机构管理员审核。</p>
+            <p>更名由所属机构管理员审核，通过后将更新此账号的显示姓名。</p>
             <form onSubmit={(event) => void requestNameChange(event)}>
               <label htmlFor="admin-account-name">申请显示姓名</label>
               <input id="admin-account-name" value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} maxLength={80} required />

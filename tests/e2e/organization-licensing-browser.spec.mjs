@@ -49,6 +49,10 @@ test(
       assert.equal(await page.getByText(/(老师|机构管理员)的网页操作步骤/).count(), 0);
     }
     await chooseParentOrganization();
+    await page.goto(origin + "/web/account");
+    await page.locator("dt").filter({ hasText: /^所属机构$/ }).waitFor();
+    assert.equal(await page.locator("dt").filter({ hasText: /^所属机构$/ }).locator("+ dd").innerText(), users.b.name);
+    assert.doesNotMatch(await page.locator("main").innerText(), /申请所属机构|机构范围 [0-9a-f]{8}/i);
     // Simulate an old selection left in the browser after switching organizations.
     await context.addCookies([{ name: "student_care_org", value: users.a.id, url: origin }]);
     await chooseParentOrganization();
@@ -297,6 +301,10 @@ test(
     await visible(multi.getByRole("heading", { name: "选择机构" }));
     await multi.getByRole("listitem").filter({ hasText: users.a.name }).getByRole("button").click();
     await multi.waitForURL("**/admin/institution");
+    await multi.goto(origin + "/admin/account");
+    await visible(multi.locator("#admin-account-tenant"));
+    assert.equal(await multi.locator("#admin-account-tenant").inputValue(), users.a.name);
+    assert.doesNotMatch(await multi.locator("main").innerText(), /申请所属机构|机构范围 [0-9a-f]{8}/i);
     await multi.goto(origin + "/web/org/" + users.a.slug);
     await multi.getByRole("link", { name: "进入成员工作台", exact: true }).click();
     await multi.waitForURL("**/admin/institution");
@@ -380,6 +388,12 @@ test(
     await first.press("Alt+ArrowRight");
     await teacher.reload();
     await teacher.waitForFunction((url) => document.querySelector('nav[aria-label="老师任务"] a')?.getAttribute("href") === url, secondUrl);
+    await first.hover();
+    await teacher.mouse.down();
+    await visible(menu.locator("a[data-moving]"));
+    await teacher.mouse.up();
+    await second.click();
+    await teacher.waitForFunction((url) => document.querySelector('nav[aria-label="老师任务"] a:nth-of-type(2)')?.getAttribute("href") === url, secondUrl);
     await teacher.goto(origin + "/web/account");
     await visible(teacher.getByText("所属机构", { exact: true }).first());
     assert.equal(await teacher.locator("#account-tenant").inputValue(), users.a.name);

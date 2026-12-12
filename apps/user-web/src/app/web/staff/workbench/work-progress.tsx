@@ -42,12 +42,13 @@ export function WorkProgress() {
   const identity = useWebsiteIdentity();
   const [rows, setRows] = useState<{ title: string; href: string; detail: string }[]>([]);
   useEffect(() => {
-    const controller = new AbortController();
+    // The organization scope cancels reads when the user switches institutions.
+    let active = true;
     const pending = sources.flatMap(([service, title, endpoint]) => {
       const href = "/web/staff/" + service;
       if (!identity?.services.some(item => item.href === href)) return [];
       return [fetch("/api-local/staff/" + endpoint, {
-        cache: "no-store", credentials: "same-origin", signal: controller.signal,
+        cache: "no-store", credentials: "same-origin",
       }).then(async response => {
         if (!response.ok) throw new Error();
         const { data } = await response.json();
@@ -55,9 +56,9 @@ export function WorkProgress() {
       }).catch(() => ({ title, href, detail: "进度暂时无法读取，请刷新重试。" }))];
     });
     void Promise.all(pending).then(items => {
-      if (!controller.signal.aborted) setRows(items.filter(row => row.detail));
+      if (active) setRows(items.filter(row => row.detail));
     });
-    return () => controller.abort();
+    return () => { active = false; };
   }, [identity]);
   if (!rows.length) return null;
   return (
