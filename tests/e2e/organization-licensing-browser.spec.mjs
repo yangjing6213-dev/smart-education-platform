@@ -12,6 +12,50 @@ const require = createRequire(new URL("../../apps/admin-web/package.json", impor
 const { chromium } = require("playwright");
 
 test(
+  "direct usage guide requires a current organization and follows the selected role",
+  {
+    skip: (!credentialFile || !localApi) && "Requires the disposable local licensing fixture",
+    timeout: 120000,
+  },
+  async (t) => {
+    const users = JSON.parse(await readFile(credentialFile, "utf8"));
+    const origin = await localProductionSite(t, localApi, users.a.publicRef);
+    const browser = await chromium.launch({ headless: true });
+    t.after(() => browser.close());
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const guide = origin + "/web/usage-guide";
+    async function expectRedirect(path) {
+      const response = await page.request.get(guide, { maxRedirects: 0 });
+      assert.equal(response.status(), 307);
+      assert.equal(new URL(response.headers().location, origin).pathname, path);
+    }
+    await expectRedirect("/web/login");
+    await page.goto(origin + "/admin/login");
+    await page.getByLabel("账号", { exact: true }).fill(users.multi.username);
+    await page.getByLabel("密码", { exact: true }).fill(users.multi.password);
+    await page.getByRole("button", { name: "登录", exact: true }).click();
+    await page.waitForURL("**/web/organizations");
+
+    async function chooseParentOrganization() {
+      await expectRedirect("/web/organizations");
+      await page.goto(guide);
+      await page.getByRole("heading", { name: "选择机构" }).waitFor();
+      await page.getByRole("listitem").filter({ hasText: users.b.name }).getByRole("button").click();
+      await page.waitForURL("**/web/parent/home");
+      const response = await page.goto(guide);
+      assert.equal(response.status(), 200);
+      await page.getByText("家长的网页操作步骤。", { exact: false }).waitFor();
+      assert.equal(await page.getByText(/(老师|机构管理员)的网页操作步骤/).count(), 0);
+    }
+    await chooseParentOrganization();
+    // Simulate an old selection left in the browser after switching organizations.
+    await context.addCookies([{ name: "student_care_org", value: users.a.id, url: origin }]);
+    await chooseParentOrganization();
+  },
+);
+
+test(
   "real browser and local Nest: owner invitation, activation, renewal, branding, switching and revocation",
   {
     skip:

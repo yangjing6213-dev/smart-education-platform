@@ -27,6 +27,13 @@ export async function readWebsiteIdentity(organizationId?:string): Promise<Websi
     signal: AbortSignal.timeout(8000),
   });
   if (response.status === 401 || response.status === 403) return null;
+  if (response.status === 409 && organizationId === undefined) {
+    const failure: { error?: { code?: unknown } } | null = await response.json().catch(() => null);
+    const code = failure?.error?.code;
+    if (code === "ORGANIZATION_SELECTION_REQUIRED" || code === "ORGANIZATION_CHANGED") {
+      redirect("/web/organizations");
+    }
+  }
   if (!response.ok) throw new Error("暂时无法核对账号身份，请稍后重试。");
   const payload: unknown = await response.json();
   const value =
