@@ -1,3 +1,126 @@
+### 双端工作台、到校、报告及所属机构（2026-12-13）
+
+- 以 `3384490f6` 为基线，先验证工作台布局、进度和机构名称，再验证学生归档、批量到校、撤回及报告，最后执行完整发布矩阵、同包工具检查和目标核对。授权范围为检查通过后网站推送部署和小程序上传提审。新增正式迁移及权限须单独确认。仅使用隔离模拟资料，不删除生产记录。
+- 自由描述和规范业务选项分开，受限下拉支持在有效选项内自定义查找和排序，不新增无权限的对象或流程状态。菜单顺序仅在当前设备保存。
+- 分支隔离实施，详细写集见下方及同一活动计划。仅取列出的实际变更，生成文件去除无关差异。回退到上次应用与网站构建，已增加的可空字段和枚举先保留，不破坏历史。
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/user-web/src/app/web/staff/staff-navigation.tsx`、`apps/user-web/src/app/web/staff/workbench/page.page.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/user-web/src/app/web/website-session-context.tsx`、`apps/user-web/src/app/website-session.ts`、`apps/user-web/src/app/web/account/account-panel.tsx`、`apps/admin-web/src/app/admin/account/account-panel.tsx`、`apps/admin-web/src/app/admin-shell.tsx`、`apps/user-web/src/app/organization/context-panel.tsx`、`apps/user-web/src/styles/user-web.css`、`packages/brand-assets/web-interface.css`、`packages/brand-assets/workspace-standard.css`、`apps/user-web/src/app/layout.page.tsx`、`apps/admin-web/src/app/layout.page.tsx`、`tests/e2e/organization-licensing-browser.spec.mjs`、`apps/api/src/generated/prisma/enums.ts`、`apps/api/src/generated/prisma/internal/class.ts`、`apps/api/src/generated/prisma/internal/prismaNamespace.ts`、`apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts`、`apps/api/src/generated/prisma/models/StaffDailyReport.ts`、`apps/api/src/generated/prisma/models/ChildMonthlyReport.ts`、`apps/api/src/generated/prisma/models/MonthlyFeedbackReport.ts`。
+- CREATE `packages/brand-assets/select-tools.tsx`、`apps/user-web/src/app/web/staff/workbench/work-progress.tsx`。
+
+#### mini
+
+**2026-12-13 小程序写集**
+基线 3384490f6。仅本地测试，无真实数据与发布操作。
+MODIFY apps/mini-program-taro/src/app.config.ts
+MODIFY apps/mini-program-taro/src/app.css
+MODIFY apps/mini-program-taro/src/pages/account/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.css
+MODIFY apps/mini-program-taro/src/pages/parent/home/index.css
+MODIFY apps/mini-program-taro/src/directory/panel.tsx
+MODIFY apps/mini-program-taro/src/staff-daily/staff-daily.ts
+MODIFY apps/mini-program-taro/src/monthly-feedback/staff-monthly.ts
+MODIFY apps/mini-program-taro/src/monthly-feedback/child-monthly.ts
+MODIFY apps/mini-program-taro/src/pages/staff/daily-report/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/monthly/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/child-monthly/index.tsx
+MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+MODIFY apps/mini-program-taro/test/helpers/staff-monthly-page-harness.mjs
+MODIFY apps/mini-program-taro/test/helpers/child-monthly-page-harness.mjs
+MODIFY apps/mini-program-taro/test/child-monthly-pages.test.mjs
+MODIFY apps/mini-program-taro/test/staff-daily-client.test.mjs
+MODIFY apps/mini-program-taro/test/staff-workbench-pages.test.mjs
+MODIFY apps/mini-program-taro/test/account-page.test.mjs
+MODIFY apps/mini-program-taro/test/staff-monthly-client.test.mjs
+CREATE apps/mini-program-taro/src/pages/staff/arrivals/index.config.ts
+CREATE apps/mini-program-taro/src/pages/staff/arrivals/index.tsx
+CREATE apps/mini-program-taro/src/pages/staff/arrivals/index.css
+CREATE apps/mini-program-taro/src/directory/arrivals.ts
+CREATE apps/mini-program-taro/src/staff-daily/report-note.ts
+CREATE apps/mini-program-taro/src/components/staff-menu.ts
+CREATE apps/mini-program-taro/src/components/staff-progress.ts
+CREATE apps/mini-program-taro/test/arrivals.test.mjs
+CREATE apps/mini-program-taro/test/staff-menu.test.mjs
+
+#### reports
+
+**2026-12-13 报告补充说明与评价**
+**CREATE**
+apps/api/prisma/migrations/202612130002_report_notes/migration.sql
+docs/operations/report-notes-privileges.sql
+packages/contracts/src/report-fields.ts
+apps/user-web/src/app/web/staff/report-note-field.tsx
+apps/api/test/report-fields.test.ts
+**MODIFY**
+apps/api/prisma/schema.prisma
+packages/contracts/src/staff-daily.ts
+packages/contracts/src/monthly-feedback.ts
+packages/contracts/src/index.ts
+packages/contracts/openapi/v1.json
+apps/api/src/modules/monthly-feedback/prisma-monthly-feedback.service.ts
+apps/api/src/modules/monthly-feedback/prisma-child-monthly.service.ts
+apps/api/src/modules/staff-daily/prisma-staff-daily.service.ts
+apps/api/src/nest/child-monthly.controller.ts
+apps/api/src/nest/monthly-feedback.controller.ts
+apps/api/src/nest/staff-daily.controller.ts
+apps/user-web/src/app/api-local/[...path]/handler.ts
+apps/admin-web/src/app/api/admin/[...path]/handler.ts
+apps/user-web/src/app/web/staff/child-monthly/staff-child-monthly-panel.tsx
+apps/user-web/src/app/web/staff/monthly/staff-monthly-panel.tsx
+apps/user-web/src/app/web/staff/daily/staff-daily-panel.tsx
+apps/user-web/src/app/web/staff/daily/staff-daily.module.css
+apps/user-web/src/app/web/parent/monthly/parent-monthly-panel.tsx
+apps/user-web/src/local-synthetic/invite-staff-child-monthly-client.ts
+apps/user-web/src/local-synthetic/invite-staff-monthly-client.ts
+apps/user-web/src/local-synthetic/invite-staff-daily-client.ts
+apps/user-web/src/local-synthetic/parent-monthly-invite-client.ts
+apps/user-web/src/local-synthetic/staff-daily.ts
+apps/admin-web/src/local-review/staff-daily.ts
+apps/admin-web/src/app/admin/child-monthly-review/child-monthly-review-client.ts
+apps/admin-web/src/app/admin/child-monthly-review/child-monthly-review-panel.tsx
+apps/admin-web/src/app/admin/monthly-feedback-review/monthly-feedback-review-client.ts
+apps/admin-web/src/app/admin/monthly-feedback-review/monthly-feedback-review-panel.tsx
+apps/admin-web/src/app/admin/staff-daily-review/staff-daily-review-client.ts
+apps/admin-web/src/app/admin/staff-daily-review/staff-daily-review-panel.tsx
+apps/user-web/test/child-monthly-invite-proxy.test.mjs
+apps/api/test/prisma-child-monthly.integration.test.ts
+apps/api/test/prisma-monthly-feedback.integration.test.ts
+apps/api/test/prisma-staff-daily.integration.test.ts
+tests/e2e/user-web-next-staff-daily.spec.mjs
+
+#### roster
+
+**班级学生与到校登记**
+
+**CREATE**
+
+- apps/api/prisma/migrations/202612130001_arrival_withdrawal/migration.sql
+- apps/user-web/src/app/web/staff/arrivals/page.page.tsx
+- apps/user-web/src/app/web/staff/arrivals/arrivals-panel.tsx
+- apps/user-web/src/app/web/staff/arrivals/arrivals.module.css
+
+**MODIFY**
+
+- apps/api/prisma/schema.prisma
+- apps/api/src/modules/attendance/prisma-attendance.service.ts
+- apps/api/src/modules/directory/prisma-campus-directory.ts
+- apps/api/src/nest/attendance.controller.ts
+- apps/api/src/nest/campus-directory.module.ts
+- apps/api/test/campus-directory.integration.test.ts
+- apps/api/test/prisma-attendance.integration.test.ts
+- apps/user-web/src/app/api-local/[...path]/handler.ts
+- apps/user-web/src/app/web/directory-panel.tsx
+- apps/user-web/test/invite-attendance-proxy.test.mjs
+- apps/user-web/test/campus-directory-proxy.test.mjs
+- packages/brand-assets/website-campus-proxy.ts
+- packages/contracts/openapi/v1.json
+- packages/contracts/src/attendance.ts
+- packages/contracts/src/website-usage-guide.ts
+- packages/contracts/test/schema.test.ts
+- tests/e2e/campus-directory.spec.mjs
+
+生成 Prisma 代码由主工作树统一处理；只使用本地隔离模拟数据。新增枚举值用于撤回审计，不授权上线。
+
 ### 多机构账号直达使用指导（2026-12-13）
 
 - 基线 `56bbdcc76`。网页登录身份读取仅在服务端明确要求选择机构或机构选择已变更时引导到机构选择页。保留登录、角色、授权与其他异常处理，不自动选择机构。
