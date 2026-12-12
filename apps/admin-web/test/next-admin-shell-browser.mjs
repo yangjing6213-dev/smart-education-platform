@@ -839,6 +839,10 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           if (logins && url.pathname === "/api/admin/me")
             return route.fulfill({ json: { data: fixtureAdminIdentity() } });
           if (!logins || expected === fallback) return route.fulfill({ status: 401, json: {} });
+          if (url.pathname === "/api/admin/identity/profile-change-requests") {
+            assert.equal(url.searchParams.get("tenant_id"), fixtureOrganization.id);
+            return route.fulfill({ json: { data: [] } });
+          }
           if (url.pathname === "/api/admin/identity/account")
             return route.fulfill({
               json: {
@@ -847,7 +851,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
                   username: "reviewer-demo",
                   display_name: "合成审核员",
                   account_status: "ACTIVE",
-                  memberships: [],
+                  memberships: fixtureAdminIdentity().memberships,
                 },
               },
             });
@@ -906,6 +910,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
           if (expected === account) {
             await page.getByRole("heading", { name: "我的账号", exact: true }).waitFor();
             await page.getByText("reviewer-demo", { exact: true }).waitFor();
+            assert.equal(await page.locator("#admin-account-tenant").inputValue(), fixtureOrganization.name);
           } else if (expected === homeContent) {
             await page.getByRole("heading", { name: "首页展示", exact: true }).waitFor();
           } else {

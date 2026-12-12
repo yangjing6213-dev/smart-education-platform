@@ -1,5 +1,7 @@
 ### 双端工作台、到校、报告及所属机构（2026-12-13）
 
+- 补充 MODIFY `apps/admin-web/test/next-admin-shell-browser.mjs`。
+
 - 补充 MODIFY `apps/user-web/src/app/web/account/page.page.tsx`、`apps/user-web/src/app/web/staff/arrivals/arrivals-panel.tsx`、`tests/e2e/user-web-next-staff-workbench.spec.mjs`。
 
 - 补充 MODIFY `apps/mini-program-taro/test/home-header-navigation.test.mjs`、`docs/user-guides/mini-program.md`、`packages/contracts/src/mini-usage-guide.ts`。
