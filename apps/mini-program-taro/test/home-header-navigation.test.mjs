@@ -1,3 +1,4 @@
+import * as staffMenu from "../src/components/staff-menu.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -51,6 +52,8 @@ function mountHome(route) {
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
       if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
       if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
+      if (name.endsWith("components/staff-menu")) return staffMenu;
+      if (name.endsWith("components/staff-progress")) return { loadStaffProgress: unused };
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
       if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };

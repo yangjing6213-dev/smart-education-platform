@@ -1,9 +1,11 @@
-export type ChildMonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
+import { readReportNote, reportNoteIssue } from "../staff-daily/report-note.ts";
+export type ChildMonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP" | "EXCELLENT" | "CUSTOM";
 export type ChildMonthlySupplements = Readonly<{
   learningParticipation: ChildMonthlySupplement;
   dailyHabits: ChildMonthlySupplement;
   activityParticipation: ChildMonthlySupplement;
   familySchoolCollaboration: ChildMonthlySupplement;
+  reportNote?: string;
 }>;
 export type ChildMonthlySourceCounts = Readonly<{
   GROWTH_RECORD: number;
@@ -51,7 +53,7 @@ export type AuthenticatedPatch = (path: string, body: unknown) => Promise<unknow
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const monthPattern = /^(?:19|20|21)\d{2}-(?:0[1-9]|1[0-2])$/u;
-const supplements = ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"] as const;
+const supplements = ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP", "EXCELLENT", "CUSTOM"] as const;
 const statusValues = ["DRAFT", "SUBMITTED", "RETURNED", "CONFIRMED", "PUBLISHED", "REVIEW_REQUIRED"] as const;
 const actionValues = ["edit", "submit", "confirm", "return", "publish"] as const;
 const fieldNames = [
@@ -117,20 +119,31 @@ export const CHILD_MONTHLY_OPTIONS = [
   { value: "KEEP_WATCHING", label: "保持关注" },
   { value: "PROGRESSING", label: "已有进步" },
   { value: "FOLLOW_UP", label: "需要跟进" },
+  { value: "EXCELLENT", label: "优秀肯定" },
+  { value: "CUSTOM", label: "自定义（填写学园反馈）" },
 ] as const;
 
 export function childMonthlyValueLabel(value: string): string {
   return CHILD_MONTHLY_OPTIONS.find((option) => option.value === value)?.label ?? "未记录";
 }
 
+function customChosen(values: Record<string, unknown> | ChildMonthlySupplements) {
+  return fieldNames.some(key => values[key] === "CUSTOM");
+}
+
+export function monthlyNoteIssue(values: ChildMonthlySupplements) {
+  return reportNoteIssue(values.reportNote, customChosen(values), "学园反馈");
+}
+
 function parseSupplements(value: unknown): ChildMonthlySupplements {
   if (
     !object(value) ||
-    Object.keys(value).length !== fieldNames.length ||
+    Object.keys(value).length - ("reportNote" in value ? 1 : 0) !== fieldNames.length ||
     fieldNames.some((key) => !supplements.includes(value[key] as ChildMonthlySupplement))
   )
     throw invalid();
   return {
+    ...readReportNote(value.reportNote, customChosen(value), "学园反馈"),
     learningParticipation: value.learningParticipation as ChildMonthlySupplement,
     dailyHabits: value.dailyHabits as ChildMonthlySupplement,
     activityParticipation: value.activityParticipation as ChildMonthlySupplement,

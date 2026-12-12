@@ -1,3 +1,5 @@
+import { menuKey, moveMenu, orderMenu, type StaffEntry } from "../../../components/staff-menu";
+import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
 import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
@@ -40,6 +42,12 @@ export default function StaffWorkbenchPage() {
   const [services,setServices]=useState<string[]>([]);
   const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
   const [attendanceError, setAttendanceError] = useState(false);
+  const [progress, setProgress] = useState<StaffProgress[]>([]);
+  const progressRead = useRef(0);
+  const [savedOrder, setSavedOrder] = useState<unknown>([]);
+  const [moving, setMoving] = useState("");
+  const preference = useRef("");
+  const pressed = useRef("");
   const attendanceRead = useRef(0);
   const servicesRef=useRef<string[]>([]);
   const [status, setStatus] = useState<PageStatus>("LOADING");
@@ -58,6 +66,7 @@ export default function StaffWorkbenchPage() {
       mounted.current = false;
       initialLoadDone.current = false;
       attendanceRead.current++;
+      progressRead.current++;
     };
   }, []);
 
@@ -76,7 +85,16 @@ export default function StaffWorkbenchPage() {
     try{
       const me=await inviteSession.getAuthenticated("/me"),identity=resolveWebsiteIdentity(me);
       if(identity?.role!=="staff")throw new Error();
-      servicesRef.current=identity.services.map(s=>s.href);setServices(servicesRef.current);
+      if (!mounted.current || !directoryObject(me) || typeof me.actor_id !== "string") return;
+      servicesRef.current = identity.services.map(s => s.href);
+      setServices(servicesRef.current);
+      const organization = inviteSession.organization?.selected;
+      preference.current = organization ? menuKey(me.actor_id, organization.id) : "";
+      try {
+        setSavedOrder(preference.current ? Taro.getStorageSync(preference.current) : []);
+      } catch {
+        setSavedOrder([]);
+      }
       setCanReportHealth(directoryObject(me)&&Array.isArray(me.memberships)&&me.memberships.some(m=>directoryObject(m)&&m.status==="ACTIVE"&&Array.isArray(m.capabilities)&&m.capabilities.includes("health:create")));
       await refreshQueue();initialLoadDone.current = true;
     }catch{setQueue([]);setStatus("ERROR");setMessage("老师任务暂时无法读取，请重试。");}
@@ -103,6 +121,14 @@ export default function StaffWorkbenchPage() {
     }
   }
 
+  async function refreshProgress() {
+    const sequence = ++progressRead.current;
+    const items = await loadStaffProgress(inviteSession.getAuthenticated, servicesRef.current);
+    if (mounted.current && sequence === progressRead.current) {
+      setProgress(hasRoleAccess(inviteSession.snapshot, "STAFF") ? items : []);
+    }
+  }
+
   async function refreshQueue(resultMessage?: string) {
     if (queueRefreshInFlight.current) return;
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
@@ -110,7 +136,8 @@ export default function StaffWorkbenchPage() {
       return;
     }
     void refreshAttendance();
-    if(!servicesRef.current.includes("/web/staff/binding")){setQueue([]);setStatus("READY");setMessage("请选择下方已开通的老师任务。");return;}
+    void refreshProgress();
+    if(!servicesRef.current.includes("/web/staff/binding")){setQueue([]);setStatus("READY");setMessage("");return;}
     queueRefreshInFlight.current = true;
     setStatus("LOADING");
     try {
@@ -119,7 +146,7 @@ export default function StaffWorkbenchPage() {
       setQueue(next);
       setMessage(
         resultMessage ??
-          (next.length ? "仅显示当前账号有权审核的申请。" : "当前校区暂无待审核关系申请。"),
+          (next.length ? "待审核家长关系申请 " + next.length + " 份" : ""),
       );
       setStatus("READY");
     } catch (error) {
@@ -172,6 +199,46 @@ export default function StaffWorkbenchPage() {
     void Taro.redirectTo({ url: "/pages/auth/login/index" });
   }
 
+  const entries: StaffEntry[] = [];
+  const shortcuts: [string, string, string][] = [
+    ["/web/staff/attendance","/pages/staff/attendance/index","考勤打卡"],
+    ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
+    ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
+    ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
+    ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
+    ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
+    ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
+    ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
+    ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
+  ];
+  for (const [service, url, label] of shortcuts) {
+    if (!services.includes(service)) continue;
+    if (service === "/web/staff/attendance" && !attendanceEnabled()) continue;
+    entries.push([url, label]);
+    if (service === "/web/staff/students" && services.includes("/web/staff/pickup"))
+      entries.push(["/pages/staff/arrivals/index", "登记到校"]);
+  }
+  if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
+  if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
+  entries.push(["/pages/usage-guide/index", "使用指导"]);
+  const menu = orderMenu(entries, savedOrder);
+  function storeOrder(order: string[]) {
+    setSavedOrder(order);
+    setMoving("");
+    pressed.current = "";
+    try {
+      if (!preference.current) throw new Error();
+      Taro.setStorageSync(preference.current, order);
+    } catch {
+      void Taro.showToast({ title: "本次排序仅当前页面有效", icon: "none" });
+    }
+  }
+  function openEntry(url: string) {
+    if (pressed.current === url || moving === url) return;
+    if (moving) storeOrder(moveMenu(menu, moving, url));
+    else void Taro.navigateTo({ url });
+  }
+
   return (
     <View className="staff-workbench-page">
       <View className="staff-brand">
@@ -179,13 +246,30 @@ export default function StaffWorkbenchPage() {
         <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:inviteSession.publicHome})}>返回首页</Button>
       </View>
 
-      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
+      {services.length > 0 ? <View className="staff-menu">
+        <View className="staff-menu-grid">
+          {menu.map(([url, title]) => (
+            <Button key={url}
+              className={moving === url ? "staff-menu-active" : ""}
+              onLongPress={() => { pressed.current = url; setMoving(url); }}
+              onClick={() => openEntry(url)}
+            >{title}</Button>
+          ))}
+        </View>
+        {moving ? <View className="staff-sort-tools">
+          <Text>点目标位置即可移动并保存</Text>
+          <Button size="mini" onClick={() => storeOrder([])}>恢复默认</Button>
+          <Button size="mini" onClick={() => { pressed.current = ""; setMoving(""); }}>取消</Button>
+        </View> : <Text className="staff-menu-tip">长按菜单可调整顺序</Text>}
+      </View> : null}
       <View className="staff-intro">
         <Text className="staff-title">老师工作台</Text>
         <Text className="staff-copy">
           查看当前校区、负责班级和已开通的工作任务。
         </Text>
       </View>
+
+      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
 
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">
         <Text className="staff-section-title">我的排班与打卡</Text>
@@ -199,8 +283,8 @@ export default function StaffWorkbenchPage() {
 
       <View className="staff-section-heading">
         <View>
-          <Text className="staff-section-title">{services.includes("/web/staff/binding")?"家长关系申请":"我的工作任务"}</Text>
-          <Text className="staff-message">{message}</Text>
+          <Text className="staff-section-title">我的工作任务</Text>
+          {status === "READY" && message ? <Text className="staff-message">{message}</Text> : null}
         </View>
         <Button
           className="staff-refresh-button mini-refresh-button"
@@ -228,12 +312,17 @@ export default function StaffWorkbenchPage() {
         </View>
       ) : null}
 
-      {status === "READY" && services.includes("/web/staff/binding") && queue.length === 0 ? (
-        <View className="staff-state-card">
-          <Text className="staff-state-title">暂无待审核申请</Text>
-          <Text className="staff-copy">家长提交申请后，会显示在这里。无需切换到其他页面查找。</Text>
-        </View>
-      ) : null}
+      {progress.length > 0 ? <View className="staff-progress">
+        {progress.map((item, index) => (
+          <View key={index} className="staff-progress-row">
+            <View>
+              <Text className="staff-section-title">{item.title}</Text>
+              <Text className="staff-copy">{item.detail}</Text>
+            </View>
+            {item.url ? <Button size="mini" onClick={() => void Taro.navigateTo({ url: item.url! })}>查看</Button> : null}
+          </View>
+        ))}
+      </View> : null}
 
       {status === "READY" && services.includes("/web/staff/binding")
         ? queue.map((item) => (
@@ -267,22 +356,6 @@ export default function StaffWorkbenchPage() {
         : null}
 
 
-      <View className="staff-footer-actions">
-       {[
-        ["/web/staff/attendance","/pages/staff/attendance/index","考勤打卡"],
-        ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
-        ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
-        ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
-        ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
-        ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
-        ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
-        ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
-        ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
-       ].filter(([service])=>services.includes(service!)).map(([,url,label])=><Button className="staff-primary-button" key={url} onClick={()=>void Taro.navigateTo({url:url!})}>{label}</Button>)}
-       {canReportHealth?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/health-report/index"})}>健康事项上报</Button>:null}
-       {services.includes("/web/staff/care")?<Button className="staff-primary-button" onClick={()=>void Taro.navigateTo({url:"/pages/staff/learning/index"})}>学习跟进与摘要复核</Button>:null}
-       <Button className="staff-secondary-button" onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>
-      </View>
       <View className="staff-utility-actions">
        <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
        {inviteSession.organization?.selected && <Button className="staff-secondary-button" onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization.selected.name} · 切换机构</Button>}

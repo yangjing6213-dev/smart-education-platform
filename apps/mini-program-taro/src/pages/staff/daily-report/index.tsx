@@ -1,4 +1,4 @@
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
@@ -7,6 +7,7 @@ import { hasRoleAccess } from "../../../auth/role-gate";
 import type { StaffDailyValues } from "../../../../../../packages/contracts/src/staff-daily";
 import {
   STAFF_DAILY_FIELDS,
+  dailyNoteIssue,
   createStaffDailyDraft,
   editStaffDailyDraft,
   loadStaffDailyReports,
@@ -153,6 +154,8 @@ export default function StaffDailyReportPage() {
 
   async function saveDraft() {
     if (inFlight.current || busy) return;
+    const issue = dailyNoteIssue(values);
+    if (issue) { setMessage(issue); return; }
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -241,7 +244,7 @@ export default function StaffDailyReportPage() {
         <Text className="daily-eyebrow">老师端 · 日常工作</Text>
         <Text className="daily-title">工作日报</Text>
         <Text className="daily-copy">
-          用固定选项快速记录当天情况。提交后由机构审核，日报只按账号授权范围读取。
+          可选择常用选项，也可在补充说明中记录具体工作。提交后由机构审核，日报只按账号授权范围读取。
         </Text>
       </View>
 
@@ -284,6 +287,13 @@ export default function StaffDailyReportPage() {
             </View>
           );
         })}
+        <Text className="daily-field-label">补充说明</Text>
+        <Textarea className="mini-report-note" maxlength={500} value={values.reportNote ?? ""}
+          disabled={busy} placeholder="填写工作内容或自定义选项说明，最多500字"
+          onInput={event => {
+            const reportNote = event.detail.value;
+            setValues(current => ({ ...current, reportNote }));
+          }} />
         <View className="daily-form-actions">
           <Button
             className="daily-primary-button"
@@ -345,6 +355,7 @@ export default function StaffDailyReportPage() {
                   {field.label}：{staffDailyValueLabel(field.key, record.values[field.key])}
                 </Text>
               ))}
+              {record.values.reportNote ? <Text className="daily-record-value mini-saved-note">补充说明：{record.values.reportNote}</Text> : null}
               <Text className="daily-record-meta">
                 关联记录：
                 {Object.entries(record.sourceCounts)

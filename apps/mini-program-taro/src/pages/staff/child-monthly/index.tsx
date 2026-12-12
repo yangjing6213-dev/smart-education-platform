@@ -1,5 +1,5 @@
 import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
@@ -9,6 +9,7 @@ import {
   CHILD_MONTHLY_FIELDS,
   CHILD_MONTHLY_OPTIONS,
   childMonthlyValueLabel,
+  monthlyNoteIssue,
   createStaffChildMonthlyReport,
   editStaffChildMonthlyReport,
   loadStaffChildMonthlyReports,
@@ -299,6 +300,8 @@ export default function StaffChildMonthlyPage() {
   }
 
   function save() {
+    const issue = monthlyNoteIssue(formRef.current.supplements);
+    if (issue) { updateView({ ...viewRef.current, message: issue }); return; }
     const record = editingRef.current;
     void perform(
       record
@@ -413,6 +416,17 @@ export default function StaffChildMonthlyPage() {
               </Picker>
             </View>
           ))}
+          {(!!editing || !monthExists) && (
+            <View className="child-monthly-field">
+              <Text className="child-monthly-label">学园反馈</Text>
+              <Textarea className="mini-report-note" maxlength={500} value={form.supplements.reportNote ?? ""}
+                placeholder="填写孩子的学习表现或建议，审核发布后家长可见，最多500字" disabled={context.current.busy}
+                onInput={event => {
+                  if (context.current.busy || !context.current.active) return;
+                  updateForm({ ...formRef.current, supplements: { ...formRef.current.supplements, reportNote: event.detail.value } });
+                }} />
+            </View>
+          )}
           {!editing && monthExists ? (
             <Text className="child-monthly-copy">该孩子本月已有报告，请在下方查看或修改现有草稿。</Text>
           ) : null}
@@ -455,6 +469,7 @@ export default function StaffChildMonthlyPage() {
                   {field.label}：{childMonthlyValueLabel(record.supplements[field.key])}
                 </Text>
               ))}
+              {record.supplements.reportNote ? <Text className="child-monthly-copy mini-saved-note">学园反馈：{record.supplements.reportNote}</Text> : null}
               <Text className="child-monthly-copy">
                 来源汇总：成长记录 {record.sourceCounts.GROWTH_RECORD} 条，到校记录 {record.sourceCounts.ATTENDANCE_OVERVIEW} 条。
               </Text>

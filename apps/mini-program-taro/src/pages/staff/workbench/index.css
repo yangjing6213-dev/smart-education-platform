@@ -1,6 +1,6 @@
 .staff-workbench-page {
   min-height: 100vh;
-  padding: 34rpx 32rpx 72rpx;
+  padding: 34rpx 32rpx calc(22rpx + env(safe-area-inset-bottom));
   background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.16), transparent 24%), #f5f8ec;
 }
 
@@ -14,6 +14,7 @@
 
 .staff-brand-logo {
   display: block;
+  margin-left: 0;
   width: 340rpx;
   min-width: 0;
   height: 100rpx;
@@ -173,36 +174,75 @@
   border: 0;
 }
 
-.staff-footer-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
-  margin-top: 24rpx;
+.staff-menu {
+  margin-bottom: 18rpx;
 }
-
-.staff-footer-actions button {
-  width: 100%;
-  min-width: 0;
-  min-height: 112rpx;
-  height: auto;
+.staff-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10rpx;
+}
+page .staff-menu-grid button:not([size="mini"]) {
+  height: 100%;
+  min-height: 96rpx;
   margin: 0;
-  padding: 20rpx;
-  border: 1rpx solid #d9e3d0;
-  border-radius: 0;
+  padding: 12rpx 8rpx;
   background: #fff;
   color: #244b32;
-  box-shadow: none;
-  font-size: 28rpx;
-  font-weight: 600;
-  line-height: 1.5;
+  border: 1rpx solid #c5d7b8;
+  border-radius: 0;
+  font-size: 26rpx;
+  line-height: 1.4;
+}
+page .staff-menu-grid button.staff-menu-active:not([size="mini"]) {
+  background: #1c7039;
+  border-color: #1c7039;
+  color: #fff;
+}
+.staff-menu-grid button::after { border: 0; }
+.staff-menu-tip, .staff-sort-tools {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #53685a;
+}
+.staff-menu-tip { display: block; text-align: right; }
+.staff-sort-tools, .staff-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.staff-sort-tools button, .staff-progress-row button {
+  margin: 0;
+  color: #31583a;
+  background: #fff;
+  min-height: 88rpx;
+  line-height: 88rpx;
+}
+.staff-progress {
+  padding: 0 24rpx;
+  background: #fff;
+  border-radius: var(--mini-card-radius);
+}
+.staff-progress-row { padding: 20rpx 0; }
+.staff-progress-row + .staff-progress-row { border-top: 1rpx solid #d9e3d0; }
+.staff-progress-row > view {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 340px) {
+  .staff-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .staff-utility-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16rpx;
-  margin-top: 28rpx;
-  padding-top: 24rpx;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
   border-top: 1rpx solid #d9e3d0;
 }
 
@@ -213,7 +253,7 @@
 }
 
 .staff-footnote {
-  margin: 24rpx 8rpx 0;
+  margin: 14rpx 0 0;
   color: #53685a;
   font-size: 24rpx;
   line-height: 1.6;

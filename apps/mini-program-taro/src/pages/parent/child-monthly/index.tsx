@@ -238,6 +238,7 @@ export default function ParentChildMonthlyPage() {
                   {field.label}：{childMonthlyValueLabel(record.supplements[field.key])}
                 </Text>
               ))}
+              {record.supplements.reportNote ? <Text className="child-monthly-copy mini-saved-note">学园反馈：{record.supplements.reportNote}</Text> : null}
               <Text className="child-monthly-copy">
                 成长记录 {record.sourceCounts.GROWTH_RECORD} 条 · 到校记录 {record.sourceCounts.ATTENDANCE_OVERVIEW} 条
               </Text>

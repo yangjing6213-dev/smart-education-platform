@@ -1,5 +1,5 @@
 import { CampusSelector } from "../../components/campus-selector";
-import { Button, Image, Input, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Input, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useMemo, useState } from "react";
 import { useOrganizationPageSession } from "../../auth/runtime-session";
@@ -45,7 +45,6 @@ export default function AccountPage() {
   const inviteSession = useOrganizationPageSession();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState("");
-  const [tenantId, setTenantId] = useState("");
   const [usernameCurrentPassword, setUsernameCurrentPassword] = useState("");
   const [passwordCurrentPassword, setPasswordCurrentPassword] = useState("");
   const [newUsername, setNewUsername] = useState("");
@@ -54,6 +53,8 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const roles = inviteSession.snapshot.roles;
   const memberships = useMemo(() => account?.memberships.filter((item) => item.status === "ACTIVE") ?? [], [account]);
+  const selected = inviteSession.organization?.selected;
+  const tenantId = memberships.find(item => item.tenant_id === selected?.id)?.tenant_id;
   const hasOrganizationRole = memberships.some((item) => item.capabilities.some((value) =>
     ["memberships:manage", "care:write", "daily:create"].includes(value),
   ));
@@ -74,7 +75,6 @@ export default function AccountPage() {
         if (!isAccount(value)) throw new Error("账号资料格式不正确。");
         setAccount(value);
         setDisplayName(value.display_name);
-        setTenantId(value.memberships.find((item) => item.status === "ACTIVE")?.tenant_id ?? "");
         setMessage("账号已确认；角色、机构和校区范围由服务端管理。");
       } catch (error) {
         if (mounted) setMessage(errorMessage(error));
@@ -84,7 +84,7 @@ export default function AccountPage() {
   }, []);
 
   async function updateName() {
-    if (!displayName.trim()) return;
+    if (!displayName.trim() || (!canEditOwnName && !tenantId)) return;
     setBusy(true);
     try {
       if (canEditOwnName) {
@@ -164,13 +164,13 @@ export default function AccountPage() {
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>
           <View className="account-detail"><Text>账号状态</Text><Text>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</Text></View>
           <View className="account-detail"><Text>当前角色</Text><Text>{roles.map((role) => role === "PARENT" ? "家长" : role === "ADMIN" ? "管理员" : "老师").join(" · ")}</Text></View>
-          <View className="account-detail"><Text>机构范围</Text><Text>{memberships.length} 个有效范围，只读</Text></View>
+          <View className="account-detail"><Text>所属机构</Text><Text>{selected?.name || "暂未选择"}</Text></View>
         </View>
         <View className="account-card">
           <Text className="account-section-title">展示姓名</Text>
           <Text className="account-copy">{canEditOwnName ? "此姓名显示在当前账号的新页面和新操作中。" : "机构身份更名需要机构管理员审核，历史记录会保留原姓名快照。"}</Text>
           <Input className="account-input" value={displayName} maxlength={80} onInput={(event) => setDisplayName(event.detail.value)} placeholder="请输入展示姓名" />
-          {!canEditOwnName && memberships.length > 1 ? <Picker mode="selector" range={memberships.map((_, index) => `机构范围 ${index + 1}`)} value={Math.max(0, memberships.findIndex((item) => item.tenant_id === tenantId))} onChange={(event) => setTenantId(memberships[Number(event.detail.value)]?.tenant_id ?? "")}><View className="account-picker"><Text>申请所属机构：机构范围 {Math.max(1, memberships.findIndex((item) => item.tenant_id === tenantId) + 1)}</Text><Text>⌄</Text></View></Picker> : !canEditOwnName ? <Text className="account-copy">更名申请将提交至当前授权机构。</Text> : null}
+          {!canEditOwnName && <Text className="account-copy">{tenantId ? "更名申请将提交至所属机构。" : "请先选择有效的所属机构。"}</Text>}
           <Button className="account-primary" disabled={busy || !displayName.trim() || (!canEditOwnName && !tenantId)} onClick={() => void updateName()}>{canEditOwnName ? "保存姓名" : "提交更名申请"}</Button>
         </View>
         <View className="account-card">

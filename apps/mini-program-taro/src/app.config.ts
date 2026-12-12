@@ -20,6 +20,7 @@ export default defineAppConfig({
     "pages/admin/classes/index",
     "pages/admin/campus-people/index",
     "pages/staff/students/index",
+    "pages/staff/arrivals/index",
     "pages/parent/notices/index",
     "pages/parent/fees/index",
     "pages/parent/child-monthly/index",

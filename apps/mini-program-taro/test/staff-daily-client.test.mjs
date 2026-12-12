@@ -122,3 +122,22 @@ test("daily mutations reject invalid dates, versions, values, and report identif
   );
   assert.equal(requests, 0);
 });
+
+test("daily custom choices preserve only validated notes during write and read", async () => {
+  const create = requireFunction("createStaffDailyDraft");
+  const custom = { ...values, activity:"NONE", homework:"CUSTOM", followUp:"SEE_NOTE" };
+  const writes = [];
+  const post = async (_path, body) => {
+    writes.push(body);
+    return row({values:body.values});
+  };
+  for (const reportNote of ["", " ", "甲".repeat(501), "电话 13800000000", "https://example.com", 42]) {
+    await assert.rejects(create(post, "2026-10-25", { ...custom, reportNote }));
+  }
+  assert.equal(writes.length,0);
+  const note = "模拟工作，跟进作业订正";
+  const saved = await create(post, "2026-10-25", { ...custom, reportNote:" "+note+" " });
+  assert.deepEqual(writes[0].values, {...custom,reportNote:note});
+  assert.deepEqual(saved.values, writes[0].values);
+  assert.equal(daily.STAFF_DAILY_FIELDS.find(f=>f.key==="homework").label,"作业批改");
+});

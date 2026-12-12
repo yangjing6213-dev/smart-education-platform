@@ -1,0 +1,36 @@
+.arrivals-page {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  gap: 20rpx;
+}
+.arrivals-header, .arrivals-row, .arrivals-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+.arrivals-list {
+  padding: 0 24rpx;
+  background: #fff;
+  border-radius: var(--mini-card-radius);
+}
+.arrivals-row + .arrivals-row { border-top: 1rpx solid #d9e3d0; }
+.arrivals-pick {
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 0;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.arrivals-page button[size="mini"] {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 88rpx;
+  padding: 10rpx 18rpx;
+  margin: 0;
+  line-height: 68rpx;
+}
+.arrivals-submit {
+  position: sticky;
+  bottom: calc(12rpx + env(safe-area-inset-bottom));
+  z-index: 1;
+}

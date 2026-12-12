@@ -130,7 +130,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
         if (name === "react") return hooks;
         if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
         if (name === "@tarojs/components")
-          return { Button: "Button", Picker: "Picker", Text: "Text", View: "View" };
+          return { Button: "Button", Picker: "Picker", Textarea: "Textarea", Text: "Text", View: "View" };
         if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
         if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(facade, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("role-gate")) return roles;

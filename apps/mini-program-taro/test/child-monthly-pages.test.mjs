@@ -232,3 +232,20 @@ test("401仍沿用登录失效流程，不被班级诊断覆盖", async () => {
  assert.deepEqual(page.routes,["/pages/auth/login/index"]);
  assert.doesNotMatch(page.text(),/尚未分配负责班级/u);
 });
+
+test("individual reports accept excellent in all fields and preserve feedback",async()=>{
+  let record;
+  const page = await mountChildMonthlyPage("staff", {
+    get: async () => ({students:[{id:studentId,displayRef:"合成学生",classRef:"合成班级"}],records:record?[record]:[]}),
+    post: async (_path,body) => record = {...staffDraft,month:body.month,supplements:body.supplements},
+  });
+  await page.choose("student",0);
+  await page.choose("month","2026-10");
+  for(const key of Object.keys(supplements)) await page.choose(key,3);
+  const note="模拟阅读习惯保持良好";
+  page.nodes().find(node=>node.type==="Textarea").props.onInput({detail:{value:note}});
+  await page.click("保存月报草稿");
+  for(const key of Object.keys(supplements)) assert.equal(record.supplements[key],"EXCELLENT");
+  assert.equal(record.supplements.reportNote,note);
+  assert.match(page.text(),/学园反馈：模拟阅读习惯保持良好/u);
+});

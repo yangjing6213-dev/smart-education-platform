@@ -1,12 +1,14 @@
+import { readReportNote, reportNoteIssue } from "../staff-daily/report-note.ts";
 export type StaffMonthlyStatus =
   "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED" | "PUBLISHED" | "REVIEW_REQUIRED";
 export type StaffMonthlyAction = "edit" | "submit" | "confirm" | "return" | "publish";
-export type MonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP";
+export type MonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP" | "EXCELLENT" | "CUSTOM";
 export interface MonthlySupplements {
   readonly learningParticipation: MonthlySupplement;
   readonly dailyHabits: MonthlySupplement;
   readonly activityParticipation: MonthlySupplement;
   readonly familySchoolCollaboration: MonthlySupplement;
+  readonly reportNote?: string;
 }
 export interface StaffMonthlyRecord {
   readonly id: string;
@@ -35,6 +37,8 @@ const options = [
   { value: "KEEP_WATCHING", label: "保持关注" },
   { value: "PROGRESSING", label: "已有进步" },
   { value: "FOLLOW_UP", label: "需要跟进" },
+  { value: "EXCELLENT", label: "优秀肯定" },
+  { value: "CUSTOM", label: "自定义（填写补充说明）" },
 ] as const;
 export const STAFF_MONTHLY_FIELDS = [
   { key: "learningParticipation", label: "学习参与", options },
@@ -68,14 +72,23 @@ const positive = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const invalid = () => new Error("班级月度总结资料格式不正确，请刷新后重试。");
 
+function customChosen(values: Record<string, unknown> | MonthlySupplements) {
+  return STAFF_MONTHLY_FIELDS.map(field => field.key).some(key => values[key] === "CUSTOM");
+}
+
+export function monthlyNoteIssue(values: MonthlySupplements) {
+  return reportNoteIssue(values.reportNote, customChosen(values), "补充说明");
+}
+
 function parseSupplements(value: unknown, exact = false): MonthlySupplements {
   if (
     !object(value) ||
-    (exact && Object.keys(value).length !== STAFF_MONTHLY_FIELDS.length) ||
+    (exact && Object.keys(value).length - ("reportNote" in value ? 1 : 0) !== STAFF_MONTHLY_FIELDS.length) ||
     STAFF_MONTHLY_FIELDS.some(({ key }) => !options.some((option) => option.value === value[key]))
   )
     throw invalid();
   return {
+    ...readReportNote(value.reportNote, customChosen(value), "补充说明"),
     learningParticipation: value.learningParticipation as MonthlySupplement,
     dailyHabits: value.dailyHabits as MonthlySupplement,
     activityParticipation: value.activityParticipation as MonthlySupplement,

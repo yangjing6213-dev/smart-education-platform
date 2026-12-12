@@ -42,7 +42,7 @@ test("monthly route preserves every existing route and provides a permission-gat
   const config = fs.readFileSync(new URL("../src/app.config.ts", import.meta.url), "utf8");
   const paths = [...config.matchAll(/"(pages\/[^"]+)"/gu)].map((match) => match[1]);
   const previous = [
-    "admin/community", "admin/campus-people", "admin/classes", "staff/students", "parent/reviews", "visitor/teachers", "visitor/contact",
+    "admin/community", "admin/campus-people", "admin/classes", "staff/students", "staff/arrivals", "parent/reviews", "visitor/teachers", "visitor/contact",
     "visitor/home",
     "visitor/meals",
     "visitor/institution",
@@ -107,22 +107,22 @@ test("real month and fixed-choice events create, edit and submit a staff-interna
   page.render();
   assert.match(page.text(), /合成月度甲班|草稿/u);
   assert.doesNotMatch(page.text(), /00000000|家长可见|学生报告/u);
-  const oldSubmit = page.button("提交负责人审核").props.onClick;
+  const oldSubmit = page.button("提交审核").props.onClick;
   page.click("编辑草稿");
   page.change("dailyHabits", 2);
-  assert.equal(page.button("提交负责人审核").props.disabled, true);
+  assert.equal(page.button("提交审核").props.disabled, true);
   oldSubmit();
   await settle();
   assert.equal(page.calls.filter(([method]) => method === "POST").length, 1);
   page.click("保存修改");
   await settle();
   page.render();
-  assert.equal(page.button("提交负责人审核").props.disabled, false);
-  page.click("提交负责人审核");
+  assert.equal(page.button("提交审核").props.disabled, false);
+  page.click("提交审核");
   await settle();
   page.render();
   assert.match(page.text(), /待负责人审核/u);
-  assert.equal(page.button("提交负责人审核"), undefined);
+  assert.equal(page.button("提交审核"), undefined);
   assert.deepEqual(JSON.parse(JSON.stringify(page.calls.filter(([method]) => method !== "GET"))), [
     [
       "POST",
@@ -155,13 +155,13 @@ test("returned and outdated summaries save as drafts before submitting; reviewer
         return record;
       },
     });
-    assert.equal(page.button("提交负责人审核"), undefined);
+    assert.equal(page.button("提交审核"), undefined);
     page.click("核对并修改");
     page.change("activityParticipation", 2);
     page.click("保存修改");
     await settle();
     page.render();
-    assert.ok(page.button("提交负责人审核"));
+    assert.ok(page.button("提交审核"));
     assert.equal(page.calls.filter(([method]) => method === "POST").length, 0);
   }
   for (const [status, actions] of [
@@ -214,7 +214,7 @@ test("saving, editing and submitting keep the chosen month and put its record ah
   page.change("dailyHabits", 1);
   page.click("保存修改");
   await expectChosenMonth();
-  page.click("提交负责人审核");
+  page.click("提交审核");
   await expectChosenMonth();
   assert.match(page.text(), /待负责人审核/u);
   page.change("month", "2025-02");
@@ -320,7 +320,7 @@ test("the just-saved class is the first actionable record even when another clas
     rows().map((n) => n.props["data-monthly-row"]),
     [second.id, first.id],
   );
-  page.click("提交负责人审核");
+  page.click("提交审核");
   await settle();
   page.render();
   assert.equal(rows()[0].props["data-monthly-row"], second.id);
@@ -336,7 +336,7 @@ test("duplicate mutation clicks only write once and leaving discards late succes
       get: async () => listing([row()], false),
       post: () => pending.promise,
     });
-    const click = page.button("提交负责人审核").props.onClick;
+    const click = page.button("提交审核").props.onClick;
     click();
     click();
     await settle();
@@ -348,7 +348,7 @@ test("duplicate mutation clicks only write once and leaving discards late succes
     pending.resolve(row({ version: 2, status: "SUBMITTED", actions: [] }));
     await settle();
     page.render();
-    assert.doesNotMatch(page.text(), /合成月度甲班|已提交负责人审核/u);
+    assert.doesNotMatch(page.text(), /合成月度甲班|已提交审核/u);
     assert.equal(page.calls.filter(([method]) => method === "GET").length, 1);
     if (leave === "back") assert.deepEqual(page.routes, ["/pages/staff/workbench/index"]);
   }
@@ -467,7 +467,7 @@ test("month changes and invalid picker values do not bypass permissions; cancel 
   page.change("dailyHabits", "invalid");
   page.click("取消修改");
   assert.equal(page.button("保存总结草稿"), undefined);
-  assert.equal(page.button("提交负责人审核").props.disabled, false);
+  assert.equal(page.button("提交审核").props.disabled, false);
   assert.equal(page.calls.filter(([method]) => method !== "GET").length, 0);
 });
 
@@ -509,4 +509,32 @@ test("401仍沿用登录失效流程，不被班级诊断覆盖", async () => {
  }});
  assert.match(page.text(),/登录已过期，请重新登录。/u);
  assert.doesNotMatch(page.text(),/尚未分配负责班级/u);
+});
+
+test("custom class month needs a note, reopens it for editing", async () => {
+  let records = [];
+  const page = await mount({
+    get: async () => listing(records),
+    post: async (_path, body) => {
+      records = [row({month:body.month, supplements:body.supplements})];
+      return records[0];
+    },
+  });
+  page.change("month","2026-10");
+  page.change("activityParticipation",4);
+  page.click("保存总结草稿");
+  await settle();
+  page.render();
+  assert.equal(records.length,0);
+  assert.match(page.text(),/补充说明/u);
+  const note="模拟班级已完成整理";
+  page.nodes().find(node=>node.type==="Textarea").props.onInput({detail:{value:note}});
+  page.click("保存总结草稿");
+  await settle();
+  page.render();
+  assert.equal(records[0].supplements.reportNote,note);
+  assert.equal(records[0].supplements.activityParticipation,"CUSTOM");
+  assert.match(page.text(),/模拟班级已完成整理/u);
+  page.click("编辑草稿");
+  assert.equal(page.nodes().find(node=>node.type==="Textarea").props.value,note);
 });

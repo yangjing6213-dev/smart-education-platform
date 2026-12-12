@@ -1,5 +1,5 @@
 import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";
-import { Button, Picker, Text, View } from "@tarojs/components";
+import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
@@ -7,6 +7,7 @@ import { useOrganizationPageSession, type inviteSession } from "../../../auth/ru
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   STAFF_MONTHLY_FIELDS,
+  monthlyNoteIssue,
   createStaffMonthlyDraft,
   editStaffMonthlyDraft,
   loadStaffMonthlyReports,
@@ -196,7 +197,7 @@ export default function StaffMonthlyPage() {
               operation.form.supplements,
             );
             focusedRecordId = saved.id;
-            message = "总结草稿已保存，请核对后提交负责人审核。";
+            message = "总结草稿已保存，请核对后提交审核。";
           } else if (operation.action === "edit") {
             const saved = await editStaffMonthlyDraft(
               (path, body) => inviteSession.patchAuthenticated(path, body),
@@ -205,7 +206,7 @@ export default function StaffMonthlyPage() {
               operation.form.supplements,
             );
             focusedRecordId = saved.id;
-            message = "修改已保存，请核对后提交负责人审核。";
+            message = "修改已保存，请核对后提交审核。";
           } else {
             const submitted = await submitStaffMonthlyDraft(
               (path, body) => inviteSession.postAuthenticated(path, body),
@@ -213,7 +214,7 @@ export default function StaffMonthlyPage() {
               operation.record.version,
             );
             focusedRecordId = submitted.id;
-            message = "已提交负责人审核。";
+            message = "已提交审核。";
           }
         } catch (error) {
           if (statusCode(error) !== 409) throw error;
@@ -283,6 +284,8 @@ export default function StaffMonthlyPage() {
     updateForm({ month: record.month, supplements: { ...record.supplements } });
   }
   function save() {
+    const issue = monthlyNoteIssue(formRef.current.supplements);
+    if (issue) { updateView({ ...viewRef.current, message: issue }); return; }
     const record = editingRef.current;
     void perform(
       record
@@ -399,6 +402,17 @@ export default function StaffMonthlyPage() {
                 </Picker>
               </View>
             ))}
+          {showFields && (
+            <View className="staff-monthly-field">
+              <Text className="staff-monthly-label">补充说明</Text>
+              <Textarea className="mini-report-note" maxlength={500} value={form.supplements.reportNote ?? ""}
+                placeholder="填写本月工作内容或自定义选项说明，最多500字" disabled={context.current.busy}
+                onInput={event => {
+                  if (context.current.busy || !context.current.active) return;
+                  updateForm({ ...formRef.current, supplements: { ...formRef.current.supplements, reportNote: event.detail.value } });
+                }} />
+            </View>
+          )}
           {!showFields ? (
             <Text className="staff-monthly-copy">
               {selectedRecords.length
@@ -407,7 +421,7 @@ export default function StaffMonthlyPage() {
             </Text>
           ) : null}
           {editing ? (
-            <Text className="staff-monthly-copy">请先保存或取消修改，再提交负责人审核。</Text>
+            <Text className="staff-monthly-copy">请先保存或取消修改，再提交审核。</Text>
           ) : null}
           {showFields ? (
             <View className="staff-monthly-actions">
@@ -451,6 +465,7 @@ export default function StaffMonthlyPage() {
                   {field.label}：{staffMonthlyValueLabel(field.key, record.supplements[field.key])}
                 </Text>
               ))}
+              {record.supplements.reportNote ? <Text className="staff-monthly-copy mini-saved-note">补充说明：{record.supplements.reportNote}</Text> : null}
               <Text className="staff-monthly-copy">
                 来源汇总：成长记录 {record.sourceCounts.GROWTH_RECORD} 条，到校记录{" "}
                 {record.sourceCounts.ATTENDANCE_OVERVIEW} 条，工作日报{" "}
@@ -477,7 +492,7 @@ export default function StaffMonthlyPage() {
                     disabled={!!editing}
                     onClick={() => void perform({ action: "submit", record })}
                   >
-                    提交负责人审核
+                    提交审核
                   </Button>
                 ) : null}
               </View>

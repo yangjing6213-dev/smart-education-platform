@@ -200,7 +200,7 @@ test("monthly picker metadata supplies the same four strict supplement fields", 
     assert.ok(field.label);
     assert.deepEqual(
       field.options.map(({ value }) => value),
-      ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP"],
+      ["KEEP_WATCHING", "PROGRESSING", "FOLLOW_UP", "EXCELLENT", "CUSTOM"],
     );
     for (const option of field.options)
       assert.equal(operation("staffMonthlyValueLabel")(field.key, option.value), option.label);

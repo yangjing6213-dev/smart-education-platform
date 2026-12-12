@@ -21,6 +21,8 @@ test("account route is registered and accessible from both authenticated role ho
   assert.match(account, /inviteSession\.patchAuthenticated\("\/identity\/account\/username"/u);
   assert.match(account, /inviteSession\.postAuthenticated\("\/identity\/account\/password"/u);
   assert.match(account, /inviteSession\.postAuthenticated\("\/identity\/account\/logout-all"/u);
+  assert.match(account, /所属机构/u);
+  assert.doesNotMatch(account, /申请所属机构|机构范围/u);
   assert.match(account, /退出当前设备/u);
   assert.match(account, /退出所有设备/u);
   assert.doesNotMatch(account, /actor_id\s*:\s*account\.actor_id|tenant_id\s*:\s*.*input/u);

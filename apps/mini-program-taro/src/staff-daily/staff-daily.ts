@@ -1,3 +1,4 @@
+import { readReportNote, reportNoteIssue } from "./report-note.ts";
 import type { StaffDailyValues } from "../../../../packages/contracts/src/staff-daily";
 
 export type StaffDailyStatus = "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED";
@@ -28,7 +29,7 @@ export interface StaffDailyListing {
 type AuthenticatedGet = (path: string) => Promise<unknown>;
 type AuthenticatedPost = (path: string, body: unknown) => Promise<unknown>;
 type AuthenticatedPatch = (path: string, body: unknown) => Promise<unknown>;
-type DailyFieldKey = keyof StaffDailyValues;
+type DailyFieldKey = Exclude<keyof StaffDailyValues, "reportNote">;
 type DailyField = {
   readonly key: DailyFieldKey;
   readonly label: string;
@@ -43,15 +44,17 @@ export const STAFF_DAILY_FIELDS: readonly DailyField[] = [
       { value: "ARRIVED_AS_PLANNED", label: "按计划到校" },
       { value: "LATE", label: "较晚到校" },
       { value: "ABSENT", label: "未到校" },
+      { value: "CUSTOM", label: "自定义（填写补充说明）" },
     ],
   },
   {
     key: "homework",
-    label: "作业整理",
+    label: "作业批改",
     options: [
-      { value: "COMPLETED", label: "已完成整理" },
-      { value: "IN_PROGRESS", label: "正在整理" },
+      { value: "COMPLETED", label: "已完成批改" },
+      { value: "IN_PROGRESS", label: "正在批改" },
       { value: "NEEDS_SUPPORT", label: "需要协助" },
+      { value: "CUSTOM", label: "自定义（填写补充说明）" },
     ],
   },
   {
@@ -61,6 +64,8 @@ export const STAFF_DAILY_FIELDS: readonly DailyField[] = [
       { value: "PARTICIPATED", label: "参与活动" },
       { value: "OBSERVED", label: "观察活动" },
       { value: "NOT_RECORDED", label: "未记录" },
+      { value: "NONE", label: "无" },
+      { value: "CUSTOM", label: "自定义（填写补充说明）" },
     ],
   },
   {
@@ -70,6 +75,7 @@ export const STAFF_DAILY_FIELDS: readonly DailyField[] = [
       { value: "ROUTINE", label: "日常状态" },
       { value: "NEEDS_ATTENTION", label: "需要关注" },
       { value: "NEEDS_FOLLOW_UP", label: "需要跟进" },
+      { value: "CUSTOM", label: "自定义（填写补充说明）" },
     ],
   },
   {
@@ -79,6 +85,8 @@ export const STAFF_DAILY_FIELDS: readonly DailyField[] = [
       { value: "NONE", label: "暂无后续事项" },
       { value: "OBSERVE_TOMORROW", label: "明日继续观察" },
       { value: "OWNER_ATTENTION", label: "请负责人关注" },
+      { value: "SEE_NOTE", label: "查看补充说明" },
+      { value: "CUSTOM", label: "自定义（填写补充说明）" },
     ],
   },
 ];
@@ -117,13 +125,22 @@ function validDate(value: unknown): value is string {
 }
 
 function parseValues(value: unknown): StaffDailyValues {
-  if (!isObject(value) || !hasExactKeys(value, valueKeys))
+  if (!isObject(value) || !hasExactKeys(value, "reportNote" in value ? [...valueKeys, "reportNote"] : valueKeys))
     throw new Error("工作日报内容格式不正确。");
   for (const field of STAFF_DAILY_FIELDS) {
     if (!field.options.some((option) => option.value === value[field.key]))
       throw new Error("工作日报包含无效选项。");
   }
-  return value as unknown as StaffDailyValues;
+  const {reportNote, ...choices} = value;
+  return { ...choices, ...readReportNote(reportNote, needsNote(value), "补充说明") } as unknown as StaffDailyValues;
+}
+
+function needsNote(values: Record<string, unknown> | StaffDailyValues) {
+  return valueKeys.some(key => values[key] === "CUSTOM") || values.followUp === "SEE_NOTE";
+}
+
+export function dailyNoteIssue(values: StaffDailyValues) {
+  return reportNoteIssue(values.reportNote, needsNote(values), "补充说明");
 }
 
 function validateValues(value: StaffDailyValues): StaffDailyValues {
