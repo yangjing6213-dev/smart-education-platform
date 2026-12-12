@@ -2,15 +2,21 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
-import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
+import { WEBSITE_CAMPUS_COOKIE } from "../../packages/contracts/src/website-campus.ts";
+import {
+  browserApiModuleUrl,
+  resolveLocalTestDatabase,
+  resolveReleaseBrowserPaths,
+} from "./helpers/release-browser-paths.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
 const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/rc-a1652/run"),
+  builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined,
+  run = builds?.artifactRoot ?? resolve(root, "artifacts/rc-a1652/run"),
   config = resolveLocalTestDatabase();
 assert.equal(config.port, "56452");
 assert.equal(config.username, "a1652_web_e2e");
@@ -18,20 +24,17 @@ const { PrismaPg } = createRequire(resolve(root, "apps/api/package.json"))("@pri
 const { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
 const { PrismaClient } = await import(browserApiModuleUrl(root, "generated/prisma/client.js"));
 const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
-const { InviteAuthService, createInvitePasswordHash } = await import(
+const { createProductionApiOptions } = await import(
+  browserApiModuleUrl(root, "nest/production-api-options.js")
+);
+const { createInvitePasswordHash } = await import(
   browserApiModuleUrl(root, "nest/invite-auth.service.js")
 );
 const { managedAccountCapabilities } = await import(
   browserApiModuleUrl(root, "nest/invite-account.store.js")
 );
-const { PrismaInviteAccountStore } = await import(
-  browserApiModuleUrl(root, "nest/prisma-invite-account.store.js")
-);
 const { PrismaCampusDirectory } = await import(
   browserApiModuleUrl(root, "modules/directory/prisma-campus-directory.js")
-);
-const { PrismaAttendanceService } = await import(
-  browserApiModuleUrl(root, "modules/attendance/prisma-attendance.service.js")
 );
 const { PrivateDirectory } = await import(
   browserApiModuleUrl(root, "modules/directory/private-directory.js")
@@ -95,9 +98,16 @@ test(
         classRef: "虚构一班",
       },
     });
-    const codec = new PrivateDirectory(randomBytes(32)),
-      ops = new PrismaCampusDirectory(db, codec),
-      store = new PrismaInviteAccountStore(db, codec),
+    await db.organizationLicense.create({
+      data: {
+        tenantId: tenant,
+        features: ["core", "fees", "attendance"],
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    const directoryKey = randomBytes(32),
+      ops = new PrismaCampusDirectory(db, new PrivateDirectory(directoryKey)),
       password = "Synthetic2026",
       hash = await createInvitePasswordHash(password);
     const accounts = [
@@ -116,7 +126,6 @@ test(
         },
       ],
     }));
-    const auth = new InviteAuthService(accounts, undefined, undefined, store);
     const ctx = { tenantId: tenant, campusId: campus, actorId: adminId, role: "admin" };
     await ops.createClass(ctx, "虚构一班");
     await ops.createClass(ctx, "虚构二班");
@@ -142,17 +151,32 @@ test(
     await ops.student(ctx, removable, { ...input, name: "虚构误录学生" });
     await ops.student({ ...ctx, campusId: west }, randomUUID(), { ...input, name: "虚构滨海学生" });
     await ops.student(ctx, randomUUID(), { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
-    const api = await createApiApp({
-      inviteAuthService: auth,
-      campusDirectoryOperations: ops,
-      attendanceOperations: new PrismaAttendanceService(db),
-    });
+    // Use the same encrypted directory for setup and for the authenticated application.
+    const keyPath = resolve(run, "tls", "directory-" + randomUUID() + ".key");
+    await writeFile(keyPath, directoryKey.toString("base64"), { flag: "wx", mode: 0o600 });
+    let api;
+    try {
+      process.env.DIRECTORY_PRIVATE_KEY_FILE = keyPath;
+      api = await createApiApp(createProductionApiOptions(db, accounts));
+    } finally {
+      delete process.env.DIRECTORY_PRIVATE_KEY_FILE;
+      await unlink(keyPath);
+    }
     await api.listen(0, "127.0.0.1");
     t.after(() => api.close());
     const origin = await startRoleSites(
       t,
       "http://127.0.0.1:" + api.getHttpServer().address().port,
-      { root, run },
+      {
+        root,
+        run,
+        ...(builds
+          ? {
+              distDirs: { user: builds.userDistDirectory, admin: builds.adminDistDirectory },
+              adminTsconfig: "next.tsconfig.json",
+            }
+          : {}),
+      },
     );
     const browser = await chromium.launch({
       headless: true,
@@ -178,24 +202,29 @@ test(
     await admin.goto(origin + "/admin/campus-people");
     await admin.locator("[data-directory-state=READY]").waitFor();
     const current = admin.getByLabel("当前校区", { exact: true });
+    async function checkCampus(id, label, studentLabel) {
+      await admin.getByRole("heading", { name: studentLabel, exact: true }).waitFor();
+      await current.waitFor();
+      assert.equal(await current.inputValue(), id);
+      assert.equal(await current.locator("option:checked").innerText(), label);
+    }
     if ((await current.inputValue()) !== campus) {
       await current.selectOption(campus);
       await admin.waitForLoadState("domcontentloaded");
       await admin.locator("[data-directory-state=READY]").waitFor();
     }
-    await admin.getByRole("heading", { name: "四小校区", exact: true }).waitFor();
+    await checkCampus(campus, "四小校区", "虚构二班学生");
     assert.equal(await admin.getByText("虚构滨海学生", { exact: true }).count(), 0);
     await current.selectOption(west);
     await admin.waitForLoadState("domcontentloaded");
-    await admin.getByRole("heading", { name: "滨海校区", exact: true }).waitFor();
-    await admin.getByRole("heading", { name: "虚构滨海学生", exact: true }).waitFor();
+    await checkCampus(west, "滨海校区", "虚构滨海学生");
     assert.equal(
       await admin.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
       0,
     );
     await admin.getByLabel("当前校区", { exact: true }).selectOption(campus);
     await admin.waitForLoadState("domcontentloaded");
-    await admin.getByRole("heading", { name: "四小校区", exact: true }).waitFor();
+    await checkCampus(campus, "四小校区", "虚构二班学生");
     await admin.goto(origin + "/admin/accounts");
     await admin.getByRole("heading", { name: "创建账号", exact: true }).waitFor();
     await admin.getByLabel("所属校区", { exact: true }).selectOption(campus);
@@ -256,6 +285,10 @@ test(
     assert.equal(await arrivals.getByText(/虚构二班学生/u).count(), 0);
     for (const width of [390, 1280]) {
       await teacher.setViewportSize({ width, height: 900 });
+      await teacher.screenshot({
+        path: resolve(out, "arrivals-" + width + ".png"),
+        fullPage: true,
+      });
       assert.equal(
         await teacher.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
         false,
@@ -321,12 +354,16 @@ test(
     await admin.goto(origin + "/admin/campus-people");
     await admin.locator("[data-directory-state=READY]").waitFor();
     await admin.getByRole("button", { name: "老师名单", exact: true }).click();
-    const staffCard = admin.locator("[data-directory-staff='" + teacherId + "']");
+    const staffSelector = "[data-directory-staff='" + teacherId + "']";
+    const staffCard = admin.locator("[data-class-group='虚构一班'] " + staffSelector);
+    const extra = admin.locator("[data-class-group='虚构二班'] " + staffSelector);
     await staffCard.getByLabel("虚构二班", { exact: true }).check();
     await staffCard.getByRole("button", { name: "保存老师资料", exact: true }).click();
     await admin.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
     await teacher.reload();
     await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).waitFor();
+    assert.equal(await extra.count(), 1);
+    assert.equal(await extra.getByLabel("虚构二班", { exact: true }).isChecked(), true);
     await staffCard.getByLabel("虚构二班", { exact: true }).uncheck();
     await staffCard.getByRole("button", { name: "保存老师资料", exact: true }).click();
     await admin.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
@@ -336,8 +373,13 @@ test(
       await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
       0,
     );
+    assert.equal(await extra.count(), 0);
     const before = await contexts[0].cookies();
-    assert.equal(before.find((c) => c.name === "student_care_campus").httpOnly, true);
+    const selectedCampus = before.find((c) => c.name === WEBSITE_CAMPUS_COOKIE);
+    assert.ok(selectedCampus);
+    assert.equal(selectedCampus.httpOnly, true);
+    assert.equal(selectedCampus.sameSite, "Lax");
+    assert.ok(selectedCampus.value === campus);
     for (const width of [390, 1280]) {
       await admin.setViewportSize({ width, height: 900 });
       await admin.goto(origin + "/admin/campus-people");
@@ -361,6 +403,10 @@ test(
           parentOwnChildOnly: true,
           contactSynced: true,
           teacherArrivalConfirmedAndPersistent: true,
+          removedStudentArchived: true,
+          batchArrivalCount: 2,
+          withdrawalAndReregistration: true,
+          reassignmentCheckedInBothGroups: true,
           campusSwitchClearsPage: true,
           mobileWidths: [390, 1280],
           runtimeErrors: errors,
