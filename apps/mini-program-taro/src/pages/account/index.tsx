@@ -98,8 +98,11 @@ export default function AccountPage() {
         });
         setMessage("更名申请已提交，请等待机构管理员审核。");
       }
-    } catch (error) { setMessage(errorMessage(error)); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setMessage(canEditOwnName && isRecord(error) && error.statusCode === 403
+        ? "当前身份不能直接改名。兼任老师或管理员时，请切换到对应机构提交更名申请。"
+        : errorMessage(error));
+    } finally { setBusy(false); }
   }
 
   async function changeUsername() {

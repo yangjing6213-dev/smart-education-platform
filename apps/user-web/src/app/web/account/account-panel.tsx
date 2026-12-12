@@ -122,7 +122,9 @@ export function AccountPanel() {
       await loadAccount();
       setMessage("姓名已更新。其他设备将在下次读取时显示新姓名。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "姓名未能更新。");
+      setMessage(error instanceof Error && "status" in error && error.status === 403
+        ? "当前身份不能直接改名。兼任老师或管理员时，请切换到对应机构提交更名申请。"
+        : error instanceof Error ? error.message : "姓名未能更新。");
     } finally {
       setBusy(false);
     }

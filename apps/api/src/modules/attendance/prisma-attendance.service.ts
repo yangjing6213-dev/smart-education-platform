@@ -266,7 +266,10 @@ function staffProjection(
   row: IncludedRecord,
   scopes: readonly StaffScope[],
 ): AttendanceStaffProjection {
-  const correctionStatus = row.corrections[0]?.status ?? null;
+  const last = row.corrections[0];
+  // A review closes at requestVersion + 1. Later direct arrivals can be withdrawn independently.
+  const correctionStatus = last && (last.status === "PENDING" || row.version <= last.requestVersion + 1)
+    ? last.status : null;
   return {
     id: row.id,
     student_id: row.studentId,
@@ -315,7 +318,7 @@ async function staffRecord(
   const where = staffWhere(scopes);
   if (where.length === 0) return undefined;
   const row = await database.attendanceRecord.findFirst({
-    where: { id: recordId, OR: where },
+    where: { id: recordId, OR: where, student: { status: { not: "REMOVED" } } },
     include: recordInclude,
   });
   if (row === null) return undefined;
@@ -399,6 +402,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
     const rows = await this.prisma.attendanceRecord.findMany({
       where: {
         OR: where,
+        student: { status: { not: "REMOVED" } },
         ...(serviceDate ? { serviceDate: new Date(serviceDate + "T00:00:00.000Z") } : {}),
       },
       include: recordInclude,
@@ -674,7 +678,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
         });
         await addRevision(transaction, updated, "CORRECTION_REQUESTED");
         return staffProjection(updated, scopes);
-      }),
+      }, { isolationLevel: "Serializable" }),
     );
   }
 
@@ -753,7 +757,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
           input.action === "approve" ? "CORRECTION_APPROVED" : "CORRECTION_RETURNED",
         );
         return staffProjection(updated, scopes);
-      }),
+      }, { isolationLevel: "Serializable" }),
     );
   }
 

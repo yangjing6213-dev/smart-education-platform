@@ -644,6 +644,39 @@ test(
         "guardian",
       );
       assert.deepEqual(releasedParent.body.data, []);
+
+      // An independently reviewed correction and a later direct arrival have separate versions.
+      const activeUrl = api.baseUrl;
+      const amend = (action: string, body: object, actor = "writer") =>
+        requestJson(activeUrl, `/staff/attendance-records/${todayId}/${action}`, actor, "POST", body);
+      assert.equal((await amend("correction", {
+        version: 5,
+        reason: "EVENT_ENTRY_ERROR",
+        proposed: { status: "NOT_ARRIVED", arrival_time: null, departure_time: null },
+      })).status, 200);
+      assert.equal((await amend("review", { version: 6, action: "approve" }, "reviewer")).status, 200);
+      const again = await amend("arrive", { version: 7, time: "10:40" });
+      assert.equal(again.status, 200);
+      assert.equal((again.body.data as { correction_status: unknown }).correction_status, null);
+      assert.equal((await amend("withdraw", { version: 8 })).status, 200);
+
+      // Removed students are absent from staff actions even if the caller kept a prior record ID.
+      const removed = await prisma.student.updateMany({
+        where: { tenantId, campusId, id: studentId }, data: { status: "REMOVED" },
+      });
+      assert.equal(removed.count, 1);
+      const listed = await requestJson(activeUrl, "/staff/attendance-records", "writer");
+      assert.equal(listed.status, 200);
+      assert.ok(!(listed.body.data as { student_id: string }[]).some(row => row.student_id === studentId));
+      assert.equal((await requestJson(activeUrl, `/staff/attendance-records/${todayId}`, "writer")).status, 404);
+      assert.equal((await amend("correction", {
+        version: 9, reason: "LATE_ENTRY",
+        proposed: { status: "ARRIVED", arrival_time: "10:40", departure_time: null },
+      })).status, 404);
+      assert.equal((await amend("review", { version: 9, action: "approve" }, "reviewer")).status, 404);
+      assert.equal(await prisma.attendanceRecordRevision.count({
+        where: { tenantId, campusId, attendanceRecordId: todayId },
+      }), 9);
     } finally {
       await api?.close();
       if (connected) {
