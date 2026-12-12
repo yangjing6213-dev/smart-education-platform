@@ -138,9 +138,11 @@ export function StaffWorkbenchPanel() {
       </div>
       {attendanceEnabled && services.includes("/web/staff/attendance") && <StaffAttendanceSummary />}
       <div className={`${styles.toolbar} ${workbenchStyles.toolbar}`}>
-        <p className={styles.status} role="status" aria-live="polite">
-          {snapshot.message}
-        </p>
+        {snapshot.message && (
+          <p className={styles.status} role="status" aria-live="polite">
+            {snapshot.message}
+          </p>
+        )}
         {services.includes("/web/staff/attendance") && <a className={sharedStyles.secondaryButton} href="/web/staff/attendance">考勤打卡<DirectionIcon /></a>}
         {services.includes("/web/staff/students") ? <a className={sharedStyles.secondaryButton} href="/web/staff/students">班级学生名单</a> : null}
         {services.includes("/web/staff/binding") ? (
@@ -250,9 +252,7 @@ export function StaffWorkbenchPanel() {
         </div>
       ) : snapshot.status !== "READY" && !(snapshot.status === "BUSY" && snapshot.tasks.length > 0) ? (
         <p className={styles.stateCard}>正在读取分配给你的工作任务…</p>
-      ) : snapshot.tasks.length === 0 ? (
-        <p className={styles.stateCard}>当前没有分配给你的任务。</p>
-      ) : (
+      ) : snapshot.tasks.length === 0 ? null : (
         <div className={styles.recordList}>
           {snapshot.tasks.map((task, index) => {
             const claim = task.actions.includes("claim");

@@ -209,12 +209,28 @@ test("account updates persist and desktop and mobile navigation return each user
   assert.equal((await refreshed.json()).data.display_name, "模拟家长乙");
   await mkdir(artifacts, { recursive: true });
   const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
+  const assertWorkspaceLayout = async (role) => {
+    await waitForExpression(page, `document.querySelector('[data-workspace-role="${role}"] #site-navigation')`, "工作区导航已加载");
+    assert.equal(await evaluate(page, `document.querySelector('nav[aria-label="机构服务"], a[href="/web/organizations"]') === null`), true);
+    const chrome = await evaluate(page, `(() => {
+      const style = getComputedStyle(document.querySelector('.site-header'));
+      return [style.backgroundColor, style.borderBottomWidth,
+        ...Array.from(document.querySelectorAll('#site-footer .website-footer-group h2'), h => h.textContent)];
+    })()`);
+    assert.deepEqual(chrome, ["rgba(0, 0, 0, 0)", "0px", "帮助与服务", "合规条款"]);
+    assert.deepEqual(
+      await evaluate(page, `Array.from(document.querySelectorAll('#site-footer a'), a => a.getAttribute('href'))`),
+      ["/web/org/synthetic-school", "/web/org/synthetic-school", "/web/login", "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt"],
+    );
+  };
+  await assertWorkspaceLayout("parent");
   await capture(page, resolve(artifacts, "account-parent.png"), true);
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
   let returnLink = "#site-navigation a[href='/web/parent/home']";
   assert.equal(await evaluate(page, `document.querySelector("${returnLink}")?.textContent`), "家长首页");
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "家长从我的账号返回家长首页");
+  await assertWorkspaceLayout("parent");
   const staffLogin = await evaluate(page, `(async () => {
     await fetch('/api-local/identity/logout', { method: 'POST', credentials: 'same-origin' });
     return (await fetch('/api-local/identity/login', {
@@ -226,11 +242,13 @@ test("account updates persist and desktop and mobile navigation return each user
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
   returnLink = "#site-navigation a[href='/web/staff/workbench']";
+  await assertWorkspaceLayout("staff");
   await clickParentControl(page, ".menu-toggle");
   await waitForExpression(page, "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true'", "手机菜单可展开");
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "老师从账号直链返回工作台");
+  await assertWorkspaceLayout("staff");
   for (const path of ["/web/staff/care-review", "/web/visitor/day-flow"]) {
     await navigate(page, browser.baseUrl + path, "document.querySelector('#site-navigation')");
     assert.deepEqual(await evaluate(page, currentLinks), [path]);

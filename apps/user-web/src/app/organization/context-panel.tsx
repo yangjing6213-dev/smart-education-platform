@@ -19,9 +19,8 @@ import styles from "./organization.module.css";
 
 let documentOrganization: { id: string; reads: AbortController } | undefined;
 
-const IdentityBrand = createContext<
-  { name: string; slug: string; logo?: string | undefined } | undefined
->(undefined);
+type WebsiteBrand = { name: string; homeHref: string; logo?: string | undefined };
+const IdentityBrand = createContext<WebsiteBrand | undefined>(undefined);
 export function useOrganizationBrand() {
   return useContext(IdentityBrand);
 }
@@ -31,7 +30,7 @@ export function OrganizationDocument({
   children,
 }: {
   organizationId: string;
-  brand?: { name: string; slug: string; logo?: string | undefined };
+  brand?: WebsiteBrand;
   children: ReactNode;
 }) {
   const [leaving, setLeaving] = useState(false);
@@ -99,13 +98,13 @@ export function OrganizationDocument({
   }, [organizationId]);
   return leaving || boundId !== organizationId ? (
     <p className={styles.notice} role="status">
-      正在进入当前机构…
+      正在加载…
     </p>
   ) : (
     <IdentityBrand.Provider value={brand}>{children}</IdentityBrand.Provider>
   );
 }
-export function OrganizationBar({
+function OrganizationBar({
   org,
   status,
   owner = false,

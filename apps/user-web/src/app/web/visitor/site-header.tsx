@@ -112,7 +112,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
         <div className="site-header-inner">
           <a
             className="brand"
-            href={org?"/web/org/"+org.slug:"/home"}
+            href={org?.homeHref ?? "/home"}
             aria-label={(org?.name??"同芯学园")+"首页"}
           >
             {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.png"} alt={org?.name??"同芯学园"} />}
@@ -153,16 +153,20 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
 }
 
 export function SiteFooter() {
-  const org=useOrganizationBrand();
+  const brand = useOrganizationBrand();
+  const org = brand?.homeHref === "/home" ? undefined : brand;
+  const logo = safePublicAsset(org?.logo);
   return (
     <footer id="site-footer" className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-brand">
-          <a className="brand brand-footer" href={org?"/web/org/"+org.slug:"/home"} aria-label={(org?.name??"同芯学园")+"首页"}>
-            {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="footer-badge" src={safePublicAsset(org?.logo)??"/assets/footer-badge.png"} alt={org?.name??"同芯学园"} />}
+          <a className="brand brand-footer" href={org?.homeHref ?? "/home"} aria-label={(org?.name ?? "同芯学园") + "首页"}>
+            {!org ? <img className="footer-badge" src="/assets/footer-badge.png" alt="同芯学园" />
+              : logo ? <img className="brand-logo" src={logo} alt={org.name} />
+              : <strong>{org.name}</strong>}
           </a>
         </div>
-        {org ? <a href={"/web/org/"+org.slug}>机构公开资料</a> : <WebsiteFooterLinks />}
+        <WebsiteFooterLinks organizationHref={org?.homeHref} />
       </div>
     </footer>
   );

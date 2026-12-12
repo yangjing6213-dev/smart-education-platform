@@ -23,7 +23,7 @@
   color: var(--ws-ink);
   margin: 0;
 }
-[data-tongxin-web] .workspace-standard h2 {
+[data-tongxin-web] .workspace-standard h2:not(:where(.website-footer-group h2)) {
   font-size: 20px;
   line-height: 28px;
   font-weight: 700;
@@ -416,18 +416,14 @@
 .workspace-standard [aria-label="老师任务"] > a > svg:last-child {
   display: none;
 }
-.workspace-standard .site-footer {
-  padding: 24px 32px;
-  margin: 32px 0 0;
-  background: #fff;
+.workspace-standard:is([data-workspace-role="staff"], [data-workspace-role="parent"]) > .site-header {
+  background: transparent;
+  border: 0;
 }
-.workspace-standard .site-footer-inner {
-  max-inline-size: 1280px;
-  margin-inline: auto;
-}
-.workspace-standard .site-footer .footer-badge {
-  inline-size: 48px;
-  block-size: 48px;
+@media (max-width: 1120px) {
+  .workspace-standard:is([data-workspace-role="staff"], [data-workspace-role="parent"]) .site-navigation[data-open] {
+    background: #f4f7ed;
+  }
 }
 @media (min-width: 761px) and (max-width: 900px) {
   .workspace-standard.admin-layout {
@@ -598,7 +594,6 @@
 }
 .workspace-standard [data-page-hero] p { text-wrap: pretty; }
 .workspace-standard[data-workspace-role] > main :is(h2, h3) { text-wrap: pretty; }
-.workspace-standard[data-workspace-role] .site-footer { margin-block-start: 0; }
 @media (max-width: 600px) {
   [data-tongxin-web] .workspace-standard[data-workspace-role] > main { padding: 16px; }
   .workspace-standard .workspace-content,

@@ -670,7 +670,34 @@ test("institution administrators can create, suspend, and restore managed accoun
     await page.getByLabel("绑定学生",{exact:true}).selectOption("00000000-0000-4000-8000-000000000069");
     await page.getByLabel("与学生的关系（可自定义）",{exact:true}).fill("母亲");
     await page.getByLabel("家长联系电话",{exact:true}).fill("00000000000");
-    await page.getByLabel("我已核对学生与监护人关系，并已取得所需授权。",{exact:true}).check();
+    const consentText = "我已核对学生与监护人关系，并已取得所需授权。";
+    const consent = page.getByLabel(consentText, { exact: true });
+    const consentLabel = page.getByText(consentText, { exact: true });
+    for (const width of [390, 1365]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (width === 390) await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
+      const layout = await consent.evaluate((input) => {
+        const box = input.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(input.labels[0].lastChild);
+        const [first, ...rest] = range.getClientRects();
+        return {
+          offset: box.top + box.height / 2 - first.top - first.height / 2,
+          gap: first.left - box.right,
+          aligned: rest.every(line => Math.abs(line.left - first.left) < 1),
+        };
+      });
+      if (process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR) {
+        await mkdir(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR, { recursive: true });
+        await consentLabel.screenshot({
+          animations: "disabled",
+          path: resolve(process.env.ADMIN_ACCOUNTS_EVIDENCE_DIR, `consent-${width}.png`),
+        });
+      }
+      assert.ok(Math.abs(layout.offset) <= 2 && layout.gap >= 8 && layout.aligned, JSON.stringify({width, ...layout}));
+    }
+    await consentLabel.click();
+    assert.ok(await consent.isChecked());
     const createRegion = page.getByRole("region", { name: "创建账号", exact: true });
     const create = createRegion.getByRole("button", { name: "创建账号", exact: true });
     const error = createRegion.getByRole("alert");

@@ -218,7 +218,7 @@ export class InviteStaffTaskClient {
       this.value = {
         status: "READY",
         tasks: value.tasks,
-        message: value.tasks.length ? "工作任务已更新。" : "当前没有分配给你的任务。",
+        message: value.tasks.length ? "工作任务已更新。" : "",
       };
     } catch (cause) {
       if (generation === this.generation) this.fail(statusOf(cause));

@@ -5,8 +5,8 @@ import { AccountPanel } from "./account-panel";
 import { requireWebsiteIdentity } from "../../website-session";
 import { WebsiteIdentityProvider } from "../website-session-context";
 import { apiOrigin } from "../../api-local/[...path]/handler";
-import { OrganizationBar, OrganizationDocument } from "../../organization/context-panel";
-import { organizationAccess } from "../../organization/workbench-access";
+import { OrganizationDocument } from "../../organization/context-panel";
+import { organizationAccess, organizationWebsiteBrand } from "../../organization/workbench-access";
 
 export const metadata: Metadata = {
   title: "我的账号",
@@ -18,8 +18,7 @@ export default async function AccountPage() {
   const identity = await requireWebsiteIdentity(undefined,org.id);
   if(identity.role==="admin")redirect("/admin/account");
   return (
-    <OrganizationDocument organizationId={org.id} brand={{name:status.brand?.name||org.name,slug:org.slug,logo:status.brand?.logo}}><WebsiteIdentityProvider value={identity}><div className="workspace-standard" data-workspace-role={identity.role}>
-      <OrganizationBar org={org} status={status}/>
+    <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, status.brand)}><WebsiteIdentityProvider value={identity}><div className="workspace-standard" data-workspace-role={identity.role}>
       <SiteHeader active="account" />
       <main id="main-content" className="page-shell">
         <AccountPanel />

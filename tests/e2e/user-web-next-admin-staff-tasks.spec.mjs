@@ -1226,7 +1226,11 @@ test(
     assert.ok(
       await evaluate(
         staff.page,
-        "document.querySelector('[data-staff-workbench-state]').innerText.includes('当前没有分配给你的任务')",
+        `(() => {
+          const panel = document.querySelector('[data-staff-workbench-state="READY"]');
+          return panel && !panel.innerText.includes('当前没有分配给你的任务') &&
+            Boolean(panel.querySelector('[data-staff-workbench-refresh]:enabled'));
+        })()`,
       ),
     );
 

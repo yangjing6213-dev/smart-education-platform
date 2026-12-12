@@ -1,3 +1,18 @@
+### 老师和家长网站导航与页尾（2026-12-12）
+
+- 同上一节账号确认和机构栏合并发布，基线 `7f7f08412`。上方主导航去白底和外框，页尾复用首页模板，机构品牌与联系入口按当前授权隔离。空任务不显示重复提示，保留有任务、载入、错误和刷新。仅发布已有两套网站，不改 API、网关、数据库或小程序。
+- MODIFY `apps/user-web/src/app/web/visitor/site-header.tsx`、`apps/user-web/src/app/organization/context-panel.tsx`、`apps/user-web/src/app/web/account/page.page.tsx`、`apps/user-web/src/app/web/parent/layout.page.tsx`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/user-web/src/app/web/usage-guide/page.page.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx`、`apps/user-web/src/local-synthetic/invite-staff-task-client.ts`、`packages/brand-assets/website-navigation.tsx`、`packages/brand-assets/workspace-standard.css`、`apps/user-web/test/next-user-web-account-browser.mjs`、`tests/e2e/user-web-next-admin-staff-tasks.spec.mjs`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。无新增产品文件。
+- 先运行账号、角色、任务浏览器检查及 15 项发布矩阵，核验同包小程序和目标分支。正式操作仅更新两个网页服务，保留旧版回滚，检查访问和受保护页面跳转。
+
+### 账号确认行与老师、家长工作台（2026-12-12）
+
+- MODIFY `apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/user-web/src/app/web/parent/layout.page.tsx`、`apps/user-web/src/app/web/account/page.page.tsx`、`apps/user-web/src/app/organization/context-panel.tsx`、`apps/user-web/test/next-user-web-account-browser.mjs`。移除老师和家长工作区及我的账号顶部机构栏，保留品牌、登录选择、停服切换和授权校验。用模拟身份检查两类工作台与我的账号，回退仅撤销对应展示调整和断言。
+
+- MODIFY `apps/admin-web/src/app/admin/accounts/managed-accounts.module.css`、`apps/admin-web/test/next-admin-shell-browser.mjs`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。无新增产品文件。
+- 仅调整创建家长账号的确认行，保留必选校验和点击文字勾选。用模拟账号在桌面及窄屏检查首行居中、文本间距与续行缩进。回退仅撤销该行样式及对应断言。
+- 本地复核基线 `7f7f08412`。旧构建重现两项问题，调整后两个网页应用的 `next:build`、管理端账号创建用例及用户端账号导航两项用例通过。在隔离数据下检查 1365px 和 390px 两个宽度，老师 36 项、家长 24 项均未出现顶部机构栏，多机构登录选择 2 项正常。结果见 `artifacts/consent-ui-20261212/roles/verification/summary.json`，确认行截图见 `artifacts/consent-ui-20261212/verified/create/`。
+- 变更的 TSX 及用户端测试通过 ESLint。管理端原浏览器测试文件有 16 条既有提示，已与基线逐条比较，规则、信息和对应源代码均相同。本轮未推送或部署。
+
 ### 全站延续工作台设计与发布（2026-12-12）
 
 - 继承下节的本地写集，继续管理员、平台所有者、老师、家长、机构展示与访客各路由。按确认的 Oil UI 方向改善页面层级、操作区、列表、表单与移动端导航。保留品牌、权限、内容与业务接口。

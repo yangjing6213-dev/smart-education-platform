@@ -77,17 +77,17 @@ export function WebsiteInbox({
 }
 
 
-export function WebsiteFooterLinks() {
+export function WebsiteFooterLinks({ organizationHref }: { readonly organizationHref?: string | undefined }) {
   return (
     <nav className="website-footer-links" aria-label="帮助与条款">
       <div className="website-footer-group">
         <h2>帮助与服务</h2>
-        <a href="/web/visitor/contact#faq">常见问题与联系</a>
+        <a href={organizationHref ?? "/web/visitor/contact#faq"}>{organizationHref ? "机构公开资料" : "常见问题与联系"}</a>
         <a href="/web/login">账号登录</a>
       </div>
       <div className="website-footer-group">
         <h2>合规条款</h2>
-        <a href="/web/visitor/terms">字体与版权</a>
+        <a href={organizationHref ? "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt" : "/web/visitor/terms"}>字体与版权</a>
       </div>
     </nav>
   );
