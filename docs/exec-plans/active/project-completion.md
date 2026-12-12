@@ -1,10 +1,14 @@
 ### 双端工作台、到校、报告及所属机构（2026-12-13）
 
+- 补充 MODIFY `apps/mini-program-taro/test/home-header-navigation.test.mjs`、`docs/user-guides/mini-program.md`、`packages/contracts/src/mini-usage-guide.ts`。
+
+- 补充 MODIFY `packages/contracts/src/website-role.ts`、`apps/admin-web/test/staff-daily-invite-client.test.mjs`、`apps/admin-web/test/monthly-feedback-invite-client.test.mjs`。
+
 - 以 `3384490f6` 为基线，先验证工作台布局、进度和机构名称，再验证学生归档、批量到校、撤回及报告，最后执行完整发布矩阵、同包工具检查和目标核对。授权范围为检查通过后网站推送部署和小程序上传提审。新增正式迁移及权限须单独确认。仅使用隔离模拟资料，不删除生产记录。
 - 自由描述和规范业务选项分开，受限下拉支持在有效选项内自定义查找和排序，不新增无权限的对象或流程状态。菜单顺序仅在当前设备保存。
 - 分支隔离实施，详细写集见下方及同一活动计划。仅取列出的实际变更，生成文件去除无关差异。回退到上次应用与网站构建，已增加的可空字段和枚举先保留，不破坏历史。
 - MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/user-web/src/app/web/staff/staff-navigation.tsx`、`apps/user-web/src/app/web/staff/workbench/page.page.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx`、`apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css`、`apps/user-web/src/app/web/staff/layout.page.tsx`、`apps/user-web/src/app/web/website-session-context.tsx`、`apps/user-web/src/app/website-session.ts`、`apps/user-web/src/app/web/account/account-panel.tsx`、`apps/admin-web/src/app/admin/account/account-panel.tsx`、`apps/admin-web/src/app/admin-shell.tsx`、`apps/user-web/src/app/organization/context-panel.tsx`、`apps/user-web/src/styles/user-web.css`、`packages/brand-assets/web-interface.css`、`packages/brand-assets/workspace-standard.css`、`apps/user-web/src/app/layout.page.tsx`、`apps/admin-web/src/app/layout.page.tsx`、`tests/e2e/organization-licensing-browser.spec.mjs`、`apps/api/src/generated/prisma/enums.ts`、`apps/api/src/generated/prisma/internal/class.ts`、`apps/api/src/generated/prisma/internal/prismaNamespace.ts`、`apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts`、`apps/api/src/generated/prisma/models/StaffDailyReport.ts`、`apps/api/src/generated/prisma/models/ChildMonthlyReport.ts`、`apps/api/src/generated/prisma/models/MonthlyFeedbackReport.ts`。
-- CREATE `packages/brand-assets/select-tools.tsx`、`apps/user-web/src/app/web/staff/workbench/work-progress.tsx`。
+- CREATE `apps/user-web/src/app/select-tools.tsx`、`apps/user-web/src/app/web/staff/workbench/work-progress.tsx`。
 
 #### mini
 

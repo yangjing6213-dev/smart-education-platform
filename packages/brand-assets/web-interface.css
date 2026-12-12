@@ -234,7 +234,7 @@
 }
 
 .website-footer-group h2 {
-  margin: 0 0 16px;
+  margin: 0 0 6px;
   font-size: 15px;
   font-weight: 650;
   line-height: 1.6;
@@ -243,7 +243,7 @@
 .website-footer-group a {
   display: block;
   inline-size: fit-content;
-  margin-block: 12px;
+  margin-block: 4px 0;
   color: inherit;
   font-size: 14px;
   line-height: 1.6;
@@ -262,8 +262,8 @@
 
 .footer-badge {
   display: block;
-  inline-size: 6rem;
-  block-size: 6rem;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
   object-fit: contain;
 }
 
@@ -286,7 +286,7 @@
 }
 
 @media (max-width: 600px) {
-  .footer-badge { inline-size: 4.5rem; block-size: 4.5rem; }
+  .footer-badge { inline-size: 3rem; block-size: 3rem; }
 }
 
 /* A1.652: shared title-card geometry, forms and photographic community content. */

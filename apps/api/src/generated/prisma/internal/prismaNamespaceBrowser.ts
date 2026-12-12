@@ -1118,6 +1118,7 @@ export const MonthlyFeedbackReportScalarFieldEnum = {
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
   updatedAt: 'updatedAt',
+  reportNote: 'reportNote',
   discardedAt: 'discardedAt'
 } as const
 
@@ -1159,6 +1160,7 @@ export const ChildMonthlyReportScalarFieldEnum = {
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
   updatedAt: 'updatedAt',
+  reportNote: 'reportNote',
   discardedAt: 'discardedAt'
 } as const
 
@@ -1212,6 +1214,7 @@ export const StaffDailyReportScalarFieldEnum = {
   reviewedByMembershipId: 'reviewedByMembershipId',
   updatedByMembershipId: 'updatedByMembershipId',
   updatedAt: 'updatedAt',
+  reportNote: 'reportNote',
   discardedAt: 'discardedAt'
 } as const
 

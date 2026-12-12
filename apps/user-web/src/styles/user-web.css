@@ -1419,13 +1419,13 @@ details p {
 .site-footer-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 50px;
-  padding-block: 86px 60px;
-  border-block-start: 1px solid var(--line);
+  gap: 24px;
+  align-items: center;
+  padding-block: 22px;
 }
 
 .brand-footer {
-  margin-block-end: 24px;
+  margin-block-end: 0;
 }
 
 .footer-description {
@@ -1566,7 +1566,7 @@ details p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .site-footer-inner {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .internal-navigation {
@@ -1680,8 +1680,8 @@ details p {
   }
   .site-footer-inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding-block: 60px 34px;
+    gap: 12px;
+    padding-block: 16px;
   }
 
   .internal-main {

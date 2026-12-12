@@ -19,6 +19,7 @@ export default function StaffWorkbenchPage() {
       <SiteHeader active="staff-workbench" />
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
+          <StaffNavigation active="workbench" />
           <header className={workbenchStyles.heading} data-page-hero>
             <div>
               <h1>老师工作台</h1>
@@ -28,7 +29,6 @@ export default function StaffWorkbenchPage() {
           </header>
           <WebsitePeopleSearch role="staff" />
           <div className={layoutStyles.staffLayout}>
-            <StaffNavigation active="workbench" />
             <StaffWorkbenchPanel />
           </div>
         </div>

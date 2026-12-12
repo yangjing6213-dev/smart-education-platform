@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { websiteCampusHeaders } from "@student-care/contracts";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,7 +10,9 @@ import {
 } from "@student-care/contracts";
 import { apiOrigin } from "./api-local/[...path]/handler";
 
-export async function readWebsiteIdentity(organizationId?:string): Promise<WebsiteIdentity | null> {
+type SessionIdentity = WebsiteIdentity & { readonly menuKey?: string };
+
+export async function readWebsiteIdentity(organizationId?:string): Promise<SessionIdentity | null> {
   const cookieStore = await cookies();
   const session = readWebsiteSession(cookieStore.toString(), "student_care_local_session");
   if (!session) return null;
@@ -38,10 +41,15 @@ export async function readWebsiteIdentity(organizationId?:string): Promise<Websi
   const payload: unknown = await response.json();
   const value =
     typeof payload === "object" && payload !== null && "data" in payload ? payload.data : null;
-  return resolveWebsiteIdentity(value);
+  const identity = resolveWebsiteIdentity(value);
+  if (identity?.role === "staff" && organizationId && value && typeof value === "object" && "actor_id" in value && typeof value.actor_id === "string") {
+    const menuKey = createHash("sha256").update(organizationId + ":" + value.actor_id).digest("hex").slice(0, 32);
+    return { ...identity, menuKey };
+  }
+  return identity;
 }
 
-export async function requireWebsiteIdentity(role?: WebsiteRole,organizationId?:string): Promise<WebsiteIdentity> {
+export async function requireWebsiteIdentity(role?: WebsiteRole,organizationId?:string): Promise<SessionIdentity> {
   const identity = await readWebsiteIdentity(organizationId);
   if (!identity) redirect("/web/login");
   if (role !== undefined && identity.role !== role) redirect(identity.workbenchHref);

@@ -51,6 +51,7 @@ export type StaffDailyReportMinAggregateOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
+  reportNote: string | null
   discardedAt: Date | null
 }
 
@@ -71,6 +72,7 @@ export type StaffDailyReportMaxAggregateOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
+  reportNote: string | null
   discardedAt: Date | null
 }
 
@@ -91,6 +93,7 @@ export type StaffDailyReportCountAggregateOutputType = {
   reviewedByMembershipId: number
   updatedByMembershipId: number
   updatedAt: number
+  reportNote: number
   discardedAt: number
   _all: number
 }
@@ -121,6 +124,7 @@ export type StaffDailyReportMinAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  reportNote?: true
   discardedAt?: true
 }
 
@@ -141,6 +145,7 @@ export type StaffDailyReportMaxAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  reportNote?: true
   discardedAt?: true
 }
 
@@ -161,6 +166,7 @@ export type StaffDailyReportCountAggregateInputType = {
   reviewedByMembershipId?: true
   updatedByMembershipId?: true
   updatedAt?: true
+  reportNote?: true
   discardedAt?: true
   _all?: true
 }
@@ -268,6 +274,7 @@ export type StaffDailyReportGroupByOutputType = {
   reviewedByMembershipId: string | null
   updatedByMembershipId: string
   updatedAt: Date
+  reportNote: string | null
   discardedAt: Date | null
   _count: StaffDailyReportCountAggregateOutputType | null
   _avg: StaffDailyReportAvgAggregateOutputType | null
@@ -311,6 +318,7 @@ export type StaffDailyReportWhereInput = {
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"StaffDailyReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
+  reportNote?: Prisma.StringNullableFilter<"StaffDailyReport"> | string | null
   discardedAt?: Prisma.DateTimeNullableFilter<"StaffDailyReport"> | Date | string | null
   campus?: Prisma.XOR<Prisma.CampusScalarRelationFilter, Prisma.CampusWhereInput>
   createdBy?: Prisma.XOR<Prisma.MembershipCampusScalarRelationFilter, Prisma.MembershipCampusWhereInput>
@@ -341,6 +349,7 @@ export type StaffDailyReportOrderByWithRelationInput = {
   reviewedByMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reportNote?: Prisma.SortOrderInput | Prisma.SortOrder
   discardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   campus?: Prisma.CampusOrderByWithRelationInput
   createdBy?: Prisma.MembershipCampusOrderByWithRelationInput
@@ -375,6 +384,7 @@ export type StaffDailyReportWhereUniqueInput = Prisma.AtLeast<{
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"StaffDailyReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
+  reportNote?: Prisma.StringNullableFilter<"StaffDailyReport"> | string | null
   discardedAt?: Prisma.DateTimeNullableFilter<"StaffDailyReport"> | Date | string | null
   campus?: Prisma.XOR<Prisma.CampusScalarRelationFilter, Prisma.CampusWhereInput>
   createdBy?: Prisma.XOR<Prisma.MembershipCampusScalarRelationFilter, Prisma.MembershipCampusWhereInput>
@@ -405,6 +415,7 @@ export type StaffDailyReportOrderByWithAggregationInput = {
   reviewedByMembershipId?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reportNote?: Prisma.SortOrderInput | Prisma.SortOrder
   discardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.StaffDailyReportCountOrderByAggregateInput
   _avg?: Prisma.StaffDailyReportAvgOrderByAggregateInput
@@ -433,6 +444,7 @@ export type StaffDailyReportScalarWhereWithAggregatesInput = {
   reviewedByMembershipId?: Prisma.UuidNullableWithAggregatesFilter<"StaffDailyReport"> | string | null
   updatedByMembershipId?: Prisma.UuidWithAggregatesFilter<"StaffDailyReport"> | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"StaffDailyReport"> | Date | string
+  reportNote?: Prisma.StringNullableWithAggregatesFilter<"StaffDailyReport"> | string | null
   discardedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"StaffDailyReport"> | Date | string | null
 }
 
@@ -448,6 +460,7 @@ export type StaffDailyReportCreateInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -478,6 +491,7 @@ export type StaffDailyReportUncheckedCreateInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -499,6 +513,7 @@ export type StaffDailyReportUpdateInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -529,6 +544,7 @@ export type StaffDailyReportUncheckedUpdateInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -555,6 +571,7 @@ export type StaffDailyReportCreateManyInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
 }
 
@@ -570,6 +587,7 @@ export type StaffDailyReportUpdateManyMutationInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -590,6 +608,7 @@ export type StaffDailyReportUncheckedUpdateManyInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -626,6 +645,7 @@ export type StaffDailyReportCountOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reportNote?: Prisma.SortOrder
   discardedAt?: Prisma.SortOrder
 }
 
@@ -650,6 +670,7 @@ export type StaffDailyReportMaxOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reportNote?: Prisma.SortOrder
   discardedAt?: Prisma.SortOrder
 }
 
@@ -670,6 +691,7 @@ export type StaffDailyReportMinOrderByAggregateInput = {
   reviewedByMembershipId?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reportNote?: Prisma.SortOrder
   discardedAt?: Prisma.SortOrder
 }
 
@@ -970,6 +992,7 @@ export type StaffDailyReportCreateWithoutCampusInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsReviewedInput
@@ -997,6 +1020,7 @@ export type StaffDailyReportUncheckedCreateWithoutCampusInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1052,6 +1076,7 @@ export type StaffDailyReportScalarWhereInput = {
   reviewedByMembershipId?: Prisma.UuidNullableFilter<"StaffDailyReport"> | string | null
   updatedByMembershipId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   updatedAt?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
+  reportNote?: Prisma.StringNullableFilter<"StaffDailyReport"> | string | null
   discardedAt?: Prisma.DateTimeNullableFilter<"StaffDailyReport"> | Date | string | null
 }
 
@@ -1067,6 +1092,7 @@ export type StaffDailyReportCreateWithoutCreatedByInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   reviewedBy?: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsReviewedInput
@@ -1093,6 +1119,7 @@ export type StaffDailyReportUncheckedCreateWithoutCreatedByInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1124,6 +1151,7 @@ export type StaffDailyReportCreateWithoutReviewedByInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1150,6 +1178,7 @@ export type StaffDailyReportUncheckedCreateWithoutReviewedByInput = {
   createdByMembershipId: string
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1181,6 +1210,7 @@ export type StaffDailyReportCreateWithoutUpdatedByInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1207,6 +1237,7 @@ export type StaffDailyReportUncheckedCreateWithoutUpdatedByInput = {
   createdByMembershipId: string
   reviewedByMembershipId?: string | null
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1286,6 +1317,7 @@ export type StaffDailyReportCreateWithoutAuditEventsInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1315,6 +1347,7 @@ export type StaffDailyReportUncheckedCreateWithoutAuditEventsInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1351,6 +1384,7 @@ export type StaffDailyReportUpdateWithoutAuditEventsInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1380,6 +1414,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAuditEventsInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1400,6 +1435,7 @@ export type StaffDailyReportCreateWithoutWorkTaskSourcesInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1429,6 +1465,7 @@ export type StaffDailyReportUncheckedCreateWithoutWorkTaskSourcesInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
   careRecordSources?: Prisma.StaffDailyReportCareRecordSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1465,6 +1502,7 @@ export type StaffDailyReportUpdateWithoutWorkTaskSourcesInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1494,6 +1532,7 @@ export type StaffDailyReportUncheckedUpdateWithoutWorkTaskSourcesInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
   careRecordSources?: Prisma.StaffDailyReportCareRecordSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1514,6 +1553,7 @@ export type StaffDailyReportCreateWithoutAttendanceSourcesInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1543,6 +1583,7 @@ export type StaffDailyReportUncheckedCreateWithoutAttendanceSourcesInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   careRecordSources?: Prisma.StaffDailyReportCareRecordSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1579,6 +1620,7 @@ export type StaffDailyReportUpdateWithoutAttendanceSourcesInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1608,6 +1650,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAttendanceSourcesInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   careRecordSources?: Prisma.StaffDailyReportCareRecordSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1628,6 +1671,7 @@ export type StaffDailyReportCreateWithoutCareRecordSourcesInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1657,6 +1701,7 @@ export type StaffDailyReportUncheckedCreateWithoutCareRecordSourcesInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1693,6 +1738,7 @@ export type StaffDailyReportUpdateWithoutCareRecordSourcesInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1722,6 +1768,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCareRecordSourcesInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1742,6 +1789,7 @@ export type StaffDailyReportCreateWithoutPickupRecordSourcesInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1771,6 +1819,7 @@ export type StaffDailyReportUncheckedCreateWithoutPickupRecordSourcesInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1807,6 +1856,7 @@ export type StaffDailyReportUpdateWithoutPickupRecordSourcesInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1836,6 +1886,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupRecordSourcesInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1856,6 +1907,7 @@ export type StaffDailyReportCreateWithoutPickupExceptionSourcesInput = {
   status?: $Enums.StaffDailyStatus
   version?: number
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   campus: Prisma.CampusCreateNestedOneWithoutStaffDailyReportsInput
   createdBy: Prisma.MembershipCampusCreateNestedOneWithoutStaffDailyReportsCreatedInput
@@ -1885,6 +1937,7 @@ export type StaffDailyReportUncheckedCreateWithoutPickupExceptionSourcesInput = 
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedCreateNestedManyWithoutReportInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedCreateNestedManyWithoutReportInput
@@ -1921,6 +1974,7 @@ export type StaffDailyReportUpdateWithoutPickupExceptionSourcesInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -1950,6 +2004,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupExceptionSourcesInput = 
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -1973,6 +2028,7 @@ export type StaffDailyReportCreateManyCampusInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
 }
 
@@ -1988,6 +2044,7 @@ export type StaffDailyReportUpdateWithoutCampusInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutStaffDailyReportsReviewedNestedInput
@@ -2015,6 +2072,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCampusInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -2039,6 +2097,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutCampusInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -2056,6 +2115,7 @@ export type StaffDailyReportCreateManyCreatedByInput = {
   reviewedByMembershipId?: string | null
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
 }
 
@@ -2073,6 +2133,7 @@ export type StaffDailyReportCreateManyReviewedByInput = {
   createdByMembershipId: string
   updatedByMembershipId: string
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
 }
 
@@ -2090,6 +2151,7 @@ export type StaffDailyReportCreateManyUpdatedByInput = {
   createdByMembershipId: string
   reviewedByMembershipId?: string | null
   updatedAt?: Date | string
+  reportNote?: string | null
   discardedAt?: Date | string | null
 }
 
@@ -2105,6 +2167,7 @@ export type StaffDailyReportUpdateWithoutCreatedByInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   reviewedBy?: Prisma.MembershipCampusUpdateOneWithoutStaffDailyReportsReviewedNestedInput
@@ -2131,6 +2194,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCreatedByInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -2154,6 +2218,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutCreatedByInput = {
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -2169,6 +2234,7 @@ export type StaffDailyReportUpdateWithoutReviewedByInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -2195,6 +2261,7 @@ export type StaffDailyReportUncheckedUpdateWithoutReviewedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -2218,6 +2285,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutReviewedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -2233,6 +2301,7 @@ export type StaffDailyReportUpdateWithoutUpdatedByInput = {
   status?: Prisma.EnumStaffDailyStatusFieldUpdateOperationsInput | $Enums.StaffDailyStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   campus?: Prisma.CampusUpdateOneRequiredWithoutStaffDailyReportsNestedInput
   createdBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutStaffDailyReportsCreatedNestedInput
@@ -2259,6 +2328,7 @@ export type StaffDailyReportUncheckedUpdateWithoutUpdatedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   workTaskSources?: Prisma.StaffDailyReportWorkTaskSourceUncheckedUpdateManyWithoutReportNestedInput
   attendanceSources?: Prisma.StaffDailyReportAttendanceSourceUncheckedUpdateManyWithoutReportNestedInput
@@ -2282,6 +2352,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutUpdatedByInput = {
   createdByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   reviewedByMembershipId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reportNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -2378,6 +2449,7 @@ export type StaffDailyReportSelect<ExtArgs extends runtime.Types.Extensions.Inte
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  reportNote?: boolean
   discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -2409,6 +2481,7 @@ export type StaffDailyReportSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  reportNote?: boolean
   discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -2433,6 +2506,7 @@ export type StaffDailyReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  reportNote?: boolean
   discardedAt?: boolean
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -2457,10 +2531,11 @@ export type StaffDailyReportSelectScalar = {
   reviewedByMembershipId?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
+  reportNote?: boolean
   discardedAt?: boolean
 }
 
-export type StaffDailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "date" | "arrival" | "homework" | "activity" | "classroom" | "followUp" | "status" | "version" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt" | "discardedAt", ExtArgs["result"]["staffDailyReport"]>
+export type StaffDailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "date" | "arrival" | "homework" | "activity" | "classroom" | "followUp" | "status" | "version" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt" | "reportNote" | "discardedAt", ExtArgs["result"]["staffDailyReport"]>
 export type StaffDailyReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -2518,6 +2593,7 @@ export type $StaffDailyReportPayload<ExtArgs extends runtime.Types.Extensions.In
     reviewedByMembershipId: string | null
     updatedByMembershipId: string
     updatedAt: Date
+    reportNote: string | null
     discardedAt: Date | null
   }, ExtArgs["result"]["staffDailyReport"]>
   composites: {}
@@ -2968,6 +3044,7 @@ export interface StaffDailyReportFieldRefs {
   readonly reviewedByMembershipId: Prisma.FieldRef<"StaffDailyReport", 'String'>
   readonly updatedByMembershipId: Prisma.FieldRef<"StaffDailyReport", 'String'>
   readonly updatedAt: Prisma.FieldRef<"StaffDailyReport", 'DateTime'>
+  readonly reportNote: Prisma.FieldRef<"StaffDailyReport", 'String'>
   readonly discardedAt: Prisma.FieldRef<"StaffDailyReport", 'DateTime'>
 }
     

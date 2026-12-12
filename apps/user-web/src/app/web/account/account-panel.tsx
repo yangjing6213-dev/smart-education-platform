@@ -1,5 +1,7 @@
 "use client";
 
+import { useOrganizationBrand } from "../../organization/context-panel";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
 import { SiteBreadcrumb } from "../visitor/site-header";
@@ -61,6 +63,7 @@ async function accountRequest(
 }
 
 export function AccountPanel() {
+  const organizationName = useOrganizationBrand()?.name || "暂时无法读取机构名称";
   const identity=useWebsiteIdentity();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -234,7 +237,7 @@ export function AccountPanel() {
               <div><dt>账号编号</dt><dd>{account.actor_id}</dd></div>
               <div><dt>账号状态</dt><dd>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</dd></div>
               <div><dt>当前角色</dt><dd>{identity?.roleLabel??"已登录账号"}</dd></div>
-              <div><dt>机构/校区成员关系</dt><dd>{memberships.length} 个有效机构范围，只读</dd></div>
+              <div><dt>所属机构</dt><dd>{organizationName}</dd></div>
             </dl>
           </section>
 
@@ -247,10 +250,8 @@ export function AccountPanel() {
                 <button className={styles.buttonPrimary} type="submit" disabled={busy}>保存姓名</button>
               ) : (
                 <>
-                  <label htmlFor="account-tenant">申请所属机构</label>
-                  <select id="account-tenant" value={tenantId} onChange={(event) => setTenantId(event.currentTarget.value)} required>
-                    {memberships.map((membership) => <option key={membership.tenant_id} value={membership.tenant_id}>机构范围 {membership.tenant_id.slice(0, 8)}</option>)}
-                  </select>
+                  <label htmlFor="account-tenant">所属机构</label>
+                  <input id="account-tenant" readOnly value={organizationName} />
                   <button className={styles.buttonPrimary} type="submit" disabled={busy}>提交更名申请</button>
                 </>
               )}

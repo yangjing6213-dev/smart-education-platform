@@ -7,7 +7,7 @@ import {
   InviteStaffTaskClient,
   type InviteStaffTaskSnapshot,
 } from "../../../../local-synthetic/invite-staff-task-client";
-import { InviteSessionClient } from "../../../../local-synthetic/invite-session";
+import { WorkProgress } from "./work-progress";
 import { DirectionIcon } from "../../direction-icon";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import styles from "../../parent/home/parent-home.module.css";
@@ -47,8 +47,8 @@ function visibleSnapshot(client: InviteStaffTaskClient): InviteStaffTaskSnapshot
 export function StaffWorkbenchPanel() {
   const clientRef = useRef<Connection | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [services, setServices] = useState<string[]>([]);
-  const attendanceEnabled = useWebsiteIdentity()?.attendanceEnabled === true;
+  const identity = useWebsiteIdentity();
+  const attendanceEnabled = identity?.attendanceEnabled && identity.services.some(service => service.href === "/web/staff/attendance");
 
   useEffect(() => {
     let disposed = false;
@@ -79,19 +79,6 @@ export function StaffWorkbenchPanel() {
       const current = clientRef.current;
       clientRef.current = null;
       current?.client.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    let disposed = false;
-    const invite = new InviteSessionClient({ baseUrl: window.location.origin });
-    void invite.restore().then(() => {
-      if (!disposed) setServices(invite.snapshot.services.map((service) => service.href));
-      invite.disconnect();
-    });
-    return () => {
-      disposed = true;
-      invite.disconnect();
     };
   }, []);
 
@@ -129,94 +116,11 @@ export function StaffWorkbenchPanel() {
       className={styles.panel}
       data-staff-workbench-state={snapshot.status}
     >
-      <div className={styles.sectionHeading}>
+      <div className={workbenchStyles.toolbar}>
         <h2 className={workbenchStyles.taskTitle} id="staff-workbench-title">
           <ClipboardList aria-hidden="true" focusable="false" size={22} />
           我的工作任务
         </h2>
-        <p>只显示当前受邀账号在授权校区内可处理的任务。</p>
-      </div>
-      {attendanceEnabled && services.includes("/web/staff/attendance") && <StaffAttendanceSummary />}
-      <div className={`${styles.toolbar} ${workbenchStyles.toolbar}`}>
-        {snapshot.message && (
-          <p className={styles.status} role="status" aria-live="polite">
-            {snapshot.message}
-          </p>
-        )}
-        {services.includes("/web/staff/attendance") && <a className={sharedStyles.secondaryButton} href="/web/staff/attendance">考勤打卡<DirectionIcon /></a>}
-        {services.includes("/web/staff/students") ? <a className={sharedStyles.secondaryButton} href="/web/staff/students">班级学生名单</a> : null}
-        {services.includes("/web/staff/binding") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            href="/web/staff/binding"
-          >
-            审核家长关系申请
-            <DirectionIcon />
-          </a>
-        ) : null}
-        {services.includes("/web/staff/care") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            data-staff-care-entry
-            href="/web/staff/care"
-          >
-            填写成长记录
-            <DirectionIcon />
-          </a>
-        ) : null}
-        {services.includes("/web/staff/care-review") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            data-staff-care-review-entry
-            href="/web/staff/care-review"
-          >
-            审核成长记录
-            <DirectionIcon />
-          </a>
-        ) : null}
-        {services.includes("/web/staff/care") ? <a className={`${sharedStyles.secondaryButton} ${styles.actionButton}`} data-staff-learning-entry href="/web/staff/learning">学习跟进与摘要复核<DirectionIcon/></a> : null}
-        {services.includes("/web/staff/daily") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            data-staff-daily-entry
-            href="/web/staff/daily"
-          >
-            填写工作日报
-            <DirectionIcon />
-          </a>
-        ) : null}
-        {services.includes("/web/staff/monthly") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            data-staff-monthly-entry
-            href="/web/staff/monthly"
-          >
-            班级月度总结
-            <DirectionIcon />
-          </a>
-        ) : null}
-        {services.includes("/web/staff/resources") && (
-          <a className={sharedStyles.secondaryButton} href="/web/staff/resources">
-            校区资源
-            <DirectionIcon />
-          </a>
-        )}
-        {services.includes("/web/staff/guides") && (
-          <a className={sharedStyles.secondaryButton} href="/web/staff/guides">
-            校区管理规范
-            <DirectionIcon />
-          </a>
-        )}
-        {services.includes("/web/staff/pickup") ? (
-          <a
-            className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
-            data-staff-pickup-entry
-            href="/web/staff/pickup"
-          >
-            接送核验
-            <DirectionIcon />
-          </a>
-        ) : null}
         <button
           className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
           data-staff-workbench-refresh
@@ -238,7 +142,11 @@ export function StaffWorkbenchPanel() {
               : "刷新任务"}
         </button>
       </div>
-
+      {attendanceEnabled && <StaffAttendanceSummary />}
+      {snapshot.status === "READY" && <WorkProgress />}
+      {(busy || snapshot.status === "READY") && snapshot.message && (
+        <p className={styles.status} role="status" aria-live="polite">{snapshot.message}</p>
+      )}
       {snapshot.status === "ERROR" || snapshot.status === "DENIED" || snapshot.status === "IDLE" ? (
         <div className={styles.stateCard} role="alert">
           <h3>{snapshot.status === "IDLE" ? "请先登录" : "暂时无法查看工作任务"}</h3>

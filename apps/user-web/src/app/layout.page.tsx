@@ -1,3 +1,4 @@
+import { SelectTools } from "./select-tools";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import "../styles/user-web.css";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           跳到主要内容
         </a>
         {children}
+        <SelectTools />
       </body>
     </html>
   );

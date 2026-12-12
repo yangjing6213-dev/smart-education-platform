@@ -228,7 +228,8 @@ export type StaffDailyAuditAction = (typeof StaffDailyAuditAction)[keyof typeof 
 export const StaffDailyArrivalCode = {
   ARRIVED_AS_PLANNED: 'ARRIVED_AS_PLANNED',
   LATE: 'LATE',
-  ABSENT: 'ABSENT'
+  ABSENT: 'ABSENT',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type StaffDailyArrivalCode = (typeof StaffDailyArrivalCode)[keyof typeof StaffDailyArrivalCode]
@@ -237,7 +238,8 @@ export type StaffDailyArrivalCode = (typeof StaffDailyArrivalCode)[keyof typeof 
 export const StaffDailyHomeworkCode = {
   COMPLETED: 'COMPLETED',
   IN_PROGRESS: 'IN_PROGRESS',
-  NEEDS_SUPPORT: 'NEEDS_SUPPORT'
+  NEEDS_SUPPORT: 'NEEDS_SUPPORT',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type StaffDailyHomeworkCode = (typeof StaffDailyHomeworkCode)[keyof typeof StaffDailyHomeworkCode]
@@ -246,7 +248,9 @@ export type StaffDailyHomeworkCode = (typeof StaffDailyHomeworkCode)[keyof typeo
 export const StaffDailyActivityCode = {
   PARTICIPATED: 'PARTICIPATED',
   OBSERVED: 'OBSERVED',
-  NOT_RECORDED: 'NOT_RECORDED'
+  NOT_RECORDED: 'NOT_RECORDED',
+  NONE: 'NONE',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type StaffDailyActivityCode = (typeof StaffDailyActivityCode)[keyof typeof StaffDailyActivityCode]
@@ -255,7 +259,8 @@ export type StaffDailyActivityCode = (typeof StaffDailyActivityCode)[keyof typeo
 export const StaffDailyClassroomCode = {
   ROUTINE: 'ROUTINE',
   NEEDS_ATTENTION: 'NEEDS_ATTENTION',
-  NEEDS_FOLLOW_UP: 'NEEDS_FOLLOW_UP'
+  NEEDS_FOLLOW_UP: 'NEEDS_FOLLOW_UP',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type StaffDailyClassroomCode = (typeof StaffDailyClassroomCode)[keyof typeof StaffDailyClassroomCode]
@@ -264,7 +269,9 @@ export type StaffDailyClassroomCode = (typeof StaffDailyClassroomCode)[keyof typ
 export const StaffDailyFollowUpCode = {
   NONE: 'NONE',
   OBSERVE_TOMORROW: 'OBSERVE_TOMORROW',
-  OWNER_ATTENTION: 'OWNER_ATTENTION'
+  OWNER_ATTENTION: 'OWNER_ATTENTION',
+  SEE_NOTE: 'SEE_NOTE',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type StaffDailyFollowUpCode = (typeof StaffDailyFollowUpCode)[keyof typeof StaffDailyFollowUpCode]
@@ -397,7 +404,8 @@ export const AttendanceRevisionAction = {
   DEPARTED: 'DEPARTED',
   CORRECTION_REQUESTED: 'CORRECTION_REQUESTED',
   CORRECTION_APPROVED: 'CORRECTION_APPROVED',
-  CORRECTION_RETURNED: 'CORRECTION_RETURNED'
+  CORRECTION_RETURNED: 'CORRECTION_RETURNED',
+  ARRIVAL_WITHDRAWN: 'ARRIVAL_WITHDRAWN'
 } as const
 
 export type AttendanceRevisionAction = (typeof AttendanceRevisionAction)[keyof typeof AttendanceRevisionAction]
@@ -590,7 +598,9 @@ export type MonthlyFeedbackStatus = (typeof MonthlyFeedbackStatus)[keyof typeof 
 export const MonthlyFeedbackSupplement = {
   KEEP_WATCHING: 'KEEP_WATCHING',
   PROGRESSING: 'PROGRESSING',
-  FOLLOW_UP: 'FOLLOW_UP'
+  FOLLOW_UP: 'FOLLOW_UP',
+  EXCELLENT: 'EXCELLENT',
+  CUSTOM: 'CUSTOM'
 } as const
 
 export type MonthlyFeedbackSupplement = (typeof MonthlyFeedbackSupplement)[keyof typeof MonthlyFeedbackSupplement]

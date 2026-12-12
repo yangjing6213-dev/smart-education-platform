@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { WebsiteIdentity } from "@student-care/contracts";
 
-type WebsiteSessionValue = WebsiteIdentity & { readonly attendanceEnabled?: boolean };
+type WebsiteSessionValue = WebsiteIdentity & { readonly attendanceEnabled?: boolean; readonly menuKey?: string };
 const WebsiteSession = createContext<WebsiteSessionValue | null>(null);
 
 export function WebsiteIdentityProvider({

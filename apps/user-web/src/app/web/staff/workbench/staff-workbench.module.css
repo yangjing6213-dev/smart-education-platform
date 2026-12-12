@@ -42,19 +42,36 @@
   color: #386d35;
 }
 
-.toolbar {
-  justify-content: flex-start;
-  gap: 8px;
+.toolbar, .sortHint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
-
-.toolbar > p {
-  flex-basis: 100%;
+.toolbar { justify-content: space-between; }
+.toolbar > button { margin-inline-start: auto; gap: 8px; }
+.sortHint {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  font-size: 0.85rem;
+  color: #526750;
 }
-
-.toolbar :is(a, button) {
-  gap: 8px;
+.sortHint button { padding-inline: 0.75rem; min-height: 40px; }
+.progress { list-style: none; margin: 0; padding: 0; }
+.progress li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) 3fr;
+  gap: 0.4rem 1.5rem;
+  border-block-start: 1px solid #d9e3d0;
+  padding-block: 0.9rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
-
+.progress a { font-weight: 700; color: #285e33; text-underline-offset: 4px; }
+.progress span { white-space: pre-line; }
+@media (max-width: 640px) {
+  .progress li { grid-template-columns: 1fr; }
+}
 .actions,
 .completionForm {
   display: flex;

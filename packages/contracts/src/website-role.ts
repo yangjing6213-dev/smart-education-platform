@@ -45,6 +45,7 @@ export const WEBSITE_SERVICES = [
     label: "班级学生名单",
     capabilities: ["care:write"],
   },
+  { role: "staff", href: "/web/staff/arrivals", label: "登记到校", capabilities: ["care:write", "attendance:write"] },
   { role: "staff", href: "/web/staff/supplies", label: "物资申请", capabilities: ["supply:read", "supply:create", "supply:submit", "supply:claim"] },
   { role: "staff", href: "/web/staff/attendance", label: "考勤打卡", capabilities: [] },
   { role: "staff", href: "/web/staff/workbench", label: "老师工作台", capabilities: ["task:read"] },

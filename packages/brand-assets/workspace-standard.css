@@ -607,3 +607,58 @@
   .workspace-standard .workspace-actions { gap: 8px; }
   .workspace-standard .workspace-table tr + tr { border-block-start: 2px solid var(--ws-line); }
 }
+
+.workspace-standard[data-workspace-role] :is(.site-header-inner, .site-footer-inner) {
+  inline-size: min(100% - 64px, 1280px);
+}
+@media (max-width: 600px) {
+  .workspace-standard[data-workspace-role] :is(.site-header-inner, .site-footer-inner) {
+    inline-size: calc(100% - 32px);
+  }
+}
+
+[data-tongxin-web] nav[aria-label="老师任务"] > a {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-tongxin-web] nav[aria-label="老师任务"] > a[data-moving] {
+  outline: 2px solid #296332;
+  outline-offset: -2px;
+  background: #e2f0cc;
+}
+
+[data-tongxin-web] button.choice-tools-trigger {
+  position: fixed;
+  z-index: 100;
+  inset: auto;
+  width: 128px;
+  height: 40px;
+  min-height: 40px;
+  font-size: 0.875rem;
+  background: #eff7e9;
+  color: #215932;
+  border: 1px solid #6e9968;
+  cursor: pointer;
+}
+[data-tongxin-web] button.choice-tools-trigger[hidden] { display: none; }
+.choice-tools {
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid #bbccb0;
+  width: min(32rem, 93vw);
+  max-height: 78dvh;
+  color: #223c2b;
+  background: white;
+}
+.choice-tools::backdrop { background: rgb(18 40 30 / 38%); }
+.choice-tools header, .choice-tools-row { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
+.choice-tools h2 { font-size: 1.2rem; margin: 0; }
+.choice-tools p { color: #526750; font-size: .9rem; margin-block: .75rem; }
+.choice-tools input { width: 100%; margin-block-end: .75rem; }
+.choice-tools-row { border-top: 1px solid #d9e3d0; padding-block: .35rem; }
+.choice-tools button, .choice-tools input { border: 1px solid #99b38c; background: white; color: #24562b; padding: .5rem; min-height: 44px; }
+.choice-tools button { cursor: pointer; }
+.choice-tools-row button:first-child { text-align: start; border: 0; flex: 1; overflow-wrap: anywhere; }
+.choice-tools button:hover, .choice-tools button[aria-pressed="true"] { background: #e5f0d8; }

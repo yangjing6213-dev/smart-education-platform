@@ -1,5 +1,7 @@
 "use client";
 
+import { useOrganizationBrand } from "../../../../../user-web/src/app/organization/context-panel";
+
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
 
@@ -60,6 +62,7 @@ async function request(path: string, method: "GET" | "POST" | "PATCH", body?: Re
 }
 
 export function AccountPanel() {
+  const organizationName = useOrganizationBrand()?.name || "暂时无法读取机构名称";
   const [account, setAccount] = useState<Account | null>(null);
   const [tenantId, setTenantId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -174,28 +177,24 @@ export function AccountPanel() {
               <div><dt>登录用户名</dt><dd>{account.username}</dd></div>
               <div><dt>账号编号</dt><dd>{account.actor_id}</dd></div>
               <div><dt>账号状态</dt><dd>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</dd></div>
-              <div><dt>成员关系</dt><dd>{memberships.length} 个有效机构范围，只读</dd></div>
-              {memberships.map((item, index) => <div key={item.tenant_id}><dt>机构范围 {index + 1}</dt><dd>{item.campus_ids.length} 个授权校区</dd></div>)}
+              <div><dt>所属机构</dt><dd>{organizationName}</dd></div>
+              <div><dt>授权校区</dt><dd>{new Set(memberships.flatMap(item => item.campus_ids)).size} 个</dd></div>
             </dl>
           </section>
           <section className={styles.card} aria-labelledby="name-heading">
             <h2 id="name-heading">机构身份名称</h2>
-            <p>机构名称修改需经同机构管理员审核；审核范围由服务端成员关系确定。</p>
+            <p>更改显示姓名需要由所属机构管理员审核。</p>
             <form onSubmit={(event) => void requestNameChange(event)}>
               <label htmlFor="admin-account-name">申请显示姓名</label>
               <input id="admin-account-name" value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} maxLength={80} required />
-              <label htmlFor="admin-account-tenant">申请机构</label>
-              <select id="admin-account-tenant" value={tenantId} onChange={(event) => setTenantId(event.currentTarget.value)} required>
-                {memberships.filter((item) => item.status === "ACTIVE").map((item, index) => <option key={item.tenant_id} value={item.tenant_id}>机构范围 {index + 1}</option>)}
-              </select>
+              <label htmlFor="admin-account-tenant">所属机构</label>
+              <input id="admin-account-tenant" readOnly value={organizationName} />
               <button className={styles.primary} type="submit" disabled={busy || !tenantId}>提交更名申请</button>
             </form>
           </section>
           {manageableTenants.length ? (
             <section className={styles.card} aria-labelledby="review-heading">
-              <div className={styles.row}><h2 id="review-heading">同机构待审核更名</h2><label htmlFor="review-tenant">审核机构</label><select id="review-tenant" value={tenantId} onChange={(event) => { setTenantId(event.currentTarget.value); void loadRequests(event.currentTarget.value); }}>
-                {manageableTenants.map((item) => <option key={item.tenant_id} value={item.tenant_id}>{item.tenant_id}</option>)}
-              </select></div>
+              <div className={styles.row}><h2 id="review-heading">同机构待审核更名</h2><span>{organizationName}</span></div>
               {requests.length ? requests.map((row) => (
                 <article className={styles.request} key={row.id}>
                   <p>账号 {row.actor_id} 申请姓名“{row.display_name}”</p>
