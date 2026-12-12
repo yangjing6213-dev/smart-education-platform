@@ -204,6 +204,7 @@ export default function StaffWorkbenchPage() {
     ["/web/staff/attendance","/pages/staff/attendance/index","考勤打卡"],
     ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
     ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
+    ["/web/staff/arrivals","/pages/staff/arrivals/index","登记到校"],
     ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
     ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
     ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
@@ -215,8 +216,6 @@ export default function StaffWorkbenchPage() {
     if (!services.includes(service)) continue;
     if (service === "/web/staff/attendance" && !attendanceEnabled()) continue;
     entries.push([url, label]);
-    if (service === "/web/staff/students" && services.includes("/web/staff/pickup"))
-      entries.push(["/pages/staff/arrivals/index", "登记到校"]);
   }
   if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
   if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);

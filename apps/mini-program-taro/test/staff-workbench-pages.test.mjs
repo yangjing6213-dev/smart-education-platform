@@ -240,3 +240,17 @@ test("老师和管理员实页删除资料需确认及版本号，刷新读回�
     assert.deepEqual(writes[1], ["/" + role + "/directory/students/" + mockId(4) + "/remove", 1]);
   }
 });
+
+test("不同成员身份分别持有名单和到校权限时，菜单与直达页均不合并授权", async () => {
+  const me = teacher(["care:write"]);
+  me.memberships.push({ status: "ACTIVE", capabilities: ["attendance:write"] });
+  const calls = [];
+  const session = mockSession(async path => { calls.push(path); return me; });
+  const workbench = await renderStaff("workbench", session, { getStorageSync: () => [] });
+  assert.ok(workbench.button("班级学生名单"));
+  assert.ok(workbench.button("接送核验"));
+  assert.equal(workbench.button("登记到校"), undefined);
+  const page = await renderStaff("arrivals", session, {});
+  assert.match(page.text(), /没有学生名单或到校登记权限/);
+  assert.deepEqual(calls, ["/me", "/me"]);
+});

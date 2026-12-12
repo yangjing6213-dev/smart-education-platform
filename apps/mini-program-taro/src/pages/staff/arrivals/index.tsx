@@ -67,8 +67,7 @@ export default function StaffArrivals() {
       }
       const me = resolveWebsiteIdentity(await session.getAuthenticated("/me"));
       if (!mounted.current) return;
-      const services = me?.services.map(item => item.href);
-      if (me?.role !== "staff" || !services?.includes("/web/staff/students") || !services.includes("/web/staff/pickup")) {
+      if (me?.role !== "staff" || !me.services.some(item => item.href === "/web/staff/arrivals")) {
         setMessage("当前账号没有学生名单或到校登记权限。");
         return;
       }
@@ -122,7 +121,7 @@ export default function StaffArrivals() {
     }
   }
 
-  const classes = roster?.directory.classes ?? [];
+  const classes = roster?.directory.classes.filter(c => c.status === "ACTIVE") ?? [];
   const names = ["全部班级", ...classes.map(c => c.display_name ?? c.name)];
   const students = roster?.directory.students.filter(s =>
     s.record_status === "ACTIVE" && (!className || s.class_ref === className) && s.name.includes(query.trim())) ?? [];

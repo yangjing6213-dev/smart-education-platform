@@ -8,13 +8,15 @@ export function attendanceClock() {
 
 export function canArrive(student: DirectoryStudent, row: RecordRow | undefined, day: string) {
   return student.record_status === "ACTIVE" && student.attendance_status === "NORMAL" &&
-    (!row || (row.student_id === student.id && row.service_date === day && row.status === "NOT_ARRIVED" &&
+    (!row || (row.student_id === student.id && row.class_ref === student.class_ref && row.service_date === day &&
+      row.status === "NOT_ARRIVED" &&
       row.correction_status !== "PENDING" && row.actions.includes("arrive")));
 }
 
 export function canWithdraw(student: DirectoryStudent, row: RecordRow | undefined, day: string) {
   return student.record_status === "ACTIVE" && row?.student_id === student.id && row.service_date === day &&
-    row.status === "ARRIVED" && row.correction_status !== "PENDING" && row.actions.includes("depart");
+    row.class_ref === student.class_ref && row.status === "ARRIVED" && row.correction_status === null &&
+    row.actions.includes("depart");
 }
 
 interface Batch {
@@ -47,6 +49,7 @@ export async function writeArrivals({ students, rows, day, action, post, authori
       const response = await post(path + "/" + encodeURIComponent(row.id) + "/" + action, body);
       const next = parseAttendanceStaffList([response], day)?.[0];
       if (!next || next.id !== row.id || next.student_id !== student.id ||
+          next.class_ref !== student.class_ref || next.version <= row.version ||
           next.status !== (action === "arrive" ? "ARRIVED" : "NOT_ARRIVED"))
         throw new Error("登记回执不匹配。");
       saved++;
