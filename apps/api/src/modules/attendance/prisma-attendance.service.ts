@@ -59,6 +59,11 @@ export interface AttendanceOperations {
     context: AttendanceContext,
     recordId: string,
   ): Promise<AttendanceResult<AttendanceStaffProjection>>;
+  withdraw?(
+    context: AttendanceContext,
+    recordId: string,
+    version: number,
+  ): Promise<AttendanceResult<AttendanceStaffProjection>>;
   transition(
     context: AttendanceContext,
     recordId: string,
@@ -90,7 +95,7 @@ type StaffScope = {
 };
 
 const recordInclude = {
-  student: { select: { displayRef: true } },
+  student: { select: { displayRef: true, classRef: true, status: true } },
   corrections: { orderBy: { createdAt: "desc" as const }, take: 1 },
 } as const;
 type IncludedRecord = Prisma.AttendanceRecordGetPayload<{ include: typeof recordInclude }>;
@@ -124,6 +129,7 @@ function errorResult<T>(error: unknown): AttendanceResult<T> {
   }
   if (isPrismaCode(error, "P2002")) return errorResult(conflict());
   if (isPrismaCode(error, "P2003")) return errorResult(notFound());
+  if (isPrismaCode(error, "P2034")) return errorResult(stale());
   if (isPrismaCode(error, "P2025")) return errorResult(stale());
   throw error;
 }
@@ -339,6 +345,7 @@ async function addRevision(
   action:
     | "CREATED"
     | "ARRIVED"
+    | "ARRIVAL_WITHDRAWN"
     | "DEPARTED"
     | "CORRECTION_REQUESTED"
     | "CORRECTION_APPROVED"
@@ -458,6 +465,70 @@ export class PrismaAttendanceService implements AttendanceOperations {
     });
   }
 
+  public withdraw(
+    context: AttendanceContext,
+    recordId: string,
+    version: number,
+  ): Promise<AttendanceResult<AttendanceStaffProjection>> {
+    return execute(() =>
+      this.prisma.$transaction(
+        async (transaction) => {
+          if (!Number.isSafeInteger(version) || version < 1) throw invalid();
+          const scoped = await staffRecord(transaction, context, recordId, "attendance:write");
+          if (!scoped) throw notFound();
+          const { row, access, scopes } = scoped;
+          if (row.version !== version) throw stale();
+          if (row.student.status !== "ACTIVE" || row.student.classRef !== row.classRef)
+            throw notFound();
+          const now = new Date();
+          const today = dateString(new Date(now.getTime() + 8 * 3600_000));
+          if (
+            dateString(row.serviceDate) !== today ||
+            row.status !== "ARRIVED" ||
+            row.departureTime !== null ||
+            row.corrections.some(({ status }) => status === "PENDING")
+          )
+            throw conflict();
+
+          const scope = { tenantId: row.tenantId, campusId: row.campusId };
+          const target = { ...scope, id: row.id };
+          // Never bypass a reviewed correction or undo a completed handover.
+          const latest = await transaction.attendanceRecordRevision.findFirst({
+            where: { ...scope, attendanceRecordId: row.id, version },
+            select: { action: true },
+          });
+          if (
+            latest?.action !== "ARRIVED" ||
+            (await transaction.pickupRecord.findFirst({
+              where: { ...scope, studentId: row.studentId, serviceDate: row.serviceDate },
+              select: { id: true },
+            }))
+          )
+            throw conflict();
+          const update = await transaction.attendanceRecord.updateMany({
+            where: { ...target, version, status: "ARRIVED", departureTime: null },
+            data: {
+              status: "NOT_ARRIVED",
+              arrivalTime: null,
+              corrected: true,
+              version: { increment: 1 },
+              updatedByMembershipId: access.membershipId,
+              updatedAt: now,
+            },
+          });
+          if (update.count !== 1) throw stale();
+          const updated = await transaction.attendanceRecord.findFirstOrThrow({
+            where: target,
+            include: recordInclude,
+          });
+          await addRevision(transaction, updated, "ARRIVAL_WITHDRAWN");
+          return staffProjection(updated, scopes);
+        },
+        { isolationLevel: "Serializable" },
+      ),
+    );
+  }
+
   public transition(
     context: AttendanceContext,
     recordId: string,
@@ -465,51 +536,70 @@ export class PrismaAttendanceService implements AttendanceOperations {
     action: "arrive" | "depart",
   ): Promise<AttendanceResult<AttendanceStaffProjection>> {
     return execute(() =>
-      this.prisma.$transaction(async (transaction) => {
-        if (!Number.isSafeInteger(input.version) || input.version < 1 || !isValidTime(input.time))
-          throw invalid();
-        const scoped = await staffRecord(transaction, context, recordId, "attendance:write");
-        if (scoped === undefined) throw notFound();
-        const { row, access, scopes } = scoped;
-        if (row.version !== input.version) throw stale();
-        if (row.corrections.some(({ status }) => status === "PENDING")) throw conflict();
-        if (action === "arrive" && row.status !== "NOT_ARRIVED") throw conflict();
-        if (action === "depart" && row.status !== "ARRIVED") throw conflict();
-        const next = {
-          status: action === "arrive" ? ("ARRIVED" as const) : ("DEPARTED" as const),
-          arrivalTime: action === "arrive" ? input.time : row.arrivalTime,
-          departureTime: action === "depart" ? input.time : null,
-        };
-        if (
-          next.status === "DEPARTED" &&
-          next.arrivalTime !== null &&
-          next.departureTime !== null &&
-          next.departureTime < next.arrivalTime
-        )
-          throw invalid();
-        const updatedAt = new Date();
-        const update = await transaction.attendanceRecord.updateMany({
-          where: {
-            tenantId: row.tenantId,
-            campusId: row.campusId,
-            id: row.id,
-            version: input.version,
-          },
-          data: {
-            ...next,
-            version: { increment: 1 },
-            updatedByMembershipId: access.membershipId,
-            updatedAt,
-          },
-        });
-        if (update.count !== 1) throw stale();
-        const updated = await transaction.attendanceRecord.findFirstOrThrow({
-          where: { tenantId: row.tenantId, campusId: row.campusId, id: row.id },
-          include: recordInclude,
-        });
-        await addRevision(transaction, updated, action === "arrive" ? "ARRIVED" : "DEPARTED");
-        return staffProjection(updated, scopes);
-      }),
+      this.prisma.$transaction(
+        async (transaction) => {
+          if (!Number.isSafeInteger(input.version) || input.version < 1 || !isValidTime(input.time))
+            throw invalid();
+          const scoped = await staffRecord(transaction, context, recordId, "attendance:write");
+          if (scoped === undefined) throw notFound();
+          const { row, access, scopes } = scoped;
+          if (row.version !== input.version) throw stale();
+          if (row.corrections.some(({ status }) => status === "PENDING")) throw conflict();
+          if (action === "arrive" && row.status !== "NOT_ARRIVED") throw conflict();
+          if (action === "arrive") {
+            if (row.student.status !== "ACTIVE" || row.student.classRef !== row.classRef)
+              throw notFound();
+            const leave = await transaction.leaveRequest.findFirst({
+              where: {
+                tenantId: row.tenantId,
+                campusId: row.campusId,
+                studentId: row.studentId,
+                status: "CONFIRMED",
+                startDate: { lte: row.serviceDate },
+                endDate: { gte: row.serviceDate },
+              },
+              select: { id: true },
+            });
+            if (leave) throw conflict();
+          }
+          if (action === "depart" && row.status !== "ARRIVED") throw conflict();
+          const next = {
+            status: action === "arrive" ? ("ARRIVED" as const) : ("DEPARTED" as const),
+            arrivalTime: action === "arrive" ? input.time : row.arrivalTime,
+            departureTime: action === "depart" ? input.time : null,
+          };
+          if (
+            next.status === "DEPARTED" &&
+            next.arrivalTime !== null &&
+            next.departureTime !== null &&
+            next.departureTime < next.arrivalTime
+          )
+            throw invalid();
+          const updatedAt = new Date();
+          const update = await transaction.attendanceRecord.updateMany({
+            where: {
+              tenantId: row.tenantId,
+              campusId: row.campusId,
+              id: row.id,
+              version: input.version,
+            },
+            data: {
+              ...next,
+              version: { increment: 1 },
+              updatedByMembershipId: access.membershipId,
+              updatedAt,
+            },
+          });
+          if (update.count !== 1) throw stale();
+          const updated = await transaction.attendanceRecord.findFirstOrThrow({
+            where: { tenantId: row.tenantId, campusId: row.campusId, id: row.id },
+            include: recordInclude,
+          });
+          await addRevision(transaction, updated, action === "arrive" ? "ARRIVED" : "DEPARTED");
+          return staffProjection(updated, scopes);
+        },
+        { isolationLevel: "Serializable" },
+      ),
     );
   }
 

@@ -63,9 +63,13 @@ export interface CampusDirectoryOperations {
     id: string,
     destination: string,
   ): Promise<{ request_id: string; status: "PENDING" }>;
+  removeStudent?(ctx: DirectoryContext, id: string, version: number): Promise<void>;
   student(ctx: DirectoryContext, id: string, input: DirectoryStudentInput): Promise<void>;
   staff(ctx: DirectoryContext, id: string, input: DirectoryStaffInput): Promise<void>;
   contact(ctx: DirectoryContext, phone: string, version: number): Promise<void>;
+}
+function invalidDirectoryLabel(text: string) {
+  return /[<>]/u.test(text) || [...text].some(character => character.charCodeAt(0) < 32);
 }
 function classTeacherRefs(input: unknown): string[] | undefined {
   if (input === undefined) return;
@@ -82,13 +86,15 @@ export function directoryReject(status: number, code: string): never {
       error: {
         code,
         message:
-          status === 409
-            ? "资料已变化，请刷新后重试。"
-            : status === 403
-              ? "当前账号无权访问此校区或班级。"
-              : status === 404
-                ? "资料不存在或不在当前范围内。"
-                : "请求未完成，请核对填写内容。",
+          code === "STUDENT_IN_USE"
+            ? "学生仍有有效绑定或待处理业务，请先核对并处理。"
+            : status === 409
+              ? "资料已变化，请刷新后重试。"
+              : status === 403
+                ? "当前账号无权访问此校区或班级。"
+                : status === 404
+                  ? "资料不存在或不在当前范围内。"
+                  : "请求未完成，请核对填写内容。",
       },
     },
     status,
@@ -139,11 +145,17 @@ class CampusDirectoryController {
       return await fn();
     } catch (e) {
       if (e instanceof HttpException) throw e;
+      const adapterConflict = (error: unknown) =>
+        directoryObject(error) && directoryObject(error.cause) &&
+        ["TransactionWriteConflict", "UniqueConstraintViolation"].includes(String(error.cause.kind));
       if (
         directoryObject(e) &&
         (e.code === "P2034" ||
           e.code === "P2002" ||
-          (e.code === "P2010" && directoryObject(e.meta) && e.meta.code === "23505"))
+          (e.name === "DriverAdapterError" && adapterConflict(e)) ||
+          (e.code === "P2010" && directoryObject(e.meta) &&
+            (["23505", "40001", "40P01"].includes(String(e.meta.code)) ||
+             adapterConflict(e.meta.driverAdapterError))))
       )
         directoryReject(409, "VERSION_CONFLICT");
       directoryReject(503, "DIRECTORY_UNAVAILABLE");
@@ -183,7 +195,7 @@ class CampusDirectoryController {
     if (!directoryObject(value) || Object.keys(value).length !== 2 ||
       !directoryUuid(value.campus_id) || typeof value.name !== "string" ||
       !value.name || value.name !== value.name.trim() || value.name.length > 80 ||
-      /[<>\u0000-\u001f\u007f]/u.test(value.name)) directoryReject(400, "INVALID_INPUT");
+      invalidDirectoryLabel(value.name) || value.name.includes("\u007f")) directoryReject(400, "INVALID_INPUT");
     if (value.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
     return { data: { saved: true, ...await this.run(() => this.ops.createCampus!(c, (value.name as string).normalize("NFC"))) } };
   }
@@ -332,7 +344,7 @@ class CampusDirectoryController {
     if (!directoryObject(value) || Object.keys(value).length !== 3 ||
       !directoryUuid(value.campus_id) || typeof value.class_ref !== "string" ||
       value.class_ref.trim() !== value.class_ref || !value.class_ref || value.class_ref.length > 80 ||
-      /[\u0000-\u001f<>]/u.test(value.class_ref) ||
+      invalidDirectoryLabel(value.class_ref) ||
       !Number.isSafeInteger(value.version) || Number(value.version) < 1 || Number(value.version) >= 2147483647)
       directoryReject(400, "INVALID_INPUT");
     if (value.campus_id !== c.campusId) directoryReject(409, "CAMPUS_CHANGED");
@@ -396,6 +408,26 @@ class CampusDirectoryController {
   @Header("Cache-Control", "private, no-store")
   async teacherStudent(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
     return this.saveStudent(r, id, v, "staff");
+  }
+  @Post("admin/directory/students/:id/remove")
+  @Header("Cache-Control", "private, no-store")
+  async adminRemoveStudent(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.removeStudent(r, id, v, "admin");
+  }
+  @Post("staff/directory/students/:id/remove")
+  @Header("Cache-Control", "private, no-store")
+  async staffRemoveStudent(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() v: unknown) {
+    return this.removeStudent(r, id, v, "staff");
+  }
+  private async removeStudent(r: ApiHttpRequest, id: string, v: unknown, role: "admin" | "staff") {
+    const c = await this.context(r, role);
+    if (!directoryUuid(id) || !directoryObject(v) || Object.keys(v).length !== 1 ||
+        !Number.isSafeInteger(v.version) || Number(v.version) < 0 || Number(v.version) >= 2147483647)
+      directoryReject(400, "INVALID_INPUT");
+    const remove = this.ops.removeStudent;
+    if (!remove) directoryReject(503, "DIRECTORY_UNAVAILABLE");
+    await this.run(() => remove.call(this.ops, c, id, Number(v.version)));
+    return { data: { saved: true } };
   }
   private async saveStudent(r: ApiHttpRequest, id: string, v: unknown, role: string) {
     const c = await this.context(r, role),

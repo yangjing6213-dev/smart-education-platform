@@ -1022,6 +1022,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/attendance-records/{recordId}/correction",
     "/staff/attendance-records/{recordId}/depart",
     "/staff/attendance-records/{recordId}/review",
+    "/staff/attendance-records/{recordId}/withdraw",
     "/staff/attendance-students",
     "/staff/care-record-students",
     "/staff/care-records",

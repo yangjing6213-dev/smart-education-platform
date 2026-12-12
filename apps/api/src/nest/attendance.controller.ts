@@ -346,6 +346,31 @@ export class AttendanceController {
     return this.transition(recordId, body, request, response, "arrive");
   }
 
+  @Post("staff/attendance-records/:recordId/withdraw")
+  public async withdraw(
+    @Param("recordId") recordId: string,
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const context = await this.access(request, response, requestId, "attendance:write");
+    if (context === undefined) return;
+    if (!isUuid(recordId) || !exactBody(body, ["version"]) || !isVersion(body.version))
+      return response
+        .status(400)
+        .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    if (!this.service.withdraw)
+      return response
+        .status(503)
+        .json(errorBody("UNAVAILABLE", "Attendance unavailable.", requestId));
+    return sendResult(
+      await this.service.withdraw(context, recordId, body.version),
+      response,
+      requestId,
+    );
+  }
+
   @Post("staff/attendance-records/:recordId/depart")
   public async depart(
     @Param("recordId") recordId: string,

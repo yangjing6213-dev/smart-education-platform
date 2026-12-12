@@ -1,0 +1,136 @@
+.panel {
+  padding: clamp(16px, 2.5vw, 28px);
+  background: var(--ws-surface, #fff);
+  border: 1px solid var(--ws-line, #d5e3cb);
+  color: var(--ws-ink, #143d34);
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.panel :is(p, h2, ul, fieldset) {
+  margin: 0;
+}
+.panel p:empty {
+  display: none;
+}
+.panel [role="alert"] {
+  color: #902620;
+}
+.panel :is(button, input[type="search"], select) {
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  border: 1px solid #86a383;
+  border-radius: 0;
+  background: white;
+  color: inherit;
+}
+.panel button {
+  background: #316a38;
+  border-color: #316a38;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+.panel .secondary {
+  color: #245d30;
+  background: white;
+  border-color: #86a383;
+}
+.panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.panel button:enabled:hover {
+  background: #23552b;
+  color: white;
+}
+.panel :is(button, input, select):focus-visible {
+  outline: 3px solid #237744;
+  outline-offset: 2px;
+}
+.heading,
+.actions,
+.choice,
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.heading,
+.list li {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.filters :is(input, select) {
+  min-width: 0;
+  width: 100%;
+}
+.choice {
+  min-height: 44px;
+}
+.choice input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #316a38;
+}
+.choice small {
+  display: block;
+  color: #586d5e;
+}
+.confirm {
+  background: #eff6e9;
+  border-left: 4px solid #316a38;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.actions {
+  justify-content: flex-end;
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.list li {
+  border-top: 1px solid var(--ws-line, #d5e3cb);
+  padding-block: 12px;
+}
+.list li:last-child {
+  padding-bottom: 0;
+}
+.status {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.list [data-arrival-state="ARRIVED"] .status {
+  color: #28633b;
+  font-weight: 650;
+}
+@media (max-width: 540px) {
+  .list li {
+    gap: 8px;
+  }
+  .list .choice {
+    flex: 1 1 50%;
+  }
+  .list button {
+    margin-inline-start: auto;
+  }
+}

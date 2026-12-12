@@ -3727,6 +3727,68 @@
         }
       }
     },
+    "/staff/attendance-records/{recordId}/withdraw": {
+      "parameters": [
+        {
+          "name": "recordId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "withdrawStudentArrival",
+        "summary": "Withdraw today's arrival before departure",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["version"],
+                "properties": {
+                  "version": { "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated attendance record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceStaffEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "description": "The state or version has changed."
+          }
+        }
+      }
+    },
     "/staff/attendance-records/{recordId}/depart": {
       "parameters": [
         {
@@ -15779,7 +15841,8 @@
           "DEPARTED",
           "CORRECTION_REQUESTED",
           "CORRECTION_APPROVED",
-          "CORRECTION_RETURNED"
+          "CORRECTION_RETURNED",
+          "ARRIVAL_WITHDRAWN"
         ]
       },
       "AttendanceAction": {

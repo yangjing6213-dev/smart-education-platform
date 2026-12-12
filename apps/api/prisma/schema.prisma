@@ -496,6 +496,7 @@ enum AttendanceRevisionAction {
   CORRECTION_REQUESTED
   CORRECTION_APPROVED
   CORRECTION_RETURNED
+  ARRIVAL_WITHDRAWN
 
   @@map("attendance_revision_action")
 }

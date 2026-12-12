@@ -4,7 +4,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import process from "node:process";
+import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
@@ -135,6 +136,10 @@ test(
     };
     const student = randomUUID();
     await ops.student(ctx, student, input);
+    const otherAssigned = randomUUID(),
+      removable = randomUUID();
+    await ops.student(ctx, otherAssigned, { ...input, name: "虚构另一名学生" });
+    await ops.student(ctx, removable, { ...input, name: "虚构误录学生" });
     await ops.student({ ...ctx, campusId: west }, randomUUID(), { ...input, name: "虚构滨海学生" });
     await ops.student(ctx, randomUUID(), { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
     const api = await createApiApp({
@@ -230,22 +235,69 @@ test(
     );
     const card = teacher.locator("[data-student-id='" + student + "']");
     await card.getByText(/00000000001/u).waitFor();
-    await card.getByRole("button", { name: "登记到校", exact: true }).click();
+    assert.equal(await card.getByRole("button", { name: "登记到校", exact: true }).count(), 0);
+    const duplicate = teacher.locator("[data-student-id='" + removable + "']");
+    teacher.once("dialog", (dialog) => dialog.accept());
+    await duplicate.getByRole("button", { name: "删除资料" }).click();
+    await teacher.getByText("学生资料已从名单删除，历史记录已保留。", { exact: true }).waitFor();
+    assert.equal(await duplicate.count(), 0);
+    assert.equal(
+      (
+        await db.student.findFirstOrThrow({
+          where: { tenantId: tenant, campusId: campus, id: removable },
+        })
+      ).status,
+      "REMOVED",
+    );
+    await teacher.goto(origin + "/web/staff/arrivals");
+    const arrivals = teacher.getByRole("region", { name: "今日到校名单" });
+    await arrivals.locator("[data-student-id='" + student + "']").waitFor();
+    assert.equal(await arrivals.locator("[data-student-id]").count(), 2);
+    assert.equal(await arrivals.getByText(/虚构二班学生/u).count(), 0);
+    for (const width of [390, 1280]) {
+      await teacher.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await teacher.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+        false,
+      );
+    }
+    const all = arrivals.getByRole("checkbox", { name: /全选可登记学生/u });
+    await all.check();
+    const register = arrivals.getByRole("button", { name: /一键登记到校/u });
+    await register.click();
     assert.equal(
       await db.attendanceRecord.count({ where: { tenantId: tenant } }),
       0,
       "opening confirmation does not write",
     );
-    await card.getByRole("button", { name: "确认到校", exact: true }).click();
-    await card.locator("[data-arrival-state=ARRIVED]").waitFor();
-    assert.equal(await card.getByRole("button", { name: "登记到校", exact: true }).count(), 0);
+    const confirm = arrivals.getByRole("button", { name: "确认到校", exact: true });
+    await confirm.click();
+    await arrivals.getByText("登记成功 2 人。", { exact: true }).waitFor();
+    const arrived = arrivals.locator("[data-arrival-state=ARRIVED]");
+    assert.equal(await arrived.count(), 2);
+    assert.equal(await register.isDisabled(), true);
     await teacher.reload();
-    await card.locator("[data-arrival-state=ARRIVED]").waitFor();
+    await arrived.first().waitFor();
     const attendance = await db.attendanceRecord.findMany({ where: { tenantId: tenant } });
-    assert.equal(attendance.length, 1);
-    assert.equal(attendance[0].studentId, student);
-    assert.equal(attendance[0].campusId, campus);
-    assert.equal(attendance[0].status, "ARRIVED");
+    assert.equal(attendance.length, 2);
+    assert.deepEqual(
+      attendance.map((row) => row.studentId).sort(),
+      [student, otherAssigned].sort(),
+    );
+    assert.ok(attendance.every((row) => row.campusId === campus && row.status === "ARRIVED"));
+    await card.getByRole("button", { name: "撤回到校", exact: true }).click();
+    await arrivals.getByRole("button", { name: "确认撤回", exact: true }).click();
+    await arrivals.getByText("撤回成功 1 人。", { exact: true }).waitFor();
+    assert.equal(await arrived.count(), 1);
+    assert.equal(await card.getAttribute("data-arrival-state"), "NOT_ARRIVED");
+    await card.getByRole("checkbox").check();
+    await register.click();
+    await confirm.click();
+    await arrivals.getByText("登记成功 1 人。", { exact: true }).waitFor();
+    assert.equal(await arrived.count(), 2);
+    assert.equal(await db.attendanceRecord.count({ where: { tenantId: tenant } }), 2);
+    await teacher.goto(origin + "/web/staff/students");
+    await teacher.locator("[data-directory-state=READY]").waitFor();
     assert.equal(
       (
         await parent.request.get(

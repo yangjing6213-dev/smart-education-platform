@@ -220,7 +220,7 @@ function allowed(method: string, segments: readonly string[]): boolean {
     segments[0] === "staff" &&
     segments[1] === "attendance-records" &&
     UUID.test(segments[2] ?? "") &&
-    segments[3] === "arrive"
+    (segments[3] === "arrive" || segments[3] === "withdraw")
   )
     return method === "POST";
   if (
@@ -779,7 +779,9 @@ async function handle(request: Request, context: RouteContext): Promise<Response
           typeof v.student_id !== "string" ||
           !UUID.test(v.student_id) ||
           !validArrivalDate(v.service_date)
-        : Object.keys(v).length !== 2 ||
+        : path[3] === "withdraw"
+          ? Object.keys(v).length !== 1 || !positiveVersion(v.version)
+          : Object.keys(v).length !== 2 ||
           !positiveVersion(v.version) ||
           typeof v.time !== "string" ||
           !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(v.time))

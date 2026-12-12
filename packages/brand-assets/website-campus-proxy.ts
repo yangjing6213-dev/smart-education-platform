@@ -83,7 +83,7 @@ export async function forwardWebsiteCampus(
           tail.length === 3 &&
           tail[0] === "students" &&
           directoryUuid(tail[1]) &&
-          tail[2] === "transfer") ||
+          (tail[2] === "transfer" || tail[2] === "remove")) ||
         (role !== "parent" &&
           tail.length === 2 &&
           tail[0] === "students" &&
@@ -174,6 +174,10 @@ export async function forwardWebsiteCampus(
         return fail(400);
       }
       if (!directoryObject(input) || (points && !parseCampusPointCommand(input))) return fail(400);
+      if (tail[2] === "remove" &&
+          (Object.keys(input).length !== 1 || !Number.isSafeInteger(input.version) || Number(input.version) < 0)) {
+        return fail(400);
+      }
       if (switching) {
         if (Object.keys(input).length !== 1 || !directoryUuid(input.campus_id)) return fail(400);
         const upstream = await invoke(new URL("/identity/campuses", base));
@@ -205,6 +209,12 @@ export async function forwardWebsiteCampus(
     const upstream = await invoke(target, { method, ...(body ? { body } : {}) });
     if (!upstream.ok) {
       if (upstream.status === 401) clearWebsiteSessionCookies(responseHeaders, request.url);
+      if (upstream.status === 409 && tail[2] === "remove") {
+        const payload: unknown = await upstream.json().catch(() => null);
+        if (directoryObject(payload) && directoryObject(payload.error) && payload.error.code === "STUDENT_IN_USE") {
+          return json({ error: { message: "该学生仍有家长绑定或未完成的业务，请核实处理后再删除。" } }, 409);
+        }
+      }
       if (upstream.status === 409 && role === "admin" && tail.join("/") === "classes/archive") {
         const payload: unknown = await upstream.json().catch(() => null);
         if (directoryObject(payload) && directoryObject(payload.error) && payload.error.code === "CLASS_IN_USE")

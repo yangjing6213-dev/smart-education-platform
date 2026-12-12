@@ -19,6 +19,7 @@ export const ATTENDANCE_REVISION_ACTIONS = [
   "CORRECTION_REQUESTED",
   "CORRECTION_APPROVED",
   "CORRECTION_RETURNED",
+  "ARRIVAL_WITHDRAWN",
 ] as const;
 export type AttendanceRevisionAction = (typeof ATTENDANCE_REVISION_ACTIONS)[number];
 

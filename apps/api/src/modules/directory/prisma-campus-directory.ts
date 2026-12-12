@@ -236,6 +236,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         });
         const students = await tx.student.findMany({
           where: {
+            status: { not: "REMOVED" },
             tenantId: c.tenantId,
             campusId: c.campusId,
             ...(c.role === "parent"
@@ -544,6 +545,51 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       { isolationLevel: "Serializable" },
     );
   }
+  async removeStudent(c: DirectoryContext, id: string, version: number) {
+    if (c.role !== "admin" && c.role !== "staff") directoryReject(403, "FORBIDDEN_ROLE");
+    if (!Number.isSafeInteger(version) || version < 0 || version >= 2147483647)
+      directoryReject(400, "INVALID_INPUT");
+    await this.db.$transaction(async (tx) => {
+      const classes = await allowedClasses(tx, c);
+      const scope = { tenantId: c.tenantId, campusId: c.campusId };
+      const target = { ...scope, id, classRef: { in: classes }, status: { in: ["ACTIVE", "ARCHIVED"] } };
+      const student = await tx.student.findFirst({ where: target, select: { id: true } });
+      if (!student) directoryReject(404, "STUDENT_NOT_FOUND");
+      const profiles = await tx.$queryRaw<{ version: number }[]>`
+        SELECT version FROM campus_student_profiles WHERE tenant_id=${c.tenantId}::uuid
+          AND campus_id=${c.campusId}::uuid AND student_id=${id}::uuid FOR UPDATE`;
+      if ((profiles[0]?.version ?? 0) !== version) directoryReject(409, "VERSION_CONFLICT");
+
+      // Detach only idle profiles. Neither guardian access nor ongoing care is implicitly revoked.
+      const today = new Date(new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10));
+      const inUse = await tx.student.findFirst({
+        where: { ...scope, id, OR: [
+          { guardianRelationships: { some: { status: "ACTIVE" } } },
+          { attendanceRecords: { some: { OR: [
+            { status: "ARRIVED" }, { corrections: { some: { status: "PENDING" } } },
+          ] } } },
+          { pickupAuthorizations: { some: { status: { in: ["ACTIVE", "DRAFT"] } } } },
+          { pickupExceptions: { some: { status: { in: ["OPEN", "FOLLOWING"] } } } },
+          { transferRequests: { some: { status: "PENDING" } } },
+          { leaveRequests: { some: { status: { in: ["SUBMITTED", "CONFIRMED"] }, endDate: { gte: today } } } },
+          { feeDocuments: { some: { status: "AVAILABLE" } } },
+          { workTasks: { some: { status: { notIn: ["CHECKED", "CANCELLED"] } } } },
+          { healthIncidents: { some: { status: { in: ["DRAFT", "SUBMITTED", "RETURNED", "EXCEPTION_PENDING"] } } } },
+          { childMonthlyReports: { some: { status: { in: ["DRAFT", "SUBMITTED", "RETURNED", "REVIEW_REQUIRED"] } } } },
+          { careRecords: { some: { status: { in: ["DRAFT", "SUBMITTED", "RETURNED", "EXCEPTION_PENDING"] } } } },
+        ] },
+        select: { id: true },
+      });
+      if (inUse || await tx.bindingApplication.findFirst({
+        where: { ...scope, studentCandidateRef: id, status: "PENDING" }, select: { id: true },
+      })) directoryReject(409, "STUDENT_IN_USE");
+
+      const changed = await tx.student.updateMany({ where: target, data: { status: "REMOVED" } });
+      if (changed.count !== 1) directoryReject(409, "VERSION_CONFLICT");
+      await event(tx, c, id, "STUDENT_ARCHIVED", version + 1, { reason: "REMOVED" });
+    }, { isolationLevel: "Serializable", timeout: 10000 });
+  }
+
   async student(c: DirectoryContext, id: string, input: DirectoryStudentInput) {
     if (c.role === "parent") directoryReject(403, "FORBIDDEN_ROLE");
     await this.db.$transaction(
@@ -553,7 +599,8 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         const old = await tx.student.findUnique({
           where: { tenantId_campusId_id: { tenantId: c.tenantId, campusId: c.campusId, id } },
         });
-        if (old && !classes.includes(old.classRef)) directoryReject(404, "NOT_FOUND");
+        if (old && (old.status === "REMOVED" || !classes.includes(old.classRef)))
+          directoryReject(404, "NOT_FOUND");
         // Moving an existing pupil must use the existing reviewed transfer workflow.
         if (old && old.classRef !== input.class_ref) directoryReject(409, "TRANSFER_REQUIRED");
         if (!old && (input.version !== 0 || input.record_status !== "ACTIVE"))

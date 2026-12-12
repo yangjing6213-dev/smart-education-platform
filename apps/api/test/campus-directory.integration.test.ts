@@ -209,6 +209,36 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
   await ops.contact(parent, "00000000001", 1);
   assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.phone, "00000000001");
   await denied(ops.student(parent, studentId, { ...input, version: 1 }), 403);
+  const duplicateId = randomUUID();
+  await ops.student(teacher, duplicateId, input);
+  await denied(ops.removeStudent(parent, duplicateId, 1), 403);
+  await denied(ops.removeStudent(western, duplicateId, 1), 404);
+  await denied(ops.removeStudent(teacher, otherStudent, 1), 404);
+  await denied(ops.removeStudent(teacher, duplicateId, 0), 409);
+  await denied(ops.removeStudent(teacher, studentId, 1), 409);
+  const present = await db.attendanceRecord.create({ data: {
+    tenantId: tenant, campusId: campus, studentId: duplicateId, classRef: input.class_ref,
+    serviceDate: new Date("2026-12-12"), status: "ARRIVED", arrivalTime: "09:05",
+    recordedByMembershipId: teacherMember, updatedByMembershipId: teacherMember,
+  } });
+  await denied(ops.removeStudent(teacher, duplicateId, 1), 409);
+  await db.attendanceRecord.updateMany({
+    where: { tenantId: tenant, campusId: campus, id: present.id },
+    data: { status: "DEPARTED", departureTime: "17:15" },
+  });
+  await ops.removeStudent(teacher, duplicateId, 1);
+  assert.equal(await db.attendanceRecord.count({
+    where: { tenantId: tenant, campusId: campus, studentId: duplicateId, status: "DEPARTED" },
+  }), 1);
+  assert.ok(!(await ops.list(teacher)).students.some(s => s.id === duplicateId));
+  assert.ok(!(await ops.list(admin)).students.some(s => s.id === duplicateId));
+  await denied(ops.removeStudent(teacher, duplicateId, 1), 404);
+  await denied(ops.student(teacher, duplicateId, { ...input, version: 1 }), 404);
+  assert.equal((await db.student.findFirstOrThrow({where:{tenantId:tenant,campusId:campus,id:duplicateId}})).status, "REMOVED");
+  const removals = await db.$queryRaw<{n:number}[]>`SELECT count(*)::int n FROM campus_directory_events
+    WHERE tenant_id=${tenant}::uuid AND campus_id=${campus}::uuid AND subject_id=${duplicateId}
+      AND action='STUDENT_ARCHIVED' AND details->>'reason'='REMOVED'`;
+  assert.equal(removals[0]?.n, 1);
   await denied(ops.list({ ...parent, campusId: west }), 403);
   const relation = await db.guardianRelationship.findFirstOrThrow({
     where: { tenantId: tenant, campusId: campus, studentId },
@@ -373,6 +403,17 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
   const nativeCreate=await fetch(origin+"/admin/directory/accounts",{method:"POST",headers:{...headers,"content-type":"application/json","x-campus-selection":campus},
     body:JSON.stringify({username:"virtual.native.parent",display_name:"虚构小程序家长",password:"Synthetic2026",role:"GUARDIAN",campus_id:campus,guardian:{student_id:studentId,relation:"父亲",phone:"00000000004",confirmed:true}})});
   assert.equal(nativeCreate.status,201);
+  const removable = randomUUID();
+  await ops.student(admin, removable, input);
+  const remove = (path: "admin" | "staff", value: object) =>
+    fetch(origin + "/" + path + "/directory/students/" + removable + "/remove", {
+      method: "POST", headers: { ...headers, "content-type": "application/json", "x-campus-selection": campus },
+      body: JSON.stringify(value),
+    });
+  assert.equal((await remove("staff", { version: 1 })).status, 403);
+  assert.equal((await remove("admin", { version: 1, campus_id: campus })).status, 400);
+  assert.equal((await remove("admin", { version: 1 })).status, 201);
+  assert.equal((await remove("admin", { version: 1 })).status, 404);
   const writes = await Promise.all(
     [1, 2].map(() =>
       fetch(origin + "/admin/directory/students/" + studentId, {

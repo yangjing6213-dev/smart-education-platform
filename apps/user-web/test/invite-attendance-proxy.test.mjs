@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { URL } from "node:url";
+import process from "node:process";
 import test from "node:test";
 import { GET, POST } from "../src/app/api-local/[...path]/handler.ts";
+const { Request, Response, Headers } = globalThis;
 const origin = "https://school.example.test",
   id = "00000000-0000-4000-8000-000000000011",
   campus = "00000000-0000-4000-8000-000000000012";
@@ -76,7 +79,16 @@ test("teacher arrival proxy forwards the exact day and campus cookie, and denies
     ).status,
     201,
   );
+  const withdraw = path + "/" + id + "/withdraw";
+  assert.equal((await POST(make(withdraw, { version: 2 }), context(withdraw))).status, 201);
   const before = business;
+  for (const body of [
+    { version: 2, time: "08:30" },
+    { version: 0 },
+    { version: 2, actor_id: id },
+  ]) {
+    assert.equal((await POST(make(withdraw, body), context(withdraw))).status, 400);
+  }
   assert.equal(
     (
       await POST(
@@ -100,6 +112,7 @@ test("teacher arrival proxy forwards the exact day and campus cookie, and denies
     403,
   );
   role = "parent";
+  assert.equal((await POST(make(withdraw, { version: 2 }), context(withdraw))).status, 403);
   assert.equal((await GET(make(path + "?service_date=2026-12-01"), context(path))).status, 403);
   assert.equal(business, before, "rejected requests cannot reach attendance storage");
 });

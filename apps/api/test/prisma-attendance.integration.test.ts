@@ -421,7 +421,16 @@ test(
         "POST",
         { student_id: studentId, service_date: confirmedLeaveDate },
       );
+      const leaveDayId = (leaveDayRecord.body.data as { id: string }).id;
       assert.equal(leaveDayRecord.status, 201);
+      const blockedArrival = await requestJson(
+        api.baseUrl,
+        `/staff/attendance-records/${leaveDayId}/arrive`,
+        "writer",
+        "POST",
+        { version: 1, time: "08:40" },
+      );
+      assert.equal(blockedArrival.status, 409);
 
       const duplicate = await requestJson(
         api.baseUrl,
@@ -442,6 +451,17 @@ test(
       assert.equal(arrive.status, 200);
       assert.equal((arrive.body.data as Record<string, unknown>).status, "ARRIVED");
 
+      const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+      if (today !== serviceDate) {
+        const previous = await requestJson(
+          api.baseUrl,
+          `/staff/attendance-records/${recordId}/withdraw`,
+          "writer",
+          "POST",
+          { version: 2 },
+        );
+        assert.equal(previous.status, 409);
+      }
       const staleDepart = await requestJson(
         api.baseUrl,
         `/staff/attendance-records/${recordId}/depart`,
@@ -525,6 +545,55 @@ test(
         "unrelated",
       );
       assert.deepEqual(unrelatedParent.body.data, []);
+      const todayRecord = await requestJson(
+        api.baseUrl,
+        "/staff/attendance-records",
+        "writer",
+        "POST",
+        { student_id: studentId, service_date: today },
+      );
+      assert.equal(todayRecord.status, 201);
+      const todayId = (todayRecord.body.data as { id: string }).id;
+      const todayUrl = api.baseUrl;
+      const transition = (action: string, body: object, actor = "writer") =>
+        requestJson(
+          todayUrl,
+          `/staff/attendance-records/${todayId}/${action}`,
+          actor,
+          "POST",
+          body,
+        );
+      assert.equal((await transition("withdraw", { version: 1 })).status, 409);
+      assert.equal((await transition("arrive", { version: 1, time: "09:30" })).status, 200);
+      assert.equal((await transition("withdraw", { version: 2, tenant_id: tenantId })).status, 400);
+      assert.equal((await transition("withdraw", { version: 2 }, "guardian")).status, 403);
+      for (const other of ["othercampus", "othertenant"]) {
+        assert.equal((await transition("withdraw", { version: 2 }, other)).status, 404);
+      }
+      assert.equal((await transition("withdraw", { version: 1 })).status, 409);
+      const withdrawn = await transition("withdraw", { version: 2 });
+      assert.equal(withdrawn.status, 200);
+      assert.equal((withdrawn.body.data as { status: string }).status, "NOT_ARRIVED");
+      assert.equal((await transition("withdraw", { version: 2 })).status, 409);
+      const readBack = await requestJson(
+        todayUrl,
+        `/parent/attendance-records/${todayId}`,
+        "guardian",
+      );
+      assert.equal(readBack.status, 200);
+      assert.equal((readBack.body.data as { arrival_time: unknown }).arrival_time, null);
+      assert.equal((readBack.body.data as { status: string }).status, "NOT_ARRIVED");
+      assert.equal((await transition("arrive", { version: 3, time: "10:20" })).status, 200);
+      assert.equal((await transition("depart", { version: 4, time: "17:05" })).status, 200);
+      assert.equal((await transition("withdraw", { version: 5 })).status, 409);
+      const log = await prisma.attendanceRecordRevision.findMany({
+        where: { tenantId, campusId, attendanceRecordId: todayId },
+        orderBy: { version: "asc" },
+      });
+      assert.deepEqual(
+        log.map((entry) => entry.action),
+        ["CREATED", "ARRIVED", "ARRIVAL_WITHDRAWN", "ARRIVED", "DEPARTED"],
+      );
       const revisions = await prisma.attendanceRecordRevision.findMany({
         where: { tenantId, campusId, attendanceRecordId: recordId },
         orderBy: { version: "asc" },
