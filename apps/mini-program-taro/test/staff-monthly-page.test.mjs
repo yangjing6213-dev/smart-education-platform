@@ -341,7 +341,7 @@ test("duplicate mutation clicks only write once and leaving discards late succes
     click();
     await settle();
     assert.equal(page.calls.filter(([method]) => method === "POST").length, 1);
-    if (leave === "back") page.click("‹ 返回工作台");
+    if (leave === "back") page.click("返回工作台");
     else if (leave === "account")
       page.session.snapshot = { status: "READY", roles: ["STAFF"], canReadMonthlyFeedback: true };
     else page.events[leave]();

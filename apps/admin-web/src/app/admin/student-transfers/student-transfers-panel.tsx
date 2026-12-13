@@ -132,7 +132,7 @@ export function StudentTransfersPanel() {
         <>
           {!row.canApprove && <p role="note">学生或班级状态已变化，可拒绝本次申请后重新发起。</p>}
           <div className={styles.actions}>
-            <button
+            <button data-action-kind="confirm"
               type="button"
               disabled={!ready || !row.canApprove}
               onClick={() =>
@@ -145,7 +145,7 @@ export function StudentTransfersPanel() {
             >
               批准转班
             </button>
-            <button
+            <button data-action-kind="danger"
               type="button"
               className={styles.secondary}
               disabled={!ready}

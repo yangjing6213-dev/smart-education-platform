@@ -26,6 +26,7 @@ test("login navigation returns to the visitor home and mobile menu closes access
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await navigate(page, browser.baseUrl + "/web/login", "document.querySelector('#site-navigation')");
   await evaluate(page, "document.fonts.ready");
+  await evaluate(page, `document.fonts.load('400 16px "OPPO Sans 4.0"').then(() => true)`);
   const fontState = await evaluate(page, `({
     family: getComputedStyle(document.body).fontFamily,
     loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
@@ -33,7 +34,7 @@ test("login navigation returns to the visitor home and mobile menu closes access
     attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
     licenseHref: Array.from(document.querySelectorAll('a[href]'), (link) => link.getAttribute('href')).find((href) => href === '/web/visitor/terms') ?? null,
   })`);
-  assert.match(fontState.family, /^"OPPO Sans 4\.0"/u);
+  assert.match(fontState.family, /^"Microsoft YaHei", 微软雅黑, "PingFang SC", "OPPO Sans 4\.0", sans-serif$/u);
   assert.equal(fontState.loaded, true, "User Web must load the local OPPO Sans font.");
   assert.ok(fontState.faces.includes("loaded"), "User Web must finish loading the bundled OPPO Sans face.");
   assert.equal(fontState.attribution, true, "User Web must link to its font attribution and license.");
@@ -60,8 +61,8 @@ test("login navigation returns to the visitor home and mobile menu closes access
   await capture(page, resolve(artifacts, "login-navigation-desktop.png"), true);
 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await evaluate(page, "document.fonts.ready");
-  assert.match(await evaluate(page, "getComputedStyle(document.body).fontFamily"), /^"OPPO Sans 4\.0"/u);
+  await evaluate(page, `document.fonts.load('400 16px "OPPO Sans 4.0"').then(() => document.fonts.ready).then(() => true)`);
+  assert.match(await evaluate(page, "getComputedStyle(document.body).fontFamily"), /^"Microsoft YaHei", 微软雅黑, "PingFang SC", "OPPO Sans 4\.0", sans-serif$/u);
   assert.equal(await evaluate(page, `document.fonts.check('400 16px "OPPO Sans 4.0"')`), true);
   await clickParentControl(page, ".menu-toggle");
   await waitForExpression(

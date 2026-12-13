@@ -810,6 +810,12 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   for (const [name, value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))
     headers.set(name, value);
   const target = new URL(`/${path.join("/")}`, upstream);
+  if (
+    request.headers.get("x-pickup-contract") === "2" &&
+    (target.pathname === "/parent/pickup" || target.pathname === "/staff/pickup/credentials/preview")
+  ) {
+    headers.set("x-pickup-contract", "2");
+  }
   if (isArrival) target.search = requestUrl.search;
 
   try {

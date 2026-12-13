@@ -21,7 +21,7 @@ export default function LoginPage() {
               <br />
               都值得看见。
             </h1>
-            <p>同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。</p>
+            <img src="/assets/tongxin/reading.webp" width={760} height={507} alt="" />
           </section>
           <LoginPanel />
         </div>

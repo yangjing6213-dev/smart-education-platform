@@ -86,7 +86,8 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
       return {
         studentLabel: "A1.609 模拟学生甲",
         classLabel: "模拟三年级甲班",
-        recipientLabel: "示例接送人甲",
+        recipientLabel: "模拟监护人甲",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
       };
     },
     async confirmCredential(context, value) {
@@ -270,7 +271,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     "有效合成凭证应预览学生、班级和授权接送人。",
   );
   assert.ok(await evaluate(page, "document.body.innerText.includes('A1.609 模拟学生甲')"));
-  assert.ok(await evaluate(page, "document.body.innerText.includes('示例接送人甲')"));
+  assert.ok(await evaluate(page, "document.body.innerText.includes('模拟监护人甲')"));
   assert.equal(
     await evaluate(page, "document.querySelector('[data-staff-pickup-confirm]').disabled"),
     true,

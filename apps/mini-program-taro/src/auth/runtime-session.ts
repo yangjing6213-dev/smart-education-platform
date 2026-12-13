@@ -4,7 +4,6 @@ import { selectedCampus, clearSelectedCampus } from "../campus/current-campus";
 import brandLogo from "../assets/brand-logo.png";
 import { InviteSession } from "./invite-session";
 import { OrganizationAccess } from "../organization/access";
-import { loadBrandFont } from "../brand-font";
 import {
   brandAssetUrl,
   PublicEntry,
@@ -84,14 +83,6 @@ export const inviteSession = new InviteSession({
 export const publicEntry = new PublicEntry((path) => inviteSession.getPublicOrganization(path));
 export function hasOriginalBrand(reference: string | null | undefined) {
   return validReference(__TARO_PUBLIC_REFERENCE__) && reference === __TARO_PUBLIC_REFERENCE__;
-}
-let fontLoaded = false;
-export function applyOriginalFont(reference: string | null | undefined) {
-  if (fontLoaded || __TARO_ALLOW_LOCAL_HTTP__ || !hasOriginalBrand(reference)) return;
-  fontLoaded = true;
-  void loadBrandFont((options) => {
-    void Promise.resolve(Taro.loadFontFace(options)).catch(() => options.fail());
-  });
 }
 export const publicBrandImage = (asset: string | undefined) =>
   brandAssetUrl(asset, __TARO_PUBLIC_ASSET_ORIGIN__, __TARO_ALLOW_LOCAL_HTTP__);

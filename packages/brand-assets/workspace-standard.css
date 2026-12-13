@@ -1,13 +1,13 @@
 /* Approved workspace template: scoped to authenticated workspaces, public pages unchanged. */
 .workspace-standard {
-  --ws-ink: #173b2d;
-  --ws-muted: #506358;
+  --ws-ink: #143e34;
+  --ws-muted: #486358;
   --ws-line: var(--tx-line);
   --ws-action: var(--tx-action);
   --ws-gutter: clamp(16px, 2.1vw, 28px);
   color: var(--ws-ink);
-  background: #f4f7ed;
-  font-family: "OPPO Sans 4.0", sans-serif;
+  background: #fbfaf4;
+  font-family: var(--tx-action-font);
   font-size: 16px;
   line-height: 1.5;
   min-block-size: 100dvh;
@@ -174,50 +174,6 @@
   border: 0;
   border-inline-start: 3px solid var(--ws-line);
   border-radius: 0;
-}
-[data-tongxin-web]
-  .workspace-standard
-  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a) {
-  min-block-size: 44px;
-  padding: 10px 16px;
-  border: 1px solid var(--tx-control-line);
-  border-radius: 0;
-  background: #fff;
-  color: var(--ws-action);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  box-shadow: none;
-}
-[data-tongxin-web]
-  .workspace-standard
-  :is(
-    button[class*="primary" i],
-    a[class*="primary" i],
-    button[type="submit"],
-    .workspace-primary
-  ) {
-  color: #fff;
-  background: var(--ws-action);
-  border-color: var(--ws-action);
-}
-[data-tongxin-web] .workspace-standard
-  :is(a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a) {
-  box-sizing: border-box;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  text-decoration: none;
-  text-align: center;
-}
-[data-tongxin-web] .workspace-standard
-  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a):hover:not(:disabled) {
-  filter: brightness(0.97);
-}
-[data-tongxin-web] .workspace-standard
-  :is(button, a.button, a[class*="Button"], a[class*="button"], .workspace-actions > a):focus-visible {
-  outline: 2px solid var(--ws-action);
-  outline-offset: 3px;
 }
 [data-tongxin-web]
   .workspace-standard
@@ -667,3 +623,119 @@
 .choice-tools button { cursor: pointer; }
 .choice-tools-row button:first-child { text-align: start; border: 0; flex: 1; overflow-wrap: anywhere; }
 .choice-tools button:hover, .choice-tools button[aria-pressed="true"] { background: #e5f0d8; }
+
+/* Shared intent wins over page-specific button classes. Keep dates, media and navigation layouts intact. */
+body[data-tongxin-web] :is(
+  button[type="submit"]:not(:where(.website-inbox-header button)), input[type="submit"],
+  button[class*="primary" i], a[class*="primary" i], button[data-primary="true"],
+  button.button:not(:where(.button-secondary)), .button-dark, .workspace-primary, [data-variant="primary"],
+  [data-action-kind="primary"], [data-action-kind="create"], [data-action-kind="confirm"],
+  [data-action-kind="upload"], a.banner-home-button, a[data-welcome-entry]
+) {
+  background-color: var(--tx-action);
+  color: white;
+  border-color: var(--tx-action);
+  font-family: var(--tx-action-font);
+  font-weight: 700;
+  box-shadow: none;
+}
+body[data-tongxin-web] :is(a.banner-home-button, a[data-welcome-entry]) {
+  min-block-size: 52px;
+  gap: .85em;
+  letter-spacing: .05em;
+  font-size: 18px;
+}
+body[data-tongxin-web] button[data-action-kind="secondary"] {
+  color: var(--tx-action);
+  border-color: var(--tx-control-line);
+  background-color: white;
+}
+body[data-tongxin-web] button[aria-pressed="true"]:not([data-status]) {
+  color: var(--tx-action-ink);
+  border-color: var(--tx-action);
+  background: var(--tx-action-soft);
+  box-shadow: inset 0 -3px var(--tx-action);
+}
+body[data-tongxin-web] :is(button, .workspace-standard button):is([data-action-kind="danger"], [class*="danger" i], [data-action-kind="destructive"]) {
+  border-color: #c8867e;
+  background: #fff9f6;
+  color: var(--tx-action-danger);
+}
+body[data-tongxin-web] :is(button, .workspace-standard button)[data-action-kind="destructive"] {
+  border-color: var(--tx-action-danger);
+  background: var(--tx-action-danger);
+  color: #fff;
+}
+body[data-tongxin-web] :is(button, input[type="button"], input[type="submit"], input[type="reset"], a[role="button"])
+  :where(.tongxin-direction, svg.lucide:not(.lucide-loader-circle)) {
+  flex-shrink: 0;
+}
+body[data-tongxin-web] :is(button[type="submit"], .workspace-primary, [data-variant="primary"], .button-primary, .button-dark) svg {
+  color: var(--tx-action-warm);
+}
+body[data-tongxin-web] :is(button, input, a, .workspace-standard button):is(:disabled, [aria-disabled="true"], [aria-busy="true"]):not([data-status], input:not([type="submit"], [type="reset"], [type="button"])) {
+  cursor: not-allowed;
+  background-color: #edf1ed;
+  border-color: #ccd8cf;
+  color: #53685d;
+  opacity: 1;
+  box-shadow: none;
+}
+body[data-tongxin-web] button[aria-busy="true"] { cursor: progress; }
+body[data-tongxin-web] button:is(:disabled, [aria-busy="true"]) svg { color: inherit; }
+body[data-tongxin-web] button[data-action-kind]:disabled::after { background-color: currentColor; }
+body[data-tongxin-web] :is(button, a, input, summary, [role="button"]):focus-visible:not([data-status]) {
+  outline: 3px solid #946011;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-tongxin-web] :is(button, a.button, a[class*="button" i], [data-welcome-entry], .workspace-actions a, [role="button"]):hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-status]) {
+    filter: brightness(.95);
+  }
+  body[data-tongxin-web] :is(
+    button[type="submit"], input[type="submit"], button[class*="primary" i], a[class*="primary" i],
+    .button-dark, .workspace-primary, button[data-primary="true"], [data-variant="primary"],
+    [data-action-kind="primary"], [data-action-kind="create"], [data-action-kind="confirm"],
+    [data-action-kind="upload"], a.banner-home-button, a[data-welcome-entry]
+  ):hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [aria-pressed="true"],
+    [data-action-kind="secondary"], [data-action-kind="danger"], [data-action-kind="destructive"], [class*="danger" i]) {
+    color: #fff;
+    background-color: var(--tx-action-hover);
+    border-color: var(--tx-action-hover);
+  }
+  body[data-tongxin-web] :is(.banner-home-button, [data-welcome-entry]):hover::after {
+    transform: translate(3px, -3px) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-tongxin-web] :is(button:not(.drawer-backdrop), .button, a[class*="button" i], [role="button"], .workspace-actions a, [data-welcome-entry], input[type="submit"]):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    scale: .98;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-tongxin-web] :is(button, a, summary, [role="button"], input, .workspace-actions a),
+  body[data-tongxin-web] :is(.banner-home-button, [data-welcome-entry])::after {
+    /* The admin shell sets an important transition duration for all elements. */
+    transition: none !important;
+  }
+  body[data-tongxin-web] :is(button, a:not(.skip-link), [role="button"], input):active,
+  body[data-tongxin-web] :is(.banner-home-button, [data-welcome-entry]):hover::after {
+    transform: none;
+    transition: none;
+  }
+}
+@media (max-width: 680px) {
+  body[data-tongxin-web] :is(a.banner-home-button, a[data-welcome-entry]) {
+    min-block-size: 48px;
+    padding-inline: 10px;
+    font-size: 16px;
+    gap: .5em;
+  }
+}
+@media (max-width: 375px) {
+  body[data-tongxin-web] a[data-welcome-entry] { font-size: 14px; gap: .35em; padding-inline: 4px; }
+}
+@media (forced-colors: active) {
+  body[data-tongxin-web] button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  body[data-tongxin-web] button[data-action-kind]::after { display: none; }
+}

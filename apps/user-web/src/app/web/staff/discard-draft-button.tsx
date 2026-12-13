@@ -34,7 +34,7 @@ export function DiscardDraftButton({ kind, id, version, disabled, onDiscarded, c
   }
 
   return <>
-    <button type="button" className={className} disabled={disabled || busy} onClick={() => void discard()}>
+    <button data-action-kind="danger" type="button" className={className} disabled={disabled || busy} onClick={() => void discard()}>
       删除草稿
     </button>
     {!!error && <span role="status">{error}</span>}

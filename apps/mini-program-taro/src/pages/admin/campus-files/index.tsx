@@ -207,7 +207,7 @@ export default function CampusFilesPage() {
       {message && <Text className="campus-files-message">{message}</Text>}
       <View className="campus-files-upload">
         <Text>从微信聊天选取当前校区的文件。</Text>
-        <Button className="campus-files-primary" disabled={busy || files === null} onClick={() => upload()}>上传文件</Button>
+        <Button className="campus-files-primary mini-upload" disabled={busy || files === null} onClick={() => upload()}>上传文件</Button>
       </View>
       {files?.length === 0 && <Text className="campus-files-message">当前校区暂无文件。</Text>}
       {files?.map(file => {
@@ -238,14 +238,14 @@ export default function CampusFilesPage() {
                     <Text>文件说明</Text>
                     <Input value={description} maxlength={500} disabled={busy} onInput={e => setDescription(e.detail.value)} />
                     <View className="mini-action-grid">
-                      <Button disabled={busy} onClick={() => edit(file)}>保存文件信息</Button>
-                      <Button disabled={busy} onClick={() => void Taro.showModal({
+                      <Button className="mini-primary" disabled={busy} onClick={() => edit(file)}>保存文件信息</Button>
+                      <Button className="mini-primary" disabled={busy} onClick={() => void Taro.showModal({
                         title: "替换文件内容", content: "选好替换文件并上传完成后会替换原内容。",
                       }).then(result => { if (result.confirm) upload(file); })}>替换文件内容</Button>
                     </View>
                   </View>
                 )}
-                <Button className="campus-files-danger" disabled={busy} onClick={() => void confirmRemove(file)}>删除文件</Button>
+                <Button className="campus-files-danger mini-danger" disabled={busy} onClick={() => void confirmRemove(file)}>删除文件</Button>
               </View>
             )}
           </View>

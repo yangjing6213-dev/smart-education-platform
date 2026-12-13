@@ -179,3 +179,10 @@
   color: #345943;
   font-size: 26rpx;
 }
+
+.auth-welcome { display:flex; align-items:center; justify-content:space-between; padding:16rpx 8rpx 0; }
+.auth-scene { width: 228rpx; height: 180rpx; flex:none; }
+.auth-welcome .auth-title, .auth-welcome .auth-description {display:block;}
+.auth-welcome .auth-title {font-size:54rpx; line-height:1.5; margin-bottom:12rpx; color:#153f34;}
+.auth-welcome .auth-description {font-size:28rpx; color:#4d665f; line-height:1.55;}
+.auth-page .auth-card { border:0; box-shadow:none; padding:32rpx; }

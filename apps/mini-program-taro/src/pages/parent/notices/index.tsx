@@ -138,7 +138,7 @@ export default function ParentNoticesPage() {
     <View className="parent-notices-page">
       <View className="parent-notices-topbar">
         <Button className="parent-notices-back" onClick={back}>
-          ‹ 返回家长首页
+          返回家长首页
         </Button>
         <Text className="parent-notices-role">家长端</Text>
       </View>

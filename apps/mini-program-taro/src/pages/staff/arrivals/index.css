@@ -34,3 +34,7 @@
   bottom: calc(12rpx + env(safe-area-inset-bottom));
   z-index: 1;
 }
+
+.arrivals-count { display:flex; justify-content:space-between; gap:12rpx; align-items:baseline; font-size:42rpx; font-weight:700; }
+.arrivals-selected { font-size:28rpx; color:var(--action-fill); }
+.arrivals-pick { min-height:88rpx; box-sizing:border-box; }

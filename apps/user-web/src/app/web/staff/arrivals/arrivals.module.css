@@ -1,10 +1,10 @@
 .panel {
-  padding: clamp(16px, 2.5vw, 28px);
-  background: var(--ws-surface, #fff);
-  border: 1px solid var(--ws-line, #d5e3cb);
+  padding-block: 12px;
+  background: transparent;
+  border: 0;
   color: var(--ws-ink, #143d34);
   display: grid;
-  gap: 16px;
+  gap: 12px;
   overflow-wrap: anywhere;
 }
 .panel :is(p, h2, ul, fieldset) {
@@ -133,4 +133,24 @@
   .list button {
     margin-inline-start: auto;
   }
+}
+
+.recheck {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  border-inline-start: 4px solid #a13626;
+  background: #fff6ed;
+}
+.count { color: #456052; font-size: .9rem; }
+.heading h2 { font-size: 1.1rem; flex: 1; }
+.list li { min-height: 60px; }
+.list li:has(input:checked) { background: #e9f3e9; }
+@media (max-width: 540px) {
+  .panel { gap: 10px; }
+  .filters { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .heading { gap: 6px; }
+  .heading .choice { gap: 6px; font-size: .875rem; }
+  .heading button { padding-inline: 9px; font-size: .925rem; }
 }

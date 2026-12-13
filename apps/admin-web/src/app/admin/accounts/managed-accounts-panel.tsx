@@ -311,12 +311,12 @@ export function ManagedAccountsPanel() {
                         <td><div className={styles.rowActions}>
                           {row.actor_id !== account.actor_id && row.account_status !== "REVOKED" ? <button className={styles.secondary} type="button" onClick={() => void openEditor(row)} disabled={busy || editBusy}>编辑</button> : null}
                           {row.account_status === "ACTIVE" && row.actor_id !== account.actor_id ? (
-                            <button className={styles.danger} type="button" onClick={() => void updateStatus(row, "SUSPENDED")} disabled={busy}>停用</button>
+                            <button data-action-kind="danger" className={styles.danger} type="button" onClick={() => void updateStatus(row, "SUSPENDED")} disabled={busy}>停用</button>
                           ) : row.account_status === "SUSPENDED" ? (
                             <button className={styles.secondary} type="button" onClick={() => void updateStatus(row, "ACTIVE")} disabled={busy}>恢复</button>
                           ) : row.actor_id === account.actor_id ? <span>当前账号</span> : <span>—</span>}
                           {row.actor_id !== account.actor_id && row.account_status !== "REVOKED" && (
-                            <button className={styles.danger} type="button" onClick={() => void updateStatus(row, "REVOKED")} disabled={busy || editBusy}>删除</button>
+                            <button data-action-kind="danger" className={styles.danger} type="button" onClick={() => void updateStatus(row, "REVOKED")} disabled={busy || editBusy}>删除</button>
                           )}
                         </div></td>
                       </tr>
@@ -380,7 +380,7 @@ export function ManagedAccountsPanel() {
               <input id="managed-account-password" type="password" autoComplete="new-password" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" title="密码须包含英文字母和数字" value={password} onChange={(event) => setPassword(event.currentTarget.value)} required />
               <p className={styles.help}>用户名至少 6 个字符。密码须包含英文字母和数字。</p>
               <div className={styles.createActions}>
-                <button className={styles.primary} type="submit"
+                <button data-action-kind="create" className={styles.primary} type="submit"
                   aria-describedby={createError ? "managed-account-create-error" : undefined}
                   disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
                 {createError && <span className={styles.createError} id="managed-account-create-error" role="alert">{createError}</span>}

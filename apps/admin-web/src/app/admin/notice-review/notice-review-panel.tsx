@@ -86,7 +86,7 @@ export function NoticeReviewPanel() {
         <p className="notice-review-body">{notice.body}</p>
         {notice.status === "SUBMITTED" ? (
           <div className="notice-review-actions">
-            <button
+            <button data-action-kind="confirm"
               className="notice-review-primary"
               disabled={busy || !confirmed}
               onClick={() =>
@@ -122,7 +122,7 @@ export function NoticeReviewPanel() {
         ) : null}
         {notice.status === "PUBLISHED" && snapshot.canRevoke ? (
           <div className="notice-review-actions">
-            <button
+            <button data-action-kind="danger"
               className="notice-review-secondary"
               disabled={busy || !confirmed}
               onClick={() => void perform(() => client.revoke(notice.id, notice.version))}

@@ -1,3 +1,4 @@
+import snack from "../../../assets/tongxin-snack.png";
 import { Button, Checkbox, CheckboxGroup, Form, Image, Input, Label, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -103,10 +104,14 @@ export default function InviteLoginPage() {
         </Button>
       </View>
 
+      <View className="auth-welcome">
+        <View>
+          <Text className="auth-title">欢迎回来</Text>
+          <Text className="auth-description">请使用机构邀请账号登录</Text>
+        </View>
+        {brand.original && <Image mode="aspectFit" aria-hidden className="auth-scene" src={snack}/>}
+      </View>
       <View className="auth-card">
-        <Text className="auth-eyebrow">机构邀请账号</Text>
-        <Text className="auth-title">欢迎回来</Text>
-        <Text className="auth-description">使用受邀账号登录，进入所属机构的工作台。</Text>
 
         {snapshot.status === "READY" ? (
           <View className="auth-ready">

@@ -200,7 +200,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                   </select>
                 </label>
                 <div className="community-actions">
-                  <button className="button" disabled={busy || !campus}>
+                  <button data-action-kind="confirm" className="button" disabled={busy || !campus}>
                     保存资料
                   </button>
                   {editing ? (
@@ -252,7 +252,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                     >
                       编辑资料
                     </button>
-                    {row.status !== "ARCHIVED" && <button
+                    {row.status !== "ARCHIVED" && <button data-action-kind="danger"
                       type="button"
                       className="button button-secondary"
                       disabled={busy}
@@ -360,7 +360,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                         修改评价
                       </button>
                       {row.status !== "WITHDRAWN" ? (
-                        <button
+                        <button data-action-kind="danger"
                           className="button button-secondary"
                           disabled={busy}
                           onClick={() =>
@@ -424,7 +424,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                         >
                           通过并在首页展示
                         </button>
-                        <button
+                        <button data-action-kind="secondary"
                           type="submit"
                           className="button button-secondary"
                           name="decision"

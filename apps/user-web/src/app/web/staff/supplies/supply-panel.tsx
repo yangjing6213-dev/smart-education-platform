@@ -400,7 +400,8 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                     </label>
                     <div className={styles.actions}>
                       {actions.map((action) => (
-                        <button
+                        <button data-action-kind={action === "CANCEL" ? "danger" :
+                            ["SUBMIT", "CONFIRM", "CLAIM"].includes(action) ? "primary" : "secondary"}
                           type="button"
                           key={action}
                           disabled={busy || !checks[row.id]}

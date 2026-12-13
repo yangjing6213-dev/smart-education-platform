@@ -82,7 +82,7 @@ async function renderStaff(route, session, taro, role = "staff") {
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Text", "View", "Picker", "Checkbox", "Image"].map(x => [x, x])),
     "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {} },
-    "community/client": {},
+    "community/client": {}, "tongxin-welcome.png": "tongxin-welcome.png",
     "auth/runtime-session": { useOrganizationPageSession: () => session },
     "auth/role-gate": roles, "contracts/src/website-role": website,
     "contracts/src/campus-directory": directory, "contracts/src/attendance": attendance,
@@ -137,20 +137,32 @@ test("老师工作台实页长按后选择目标、重进保持顺序，权限�
     navigateTo: ({ url }) => opened.push(url),
   };
   let caps = ["care:write", "attendance:write"];
-  const session = mockSession(async path => { assert.equal(path, "/me"); return teacher(caps); });
+  const session = mockSession(async path => {
+    if (path === "/staff/directory") return mockRoster();
+    if (path.startsWith("/staff/attendance-records?service_date=")) return [];
+    assert.equal(path, "/me");
+    return teacher(caps);
+  });
   const page = await renderStaff("workbench", session, taro);
-  assert.ok(page.text().indexOf("班级学生名单") < page.text().indexOf("登记到校"));
-  page.button("登记到校").props.onLongPress();
+  assert.match(page.text(), /1 人待登记/);
+  assert.equal(page.button("登记到校").props.hidden, false);
+  assert.equal(page.button("接送核验").props.hidden, false);
+  assert.equal(page.button("班级学生名单").props.hidden, true);
+  await page.click("全部功能");
+  assert.equal(page.button("班级学生名单").props.hidden, false);
+  assert.ok(page.text().indexOf("班级学生名单") > page.text().indexOf("登记到校"));
+  page.button("班级学生名单").props.onLongPress();
   await page.flush();
-  await page.click("班级学生名单");
+  await page.click("登记到校");
   assert.deepEqual(opened, []);
   const again = await renderStaff("workbench", session, taro);
-  assert.ok(again.text().indexOf("登记到校") < again.text().indexOf("班级学生名单"));
+  assert.ok(again.text().indexOf("登记到校") > again.text().indexOf("班级学生名单"));
   await again.click("登记到校");
   assert.deepEqual(opened, ["/pages/staff/arrivals/index"]);
   caps = ["care:write"];
   const restricted = await renderStaff("workbench", session, taro);
   assert.equal(restricted.button("登记到校"), undefined);
+  assert.doesNotMatch(restricted.text(), /人待登记/);
 });
 
 function mockRoster() {

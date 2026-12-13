@@ -324,9 +324,15 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     patterns: [{ urlPattern: baseUrl + "/api/admin/me", requestStage: "Request" }],
   });
   const anonymousRoot = await fetch(baseUrl + "/", { redirect: "manual" });
-  assert.equal(anonymousRoot.status, 200, "根路由应直接呈现视频开场。");
+  assert.equal(anonymousRoot.status, 200, "根路由应展示学园入口。");
   const opening = await anonymousRoot.text();
   assert.match(opening, /id="welcome-title"/u);
+  assert.match(opening, /href="\/\?film=1"/u);
+  assert.match(opening, /id="school-day"/u);
+  assert.doesNotMatch(opening, /<video\b/u);
+  const film = await (await fetch(baseUrl + "/?film=1")).text();
+  assert.match(film, /id="welcome-title"/u);
+  assert.match(film, /<video\b/u);
   assert.doesNotMatch(opening, /id="visitor-home-heading"/u);
   await navigate(page, baseUrl + "/home", "location.pathname === '/home' && document.querySelector('#visitor-home-heading')");
   for (const [username, root] of [
@@ -423,7 +429,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     assert.doesNotMatch(body, /A1\.300 private institution note|模拟草稿预览/u, path);
     if (["/home", "/visitor", "/web/visitor/home"].includes(path)) {
       assert.match(body, /合成访客动态/u, path);
-      assert.match(body, /parent-reviews|家长评价整理中/u, path);
+      assert.doesNotMatch(body, /家长评价整理中/u, path);
+      assert.match(body, /id="school-day"/u, path);
       assert.match(body, /同芯校区介绍/u, path);
       assert.doesNotMatch(body, /了解教师团队/u, path);
       assert.match(body, /<h2 id="visitor-home-activity-heading">同芯学园动态<\/h2>/u, path);
@@ -587,7 +594,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "联系表单未显示手机号码字段。",
   );
   const formText = await evaluate(page, "document.querySelector('main')?.innerText ?? ''");
-  assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /填写联系方式，老师将会联系你/u);
+  assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /想进一步了解同芯？在下方留下联系方式和想咨询的问题。/u);
+  assert.equal(await evaluate(page, "document.querySelector('.banner-contact img')?.getAttribute('src')"), "/assets/tongxin/bye.webp");
   assert.match(formText, /授权管理员，用于本次咨询联系/u);
   assert.doesNotMatch(formText, /模拟|只展示本地确认流程|仅用于当前浏览器演示/u);
   assert.equal(await evaluate(page, "document.querySelector('#contact-intent-submit').textContent.trim()"), "提交");

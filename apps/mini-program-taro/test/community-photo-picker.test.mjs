@@ -35,7 +35,7 @@ const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADU
 
 // Only the React/Taro host and network boundary are simulated. The component,
 // role gate, response contract and authenticated binary client execute unchanged.
-async function mount({ cancel = false, size = pngBytes.length, deferPicker = false, deferFileRead = false } = {}) {
+async function mount({ unavailable = false, cancel = false, size = pngBytes.length, deferPicker = false, deferFileRead = false } = {}) {
   const slots = [], effects = [], cleanups = [], choices = [], fileReads = [], pendingFileReads = [], uploads = [], events = {};
   const bytes = vm.runInNewContext(`Uint8Array.from(${JSON.stringify([...pngBytes])}).buffer`);
   const pickerResult = Promise.withResolvers();
@@ -61,7 +61,7 @@ async function mount({ cancel = false, size = pngBytes.length, deferPicker = fal
         memberships: [{ status: "ACTIVE", capabilities: ["memberships:manage", "content:publish"] }],
       } } };
       }
-      if (path === "/admin/community") return { statusCode: 200, data: { data: projection } };
+      if (path === "/admin/community") return unavailable ? { statusCode: 503, data: {} } : { statusCode: 200, data: { data: projection } };
       uploads.push({ path, ...options });
       return { statusCode: 201, data: { data: { saved: true } } };
     },
@@ -103,6 +103,7 @@ async function mount({ cancel = false, size = pngBytes.length, deferPicker = fal
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@tarojs/taro": taro,
+    "../assets/tongxin-reading.png": "tongxin-reading.png",
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Picker", "Switch", "Text", "Textarea", "View"].map(type => [type, type])),
     "../directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" },
     "../auth/runtime-session": { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) },
@@ -151,6 +152,9 @@ async function mount({ cancel = false, size = pngBytes.length, deferPicker = fal
     async releaseIdentity() { assert(heldIdentity); heldIdentity.resolve(); await flush(); },
     flush,
     async choose() {
+      const teachers = nodes(tree).find(node => node.type === "Button" && text(node) === "教师团队");
+      assert(teachers && !teachers.props.disabled);
+      teachers.props.onClick(); await flush();
       const button = nodes(tree).find(node => node.type === "Button" && /PNG/u.test(text(node)));
       assert(button && !button.props.disabled, "The managed teacher must expose the photo picker");
       button.props.onClick(); await flush();
@@ -272,4 +276,13 @@ test("late filesystem success or failure cannot upload or overwrite a changed ph
     assert.equal(view.uploads.length, 0, change + " must refuse the late filesystem callback");
     assert.equal(view.text(), previous, change + " must not receive a stale success or error message");
   }
+});
+
+test("the administrator only sees a cleared review queue after a successful scoped read", async () => {
+  const offline = await mount({ unavailable: true });
+  assert.doesNotMatch(offline.text(), /暂无待审核|0 条待审核/u);
+  assert.match(offline.text(), /待审核数量未能确认/u);
+  const ready = await mount();
+  assert.match(ready.text(), /本校区暂无待审核的家长评价/u);
+  assert.doesNotMatch(ready.text(), /新增老师资料|审核说明/);
 });

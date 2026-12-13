@@ -50,13 +50,6 @@
   overflow-wrap: anywhere;
 }
 
-.eyebrow {
-  margin: 0 0 4px !important;
-  color: #62843d !important;
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .form,
 .preview,
 .successCard {
@@ -78,7 +71,7 @@
   min-height: 46px;
   padding: 10px 12px;
   border: 1px solid #ccdcbc;
-  border-radius: 10px;
+  border-radius: 0;
   color: #173b2d;
   background: #fff;
   font: inherit;

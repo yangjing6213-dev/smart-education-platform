@@ -303,7 +303,7 @@ async function screenshots(view, name) {
       "(() => {const panel=document.querySelector(" +
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
-        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav[aria-label=老师任务]") +
+        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "div:has(> nav#staff-task-links[aria-label=老师任务]):has(> button[aria-controls=staff-task-links])") +
         ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navLeft:nav.left,navRight:nav.right,navBottom:nav.bottom,navWidth:nav.width,navHeight:nav.height,panelLeft:panel.left,panelRight:panel.right,panelTop:panel.top,panelWidth:panel.width,panelHeight:panel.height};})()",
     );
     assert.equal(layout.overflow, false, view.role + "在" + width + "px不能横向溢出。");

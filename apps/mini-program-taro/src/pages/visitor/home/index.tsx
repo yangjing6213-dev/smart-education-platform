@@ -1,5 +1,6 @@
 import type { PublicOrganization } from "../../../organization/public-entry";
 import { withPublicOrganization } from "../../../organization/public-boundary";
+import welcome from "../../../assets/tongxin-welcome.png";
 import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { Button, Image, Swiper, SwiperItem, Text, View } from "@tarojs/components";
@@ -29,7 +30,23 @@ function VisitorHome({organization}: {organization?:PublicOrganization} = {}){
       <View className="brand-identity" onClick={()=>void Taro.reLaunch({url:"/pages/visitor/home/index"})}><Image className="brand-logo" src={organization?.brand.logo || brandLogo} mode="widthFix" ariaLabel={(organization?.name || "同芯学园")+"首页"}/></View>
       <Button className="mini-home-login" onClick={()=>go("/pages/auth/login/index")}>登录</Button>
     </View>
-    <View className="mini-home-hero"><Image className="mini-page-banner" src={organization?.brand.hero || "https://www.enhe-tongxin.com/assets/banner-home.png"} mode="widthFix" ariaLabel={"做有温度的教育 温暖孩子成长路。"+INSTITUTION_INTRODUCTION}/>
+    <View className="mini-home-hero">
+      <View className="day-heading">放学后，在<Text className="day-accent">同芯</Text>见。</View>
+      <Image className="day-welcome" src={welcome} mode="widthFix" ariaLabel={INSTITUTION_INTRODUCTION}/>
+    </View>
+    <View className="mini-home-footer">
+      <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
+      <View className="day-flow">
+        <Text className="day-label">学园的一天</Text>
+        <View className="day-steps">
+          {([["school","放学接送"],["food","课后点心"],["book","学习陪伴"],["sun","安心离园"]] as const).map(([icon,label])=>
+            <View className="day-step" key={icon}><View aria-hidden className={"day-icon day-"+icon}/><Text>{label}</Text></View>)}
+        </View>
+      </View>
+      <View className="day-links">
+        <Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务理念</Button>
+        <Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button>
+      </View>
     </View>
     <Text className="mini-section-title">{organization?.brand.name || organization?.name ? (organization.brand.name || organization.name) + "动态" : "同芯学园动态"}</Text>
     {galleryLoading?<Text aria-live="polite">正在读取动态照片…</Text>:galleryError?<><Text aria-live="polite">{galleryError}</Text><Button className="mini-refresh-button" onClick={()=>void reloadGallery()}>重新读取照片</Button></>:!slides.length?<Text>动态照片暂未发布。</Text>:null}
@@ -48,7 +65,8 @@ function VisitorHome({organization}: {organization?:PublicOrganization} = {}){
       }}
     >
       {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src!} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
-    </Swiper></>:null}
+    </Swiper>
+    {slides.length>1 && <Button className="mini-play-toggle" size="mini" onClick={()=>setPaused(!paused)}>{paused?"继续轮播":"暂停轮播"}</Button>}</>:null}
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
     {activityError?<><Text aria-live="polite">{activityError}</Text><Button className="mini-refresh-button" onClick={()=>void reload()}>重新读取活动</Button></>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}
@@ -65,14 +83,9 @@ function VisitorHome({organization}: {organization?:PublicOrganization} = {}){
         <Text className="mini-campus-introduction-description">{campus.description}</Text>
       </View>)}
     </View>}
-    <Text className="mini-section-title">家长评价</Text>
+    {(error || !!community?.reviews.length) && <Text className="mini-section-title">家长评价</Text>}
     {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
-    {error?<><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void load()}>重新读取评价</Button></>:community&&!community.reviews.length?<Text>家长评价整理中</Text>:null}
-    <View className="mini-home-footer">
-      <Button className="mini-logo-button" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
-      <Button onClick={()=>go("/pages/visitor/day-flow/index")}>服务理念</Button>
-      <Button onClick={()=>go("/pages/visitor/contact/index")}>联系我们</Button>
-    </View>
+    {error?<><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void load()}>重新读取评价</Button></>:null}
   </View>;
 }
 

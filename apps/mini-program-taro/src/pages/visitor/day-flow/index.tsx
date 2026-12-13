@@ -61,7 +61,7 @@ function VisitorDayFlow() {
               ) : null}
             </View>
             <Text className="flow-step-marker">
-              {activeStep === index ? "✓" : "›"}
+              {activeStep === index ? "✓" : "▸"}
             </Text>
           </Button>
         ))}

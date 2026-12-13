@@ -99,7 +99,7 @@ export function renderVisitorContactIntent(state: VisitorContactIntentState): st
           </select>
         </label>
       </div>
-      <button id="contact-intent-submit" class="button button-dark" type="submit">提交模拟意向 <span aria-hidden="true">→</span></button>
+      <button id="contact-intent-submit" class="button button-dark" type="submit">提交模拟意向</button>
     </form>
   `.trim();
 }
@@ -167,14 +167,14 @@ function visitorHomeHtml(
                 <p class="eyebrow">公开内容 · 模拟数据</p>
                 <h3>${escapeHtml(item.title)}</h3>
                 <p class="content-card-summary">${escapeHtml(item.summary)}</p>
-                <a class="text-link" id="visitor-content-${escapeHtml(item.slug)}" href="/visitor/content/${escapeHtml(item.slug)}" aria-label="查看${escapeHtml(item.title)}">查看内容 <span aria-hidden="true">→</span></a>
+                <a class="text-link" id="visitor-content-${escapeHtml(item.slug)}" href="/visitor/content/${escapeHtml(item.slug)}" aria-label="查看${escapeHtml(item.title)}">查看内容 <span aria-hidden="true">▸</span></a>
               </article>`,
           )
           .join("")
       : "";
   const primaryAction =
     state === "PUBLISHED" && items[0] !== undefined
-      ? `<a class="button button-primary" id="visitor-primary-action" href="/visitor/content/${escapeHtml(items[0].slug)}">查看公开内容 <span aria-hidden="true">→</span></a>`
+      ? `<a class="button button-primary" id="visitor-primary-action" href="/visitor/content/${escapeHtml(items[0].slug)}">查看公开内容 <span aria-hidden="true">▸</span></a>`
       : '<a class="button button-primary" id="visitor-home-empty-action" href="/visitor" aria-label="重新查看公开内容">重新查看公开内容</a>';
 
   return `
@@ -188,7 +188,7 @@ function visitorHomeHtml(
           <p class="status-message" role="status" aria-live="polite">${escapeHtml(statusAnnouncement)}</p>
           <div class="hero-actions">
             ${primaryAction}
-            <a class="button button-light" href="/web/visitor/institution">了解机构 <span aria-hidden="true">→</span></a>
+            <a class="button button-light" href="/web/visitor/institution">了解机构 <span aria-hidden="true">▸</span></a>
           </div>
         </div>
         <div class="visitor-hero-media" aria-label="孩子们在课后教室合作学习的模拟场景">
@@ -207,7 +207,7 @@ function visitorHomeHtml(
           <div>
             <h2 id="about-heading">先认识同芯，再了解每一天</h2>
             <p class="visitor-lede">同芯学园是面向访客的课后成长服务品牌示例。我们用稳定的日常、清晰的边界和家长可理解的信息，支持孩子在放学后继续学习与表达。</p>
-            <a class="button button-dark" href="/web/visitor/institution">查看机构介绍 <span aria-hidden="true">→</span></a>
+            <a class="button button-dark" href="/web/visitor/institution">查看机构介绍 <span aria-hidden="true">▸</span></a>
           </div>
           <div class="visitor-fact-list">
             <div class="visitor-fact"><span>品牌</span><strong>同芯学园</strong><small>模拟机构品牌信息</small></div>
@@ -243,7 +243,7 @@ function visitorHomeHtml(
             <article class="visitor-routine-step"><time>15:30</time><div><h3>抵达与安顿</h3><p>放下书包，也放松心情。</p></div></article>
             <article class="visitor-routine-step"><time>16:00</time><div><h3>专注与探索</h3><p>完成当天的小目标，发现新的兴趣。</p></div></article>
             <article class="visitor-routine-step"><time>17:30</time><div><h3>分享与回家</h3><p>把今天的收获带回家，也带走好心情。</p></div></article>
-            <a class="button button-dark" href="/web/visitor/day-flow">查看完整一日流程 <span aria-hidden="true">→</span></a>
+            <a class="button button-dark" href="/web/visitor/day-flow">查看完整一日流程 <span aria-hidden="true">▸</span></a>
           </div>
         </div>
       </section>

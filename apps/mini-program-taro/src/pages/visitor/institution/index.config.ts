@@ -1,5 +1,5 @@
 export default definePageConfig({
   navigationBarTitleText: "学园介绍",
-  navigationBarBackgroundColor: "#F5F8EC",
+  navigationBarBackgroundColor: "#FBFAF3",
   navigationBarTextStyle: "black",
 });

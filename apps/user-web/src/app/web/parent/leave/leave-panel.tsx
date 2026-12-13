@@ -96,10 +96,8 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
   const editing = snapshot.requests.find(
     (row) => row.id === editingId && row.status === "RETURNED",
   );
-  const selectedIndex = Math.max(
-    0,
-    snapshot.bindings.findIndex((row) => row.id === (editing?.bindingId ?? input.bindingId)),
-  );
+  const chosen = editing?.bindingId ?? input.bindingId;
+  const selectedIndex = chosen ? snapshot.bindings.findIndex(row => row.id === chosen) : 0;
   const selectedBinding = snapshot.bindings[selectedIndex];
   const pending = snapshot.requests.filter((row) => row.status === "SUBMITTED").length;
 
@@ -210,7 +208,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                 <h3>{editing ? "修改退回的申请" : "提交请假申请"}</h3>
               </div>
               <p className={styles.recordMeta}>
-                可填写2026年至2029年的日期；起止日期最多相隔30天（含首尾共31日）。
+                可填写 2026 至 2029 年内的日期，最多连续 31 天。
                 {editing ? "本次修改不能更换孩子。" : "提交后由负责老师审核。"}
               </p>
               <div className={leaveStyles.fields}>
@@ -219,15 +217,13 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   <select
                     disabled={!!editing}
                     name="bindingId"
-                    onChange={(event) =>
-                      updateInput(
-                        "bindingId",
-                        snapshot.bindings[Number(event.currentTarget.value)]?.id ?? "",
-                      )
-                    }
+                    onChange={(event) => setInput({
+                      ...initialInput, bindingId: snapshot.bindings[Number(event.currentTarget.value)]?.id ?? "",
+                    })}
                     required
                     value={String(selectedIndex)}
                   >
+                    {!selectedBinding && <option value="-1">请重新选择孩子</option>}
                     {snapshot.bindings.map((binding, index) => (
                       <option key={binding.id} value={String(index)}>
                         {binding.studentLabel} · {binding.classLabel}
@@ -253,6 +249,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   开始日期
                   <input
                     name="startDate"
+                    min="2026-01-01" max="2029-12-31"
                     onChange={(event) => updateInput("startDate", event.currentTarget.value)}
                     required
                     type="date"
@@ -263,6 +260,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   结束日期
                   <input
                     name="endDate"
+                    min={input.startDate || "2026-01-01"} max="2029-12-31"
                     onChange={(event) => updateInput("endDate", event.currentTarget.value)}
                     required
                     type="date"
@@ -273,7 +271,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               <div className={leaveStyles.actions}>
                 <button
                   className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
-                  disabled={busy}
+                  disabled={busy || !selectedBinding}
                   type="submit"
                 >
                   {editing ? "修改并重新提交" : "提交请假申请"}
@@ -344,6 +342,9 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   ) : row.status === "CONFIRMED" || row.status === "RETURNED" ? (
                     <p className={styles.recordMeta}>等待家长确认知悉</p>
                   ) : null}
+                  {role === "parent" && row.status === "RETURNED" && (
+                    <p role="status">请向老师核实退回原因，再核对请假日期和原因后重新提交。</p>
+                  )}
                   <div className={leaveStyles.actions}>
                     {role === "staff" && row.status === "SUBMITTED" ? (
                       <>
@@ -395,7 +396,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     ) : null}
                     {role === "parent" &&
                     (row.status === "SUBMITTED" || row.status === "RETURNED") ? (
-                      <button
+                      <button data-action-kind="danger"
                         className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
                         data-leave-action="withdraw"
                         disabled={busy}
@@ -403,14 +404,14 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                           if (clientRef.current?.busy) return;
                           if (
                             window.confirm(
-                              `删除${row.studentLabel}在${row.startDate}至${row.endDate}的请假申请？申请会撤回并从当前列表移出。`,
+                              `撤回${row.studentLabel}在${row.startDate}至${row.endDate}的请假申请？撤回后可在撤回记录中查看。`,
                             )
                           )
                             void perform((client) => client.withdraw(row.id, row.version));
                         }}
                         type="button"
                       >
-                        删除申请
+                        撤回申请
                       </button>
                     ) : null}
                     {role === "parent" &&

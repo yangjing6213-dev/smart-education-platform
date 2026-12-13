@@ -34,6 +34,7 @@ test("active pickup authorization is valid throughout interior dates of its date
   const relationship = {
     id: "00000000-0000-4000-8000-000000000005",
     version: 1,
+    guardian: { inviteAuthAccount: { displayName: "模拟监护人甲" } },
     student: {
       id: "00000000-0000-4000-8000-000000000004",
       displayRef: "模拟学生甲",
@@ -50,7 +51,8 @@ test("active pickup authorization is valid throughout interior dates of its date
     endTime: "18:00",
     guardianRelationshipId: relationship.id,
     studentId: relationship.student.id,
-    authorizedPartyRef: "PICKUP_ALPHA",
+    authorizedPartyRef: "GUARDIAN_SELF",
+    guardianRelationship: relationship,
     type: "REGULAR",
     student: { displayRef: "模拟学生甲", classRef: "模拟三年级一班" },
   };
@@ -65,6 +67,9 @@ test("active pickup authorization is valid throughout interior dates of its date
   const projection = await service.list(context);
 
   assert.equal(projection.authorizations[0]?.currentlyValid, true);
+  assert.equal(projection.bindings[0]?.recipientLabel, "模拟监护人甲");
+  authorization.authorizedPartyRef = "PICKUP_ALPHA";
+  assert.equal((await service.list(context)).authorizations[0]?.currentlyValid, false);
 });
 
 test(
@@ -209,14 +214,29 @@ test(
 
       const input = {
         bindingId: relationshipId,
-        recipient: "pickup-alpha",
+        recipient: "guardian-self",
         type: "TEMPORARY",
         startDate: "2026-10-25",
         endDate: "2026-10-25",
         startTime: "09:00",
         endTime: "17:00",
       };
+      await assert.rejects(service.create(context, { ...input, recipient: "pickup-alpha" }), { statusCode: 400 });
+      await assert.rejects(service.create(context, input), { statusCode: 409 });
+      await prisma.inviteAuthAccount.create({
+        data: {
+          userId: guardianUserId,
+          username: "synthetic-guardian",
+          normalizedUsername: "synthetic-guardian",
+          displayName: "模拟监护人甲",
+          passwordHash: "synthetic-disabled",
+        },
+      });
+      const current = await service.list(context);
+      assert.equal(current.bindings[0]?.recipientLabel, "模拟监护人甲");
       const draft = await service.create(context, input);
+      assert.equal(draft.recipient, "guardian-self");
+      assert.equal(draft.recipientLabel, "模拟监护人甲");
       assert.equal(draft.status, "DRAFT");
       assert.equal(draft.version, 1);
       assert.equal(draft.studentLabel, "模拟学生甲");
@@ -380,13 +400,15 @@ test(
       });
       assert.deepEqual(Object.keys(preview).sort(), [
         "classLabel",
+        "expiresAt",
         "recipientLabel",
         "studentLabel",
       ]);
       assert.deepEqual(preview, {
         studentLabel: "模拟学生甲",
         classLabel: "模拟三年级一班",
-        recipientLabel: "示例接送人甲",
+        recipientLabel: "模拟监护人甲",
+        expiresAt: second.expiresAt,
       });
 
       const checks = { student: true, recipient: true, authorization: true };
@@ -397,6 +419,19 @@ test(
         }),
         { statusCode: 400 },
       );
+      // A tenant may suspend a membership without suspending the global user.
+      const issuer = { id: guardianMembershipId, tenantId };
+      await prisma.membership.updateMany({ where: issuer, data: { status: "SUSPENDED" } });
+      await assert.rejects(
+        credentials.previewCredential(staffContext, { credential: second.credential }),
+        { statusCode: 409 },
+      );
+      await assert.rejects(
+        credentials.confirmCredential(staffContext, { credential: second.credential, checks }),
+        { statusCode: 409 },
+      );
+      assert.equal(await prisma.pickupRecord.count({ where: { tenantId, campusId, studentId } }), 0);
+      await prisma.membership.updateMany({ where: issuer, data: { status: "ACTIVE" } });
       const concurrent = await Promise.allSettled([
         credentials.confirmCredential(staffContext, { credential: second.credential, checks }),
         credentials.confirmCredential(staffContext, { credential: second.credential, checks }),

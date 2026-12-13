@@ -50,10 +50,10 @@ export default defineAppConfig({
     "pages/staff/health-report/index",
   ],
   window: {
-    navigationBarBackgroundColor: "#F5F8EC",
+    navigationBarBackgroundColor: "#FBFAF3",
     navigationBarTextStyle: "black",
     navigationBarTitleText: "机构服务",
-    backgroundColor: "#F5F8EC",
+    backgroundColor: "#FBFAF3",
   },
   style: "v2",
   requiredPrivateInfos: ["getLocation"],

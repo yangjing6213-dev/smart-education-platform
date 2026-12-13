@@ -94,7 +94,7 @@ function visitorContentHtml(
         <p class="status-message" role="status" aria-live="polite">${escapeHtml(statusAnnouncement)}</p>
         <h1 id="visitor-content-heading">${escapeHtml(item?.title ?? "访客内容暂不可用")}</h1>
         <div class="content-body">${bodyMarkup || '<p class="visitor-empty-panel" role="status" aria-live="polite">公开内容暂不可用，请返回访客首页查看当前可公开的信息。</p>'}</div>
-        <a class="button button-secondary" href="/visitor" aria-label="返回访客首页">返回访客首页 <span aria-hidden="true">←</span></a>
+        <a class="button button-secondary" href="/visitor" aria-label="返回访客首页">返回访客首页</a>
       </article>
     </main>
   `.trim();

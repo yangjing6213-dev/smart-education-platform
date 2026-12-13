@@ -10,20 +10,26 @@ import type {
 type Database = PrismaClient | Prisma.TransactionClient;
 type PickupInput = {
   readonly bindingId: string;
-  readonly recipient: keyof typeof RECIPIENTS;
+  readonly recipient: "guardian-self";
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
   readonly endDate: string;
   readonly startTime: string;
   readonly endTime: string;
 };
+const guardian = { select: { inviteAuthAccount: { select: { displayName: true } } } } as const;
 const relationshipInclude = {
+  guardian,
   student: { select: { id: true, displayRef: true, classRef: true } },
 } as const;
 const authorizationInclude = {
+  guardianRelationship: { select: { guardian } },
   student: { select: { displayRef: true, classRef: true } },
 } as const;
-const credentialInclude = { authorization: { include: authorizationInclude } } as const;
+const credentialInclude = {
+  authorization: { include: authorizationInclude },
+  issuedBy: { select: { membership: { select: { status: true, userId: true } } } },
+} as const;
 type RelationshipRow = Prisma.GuardianRelationshipGetPayload<{
   include: typeof relationshipInclude;
 }>;
@@ -36,10 +42,12 @@ type PickupCredentialRow = Prisma.PickupCredentialGetPayload<{
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
-const RECIPIENTS = {
-  "pickup-alpha": { value: "PICKUP_ALPHA", label: "示例接送人甲" },
-  "pickup-beta": { value: "PICKUP_BETA", label: "示例接送人乙" },
-} as const;
+function verifiedName(row: Pick<RelationshipRow, "guardian">) {
+  return row.guardian.inviteAuthAccount?.displayName.trim() || undefined;
+}
+function recipientName(row: AuthorizationRow) {
+  return row.authorizedPartyRef === "GUARDIAN_SELF" ? verifiedName(row.guardianRelationship) : undefined;
+}
 const CREDENTIAL_TTL_MS = 5 * 60 * 1000;
 const CREDENTIAL_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 
@@ -159,10 +167,10 @@ function authorizationWhere(context: ParentPickupContext) {
 }
 
 function validNow(
-  row: Pick<AuthorizationRow, "status" | "startDate" | "endDate" | "startTime" | "endTime">,
+  row: AuthorizationRow,
   now: Date,
 ) {
-  if (row.status !== "ACTIVE") return false;
+  if (row.status !== "ACTIVE" || !recipientName(row)) return false;
   const current = shanghaiParts(now);
   const startDate = dateOnly(row.startDate);
   const endDate = dateOnly(row.endDate);
@@ -173,8 +181,8 @@ function validNow(
 }
 
 function authorizationView(row: AuthorizationRow, now: Date): ParentPickupAuthorizationView {
-  const recipientKey = row.authorizedPartyRef === "PICKUP_ALPHA" ? "pickup-alpha" : "pickup-beta";
-  const recipient = RECIPIENTS[recipientKey];
+  const recipientKey = row.authorizedPartyRef === "GUARDIAN_SELF" ? "guardian-self"
+    : row.authorizedPartyRef === "PICKUP_ALPHA" ? "pickup-alpha" : "pickup-beta";
   return {
     id: row.id,
     version: row.version,
@@ -185,7 +193,7 @@ function authorizationView(row: AuthorizationRow, now: Date): ParentPickupAuthor
     studentLabel: row.student.displayRef,
     classLabel: row.student.classRef,
     recipient: recipientKey,
-    recipientLabel: recipient.label,
+    recipientLabel: recipientName(row) ?? (recipientKey === "guardian-self" ? "需重新核实监护人" : "历史示例（不可使用）"),
     type: row.type,
     startDate: dateOnly(row.startDate),
     endDate: dateOnly(row.endDate),
@@ -210,13 +218,9 @@ function operationInput(value: unknown): PickupInput {
   const endDate = data.endDate;
   const startTime = data.startTime;
   const endTime = data.endTime;
-  const recipient =
-    typeof data.recipient === "string"
-      ? RECIPIENTS[data.recipient as keyof typeof RECIPIENTS]
-      : undefined;
   if (
     !validUuid(bindingId) ||
-    !recipient ||
+    data.recipient !== "guardian-self" ||
     (type !== "REGULAR" && type !== "TEMPORARY") ||
     !validDate(startDate) ||
     !validDate(endDate) ||
@@ -232,7 +236,7 @@ function operationInput(value: unknown): PickupInput {
     throw invalid();
   return {
     bindingId: bindingId as string,
-    recipient: data.recipient as keyof typeof RECIPIENTS,
+    recipient: data.recipient,
     type: type as "REGULAR" | "TEMPORARY",
     startDate: startDate as string,
     endDate: endDate as string,
@@ -281,6 +285,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         studentLabel: row.student.displayRef,
         classLabel: row.student.classRef,
         status: "APPROVED",
+        ...(verifiedName(row) ? { recipientLabel: verifiedName(row)! } : {}),
       })),
       authorizations: authorizations.map((row) => authorizationView(row, now)),
       records: records.map((row) => ({
@@ -289,10 +294,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         time: shanghaiParts(row.occurredAt).time,
         studentId: row.studentId,
         studentLabel: row.student.displayRef,
-        recipient:
-          row.authorizedPartyRef === "PICKUP_ALPHA"
-            ? RECIPIENTS["pickup-alpha"].label
-            : RECIPIENTS["pickup-beta"].label,
+        recipient: row.authorizedPartyRef === "GUARDIAN_SELF" ? "已核准监护人本人" : "历史示例",
         status: row.status,
       })),
     };
@@ -309,6 +311,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         (row) => row.id === input.bindingId,
       );
       if (!relationship) throw notFound();
+      if (!verifiedName(relationship)) throw conflict();
       const row = await database.pickupAuthorization.create({
         data: {
           tenantId: context.tenantId,
@@ -316,7 +319,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
           studentId: relationship.student.id,
           guardianRelationshipId: relationship.id,
           guardianUserId: context.actorId,
-          authorizedPartyRef: RECIPIENTS[input.recipient].value,
+          authorizedPartyRef: "GUARDIAN_SELF",
           type: input.type,
           startDate: new Date(`${input.startDate}T00:00:00.000Z`),
           endDate: new Date(`${input.endDate}T00:00:00.000Z`),
@@ -337,7 +340,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     return this.#transaction(async (database) => {
       const membershipId = await this.#membershipId(database, context);
       const current = await this.#ownedAuthorization(database, context, authorizationId);
-      if (current.version !== expected || current.status !== "DRAFT") throw conflict();
+      if (current.version !== expected || current.status !== "DRAFT" || !recipientName(current)) throw conflict();
       if (dateOnly(current.endDate) < shanghaiParts(this.now()).date) throw conflict();
       const updated = await database.pickupAuthorization.updateMany({
         where: {
@@ -423,7 +426,8 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       });
 
       const credential = randomBytes(32).toString("base64url");
-      const expiresAt = new Date(now.getTime() + CREDENTIAL_TTL_MS);
+      const end = Date.parse(dateOnly(authorization.endDate) + "T" + authorization.endTime + ":00+08:00");
+      const expiresAt = new Date(Math.min(now.getTime() + CREDENTIAL_TTL_MS, end + 60_000));
       await database.pickupCredential.create({
         data: {
           tenantId: context.tenantId,
@@ -451,10 +455,8 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     return {
       studentLabel: candidate.credential.authorization.student.displayRef,
       classLabel: candidate.credential.authorization.student.classRef,
-      recipientLabel:
-        candidate.credential.authorization.authorizedPartyRef === "PICKUP_ALPHA"
-          ? RECIPIENTS["pickup-alpha"].label
-          : RECIPIENTS["pickup-beta"].label,
+      recipientLabel: recipientName(candidate.credential.authorization)!,
+      expiresAt: candidate.credential.expiresAt.toISOString(),
     };
   }
 
@@ -646,7 +648,11 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     });
     if (!stored) throw conflict();
     const authorization = stored.authorization;
-    if (stored.authorizationVersion !== authorization.version || !validNow(authorization, now))
+    const issuer = stored.issuedBy.membership;
+    if (
+      issuer.status !== "ACTIVE" || issuer.userId !== authorization.guardianUserId ||
+      stored.authorizationVersion !== authorization.version || !validNow(authorization, now)
+    )
       throw conflict();
 
     const relationship = await database.guardianRelationship.findFirst({

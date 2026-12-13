@@ -1100,3 +1100,18 @@ test("teacher day attendance permits one valid date query only on GET", async ()
   await assert.rejects(session.postAuthenticated(path, {}));
   assert.equal(calls, 1);
 });
+
+test("only pickup reads request the guardian and credential expiry fields", async () => {
+  const versions = [];
+  const { session } = createHarness({
+    storedSession: { accessToken: token, expiresAt },
+    request: async (url, options) => {
+      versions.push(options.headers["x-pickup-contract"]);
+      return { statusCode: 200, data: { data: new URL(url).pathname === "/me" ? parentIdentity : {} } };
+    },
+  });
+  await session.restore();
+  await session.getAuthenticated("/parent/pickup");
+  await session.getAuthenticated("/parent/notices");
+  assert.deepEqual(versions, [undefined, "2", undefined]);
+});

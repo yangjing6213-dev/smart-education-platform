@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { WebsiteIdentity } from "../../../../packages/contracts/src/website-role";
-import { requireAdminWebsiteIdentity } from "./website-session";
+import { requireAdminWebsiteIdentity, type AdminIdentity } from "./website-session";
 import { productionModuleStatus } from "./production-module-status";
 import { AdminShellFrame } from "./admin-shell-frame";
 import { redirect } from "next/navigation";
@@ -41,7 +41,7 @@ export async function AdminShell({
   children,
 }: {
   readonly currentPath: string;
-  readonly children: ReactNode | ((identity: WebsiteIdentity) => ReactNode);
+  readonly children: ReactNode | ((identity: AdminIdentity) => ReactNode);
 }) {
   const {
     org,

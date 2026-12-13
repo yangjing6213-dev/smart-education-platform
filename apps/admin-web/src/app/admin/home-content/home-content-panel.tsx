@@ -319,7 +319,7 @@ export function HomeContentPanel({ heading, embedded = false }: Readonly<{ headi
               >
                 {view.publishAction}
               </button>
-              <button disabled={!canUnpublish} onClick={() => void unpublish()} type="button">
+              <button data-action-kind="danger" disabled={!canUnpublish} onClick={() => void unpublish()} type="button">
                 {view.unpublishAction}
               </button>
             </div>

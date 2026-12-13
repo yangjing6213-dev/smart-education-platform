@@ -142,6 +142,10 @@ export default function StaffArrivals() {
       </View>
       {message ? <Text className="mini-status">{message}</Text> : null}
       {roster ? <>
+        <View className="arrivals-count">
+          <Text>{eligible.length} 人待登记</Text>
+          <Text className="arrivals-selected">已选 {picked.length} 人</Text>
+        </View>
         <Picker mode="selector" range={names} value={classes.findIndex(c => c.name === className) + 1} disabled={busy}
           onChange={event => { setClassName(classes[Number(event.detail.value) - 1]?.name ?? ""); setSelected([]); }}>
           <View className="mini-field">班级 · {names[classes.findIndex(c => c.name === className) + 1]} ▾</View>
@@ -149,7 +153,7 @@ export default function StaffArrivals() {
         <Input className="mini-field" placeholder="按学生姓名筛选" value={query} disabled={busy}
           onInput={event => { setQuery(event.detail.value); setSelected([]); }} />
         <View className="arrivals-header">
-          <Text>共 {students.length} 人 · 可登记 {eligible.length} 人</Text>
+          <Text>筛选结果 {students.length} 人</Text>
           <Button size="mini" disabled={busy || !eligible.length} onClick={() => setSelected(all ? [] : eligible.map(s => s.id))}>
             {all ? "取消全选" : "全选可登记"}
           </Button>
@@ -176,7 +180,7 @@ export default function StaffArrivals() {
                   </View>
                 </View>
                 {canWithdraw(student, row, roster.day)
-                  ? <Button size="mini" disabled={busy} onClick={() => void save([student], "withdraw")}>撤回</Button> : null}
+                  ? <Button className="mini-danger" size="mini" disabled={busy} onClick={() => void save([student], "withdraw")}>撤回</Button> : null}
               </View>;
             })}
           </View>}

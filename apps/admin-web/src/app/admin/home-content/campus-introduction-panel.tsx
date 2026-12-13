@@ -104,16 +104,16 @@ export function CampusIntroductionPanel({ media }: { media: readonly CampusMedia
               </select>
             </label>
             <a href="/admin/files">在展示文件管理中上传或核对照片</a>
-            <div className={styles.actions}><button disabled={busy || !selectedPhoto || !description.trim()}>保存介绍草稿</button></div>
+            <div className={styles.actions}><button data-action-kind="primary" disabled={busy || !selectedPhoto || !description.trim()}>保存介绍草稿</button></div>
           </form>
           {draft && (
             <div className={styles.form}>
               <label><input type="checkbox" checked={confirmed} disabled={busy || dirty}
                 onChange={(event) => setConfirmed(event.target.checked)} />已核对简介、照片及公开展示许可</label>
               <div className={styles.actions}>
-                <button type="button" disabled={busy || dirty || !confirmed || !selectedPhoto || selectedPhoto.state === "PENDING" || draft.version === draft.publishedVersion}
+                <button data-action-kind="primary" type="button" disabled={busy || dirty || !confirmed || !selectedPhoto || selectedPhoto.state === "PENDING" || draft.version === draft.publishedVersion}
                   onClick={() => void request("PUBLISH")}>发布到首页</button>
-                <button type="button" disabled={busy || dirty || !confirmed || draft.status !== "PUBLISHED"}
+                <button data-action-kind="danger" type="button" disabled={busy || dirty || !confirmed || draft.status !== "PUBLISHED"}
                   onClick={() => void request("UNPUBLISH")}>撤下介绍</button>
               </div>
             </div>

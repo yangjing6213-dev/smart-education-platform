@@ -142,6 +142,11 @@ export function OwnerPanel() {
     [creating, setCreating] = useState(false),
     [signingOut, setSigningOut] = useState(false);
   const pending = useRef({ fingerprint: "", id: "" });
+  const details = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (selected) details.current?.focus();
+  }, [selected]);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -155,12 +160,14 @@ export function OwnerPanel() {
       .then((rows) => {
         if (!abort.signal.aborted) {
           setList(rows);
+          setSelected(current => rows.some(row => row.id === current) ? current : "");
           setLoading(false);
         }
       })
       .catch((e) => {
         if (!abort.signal.aborted) {
           setList([]);
+          setSelected("");
           setLoading(false);
           setError(message(e));
         }
@@ -230,7 +237,6 @@ export function OwnerPanel() {
         <div>
           <img className={platform.platformLogo} src="/admin/owner/assets/enhe-logo.png" alt="ENHE" width={1024} height={341} />
           <h1>平台托管教育管理系统管理台</h1>
-          <p>查看各机构的授权状态，管理管理员邀请与授权码。</p>
         </div>
         <button className={platform.signOut} type="button" disabled={signingOut} onClick={() => void signOut()}>
           {signingOut ? "正在退出…" : "退出平台"}
@@ -244,23 +250,30 @@ export function OwnerPanel() {
           <div><dt>到期、暂停或撤销</dt><dd>{list.length - active - pendingActivation}</dd></div>
         </dl>
       )}
-      <section className={styles.card}>
+      <p role="status">{notice}</p>
+      <p role="alert">{error}</p>
+      <div className={platform.split} data-selected={Boolean(selected)}>
+      <section className={platform.directory} aria-label="机构列表">
         <h2>机构管理</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setSelected("");
+            setNotice("");
             setQuery(string(new FormData(e.currentTarget), "query"));
             setRevision((n) => n + 1);
           }}
         >
           <label>
             搜索机构
-            <input name="query" type="search" maxLength={120} placeholder="名称或网址标识" />
+            <input ref={search} name="query" type="search" maxLength={120} placeholder="名称或网址标识" />
           </label>
           <button>搜索</button>
         </form>
         {loading ? (
           <p role="status">正在读取机构…</p>
+        ) : !list.length && error ? (
+          <button type="button" onClick={() => setRevision(n => n + 1)}>重新读取机构</button>
         ) : !list.length ? (
           <p>没有符合条件的机构。</p>
         ) : (
@@ -276,6 +289,7 @@ export function OwnerPanel() {
                 <button
                   type="button"
                   aria-label={"管理" + row.name}
+                  aria-pressed={row.id === selected}
                   onClick={() => {
                     setSelected(row.id);
                     setNotice("");
@@ -312,20 +326,29 @@ export function OwnerPanel() {
                   <input name="contact" maxLength={120} />
                 </label>
               </div>
-              <button>{creating ? "正在创建…" : "创建机构"}</button>
+              <button data-action-kind="primary">{creating ? "正在创建…" : "创建机构"}</button>
             </fieldset>
           </form>
         </details>
       </section>
-      <p role="status">{notice}</p>
-      <p role="alert">{error}</p>
-      {selected && (
+      <div className={platform.details} ref={details} tabIndex={-1} role="region" aria-label="机构授权">
+      {selected ? (
+        <>
+        <button type="button" className={platform.back} onClick={() => {
+          setSelected("");
+          window.requestAnimationFrame(() => search.current?.focus());
+        }}>返回机构列表</button>
         <OrganizationManagement
           key={selected}
           id={selected}
           onUpdate={() => setRevision((n) => n + 1)}
         />
+        </>
+      ) : (
+        <p className={platform.prompt}>选择机构，查看授权详情。</p>
       )}
+      </div>
+      </div>
     </main>
   );
 }
@@ -377,6 +400,8 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
     ])
       .then(([org, codes, invites, history, entry]) => {
         if (!abort.signal.aborted) {
+          if (org.organizationId !== id || codes.some(code => code.organizationId !== id))
+            throw new Error("机构资料未核对，请重新选择机构。");
           setDetail({ org, codes, invites, history, entry });
           setKind(org.startsAt ? "RENEW" : "ACTIVATE");
         }
@@ -388,7 +413,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
         }
       });
     return () => abort.abort();
-  }, [revision, target]);
+  }, [revision, target, id]);
   async function perform(path: string, data: object, success: string) {
     if (busy) return;
     setBusy(true);
@@ -491,6 +516,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
             aria-pressed={tab === value}
             onClick={() => {
               setTab(value!);
+              setStateAction("");
               setSecret(null);
               setError("");
               setNotice("");
@@ -530,7 +556,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
         <div className={styles.card}>
           <h3>初始管理员邀请</h3>
           <p>接受邀请后，账号将成为{org.name}的机构管理员。</p>
-          <button
+          <button data-action-kind="primary"
             disabled={
               busy ||
               org.status === "REVOKED" ||
@@ -553,7 +579,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
                     <small>有效至 {beijingDate(inv.expiresAt)}（北京时间）</small>
                   </div>
                   {inv.status === "UNUSED" && (
-                    <button
+                    <button data-action-kind="danger"
                       disabled={busy}
                       onClick={() => {
                         if (window.confirm("作废" + org.name + "的这份管理员邀请？"))
@@ -637,7 +663,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
               ) : (
                 <p>续期沿用当前功能配置。</p>
               )}
-              <button>生成授权码</button>
+              <button data-action-kind="primary">生成授权码</button>
             </fieldset>
           </form>
           <h3>已签发的码</h3>
@@ -673,7 +699,7 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
                       </small>
                     </div>
                     {c.status === "UNUSED" && (
-                      <button
+                      <button data-action-kind="danger"
                         disabled={busy}
                         onClick={() => {
                           if (window.confirm("作废" + org.name + "的这枚未使用授权码？"))
@@ -715,13 +741,17 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
                 const reason = string(f, "reason");
+                const features = stateAction === "CONFIGURE" ? configured(f) : null;
                 if (
                   window.confirm(
-                    org.name +
+                    org.name + (org.slug ? "（" + org.slug + "）" : "") +
                       " · " +
                       actionNames[stateAction] +
                       "\n" +
                       impacts[stateAction] +
+                      "\n当前到期时间：" + beijingDate(org.endsAt) + "（北京时间）" +
+                      "\n当前功能：" + featureText(org.features) +
+                      (features ? "\n调整后功能：" + featureText(features) : "") +
                       "\n原因：" +
                       reason,
                   )
@@ -731,22 +761,22 @@ function OrganizationManagement({ id, onUpdate }: { id: string; onUpdate: () => 
                     {
                       action: stateAction,
                       reason,
-                      ...(stateAction === "CONFIGURE" ? { features: configured(f) } : {}),
+                      ...(features ? { features } : {}),
                     },
                     "机构授权已更新。",
                   );
               }}
             >
               <strong>
-                {org.name} · {actionNames[stateAction]}
+                {org.name}（{org.slug}） · {actionNames[stateAction]}
               </strong>
-              <p>{impacts[stateAction]}</p>
+              <p>当前到期时间为 {beijingDate(org.endsAt)}（北京时间）。{impacts[stateAction]}</p>
               {stateAction === "CONFIGURE" && <Features values={org.features ?? []} />}
               <label>
                 操作原因
                 <input name="reason" required minLength={2} maxLength={200} />
               </label>
-              <button disabled={busy}>确认{actionNames[stateAction]}</button>
+              <button data-action-kind={["SUSPEND", "REVOKE", "REAUTHORIZE"].includes(stateAction) ? "destructive" : "primary"} disabled={busy}>确认{actionNames[stateAction]}</button>
             </form>
           )}
         </div>

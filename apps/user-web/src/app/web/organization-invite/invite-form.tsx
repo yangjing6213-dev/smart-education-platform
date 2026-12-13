@@ -150,7 +150,7 @@ export function InviteForm({ initialSignedIn }: { initialSignedIn: boolean }) {
                 )}
               </>
             )}
-            <button>
+            <button data-action-kind="primary">
               {busy
                 ? "正在处理…"
                 : accepted

@@ -200,7 +200,7 @@ export function StaffCareReviewPanel() {
                 </dl>
                 {canReview ? (
                   <div className={formStyles.actions}>
-                    <button
+                    <button data-action-kind="confirm"
                       className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
                       data-care-review-action="confirm"
                       disabled={busy}

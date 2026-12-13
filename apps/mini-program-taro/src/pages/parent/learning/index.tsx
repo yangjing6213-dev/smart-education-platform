@@ -389,7 +389,7 @@ export default function ParentFixedLearningPage() {
                   说明版本：{context.policy.noticeVersion} · 方案：{context.policy.policyVersion}
                 </Text>
                 <Button
-                  className="parent-fixed-learning-button parent-fixed-learning-button-secondary"
+                  className="parent-fixed-learning-button parent-fixed-learning-button-secondary mini-danger"
                   disabled={pending !== null}
                   loading={pending === "consent"}
                   onClick={() => void revokeConsent()}
@@ -403,7 +403,7 @@ export default function ParentFixedLearningPage() {
                   学习说明已更新，请先撤回旧授权，再阅读并确认新说明。
                 </Text>
                 <Button
-                  className="parent-fixed-learning-button parent-fixed-learning-button-secondary"
+                  className="parent-fixed-learning-button parent-fixed-learning-button-secondary mini-danger"
                   disabled={pending !== null}
                   loading={pending === "consent"}
                   onClick={() => void revokeConsent()}

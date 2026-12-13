@@ -160,7 +160,18 @@ export class ParentPickupController {
     if (!access.ok) return this.sendAccessError(response, requestId, access);
     if (!hasNoQuery(request))
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
-    return this.sendOperation(response, requestId, () => this.service.list(access.context));
+    return this.sendOperation(response, requestId, async () => {
+      const list = await this.service.list(access.context);
+      if (request.headers["x-pickup-contract"] === "2") return list;
+      // Older clients reject unknown binding fields and recipient types.
+      return {
+        bindings: list.bindings.map(({ id, version, studentId, studentLabel, classLabel, status }) => ({
+          id, version, studentId, studentLabel, classLabel, status,
+        })),
+        authorizations: list.authorizations.filter((item) => item.recipient !== "guardian-self"),
+        records: list.records,
+      };
+    });
   }
 
   @Post("parent/pickup/authorizations")
@@ -244,9 +255,12 @@ export class ParentPickupController {
     if (!access.ok) return this.sendAccessError(response, requestId, access);
     if (!hasNoQuery(request))
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
-    return this.sendOperation(response, requestId, () =>
-      this.service.previewCredential(access.context, body),
-    );
+    return this.sendOperation(response, requestId, async () => {
+      const preview = await this.service.previewCredential(access.context, body);
+      if (request.headers["x-pickup-contract"] === "2") return preview;
+      const { studentLabel, classLabel, recipientLabel } = preview;
+      return { studentLabel, classLabel, recipientLabel };
+    });
   }
 
   @Post("staff/pickup/credentials/confirm")

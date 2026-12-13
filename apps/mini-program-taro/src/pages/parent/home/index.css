@@ -1,7 +1,7 @@
 .parent-learning-page {
   min-height: 100vh;
   padding: 40rpx 32rpx calc(22rpx + env(safe-area-inset-bottom));
-  background: radial-gradient(circle at 88% 8%, rgba(255, 216, 77, 0.18), transparent 24%), #f5f8ec;
+  background: #fbfaf3;
 }
 
 .parent-brand {
@@ -48,7 +48,6 @@
   display: block;
 }
 
-.parent-intro,
 .parent-state-card,
 .parent-summary-card {
   padding: 32rpx;
@@ -126,18 +125,18 @@
   justify-content: center;
   margin: 0 12rpx 12rpx 0;
   padding: 0 22rpx;
-  border: 1rpx solid rgba(125, 174, 59, 0.28);
+  border: 1px solid var(--action-line);
   border-radius: 0;
   background: #fff;
-  color: #4c762b;
+  color: var(--action-fill);
   font-size: 24rpx;
   font-weight: 700;
   line-height: 1;
 }
 
 .parent-child-options .parent-child-option-active {
-  border-color: #477b21;
-  background: #1c7039;
+  border-color: var(--action-fill);
+  background: var(--action-fill);
   color: #fff;
 }
 
@@ -339,14 +338,32 @@
   min-height: 112rpx;
   margin: 0;
   padding: 20rpx;
-  border: 1rpx solid #d9e3d0;
+  border: 1px solid var(--action-line);
   border-radius: 0;
   background: #fff;
-  color: #244b32;
+  color: var(--action-fill);
   box-shadow: none;
   font-size: 28rpx;
   font-weight: 600;
   line-height: 1.5;
+}
+
+/* These entries navigate. Keep the native loading indicator and the text label independent. */
+.parent-task-actions button:not([loading]):not([disabled])::after {
+  position: static;
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  flex: none;
+  margin-left: 12rpx;
+  transform: none;
+  border: 10rpx solid transparent;
+  border-left: 15rpx solid currentColor;
+  border-right: 0;
+}
+.parent-task-actions button.parent-button:not(.parent-button-secondary)::after {
+  border-left-color: #ffcf58;
 }
 
 .parent-utility-actions {
@@ -364,3 +381,12 @@
   line-height: 1.6;
   text-align: center;
 }
+
+.parent-intro { display:flex; align-items:center; justify-content:space-between; gap:14rpx; padding: 20rpx 0 6rpx; }
+.parent-intro .parent-title { font-size:50rpx; line-height:1.5; color:#153f34; margin:12rpx 0; font-weight:700; }
+.parent-date { display:block; font-size:26rpx; color:#4d665f; }
+.parent-scene { width:238rpx; height:194rpx; flex:none; }
+.parent-learning-page .parent-task-actions button { display:flex; align-items:center; justify-content:center; min-height:98rpx; padding:16rpx 8rpx; }
+.parent-learning-page .parent-summary-card, .parent-learning-page .parent-state-card { border:none; padding:26rpx; }
+.parent-learning-page .parent-stat { background:transparent; padding:12rpx 0; }
+.parent-learning-page .parent-utility-actions {grid-template-columns:1fr;}

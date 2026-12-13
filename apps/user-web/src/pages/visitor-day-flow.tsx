@@ -62,7 +62,7 @@ function dayFlowHtml(
           <h1 id="day-flow-heading">一日流程</h1>
           <p class="status-message" role="status" aria-live="polite">${escapePublicVerticalHtml(statusAnnouncement)}</p>
           <p class="public-vertical-state-copy">${escapePublicVerticalHtml(stateCopy(state))}</p>
-          <a class="button button-dark" href="/visitor#routine">返回访客首页 <span aria-hidden="true">→</span></a>
+          <a class="button button-dark" href="/visitor#routine">返回访客首页</a>
         </section>
       </main>
     `.trim();
@@ -102,7 +102,7 @@ function dayFlowHtml(
         <h2 id="day-flow-next-heading">先认识同芯，再决定下一步</h2>
         <p>公开访客页面只展示已确认的模拟信息，不连接真实认证、联系方式或报名服务。</p>
         <div class="hero-actions">
-          <a class="button button-dark" href="/web/visitor/institution#institution-culture">查看机构介绍 <span aria-hidden="true">→</span></a>
+          <a class="button button-dark" href="/web/visitor/institution#institution-culture">查看机构介绍 <span aria-hidden="true">▸</span></a>
           <a class="button button-light" href="/visitor#routine">返回访客首页 <span aria-hidden="true">↩</span></a>
         </div>
       </section>

@@ -16,6 +16,7 @@ import {
   submitStaffDailyDraft,
   type StaffDailyRecord,
 } from "../../../staff-daily/staff-daily";
+import { attendanceClock } from "../../../directory/arrivals";
 import "./index.css";
 
 type PageStatus = "LOADING" | "READY" | "ERROR";
@@ -43,10 +44,7 @@ const SOURCE_LABEL: Record<string, string> = {
   PICKUP_EXCEPTION: "接送异常",
 };
 
-function today(): string {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+const today = () => attendanceClock().day;
 
 function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "statusCode" in error) {
@@ -71,6 +69,8 @@ export default function StaffDailyReportPage() {
   const [values, setValues] = useState<StaffDailyValues>(INITIAL_VALUES);
   const [editing, setEditing] = useState<StaffDailyRecord | null>(null);
   const [busy, setBusy] = useState(false);
+  const selected = records.find(row => row.date === date);
+  const ordered = selected ? [selected, ...records.filter(row => row.id !== selected.id)] : records;
   const mounted = useRef(false);
   const initialLoadDone = useRef(false);
   const inFlight = useRef(false);
@@ -111,6 +111,10 @@ export default function StaffDailyReportPage() {
       const listing = await loadStaffDailyReports((path) => inviteSession.getAuthenticated(path));
       if (!mounted.current) return;
       setRecords([...listing.records]);
+      if (editing && !listing.records.some(row => row.id === editing.id && row.version === editing.version)) {
+        setEditing(null);
+        setValues(INITIAL_VALUES);
+      }
       setCanCreate(listing.canCreate);
       setMessage(
         listing.records.length
@@ -127,6 +131,28 @@ export default function StaffDailyReportPage() {
     } finally {
       inFlight.current = false;
     }
+  }
+
+  async function changeDate(next: string, target?: StaffDailyRecord) {
+    if (inFlight.current || status !== "READY" || (!target && next === date)) return;
+    if (values !== (editing?.values ?? INITIAL_VALUES)) {
+      const identity = inviteSession.snapshot;
+      inFlight.current = true;
+      try {
+        const result = await Taro.showModal({
+          title: "切换日报",
+          content: "切换后，当前未保存的修改将丢失。",
+          confirmText: "继续切换", cancelText: "留在此页",
+        });
+        if (!result.confirm || !mounted.current || inviteSession.snapshot !== identity) return;
+      } catch { return; }
+      finally { inFlight.current = false; }
+    }
+    if (target) return startEditing(target);
+    setEditing(null);
+    setValues(INITIAL_VALUES);
+    setDate(next);
+    setMessage(records.some(row => row.date === next) ? "已将当天日报置顶。" : "请选择当天的工作内容。");
   }
 
   function chooseValue(key: keyof StaffDailyValues, rawIndex: string | number) {
@@ -153,7 +179,11 @@ export default function StaffDailyReportPage() {
   }
 
   async function saveDraft() {
-    if (inFlight.current || busy) return;
+    if (inFlight.current || busy || status !== "READY") return;
+    if (editing ? editing.date !== date || editing.id !== selected?.id : !!selected) {
+      setMessage("该日期已有日报，请核对记录后再操作。");
+      return;
+    }
     const issue = dailyNoteIssue(values);
     if (issue) { setMessage(issue); return; }
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
@@ -211,17 +241,16 @@ export default function StaffDailyReportPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
-    const confirmation = await Taro.showModal({
-      title: "提交工作日报",
-      content: `确认提交 ${record.date} 的日报供机构审核？`,
-      confirmText: "提交审核",
-      cancelText: "再检查",
-    });
-    if (!confirmation.confirm) return;
-
+    const session = inviteSession.snapshot;
     inFlight.current = true;
     setBusy(true);
     try {
+      const confirmation = await Taro.showModal({
+        title: "提交工作日报",
+        content: `确认提交 ${record.date} 的日报供机构审核？`,
+        confirmText: "提交审核", cancelText: "再检查",
+      });
+      if (!confirmation.confirm || !mounted.current || inviteSession.snapshot !== session) return;
       const updated = await submitStaffDailyDraft(
         (path, body) => inviteSession.postAuthenticated(path, body),
         record.id,
@@ -262,19 +291,24 @@ export default function StaffDailyReportPage() {
         </Button>
       </View>
 
+      <View className="daily-date-row">
+        <Picker mode="date" value={date} disabled={busy || status !== "READY"}
+          onChange={event => void changeDate(String(event.detail.value))}>
+          <View className="daily-picker-value">{date} · 北京时间 ▾</View>
+        </Picker>
+        <Button size="mini" disabled={busy || status !== "READY" || date === today()}
+          onClick={() => void changeDate(today())}>回到今天</Button>
+      </View>
+      {status === "READY" && (editing || !selected) ? (
       <View className="daily-form-card">
         <Text className="daily-form-title">{editing ? "修改日报" : "新建日报"}</Text>
-        <Text className="daily-field-label">日期</Text>
-        <Picker mode="date" value={date} onChange={(event) => setDate(String(event.detail.value))}>
-          <View className="daily-picker-value">{date}</View>
-        </Picker>
         {STAFF_DAILY_FIELDS.map((field) => {
           const selected = field.options.findIndex((option) => option.value === values[field.key]);
           return (
             <View className="daily-field" key={field.key}>
               <Text className="daily-field-label">{field.label}</Text>
               <Picker
-                mode="selector"
+                mode="selector" disabled={busy}
                 range={field.options.map((option) => option.label)}
                 value={Math.max(selected, 0)}
                 onChange={(event) => chooseValue(field.key, event.detail.value)}
@@ -313,6 +347,7 @@ export default function StaffDailyReportPage() {
           <Text className="daily-permission-hint">当前账号仅可查看日报，不能新建。</Text>
         ) : null}
       </View>
+      ) : null}
 
       <View className="daily-section-heading daily-record-heading">
         <View>
@@ -342,7 +377,7 @@ export default function StaffDailyReportPage() {
         </View>
       ) : null}
       {status === "READY"
-        ? records.map((record) => (
+        ? ordered.map((record) => (
             <View className="daily-record-card" key={record.id}>
               <View className="daily-record-heading-row">
                 <Text className="daily-record-title">{record.date} · 工作日报</Text>
@@ -375,20 +410,20 @@ export default function StaffDailyReportPage() {
                   <Button
                     className="daily-secondary-button"
                     disabled={busy}
-                    onClick={() => startEditing(record)}
+                    onClick={() => void changeDate(record.date, record)}
                   >
                     修改内容
                   </Button>
                 ) : null}
                 {(record.status === "DRAFT" || record.status === "RETURNED") && (record.actions.includes("edit") || record.actions.includes("resubmit")) && (
                   <DiscardDraftButton path={"/staff/daily-reports/" + record.id} version={record.version}
-                    patch={inviteSession.patchAuthenticated} disabled={!!editing}
+                    patch={inviteSession.patchAuthenticated} disabled={busy || !!editing}
                     onDiscarded={() => void refresh()} />
                 )}
                 {record.actions.includes("submit") ? (
                   <Button
                     className="daily-primary-button"
-                    disabled={busy}
+                    disabled={busy || !!editing}
                     onClick={() => void submit(record)}
                   >
                     提交审核

@@ -47,7 +47,7 @@ const accounts = [
     username: "parent.care.flow",
     actorId: "00000000-0000-4000-8000-000000000001",
     displayName: "模拟监护人",
-    capabilities: ["identity:read", "memberships:read", "binding:read", "care:read"],
+    capabilities: ["identity:read", "memberships:read", "binding:read", "care:read", "binding:apply", "leave:apply", "leave:read"],
   },
 ];
 
@@ -422,6 +422,18 @@ test("employee submission, owner review and publication, and parent acknowledgme
     ${JSON.stringify(action)},
   )).transitionDuration.split(",").every((value) => parseFloat(value) === 0)`);
   assert.equal(hasReducedMotion, true, "系统要求减少动效时关闭按钮位移过渡。");
+  // Let the keyboard anchor scroll finish before measuring the button for a pointer click.
+  await evaluate(page, `new Promise(resolve => {
+    const start = performance.now();
+    let last = scrollY, stable = 0;
+    function frame() {
+      stable = last === scrollY ? stable + 1 : 0;
+      last = scrollY;
+      if (stable >= 3 || performance.now() - start > 1500) resolve(true);
+      else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })`);
   await clickParentControl(page, '[data-parent-care-action="read"]');
   await waitForExpression(
     page,

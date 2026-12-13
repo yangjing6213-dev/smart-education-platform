@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectionIcon } from "../direction-icon";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -33,6 +34,7 @@ const visitorLinks: readonly {
   readonly label: string;
 }[] = [
   { href: "/home", label: "首页" },
+  { href: "/home#visitor-campus-activity", label: "学园动态" },
   { href: "/web/visitor/institution", label: "学园介绍" },
   { href: "/web/visitor/day-flow", label: "服务方向" },
   { href: "/web/visitor/contact", label: "联系我们" },
@@ -66,7 +68,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const currentHref = pathname;
+  const currentHref = pathname === "/" ? "/home" : pathname;
   const MenuIcon = open ? X : Menu;
   const identity = useWebsiteIdentity();
   const org=useOrganizationBrand();
@@ -108,15 +110,18 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" data-visitor={inboxRole || org ? undefined : active}>
         <div className="site-header-inner">
           <a
             className="brand"
             href={org?.homeHref ?? "/home"}
             aria-label={(org?.name??"同芯学园")+"首页"}
           >
-            {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.png"} alt={org?.name??"同芯学园"} />}
+            {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.webp"} alt={org?.name??"同芯学园"} />}
           </a>
+          {!org && !inboxRole && active !== "login" && active !== "account" && (
+            <a href="/web/login" className="mobile-signin">登录<DirectionIcon /></a>
+          )}
           <button
             className="menu-toggle"
             type="button"
@@ -141,7 +146,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
                 aria-current={link.href === currentHref ? "page" : undefined}
                 onClick={() => setOpen(false)}
               >
-                {link.label}
+                {link.label}{link.href === "/web/login" && <DirectionIcon />}
               </a>
             ))}
           </nav>
@@ -161,7 +166,7 @@ export function SiteFooter() {
       <div className="site-footer-inner">
         <div className="footer-brand">
           <a className="brand brand-footer" href={org?.homeHref ?? "/home"} aria-label={(org?.name ?? "同芯学园") + "首页"}>
-            {!org ? <img className="footer-badge" src="/assets/footer-badge.png" alt="同芯学园" />
+            {!org ? <img className="footer-badge" src="/assets/footer-badge.webp" width={48} height={48} alt="同芯学园" />
               : logo ? <img className="brand-logo" src={logo} alt={org.name} />
               : <strong>{org.name}</strong>}
           </a>

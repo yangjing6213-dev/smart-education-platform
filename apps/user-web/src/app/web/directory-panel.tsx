@@ -313,7 +313,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                                   />
                                 ) : null}
                               </details>
-                              <button
+                              <button data-action-kind={s.record_status === "ACTIVE" ? "danger" : "secondary"}
                                 type="button"
                                 className="directory-secondary"
                                 disabled={busy}
@@ -336,7 +336,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                               >
                                 {s.record_status === "ACTIVE" ? "办理退园" : "恢复学生"}
                               </button>
-                              <button
+                              <button data-action-kind="danger"
                                 type="button"
                                 className="directory-secondary"
                                 disabled={busy}
@@ -609,7 +609,7 @@ function StudentForm({
                   />
                 </label>
               ))}
-              <button
+              <button data-action-kind="danger"
                 type="button"
                 onClick={() =>
                   set(
@@ -742,7 +742,7 @@ function StaffCard({
               ))}
             </select>
           </label>
-          <button type="submit">保存老师资料</button>
+          <button data-action-kind="confirm" type="submit">保存老师资料</button>
         </fieldset>
       </form>
     </article>

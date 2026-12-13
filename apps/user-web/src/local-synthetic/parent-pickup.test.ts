@@ -43,6 +43,7 @@ const approvedBinding = {
   id: bindingId,
   version: 2,
   status: "APPROVED" as const,
+  recipientLabel: "模拟监护人甲",
   studentId: "30000000-0000-4000-8000-000000000001",
   studentLabel: "示例学生甲",
   classLabel: "三年级示例班",
@@ -57,8 +58,8 @@ const authorization = {
   studentId: approvedBinding.studentId,
   studentLabel: approvedBinding.studentLabel,
   classLabel: approvedBinding.classLabel,
-  recipient: "pickup-alpha" as const,
-  recipientLabel: "示例接送人甲",
+  recipient: "guardian-self" as const,
+  recipientLabel: "模拟监护人甲",
   type: "TEMPORARY" as const,
   startDate: "2026-10-09",
   endDate: "2026-10-09",
@@ -110,7 +111,7 @@ function pickupClient() {
               time: "17:30",
               studentId: approvedBinding.studentId,
               studentLabel: approvedBinding.studentLabel,
-              recipient: "示例接送人甲",
+              recipient: "模拟监护人甲",
               status: "COMPLETED",
               teacherId: "private-internal-id",
               checks: { student: true, recipient: true, authorization: true },
@@ -196,7 +197,7 @@ test("parent panel shows safe records, date filters and escaped labels without i
           date: "2026-10-09",
           time: "17:30",
           studentLabel: "示例学生甲",
-          recipient: "示例接送人甲",
+          recipient: "模拟监护人甲",
         },
       ],
     }),
@@ -226,7 +227,7 @@ test("client scopes creation to approved bindings from the invitation session", 
 
   await client.create({
     bindingId: pendingBindingId,
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "TEMPORARY",
     startDate: today,
     endDate: today,
@@ -242,7 +243,7 @@ test("client scopes creation to approved bindings from the invitation session", 
 
   await client.create({
     bindingId,
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "TEMPORARY",
     startDate: today,
     endDate: today,
@@ -254,7 +255,7 @@ test("client scopes creation to approved bindings from the invitation session", 
   );
   assert.deepEqual(create?.body, {
     bindingId,
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "TEMPORARY",
     startDate: today,
     endDate: today,
@@ -271,7 +272,7 @@ test("client rejects expired, over-90-day and multi-day temporary authorizations
   const today = shanghaiToday();
   const validInput: ParentPickupInput = {
     bindingId,
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "REGULAR",
     startDate: today,
     endDate: addDays(today, 90),
@@ -288,6 +289,7 @@ test("client rejects expired, over-90-day and multi-day temporary authorizations
     (call) => call.method === "POST" && call.path === "/api-local/parent/pickup/authorizations",
   ).length;
   const invalidInputs: ParentPickupInput[] = [
+    { ...validInput, recipient: "pickup-alpha" },
     { ...validInput, type: "REGULAR", endDate: addDays(today, 91) },
     { ...validInput, type: "REGULAR", startDate: addDays(today, -1), endDate: addDays(today, -1) },
     { ...validInput, type: "TEMPORARY", endDate: addDays(today, 1) },

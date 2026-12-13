@@ -29,6 +29,7 @@
   min-width: 0;
   background: transparent;
 }
+.welcome img { display: block; width: min(100%, 470px); height: auto; }
 .eyebrow {
   margin: 0 0 14px;
   color: #557d35;
@@ -39,10 +40,10 @@
 .welcome h1 {
   max-inline-size: none;
   margin: 0 0 24px;
-  color: #244b34;
+  color: #143e34;
   font-size: clamp(32px, 4.5vw, 54px);
   line-height: 1.35;
-  letter-spacing: -0.035em;
+  letter-spacing: 0;
 }
 .welcome > p:not(.eyebrow) {
   max-width: 68ch;
@@ -68,19 +69,19 @@
   padding: clamp(20px, 4vw, 36px);
   border: 1px solid #e1e9d8;
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.88);
-  border-top: 4px solid #25633f;
+  background: white;
+  border-top: 4px solid var(--tx-action);
 }
 .card h2 {
   margin: 0 0 10px;
-  color: #244b34;
+  color: #143e34;
   font-size: 27px;
   overflow-wrap: anywhere;
 }
 .status {
   margin: 0 0 26px;
   min-height: 24px;
-  color: #667361;
+  color: #486358;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -98,10 +99,10 @@
   width: 100%;
   min-height: 48px;
   padding: 11px 14px;
-  border: 1px solid #ceddbf;
-  border-radius: 12px;
+  border: 1px solid var(--tx-control-line);
+  border-radius: 0;
   background: #fbfcf8;
-  color: #244b34;
+  color: #143e34;
   font: inherit;
 }
 .card input + label {
@@ -143,11 +144,11 @@
 }
 .primary {
   margin-top: 14px;
-  background: #79a72d;
+  background: var(--tx-action);
   color: #fff;
 }
 .primary:hover {
-  background: #668f25;
+  background: var(--tx-action-hover);
 }
 .primary span {
   flex: 0 0 auto;
@@ -174,7 +175,7 @@
 }
 .help,
 .note {
-  color: #72806c;
+  color: #486358;
   font-size: 12px;
   line-height: 1.8;
 }
@@ -206,8 +207,11 @@
     max-width: 440px;
     gap: 24px;
   }
+  .welcome { display: flex; align-items: center; justify-content: space-between; }
+  .welcome img { width: 40%; }
   .welcome h1 {
-    font-size: 32px;
+    margin: 0;
+    font-size: clamp(23px, 6vw, 32px);
   }
   .welcome > p:not(.eyebrow) {
     margin-bottom: 12px;

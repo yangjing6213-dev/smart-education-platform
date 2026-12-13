@@ -1,40 +1,29 @@
 "use client";
 
-import {
-  BookOpenCheck,
-  CalendarDays,
-  ClipboardCheck,
-  ClipboardList,
-  FileText,
-  LayoutDashboard,
-  LibraryBig,
-  ScanLine,
-  UserRoundCheck,
-} from "lucide-react";
+import { TongxinIcon } from "../tongxin-icon";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import stylesOrder from "./workbench/staff-workbench.module.css";
 import Link from "next/link";
 import { useWebsiteIdentity } from "../website-session-context";
-import { DirectionIcon } from "../direction-icon";
 import styles from "../parent/leave/leave-panel.module.css";
 
 const staffLinks = [
-  { page: "workbench", href: "/web/staff/workbench", label: "老师工作台", icon: LayoutDashboard },
-  { page: "attendance", href: "/web/staff/attendance", label: "考勤打卡", icon: ClipboardCheck },
-  { page: "supplies", href: "/web/staff/supplies", label: "物资申请", icon: ClipboardList },
-  { page: "students", href: "/web/staff/students", label: "班级学生名单", icon: UserRoundCheck },
-  { page: "arrivals", href: "/web/staff/arrivals", label: "登记到校", icon: ClipboardCheck },
-  { page: "learning", href: "/web/staff/learning", label: "学习跟进与复核", icon: BookOpenCheck },
-  { page: "binding", href: "/web/staff/binding", label: "关系审核", icon: UserRoundCheck },
-  { page: "daily", href: "/web/staff/daily", label: "工作日报", icon: FileText },
-  { page: "monthly", href: "/web/staff/monthly", label: "班级月度总结", icon: CalendarDays, access: "monthly" },
-  { page: "child-monthly", href: "/web/staff/child-monthly", label: "孩子个人月报", icon: FileText, access: "monthly" },
-  { page: "care", href: "/web/staff/care", label: "发布成长记录", icon: ClipboardList },
-  { page: "care-review", href: "/web/staff/care-review", label: "成长记录审核", icon: ClipboardCheck },
-  { page: "leave", href: "/web/staff/leave", label: "请假审核", icon: CalendarDays },
-  { page: "pickup", href: "/web/staff/pickup", label: "接送核验", icon: ScanLine, access: "pickup" },
-  { page: "resources", href: "/web/staff/resources", label: "教学资源", icon: LibraryBig, access: "library" },
-  { page: "guides", href: "/web/staff/guides", label: "新老师指南", icon: BookOpenCheck, access: "library" },
+  { page: "workbench", href: "/web/staff/workbench", label: "老师工作台", icon: "home" },
+  { page: "arrivals", href: "/web/staff/arrivals", label: "登记到校", icon: "school" },
+  { page: "attendance", href: "/web/staff/attendance", label: "考勤打卡", icon: "clock" },
+  { page: "supplies", href: "/web/staff/supplies", label: "物资申请", icon: "bag" },
+  { page: "students", href: "/web/staff/students", label: "班级学生名单", icon: "users" },
+  { page: "learning", href: "/web/staff/learning", label: "学习跟进与复核", icon: "book" },
+  { page: "binding", href: "/web/staff/binding", label: "关系审核", icon: "users" },
+  { page: "daily", href: "/web/staff/daily", label: "工作日报", icon: "file" },
+  { page: "monthly", href: "/web/staff/monthly", label: "班级月度总结", icon: "calendar", access: "monthly" },
+  { page: "child-monthly", href: "/web/staff/child-monthly", label: "孩子个人月报", icon: "file", access: "monthly" },
+  { page: "care", href: "/web/staff/care", label: "发布成长记录", icon: "leaf" },
+  { page: "care-review", href: "/web/staff/care-review", label: "成长记录审核", icon: "check" },
+  { page: "leave", href: "/web/staff/leave", label: "请假审核", icon: "calendar" },
+  { page: "pickup", href: "/web/staff/pickup", label: "接送核验", icon: "pickup", access: "pickup" },
+  { page: "resources", href: "/web/staff/resources", label: "教学资源", icon: "book", access: "library" },
+  { page: "guides", href: "/web/staff/guides", label: "新老师指南", icon: "book", access: "library" },
 ] as const;
 
 export function StaffNavigation({
@@ -44,11 +33,13 @@ export function StaffNavigation({
   const libraryOnly = active === "resources" || active === "guides";
   const allowed = new Set(identity?.services.map(service => service.href) ?? []);
   const key = identity?.menuKey && !libraryOnly ? "staff-nav:v1:" + identity.menuKey : "";
+  const [expanded, setExpanded] = useState(false);
   const [order, setOrder] = useState<string[]>([]);
   const [moving, setMoving] = useState("");
   const [notice, setNotice] = useState("");
   const press = useRef<{ timer: number; x: number; y: number; held: boolean } | null>(null);
   const suppressClick = useRef(false);
+  const navigation = useRef<HTMLElement>(null);
   function cancelPress() {
     if (press.current) window.clearTimeout(press.current.timer);
     press.current = null;
@@ -60,14 +51,25 @@ export function StaffNavigation({
     setMoving("");
     return cancelPress;
   }, [key]);
+  useEffect(() => {
+    const menu = navigation.current;
+    const current = menu?.querySelector('a[aria-current="page"]');
+    if (!expanded && menu && current) {
+      const box = current.getBoundingClientRect();
+      const bounds = menu.getBoundingClientRect();
+      if (box.left < bounds.left || box.right > bounds.right - 16) {
+        menu.scrollLeft += box.left - bounds.left;
+      }
+    }
+  }, [active, order, expanded]);
   if (!identity || identity.role !== "staff") return null;
   const entries = [
     ...staffLinks.filter(link => {
       if (libraryOnly && link.page !== "resources" && link.page !== "guides") return false;
       return link.page === "learning" ? allowed.has("/web/staff/care") : allowed.has(link.href);
     }),
-    { page: "help", href: "/web/usage-guide", label: "使用指导", icon: BookOpenCheck },
-    { page: "account", href: "/web/account", label: "我的账号", icon: UserRoundCheck },
+    { page: "help", href: "/web/usage-guide", label: "使用指导", icon: "info" as const },
+    { page: "account", href: "/web/account", label: "我的账号", icon: "user" as const },
   ];
   const rank = (id: string) => order.includes(id) ? order.indexOf(id) : order.length;
   const links = entries.sort((a, b) => rank(a.page) - rank(b.page));
@@ -98,15 +100,24 @@ export function StaffNavigation({
       press.current.held = true;
       suppressClick.current = true;
       setMoving(id);
+      setExpanded(true);
     }, 450);
     press.current = { x: event.clientX, y: event.clientY, timer, held: false };
   }
   const selected = links.find(item => item.page === moving);
   return (
-    <nav className={styles.sidebar} aria-label="老师任务" data-library-navigation={libraryOnly || undefined}
-      onKeyDown={event => { if (event.key === "Escape") setMoving(""); }}>
+    <div className={stylesOrder.menu} data-open={expanded || undefined}>
+      {!libraryOnly && (
+        <button type="button" className={stylesOrder.toggle}
+          aria-controls="staff-task-links" aria-expanded={expanded}
+          onClick={() => { setMoving(""); setExpanded(!expanded); }}>
+          {expanded ? "收起菜单" : "全部工作"}
+        </button>
+      )}
+    <nav ref={navigation} id="staff-task-links" className={styles.sidebar} aria-label="老师任务" data-library-navigation={libraryOnly || undefined}
+      onKeyDown={event => { if (event.key === "Escape") { setMoving(""); setExpanded(false); } }}>
       <p>老师任务</p>
-      {links.map(({ page, icon: Icon, href, label }, index) => (
+      {links.map(({ page, icon, href, label }, index) => (
         <Link
           aria-current={active === page ? "page" : undefined}
           key={href}
@@ -144,20 +155,21 @@ export function StaffNavigation({
           onKeyDown={event => {
             if (!libraryOnly && event.altKey && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
               event.preventDefault();
+              setExpanded(true);
               move(page, index + (event.key === "ArrowLeft" ? -1 : 1));
             }
           }}
         >
-          <Icon aria-hidden="true" focusable="false" size={16} />
+          <TongxinIcon name={icon} size={18} />
           <span>{label}</span>
-          <DirectionIcon />
         </Link>
       ))}
-      {!libraryOnly && <div className={stylesOrder.sortHint} aria-live="polite">
+    </nav>
+      {!libraryOnly && (expanded || notice) && <div className={stylesOrder.sortHint} aria-live="polite">
         {selected ? <>正在调整「{selected.label}」，点击目标位置
           <button type="button" onClick={() => setMoving("")}>取消</button></> :
           <>{notice || "长按菜单后点选新位置"}{order.length > 0 && <button type="button" onClick={() => save([])}>恢复默认顺序</button>}</>}
       </div>}
-    </nav>
+    </div>
   );
 }

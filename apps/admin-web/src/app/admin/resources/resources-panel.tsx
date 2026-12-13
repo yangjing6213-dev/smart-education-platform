@@ -292,7 +292,7 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
                           </select>
                         </label>
                         <div className={styles.actions}>
-                          <button
+                          <button data-action-kind="confirm"
                             className={styles.primaryButton}
                             disabled={busy || !expiresOn}
                             onClick={() => void save(resource)}
@@ -300,7 +300,7 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
                           >
                             保存设置
                           </button>
-                          <button
+                          <button data-action-kind="danger"
                             className={styles.dangerButton}
                             disabled={busy}
                             onClick={() => void revoke(resource)}

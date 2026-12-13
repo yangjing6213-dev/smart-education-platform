@@ -215,7 +215,7 @@ export function ParentLearningPanel() {
                       <option value="2">第 2 层</option>
                       <option value="3">第 3 层</option>
                     </select>
-                    <button className={styles.primaryButton} disabled={busy} type="submit">
+                    <button data-action-kind="confirm" className={styles.primaryButton} disabled={busy} type="submit">
                       保存设置
                     </button>
                   </form>

@@ -189,7 +189,7 @@ export function LicensePanel({ initial, institution }: {
                   spellCheck={false}
                 />
               </label>
-              <button>{busy === "redeem" ? "正在兑换…" : "提交授权码"}</button>
+              <button data-action-kind="primary">{busy === "redeem" ? "正在兑换…" : "提交授权码"}</button>
             </fieldset>
           </form>
         )}
@@ -249,7 +249,7 @@ export function LicensePanel({ initial, institution }: {
                 ))}
               </div>
               <p>Logo 和首页图也可填写平台已批准的公开素材路径。</p>
-              <button>{busy === "brand" ? "正在保存…" : "保存品牌资料"}</button>
+              <button data-action-kind="primary">{busy === "brand" ? "正在保存…" : "保存品牌资料"}</button>
             </fieldset>
           </form>
         </section>

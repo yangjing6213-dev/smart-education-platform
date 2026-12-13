@@ -189,7 +189,7 @@ export function StaffDailyReviewPanel() {
                   const action: StaffDailyReviewAction =
                     code === "confirm" ? "CONFIRM" : code === "return" ? "RETURN" : "WITHDRAW";
                   return (
-                    <button
+                    <button data-action-kind={action === "CONFIRM" ? "primary" : action === "RETURN" ? "secondary" : "danger"}
                       className={
                         action === "CONFIRM" ? styles.primaryButton : styles.secondaryButton
                       }

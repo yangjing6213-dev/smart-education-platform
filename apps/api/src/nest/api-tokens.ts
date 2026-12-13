@@ -356,6 +356,7 @@ export interface ParentPickupContext {
 }
 
 export interface ParentPickupBindingView {
+  readonly recipientLabel?: string;
   readonly id: string;
   readonly version: number;
   readonly studentId: string;
@@ -373,7 +374,7 @@ export interface ParentPickupAuthorizationView {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly classLabel: string;
-  readonly recipient: "pickup-alpha" | "pickup-beta";
+  readonly recipient: "guardian-self" | "pickup-alpha" | "pickup-beta";
   readonly recipientLabel: string;
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
@@ -404,6 +405,7 @@ export interface ParentPickupCredentialView {
 }
 
 export interface StaffPickupCredentialPreview {
+  readonly expiresAt: string;
   readonly studentLabel: string;
   readonly classLabel: string;
   readonly recipientLabel: string;

@@ -38,3 +38,24 @@ test("staff daily page offers fixed-choice drafts, submission, and returned-repo
   assert.match(page, /resubmitStaffDailyDraft/u);
   assert.doesNotMatch(page, /student_id|student_display_ref|tenant_id|campus_id/u);
 });
+
+test("the daily page uses the arrival clock across Beijing midnight, not device local time", async () => {
+  const page = await read("../src/pages/staff/daily-report/index.tsx");
+  const { attendanceClock } = await import("../src/directory/arrivals.ts");
+  const now = Date.now;
+  try {
+    for (const [stamp, expected] of [
+      ["2026-12-31T15:59:59Z", "2026-12-31"],
+      ["2026-12-31T16:00:00Z", "2027-01-01"],
+      ["2027-02-28T23:59:59Z", "2027-03-01"],
+      ["2027-03-01T00:00:00Z", "2027-03-01"],
+    ]) {
+      Date.now = () => Date.parse(stamp);
+      assert.equal(attendanceClock().day, expected);
+    }
+  } finally { Date.now = now; }
+  assert.match(page, /attendanceClock\(\)\.day/);
+  assert.match(page, /回到今天/u);
+  assert.ok(page.indexOf('mode="date"') < page.indexOf('className="daily-form-card"'));
+  assert.match(page, /editing\.date !== date/);
+});

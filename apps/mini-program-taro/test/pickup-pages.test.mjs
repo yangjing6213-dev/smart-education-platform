@@ -101,6 +101,7 @@ function projection(account, status) {
     version: 1,
     studentId: uuid(n + 1),
     studentLabel: "合成接送孩子" + account,
+    recipientLabel: "合成监护人" + account,
     classLabel: "合成班级",
     status: "APPROVED",
   };
@@ -117,8 +118,8 @@ function projection(account, status) {
         classLabel: binding.classLabel,
         status,
         currentlyValid: status === "ACTIVE",
-        recipient: "pickup-alpha",
-        recipientLabel: "示例接送人甲",
+        recipient: "guardian-self",
+        recipientLabel: binding.recipientLabel,
         type: "TEMPORARY",
         startDate: "2026-11-01",
         endDate: "2026-11-01",
@@ -503,6 +504,7 @@ test("current parent creates, enables and revokes a draft through the page, with
   p.click("保存接送安排");
   assert.equal(p.writes[0].path, "/parent/pickup/authorizations");
   assert.equal(p.writes[0].body.bindingId, uuid(100));
+  assert.equal(p.writes[0].body.recipient, "guardian-self");
   p.writes[0].reply(projection("A", "DRAFT").authorizations[0]);
   await p.finishRead("A", "DRAFT");
   for (const [button, action, next] of [
@@ -540,6 +542,7 @@ const staffLabels = (child) => ({
   studentLabel: "合成学生" + child,
   classLabel: "合成班级",
   recipientLabel: "合成接送人" + child,
+  expiresAt: new Date(Date.now() + 120000).toISOString(),
 });
 const syntheticCode = (n) => n.repeat(43);
 const checkLabels = {
@@ -818,7 +821,7 @@ test("old staff modals cannot complete a handoff after reauthentication, hiding,
     check(p);
     p.click("确认离校");
     if (exit === "switch") await p.switchAccount();
-    else if (exit === "back") p.click("‹ 返回老师工作台");
+    else if (exit === "back") p.click("返回老师工作台");
     else p.events[exit]?.();
     p.render();
     p.modals[0].resolve({ confirm: true });
@@ -914,4 +917,47 @@ test("a hidden staff lookup, scan or completion cannot replace a later employee'
       assert.equal(p.button("重新登录"), undefined);
     }
   }
+});
+
+test("missing recipient and legacy records never permit creating, activating or issuing", async () => {
+  for (const status of ["ACTIVE", "DRAFT"]) {
+    const p = mountPickup();
+    await settle();
+    const source = projection("A", status);
+    delete source.bindings[0].recipientLabel;
+    source.authorizations[0].recipient = "pickup-alpha";
+    p.reads.at(-1).reply(source);
+    await p.flush();
+    assert.match(p.text(), /联系校区/u);
+    for (const label of ["保存接送安排", "启用授权", "生成接送二维码"]) {
+      const btn = p.button(label);
+      assert.ok(!btn || btn.props.disabled);
+    }
+    if (status === "ACTIVE") assert.ok(p.button("撤销授权"));
+    assert.equal(p.writes.length, 0);
+  }
+});
+test("expired handoffs never acquire fresh checks or show a success receipt", async () => {
+  const p = await staffReady();
+  enterCode(p, syntheticCode("G"));
+  p.click("查询接送信息");
+  p.writes[0].reply({...staffLabels("甲"), expiresAt:"2024-01-01T16:00:00.000Z"});
+  await p.flush();
+  assert.match(p.text(), /已过期/u);
+  assert.equal(p.button("确认离校"), undefined);
+  assert.doesNotMatch(p.text(), /合成学生甲/u);
+});
+test("a preview expiring while the confirmation dialog is open cannot be sent", async () => {
+  const p = await staffReady();
+  await preview(p);
+  check(p);
+  p.click("确认离校");
+  await p.flush();
+  assert.equal(p.timers.size, 1);
+  for (const fn of p.timers.values()) fn();
+  p.modals[0].resolve({ confirm: true });
+  await p.flush();
+  assert.equal(p.writes.length, 1);
+  assert.match(p.text(), /已过期/u);
+  assert.doesNotMatch(p.text(), /已核对|合成学生甲/u);
 });

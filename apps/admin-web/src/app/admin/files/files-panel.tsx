@@ -336,7 +336,7 @@ export function FilesPanel({
                       </button>
                       {asset.status === "AVAILABLE" ||
                       asset.status === "EXPIRED" ? (
-                        <button
+                        <button data-action-kind="danger"
                           className={styles.secondaryButton}
                           data-media-action="archive"
                           disabled={!canManage || hasReferences}
@@ -351,7 +351,7 @@ export function FilesPanel({
                         </button>
                       ) : null}
                       {active ? (
-                        <button
+                        <button data-action-kind="danger"
                           className={styles.secondaryButton}
                           data-media-action="revoke"
                           disabled={
@@ -374,7 +374,7 @@ export function FilesPanel({
                         </button>
                       ) : null}
                       {asset.status === "ARCHIVED" ? (
-                        <button
+                        <button data-action-kind="danger"
                           className={styles.secondaryButton}
                           data-media-action="soft-delete"
                           disabled={!canManage || hasReferences}

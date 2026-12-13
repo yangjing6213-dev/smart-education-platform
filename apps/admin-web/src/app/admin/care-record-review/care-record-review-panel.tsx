@@ -32,7 +32,7 @@ const INITIAL: CareRecordReviewSnapshot = {
 export function CareRecordReviewPanel() {
   const client = useMemo(() => new CareRecordReviewClient(), []);
   const [snapshot, setSnapshot] = useState(INITIAL);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState<CareRecordReviewSnapshot["records"][number]>();
   const busyRef = useRef(true);
   const mountedRef = useRef(false);
 
@@ -52,7 +52,7 @@ export function CareRecordReviewPanel() {
   async function perform(action: () => Promise<void>, allowUnavailable = false) {
     if (busyRef.current || (!allowUnavailable && snapshot.status !== "READY")) return;
     busyRef.current = true;
-    setConfirmed(false);
+    setConfirmed(undefined);
     setSnapshot({
       ...client.snapshot,
       status: "BUSY",
@@ -140,19 +140,6 @@ export function CareRecordReviewPanel() {
       ) : null}
 
       {ready ? (
-        <label className="care-record-review-confirm">
-          <input
-            checked={confirmed}
-            disabled={busy}
-            onChange={(event) => setConfirmed(event.currentTarget.checked)}
-            type="checkbox"
-            data-care-review-confirm
-          />
-          我已核对当前账号范围和记录内容。
-        </label>
-      ) : null}
-
-      {ready ? (
         <dl aria-label="成长记录状态统计" className="care-record-review-counts">
           {Object.entries(STATUS_LABEL).map(([status, label]) => (
             <div key={status}>
@@ -185,11 +172,23 @@ export function CareRecordReviewPanel() {
                     .map(([field, value]) => VALUE_LABEL[field]?.[value] ?? "待核对")
                     .join(" · ")}
                 </p>
+                {record.actions.some(action => ["review", "publish", "revoke-publication"].includes(action)) && (
+                  <label className="care-record-review-confirm">
+                    <input
+                      checked={confirmed === record}
+                      disabled={busy}
+                      onChange={event => setConfirmed(event.currentTarget.checked ? record : undefined)}
+                      type="checkbox"
+                      data-care-review-confirm
+                    />
+                    我已核对本条成长记录和发布对象。
+                  </label>
+                )}
                 {record.actions.includes("review") ? (
                   <div className="care-record-review-actions">
-                    <button
+                    <button data-action-kind="confirm"
                       className="care-record-review-primary"
-                      disabled={busy || !confirmed}
+                      disabled={busy || confirmed !== record}
                       onClick={() => {
                         void perform(() => client.review(record.id, record.version, "confirm"));
                       }}
@@ -199,7 +198,7 @@ export function CareRecordReviewPanel() {
                     </button>
                     <button
                       className="care-record-review-secondary"
-                      disabled={busy || !confirmed}
+                      disabled={busy || confirmed !== record}
                       onClick={() => {
                         void perform(() => client.review(record.id, record.version, "return"));
                       }}
@@ -213,7 +212,7 @@ export function CareRecordReviewPanel() {
                   <div className="care-record-review-actions">
                     <button
                       className="care-record-review-primary"
-                      disabled={busy || !confirmed}
+                      disabled={busy || confirmed !== record}
                       onClick={() => {
                         void perform(() => client.publish(record.id, record.version));
                       }}
@@ -225,10 +224,10 @@ export function CareRecordReviewPanel() {
                 ) : null}
                 {record.actions.includes("revoke-publication") ? (
                   <div className="care-record-review-actions">
-                    <button
+                    <button data-action-kind="danger"
                       className="care-record-review-secondary"
                       data-care-record-action="revoke-publication"
-                      disabled={busy || !confirmed}
+                      disabled={busy || confirmed !== record}
                       onClick={() => {
                         if (
                           !window.confirm(

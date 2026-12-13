@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, Eye, RefreshCw } from "lucide-react";
+import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
 import {
   ParentNoticesInviteClient,
@@ -76,7 +76,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
     >
       <div className={styles.sectionHeading}>
         <h2 id={sectionId + "-title"}>
-          <Bell aria-hidden="true" focusable="false" size={21} />
+          <TongxinIcon name="bell" size={21} />
           通知与确认
         </h2>
         <p>仅显示当前关系范围内已发布的通知，阅读与确认知悉分开记录。</p>
@@ -87,7 +87,6 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
         </p>
         <ParentHomeAction
           data-parent-notices-refresh
-          icon={RefreshCw}
           onClick={() =>
             void perform((client) =>
               client.snapshot.status === "READY" ? client.refresh() : client.connect(),
@@ -135,7 +134,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
                 <ParentHomeAction
                   data-parent-notice-action="read"
                   disabled={busy}
-                  icon={Eye}
+                  icon="book"
                   onClick={() =>
                     void perform((client) => client.receipt(notice.id, notice.version, "read"))
                   }
@@ -146,7 +145,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
                 <ParentHomeAction
                   data-parent-notice-action="ack"
                   disabled={busy}
-                  icon={Check}
+                  icon="check"
                   onClick={() =>
                     void perform((client) => client.receipt(notice.id, notice.version, "ack"))
                   }
@@ -155,7 +154,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
                 </ParentHomeAction>
               ) : (
                 <p className={styles.acknowledged}>
-                  <Check aria-hidden="true" focusable="false" size={17} />
+                  <TongxinIcon name="check" size={17} />
                   已确认知悉这条通知。
                 </p>
               )}

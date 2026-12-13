@@ -1,6 +1,6 @@
 import { Button, Input, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { selectedCampus } from "../../../campus/current-campus";
@@ -42,6 +42,7 @@ type StaffSession = typeof inviteSession.snapshot;
 type PickupForm = {
   session: StaffSession | null;
   entryId: symbol;
+  campus: ReturnType<typeof selectedCampus>;
   credential: string;
   preview: StaffPickupPreview | null;
   checks: PickupChecks;
@@ -59,6 +60,7 @@ function emptyForm(session: StaffSession | null = null, credential = ""): Pickup
   return {
     session,
     entryId: Symbol(),
+    campus: selectedCampus(),
     credential,
     preview: null,
     checks: emptyChecks(),
@@ -76,13 +78,28 @@ export default function StaffPickupPage() {
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
   const camera = useRef<CameraScan | null>(null);
   const scannedCampus = useRef<ReturnType<typeof selectedCampus> | null>(null);
-  const signedIn = form.session !== null && form.session === inviteSession.snapshot;
+  const signedIn = form.session !== null && form.session === inviteSession.snapshot && form.campus === selectedCampus();
   const accountChanged = status === "READY" && !signedIn;
   const ready = status === "READY" && signedIn;
   const preview = ready ? form.preview : null;
   const credential = ready ? form.credential : "";
   const checks = form.checks;
   const busy = form.action !== "IDLE";
+
+  // Expiry closes the review and its pending confirmation dialog, never an already sent request.
+  const sending = useRef<PickupForm | null>(null);
+  function expire() {
+    display(emptyForm(live.current.session));
+    setMessage("接送凭证已过期，请家长重新生成并核对。");
+  }
+  useEffect(() => {
+    if (!preview) return;
+    const timer = setTimeout(() => {
+      const latest = live.current;
+      if (latest.preview === preview && sending.current !== latest && current(latest)) expire();
+    }, Math.max(0, Date.parse(preview.expiresAt) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [preview]);
 
   function display(next: PickupForm) {
     scannedCampus.current = null;
@@ -97,6 +114,7 @@ export default function StaffPickupPage() {
   }
   function leave() {
     active.current = false;
+    sending.current = null;
     clear("LOADING", "正在确认老师任务权限…");
   }
 
@@ -170,8 +188,10 @@ export default function StaffPickupPage() {
     if (!active.current || live.current !== expected) return false;
     const session = inviteSession.snapshot;
     if (session.status === "SIGNED_OUT") clear("LOGIN", "登录已过期，请重新登录。");
+    else if (expected.campus !== selectedCampus()) clear("ERROR", "校区已变化，请重新核对。");
     else if (!expected.session || expected.session !== session || !hasRoleAccess(session, "STAFF"))
       clear("ERROR", "账号信息已变化，请重新确认老师账号。");
+    else if (expected.preview && sending.current !== expected && Date.parse(expected.preview.expiresAt) <= Date.now()) expire();
     else return true;
     return false;
   }
@@ -262,6 +282,7 @@ export default function StaffPickupPage() {
         pending.credential.trim(),
       );
       if (!current(pending)) return;
+      if (Date.parse(result.expiresAt) <= Date.now()) return expire();
       display({ ...pending, preview: result, checks: emptyChecks(), action: "IDLE" });
       setMessage("请在现场分别核对学生本人、接送人和有效授权。");
     } catch (error) {
@@ -303,6 +324,7 @@ export default function StaffPickupPage() {
         display({ ...pending, action: "IDLE" });
         return;
       }
+      sending.current = pending;
       await confirmStaffPickupCredential(
         (path, body) => inviteSession.postAuthenticated(path, body),
         pending.credential.trim(),
@@ -312,7 +334,14 @@ export default function StaffPickupPage() {
       display(emptyForm(pending.session));
       setMessage("接送核验完成，离校状态已更新。");
     } catch (error) {
-      fail(pending, error);
+      const statusCode = typeof error === "object" && error && "statusCode" in error
+        ? Number(error.statusCode) : 0;
+      if (sending.current === pending && (!statusCode || statusCode >= 500) && current(pending)) {
+        display(emptyForm(pending.session));
+        setMessage("离校登记结果待核实。请先联系校区核对记录，勿重复提交。");
+      } else fail(pending, error);
+    } finally {
+      if (sending.current === pending) sending.current = null;
     }
   }
 
@@ -330,7 +359,7 @@ export default function StaffPickupPage() {
           );
         }}
       >
-        ‹ 返回老师工作台
+        返回老师工作台
       </Button>
 
       <View className="staff-pickup-intro">

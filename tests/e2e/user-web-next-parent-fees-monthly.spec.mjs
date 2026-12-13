@@ -406,7 +406,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   await navigate(
     page,
     baseUrl + "/web/parent/home",
-    "document.querySelector('h1')?.textContent === '家长首页'",
+    "location.pathname === '/web/parent/home' && document.querySelector('#parent-care') && document.querySelector('.school-day-summary h1')?.textContent",
   );
   await waitForPanel(page, "care");
   for (const [panel, title] of [
@@ -414,6 +414,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
     ["monthly", "孩子个人月报"],
   ]) {
     navigationPhase = `home entry to ${panel}`;
+    await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] details:not([open]) > summary');
     await clickParentControl(page, `main a[href='/web/parent/${panel}']`);
     await waitForExpression(
       page,
@@ -1085,6 +1086,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "月报页返回链应可达。");
   await waitForPanel(page, "care");
   navigationPhase = "final home to fees";
+  await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] details:not([open]) > summary');
   await clickParentControl(page, "main a[href='/web/parent/fees']");
   await assertEmpty(page, "fees");
   assert.deepEqual(await localApiRequest(apiBaseUrl, "/local/fees", parent), []);

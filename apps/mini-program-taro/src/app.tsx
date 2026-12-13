@@ -1,7 +1,6 @@
 import { useRef, type PropsWithChildren } from "react";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import {
-  applyOriginalFont,
   inviteSession,
   organizationAccess,
   organizationPage,
@@ -19,7 +18,6 @@ export default function App({ children }: PropsWithChildren) {
     } catch {
       /* The request-bound guard also revalidates every operation. */
     }
-    applyOriginalFont(organizationAccess.state.selected?.publicRef);
     if (prior !== organizationAccess.generation) {
       const pages = Taro.getCurrentPages(),
         route = pages[pages.length - 1]?.route || "";

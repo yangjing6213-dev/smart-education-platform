@@ -1,3 +1,4 @@
+/* global Buffer, fetch, process, URL */
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -217,8 +218,8 @@ async function buttonByText(view, scope, label) {
   assert.equal(selector.parentClass, "care-record-review-actions");
   return scope + " .care-record-review-actions > button:nth-child(" + selector.position + ")";
 }
-async function allowAdmin(view) {
-  const selector = ".care-record-review-confirm input[type=checkbox]";
+async function allowAdmin(view, record) {
+  const selector = (await rowSelector(view, record)) + " .care-record-review-confirm input[type=checkbox]";
   if (
     !(await evaluate(view.page, "document.querySelector(" + JSON.stringify(selector) + ").checked"))
   )
@@ -227,6 +228,7 @@ async function allowAdmin(view) {
     await evaluate(view.page, "document.querySelector(" + JSON.stringify(selector) + ").checked"),
     true,
   );
+  assert.equal(await evaluate(view.page, "document.querySelectorAll('.care-record-review-confirm input:checked').length"), 1);
 }
 async function readRows(view) {
   return evaluate(
@@ -675,7 +677,7 @@ test(
       return result;
     }
     async function adminAction(record, action) {
-      await allowAdmin(adminView);
+      await allowAdmin(adminView, record);
       const labels = {
         return: "退回修改",
         confirm: "审核通过",
@@ -896,7 +898,7 @@ test(
     await refreshCurrent(teacherView);
     alpha = await editTeacher(alpha, alphaValues, true);
     await refreshCurrent(adminView);
-    await allowAdmin(adminView);
+    await allowAdmin(adminView, alpha);
     const confirmPath = "/local/care-records/" + alpha.id + "/review";
     const confirmSelector = await buttonByText(
       adminView,

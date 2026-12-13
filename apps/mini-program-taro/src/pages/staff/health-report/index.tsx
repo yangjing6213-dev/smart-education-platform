@@ -311,7 +311,7 @@ export default function StaffHealthReportPage() {
           >
             提交审核
           </Button>
-          {draft?.status === "DRAFT" && <Button className="health-report-button health-report-button-secondary"
+          {draft?.status === "DRAFT" && <Button className="health-report-button health-report-button-secondary mini-danger"
             disabled={busy} onClick={() => void discardDraft()}>删除草稿</Button>}
         </View>
         <Text className="health-report-message">{message}</Text>

@@ -287,7 +287,7 @@ export function FeesPanel() {
                       </p> : null}
                     </div>
                     {document.status === "AVAILABLE" ? (
-                      <button
+                      <button data-action-kind="danger"
                         className={styles.secondaryButton}
                         disabled={busy}
                         onClick={() => void revoke(document.id, document.version)}

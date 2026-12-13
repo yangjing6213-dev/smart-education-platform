@@ -259,16 +259,18 @@ test("Admin health review uses invited identity and only publishes a fixed paren
     assert.equal(desktop.contentLeft, 264);
     assert.equal(desktop.pageWidth, 1365);
 
-    const confirm = page.locator(".health-incident-review .pickup-review-confirm input");
+    const confirm = row.locator(".pickup-review-confirm input");
     await confirm.check();
     await row.getByRole("button", { name: "审核通过" }).click();
     await row.getByText("已审核", { exact: true }).waitFor();
     await confirm.check();
     await row.locator(`[data-health-incident-disposition="${draft.id}"]`).selectOption("GUARDIAN_SUMMARY_PREPARED");
+    assert.equal(await confirm.isChecked(), false);
+    await confirm.check();
     await row.getByRole("button", { name: "更新固定处置项" }).click();
     await row.getByText("固定处置项：已准备家长摘要", { exact: true }).waitFor();
-    await confirm.check();
     await row.locator(`[data-health-incident-summary="${draft.id}"]`).selectOption("FOLLOW_UP_IN_PROGRESS");
+    await confirm.check();
     await row.getByRole("button", { name: "发布家长摘要" }).click();
     await row.getByText("已发布", { exact: true }).waitFor();
 

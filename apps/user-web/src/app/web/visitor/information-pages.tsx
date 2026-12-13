@@ -7,8 +7,8 @@ export function ContactInformationPage() {
     <main id="main-content" className="visitor-main public-vertical-main visitor-contact-main" aria-labelledby="contact-page-heading">
       <SiteBreadcrumb current="联系我们" />
       <section className="public-vertical-hero banner-hero banner-contact" aria-labelledby="contact-page-heading">
-        <h1 id="contact-page-heading" className="visually-hidden">想进一步了解同芯？</h1>
-        <p className="visually-hidden">想要更多了解同芯学园，在下方填写联系方式，老师将会联系你。</p>
+        <div><h1 id="contact-page-heading">想进一步了解同芯？</h1><p>在下方留下联系方式和想咨询的问题。</p></div>
+        <img src="/assets/tongxin/bye.webp" alt="" width={760} height={507} />
       </section>
       <section id="contact-intent" className="public-vertical-section" aria-labelledby="contact-intent-heading">
         <h2 id="contact-intent-heading">预约咨询</h2>
@@ -39,7 +39,7 @@ export function TermsInformationPage() {
       </section>
       <section id="font-license" className="public-vertical-section" aria-labelledby="font-license-heading">
         <h2 id="font-license-heading">字体与版权</h2>
-        <p>本网站使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。</p>
+        <p>本网站优先使用设备上的微软雅黑，备用字体包括 OPPO Sans 4.0，版权归 OPPO 广东移动通信有限公司所有。</p>
         <a className="text-link" href="/fonts/OPPO Sans 4.0 License Notice.txt">字体许可说明</a>
       </section>
       <section className="public-vertical-section" aria-labelledby="contact-information-heading">

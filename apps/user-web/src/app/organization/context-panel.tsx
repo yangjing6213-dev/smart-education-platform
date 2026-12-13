@@ -176,7 +176,7 @@ export function OrganizationPicker({ context }: { context: OrganizationContext }
                   {context.selectedId === org.id ? " · 当前机构" : ""}
                 </small>
               </div>
-              <button type="button" disabled={!!busy} onClick={() => void open(org)}>
+              <button data-action-kind="primary" type="button" disabled={!!busy} onClick={() => void open(org)}>
                 {busy === org.id ? "正在进入…" : "进入机构"}
               </button>
             </li>

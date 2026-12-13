@@ -16,12 +16,7 @@ const previousSections: Record<string, string> = {
   "#faq": "/web/visitor/contact#faq",
 };
 
-export function WelcomeFilm() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const manualChoice = useRef<"play" | "pause" | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-
+export function PreviousBookmarks() {
   useEffect(() => {
     function followPreviousBookmark() {
       const destination = previousSections[window.location.hash];
@@ -31,6 +26,14 @@ export function WelcomeFilm() {
     window.addEventListener("hashchange", followPreviousBookmark);
     return () => window.removeEventListener("hashchange", followPreviousBookmark);
   }, []);
+  return null;
+}
+
+export function WelcomeFilm() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const manualChoice = useRef<"play" | "pause" | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -97,7 +100,7 @@ export function WelcomeFilm() {
         <h1 id="welcome-title"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <p lang="en">Education with heart. Warmth at every step as children grow.</p>
         <div className={styles.actions}>
-          <a className={styles.enter} href="/home">进入同芯学园<DirectionIcon /></a>
+          <a className={styles.enter} data-welcome-entry="" href="/home">进入同芯学园</a>
           <a className={styles.consult} href="/web/visitor/contact">预约咨询<DirectionIcon /></a>
         </div>
       </div>

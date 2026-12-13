@@ -265,7 +265,7 @@ export function AdminBindingReviewPanel() {
                     >
                       确认关系
                     </button>
-                    <button
+                    <button data-action-kind="danger"
                       className="binding-review-secondary"
                       data-binding-action="reject"
                       disabled={busy || !confirmed}

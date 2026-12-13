@@ -350,7 +350,8 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
               </Button>
             ) : null}
             {actions.map((action) => (
-              <Button key={action} disabled={busy} onClick={() => void command(row, action)}>
+              <Button className={action === "CANCEL" ? "mini-danger" :
+                ["SUBMIT", "CONFIRM", "CLAIM"].includes(action) ? "mini-primary" : "mini-secondary"} key={action} disabled={busy} onClick={() => void command(row, action)}>
                 {action === "CANCEL" && row.status === "DRAFT" ? "删除草稿" : SUPPLY_ACTION_LABELS[action]}
               </Button>
             ))}

@@ -280,7 +280,7 @@ export function MealsPanel() {
               >
                 刷新餐食
               </button>
-              <button
+              <button data-action-kind="create"
                 className={styles.primaryButton}
                 disabled={!ready || busy}
                 onClick={startNew}
@@ -431,7 +431,7 @@ export function MealsPanel() {
             {draft.photoRef && <div className={styles.actions}>
               <span>已关联照片</span>
               <a href="/admin/resources">校区资源</a>
-              <button type="button" className={styles.secondaryButton} disabled={busy || !editable}
+              <button data-action-kind="danger" type="button" className={styles.secondaryButton} disabled={busy || !editable}
                 onClick={() => setDraft((current) => ({ ...current, photoRef: null }))}>移除照片</button>
             </div>}
             {hasUnsavedChanges ? (
@@ -449,7 +449,7 @@ export function MealsPanel() {
               >
                 发布
               </button>
-              <button
+              <button data-action-kind="danger"
                 className={styles.secondaryButton}
                 disabled={!canUnpublish}
                 onClick={() => void changeStatus("unpublish")}

@@ -110,11 +110,12 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
     const login = await call("POST", ["identity", "login"]);
     assert.equal(login.status, 200);
     const cookies = login.headers.getSetCookie();
-    assert.equal(cookies.length, 4);
+    assert.equal(cookies.length, 5);
     const header = cookies[0];
     assert.match(cookies[1], /^student_care_campus_v2=none;.*HttpOnly/u);
-    assert.match(cookies[2], /^student_care_local_session=;.*Max-Age=0/u);
-    assert.match(cookies[3], /^student_care_admin_session=;.*Max-Age=0/u);
+    assert.match(cookies[2], /^student_care_org=; Path=\/; HttpOnly; SameSite=Lax; Max-Age=0; Secure$/u);
+    assert.match(cookies[3], /^student_care_local_session=;.*Max-Age=0/u);
+    assert.match(cookies[4], /^student_care_admin_session=;.*Max-Age=0/u);
     assert.match(header, /^student_care_session=/u);
     for (const property of ["Path=/", "HttpOnly", "SameSite=Lax", "Secure"])
       assert.ok(header.split("; ").includes(property));
@@ -134,11 +135,12 @@ test("HTTPS sets a shared HttpOnly session and clears both legacy paths within t
       const result = await call(method, path);
       const all = result.headers.getSetCookie();
       assert.deepEqual(all.map((value) => value.split("=")[0]), [
+        ...(path[1] === "logout" ? ["student_care_org"] : []),
         "student_care_session", "student_care_local_session", "student_care_admin_session",
         "student_care_campus", "student_care_campus_v2",
       ]);
       assert.ok(all.every(value => /Max-Age=0/u.test(value)));
-      const clear = all[0];
+      const clear = all[path[1] === "logout" ? 1 : 0];
       assert.equal(result.status, status);
       assert.match(clear, /^student_care_session=;/u);
       for (const property of ["Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0", "Secure"])
@@ -653,6 +655,7 @@ test("parent pickup proxy permits only the invite-bound pickup workflow routes",
     }
 
     forwarded.push({
+      pickupContract: request.headers["x-pickup-contract"],
       path: request.url,
       method: request.method,
       authorization: request.headers.authorization,
@@ -672,10 +675,11 @@ test("parent pickup proxy permits only the invite-bound pickup workflow routes",
   const id = "00000000-0000-4000-8000-000000000111";
   try {
     const snapshot = await GET(
-      new Request("http://127.0.0.1:3000/api-local/parent/pickup", { headers: cookie }),
+      new Request("http://127.0.0.1:3000/api-local/parent/pickup", { headers: { ...cookie, "x-pickup-contract": "2" } }),
       context(["parent", "pickup"]),
     );
     assert.equal(snapshot.status, 200);
+    assert.equal(forwarded[0].pickupContract, "2");
     assert.equal(snapshot.headers.get("cache-control"), "no-store");
 
     const create = await POST(

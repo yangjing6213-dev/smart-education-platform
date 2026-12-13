@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Eye, HeartPulse, RefreshCw } from "lucide-react";
+import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
 import {
   ParentHealthInviteClient,
@@ -86,7 +86,7 @@ export function ParentHealthPanel() {
     >
       <div className={styles.sectionHeading}>
         <h2 id="parent-health-title">
-          <HeartPulse aria-hidden="true" focusable="false" size={21} />
+          <TongxinIcon name="heart" size={21} />
           健康跟进摘要
         </h2>
         <p>查看机构已发布给家长的摘要，阅读后可单独确认知悉。</p>
@@ -97,7 +97,6 @@ export function ParentHealthPanel() {
         </p>
         <ParentHomeAction
           data-parent-health-refresh
-          icon={RefreshCw}
           onClick={() =>
             void perform((client) =>
               client.snapshot.status === "READY"
@@ -154,7 +153,7 @@ export function ParentHealthPanel() {
                   <ParentHomeAction
                     data-parent-health-action="read"
                     disabled={busy}
-                    icon={Eye}
+                    icon="book"
                     onClick={() =>
                       void perform((client) =>
                         client.receipt(record.id, record.version, "read"),
@@ -171,7 +170,7 @@ export function ParentHealthPanel() {
                     <ParentHomeAction
                       data-parent-health-action="ack"
                       disabled={busy}
-                      icon={Check}
+                      icon="check"
                       onClick={() =>
                         void perform((client) =>
                           client.receipt(record.id, record.version, "ack"),
@@ -182,7 +181,7 @@ export function ParentHealthPanel() {
                     </ParentHomeAction>
                   ) : (
                     <p className={styles.acknowledged}>
-                      <Check aria-hidden="true" focusable="false" size={17} />
+                      <TongxinIcon name="check" size={17} />
                       已确认知悉这条健康跟进摘要。
                     </p>
                   )}

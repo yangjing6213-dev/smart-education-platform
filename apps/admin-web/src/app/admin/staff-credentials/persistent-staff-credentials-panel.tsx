@@ -294,7 +294,7 @@ export function PersistentStaffCredentialsPanel() {
                   ) : (
                     <p>所属人员当前未启用，保留历史供核对。</p>
                   )}
-                  <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => {
+                  <button data-action-kind="danger" className={styles.secondaryButton} type="button" disabled={busy} onClick={() => {
                     if (window.confirm("作废这份资格材料？该材料会从有效列表移除，机构操作记录保留。"))
                       void run("/" + row.id + "/void", { discard: true, version: row.version });
                   }}>作废材料</button>

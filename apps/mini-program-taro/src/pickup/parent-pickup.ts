@@ -8,6 +8,7 @@ export type PickupBinding = {
   readonly studentLabel: string;
   readonly classLabel: string;
   readonly status: "APPROVED";
+  readonly recipientLabel?: string;
 };
 
 export type PickupAuthorization = {
@@ -19,7 +20,7 @@ export type PickupAuthorization = {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly classLabel: string;
-  readonly recipient: "pickup-alpha" | "pickup-beta";
+  readonly recipient: "guardian-self" | "pickup-alpha" | "pickup-beta";
   readonly recipientLabel: string;
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
@@ -46,7 +47,7 @@ export type ParentPickupProjection = {
 
 export type ParentPickupInput = {
   readonly bindingId: string;
-  readonly recipient: PickupAuthorization["recipient"];
+  readonly recipient: "guardian-self";
   readonly type: PickupAuthorization["type"];
   readonly startDate: string;
   readonly endDate: string;
@@ -56,6 +57,7 @@ export type ParentPickupInput = {
 
 export type PickupCredential = { readonly credential: string; readonly expiresAt: string };
 export type StaffPickupPreview = {
+  readonly expiresAt: string;
   readonly studentLabel: string;
   readonly classLabel: string;
   readonly recipientLabel: string;
@@ -129,6 +131,12 @@ function validTimestamp(value: unknown): value is string {
   );
 }
 
+export function pickupExpiryTime(value: string): string {
+  if (!validTimestamp(value)) return "";
+  const beijing = new Date(Date.parse(value) + 8 * 60 * 60 * 1000);
+  return `${beijing.getUTCMonth() + 1}月${beijing.getUTCDate()}日 ${beijing.toISOString().slice(11, 19)}`;
+}
+
 function requireObject(
   value: unknown,
   keys: readonly string[],
@@ -139,13 +147,15 @@ function requireObject(
 }
 
 function parseBinding(value: unknown): PickupBinding {
-  const item = requireObject(value, BINDING_KEYS, "已关联学生信息格式不正确。");
+  const keys = isRecord(value) && "recipientLabel" in value ? [...BINDING_KEYS, "recipientLabel"] : BINDING_KEYS;
+  const item = requireObject(value, keys, "已关联学生信息格式不正确。");
   if (
     !validId(item.id) ||
     !validVersion(item.version) ||
     !validId(item.studentId) ||
     !validLabel(item.studentLabel) ||
     !validLabel(item.classLabel) ||
+    (item.recipientLabel != null && item.recipientLabel !== "" && !validLabel(item.recipientLabel)) ||
     item.status !== "APPROVED"
   )
     throw new Error("已关联学生信息格式不正确。");
@@ -156,6 +166,7 @@ function parseBinding(value: unknown): PickupBinding {
     studentLabel: item.studentLabel.trim(),
     classLabel: item.classLabel.trim(),
     status: "APPROVED",
+    ...(validLabel(item.recipientLabel) ? { recipientLabel: item.recipientLabel.trim() } : {}),
   };
 }
 
@@ -170,7 +181,7 @@ function parseAuthorization(value: unknown): PickupAuthorization {
     !validId(item.studentId) ||
     !validLabel(item.studentLabel) ||
     !validLabel(item.classLabel) ||
-    !["pickup-alpha", "pickup-beta"].includes(String(item.recipient)) ||
+    !(item.recipient === "guardian-self" || item.recipient === "pickup-alpha" || item.recipient === "pickup-beta") ||
     !validLabel(item.recipientLabel) ||
     !["REGULAR", "TEMPORARY"].includes(String(item.type)) ||
     !validDate(item.startDate) ||
@@ -264,13 +275,14 @@ function parseCredentialResponse(value: unknown, id: string, version: number): P
 function parseStaffPreview(value: unknown): StaffPickupPreview {
   const item = requireObject(
     value,
-    ["studentLabel", "classLabel", "recipientLabel"],
+    ["studentLabel", "classLabel", "recipientLabel", "expiresAt"],
     "接送核验信息格式不正确。",
   );
   if (
     !validLabel(item.studentLabel) ||
     !validLabel(item.classLabel) ||
-    !validLabel(item.recipientLabel)
+    !validLabel(item.recipientLabel) ||
+    !validTimestamp(item.expiresAt)
   ) {
     throw new Error("接送核验信息格式不正确。");
   }
@@ -278,6 +290,7 @@ function parseStaffPreview(value: unknown): StaffPickupPreview {
     studentLabel: item.studentLabel.trim(),
     classLabel: item.classLabel.trim(),
     recipientLabel: item.recipientLabel.trim(),
+    expiresAt: item.expiresAt,
   };
 }
 
@@ -306,7 +319,7 @@ function validateInput(input: ParentPickupInput): ParentPickupInput {
   const end = Date.parse(`${input.endDate}T00:00:00.000Z`);
   if (
     !validId(input.bindingId) ||
-    !["pickup-alpha", "pickup-beta"].includes(input.recipient) ||
+    input.recipient !== "guardian-self" ||
     !["REGULAR", "TEMPORARY"].includes(input.type) ||
     !validDate(input.startDate) ||
     !validDate(input.endDate) ||

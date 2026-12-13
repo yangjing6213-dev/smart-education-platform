@@ -23,7 +23,7 @@ const initialSnapshot: ParentPickupSnapshot = {
 };
 const initialInput: ParentPickupInput = {
   bindingId: "",
-  recipient: "pickup-alpha",
+  recipient: "guardian-self",
   type: "TEMPORARY",
   startDate: "",
   endDate: "",
@@ -147,9 +147,14 @@ export function ParentPickupPanel() {
   };
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
   const reconnect = snapshot.status === "ERROR" || snapshot.status === "IDLE";
-  const bindingId = snapshot.bindings.some((binding) => binding.id === input.bindingId)
-    ? input.bindingId
-    : (snapshot.bindings[0]?.id ?? "");
+  const binding = input.bindingId
+    ? snapshot.bindings.find((entry) => entry.id === input.bindingId)
+    : snapshot.bindings[0];
+  const bindingId = binding?.id ?? "";
+  const recipient = binding?.recipientLabel?.trim();
+  const canUse = (row: ParentPickupAuthorization) =>
+    row.recipient === "guardian-self" &&
+    snapshot.bindings.some((entry) => entry.id === row.bindingId && !!entry.recipientLabel?.trim());
   const records = snapshot.records.filter(
     (record) =>
       (!snapshot.historyFrom || record.date >= snapshot.historyFrom) &&
@@ -233,9 +238,10 @@ export function ParentPickupPanel() {
                     {row.classLabel} · {row.type === "TEMPORARY" ? "临时授权" : "常用授权"}
                   </p>
                   <p className={styles.body}>
-                    {row.startDate} 至 {row.endDate}，每天 {row.startTime}–{row.endTime}
+                    {row.startDate} {row.startTime} 至 {row.endDate} {row.endTime}（北京时间）
+                    {row.startDate !== row.endDate && " · 起止时间之间连续有效"}
                   </p>
-                  {row.status === "DRAFT" ? (
+                  {row.status === "DRAFT" && canUse(row) ? (
                     <button
                       className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
                       data-parent-pickup-action="activate"
@@ -247,7 +253,7 @@ export function ParentPickupPanel() {
                     </button>
                   ) : row.status === "ACTIVE" ? (
                     <div className={pickupStyles.actions}>
-                      {row.currentlyValid ? (
+                      {row.currentlyValid && canUse(row) ? (
                         <button
                           className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
                           data-parent-pickup-action="credential"
@@ -263,7 +269,7 @@ export function ParentPickupPanel() {
                           生成现场凭证
                         </button>
                       ) : null}
-                      <button
+                      <button data-action-kind="danger"
                         className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
                         data-parent-pickup-action="revoke"
                         disabled={busy}
@@ -318,6 +324,7 @@ export function ParentPickupPanel() {
             data-parent-pickup-form
             onSubmit={(event) => {
               event.preventDefault();
+              if (!recipient || !bindingId || busy) return;
               void perform((client) => client.create({ ...input, bindingId }));
             }}
           >
@@ -325,17 +332,21 @@ export function ParentPickupPanel() {
               <h3>新增接送安排</h3>
             </div>
             <p className={styles.recordMeta}>
-              临时授权仅限同一天，常用授权日期范围最多90天。时间使用北京时间。
+              临时授权的开始和结束须在同一天，常用授权最长 90 天。跨日授权在起止时间之间连续有效，均为北京时间。
             </p>
             <div className={pickupStyles.fields}>
               <label>
                 孩子
                 <select
                   name="bindingId"
-                  onChange={(event) => updateInput("bindingId", event.currentTarget.value)}
+                  onChange={(event) => {
+                    setInput({ ...initialInput, bindingId: event.currentTarget.value });
+                    if (snapshot.credential) void perform((client) => client.refresh());
+                  }}
                   required
                   value={bindingId}
                 >
+                  {!bindingId && <option value="">请重新选择孩子</option>}
                   {snapshot.bindings.map((binding) => (
                     <option key={binding.id} value={binding.id}>
                       {binding.studentLabel} · {binding.classLabel}
@@ -345,21 +356,9 @@ export function ParentPickupPanel() {
               </label>
               <label>
                 接送人
-                <select
-                  name="recipient"
-                  onChange={(event) =>
-                    updateInput(
-                      "recipient",
-                      event.currentTarget.value as ParentPickupInput["recipient"],
-                    )
-                  }
-                  required
-                  value={input.recipient}
-                >
-                  <option value="pickup-alpha">示例接送人甲</option>
-                  <option value="pickup-beta">示例接送人乙</option>
-                </select>
+                <input name="recipient" value={recipient ?? ""} readOnly placeholder="暂未核准" />
               </label>
+              {!recipient && <p role="status">当前关系没有已核准的接送人，请联系校区核实。</p>}
               <label>
                 授权类型
                 <select
@@ -389,7 +388,7 @@ export function ParentPickupPanel() {
             </div>
             <button
               className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
-              disabled={busy}
+              disabled={busy || !recipient || !bindingId}
               type="submit"
             >
               保存接送安排

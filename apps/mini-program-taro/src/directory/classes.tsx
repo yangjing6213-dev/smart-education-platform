@@ -94,7 +94,7 @@ export function ClassDirectory() {
       </View>
       <Text className="mini-status">{message}</Text>
       <View className="mini-action-grid">
-        {data && <Button className="mini-primary" disabled={busy} onClick={() => {
+        {data && <Button className="mini-primary mini-create" disabled={busy} onClick={() => {
           setEditing(undefined);
           setName("");
           setTeachers([]);
@@ -184,7 +184,7 @@ export function ClassDirectory() {
                 >
                   查看名单
                 </Button>
-                {c.students === 0 && c.teachers.length === 0 && <Button disabled={busy}
+                {c.students === 0 && c.teachers.length === 0 && <Button className="mini-danger" disabled={busy}
                   onClick={() => void archive(c)}>删除班级</Button>}
               </View>
             ))}

@@ -1,5 +1,11 @@
 [data-tongxin-web] {
-  --tx-action: #25633f;
+  --tx-action: #106149;
+  --tx-action-hover: #094d39;
+  --tx-action-ink: #163f34;
+  --tx-action-soft: #edf6ef;
+  --tx-action-warm: #ffcf58;
+  --tx-action-danger: #9e2e27;
+  --tx-action-font: "Microsoft YaHei", "微软雅黑", "PingFang SC", "OPPO Sans 4.0", sans-serif;
   --tx-line: #d5e1d1;
   --tx-control-line: #91a993;
   --tx-tint: #f1f6ee;
@@ -13,21 +19,6 @@
 
 :where([data-tongxin-web]) :where(button, input, select, textarea) {
   font: inherit;
-}
-
-:where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button) {
-  min-block-size: 44px;
-  border-radius: var(--tongxin-control-radius);
-  touch-action: manipulation;
-  transition:
-    background-color var(--tongxin-control-time) var(--tongxin-control-ease),
-    border-color var(--tongxin-control-time) var(--tongxin-control-ease),
-    color var(--tongxin-control-time) var(--tongxin-control-ease),
-    transform var(--tongxin-control-time) var(--tongxin-control-ease);
-}
-
-:where([data-tongxin-web]) :where(button, input[type="button"], input[type="submit"], a.button):active:not(:disabled, [aria-disabled="true"]) {
-  transform: scale(0.98);
 }
 
 :where([data-tongxin-web]) :where(button, input, select, textarea):disabled {
@@ -150,8 +141,8 @@
 
 .website-inbox-trigger {
   align-items: center;
-  background: var(--ink, #111827);
-  border: 1px solid transparent;
+  background: var(--tx-action);
+  border: 1px solid var(--tx-action);
   border-radius: 0;
   bottom: calc(1rem + env(safe-area-inset-bottom));
   box-shadow: 0 0.5rem 1.5rem rgb(15 23 42 / 18%);
@@ -169,7 +160,7 @@
 }
 
 .website-inbox-trigger:hover {
-  background: var(--green, #166534);
+  background: var(--tx-action-hover);
 }
 
 .website-inbox-dialog {
@@ -418,3 +409,101 @@
   .directory-toolbar, .community-actions { gap: 10px; }
   .directory-panel .directory-tabs { flex-wrap: wrap; }
 }
+
+/* Use the same control states in the public site, workspaces and stand-alone sign-in. */
+[data-tongxin-web] :is(
+  button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"],
+  a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
+  [data-welcome-entry], .text-link, .site-navigation a, .admin-nav-link, :where(nav[aria-label="老师任务"]) > a, summary
+) {
+  font-family: var(--tx-action-font);
+  border-radius: 0;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, scale 120ms ease-out;
+}
+
+[data-tongxin-web] :is(
+  button:not(:where([data-status], .menu-toggle, .nav-toggle, .drawer-backdrop, main:has(> video) > button, .website-breadcrumb button, .admin-nav-group h2 button,
+    .website-inbox-trigger, .choice-tools-trigger, .choice-tools-row button, [class*="_control__"], [class*="cardHeader"], [class*="__result"])),
+  a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
+  input[type="submit"], input[type="button"], input[type="reset"]
+) {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border: 1px solid var(--tx-control-line);
+  padding: 9px clamp(10px, 2vw, 16px);
+  background-color: #fff;
+  color: var(--tx-action);
+  font-family: var(--tx-action-font);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+[data-tongxin-web] :is(a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a):not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+[data-tongxin-web] input::file-selector-button {
+  min-height: 42px;
+  padding-inline: 14px;
+  margin-inline-end: 12px;
+  font: 600 15px/1.5 var(--tx-action-font);
+  color: var(--tx-action);
+  border: 1px solid var(--tx-control-line);
+  border-radius: 0;
+  background: var(--tx-action-soft);
+  cursor: pointer;
+}
+
+/* The illustrated entrance is confined to the Tongxin welcome film and public home. */
+[data-tongxin-web] :is(.banner-home-button, [data-welcome-entry])::after {
+  content: "";
+  display: inline-block;
+  width: 1.65em;
+  height: 1.55em;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2032%22%3E%3Cpath%20fill%3D%22%23F18A2D%22%20d%3D%22M2%2010%2034%202%2015%2029%2012%2017Z%22%2F%3E%3Cpath%20fill%3D%22%23FFDF76%22%20d%3D%22M1.7%209.2%2035%202%2012.3%2017%201.4%2011Q.1%2010%201.7%209.2%22%2F%3E%3Cpath%20fill%3D%22%23FFB32C%22%20d%3D%22M35%202%2024%2025Q23.4%2026.2%2022%2025.3L14%2019Z%22%2F%3E%3Cpath%20fill%3D%22%23FFDD64%22%20d%3D%22M14%2019%2018.3%2022.5%2015%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23FFF1B2%22%20d%3D%22M12.3%2017%2035%202%2014%2019%2015%2029Z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  transition: transform 180ms var(--tongxin-control-ease);
+}
+
+[data-tongxin-web] button:is([data-action-kind="create"], [data-action-kind="confirm"], [data-action-kind="upload"]):not([aria-busy="true"], :has(svg))::after {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  margin-inline-start: .55em;
+  vertical-align: -.13em;
+  background: var(--tx-action-warm);
+  clip-path: var(--tx-action-shape, polygon(0 51%, 14% 37%, 39% 61%, 87% 11%, 100% 25%, 39% 89%));
+}
+[data-tongxin-web] [data-action-kind="create"] { --tx-action-shape: polygon(40% 5%,60% 5%,60% 40%,95% 40%,95% 60%,60% 60%,60% 95%,40% 95%,40% 60%,5% 60%,5% 40%,40% 40%); }
+[data-tongxin-web] [data-action-kind="upload"] { --tx-action-shape: polygon(0 12%,39% 12%,51% 25%,100% 25%,100% 89%,0 89%); }
+
+[data-tongxin-web] .tx-recovery {
+  max-width: 34rem;
+  margin: clamp(48px, 15vh, 140px) auto;
+  padding: 0 24px;
+  font-family: var(--tx-action-font);
+  color: var(--tx-action-ink);
+  text-align: center;
+  line-height: 1.6;
+}
+.tx-recovery h1 { font-size: 24px; }
+.tx-recovery button { min-height: 48px; padding: 10px 24px; background: var(--tx-action); color: white; border: 0; cursor: pointer; }

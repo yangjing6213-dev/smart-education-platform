@@ -248,7 +248,7 @@ export default function ParentBindingPage() {
   return (
     <View className="parent-binding-page">
       <Button className="binding-back-button" onClick={returnToParent}>
-        ‹ 返回家长首页
+        返回家长首页
       </Button>
       <View className="binding-brand">
         {inviteSession.brand.logo ? <Image className="binding-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
@@ -291,7 +291,7 @@ export default function ParentBindingPage() {
             </View>
             {relationship.status === "ACTIVE" ? (
               <Button
-                className="binding-release-button"
+                className="binding-release-button mini-danger"
                 disabled={busy || status !== "READY"}
                 loading={busy}
                 onClick={() => void releaseRelationship(relationship)}
@@ -389,7 +389,7 @@ export default function ParentBindingPage() {
                 <View className="binding-application-row" key={application.id}>
                   <Text className="binding-application-name">{option.label}</Text>
                   <Text className="binding-message">{applicationStatus[application.status]}</Text>
-                  {application.status === "PENDING" && <Button disabled={busy} onClick={() => void withdraw(application)}>撤回申请</Button>}
+                  {application.status === "PENDING" && <Button className="mini-danger" disabled={busy} onClick={() => void withdraw(application)}>撤回申请</Button>}
                 </View>
               );
             })}

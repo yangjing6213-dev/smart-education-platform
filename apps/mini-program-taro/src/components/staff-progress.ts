@@ -6,7 +6,7 @@ import { loadStaffMonthlyReports } from "../monthly-feedback/staff-monthly.ts";
 import { loadStaffChildMonthlyReports } from "../monthly-feedback/child-monthly.ts";
 import { loadStaffLeaveRequests } from "../leave/leave-requests.ts";
 
-export type StaffProgress = { title: string; detail: string; url?: string };
+export type StaffProgress = { title: string; detail: string; url?: string; retry?: string };
 type Get = (path: string) => Promise<unknown>;
 const tasks = {
   ASSIGNED: "待领取", CLAIMED: "待开始", IN_PROGRESS: "执行中", RETURNED: "待处理",
@@ -40,11 +40,19 @@ function reportSummary(rows: readonly { status: string }[]) {
   }).filter(Boolean).join(" · ");
 }
 
-export async function loadStaffProgress(get: Get, services: readonly string[]): Promise<StaffProgress[]> {
+export async function loadStaffProgress(
+  get: Get, services: readonly string[],
+  onSection?: (service: string, rows: StaffProgress[]) => void,
+): Promise<StaffProgress[]> {
   const pending: Promise<StaffProgress[]>[] = [];
   function add(service: string, title: string, read: () => Promise<StaffProgress[]>) {
     if (services.includes("/web/staff/" + service)) {
-      pending.push(read().catch(() => [{ title, detail: "进度暂时无法读取，请刷新重试。" }]));
+      pending.push(read()
+        .catch(() => [{ title, detail: "进度暂时无法读取。", retry: service }])
+        .then(rows => {
+          onSection?.(service, rows);
+          return rows;
+        }));
     }
   }
   add("workbench", "分派任务", async () => assignedTasks(await get("/staff/tasks")));

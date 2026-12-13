@@ -204,3 +204,12 @@
     flex: 1 1 160px;
   }
 }
+
+.dateBar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.dateBar .field { flex: 0 1 260px; min-width: 0; }
+.dateBar input { min-width: 0; width: 100%; }

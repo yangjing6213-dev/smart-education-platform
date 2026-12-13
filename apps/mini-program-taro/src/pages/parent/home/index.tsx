@@ -1,3 +1,9 @@
+import { familyAttendance } from "../../../components/family-today";
+import { loadParentNotices } from "../../../notices/parent-notices";
+import { loadParentLeaveRequests } from "../../../leave/leave-requests";
+import bye from "../../../assets/tongxin-bye.png";
+import { attendanceClock } from "../../../directory/arrivals";
+import { loadParentCareRecords } from "../../../care-record/care-record";
 import { DirectoryPanel } from "../../../directory/panel";
 import { Button, Image, Picker, Switch, Text, View } from "@tarojs/components";
 import { MiniPeopleSearch } from "../../../directory/people-search";
@@ -231,6 +237,12 @@ export default function ParentHomePage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在确认家长服务权限…");
   const [projection, setProjection] = useState<ParentLearningProjection | null>(null);
+  const [todayRecords, setTodayRecords] = useState<number | null>();
+  const [attendance, setAttendance] = useState("");
+  const [waiting, setWaiting] = useState<number | null>();
+  const [leave, setLeave] = useState<number | null>();
+  const [requestsTab, setRequestsTab] = useState(false);
+  const today = attendanceClock().day;
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [controlBusy, setControlBusy] = useState(false);
@@ -250,6 +262,34 @@ export default function ParentHomePage() {
       contextVersion.current += 1;
     };
   }, []);
+
+  // This feed contains no stable child ID. Keep the count scoped to the entire family.
+  useEffect(() => {
+    setTodayRecords(undefined);
+    setWaiting(undefined);
+    setLeave(undefined);
+    setAttendance("");
+    if (status !== "READY" || refreshing || !projection?.approvedStudents.length) return;
+    const session = inviteSession.snapshot;
+    if (!hasRoleAccess(session, "PARENT")) return;
+    let live = true;
+    const current = () => live && mounted.current && inviteSession.snapshot === session &&
+      hasRoleAccess(inviteSession.snapshot, "PARENT") && attendanceClock().day === today;
+    const get = (path: string) => inviteSession.getAuthenticated(path);
+    void get("/parent/attendance-records")
+      .then(rows => { if (current()) setAttendance(familyAttendance(rows, today)); })
+      .catch(() => { if (current()) setAttendance("到校记录暂不可用"); });
+    void loadParentNotices(get)
+      .then(rows => { if (current()) setWaiting(rows.filter(row => row.receiptStatus !== "ACKNOWLEDGED").length); })
+      .catch(() => { if (current()) setWaiting(null); });
+    void loadParentLeaveRequests(get)
+      .then(rows => { if (current()) setLeave(rows.filter(row => row.status === "SUBMITTED").length); })
+      .catch(() => { if (current()) setLeave(null); });
+    void loadParentCareRecords(path => inviteSession.getAuthenticated(path))
+      .then(rows => { if (current()) setTodayRecords(rows.filter(row => row.date === today).length); })
+      .catch(() => { if (current()) setTodayRecords(null); });
+    return () => { live = false; };
+  }, [projection, status, refreshing, today]);
 
   useDidShow(() => {
     if (hasShown.current && initialLoadDone.current) void refresh();
@@ -276,7 +316,7 @@ export default function ParentHomePage() {
       )
         return;
       setProjection(result);
-      setMessage("仅展示当前家长账号已审核关联的学习摘要。");
+      setMessage("仅显示已审核关联的孩子。");
       setStatus("READY");
       initialLoadDone.current = true;
     } catch (error) {
@@ -409,17 +449,52 @@ export default function ParentHomePage() {
         </Button>
       </View>
 
-      {inviteSession.organization?.selected && <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization.selected.name} · 切换机构</Button>}
-      {status === "READY" && <MiniPeopleSearch role="PARENT" />}
       <View className="parent-intro">
-        <Text className="parent-title">孩子学习摘要</Text>
-        <Text className="parent-copy">{displayName ? `${displayName.endsWith("家长")?displayName:displayName+"家长"}，你好！` : "你好。"}</Text>
-        <Text className="parent-copy">
-          查看学习时长、练习完成情况和知识点摘要；需关注内容经过教师复核后显示。
-        </Text>
+        <View>
+          <Text className="parent-date">{today} · 全家今日</Text>
+          <Text className="parent-title" aria-live="polite">
+            {status === "READY" && !refreshing && projection?.approvedStudents.length && attendance
+              ? attendance : "孩子的今天"}
+          </Text>
+        </View>
+        {inviteSession.brand.original && <Image className="parent-scene" src={bye} mode="aspectFit" aria-hidden/>}
       </View>
-      <Button className="parent-action" onClick={() => void Taro.navigateTo({ url: "/pages/parent/reviews/index" })}>我的评价</Button>
-      {displayName ? <DirectoryPanel role="parent" verified /> : null}
+      <View className="parent-task-actions">
+        <Button className="parent-button" onClick={openPickup}>接送授权</Button>
+        <Button className="parent-button parent-button-secondary" onClick={openLeaveRequests}>请假申请</Button>
+      </View>
+
+      {status === "READY" && !!projection?.approvedStudents.length && <>
+        <View className="mini-home-tabs">
+          <Button size="mini" className={!requestsTab ? "mini-tab-current" : ""} onClick={()=>setRequestsTab(false)}>今日动态</Button>
+          <Button size="mini" className={requestsTab ? "mini-tab-current" : ""} onClick={()=>setRequestsTab(true)}>申请记录</Button>
+        </View>
+        <View className="mini-home-feed">
+          {!requestsTab ? <>
+            <Button className="mini-feed-row" onClick={openNotices}>
+              <View aria-hidden className="mini-glyph glyph-bell"/>通知与确认
+              <Text className="mini-feed-note">{waiting == null ? waiting === null ? "查看" : "读取中" : waiting + " 条待确认"}</Text>
+            </Button>
+            <Button className="mini-feed-row" onClick={openCareRecords}>
+              <View aria-hidden className="mini-glyph glyph-book"/>查看成长记录
+              <Text className="mini-feed-note">{todayRecords == null ? todayRecords === null ? "查看" : "读取中" : "今日 " + todayRecords + " 条"}</Text>
+            </Button>
+            <Button className="mini-feed-row" onClick={openHealthNotices}>
+              <View aria-hidden className="mini-glyph glyph-msg"/>健康消息
+              <Text className="mini-feed-note">查看</Text>
+            </Button>
+          </> : <>
+            <Button className="mini-feed-row" onClick={openLeaveRequests}>
+              <View aria-hidden className="mini-glyph glyph-calendar"/>请假记录
+              <Text className="mini-feed-note">{leave == null ? leave === null ? "查看" : "读取中" : leave + " 份待审核"}</Text>
+            </Button>
+            <Button className="mini-feed-row" onClick={openPickup}>
+              <View aria-hidden className="mini-glyph glyph-people"/>接送记录
+              <Text className="mini-feed-note">查看授权</Text>
+            </Button>
+          </>}
+        </View>
+      </>}
 
       {status === "LOADING" ? (
         <View className="parent-state-card">
@@ -462,7 +537,7 @@ export default function ParentHomePage() {
         <View className="parent-results">
           <View className="parent-results-heading">
             <View>
-              <Text className="parent-section-title">我的孩子</Text>
+              <Text className="parent-section-title">孩子学习摘要</Text>
               <Text className="parent-muted">{message}</Text>
             </View>
             <Button
@@ -549,44 +624,34 @@ export default function ParentHomePage() {
         </View>
       ) : null}
 
-      <View className="parent-task-actions">
-      <Button className="parent-button" onClick={openBinding}>
+      <View id="family-menu" className="parent-task-actions">
+      <Button className="parent-button parent-button-secondary" onClick={openBinding}>
         申请关联学生
       </Button>
-      <Button className="parent-button parent-button-secondary" onClick={openCareRecords}>
+      {(!projection?.approvedStudents.length || status !== "READY") && <Button className="parent-button parent-button-secondary" onClick={openCareRecords}>
         查看成长记录
-      </Button>
-      <Button className="parent-button parent-button-secondary" onClick={openChildMonthlyReports}>
-        孩子月报
-      </Button>
+      </Button>}
       <Button className="parent-button parent-button-secondary" onClick={openFees}>
         费用信息
       </Button>
+      {(!projection?.approvedStudents.length || status !== "READY") && <>
       <Button className="parent-button parent-button-secondary" onClick={openNotices}>
         通知与确认
-      </Button>
-      <Button className="parent-button parent-button-secondary" onClick={openLeaveRequests}>
-        请假申请
       </Button>
       <Button className="parent-button parent-button-secondary" onClick={openHealthNotices}>
         健康消息
       </Button>
-      <Button className="parent-button parent-button-secondary" onClick={openPickup}>
-        接送授权
-      </Button>
+      </>}
+      <Button className="parent-button parent-button-secondary" onClick={() => void Taro.navigateTo({ url: "/pages/parent/reviews/index" })}>我的评价</Button>
       {displayName ? (
         <Button className="parent-button parent-button-secondary" onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>
           使用指导
         </Button>
       ) : null}
       </View>
+      {status === "READY" && <MiniPeopleSearch role="PARENT" />}
+      {displayName ? <DirectoryPanel role="parent" verified /> : null}
       <View className="parent-utility-actions">
-      <Button
-        className="parent-button parent-button-secondary"
-        onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}
-      >
-        我的账号
-      </Button>
       <Button
         className="parent-button parent-button-secondary parent-switch-account"
         onClick={() => void switchAccount()}
@@ -594,9 +659,13 @@ export default function ParentHomePage() {
         切换账号
       </Button>
       </View>
-      <Text className="parent-footnote">
-        学习摘要由机构服务提供；本页不展示练习原题或教师待复核内容。
-      </Text>
+      <View className="mini-dock-space" />
+      <View className="mini-dock">
+        <Button className="dock-active" onClick={()=>void Taro.pageScrollTo({scrollTop:0,duration:0})}><View aria-hidden className="mini-glyph glyph-home"/>今天</Button>
+        <Button ariaLabel="孩子月报" onClick={openChildMonthlyReports}><View aria-hidden className="mini-glyph glyph-book"/>月报</Button>
+        <Button onClick={()=>void Taro.pageScrollTo({selector:"#family-menu",duration:0})}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
+        <Button ariaLabel="我的账号" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}><View aria-hidden className="mini-glyph glyph-user"/>我的</Button>
+      </View>
     </View>
   );
 }

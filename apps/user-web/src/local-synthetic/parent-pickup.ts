@@ -1,8 +1,9 @@
 export type ParentPickupStatus = "IDLE" | "CONNECTING" | "READY" | "BUSY" | "ERROR";
-export type ParentPickupRecipient = "pickup-alpha" | "pickup-beta";
+export type ParentPickupRecipient = "guardian-self" | "pickup-alpha" | "pickup-beta";
 export type ParentPickupAuthorizationType = "REGULAR" | "TEMPORARY";
 
 export interface ParentPickupBinding {
+  readonly recipientLabel?: string;
   readonly id: string;
   readonly version: number;
   readonly studentId: string;
@@ -149,6 +150,7 @@ function parseBindings(value: unknown): ParentPickupBinding[] {
         studentId: row.studentId,
         studentLabel: row.studentLabel,
         classLabel: row.classLabel,
+        ...(text(row.recipientLabel) ? { recipientLabel: row.recipientLabel.trim() } : {}),
       },
     ];
   });
@@ -178,7 +180,7 @@ function parseAuthorizations(
       typeof row.currentlyValid !== "boolean" ||
       typeof row.studentId !== "string" ||
       !UUID.test(row.studentId) ||
-      !["pickup-alpha", "pickup-beta"].includes(String(row.recipient)) ||
+      !["guardian-self", "pickup-alpha", "pickup-beta"].includes(String(row.recipient)) ||
       !text(row.recipientLabel) ||
       !["REGULAR", "TEMPORARY"].includes(String(row.type)) ||
       !date(row.startDate) ||
@@ -324,7 +326,7 @@ export class ParentPickupClient {
     const binding = this.value.bindings.find((row) => row.id === input.bindingId);
     if (
       !binding ||
-      !["pickup-alpha", "pickup-beta"].includes(input.recipient) ||
+      !binding.recipientLabel || input.recipient !== "guardian-self" ||
       !["REGULAR", "TEMPORARY"].includes(input.type)
     ) {
       this.value = { ...this.value, message: "请选择已审核的孩子、接送人和授权类型。" };
@@ -357,7 +359,7 @@ export class ParentPickupClient {
 
   async activate(id: string, expectedVersion: number): Promise<void> {
     const row = this.findAuthorization(id, expectedVersion);
-    if (!row || row.status !== "DRAFT") return;
+    if (!row || row.recipient !== "guardian-self" || row.status !== "DRAFT") return;
     await this.mutate(
       `/api-local/parent/pickup/authorizations/${encodeURIComponent(id)}/activate`,
       {
@@ -378,7 +380,7 @@ export class ParentPickupClient {
 
   async issueCredential(id: string, expectedVersion: number): Promise<void> {
     const row = this.findAuthorization(id, expectedVersion);
-    if (!row || row.status !== "ACTIVE" || !row.currentlyValid) return;
+    if (!row || row.recipient !== "guardian-self" || row.status !== "ACTIVE" || !row.currentlyValid) return;
     this.clearCredentialExpiryTimer();
     const generation = this.generation;
     this.value = {
@@ -483,7 +485,9 @@ export class ParentPickupClient {
   }
 
   private async load(generation: number): Promise<void> {
-    const projection = await this.request("/api-local/parent/pickup", { method: "GET" });
+    const projection = await this.request("/api-local/parent/pickup", {
+      method: "GET", headers: { "x-pickup-contract": "2" },
+    });
     if (!object(projection)) throw new Error("INVALID_PICKUP_PROJECTION");
     const bindings = parseBindings(projection.bindings);
     const authorizations = parseAuthorizations(projection.authorizations, bindings);
@@ -499,7 +503,7 @@ export class ParentPickupClient {
       message:
         bindings.length === 0
           ? "尚无已审核的孩子关系；审核通过后可新增接送授权。"
-          : "仅显示当前邀请账号已审核关系内的模拟接送资料。",
+          : "仅显示已审核关联的孩子的接送安排。",
     };
   }
 
@@ -540,12 +544,12 @@ export function renderParentPickupPanel(snapshot: ParentPickupSnapshot): string 
     ? snapshot.authorizations
         .map((row) => {
           const actions =
-            row.status === "DRAFT"
+            row.status === "DRAFT" && row.recipient === "guardian-self"
               ? `<button type="button" class="button button-primary" data-parent-pickup-action="activate" data-id="${escapeHtml(row.id)}" data-version="${row.version}"${disabled}>确认接送授权</button>`
               : row.status === "ACTIVE"
-                ? `<div class="pickup-parent-actions">${row.currentlyValid ? `<button type="button" class="button button-primary" data-parent-pickup-action="credential" data-id="${escapeHtml(row.id)}" data-version="${row.version}"${disabled}>生成现场凭证</button>` : ""}<button type="button" class="button button-light" data-parent-pickup-action="revoke" data-id="${escapeHtml(row.id)}" data-version="${row.version}"${disabled}>撤销授权</button></div>`
+                ? `<div class="pickup-parent-actions">${row.currentlyValid && row.recipient === "guardian-self" ? `<button type="button" class="button button-primary" data-parent-pickup-action="credential" data-id="${escapeHtml(row.id)}" data-version="${row.version}"${disabled}>生成现场凭证</button>` : ""}<button type="button" class="button button-light" data-parent-pickup-action="revoke" data-id="${escapeHtml(row.id)}" data-version="${row.version}"${disabled}>撤销授权</button></div>`
                 : "";
-          return `<article class="pickup-parent-card" data-parent-pickup-id="${escapeHtml(row.id)}"><p class="pickup-parent-kicker">${row.type === "TEMPORARY" ? "临时授权" : "常用授权"} · ${authorizationStatus(row)}</p><h3>${escapeHtml(row.studentLabel)} · ${escapeHtml(row.recipientLabel)}</h3><p>${escapeHtml(row.startDate)} 至 ${escapeHtml(row.endDate)}，每天 ${escapeHtml(row.startTime)}–${escapeHtml(row.endTime)}</p>${actions}</article>`;
+          return `<article class="pickup-parent-card" data-parent-pickup-id="${escapeHtml(row.id)}"><p class="pickup-parent-kicker">${row.type === "TEMPORARY" ? "临时授权" : "常用授权"} · ${authorizationStatus(row)}</p><h3>${escapeHtml(row.studentLabel)} · ${escapeHtml(row.recipientLabel)}</h3><p>${escapeHtml(row.startDate)} ${escapeHtml(row.startTime)} 至 ${escapeHtml(row.endDate)} ${escapeHtml(row.endTime)}（北京时间，起止时间之间连续有效）</p>${actions}</article>`;
         })
         .join("")
     : '<p class="pickup-parent-empty">当前没有接送授权。</p>';
@@ -557,8 +561,8 @@ export function renderParentPickupPanel(snapshot: ParentPickupSnapshot): string 
   const records = recordRows.length
     ? `<ul>${recordRows.map((row) => `<li><strong>${escapeHtml(row.studentLabel)}</strong><span>${escapeHtml(row.date)} ${escapeHtml(row.time)} · ${escapeHtml(row.recipient)}</span></li>`).join("")}</ul>`
     : '<p class="pickup-parent-empty">暂无符合日期的接送记录。</p>';
-  const form = snapshot.bindings.length
-    ? `<form class="pickup-parent-card pickup-parent-form" data-parent-pickup-form><h3>新增接送安排</h3><label>孩子<select name="bindingId" required${disabled}>${bindings}</select></label><label>接送人<select name="recipient" required${disabled}><option value="pickup-alpha">示例接送人甲</option><option value="pickup-beta">示例接送人乙</option></select></label><label>授权类型<select name="type" required${disabled}><option value="TEMPORARY">临时授权</option><option value="REGULAR">常用授权</option></select></label><div class="pickup-parent-fields"><label>开始日期<input name="startDate" type="date" required${disabled}></label><label>结束日期<input name="endDate" type="date" required${disabled}></label><label>开始时间<input name="startTime" type="time" required${disabled}></label><label>结束时间<input name="endTime" type="time" required${disabled}></label></div><button type="submit" class="button button-primary"${disabled}>保存接送安排</button></form>`
+  const form = snapshot.bindings.some(row => row.recipientLabel)
+    ? `<form class="pickup-parent-card pickup-parent-form" data-parent-pickup-form><h3>新增接送安排</h3><label>孩子<select name="bindingId" required${disabled}>${bindings}</select></label><label>接送人<select name="recipient" required${disabled}><option value="guardian-self">已核准监护人本人</option></select></label><label>授权类型<select name="type" required${disabled}><option value="TEMPORARY">临时授权</option><option value="REGULAR">常用授权</option></select></label><div class="pickup-parent-fields"><label>开始日期<input name="startDate" type="date" required${disabled}></label><label>结束日期<input name="endDate" type="date" required${disabled}></label><label>开始时间<input name="startTime" type="time" required${disabled}></label><label>结束时间<input name="endTime" type="time" required${disabled}></label></div><button type="submit" class="button button-primary"${disabled}>保存接送安排</button></form>`
     : `<p class="pickup-parent-empty">尚无已审核的孩子关系，当前不能创建接送授权。</p>`;
   const credential = snapshot.credential
     ? `<aside class="pickup-parent-credential" role="status"><strong>现场凭证已生成</strong><span>仅当前页面显示，${escapeHtml(snapshot.credential.expiresAt)} 前有效。</span><code>${escapeHtml(snapshot.credential.value)}</code></aside>`

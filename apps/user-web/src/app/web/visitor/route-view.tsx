@@ -17,6 +17,7 @@ import {
 } from "./public-institution";
 import { campuses, services, steps } from "./visitor-editorial";
 import { ContactInformationPage, TermsInformationPage } from "./information-pages";
+import { SchoolDay } from "./school-day";
 import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
 import { SiteBreadcrumb, SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
@@ -98,7 +99,8 @@ function officialInstitutionPage(): ReactNode {
     >
       <SiteBreadcrumb current="学园介绍" />
       <section className="public-vertical-hero banner-hero banner-institution" aria-labelledby="official-institution-heading">
-        <h1 id="official-institution-heading" className="visually-hidden">学园介绍</h1>
+        <div><h1 id="official-institution-heading">学园介绍</h1><p>做有温度的教育，温暖孩子成长路。</p></div>
+        <img src="/assets/tongxin/reading.webp" alt="" width={760} height={507} />
       </section>
       <section className="public-vertical-section" aria-label="学园简介">
         <p className="public-vertical-lede">{officialInstitution.introduction}</p>
@@ -158,19 +160,7 @@ function publicHomePage(
       className="visitor-main public-vertical-main"
       aria-labelledby="visitor-home-heading"
     >
-      <section
-        className="public-vertical-hero visitor-home-intro banner-hero banner-home"
-        aria-labelledby="visitor-home-heading"
-        data-official-institution-profile
-      >
-        <h1 id="visitor-home-heading" className="visually-hidden">做有温度的教育 温暖孩子成长路</h1>
-        <div className="hero-actions">
-          <a className="button banner-home-button" href="/web/visitor/institution">
-            了解同芯学园
-            <DirectionIcon />
-          </a>
-        </div>
-      </section>
+      <SchoolDay />
       {dynamicState === "ERROR" ? (
         <p className="status-message" role="status" aria-live="polite">
           校园动态暂时无法读取，机构介绍仍可浏览。
@@ -243,14 +233,14 @@ function publicHomePage(
           </div>
         ) : <p role="status">{campusContent.introductionState === "ERROR" ? "校区介绍暂时无法读取，请稍后刷新。" : "校区介绍整理中。"}</p>}
       </section>
-      <section id="parent-reviews" className="public-vertical-section" aria-labelledby="parent-reviews-heading">
+      {reviews.length || reviewError ? <section id="parent-reviews" className="public-vertical-section" aria-labelledby="parent-reviews-heading">
         <div className="visitor-section-heading">
           <h2 id="parent-reviews-heading">家长评价</h2>
         </div>
         {reviews.length ? <div className="public-parent-reviews">{reviews.map(review => <figure className="parent-review-card" key={review.id}>
           <Quote aria-hidden="true" size={30} /><blockquote>{review.body}</blockquote><figcaption>{review.alias} · {review.rating} 分</figcaption>
-        </figure>)}</div> : <div className="parent-review-card" role="status"><Quote aria-hidden="true" size={30} /><p>{reviewError ? "家长评价暂时无法读取，请稍后重试。" : "家长评价整理中"}</p></div>}
-      </section>
+        </figure>)}</div> : <p role="status">家长评价暂时无法读取，请稍后刷新。</p>}
+      </section> : null}
     </main>
   );
 }
@@ -298,7 +288,8 @@ export async function VisitorRouteView({
       >
         <SiteBreadcrumb current="服务方向" />
         <section className="public-vertical-hero banner-hero banner-day-flow" aria-labelledby="day-flow-heading">
-          <h1 id="day-flow-heading" className="visually-hidden">同芯学园的一日陪伴</h1>
+          <div><h1 id="day-flow-heading">同芯学园的一日陪伴</h1><p>从放学交接，到安心离园。</p></div>
+          <img src="/assets/tongxin/snack.webp" alt="" width={760} height={507} />
         </section>
         <section className="public-vertical-section" aria-labelledby="day-flow-steps-heading">
           <div className="visitor-section-heading">

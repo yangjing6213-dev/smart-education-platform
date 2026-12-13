@@ -1,49 +1,64 @@
 "use client";
 
-import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Files, NotebookPen, RefreshCw, TriangleAlert, UsersRound } from "lucide-react";
+import { CircleCheck, RefreshCw, Triangle, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
-import { parseTransferListing } from "../student-transfers/student-transfers-client";
+import type { QueueSummary } from "./queue-summary";
 import { directoryObject, directoryUuid } from "../../../../../../packages/contracts/src/campus-directory";
 import styles from "./workbench.module.css";
 
+const icons = {
+  "family": "M8 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M1 19a7 7 0 0 1 14 0v2H1zm16-8a3 3 0 1 0 0-6 3 3 0 1 0 0 6m0 2a6 6 0 0 1 6 6v2h-6a11 11 0 0 0-2.5-7.3A6 6 0 0 1 17 13",
+  "book": "M2 4q6-1 9 2v15q-3-3-9-2zm20 0q-6-1-9 2v15q3-3 9-2z",
+  "calendar": "M4 4h2V2h2v2h8V2h2v2h2q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M5 7v2h14V7zm1 8 4.5 4.5L18 12l-1.5-1.5-6 6-3-3z",
+  "record": "M4 2h10l6 6v14H4zm9 2v5h5zM7 12v2h10v-2zm0 4v2h7v-2z",
+  "box": "M2 7l10-5 10 5-10 5zm0 2 9 5v8l-9-5zm20 0-9 5v8l9-5z",
+  "message": "M4 3h16q2 0 2 2v12q0 2-2 2H9l-5 4v-4q-2 0-2-2V5q0-2 2-2zm2 5v2h12V8zm0 4v2h7v-2z",
+  "health": "M12 2l9 3v6q0 7-9 12-9-5-9-12V5zm-1.5 5v3H7v3h3.5v3h3v-3H17v-3h-3.5V7z",
+  "house": "M1 10l11-9 11 9-2 2v9h-6v-7H9v7H3v-9z"
+} as const;
+
+function WorkIcon({ name }: { name: keyof typeof icons }) {
+  return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d={icons[name]} /></svg>;
+}
+
 const quickLinks = [
-  { href: "/admin/binding-review", title: "家长关系审核", icon: ClipboardCheck },
-  { href: "/admin/care-record-review", title: "成长记录审核与发布", icon: NotebookPen },
-  { href: "/admin/home-content", title: "首页展示", icon: Files },
-  { href: "/admin/public-teachers", title: "教师团队", icon: UsersRound },
-];
+  { href: "/admin/binding-review", title: "家长关系审核", icon: "family" },
+  { href: "/admin/care-record-review", title: "成长记录审核与发布", icon: "book" },
+  { href: "/admin/home-content", title: "首页展示", icon: "house" },
+  { href: "/admin/public-teachers", title: "教师团队", icon: "family" },
+] as const;
 
 const queues = [
-  {
-    href: "/admin/binding-review",
-    title: "家长关系审核",
-    endpoint: "staff/guardian-binding/applications",
-    count: (data: unknown) => Array.isArray(data) && data.every((row) => directoryObject(row) && typeof row.id === "string") ? data.length : undefined,
-  },
-  {
-    href: "/admin/leave-review",
-    title: "请假审核",
-    endpoint: "staff/leave-requests",
-    count: (data: unknown) => Array.isArray(data) && data.every((row) => directoryObject(row) && typeof row.id === "string") ? data.length : undefined,
-  },
-  {
-    href: "/admin/student-transfers",
-    title: "学生转班审核",
-    endpoint: "student-transfers",
-    count: (data: unknown) => parseTransferListing(data)?.requests.filter((row) => row.canReview).length,
-  },
-];
+  { href: "/admin/pickup-review", title: "接送异常处理", icon: "house", endpoint: "pickup-exceptions", urgent: true },
+  { href: "/admin/health-incident-review", title: "健康异常审核", icon: "health", endpoint: "staff/health-incidents", urgent: true },
+  { href: "/admin/binding-review", title: "家长关系审核", icon: "family", endpoint: "staff/guardian-binding/applications" },
+  { href: "/admin/leave-review", title: "请假审核", icon: "calendar", endpoint: "staff/leave-requests" },
+  { href: "/admin/student-transfers", title: "学生转班审核", icon: "family", endpoint: "student-transfers" },
+  { href: "/admin/staff-daily-review", title: "老师工作日报", icon: "record", endpoint: "daily-reports" },
+  { href: "/admin/care-record-review", title: "成长记录审核与发布", icon: "book", endpoint: "staff/care-records" },
+  { href: "/admin/notice-review", title: "通知审核与发布", icon: "message", endpoint: "staff/notices/review" },
+  { href: "/admin/supply-request-review", title: "物资申请审核", icon: "box", endpoint: "supply-requests" },
+  { href: "/admin/parent-reviews", title: "家长评价审核", icon: "message", endpoint: "community" },
+] satisfies Array<{ href: string; title: string; icon: keyof typeof icons; endpoint: string; urgent?: boolean }>;
 
-type QueueState = number | "UNAVAILABLE" | "FORBIDDEN";
+type QueueState = QueueSummary | "UNAVAILABLE" | "FORBIDDEN";
+type QueueAccess = { date: string; healthReview: boolean; healthPublish: boolean; noticeReview: boolean; noticePublish: boolean };
 
-export function AdminWorkbenchPanel() {
+function validSummary(data: unknown): data is QueueSummary {
+  return directoryObject(data) && Number.isSafeInteger(data.waiting) && Number(data.waiting) >= 0
+    && Number.isSafeInteger(data.publish) && Number(data.publish) >= 0
+    && (data.oldest === null || Number.isSafeInteger(data.oldest));
+}
+
+export function AdminWorkbenchPanel({ date, healthReview, healthPublish, noticeReview, noticePublish }: QueueAccess) {
   const [counts, setCounts] = useState<Record<string, QueueState | undefined>>({});
   const requests = useRef(new Map<string, AbortController>());
 
   const load = useCallback(async (queue: typeof queues[number]) => {
     const { endpoint } = queue;
+    if ((endpoint === "staff/health-incidents" && !healthReview) || (endpoint === "staff/notices/review" && !noticeReview)) return;
     requests.current.get(endpoint)?.abort();
     const controller = new AbortController();
     requests.current.set(endpoint, controller);
@@ -51,12 +66,17 @@ export function AdminWorkbenchPanel() {
     try {
       const response = await fetch("/api/admin/" + endpoint, {
         cache: "no-store",
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+        headers: { "x-workbench-summary": "counts" },
       });
       if (response.status === 403) outcome = "FORBIDDEN";
       if (response.ok) {
         const body: unknown = await response.json();
-        if (directoryObject(body)) outcome = queue.count(body.data) ?? "UNAVAILABLE";
+        if (directoryObject(body) && validSummary(body.data)) {
+          const include = endpoint === "staff/health-incidents" ? healthPublish
+            : endpoint === "staff/notices/review" ? noticePublish : true;
+          outcome = { ...body.data, publish: include ? body.data.publish : 0 };
+        }
       }
     } catch {
       if (controller.signal.aborted) return;
@@ -65,31 +85,53 @@ export function AdminWorkbenchPanel() {
       requests.current.delete(endpoint);
       setCounts((current) => ({ ...current, [endpoint]: outcome }));
     }
-  }, []);
+  }, [healthReview, healthPublish, noticeReview, noticePublish]);
 
   useEffect(() => {
     const active = requests.current;
+    setCounts({});
     queues.forEach(load);
     return () => active.forEach((request) => request.abort());
   }, [load]);
 
   const visible = queues
-    .map((queue) => ({ queue, count: counts[queue.endpoint] }))
-    .filter((queue) => queue.count !== "FORBIDDEN");
-  const empty = visible.filter((queue) => queue.count === 0);
-  const amount = (value: QueueState | undefined) => typeof value === "number" ? value : 0;
-  const rows = visible.filter((queue) => queue.count !== 0).sort((a, b) => amount(b.count) - amount(a.count));
+    .filter(({endpoint}) => endpoint !== "staff/health-incidents" || healthReview)
+    .filter(({endpoint}) => endpoint !== "staff/notices/review" || noticeReview)
+    .map(queue => {
+      const result = counts[queue.endpoint];
+      return { queue, count: typeof result === "object" ? result.waiting + result.publish : result,
+        publish: typeof result === "object" ? result.publish : 0,
+        oldest: typeof result === "object" ? result.oldest ?? Infinity : Infinity };
+    }).filter(row => row.count !== "FORBIDDEN");
+  const empty = visible.filter(row => row.count === 0);
+  const amount = (count: number | string | undefined) => typeof count === "number" ? count : 0;
+  const rows = visible.filter(row => row.count !== 0).sort((a, b) =>
+    Number(Boolean(b.queue.urgent)) - Number(Boolean(a.queue.urgent))
+      || a.oldest - b.oldest || amount(b.count) - amount(a.count));
   const total = rows.reduce((sum, row) => sum + amount(row.count), 0);
-  const partial = rows.some((row) => typeof row.count !== "number");
+  const partial = rows.some(row => typeof row.count !== "number");
+  const first = rows.find(row => typeof row.count === "number")?.queue;
+  const unavailable = rows.some(row => row.count === "UNAVAILABLE");
   const shortcuts = quickLinks.filter((link) => !queues.some(
     (queue) => queue.href === link.href && counts[queue.endpoint] === "FORBIDDEN"
   ));
 
   return (
     <>
-      <header data-page-hero>
-        <h1>管理员工作台</h1>
-        <p>查看当前授权范围内的待办，进入常用管理页面。</p>
+      <header className={`${styles.block} ${styles.hero}`} data-page-hero>
+        <div>
+          <div className={styles.context}><h1>管理员工作台</h1><span>{date}</span></div>
+          <p className={styles.lead} aria-live="polite">
+            {total > 0 ? <>{partial ? "已读取" : "有"} <strong>{total}</strong> 项待处理</>
+              : unavailable ? "部分待办读取失败" : partial ? "正在读取待办…" : visible.length ? "暂无待办" : "今日校务"}
+          </p>
+          <div className={styles.actions}>
+            {first && <Link className={styles.start} prefetch={false} href={first.href}>
+              开始处理<Triangle className="tongxin-direction" fill="currentColor" aria-hidden="true" />
+            </Link>}
+            <Link prefetch={false} href="/admin/classes">班级清单<Triangle className="tongxin-direction" fill="currentColor" aria-hidden="true" /></Link>
+          </div>
+        </div>
       </header>
       <section className={`${styles.block} ${styles.inbox} ${rows.length ? "" : styles.compact}`} aria-labelledby="manager-queue">
         <header className={styles.header}>
@@ -104,14 +146,14 @@ export function AdminWorkbenchPanel() {
           {!visible.length && <p className={styles.permission}>当前账号没有这些审核入口的权限。</p>}
           {rows.length > 0 && (
             <ul className={styles.rows}>
-              {rows.map(({ queue, count }) => (
+              {rows.map(({ queue, count, publish }) => (
                 <li key={queue.endpoint} className={styles.row}>
-                  <span className={styles.name}>{queue.title}</span>
+                  <span className={styles.name}><WorkIcon name={queue.icon} />{queue.title}</span>
                   {typeof count === "number" ? (
                     <>
-                      <span className={styles.amount}><strong>{count}</strong> 项待处理</span>
+                      <span className={styles.amount}><strong>{count}</strong> 项待处理{publish > 0 && <small> · 含 {publish} 项待发布</small>}</span>
                       <Link href={queue.href} prefetch={false} className={`${styles.action} ${styles.process}`} aria-label={`去处理，${queue.title}`}>
-                        去处理<ArrowRight aria-hidden="true" />
+                        <Triangle className="tongxin-direction" fill="currentColor" aria-hidden="true" />
                       </Link>
                     </>
                   ) : count === "UNAVAILABLE" ? (
@@ -131,12 +173,12 @@ export function AdminWorkbenchPanel() {
           {empty.length > 0 && (
             <details className={styles.completed}>
               <summary>
-                <CircleCheck aria-hidden="true" />{rows.length ? `${empty.length} 类暂无待办` : "当前暂无待办"}
-                <ChevronDown aria-hidden="true" />
+                <CircleCheck aria-hidden="true" />{rows.length ? `${empty.length} 类暂无待办` : "查看全部审核入口"}
+                <Triangle className="tongxin-direction" data-direction="down" fill="currentColor" aria-hidden="true" />
               </summary>
               <ul aria-label="暂无待办的审核入口">
                 {empty.map(({ queue: { href, title } }) => (
-                  <li key={href}><Link href={href} prefetch={false}>{title}<ChevronRight aria-hidden="true" /></Link></li>
+                  <li key={href}><Link href={href} prefetch={false}>{title}<Triangle className="tongxin-direction" fill="currentColor" aria-hidden="true" /></Link></li>
                 ))}
               </ul>
             </details>
@@ -146,14 +188,14 @@ export function AdminWorkbenchPanel() {
       <section className={`${styles.block} ${styles.work}`} aria-labelledby="manager-quick-links">
         <h2 id="manager-quick-links">常用工作</h2>
         <ul className={styles.links}>
-          {shortcuts.map(({ href, title, icon: Icon }) => (
+          {shortcuts.map(({ href, title, icon }) => (
             <li key={href}>
               <Link className={styles.shortcut} href={href} aria-label={title} prefetch={false}>
-                <span className={styles.linkIcon}><Icon aria-hidden="true" /></span>
+                <span className={styles.linkIcon}><WorkIcon name={icon} /></span>
                 <span>{title === "成长记录审核与发布"
                   ? <><span className={styles.phrase}>成长记录</span><wbr /><span className={styles.phrase}>审核与发布</span></>
                   : title}</span>
-                <ChevronRight aria-hidden="true" />
+                <Triangle className="tongxin-direction" fill="currentColor" aria-hidden="true" />
               </Link>
             </li>
           ))}

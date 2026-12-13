@@ -8,7 +8,7 @@
   min-height: max(24rem, 100vh);
   min-height: max(24rem, 100svh);
   color: white;
-  background: var(--text-green-strong);
+  background: #143e32;
 }
 .film::after,
 .film video {
@@ -57,13 +57,14 @@
   min-block-size: 50px;
   padding: .6rem .45rem;
   border: 1px solid transparent;
-  font-weight: 540;
+  font-family: var(--tx-action-font);
+  font-weight: 600;
   line-height: 1.35;
   text-decoration: none;
   white-space: nowrap;
 }
-.enter { color: var(--text-green-strong); background: var(--soft-green); }
-.enter:hover { color: var(--text-green-strong); background: white; }
+.actions .enter { color: white; background: var(--tx-action); }
+.actions .enter:hover { background: var(--tx-action-hover); }
 .actions .consult, .control {
   border: 1px solid rgb(255 255 255 / .65);
   color: white;

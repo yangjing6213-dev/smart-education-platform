@@ -349,10 +349,10 @@ export function DirectoryPanel({
                             <Button disabled={busy} onClick={() => setEditing(s)}>
                               编辑资料
                             </Button>
-                            <Button disabled={busy} onClick={() => void removeStudent(s)}>
+                            <Button className="mini-danger" disabled={busy} onClick={() => void removeStudent(s)}>
                               删除资料
                             </Button>
-                            <Button
+                            <Button className={s.record_status === "ACTIVE" ? "mini-danger" : "mini-secondary"}
                               disabled={busy}
                               onClick={() =>
                                 void (async () => {
@@ -447,7 +447,7 @@ export function DirectoryPanel({
                     maxlength={30}
                     onInput={(e) => setPhone(e.detail.value)}
                   />
-                  <Button
+                  <Button className="mini-primary"
                     disabled={busy || !phone.trim()}
                     onClick={() =>
                       void save("/contact", {
@@ -642,7 +642,7 @@ function StudentForm({
               />
             </View>
           ))}
-          <Button
+          <Button className="mini-danger"
             disabled={busy}
             onClick={() =>
               set(
@@ -768,7 +768,7 @@ function StaffForm({
       >
         <View className="mini-field">状态：{WORK_STATUSES[status]} ▼</View>
       </Picker>
-      <Button disabled={busy} onClick={() => void submit()}>
+      <Button className="mini-primary" disabled={busy} onClick={() => void submit()}>
         保存老师资料
       </Button>
     </View>
@@ -835,7 +835,7 @@ function ManagedLogins({ tenantId }: { tenantId: string }) {
         onChange={event => setSelected(Number(event.detail.value))}>
         <View className="mini-field">{rows[selected]?.name}</View>
       </Picker>
-      <Button disabled={busy || !rows[selected]} onClick={() => void run(true)}>删除账号</Button>
+      <Button className="mini-danger" disabled={busy || !rows[selected]} onClick={() => void run(true)}>删除账号</Button>
     </>}
     {rows?.length === 0 && <Text>当前校区没有可管理的其他账号。</Text>}
     {status && <Text>{status}</Text>}
@@ -1008,7 +1008,7 @@ function NewAccount({
         </>
       ) : null}
       <View style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16rpx" }}>
-        <Button className="mini-primary" style={{ width: "auto", margin: 0 }} disabled={busy}
+        <Button className="mini-primary mini-create" style={{ width: "auto", margin: 0 }} disabled={busy}
           onClick={() => void submit()}>创建账号</Button>
         {createError && <Text style={{ flex: "1 1 180rpx", color: "#9b3028" }}>{createError}</Text>}
       </View>
@@ -1043,7 +1043,7 @@ function MiniTransfer({
           目标班级：{(options.find((c) => c.name === target)?.display_name ?? target) || "请选择"} ▼
         </View>
       </Picker>
-      <Button
+      <Button className="mini-primary"
         disabled={busy || !target}
         onClick={() =>
           void (async () => {

@@ -1,6 +1,6 @@
 export default definePageConfig({
   navigationBarTitleText: "账号登录",
-  navigationBarBackgroundColor: "#F5F8EC",
+  navigationBarBackgroundColor: "#FBFAF3",
   navigationBarTextStyle: "black",
-  backgroundColor: "#F5F8EC",
+  backgroundColor: "#FBFAF3",
 });

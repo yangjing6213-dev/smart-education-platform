@@ -340,7 +340,7 @@ export default function StaffChildMonthlyPage() {
   return (
     <View className="child-monthly-page" data-child-monthly-state={view.status}>
       <View className="child-monthly-topbar">
-        <Button className="child-monthly-back" onClick={back}>‹ 返回工作台</Button>
+        <Button className="child-monthly-back" onClick={back}>返回工作台</Button>
         <Text className="child-monthly-role">老师端</Text>
       </View>
       <View className="child-monthly-card">

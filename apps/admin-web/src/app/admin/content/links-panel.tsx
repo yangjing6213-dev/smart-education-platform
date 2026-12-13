@@ -40,8 +40,8 @@ export function ContentLinksPanel({media}:{media:readonly CampusMediaRow[]}){
       <label>校区管理规范或教学资料<select value={library} disabled={busy} onChange={e=>{const row=data.libraries.find(l=>l.id===e.target.value);setLibrary(row?.id??"");setAttachments(row?.assetIds??[]);setConfirmed(false);}}><option value="">请选择资料</option>{data.libraries.map(l=><option value={l.id} key={l.id}>{l.title} · v{l.version} · {l.status==="PUBLISHED"?"已发布":"已撤回"}</option>)}</select></label>
       {guide?<fieldset disabled={busy}><legend>附件（最多8份）</legend>{available.map(m=><label key={m.id}><input type="checkbox" checked={attachments.includes(m.id)} disabled={!attachments.includes(m.id)&&attachments.length>=8} onChange={e=>{setAttachments(e.target.checked?[...attachments,m.id]:attachments.filter(id=>id!==m.id));setConfirmed(false);}}/>{m.title} · {m.mime} {m.state==="PENDING"?"（需先核对）":""}</label>)}</fieldset>:null}
       {target||guide?<><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/>已核对所选对象、素材及公开/内部可见范围</label><div className={styles.actions}>
-        {target?<button type="button" disabled={busy||!confirmed} onClick={()=>void run("teacher")}>保存教师照片引用</button>:null}
-        {guide?<button type="button" disabled={busy||!confirmed} onClick={()=>void run("library")}>保存资料附件引用</button>:null}
+        {target?<button data-action-kind="primary" type="button" disabled={busy||!confirmed} onClick={()=>void run("teacher")}>保存教师照片引用</button>:null}
+        {guide?<button data-action-kind="primary" type="button" disabled={busy||!confirmed} onClick={()=>void run("library")}>保存资料附件引用</button>:null}
       </div></>:null}
     </div>:busy?<p role="status">正在读取引用对象…</p>:null}
   </section>;

@@ -321,7 +321,7 @@ export default function StaffMonthlyPage() {
     <View className="staff-monthly-page" data-monthly-state={view.status}>
       <View className="staff-monthly-topbar">
         <Button className="staff-monthly-back" onClick={back}>
-          ‹ 返回工作台
+          返回工作台
         </Button>
         <Text className="staff-monthly-role">老师端</Text>
       </View>

@@ -6,14 +6,17 @@ import {
   type AttendanceStaffProjection,
   type DirectoryStudent,
 } from "@student-care/contracts";
+import { useOrganizationBrand } from "../../../organization/context-panel";
+import { DirectionIcon } from "../../direction-icon";
+import { beijingDate, schoolDayLabel } from "../business-date";
 import { useWebsiteIdentity } from "../../website-session-context";
 import { callDirectory } from "../../directory-panel";
 import styles from "./arrivals.module.css";
 
 const records = "/api-local/staff/attendance-records";
 function attendanceClock() {
-  const local = new Date(Date.now() + 8 * 3600_000).toISOString();
-  return { day: local.slice(0, 10), time: local.slice(11, 16) };
+  const now = Date.now();
+  return { day: beijingDate(now), time: new Date(now + 8 * 3600_000).toISOString().slice(11, 16) };
 }
 
 async function loadRoster() {
@@ -108,7 +111,7 @@ export function ArrivalsPanel() {
   if (!identity?.services.some(service => service.href === "/web/staff/arrivals")) {
     return <p role="status">当前账号未开通登记到校，请联系校区负责人。</p>;
   }
-  return <ArrivalRoster />;
+  return <ArrivalRoster key={identity.menuKey} />;
 }
 
 function ArrivalRoster() {
@@ -119,7 +122,7 @@ function ArrivalRoster() {
   const [name, setName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, setPending] = useState<{ action: Action; items: Item[] }>();
-  const [failed, setFailed] = useState<string[]>([]);
+  const [failed, setFailed] = useState<{ id: string; name: string; day: string }[]>([]);
   const submitting = useRef(false);
 
   useEffect(() => {
@@ -161,7 +164,9 @@ function ArrivalRoster() {
     setSelected([]);
     setPending(undefined);
     try {
-      setRoster(await loadRoster());
+      const next = await loadRoster();
+      setRoster(next);
+      setFailed((items) => items.filter((item) => item.day === next.day && next.items.some(({ student }) => student.id === item.id)));
       return true;
     } catch {
       setRoster(undefined);
@@ -176,7 +181,7 @@ function ArrivalRoster() {
     submitting.current = true;
     setBusy(true);
     setFailed([]);
-    const failures: string[] = [];
+    const failures: typeof failed = [];
     const { action, items } = pending;
     const verb = action === "arrive" ? "登记" : "撤回";
     setPending(undefined);
@@ -186,11 +191,11 @@ function ArrivalRoster() {
         try {
           await recordAttendance(item, roster.day, action);
         } catch {
-          failures.push(display(item));
+          failures.push({ id: item.student.id, name: display(item), day: roster.day });
         }
       }
-      const fresh = await refresh();
       setFailed(failures);
+      const fresh = await refresh();
       setNotice(
         verb +
           "成功 " +
@@ -214,7 +219,6 @@ function ArrivalRoster() {
           className={styles.secondary}
           disabled={busy || !!pending}
           onClick={async () => {
-            setFailed([]);
             setNotice((await refresh()) ? "名单已更新。" : "暂时无法读取名单，请稍后重试。");
           }}
         >
@@ -224,7 +228,17 @@ function ArrivalRoster() {
       <p role="status" aria-live="polite">
         {notice}
       </p>
-      {failed.length > 0 && <p role="alert">请核对最新状态再重试：{failed.join("、")}</p>}
+      {failed.length > 0 && (
+        <div role="alert" className={styles.recheck}>
+          <strong>结果待核实 · {failed.length} 人</strong>
+          <p>{failed.map(item => item.name).join("、")}</p>
+          {roster ? (
+            <button type="button" className={styles.secondary} disabled={busy} onClick={() => setFailed([])}>
+              已核对最新状态
+            </button>
+          ) : <p>请先刷新名单核对状态，勿重复登记。</p>}
+        </div>
+      )}
       {roster && (
         <>
           <fieldset className={styles.filters} disabled={busy || !!pending}>
@@ -274,7 +288,7 @@ function ArrivalRoster() {
                 >
                   取消
                 </button>
-                <button type="button" disabled={busy} onClick={() => void submit()}>
+                <button data-action-kind={pending.action === "arrive" ? "primary" : "destructive"} type="button" disabled={busy} onClick={() => void submit()}>
                   {pending.action === "arrive" ? "确认到校" : "确认撤回"}
                 </button>
               </div>
@@ -295,15 +309,16 @@ function ArrivalRoster() {
                 />
                 全选可登记学生（{eligible.length}）
               </label>
-              <button
+              <button data-action-kind="primary"
                 type="button"
-                disabled={busy || !targets.length}
+                disabled={busy || !!failed.length || !targets.length}
                 onClick={() => setPending({ action: "arrive", items: targets })}
               >
                 一键登记到校（{targets.length}）
               </button>
             </div>
           )}
+          <p className={styles.count} role="status">当前筛选 {visible.length} 人 · 已选 {targets.length} 人</p>
           {!visible.length && (
             <p>{roster.items.length ? "没有符合条件的学生。" : "当前没有可显示的学生。"}</p>
           )}
@@ -336,10 +351,10 @@ function ArrivalRoster() {
                   </label>
                   <span className={styles.status}>{statusLabel(item)}</span>
                   {canWithdraw && (
-                    <button
+                    <button data-action-kind="danger"
                       type="button"
                       className={styles.secondary}
-                      disabled={busy || !!pending}
+                      disabled={busy || !!pending || !!failed.length}
                       onClick={() => setPending({ action: "withdraw", items: [item] })}
                     >
                       撤回到校
@@ -349,8 +364,78 @@ function ArrivalRoster() {
               );
             })}
           </ul>
+          <p className={styles.count}>当天误登可撤回，已离校或进入复核的记录请联系负责人。</p>
         </>
       )}
     </section>
+  );
+}
+
+/** Keep only aggregate counts on the workbench. The named roster belongs on the registration page. */
+export function StaffDayOverview() {
+  const identity = useWebsiteIdentity();
+  const brand = useOrganizationBrand();
+  const canMark = identity?.services.some(service => service.href === "/web/staff/arrivals");
+  const canVerify = identity?.services.some(service => service.href === "/web/staff/pickup");
+  const [overview, setOverview] = useState<{ campus: string; day: string; count: number }>();
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    if (!canMark || !identity?.campusDirectory) return;
+    let active = true;
+    let pending = false;
+    let midnight: number;
+    async function load() {
+      if (pending) return;
+      pending = true;
+      try {
+        const { campus, day, items } = await loadRoster();
+        if (active) {
+          setOverview({ campus, day, count: items.filter(item => item.canMark).length });
+          setFailed(false);
+        }
+      } catch {
+        if (active) {
+          setOverview(undefined);
+          setFailed(true);
+        }
+      } finally {
+        pending = false;
+        if (active) {
+          const tomorrow = Date.parse(beijingDate() + "T00:00:00+08:00") + 86_400_000;
+          window.clearTimeout(midnight);
+          midnight = window.setTimeout(load, Math.max(1, tomorrow - Date.now()));
+        }
+      }
+    }
+    setOverview(undefined);
+    setFailed(false);
+    void load();
+    window.addEventListener("focus", load);
+    return () => {
+      active = false;
+      window.clearTimeout(midnight);
+      window.removeEventListener("focus", load);
+    };
+  }, [canMark, revision, identity?.menuKey, identity?.campusDirectory]);
+
+  const progress = canMark && identity?.campusDirectory && overview;
+  return (
+    <header className="role-day" data-tongxin={brand?.homeHref === "/home" || undefined}>
+      <div className="school-day-summary">
+        {progress && <div className="school-day-meta"><span>{progress.campus}</span>
+          <time dateTime={progress.day}>{schoolDayLabel(progress.day)}</time></div>}
+        <h1>{progress ? <><span>{progress.count}</span> 人待登记</> : "老师工作台"}</h1>
+        {canMark && identity?.campusDirectory && failed && <p role="alert">暂未读取到校进度 <button type="button"
+          onClick={() => setRevision(previous => previous + 1)}>重试</button></p>}
+      </div>
+      {(canMark || canVerify) && (
+        <div className="school-day-actions">
+          {canMark && <a href="/web/staff/arrivals" className="school-day-primary">登记到校<DirectionIcon /></a>}
+          {canVerify && <a href="/web/staff/pickup" className="school-day-secondary">接送核验<DirectionIcon /></a>}
+        </div>
+      )}
+    </header>
   );
 }

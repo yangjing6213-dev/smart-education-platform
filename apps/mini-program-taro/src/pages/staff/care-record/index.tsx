@@ -502,7 +502,7 @@ export default function StaffCareRecordPage() {
                 ) : null}
                 {record.actions.includes("withdraw") ? (
                   <Button
-                    className="staff-care-button staff-care-button-secondary"
+                    className="staff-care-button staff-care-button-secondary mini-danger"
                     disabled={!!busyId}
                     loading={busyId === record.id}
                     onClick={() => void submitAction(record, "withdraw")}
@@ -512,7 +512,7 @@ export default function StaffCareRecordPage() {
                 ) : null}
                 {record.actions.includes("revoke-publication") ? (
                   <Button
-                    className="staff-care-button staff-care-button-secondary"
+                    className="staff-care-button staff-care-button-secondary mini-danger"
                     disabled={!!busyId}
                     loading={busyId === record.id}
                     onClick={() => void submitAction(record, "revoke-publication")}

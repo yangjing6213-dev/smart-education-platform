@@ -1,7 +1,7 @@
 export default definePageConfig({
   enableShareAppMessage: true,
   navigationBarTitleText: "机构服务",
-  navigationBarBackgroundColor: "#F5F8EC",
+  navigationBarBackgroundColor: "#FBFAF3",
   navigationBarTextStyle: "black",
-  backgroundColor: "#F5F8EC",
+  backgroundColor: "#FBFAF3",
 });

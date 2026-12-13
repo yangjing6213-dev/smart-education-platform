@@ -574,7 +574,7 @@ test("pickup authorizations and records keep synthetic references within one sco
   assert.ok(record, "PickupRecord model exists");
 
   for (const [name, values] of Object.entries({
-    PickupRecipient: ["PICKUP_ALPHA", "PICKUP_BETA"],
+    PickupRecipient: ["PICKUP_ALPHA", "PICKUP_BETA", "GUARDIAN_SELF"],
     PickupAuthorizationType: ["REGULAR", "TEMPORARY"],
     PickupAuthorizationStatus: ["DRAFT", "ACTIVE", "REVOKED"],
     PickupRecordStatus: ["COMPLETED"],

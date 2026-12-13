@@ -361,7 +361,7 @@ export function LeaveReviewPanel() {
                       <span>我已核对这条申请，再提交审核结果。</span>
                     </label>
                     <div className="leave-review-actions">
-                      <button
+                      <button data-action-kind="confirm"
                         className="pickup-review-primary"
                         disabled={disabled}
                         onClick={() => void review(row, "confirm")}

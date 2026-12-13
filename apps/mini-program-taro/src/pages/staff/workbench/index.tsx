@@ -1,6 +1,9 @@
 import { menuKey, moveMenu, orderMenu, type StaffEntry } from "../../../components/staff-menu";
 import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
-import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
+import welcome from "../../../assets/tongxin-welcome.png";
+import { attendanceClock, canArrive } from "../../../directory/arrivals";
+import { parseAttendanceStaffList } from "../../../../../../packages/contracts/src/attendance";
+import { directoryObject, parseDirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
 import { staffAttendanceSummary } from "../../../../../../packages/contracts/src/teacher-attendance-calendar";
@@ -42,7 +45,15 @@ export default function StaffWorkbenchPage() {
   const [services,setServices]=useState<string[]>([]);
   const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
   const [attendanceError, setAttendanceError] = useState(false);
-  const [progress, setProgress] = useState<StaffProgress[]>([]);
+  const [sections, setSections] = useState<Record<string,StaffProgress[]>>({});
+  const [expanded, setExpanded] = useState(false);
+  const [arrivals, setArrivals] = useState<{ day:string; count:number | null }>();
+  const [drafts, setDrafts] = useState(false);
+  const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? [])];
+  const records = ["supplies","daily","monthly","child-monthly"].flatMap(key => sections[key] ?? []);
+  const progress = (drafts && records.length > 0) || !followUp.length ? records : followUp;
+  const today = attendanceClock().day;
+  const retries = useRef(new Set<string>());
   const progressRead = useRef(0);
   const [savedOrder, setSavedOrder] = useState<unknown>([]);
   const [moving, setMoving] = useState("");
@@ -121,12 +132,44 @@ export default function StaffWorkbenchPage() {
     }
   }
 
-  async function refreshProgress() {
-    const sequence = ++progressRead.current;
-    const items = await loadStaffProgress(inviteSession.getAuthenticated, servicesRef.current);
-    if (mounted.current && sequence === progressRead.current) {
-      setProgress(hasRoleAccess(inviteSession.snapshot, "STAFF") ? items : []);
+  async function countArrivals(sequence: number) {
+    if (!servicesRef.current.includes("/web/staff/arrivals")) return;
+    const { day } = attendanceClock();
+    let count: number | null = null;
+    try {
+      const [directoryData, attendanceData] = await Promise.all([
+        inviteSession.getAuthenticated("/staff/directory"),
+        inviteSession.getAuthenticated("/staff/attendance-records?service_date=" + day),
+      ]);
+      const directory = parseDirectoryPayload(directoryData);
+      const rows = parseAttendanceStaffList(attendanceData, day);
+      if (directory && rows) {
+        const records = new Map(rows.map(row => [row.student_id, row]));
+        count = directory.students.filter(student => canArrive(student, records.get(student.id), day)).length;
+      }
+    } catch { /* 缺少任一来源时不用 0 代替。 */ }
+    if (mounted.current && progressRead.current === sequence && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
+      setArrivals({day, count});
     }
+  }
+
+  async function refreshProgress(only?: string) {
+    const path = "/web/staff/" + only;
+    if (only && (!servicesRef.current.includes(path) || retries.current.has(only))) return;
+    if (!only) {
+      progressRead.current++;
+      retries.current.clear();
+      setSections({});
+      setArrivals(undefined);
+      void countArrivals(progressRead.current);
+    } else retries.current.add(only);
+    const sequence = progressRead.current;
+    await loadStaffProgress(inviteSession.getAuthenticated, only ? [path] : servicesRef.current, (service, rows) => {
+      if (mounted.current && sequence === progressRead.current && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
+        setSections(current => ({ ...current, [service]: rows }));
+      }
+    });
+    if (only && sequence === progressRead.current) retries.current.delete(only);
   }
 
   async function refreshQueue(resultMessage?: string) {
@@ -220,6 +263,11 @@ export default function StaffWorkbenchPage() {
   if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
   if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
   entries.push(["/pages/usage-guide/index", "使用指导"]);
+  // Keep the two on-site actions together on first use. An explicit saved order always wins.
+  if (services.includes("/web/staff/pickup") && services.includes("/web/staff/arrivals")) {
+    const rank = ([url]: StaffEntry) => url.includes("/arrivals/") ? 0 : url.includes("/pickup/") ? 1 : 2;
+    entries.sort((a,b) => rank(a) - rank(b));
+  }
   const menu = orderMenu(entries, savedOrder);
   function storeOrder(order: string[]) {
     setSavedOrder(order);
@@ -246,10 +294,22 @@ export default function StaffWorkbenchPage() {
       </View>
 
       {services.length > 0 ? <View className="staff-menu">
+        <View className="staff-intro">
+          <View>
+            <Text className="staff-date">{today} · 老师工作台</Text>
+            <Text className="staff-title">{!services.includes("/web/staff/arrivals") ? "今日工作"
+              : arrivals?.day !== today ? "正在读取到校进度…"
+              : arrivals.count === null ? "到校进度暂不可用"
+              : arrivals.count + " 人待登记"}</Text>
+          </View>
+          {inviteSession.brand.original && <Image className="staff-scene" src={welcome} mode="aspectFit" aria-hidden/>}
+        </View>
         <View className="staff-menu-grid">
-          {menu.map(([url, title]) => (
+          {menu.map(([url, title], index) => (
             <Button key={url}
-              className={moving === url ? "staff-menu-active" : ""}
+              hidden={index > 1 && !moving && !expanded}
+              style={index > 1 && !moving && !expanded ? {display:"none"} : undefined}
+              className={moving === url ? "staff-menu-active" : index === 0 ? "mini-primary" : ""}
               onLongPress={() => { pressed.current = url; setMoving(url); }}
               onClick={() => openEntry(url)}
             >{title}</Button>
@@ -259,16 +319,11 @@ export default function StaffWorkbenchPage() {
           <Text>点目标位置即可移动并保存</Text>
           <Button size="mini" onClick={() => storeOrder([])}>恢复默认</Button>
           <Button size="mini" onClick={() => { pressed.current = ""; setMoving(""); }}>取消</Button>
-        </View> : <Text className="staff-menu-tip">长按菜单可调整顺序</Text>}
+        </View> : menu.length > 2 ? <View className="staff-tools">
+          <Text className="staff-menu-tip">长按可调整顺序</Text>
+          <Button size="mini" onClick={()=>setExpanded(!expanded)}>{expanded ? "收起" : "全部功能"}</Button>
+        </View> : null}
       </View> : null}
-      <View className="staff-intro">
-        <Text className="staff-title">老师工作台</Text>
-        <Text className="staff-copy">
-          查看当前校区、负责班级和已开通的工作任务。
-        </Text>
-      </View>
-
-      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
 
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">
         <Text className="staff-section-title">我的排班与打卡</Text>
@@ -311,13 +366,20 @@ export default function StaffWorkbenchPage() {
         </View>
       ) : null}
 
+      {followUp.length > 0 && records.length > 0 && <View className="mini-home-tabs">
+        <Button size="mini" className={!drafts ? "mini-tab-current" : ""} onClick={()=>setDrafts(false)}>待办</Button>
+        <Button size="mini" className={drafts ? "mini-tab-current" : ""} onClick={()=>setDrafts(true)}>申请与草稿</Button>
+      </View>}
       {progress.length > 0 ? <View className="staff-progress">
         {progress.map((item, index) => (
           <View key={index} className="staff-progress-row">
+            <View aria-hidden className={"mini-glyph " + (item.url?.includes("/supplies/") ? "glyph-box"
+              : item.url?.includes("/leave/") ? "glyph-calendar" : "glyph-doc")} />
             <View>
               <Text className="staff-section-title">{item.title}</Text>
               <Text className="staff-copy">{item.detail}</Text>
             </View>
+            {item.retry && <Button className="mini-refresh-button" size="mini" onClick={() => void refreshProgress(item.retry)}>重试</Button>}
             {item.url ? <Button size="mini" onClick={() => void Taro.navigateTo({ url: item.url! })}>查看</Button> : null}
           </View>
         ))}
@@ -343,7 +405,7 @@ export default function StaffWorkbenchPage() {
                   通过申请
                 </Button>
                 <Button
-                  className="staff-secondary-button staff-decision-button"
+                  className="staff-secondary-button staff-decision-button mini-danger"
                   disabled={!!busyId}
                   onClick={() => void decide(item, "reject")}
                 >
@@ -355,14 +417,19 @@ export default function StaffWorkbenchPage() {
         : null}
 
 
+      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
       <View className="staff-utility-actions">
-       <Button className="staff-secondary-button" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}>我的账号</Button>
-       {inviteSession.organization?.selected && <Button className="staff-secondary-button" onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization.selected.name} · 切换机构</Button>}
        <Button className="staff-secondary-button staff-signout-button" onClick={()=>void switchAccount()}>退出登录</Button>
       </View>
-      <Text className="staff-footnote">
-        所有操作按当前校区和负责班级确认范围。
-      </Text>
+      <View className="mini-dock-space" />
+      <View className="mini-dock">
+        <Button className="dock-active" onClick={()=>void Taro.pageScrollTo({scrollTop:0,duration:0})}><View aria-hidden className="mini-glyph glyph-home"/>工作台</Button>
+        {services.includes("/web/staff/students") && <Button onClick={()=>void Taro.navigateTo({url:"/pages/staff/students/index"})}>
+          <View aria-hidden className="mini-glyph glyph-people"/>班级
+        </Button>}
+        <Button onClick={()=>{setExpanded(true); void Taro.pageScrollTo({scrollTop:0,duration:0});}}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
+        <Button ariaLabel="我的账号" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}><View aria-hidden className="mini-glyph glyph-user"/>我的</Button>
+      </View>
     </View>
   );
 }

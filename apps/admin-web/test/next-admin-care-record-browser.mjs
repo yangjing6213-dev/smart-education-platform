@@ -200,10 +200,12 @@ test("Next Admin invite account can review and publish within the mocked server 
       "页面不得显示成长记录内部编号。",
     );
 
-    const confirmBox = page.locator("[data-care-review-confirm]");
+    const secondRow = page.locator("[data-care-review-row]").filter({ hasText: "2026-10-18" });
     const firstRow = page.locator("[data-care-review-row]").filter({ hasText: "2026-10-17" });
     assert.equal(await firstRow.getByRole("button", { name: "审核通过" }).isDisabled(), true);
+    const confirmBox = firstRow.locator("[data-care-review-confirm]");
     await confirmBox.check();
+    assert.equal(await secondRow.getByRole("button", { name: "退回修改" }).isDisabled(), true);
     await firstRow.getByRole("button", { name: "审核通过" }).click();
     await page.getByText("审核结果已保存。", { exact: true }).waitFor();
     await firstRow.getByText("已通过 · 第 2 版", { exact: true }).waitFor();
@@ -212,8 +214,7 @@ test("Next Admin invite account can review and publish within the mocked server 
     await page.getByText("成长记录已发布给家长。", { exact: true }).waitFor();
     await firstRow.getByText("已通过 · 第 3 版 · 已发布给家长", { exact: true }).waitFor();
 
-    const secondRow = page.locator("[data-care-review-row]").filter({ hasText: "2026-10-18" });
-    await confirmBox.check();
+    await secondRow.locator("[data-care-review-confirm]").check();
     await secondRow.getByRole("button", { name: "退回修改" }).click();
     await page.getByText("审核结果已保存。", { exact: true }).waitFor();
     await secondRow.getByText("已退回 · 第 2 版", { exact: true }).waitFor();

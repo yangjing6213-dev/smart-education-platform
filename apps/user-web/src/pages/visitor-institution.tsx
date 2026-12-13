@@ -63,7 +63,7 @@ function institutionHtml(
           <h1 id="institution-heading">机构介绍</h1>
           <p class="status-message" role="status" aria-live="polite">${escapePublicVerticalHtml(statusAnnouncement)}</p>
           <p class="public-vertical-state-copy">${escapePublicVerticalHtml(stateCopy(state, "机构介绍"))}</p>
-          <a class="button button-dark" href="/visitor#about">返回访客首页 <span aria-hidden="true">→</span></a>
+          <a class="button button-dark" href="/visitor#about">返回访客首页</a>
         </section>
       </main>
     `.trim();
@@ -116,7 +116,7 @@ function institutionHtml(
         <h2 id="institution-next-heading">看看一段怎样的放学后时光</h2>
         <p>从机构理念进入日常流程，理解孩子抵达、学习、探索与回家的节奏。</p>
         <div class="hero-actions">
-          <a class="button button-dark" href="/web/visitor/day-flow">查看一日流程 <span aria-hidden="true">→</span></a>
+          <a class="button button-dark" href="/web/visitor/day-flow">查看一日流程 <span aria-hidden="true">▸</span></a>
           <a class="button button-light" href="/visitor#about">返回访客首页 <span aria-hidden="true">↩</span></a>
         </div>
       </section>

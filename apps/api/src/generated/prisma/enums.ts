@@ -450,7 +450,8 @@ export type LeaveRequestStatus = (typeof LeaveRequestStatus)[keyof typeof LeaveR
 
 export const PickupRecipient = {
   PICKUP_ALPHA: 'PICKUP_ALPHA',
-  PICKUP_BETA: 'PICKUP_BETA'
+  PICKUP_BETA: 'PICKUP_BETA',
+  GUARDIAN_SELF: 'GUARDIAN_SELF'
 } as const
 
 export type PickupRecipient = (typeof PickupRecipient)[keyof typeof PickupRecipient]

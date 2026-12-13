@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, File, Upload } from "lucide-react";
+import { File, Triangle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CAMPUS_FILE_PART_BYTES, campusFileHeadings, isCampusFileId, parseCampusFile,
@@ -179,8 +179,8 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
           <span>选择文件</span>
           <input ref={uploadInput} type="file" disabled={pending || files === null} />
         </label>
-        <button className={styles.primary} type="button" onClick={uploadNew} disabled={pending || files === null}>
-          <Upload aria-hidden="true" size={18} />上传文件
+        <button data-action-kind="upload" className={styles.primary} type="button" onClick={uploadNew} disabled={pending || files === null}>
+          上传文件
         </button>
       </div>
       {(message || progress !== null) && (
@@ -201,7 +201,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
             >
               <File size={22} aria-hidden="true" />
               <span><strong>{file.title}</strong><small>{file.name === file.title ? "" : file.name + " · "}{fileSize(file.sizeBytes)}</small></span>
-              <ChevronDown className={styles.chevron} size={18} aria-hidden="true" />
+              <Triangle className={`tongxin-direction ${styles.chevron}`} data-direction="down" fill="currentColor" size={12} aria-hidden="true" />
             </button>
             {visible && (
               <div id={"file-" + file.id} className={styles.details}>
@@ -214,14 +214,14 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
                 <div className={styles.actions}>
                   <a href={preview} download={file.name}>下载文件</a>
                   <button type="button" disabled={pending} onClick={() => setEditing(!editing)}>{editing ? "收起编辑" : "编辑文件"}</button>
-                  <button className={styles.danger} type="button" disabled={pending} onClick={() => deleteFile(file)}>删除文件</button>
+                  <button data-action-kind="danger" className={styles.danger} type="button" disabled={pending} onClick={() => deleteFile(file)}>删除文件</button>
                 </div>
                 {editing && (
                   <div className={styles.edit}>
                     <form onSubmit={event => saveDetails(event, file)}>
                       <label>文件名称<input name="title" maxLength={180} required defaultValue={file.title} disabled={pending} /></label>
                       <label>文件说明<input name="description" maxLength={500} defaultValue={file.description} disabled={pending} /></label>
-                      <button className={styles.primary} type="submit" disabled={pending}>保存文件信息</button>
+                      <button data-action-kind="confirm" className={styles.primary} type="submit" disabled={pending}>保存文件信息</button>
                     </form>
                     <form onSubmit={event => {
                       event.preventDefault();

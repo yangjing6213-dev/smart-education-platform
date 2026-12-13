@@ -6,7 +6,7 @@ import layoutStyles from "../../parent/leave/leave-panel.module.css";
 import { WebsitePeopleSearch } from "../../people-search";
 import { StaffNavigation } from "../staff-navigation";
 import { StaffWorkbenchPanel } from "./staff-workbench-panel";
-import workbenchStyles from "./staff-workbench.module.css";
+import { StaffDayOverview } from "../arrivals/arrivals-panel";
 
 export const metadata: Metadata = {
   title: "老师工作台",
@@ -20,17 +20,11 @@ export default function StaffWorkbenchPage() {
       <main className={sharedStyles.main} id="main-content">
         <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
           <StaffNavigation active="workbench" />
-          <header className={workbenchStyles.heading} data-page-hero>
-            <div>
-              <h1>老师工作台</h1>
-              <p>查看所属校区的工作任务，进入日报、成长记录和审核。</p>
-            </div>
-
-          </header>
-          <WebsitePeopleSearch role="staff" />
+          <StaffDayOverview />
           <div className={layoutStyles.staffLayout}>
             <StaffWorkbenchPanel />
           </div>
+          <WebsitePeopleSearch role="staff" />
         </div>
       </main>
       <SiteFooter />

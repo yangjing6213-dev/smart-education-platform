@@ -184,7 +184,7 @@ export function PointsPanel() {
                 value={entryPoints} disabled={busy || !optionId}
                 onChange={event => setEntryPoints(event.currentTarget.value)} /></label>
             </div>
-            <div><button disabled={busy || !optionId || options.length === 0 || state.ranking.length === 0}>确认登记</button></div>
+            <div><button data-action-kind="confirm" disabled={busy || !optionId || options.length === 0 || state.ranking.length === 0}>确认登记</button></div>
           </form></div>
         </section>
         <section className="workspace-card workspace-compact" aria-labelledby="points-history">
@@ -196,7 +196,7 @@ export function PointsPanel() {
                 <span>{row.delta > 0 ? "+" : ""}{row.delta} 分 · {new Date(row.at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</span>
                 <div className="workspace-actions">
                   <button type="button" disabled={busy} onClick={() => setRecordEditor(row)}>编辑记录</button>
-                  <button type="button" disabled={busy} onClick={() => deleteRecord(row)}>删除记录</button>
+                  <button data-action-kind="danger" type="button" disabled={busy} onClick={() => deleteRecord(row)}>删除记录</button>
                 </div>
                 {recordEditor?.id === row.id && (
                   <form className="workspace-edit-form" onSubmit={event => editRecord(event, row)}>
@@ -220,7 +220,7 @@ export function PointsPanel() {
             <span>{option.label} · {POINT_LABELS[option.kind]} · {option.points} 分{option.active ? "" : " · 已停用"}</span>
             <div className="workspace-actions">
               <button type="button" disabled={busy} onClick={() => setEditor(option)}>编辑</button>
-              <button type="button" disabled={busy} onClick={() => {
+              <button data-action-kind="danger" type="button" disabled={busy} onClick={() => {
                 if (window.confirm("删除「" + option.label + "」？已有积分记录仍可查看。"))
                   void save({ action: "DELETE_OPTION", option_id: option.id, option_version: option.version }, null, "积分项目已删除。");
               }}>删除</button>

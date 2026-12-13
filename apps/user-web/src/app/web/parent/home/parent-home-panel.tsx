@@ -1,6 +1,10 @@
 "use client";
 
-import { Check, ClipboardList, Eye, LogIn, LogOut, RefreshCw } from "lucide-react";
+import { FamilyServices } from "./family-services";
+import { beijingDate, schoolDayLabel } from "../../staff/business-date";
+import { TongxinIcon } from "../../tongxin-icon";
+import { ParentHealthPanel } from "./parent-health-panel";
+import { ParentNoticesPanel } from "./parent-notices-panel";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   InviteSessionClient,
@@ -57,6 +61,7 @@ export function ParentHomePanel() {
   const [careSnapshot, setCareSnapshot] = useState(initialCare);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [filter, setFilter] = useState("");
 
   useEffect(() => {
     const current: CurrentClients = {
@@ -126,6 +131,7 @@ export function ParentHomePanel() {
     if (!current || current.busy) return;
     current.busy = true;
     current.care.disconnect();
+    setFilter("");
     setCareSnapshot(initialCare);
     await current.invite.logout();
     if (clientsRef.current !== current) return;
@@ -167,7 +173,48 @@ export function ParentHomePanel() {
     inviteSnapshot.status,
   );
 
+  const [today, setToday] = useState<string>();
+  useEffect(() => {
+    const update = () => setToday(beijingDate());
+    update();
+    const interval = window.setInterval(update, 30_000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+  const ready = hasCareAccess && careSnapshot.status === "READY";
+  const records = ready ? careSnapshot.records : [];
+  const labels = [...new Set(records.map(row => row.studentLabel))];
+  const filtered = filter && labels.includes(filter) ? filter : "";
+  const visible = records.filter(row => !filtered || row.studentLabel === filtered)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const daily = visible.filter(row => row.date === today);
+  const unread = daily.filter(row => row.receipt === "UNREAD").length;
+  const headline = !ready || !today
+    ? "孩子的今天"
+    : unread ? `今天有 ${unread} 条新记录`
+    : daily.length ? `今天已发布 ${daily.length} 条记录` : "今天还没有已发布记录";
+
   return (
+    <>
+    <FamilyServices>
+      <div className="school-day-meta">
+        {labels.length > 1 ? (
+          <select aria-label="按成长记录中的孩子名称筛选" value={filtered}
+            onChange={event => setFilter(event.currentTarget.value)}>
+            <option value="">全部孩子</option>
+            {labels.map(label => <option key={label} value={label}>{label}</option>)}
+          </select>
+        ) : <span>{labels[0] ?? "家长首页"}</span>}
+        {today && <time dateTime={today}>{schoolDayLabel(today)}</time>}
+      </div>
+      <h1>{headline}</h1>
+      {(careSnapshot.status === "ERROR" || careSnapshot.status === "DENIED") &&
+        <p role="status">暂时无法读取成长记录，请在下方重试。</p>}
+    </FamilyServices>
+    <div className={styles.services}>
     <section
       aria-labelledby="parent-care-title"
       aria-busy={busy}
@@ -178,10 +225,9 @@ export function ParentHomePanel() {
     >
       <div className={styles.sectionHeading}>
         <h2 id="parent-care-title">
-          <ClipboardList aria-hidden="true" focusable="false" size={21} />
+          <TongxinIcon name="leaf" size={21} />
           成长记录
         </h2>
-        <p>仅显示已审核关系下、由机构发布的记录。</p>
       </div>
 
       {!hasCareAccess ? (
@@ -219,7 +265,7 @@ export function ParentHomePanel() {
                   <input type="checkbox" name="keepLogin" disabled={busy} />
                   在此设备保持登录
                 </label>
-                <ParentHomeAction disabled={busy} icon={LogIn} type="submit">
+                <ParentHomeAction disabled={busy} icon="user" type="submit">
                   {busy ? "正在验证…" : "登录并查看成长记录"}
                 </ParentHomeAction>
               </form>
@@ -239,7 +285,7 @@ export function ParentHomePanel() {
               {retryableInvite ? (
                 <ParentHomeAction
                   disabled={busy}
-                  icon={LogOut}
+                  icon="user"
                   onClick={() => void logout()}
                   variant="secondary"
                 >
@@ -257,7 +303,6 @@ export function ParentHomePanel() {
             </p>
             <ParentHomeAction
               data-parent-care-refresh
-              icon={RefreshCw}
               onClick={() => void refresh()}
               pending={busy}
               variant="secondary"
@@ -267,7 +312,7 @@ export function ParentHomePanel() {
             <ParentHomeAction
               data-parent-care-logout
               disabled={busy}
-              icon={LogOut}
+              icon="user"
               onClick={() => void logout()}
               variant="secondary"
             >
@@ -290,7 +335,7 @@ export function ParentHomePanel() {
             <p className={styles.stateCard}>当前没有已发布的成长记录。</p>
           ) : (
             <div className={styles.recordList}>
-              {careSnapshot.records.map((record) => (
+              {visible.map((record) => (
                 <article
                   className={styles.recordCard}
                   data-parent-care-row
@@ -312,7 +357,7 @@ export function ParentHomePanel() {
                       <ParentHomeAction
                         data-parent-care-action="read"
                         disabled={busy}
-                        icon={Eye}
+                        icon="book"
                         onClick={() => void receipt(record.id, "read")}
                       >
                         打开成长记录
@@ -332,14 +377,14 @@ export function ParentHomePanel() {
                         <ParentHomeAction
                           data-parent-care-action="acknowledge"
                           disabled={busy}
-                          icon={Check}
+                          icon="check"
                           onClick={() => void receipt(record.id, "acknowledge")}
                         >
                           确认知悉
                         </ParentHomeAction>
                       ) : (
                         <p className={styles.acknowledged}>
-                          <Check aria-hidden="true" focusable="false" size={17} />
+                          <TongxinIcon name="check" size={17} />
                           已确认知悉这条成长记录。
                         </p>
                       )}
@@ -352,5 +397,12 @@ export function ParentHomePanel() {
         </>
       )}
     </section>
+      <div className={styles.secondaryServices}>
+        {filtered && <p role="status">通知与健康摘要按账号展示，孩子筛选仅用于成长记录。</p>}
+        <ParentNoticesPanel />
+        <ParentHealthPanel />
+      </div>
+    </div>
+    </>
   );
 }

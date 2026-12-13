@@ -97,7 +97,7 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
               alt={alt}
               width={1600}
               height={977}
-              loading={i === 0 ? "eager" : "lazy"}
+              loading="lazy"
               decoding="async"
             />
           </div>

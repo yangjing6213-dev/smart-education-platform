@@ -5151,6 +5151,15 @@
     "/parent/pickup": {
       "get": {
         "operationId": "listParentPickup",
+        "parameters": [
+          {
+            "name": "x-pickup-contract",
+            "in": "header",
+            "required": false,
+            "description": "Set to 2 for verified guardian authorizations and preview expiry. Omit for legacy display fields. Authorization checks are unchanged.",
+            "schema": { "type": "string", "enum": ["2"] }
+          }
+        ],
         "summary": "Read pickup authorizations and completed pickup records",
         "description": "Requires both binding:read and binding:apply. The server resolves the current guardian, active membership, campus, and approved relationships from trusted identity; client-selected scope is rejected.",
         "x-auth-required": true,
@@ -5162,7 +5171,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Safe pickup projection for the current guardian."
+            "description": "Current guardian projection. Legacy clients receive only previously supported recipient types, with completed records retained."
           },
           "400": {
             "$ref": "#/components/responses/ValidationFailed"
@@ -5238,8 +5247,7 @@
                   "recipient": {
                     "type": "string",
                     "enum": [
-                      "pickup-alpha",
-                      "pickup-beta"
+                      "guardian-self"
                     ]
                   },
                   "type": {
@@ -6386,6 +6394,15 @@
     "/staff/pickup/credentials/preview": {
       "post": {
         "operationId": "previewStaffPickupCredential",
+        "parameters": [
+          {
+            "name": "x-pickup-contract",
+            "in": "header",
+            "required": false,
+            "description": "Set to 2 for verified guardian authorizations and preview expiry. Omit for legacy display fields. Authorization checks are unchanged.",
+            "schema": { "type": "string", "enum": ["2"] }
+          }
+        ],
         "summary": "Preview the minimum information needed for pickup verification",
         "description": "Requires a trusted active staff membership with attendance:write in exactly one server-resolved campus. Returns only student, class, and authorized-recipient display references; the credential is never returned in the preview.",
         "x-auth-required": true,
@@ -6418,7 +6435,7 @@
         },
         "responses": {
           "200": {
-            "description": "Only the synthetic student, class, and recipient display references."
+            "description": "Student, class and verified guardian display name. Contract 2 also includes credential expiry (expiresAt, ISO 8601)."
           },
           "400": {
             "$ref": "#/components/responses/ValidationFailed"

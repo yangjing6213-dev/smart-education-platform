@@ -1,71 +1,119 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { parseSupplyProjection, supplyItemLabel, SUPPLY_STATUS_LABELS } from "../../../../../../../packages/contracts/src/supply-workflow";
 import { useWebsiteIdentity } from "../../website-session-context";
+import { TongxinIcon } from "../../tongxin-icon";
+import { DirectionIcon } from "../../direction-icon";
 import styles from "./staff-workbench.module.css";
 
 const sources = [
-  ["supplies", "物资申请", "supply-requests"],
-  ["daily", "工作日报", "daily-reports"],
-  ["monthly", "班级月度总结", "monthly-feedback"],
-  ["child-monthly", "孩子个人月报", "child-monthly-reports"],
-  ["leave", "请假审核", "leave-requests"],
+  ["supplies", "物资申请", "supply-requests", "bag"],
+  ["daily", "工作日报", "daily-reports", "file"],
+  ["monthly", "班级月度总结", "monthly-feedback", "calendar"],
+  ["child-monthly", "孩子个人月报", "child-monthly-reports", "file"],
+  ["leave", "请假审核", "leave-requests", "calendar"],
 ] as const;
 
-const statuses = { DRAFT: "草稿", SUBMITTED: "待审核", RETURNED: "已退回", REVIEW_REQUIRED: "待复核" };
+type Source = (typeof sources)[number];
+type Progress = { state: "ready" | "pending" | "failed"; detail: string; rank: number };
+const pending: Progress = { state: "pending", detail: "正在读取…", rank: 4 };
+const failed: Progress = { state: "failed", detail: "暂未读到进度", rank: 2 };
 
-function summarize(service: string, data: unknown) {
+function summarize(service: Source[0], data: unknown): Progress {
   if (service === "supplies") {
     const projection = parseSupplyProjection(data);
     if (!projection?.canCreate || projection.canReview) throw new Error();
-    const items = projection.records.filter(row => row.status !== "CANCELLED" && row.status !== "CLAIMED");
+    const priority = { READY: 0, RETURNED: 1, OUT_OF_STOCK: 1, DRAFT: 2, SUBMITTED: 3, CANCELLED: 4, CLAIMED: 4 };
+    const items = projection.records
+      .filter(row => row.status !== "CANCELLED" && row.status !== "CLAIMED")
+      .sort((a, b) => priority[a.status] - priority[b.status]);
     const preview = items.slice(0, 3).map(row =>
       supplyItemLabel(row) + " × " + row.quantity + " · " + SUPPLY_STATUS_LABELS[row.status]);
     if (items.length > 3) preview.push("另有 " + (items.length - 3) + " 笔申请");
-    return preview.join("\n");
+    return { state: "ready", detail: preview.join("\n"), rank: items[0] ? priority[items[0].status] : 5 };
   }
   if (service === "leave") {
-    if (!Array.isArray(data)) throw new Error();
+    if (!Array.isArray(data) || data.some(row => typeof row?.status !== "string")) throw new Error();
     const count = data.filter(row => row.status === "SUBMITTED" && Array.isArray(row.actions) && row.actions.length).length;
-    return count ? "待审核 " + count + " 条" : "";
+    return { state: "ready", detail: count ? "待审核 " + count + " 条" : "", rank: 0 };
   }
   if (!data || typeof data !== "object" || !("records" in data) || !Array.isArray(data.records)) throw new Error();
   const records = data.records;
-  return Object.entries(statuses).map(([key, label]) => {
+  if (records.some(row => typeof row?.status !== "string")) throw new Error();
+  const statuses = { REVIEW_REQUIRED: "待复核", RETURNED: "已退回", DRAFT: "草稿", SUBMITTED: "待审核" };
+  const groups = Object.entries(statuses).map(([key, label]) => {
     const count = records.filter(row => row.status === key).length;
     return count ? label + " " + count + " 份" : "";
-  }).filter(Boolean).join(" · ");
+  });
+  return { state: "ready", detail: groups.filter(Boolean).join(" · "), rank: groups.findIndex(Boolean) };
 }
 
-export function WorkProgress() {
-  const identity = useWebsiteIdentity();
-  const [rows, setRows] = useState<{ title: string; href: string; detail: string }[]>([]);
-  useEffect(() => {
-    // The organization scope cancels reads when the user switches institutions.
-    let active = true;
-    const pending = sources.flatMap(([service, title, endpoint]) => {
-      const href = "/web/staff/" + service;
-      if (!identity?.services.some(item => item.href === href)) return [];
-      return [fetch("/api-local/staff/" + endpoint, {
+function ProgressList({ available, revision }: { available: readonly Source[]; revision: number }) {
+  const [rows, setRows] = useState<Partial<Record<Source[0], Progress>>>({});
+  const requests = useRef(new Map<string, AbortController>());
+
+  async function read([service, , endpoint]: Source) {
+    const controller = new AbortController();
+    requests.current.get(service)?.abort();
+    requests.current.set(service, controller);
+    const update = (next: Progress) => {
+      if (requests.current.get(service) === controller)
+        setRows(previous => ({ ...previous, [service]: next }));
+    };
+    update(pending);
+    try {
+      const response = await fetch("/api-local/staff/" + endpoint, {
         cache: "no-store", credentials: "same-origin",
-      }).then(async response => {
-        if (!response.ok) throw new Error();
-        const { data } = await response.json();
-        return { title, href, detail: summarize(service, data) };
-      }).catch(() => ({ title, href, detail: "进度暂时无法读取，请刷新重试。" }))];
-    });
-    void Promise.all(pending).then(items => {
-      if (active) setRows(items.filter(row => row.detail));
-    });
-    return () => { active = false; };
-  }, [identity]);
-  if (!rows.length) return null;
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      });
+      if (!response.ok) throw new Error();
+      const { data } = await response.json();
+      update(summarize(service, data));
+    } catch {
+      update(failed);
+    } finally {
+      if (requests.current.get(service) === controller) requests.current.delete(service);
+    }
+  }
+
+  useEffect(() => {
+    const inFlight = requests.current;
+    available.forEach(source => void read(source));
+    return () => {
+      inFlight.forEach(controller => controller.abort());
+      inFlight.clear();
+    };
+  }, [available, revision]);
+
+  const visible = available.map(source => ({ source, row: rows[source[0]] ?? pending }))
+    .filter(({ row }) => row.detail)
+    .sort((a, b) => a.row.rank - b.row.rank);
+  if (!available.length) return null;
+  if (!visible.length) return <p className={styles.caughtUp} role="status">暂时没有需要跟进的记录。</p>;
   return (
-    <ul className={styles.progress} aria-label="待跟进事项">
-      {rows.map(row => (
-        <li key={row.href}><a href={row.href}>{row.title}</a><span>{row.detail}</span></li>
+    <ul className={styles.progress} aria-label="待跟进事项" aria-live="polite">
+      {visible.map(({ source, row }) => (
+        <li key={source[0]} data-progress-state={row.state}>
+          <a href={"/web/staff/" + source[0]}>
+            <TongxinIcon name={source[3]} size={20} />
+            <strong>{source[1]}</strong>
+            <span>{row.detail}</span>
+            <DirectionIcon />
+          </a>
+          {row.state === "failed" && (
+            <button type="button" aria-label={"重试读取" + source[1]} onClick={() => void read(source)}>重试</button>
+          )}
+        </li>
       ))}
     </ul>
   );
+}
+
+export function WorkProgress({ revision = 0 }: { revision?: number }) {
+  const identity = useWebsiteIdentity();
+  const available = useMemo(() => sources.filter(([service]) =>
+    identity?.services.some(item => item.href === "/web/staff/" + service)
+  ), [identity]);
+  return <ProgressList key={identity?.menuKey} available={available} revision={revision} />;
 }

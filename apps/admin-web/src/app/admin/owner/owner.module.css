@@ -6,25 +6,24 @@
   --platform-blue-hover: #0648a6;
   --platform-border: #c5d3e3;
   color: var(--platform-ink);
-  font-family: "Geist", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --tx-action: var(--platform-blue);
+  font-family: var(--font-body);
 }
 
 .signInPage {
   display: grid;
-  justify-items: start;
-  align-items: end;
+  place-items: center;
   min-height: 100svh;
   padding: 32px clamp(24px, 6vw, 96px) clamp(24px, 6vh, 64px);
-  background: #edf3fb url("/admin/owner/assets/enhe-reception.jpg") 50% 48% / cover no-repeat;
+  background: #f2f6fb;
 }
 
 .signInCard {
   width: min(100%, 26rem);
   padding: 32px;
-  border: 1px solid #fff;
+  border: 1px solid var(--platform-border);
   border-radius: 0;
   background: #fff;
-  box-shadow: 0 24px 64px rgb(11 30 54 / 18%);
 }
 
 .signInHeading h1,
@@ -34,15 +33,6 @@
   line-height: 2.25rem;
   font-weight: 700;
   text-wrap: balance;
-}
-
-.signInHeading .brand {
-  margin: 0;
-  color: var(--platform-blue);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
 }
 
 .signInHeading p,
@@ -73,7 +63,7 @@
   height: 48px;
   padding: 8px 12px;
   border: 1px solid var(--platform-border);
-  border-radius: 8px;
+  border-radius: 0;
   background: #f8fafd;
   color: var(--platform-ink);
   font-family: inherit;
@@ -126,7 +116,9 @@
 }
 
 .dashboard.dashboard {
-  max-width: 76rem;
+  max-width: 86rem;
+  padding: clamp(16px, 3vw, 40px);
+  color: var(--platform-ink);
 }
 
 .platformHeader {
@@ -135,11 +127,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px 24px;
-  padding: 24px;
-  border: 1px solid var(--platform-border);
-  border-radius: 0;
-  border-inline-start: 4px solid var(--platform-blue);
-  background: #f0f6ff;
+  padding-block: 0 12px;
+  border-bottom: 1px solid var(--platform-border);
 }
 
 .platformHeader > div {
@@ -169,16 +158,14 @@
 .summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--platform-border);
-  border: 1px solid var(--platform-border);
+  gap: 12px;
+  border-bottom: 1px solid var(--platform-border);
   margin: 16px 0;
 }
 
 .summary div {
   min-width: 0;
-  padding: clamp(14px, 1.6vw, 22px);
-  background: white;
+  padding-bottom: 16px;
 }
 
 .summary dt {
@@ -197,15 +184,40 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dashboard > p:empty { margin: 0; }
+.dashboard [role="alert"] { color: #a3272d; }
+.split {
+  display: grid;
+  grid-template-columns: minmax(312px, 32%) minmax(0, 1fr);
+  align-items: start;
+  background: #fff;
+  border: 1px solid var(--platform-border);
+}
+.directory, .details { padding: clamp(16px, 1.7vw, 24px); min-width: 0; overflow-wrap: anywhere; }
+.details { border-inline-start: 1px solid var(--platform-border); }
+.directory > form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.directory > form > label { flex: 1; min-width: 120px; margin: 0; }
+.directory ul { margin-block: 20px; }
+.directory ul li { padding: 14px 0; border: none; border-bottom: 1px solid var(--platform-border); }
+.directory ul li:has([aria-pressed="true"]) { background: #eef6ff; box-shadow: -8px 0 #eef6ff; }
+.directory ul li > div { min-width: 0; }
+.dashboard .directory form fieldset { min-width: 0; }
+.dashboard .directory form fieldset > div { grid-template-columns: minmax(0, 1fr); }
+.details > section { color: var(--platform-ink); }
+.details > section > :is(div, section):not(:has(code, [role="alert"])) { border-inline: 0; padding-inline: 0; border-bottom: 0; }
+.details > section > p:empty { margin: 0; }
+.details .prompt { text-align: center; margin: 64px auto; color: var(--platform-muted); }
+.dashboard .details .back { display: none; }
+@media (max-width: 960px) {
+  .split { display: block; }
+  .split[data-selected="true"] .directory, .split[data-selected="false"] .details { display: none; }
+  .details { border: 0; }
+  .dashboard .details .back { display: inline-flex; margin-bottom: 16px; }
+}
+
 @media (max-width: 760px) {
-  .signInPage {
-    align-items: start;
-    justify-items: center;
-    padding: clamp(12rem, 48vw, 20rem) 16px 24px;
-    background-position: center top;
-    background-size: auto clamp(15rem, 58vw, 24rem);
-    background-repeat: no-repeat;
-  }
+  .signInPage { padding: 16px; }
+  .dashboard .platformHeader h1 { font-size: clamp(20px, 6.5vw, 26px); line-height: 1.4; }
 
   .signInCard {
     padding: 24px;

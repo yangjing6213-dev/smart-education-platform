@@ -1,9 +1,17 @@
 page {
   --mini-card-radius: 12rpx;
+  --action-fill: #106149;
+  --action-danger: #9e2e27;
+  --action-line: #91a993;
+  --action-muted: #edf1ed;
+  --action-soft: #edf6ef;
   min-height: 100%;
-  background: #f5f8ec;
-  color: #244b32;
-  font-family: "OPPO Sans 4.0", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --mini-paper: #fbfaf3;
+  --mini-ink: #153f34;
+  --mini-rule: #d9e3d9;
+  background: var(--mini-paper);
+  color: var(--mini-ink);
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans CJK SC", sans-serif;
 }
 
 view,
@@ -25,20 +33,11 @@ page button:not([size="mini"]) {
   align-items: center;
   justify-content: center;
   padding: 18rpx 24rpx;
-  font-family: inherit;
   font-size: 28rpx;
   font-weight: 600;
   line-height: 1.45;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-page button[disabled]:not([size="mini"]) {
-  border-color: #cbd8c0;
-  background: #e8eee0;
-  color: #52634b;
-  opacity: 1;
-  box-shadow: none;
 }
 
 /* Utility controls stay compact beside a heading instead of filling its row. */
@@ -119,7 +118,7 @@ page picker view {
 }
 
 .community-mini { padding: 28px; display:flex; flex-direction:column; gap:24px; }
-.mini-page-hero { min-height:0; background:#f5f8ec; display:flex; flex-direction:column; justify-content:flex-start;text-align:left; padding:32px; gap:16px; }
+.mini-page-hero { min-height:0; background:var(--mini-paper); display:flex; flex-direction:column; justify-content:flex-start;text-align:left; padding:32px; gap:16px; }
 .mini-page-banner { width:100%; min-height:0;height:auto;display:block; background:#faf9ed; }
 .mini-title { font-size:42px; font-weight:600; }
 .mini-section-title { font-size:32px; font-weight:600; display:block; margin-bottom:12px; }
@@ -127,8 +126,7 @@ page picker view {
 .mini-textarea { min-height:240px; box-sizing:border-box; }
 .mini-switch { display:flex; align-items:flex-start; gap:18px; line-height:1.7; }
 .mini-switch switch { flex-shrink:0; }
-.community-mini button { margin:0; border:1px solid #d9e3d0; background:#fff; color:#244b32; }
-.community-mini button.mini-primary { background:#1c7039; color:white; }
+.community-mini button { margin:0; }
 .mini-community-row { display:flex; flex-direction:column; gap:16px; padding:28px 0; border-top:1px solid #d2ddc9; line-height:1.7; }
 .mini-community-row text { display:block; overflow-wrap:anywhere; }
 .mini-actions { display:flex; flex-wrap:wrap; gap:16px; }
@@ -139,14 +137,13 @@ page picker view {
 .mini-directory .mini-community-row{display:flex;flex-direction:column;gap:16rpx}.mini-campus-selector{margin:20rpx 0}.mini-directory .mini-field{width:100%;box-sizing:border-box}
 
 /* Approved workspace density; Mini keeps native controls and vertical cards. */
-.mini-workspace{background:#f4f7ed;color:#173b2d;font-size:32px;line-height:1.5;gap:32px;padding:32px}
+.mini-workspace{background:var(--mini-paper);color:#173b2d;font-size:32px;line-height:1.5;gap:32px;padding:32px}
 .mini-workspace .mini-page-hero,.mini-workspace .mini-community-row{padding:32px;border:1px solid #d9e3d0;border-radius:var(--mini-card-radius);background:#fff;gap:20px}
 .mini-workspace .mini-title{font-size:44px;font-weight:700;color:#173b2d;line-height:1.4}
 .mini-workspace .mini-section-title{font-size:36px;font-weight:600;color:#173b2d}
 .mini-workspace .mini-status{color:#53685a;font-size:28px}
 .mini-workspace .mini-actions{flex-wrap:wrap;gap:16px}
 .mini-workspace .mini-actions button{width:auto;flex:1 1 220rpx;min-width:0}
-.mini-workspace button.mini-primary{background:#477b21;color:#fff}
 .mini-class-group{display:flex;flex-direction:column;gap:24px}
 .mini-class-group:empty{display:none}
 .mini-class-choice{display:flex;justify-content:space-between;align-items:center;min-height:88px;padding:16px 0;border-bottom:1px solid #d9e3d0}
@@ -210,3 +207,236 @@ page .mini-saved-note {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+page button,
+page .ops-page button,
+page .org-page button,
+page .staff-sort-tools button,
+page .staff-progress-row button,
+page .public-info-page button,
+page .att-page button {
+  border: 1px solid var(--action-line);
+  background: #fff;
+  color: var(--action-fill);
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-weight: 600;
+  transition: transform 120ms ease-out, background-color 150ms ease-out;
+}
+
+page button[size="mini"] {
+  min-height: 88rpx;
+  max-width: 100%;
+  height: auto;
+  padding: 14rpx 20rpx;
+  line-height: 1.5;
+  font-size: 26rpx;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Route styles own layout. Buttons in all three roles share the same action colours. */
+page button.mini-primary,
+page button[class*="primary"],
+page button[class*="primary"]:not([size="mini"]),
+page button.auth-submit:not([size="mini"]),
+page button.auth-role-button:not([size="mini"]),
+page button.staff-monthly-button:not([size="mini"]),
+page button.auth-submit,
+page button.auth-role-button,
+page .att-page button.att-main,
+page button.role-action,
+page button.staff-monthly-button,
+page button.staff-care-button,
+page button.staff-leave-button,
+page button.health-report-button,
+page button.child-monthly-button,
+page button.leave-button,
+page button.parent-button,
+page button.parent-fixed-learning-button,
+page button.parent-care-button,
+page button.parent-fees-button,
+page button.parent-health-button,
+page button.parent-notices-button {
+  border-color: var(--action-fill);
+  background-color: var(--action-fill);
+  color: #fff;
+  font-weight: 700;
+}
+
+page button[class*="secondary"],
+page button[class*="secondary"]:not([size="mini"]),
+page button.mini-refresh-button:not([size="mini"]),
+page button.mini-home-return:not([size="mini"]),
+page button[class*="-back"]:not([size="mini"]),
+page button.public-info-action:not(.public-info-action-primary),
+page button.activities-clear-button:not([size="mini"]),
+page button.mini-refresh-button,
+page button.mini-home-return,
+page button[class*="-back"],
+page button[class*="-return"],
+page .att-page button.att-action {
+  border: 1px solid var(--action-line);
+  background-color: #fff;
+  color: var(--action-fill);
+  font-weight: 600;
+}
+
+page .att-page button.att-selected,
+page .day-flow-page button.flow-step-active {
+  border-color: var(--action-fill);
+  background-color: var(--action-soft);
+  box-shadow: inset 0 -6rpx var(--action-fill);
+  color: #163f34;
+}
+
+page button.mini-danger,
+page button.mini-danger:not([size="mini"]),
+page button.campus-files-danger:not([size="mini"]),
+page button.binding-release-button:not([size="mini"]),
+page button.campus-files-danger,
+page button.binding-release-button {
+  color: var(--action-danger);
+  background-color: #fff9f6;
+  border: 1px solid #c8867e;
+}
+
+page button.mini-destructive,
+page button.mini-destructive:not([size="mini"]) {
+  color: #fff;
+  background-color: var(--action-danger);
+  border: 1px solid var(--action-danger);
+}
+
+/* Keep ::before free for the native loading spinner. */
+page button.mini-create::after,
+page button.mini-upload::after {
+  position: static;
+  display: block;
+  content: "";
+  flex: none;
+  margin-left: 14rpx;
+  width: 30rpx;
+  height: 30rpx;
+  border: 0;
+  transform: none;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23FFCF58' d='M8 1h4v7h7v4h-7v7H8v-7H1V8h7Z'/%3E%3C/svg%3E");
+}
+page button.mini-upload::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23FFCF58' d='M0 3h8l2 2h10v13H0Z'/%3E%3C/svg%3E");
+}
+
+page button[disabled],
+page button[loading],
+page button[disabled]:not([size="mini"]),
+page button[loading]:not([size="mini"]),
+page button[disabled][size="mini"],
+page button[loading][size="mini"] {
+  border: 1px solid #ccd8cf;
+  background-color: var(--action-muted);
+  color: #53685d;
+  opacity: 1;
+  box-shadow: none;
+}
+page button[disabled]::after,
+page button[loading]::after { display: none; }
+
+page button.button-hover:not([disabled]):not([loading]),
+page button:active:not([disabled]):not([loading]) {
+  transform: scale(.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  page button { transition: none; }
+  page button.button-hover:not([disabled]):not([loading]),
+  page button:active:not([disabled]):not([loading]) { transform: none; }
+}
+
+/* Keep one canvas behind the native controls and the page-specific sections. */
+page .account-page, page .activities-page, page .activity-detail-page, page .arrivals-page,
+page .att-page, page .auth-page, page .campus-files-page, page .child-monthly-page,
+page .day-flow-page, page .health-report-page, page .mini-audit-page, page .mini-credentials-page,
+page .mini-page, page .mini-statistics-page, page .mini-supply-page, page .ops-page, page .org-page,
+page .parent-binding-page, page .parent-care-page, page .parent-fees-page,
+page .parent-fixed-learning-page, page .parent-health-page, page .parent-learning-page,
+page .parent-leave-page, page .parent-notices-page, page .pickup-page, page .public-info-page,
+page .role-page, page .staff-care-page, page .staff-daily-page, page .staff-leave-page,
+page .staff-monthly-page, page .staff-pickup-page, page .staff-workbench-page,
+page .usage-guide-page, page .visitor-meals-page {
+  background: var(--mini-paper);
+  color: var(--mini-ink);
+}
+page input, page textarea, page picker { font-family: inherit; }
+page input:focus, page textarea:focus { border-color:var(--action-fill); }
+page .mini-workspace .mini-page-hero, page .activities-intro, page .binding-intro,
+page .daily-intro, page .day-flow-intro, page .parent-care-intro, page .parent-fees-intro,
+page .parent-notices-intro, page .staff-care-intro, page .staff-pickup-intro, page .usage-guide-intro,
+page .visitor-meals-intro {
+  background: transparent;
+  padding: 12rpx 0;
+  border: 0;
+  box-shadow: none;
+}
+page .mini-title, page .activities-title, page .binding-title, page .daily-title, page .account-title,
+page .parent-care-title, page .parent-fees-title, page .parent-notices-title, page .staff-care-title,
+page .staff-pickup-title, page .usage-guide-title, page .visitor-meals-title {
+  color:var(--mini-ink);
+  font-size:44rpx;
+  font-weight:700;
+  line-height:1.45;
+}
+.campus-brand, page .staff-brand-logo, page .parent-brand-logo, page .auth-brand-logo {
+  width:264rpx;
+  max-width:50%;
+  height:84rpx;
+}
+page .mini-home-tabs, page .mini-feed-row { display:flex; align-items:center; gap:16rpx; }
+page .mini-home-tabs { margin:20rpx 0 16rpx; }
+page .mini-home-tabs button[size="mini"] {
+  background:transparent; min-height:88rpx;
+  padding:20rpx 8rpx; margin:0; font-size:30rpx;
+  border:0; border-bottom:5rpx solid transparent;
+  color:#4f675e;
+}
+page .mini-home-tabs button.mini-tab-current[size="mini"] { border-bottom-color:var(--action-fill); color:var(--mini-ink); }
+.mini-home-feed { padding:0 24rpx; border-radius:var(--mini-card-radius); background:white; }
+page .mini-home-feed button.mini-feed-row:not([size="mini"]) {
+  margin:0; background:transparent; border:0; padding:24rpx 0;
+  min-height:110rpx; font-size:29rpx; color:var(--mini-ink);
+  justify-content:flex-start; text-align:left;
+}
+page .mini-home-feed button.mini-feed-row + button.mini-feed-row { border-top:1rpx solid var(--mini-rule); }
+.mini-feed-note { margin-left:auto; color:#4d665f; font-weight:400; font-size:26rpx; }
+page .mini-home-feed .mini-feed-row::after {
+  content:""; position:static; width:0; height:0; transform:none; flex:none;
+  border:9rpx solid transparent; border-right:0; border-left:13rpx solid #4d665f;
+}
+.mini-dock-space { height:calc(142rpx + env(safe-area-inset-bottom)); }
+.mini-dock {
+  display:flex; position:fixed; z-index:8; left:0; right:0; bottom:0; gap:0;
+  padding:6rpx 12rpx calc(8rpx + env(safe-area-inset-bottom));
+  background:#fff; border-top:1rpx solid var(--mini-rule);
+}
+page .mini-dock button:not([size="mini"]) {
+  display:flex; flex:1; gap:6rpx; flex-direction:column; align-items:center; min-width:0;
+  padding:10rpx 0; margin:0; font-size:24rpx; color:var(--action-fill); border:0; background:#fff;
+}
+page .mini-dock button.dock-active:not([size="mini"]) { font-weight:700; }
+.mini-glyph { display:block; width:38rpx; height:38rpx; flex:none; background:center/contain no-repeat; }
+.glyph-home {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20class%3D%22ico%20pict%22%20aria-hidden%3D%22true%22%20fill%3D%22none%22%3E%3Cg%20fill%3D%22%2316604c%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2026L28%206Q32%202%2036%206L59%2026Q65%2032%2057%2034H53V53Q53%2058%2048%2058H16Q11%2058%2011%2053V34H7Q0%2033%205%2026ZM32%2030C23%2020%2010%2034%2032%2047C54%2034%2041%2020%2032%2030Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}
+
+.glyph-book {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20class%3D%22ico%20pict%22%20aria-hidden%3D%22true%22%20fill%3D%22none%22%3E%3Cg%20fill%3D%22%2316604c%22%3E%3Cpath%20d%3D%22M29%2015Q22%208%207%209Q3%209%203%2013V46Q3%2049%207%2049Q21%2048%2029%2055ZM35%2015Q42%208%2057%209Q61%209%2061%2013V46Q61%2049%2057%2049Q43%2048%2035%2055Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}
+
+.glyph-people {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2220%22%20r%3D%2213%22%2F%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2222%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M3%2055Q3%2036%2024%2036Q44%2036%2044%2055ZM41%2037Q60%2032%2062%2052H48Q47%2042%2041%2037Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-user {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2219%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M7%2052Q8%2036%2032%2036T57%2052Q58%2058%2052%2058H12Q6%2058%207%2052Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-doc {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M10%208Q10%203%2016%203H38L54%2019V54Q54%2060%2048%2060H16Q10%2060%2010%2054ZM36%208V22H50ZM19%2030V35H45V30ZM19%2042V47H39V42Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-more {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%2223%22%20height%3D%2223%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2236%22%20y%3D%225%22%20width%3D%2223%22%20height%3D%2223%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2236%22%20width%3D%2223%22%20height%3D%2223%22%20rx%3D%225%22%2F%3E%3Crect%20x%3D%2236%22%20y%3D%2236%22%20width%3D%2223%22%20height%3D%2223%22%20rx%3D%225%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-bell {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20d%3D%22M11%2029Q11%2012%2026%2010Q32%20-3%2038%2010Q53%2012%2053%2029L60%2044Q61%2048%2055%2048H9Q3%2048%204%2044ZM22%2052H42Q32%2069%2022%2052Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-calendar {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2017Q5%2010%2013%2010H15V7Q15%201%2022%204V10H42V7Q42%201%2049%204V10H51Q59%2010%2059%2017V51Q59%2059%2051%2059H13Q5%2059%205%2051ZM12%2018V22H52V18ZM27%2041L20%2034L16%2039L28%2050L47%2031L42%2027Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-msg {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2016Q5%207%2014%207H50Q59%207%2059%2016V40Q59%2049%2050%2049H30L12%2059V49Q5%2047%205%2040ZM16%2019V24H48V19ZM16%2031V36H37V31Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.glyph-box {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20d%3D%22M4%2018L31%203L58%2018L32%2032ZM4%2022L29%2036V61L4%2046ZM59%2022L34%2036V61L59%2046Z%22%2F%3E%3C%2Fsvg%3E");}

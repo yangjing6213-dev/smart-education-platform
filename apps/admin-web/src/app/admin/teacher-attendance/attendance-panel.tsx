@@ -380,7 +380,7 @@ function Reviews({
                   >
                     通过申请
                   </button>
-                  <button type="submit" value="RETURNED" disabled={busy}>
+                  <button data-action-kind="secondary" type="submit" value="RETURNED" disabled={busy}>
                     退回申请
                   </button>
                 </div>

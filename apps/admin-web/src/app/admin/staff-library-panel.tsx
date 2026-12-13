@@ -299,7 +299,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                     {confirmId === row.id ? (
                       <div className={styles.actions}>
                         <span>撤回后老师将无法查看。</span>
-                        <button
+                        <button data-action-kind="destructive"
                           disabled={busy}
                           className={styles.dangerButton}
                           onClick={() =>
@@ -318,7 +318,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                         </button>
                       </div>
                     ) : (
-                      <button
+                      <button data-action-kind="danger"
                         disabled={busy}
                         className={styles.dangerButton}
                         onClick={() => setConfirmId(row.id)}

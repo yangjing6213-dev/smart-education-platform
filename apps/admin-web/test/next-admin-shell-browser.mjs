@@ -2,16 +2,13 @@ import { websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixt
 import { localProductionSite } from "../../../tests/e2e/helpers/organization-licensing-site.mjs";
 import { beijingMonth } from "../src/app/admin/teacher-attendance/attendance-client.ts";
 import { createServer as createHttpServer } from "node:http";
-/* global AbortSignal, console, document, fetch, getComputedStyle, HTMLElement, process, URL, window */
+/* global Buffer, console, document, fetch, getComputedStyle, HTMLElement, process, structuredClone, URL, window */
 
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 import { chromium } from "playwright";
 
@@ -191,51 +188,9 @@ test("Next admin navigation preserves existing destinations and adds migrated st
   );
 });
 
-async function reservePort() {
-  const server = createServer();
-  await new Promise((resolvePromise, rejectPromise) => {
-    server.once("error", rejectPromise);
-    server.listen(0, "127.0.0.1", resolvePromise);
-  });
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const port = address.port;
-  await new Promise((resolvePromise, rejectPromise) => {
-    server.close((error) => (error ? rejectPromise(error) : resolvePromise()));
-  });
-  return port;
-}
-
-async function waitForHttp(url, child, readOutput) {
-  for (let attempt = 0; attempt < 120; attempt += 1) {
-    if (child.exitCode !== null) throw new Error("Next 管理端提前退出：\n" + readOutput());
-    try {
-      return await fetch(url, { signal: AbortSignal.timeout(2500) });
-    } catch {
-      await delay(200);
-    }
-  }
-  throw new Error("Next 管理端未能启动：\n" + readOutput());
-}
-
-async function stopChild(child) {
-  if (!child || child.exitCode !== null) return;
-  child.kill();
-  await Promise.race([
-    new Promise((resolvePromise) => child.once("exit", resolvePromise)),
-    delay(4000),
-  ]);
-  if (child.exitCode === null) {
-    child.kill("SIGKILL");
-    await Promise.race([
-      new Promise((resolvePromise) => child.once("exit", resolvePromise)),
-      delay(2000),
-    ]);
-  }
-}
-
 async function launchAdminBrowser(t, {
   legacy = false,
+  platformOwner = false,
   campusDirectory = false,
   organization = fixtureOrganization,
   websiteRef = originalOrganization.publicRef,
@@ -270,6 +225,10 @@ async function launchAdminBrowser(t, {
       res.once("close", () => observeEnd("close"));
     }
     res.setHeader("content-type", "application/json");
+    if (platformOwner && req.url === "/licensing/owner/context" && req.headers.authorization === "Bearer " + "o".repeat(43)) {
+      res.writeHead(200);
+      return res.end(JSON.stringify({ data: { owner: true } }));
+    }
     const publicEntry = req.url === "/licensing/public/" + organization.slug ||
       (req.url === "/licensing/public-entry" && organization.id === originalOrganization.id);
     if (req.method === "GET" && publicEntry) {
@@ -313,7 +272,9 @@ async function launchAdminBrowser(t, {
   t.after(() => actual.close());
   const newContext = async options => {
     const context = await actual.newContext(options);
-    await context.addCookies([
+    await context.addCookies(platformOwner ? [
+      { name: "student_care_platform_owner_session", value: "o".repeat(43), url: baseUrl, httpOnly: true },
+    ] : [
       { name: "student_care_session", value: token, url: baseUrl, httpOnly: true },
       { name: "student_care_org", value: organization.id, url: baseUrl, httpOnly: true },
     ]);
@@ -326,7 +287,102 @@ async function launchAdminBrowser(t, {
   return { browser, baseUrl, nextMode: legacy ? "dev" : "production" };
 }
 
-test("OPPO Sans loads across admin pages, retaining the login license link and a footer-free workspace", { timeout: 90000 }, async (t) => {
+test("care and health review confirmations are bound to one record and expire on refresh", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const identity = fixtureAdminIdentity();
+  identity.memberships[0].capabilities.push("care:review", "care:publish", "health:review", "health:publish");
+  await page.route("**/api/admin/me", route => route.fulfill({ json: { data: identity } }));
+  for (const [path, endpoint, rowSelector, refreshLabel] of [
+    ["care-record-review", "care-records", "[data-care-review-row]", "刷新记录"],
+    ["health-incident-review", "health-incidents", "[data-health-incident-row]", "刷新审核列表"],
+  ]) {
+    const records = ["模拟学生甲", "模拟学生乙"].map((name, i) => {
+      const id = "11111111-1111-4111-8111-11111111111" + i;
+      const common = { id, status: "SUBMITTED", version: 1, published: false };
+      return endpoint === "health-incidents" ? {
+        ...common, student_label: name, created_by_label: "模拟老师", observation_label: "需要跟进",
+      } : {
+        ...common, student_display_ref: name, class_ref: "模拟班级", service_date: "2026-10-18",
+        publication_version: 0, updated_at: "2026-10-19T01:00:00.000Z", actions: ["review"],
+        values: { arrival: "ARRIVED_AS_PLANNED", homework: "COMPLETED", meal: "FINISHED",
+          rest: "RESTED", activity: "PARTICIPATED", wellbeing: "ROUTINE" },
+      };
+    });
+    await page.route("**/api/admin/staff/" + endpoint, route => {
+      assert.equal(route.request().method(), "GET");
+      return route.fulfill({ json: { data: records } });
+    });
+    await page.goto(baseUrl + "/admin/" + path);
+    const rows = page.locator(rowSelector);
+    const actions = rows.getByRole("button", { name: "审核通过" });
+    const actionLocks = () => actions.evaluateAll(buttons => buttons.map(button => button.disabled));
+    await actions.nth(1).waitFor();
+    assert.deepEqual(await actionLocks(), [true, true]);
+    await rows.first().getByRole("checkbox").check();
+    assert.deepEqual(await actionLocks(), [false, true]);
+    await rows.nth(1).getByRole("checkbox").check();
+    assert.deepEqual(await actionLocks(), [true, false]);
+    await page.getByRole("button", { name: refreshLabel, exact: true }).click();
+    await actions.nth(1).waitFor();
+    assert.deepEqual(await actionLocks(), [true, true]);
+    assert.equal(await rows.getByRole("checkbox", { checked: true }).count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  }
+});
+
+test("owner keeps authorization changes tied to the selected institution, even during search", async (t) => {
+  const { browser, baseUrl } = await launchAdminBrowser(t, { platformOwner: true });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const organizations = [fixtureOrganization, originalOrganization].map((row, i) => ({
+    id: row.id, name: i ? "模拟乙机构" : "模拟甲机构", slug: row.slug, status: "ACTIVE",
+    endsAt: "2032-02-08T00:00:00Z", features: ["core"], brand: {},
+  }));
+  let mutations = 0;
+  await page.route("**/api/admin/licensing/owner/organizations**", route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== "GET") {
+      mutations++;
+      return route.abort();
+    }
+    const [, id, part] = url.pathname.split("/organizations").at(-1).split("/");
+    const row = organizations.find(org => org.id === id);
+    const data = !id ? organizations.filter(org => org.name.includes(url.searchParams.get("q") || ""))
+      : !part ? { ...row, organizationId: id }
+      : part === "entry-code" ? { path: "pages/home/index", officialCodeAvailable: false } : [];
+    return route.fulfill({ json: { data } });
+  });
+  await page.goto(baseUrl + "/admin/owner");
+  await page.getByRole("button", { name: "管理模拟甲机构" }).click();
+  await page.getByRole("heading", { name: "模拟甲机构" }).waitFor();
+  await page.getByLabel("搜索机构").fill("乙");
+  await page.getByRole("button", { name: "搜索", exact: true }).click();
+  await page.getByRole("heading", { name: "模拟甲机构" }).waitFor({ state: "detached" });
+  const open = page.getByRole("button", { name: "管理模拟乙机构" });
+  await open.click();
+  await page.getByRole("heading", { name: "模拟乙机构" }).waitFor();
+  await page.getByRole("button", { name: "授权调整" }).click();
+  await page.getByRole("combobox", { name: "操作", exact: true }).selectOption("SUSPEND");
+  await page.getByLabel("操作原因").fill("模拟核对");
+  let confirmation;
+  page.once("dialog", async dialog => { confirmation = dialog.message(); await dialog.dismiss(); });
+  await page.getByRole("button", { name: "确认暂停", exact: true }).click();
+  assert.match(confirmation, /模拟乙机构.*暂停.*2032.*基础业务/s);
+  assert.equal(mutations, 0);
+  for (const width of [1365, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    if (process.env.ADMIN_NEXT_EVIDENCE_DIR) {
+      const evidence = resolve(process.env.ADMIN_NEXT_EVIDENCE_DIR);
+      await mkdir(evidence, { recursive: true });
+      await page.screenshot({ path: resolve(evidence, "owner-" + width + ".png"), fullPage: true });
+    }
+  }
+  await page.getByRole("button", { name: "返回机构列表" }).click();
+  await open.waitFor();
+});
+
+test("Microsoft YaHei takes priority across admin pages with a local OPPO Sans fallback and license link", { timeout: 90000 }, async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   const screenshots = process.env.ADMIN_WEB_FONT_EVIDENCE_DIR
@@ -335,14 +391,18 @@ test("OPPO Sans loads across admin pages, retaining the login license link and a
   try {
     await mkdir(screenshots, { recursive: true });
     await page.goto(`${baseUrl}/admin/login`, { waitUntil: "networkidle" });
-    await page.evaluate(() => document.fonts.ready);
+    const loadFallback = () => page.evaluate(async () => {
+      await document.fonts.load('400 16px "OPPO Sans 4.0"');
+      await document.fonts.ready;
+    });
+    await loadFallback();
     const loginFont = await page.evaluate(() => ({
       family: getComputedStyle(document.body).fontFamily,
       loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
       faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
       attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
     }));
-    assert.match(loginFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.match(loginFont.family, /^"Microsoft YaHei".*"OPPO Sans 4\.0"/u);
     assert.equal(loginFont.loaded, true, "Standalone admin login must load the local OPPO Sans font.");
     assert.ok(loginFont.faces.includes("loaded"), "Standalone admin login must finish loading the bundled OPPO Sans face.");
     assert.equal(loginFont.attribution, true, "Standalone admin login must link to its font attribution and license.");
@@ -350,14 +410,14 @@ test("OPPO Sans loads across admin pages, retaining the login license link and a
 
     await page.goto(`${baseUrl}/admin/institution`, { waitUntil: "load" });
     await page.getByRole("heading", { name: "校区概览", exact: true }).waitFor();
-    await page.evaluate(() => document.fonts.ready);
+    await loadFallback();
     const workspaceFont = await page.evaluate(() => ({
       family: getComputedStyle(document.body).fontFamily,
       loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
       faces: Array.from(document.fonts).filter((face) => face.family === "OPPO Sans 4.0").map((face) => face.status),
       attribution: Boolean(document.querySelector('a[href="/web/visitor/terms"]')),
     }));
-    assert.match(workspaceFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.match(workspaceFont.family, /^"Microsoft YaHei".*"OPPO Sans 4\.0"/u);
     assert.equal(workspaceFont.loaded, true, "Admin workspace must load the local OPPO Sans font.");
     assert.ok(workspaceFont.faces.includes("loaded"), "Admin workspace must finish loading the bundled OPPO Sans face.");
     assert.equal(workspaceFont.attribution, false, "The approved admin workspace omits the public footer; the standalone login retains the license link.");
@@ -371,11 +431,12 @@ test("OPPO Sans loads across admin pages, retaining the login license link and a
     assert.match(license.text, /Copyright 2024 Guangdong OPPO Mobile Telecommunications Corp\., Ltd\./u);
     await page.screenshot({ path: resolve(screenshots, "admin-workspace-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
+    await loadFallback();
     const mobileFont = await page.evaluate(() => ({
       family: getComputedStyle(document.body).fontFamily,
       loaded: document.fonts.check('400 16px "OPPO Sans 4.0"'),
     }));
-    assert.match(mobileFont.family, /^"OPPO Sans 4\.0"/u);
+    assert.match(mobileFont.family, /^"Microsoft YaHei".*"OPPO Sans 4\.0"/u);
     assert.equal(mobileFont.loaded, true, "Admin workspace must retain OPPO Sans on mobile.");
     await page.screenshot({ path: resolve(screenshots, "admin-workspace-mobile.png"), fullPage: true });
   } finally {
@@ -418,7 +479,7 @@ test("Tongxin workbench presents the school brand, left-aligned search and inter
   const mobile = await search.boundingBox();
   const bar = await page.locator(".admin-workspace-bar").boundingBox();
   assert.ok(mobile && bar && mobile.x - bar.x <= 25, "Mobile search aligns to the workspace bar's left padding");
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "内部管理", exact: true }).click();
   const historyResponse = page.waitForResponse(response =>
@@ -441,25 +502,49 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   page.on("pageerror", (error) => errors.push(error.message));
   let bindingReads = 0;
   let empty = false;
+  let urgent = false;
+  await page.route("**/api/admin/directory/campuses", route => route.fulfill({ json: { data: { campus_id: fixtureCampusId } } }));
+  const summary = (route, waiting) => {
+    assert.equal(route.request().headers()["x-workbench-summary"], "counts");
+    return route.fulfill({ json: { data: { waiting, publish: 0, oldest: null } } });
+  };
+  await page.route("**/api/admin/identity/campuses", route => route.fulfill({
+    json: { data: { campuses: [
+      { id: fixtureCampusId, tenant_id: originalOrganization.id, name: "模拟东校区" },
+      { id: "00000000-0000-4000-8000-000000000066", tenant_id: originalOrganization.id, name: "模拟西校区" },
+    ], selected_id: fixtureCampusId } },
+  }));
+  for (const path of ["staff/care-records", "staff/notices/review", "supply-requests", "community", "daily-reports", "student-transfers"]) {
+    await page.route("**/api/admin/" + path, route => summary(route, 0));
+  }
+  await page.route("**/api/admin/pickup-exceptions", route => summary(route, urgent ? 1 : 0));
   await page.route("**/api/admin/staff/guardian-binding/applications", (route) => {
     bindingReads++;
-    return route.fulfill({ json: { data: empty ? [] : [{ id: "synthetic-pending" }] } });
+    return summary(route, empty ? 0 : 1);
   });
   await page.route("**/api/admin/staff/leave-requests", (route) =>
-    route.fulfill({ json: { data: empty ? [] : [{ id: "leave-1" }, { id: "leave-2" }] } }));
-  await page.route("**/api/admin/student-transfers", (route) => route.fulfill({
-    json: { data: { canReview: true, canRequest: false, students: [], destinationClasses: [], requests: [] } },
-  }));
+    summary(route, empty ? 0 : 2));
   await page.goto(baseUrl + "/admin/workbench");
   const pending = page.getByRole("region", { name: "审核待办", exact: true });
   const quickLinks = page.getByRole("region", { name: "常用工作", exact: true });
   await pending.getByText("共 3 项待处理").waitFor();
-  await pending.getByText("1 类暂无待办").waitFor();
+  await pending.getByText("7 类暂无待办").waitFor();
+  const start = page.getByRole("link", { name: "开始处理" });
+  assert.equal(await start.getAttribute("href"), "/admin/leave-review");
+  await page.getByRole("combobox", { name: "当前校区" }).waitFor();
+  const hero = page.locator("[data-page-hero]");
+  assert.match(await hero.evaluate(node => getComputedStyle(node, "::after").backgroundImage), /reading\.webp/);
   assert.match(await pending.getByRole("listitem").first().innerText(), /请假审核/);
   const refresh = pending.getByRole("button", { name: "刷新待办", exact: true });
   assert.equal(await pending.getByRole("link", { name: "去处理，请假审核" }).getAttribute("href"), "/admin/leave-review");
+  const illustration = await hero.evaluate(node => {
+    const style = getComputedStyle(node, "::after");
+    return { width: Number.parseFloat(style.width), direction: getComputedStyle(node).flexDirection };
+  });
+  assert.equal(illustration.direction, "row");
+  assert.ok(illustration.width >= 220 && illustration.width <= 310);
   const originalSize = page.viewportSize();
-  for (const width of [1365, 390, 320]) {
+  for (const width of [1365, 1280, 1024, 900, 768, 600, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     if (width < 900) {
       await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
@@ -467,7 +552,8 @@ test("workbench keeps square actions usable on narrow screens and retries only u
       const bar = await page.locator(".mobile-navigation-bar").boundingBox();
       assert.ok(message.y >= bar.y && message.y + message.height <= bar.y + bar.height);
     }
-    for (const region of [pending, quickLinks]) {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    for (const region of [hero, pending, quickLinks]) {
       assert.deepEqual(await region.evaluate((node) => {
         const elements = [node, ...node.querySelectorAll("button, a, summary")];
         return elements.filter((item) => getComputedStyle(item).borderRadius !== "0px").map((item) => item.tagName);
@@ -476,7 +562,7 @@ test("workbench keeps square actions usable on narrow screens and retries only u
     }
     const columns = await quickLinks.getByRole("link").evaluateAll((links) =>
       new Set(links.map((link) => link.getBoundingClientRect().left)).size);
-    assert.equal(columns, width > 600 ? 4 : 2);
+    assert.equal(columns, (await quickLinks.boundingBox()).width >= 828 ? 4 : 2);
     if (process.env.ADMIN_NEXT_EVIDENCE_DIR) {
       const evidence = resolve(process.env.ADMIN_NEXT_EVIDENCE_DIR);
       await mkdir(evidence, { recursive: true });
@@ -484,11 +570,17 @@ test("workbench keeps square actions usable on narrow screens and retries only u
     }
   }
   await page.setViewportSize(originalSize);
+  urgent = true;
+  await refresh.click();
+  await pending.getByText("共 4 项待处理").waitFor();
+  assert.equal(await start.getAttribute("href"), "/admin/pickup-review");
+  urgent = false;
   await page.route("**/api/admin/staff/leave-requests", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await refresh.click();
   const retry = pending.getByRole("button", { name: "重试，请假审核" });
   await retry.waitFor();
   await pending.getByRole("link", { name: "去处理，家长关系审核" }).waitFor();
+  await pending.getByText("已读取 1 项待处理").waitFor();
   const beforeRetry = bindingReads;
   await retry.click();
   await pending.getByRole("link", { name: "去处理，请假审核" }).waitFor();
@@ -499,8 +591,23 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   assert.equal(await pending.getByText("家长关系审核").count(), 0);
   empty = true;
   await refresh.click();
-  await pending.getByText("当前暂无待办").click();
-  assert.equal(await pending.getByRole("link").count(), 3);
+  await pending.getByText("查看全部审核入口").click();
+  assert.equal(await pending.getByRole("link").count(), 9);
+  assert.equal(await start.count(), 0);
+  await page.route("**/api/admin/daily-reports", route => route.fulfill({ json: { data: {} } }), { times: 1 });
+  await refresh.click();
+  await pending.getByRole("button", { name: "重试，老师工作日报" }).waitFor();
+  await hero.getByText("部分待办读取失败").waitFor();
+  assert.equal(await hero.getByText("暂无待办").count(), 0);
+  const campus = page.getByRole("combobox", { name: "当前校区" });
+  const draft = page.getByLabel("校区名称", { exact: true });
+  let confirmation;
+  await draft.fill("模拟待建校区");
+  page.once("dialog", async dialog => { confirmation = dialog.message(); await dialog.dismiss(); });
+  await campus.selectOption({ label: "模拟西校区" });
+  assert.match(confirmation, /未保存/);
+  assert.equal(await campus.inputValue(), fixtureCampusId);
+  assert.equal(await draft.inputValue(), "模拟待建校区");
   assert.deepEqual(errors, []);
 });
 
@@ -744,10 +851,10 @@ test("institution administrators can create, suspend, and restore managed accoun
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileState = await page.evaluate(() => ({
-      width: innerWidth,
+      width: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       layoutClass: document.querySelector(".admin-layout").className,
-      mobileQuery: matchMedia("(max-width: 760px)").matches,
+      mobileQuery: window.matchMedia("(max-width: 760px)").matches,
       menuWidth: document.querySelector(".nav-toggle").getBoundingClientRect().width,
     }));
     assert.equal(mobileState.width, 390);
@@ -898,7 +1005,7 @@ test("invited login returns reviewers to the original page and rejects unsafe de
         }
         assert.equal(await page.getByRole("navigation", { name: "当前位置" }).locator('a[href="/home"]').count(), 1);
         assert.equal(
-          await page.getByText("无法登录？请联系所在机构管理员核对账号状态或重置密码。", { exact: true }).count(),
+          await page.getByText("无法登录？请联系机构管理员核对账号或重置密码。", { exact: true }).count(),
           1,
         );
         await page.locator("#admin-login-username").fill("reviewer-demo");
@@ -1086,7 +1193,6 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   let diagnosticSequence = 0;
   const externalRequests = [];
   let expectedMembership503ConsoleError = false;
-  let expectedMembership503Responses = 0;
   let expectedMonthlyFeedback503ConsoleError = false;
   let expectedMonthlyFeedback503Responses = 0;
   let expectedMonthlyFeedback409ConsoleError = false;
@@ -1361,12 +1467,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     };
     return Object.hasOwn(payloads, pathname) ? fulfillJson(route, { data: payloads[pathname] }) : route.fallback();
   });
-  for (const endpoint of ["guardian-binding/applications", "leave-requests"]) {
-    await page.route("**/api/admin/staff/" + endpoint, (route) =>
-      new URL(page.url()).pathname === "/admin/workbench"
-        ? fulfillJson(route, { data: [{ id: "synthetic-pending" }] })
-        : route.fallback());
-  }
+  const workbenchQueues = [
+    "/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests",
+    "/api/admin/student-transfers", "/api/admin/daily-reports", "/api/admin/staff/care-records",
+    "/api/admin/staff/notices/review", "/api/admin/pickup-exceptions", "/api/admin/supply-requests", "/api/admin/community",
+  ];
   await page.route("**/api/admin/fees/collections", (route) =>
     fulfillJson(route, { data: null }));
   const classRows = [];
@@ -1386,7 +1491,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   });
   await page.route("**/api/admin/identity/campuses",route=>fulfillJson(route,{data:{campuses:[communityCampus],selected_id:communityCampus.id}}));
   await page.route("**/api/admin/identity/**",async route=>{
-    const u=new URL(route.request().url()),method=route.request().method();
+    const u=new URL(route.request().url());
     if(u.pathname==="/api/admin/identity/account"){
       if(["/admin/accounts","/admin/account"].includes(new URL(page.url()).pathname))return fulfillJson(route,{error:{code:"UNAUTHENTICATED"}},401);
       return fulfillJson(route,{data:{actor_id:reviewerId,username:"qa.admin",display_name:"虚构管理员",account_status:"ACTIVE",memberships:[{tenant_id:communityCampus.tenant_id,campus_ids:[communityCampus.id],status:"ACTIVE",capabilities:["memberships:manage"]}]}});
@@ -1568,8 +1673,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     ["/admin/licensing", ["/api/admin/licensing/history"]],
     ["/admin/points", ["/api/admin/directory", "/api/admin/directory/points"]],
     ["/admin/workbench", [
-      "/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests",
-      "/api/admin/student-transfers", "/api/admin/directory/campuses",
+      ...workbenchQueues, "/api/admin/directory/campuses",
     ]],
     ["/admin/home-content", ["/api/admin/content", "/api/admin/content/gallery", "/api/admin/content/introductions"]],
   ].map(([route, endpoints]) => [baseUrl + route, endpoints.map((endpoint) => baseUrl + endpoint)]));
@@ -1960,7 +2064,6 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       if (url.pathname === "/local/memberships" && method === "GET" && failNextMembershipRead) {
         failNextMembershipRead = false;
         expectedMembership503ConsoleError = true;
-        expectedMembership503Responses += 1;
         return fulfillJson(route, { error: { code: "UNAVAILABLE" } }, 503);
       }
       if (url.pathname === "/local/memberships" && method === "GET")
@@ -2177,7 +2280,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       externalRequests.push(url.origin);
       return route.abort();
     }
-    if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory" || url.pathname === "/api/admin/directory/classes" || url.pathname === "/api/admin/directory/classes/archive" || url.pathname === "/api/admin/directory/points" || url.pathname === "/api/admin/directory/campuses" || url.pathname === "/api/admin/fees/collections" || (new URL(page.url()).pathname === "/admin/workbench" && ["/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests"].includes(url.pathname)) || url.pathname.startsWith("/api/admin/content") || url.pathname.startsWith("/api/admin/staff-operations") || url.pathname.startsWith("/api/admin/governance/consents") || url.pathname.startsWith("/api/admin/governance/privacy-requests"))
+    if (new URL(page.url()).pathname === "/admin/workbench" && workbenchQueues.includes(url.pathname) && route.request().headers()["x-workbench-summary"] === "counts") {
+      const waiting = ["/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests"].includes(url.pathname) ? 1 : 0;
+      return fulfillJson(route, { data: { waiting, publish: 0, oldest: null } });
+    }
+    if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory" || url.pathname === "/api/admin/directory/classes" || url.pathname === "/api/admin/directory/classes/archive" || url.pathname === "/api/admin/directory/points" || url.pathname === "/api/admin/directory/campuses" || url.pathname === "/api/admin/fees/collections" || url.pathname.startsWith("/api/admin/content") || url.pathname.startsWith("/api/admin/staff-operations") || url.pathname.startsWith("/api/admin/governance/consents") || url.pathname.startsWith("/api/admin/governance/privacy-requests"))
       return route.fallback();
     return route.continue();
   });
@@ -2326,7 +2433,14 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     ];
     return checks.flatMap(([selector, backgroundSelector]) => {
       return [...panel.querySelectorAll(selector)].map((element) => {
-        const background = getComputedStyle(element.closest(backgroundSelector)).backgroundColor;
+        // A transparent heading or nested card shows its ancestor's surface, not black.
+        let surface = element.closest(backgroundSelector);
+        if (!surface) throw new Error("缺少校区概览背景容器 " + backgroundSelector);
+        while (surface && getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)")
+          surface = surface.parentElement;
+        if (!surface) throw new Error("无法确认校区概览背景色 " + selector);
+        const background = getComputedStyle(surface).backgroundColor;
+        if (!background.startsWith("rgb(")) throw new Error("需要核实半透明背景 " + background);
         const backgroundLuminance = relativeLuminance(background);
         const foregroundLuminance = relativeLuminance(getComputedStyle(element).color);
         const ratio =
@@ -4348,7 +4462,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileTopGeometry.bar.bottom, 64, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.bar.left, 0, JSON.stringify(mobileTopGeometry));
     assert.equal(mobileTopGeometry.bar.right, 390, JSON.stringify(mobileTopGeometry));
-    assert.equal(mobileTopGeometry.bar.backgroundColor, "rgb(244, 247, 237)");
+    assert.equal(mobileTopGeometry.bar.backgroundColor, "rgb(250, 250, 243)");
     assert.equal(mobileTopGeometry.bar.zIndex, "40");
     assert.ok(mobileTopGeometry.skipLink.bottom <= 0, JSON.stringify(mobileTopGeometry));
     await page.screenshot({
@@ -4390,7 +4504,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     assert.equal(mobileScrolledGeometry.barBottom, 64, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barLeft, 0, JSON.stringify(mobileScrolledGeometry));
     assert.equal(mobileScrolledGeometry.barRight, 390, JSON.stringify(mobileScrolledGeometry));
-    assert.equal(mobileScrolledGeometry.barBackground, "rgb(244, 247, 237)");
+    assert.equal(mobileScrolledGeometry.barBackground, "rgb(250, 250, 243)");
     assert.ok(
       mobileScrolledGeometry.barBottom < mobileScrolledGeometry.contentHeadingTop,
       JSON.stringify(mobileScrolledGeometry),
@@ -4550,7 +4664,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       completedSecondReadByVisit.get(start.key) > request.failureSequence;
   });
   const communityReplays = expectedReadReplays.filter(request => request.url === baseUrl + "/api/admin/community");
-  assert.ok(communityReplays.length <= 4, "only one replay for each of the four community page visits");
+  const queueReplays = communityReplays.filter(request => request.requestStart.pageUrl === baseUrl + "/admin/workbench");
+  assert.equal(new Set(communityReplays.map(request => request.requestStart.navigationSequence)).size,
+    communityReplays.length, "each visit can replay the community read only once");
+  assert.ok(queueReplays.length <= 1, "only the initial workbench queue read may replay");
+  assert.ok(communityReplays.length - queueReplays.length <= 4, "only one replay for each of the four community page visits");
   const unexpectedFailedRequests = failedRequests.filter(
     (request) =>
       !cancelledNavigationRequests.includes(request) &&

@@ -2,7 +2,7 @@
   --home-border: #dce7d3;
   --home-heading: #173b2d;
   --home-text: #506657;
-  --home-accent: #386d35;
+  --home-accent: #106149;
   --home-focus: #557f34;
   --home-tint: #edf4e3;
   --home-curve: cubic-bezier(0.23, 1, 0.32, 1);
@@ -12,91 +12,35 @@
   width: min(100%, 1120px);
 }
 
-.homeHeading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 20px 24px;
-  padding: 26px 28px 18px;
-  border: 1px solid var(--home-border);
-  border-radius: 0;
-  background: #f5f8ef;
-}
-
-.homeMain .homeHeading h1 {
-  color: var(--home-heading);
-  font-size: 2.75rem;
-  line-height: 1.2;
-}
-
-.homeIntro {
-  margin: 8px 0 0;
-  color: var(--home-text);
-  line-height: 1.65;
-}
-
-.sampleNotice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--home-text);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.sampleNotice svg,
-.quickTriangle,
-.entryTriangle,
-.entryIcon svg,
-.homeAction svg {
-  flex: none;
-}
-
 .quickLinks {
   display: flex;
-  grid-column: 1 / -1;
+  gap: 8px 22px;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--home-border);
+  margin-bottom: 20px;
+  border-block-end: 1px solid var(--home-border);
 }
-
 .quickLinks a {
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
-  gap: 10px;
-  padding: 7px 13px;
-  border: 1px solid var(--home-border);
-  border-radius: 0;
-  background: #fff;
-  color: var(--home-accent);
-  font-size: 0.9375rem;
-  font-weight: 700;
+  min-height: 46px;
+  gap: 7px;
+  font-weight: 600;
   text-decoration: none;
-  transition: background-color 150ms var(--home-curve);
+  color: var(--home-accent);
+  border-bottom: 3px solid transparent;
 }
-
-.quickLinks a:hover {
-  background: var(--home-tint);
+.quickLinks a:hover, .quickLinks a:focus-visible { border-bottom-color: currentColor; }
+.quickTriangle { rotate: 180deg; }
+.more { width: 100%; }
+.more summary {
+  width: fit-content;
+  color: #315446;
+  font-weight: 600;
+  line-height: 44px;
+  cursor: pointer;
 }
-
-.quickTriangle {
-  rotate: 180deg;
-}
-
-.serviceNavigation {
-  margin-block: 20px 24px;
-}
-
-.serviceNavigation h2 {
-  margin: 0 0 10px;
-  color: var(--home-heading);
-  font-size: 1.375rem;
-  line-height: 1.4;
-}
-
+.more .entryCard { min-height: 50px; font-size: .95rem; color: #184437; }
+.more .entryCard svg { color: #106149; }
 .entryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -142,37 +86,15 @@
   background: #f7faef;
 }
 
-.entryIcon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--home-accent);
-  background: var(--home-tint);
-}
-
-.entryText {
-  display: grid;
-  gap: 3px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.entryText > span {
-  color: var(--home-text);
-  font-size: 0.875rem;
-}
-
 .entryTriangle {
   rotate: 90deg;
   color: var(--home-accent);
-  transition: transform 150ms var(--home-curve);
+  transition: translate 150ms var(--home-curve);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .entryCard:hover .entryTriangle {
-    transform: translateX(2px);
+    translate: 2px 0;
   }
 }
 
@@ -314,22 +236,6 @@
 .homeAction {
   justify-content: center;
   gap: 8px;
-  transition:
-    transform 150ms var(--home-curve),
-    background-color 150ms var(--home-curve),
-    border-color 150ms var(--home-curve);
-}
-
-.homeMain .homeAction[data-variant="primary"] {
-  background-color: #497722;
-}
-
-.homeMain .homeAction[data-variant="primary"]:hover:not(:disabled) {
-  background-color: var(--home-accent);
-}
-
-.homeAction:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 .pendingIcon {
@@ -486,16 +392,7 @@
 }
 
 @media (max-width: 700px) {
-  .homeHeading {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 11px;
-    padding: 18px 16px 14px;
-  }
-
-  .homeMain .homeHeading h1 {
-    font-size: 2rem;
-  }
-
+  .quickLinks { column-gap: 8px; }
   .quickLinks a {
     gap: 5px;
     padding-inline: 7px;
@@ -507,26 +404,7 @@
     column-gap: 12px;
   }
 
-  .entryCard {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 103px;
-    align-content: start;
-    gap: 6px 8px;
-  }
-
-  .entryIcon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .entryText {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .entryText > span {
-    font-size: 0.8125rem;
-  }
+  .more .entryCard { grid-template-columns: auto 1fr auto; gap: 6px; padding-inline: 0; }
 }
 
 @media (max-width: 640px) {
@@ -546,11 +424,6 @@
   .entryTriangle,
   .homeAction {
     transition: none;
-  }
-
-  .entryCard:hover .entryTriangle,
-  .homeAction:active:not(:disabled) {
-    transform: none;
   }
 
   .pendingIcon {

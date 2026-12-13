@@ -185,7 +185,7 @@ test("home route opens the notice page and real buttons complete read then ackno
     ["POST", `/parent/notices/${id}/read`, { version: 2 }],
     ["POST", `/parent/notices/${id}/ack`, { version: 2 }],
   ]);
-  page.click("‹ 返回家长首页");
+  page.click("返回家长首页");
   assert.deepEqual(page.routes, ["/pages/parent/home/index"]);
 });
 

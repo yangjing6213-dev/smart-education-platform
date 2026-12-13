@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { chromium, request } from "playwright";
 
 const root = resolve(import.meta.dirname, "../../..");
-const run = resolve(root, "artifacts/rc-a1652/run/campus-switch-fix");
+const run = process.env.CAMPUS_TEST_RUN ?? resolve(root, "artifacts/rc-a1652/run/campus-switch-fix");
 const fixture = JSON.parse(await readFile(process.env.CAMPUS_FIX_MANIFEST ?? resolve(run, "fixture.json"), "utf8"));
 assert.equal(fixture.databasePort, 56542);
 const credentials = JSON.parse(await readFile(fixture.credentialsRef, "utf8"));
@@ -52,7 +52,7 @@ try {
     await choose(page, "#managed-account-campus", campus.id); await ready(page);
     const options = await page.locator("#managed-account-campus option").evaluateAll(els => els.filter(e => e.value).map(e => e.textContent));
     assert.deepEqual(options, fixture.campuses.map(c => c.name));
-    assert.equal(await page.locator(".admin-sidebar [aria-label='当前校区']").inputValue(), campus.id);
+    assert.equal(await page.locator(".admin-workspace-bar [aria-label='当前校区']").inputValue(), campus.id);
     const directory = await read(page, "/api/admin/directory");
     assert.equal(directory.campus.id, campus.id);
     assert.deepEqual(directory.classes.map(c => c.name), [campus.classRef]);
@@ -64,18 +64,38 @@ try {
     await page.getByLabel("登录用户名", { exact: true }).fill(username);
     await page.getByLabel("显示姓名", { exact: true }).fill("虚构" + campus.name + "新账号");
     await page.getByLabel("初始密码", { exact: true }).fill(password);
-    if (role === "STAFF") await page.getByRole("checkbox", { name: campus.classRef, exact: true }).check();
+    if (role === "STAFF") await page.locator("#managed-account-staff-start").fill("2026-12-01");
     if (role === "GUARDIAN") {
       assert.equal(await page.getByLabel("绑定学生", { exact: true }).locator("option").count(), 2);
       await page.getByLabel("绑定学生", { exact: true }).selectOption(campus.studentId);
       await page.getByLabel("与学生的关系（可自定义）", { exact: true }).fill("合成监护人");
       await page.getByLabel("家长联系电话", { exact: true }).fill("00000000");
-      await page.getByRole("checkbox").check();
+      const consent = page.getByRole("checkbox", { name: /我已核对学生与监护人关系/ });
+      const bounds = await consent.evaluate(el => {
+        const box = el.getBoundingClientRect(), label = el.parentElement.getBoundingClientRect();
+        return { width: box.width, height: box.height, vertical: Math.abs(box.top + box.height / 2 - label.top - label.height / 2) };
+      });
+      assert.ok(bounds.width === 20 && bounds.height === 20 && bounds.vertical <= 3);
+      await consent.check();
     }
     const saving = page.waitForResponse(r => new URL(r.url()).pathname === "/api/admin/identity/managed-accounts" && r.request().method() === "POST");
     await page.getByRole("button", { name: "创建账号", exact: true }).click();
     const saved = await saving; assert.equal(saved.status(), 201); statuses.push({ campus: campus.name, create: 201, role });
     const account = (await saved.json()).data; createdAccounts.push({ id: account.actor_id, campus: campus.id }); await page.locator('[data-managed-account="' + account.actor_id + '"]').waitFor();
+    if (role === "STAFF") {
+      await page.goto(origin + "/admin/classes");
+      const row = page.locator("tr[data-class-ref]").filter({ hasText: campus.classRef });
+      await row.getByRole("button", { name: "编辑班级", exact: true }).click();
+      const form = page.locator(".workspace-edit-form");
+      const teacher = form.getByRole("checkbox", { name: "虚构" + campus.name + "新账号", exact: true });
+      assert.equal(await teacher.isChecked(), false);
+      await teacher.check();
+      await form.getByRole("button", { name: "保存", exact: true }).click();
+      await form.waitFor({ state: "detached" });
+      await row.getByText("虚构" + campus.name + "新账号", { exact: false }).waitFor();
+      await page.goto(origin + "/admin/accounts"); await ready(page);
+      assert.equal(await page.locator("#managed-account-campus").inputValue(), campus.id);
+    }
     const client = await request.newContext({ baseURL: origin, extraHTTPHeaders: { origin } });
     try {
       assert.equal((await client.post("/api-local/identity/login", { data: { username, password } })).status(), 200);
@@ -91,28 +111,47 @@ try {
   checks.push("all five campus account/class/student lists, three account roles created in chosen campus and fresh-session exact membership/binding readback");
   phase = "teacher-filter-and-sidebar";
   await page.goto(origin + "/admin/staff"); await ready(page);
-  assert.equal(await page.getByLabel("角色", { exact: true }).inputValue(), "STAFF");
-  assert.equal(await page.getByLabel("角色", { exact: true }).isDisabled(), true);
+  assert.equal(new URL(page.url()).pathname, "/admin/accounts");
+  assert.deepEqual(await page.locator("#managed-account-role option").evaluateAll(rows => rows.map(el => el.value)), ["GUARDIAN","STAFF","INSTITUTION_ADMIN"]);
+  for (const name of ["老师", "家长", "机构管理员"]) {
+    await page.getByRole("region", { name, exact: true }).waitFor();
+  }
   assert.equal(await page.locator("#managed-account-campus option").count(), 6);
   await choose(page, "#managed-account-campus", fixture.campuses[0].id); await ready(page);
+  const teachers = page.getByRole("region", { name: "老师", exact: true });
+  assert.equal(await teachers.locator('[data-managed-account="' + createdAccounts[0].id + '"]').count(), 1);
+  for (const name of ["家长", "机构管理员"]) {
+    assert.equal(await page.getByRole("region", { name, exact: true }).locator('[data-managed-account="' + createdAccounts[0].id + '"]').count(), 0);
+  }
   const firstCampusIds = (await read(page, "/api/admin/identity/managed-accounts?tenant_id=" + fixture.tenantId)).map(a => a.actor_id);
   assert(createdAccounts.filter(a => a.campus === fixture.campuses[0].id).every(a => firstCampusIds.includes(a.id)));
   assert(createdAccounts.filter(a => a.campus !== fixture.campuses[0].id).every(a => !firstCampusIds.includes(a.id)));
   await page.goto(origin + "/admin/account"); await page.getByText("账号资料已加载。", { exact: true }).waitFor();
-  assert.equal(await page.locator(".admin-main [data-campus-selector]").count(), 0);
-  assert.equal(await page.locator(".admin-sidebar [data-campus-selector]").count(), 1);
+  await page.locator(".admin-workspace-bar [data-campus-selector]").waitFor();
+  assert.equal(await page.locator(".admin-sidebar [data-campus-selector]").count(), 0);
+  assert.equal(await page.locator("[data-campus-selector]").count(), 1);
   for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    const bar = await page.locator(".admin-workspace-bar").boundingBox();
+    const campus = await page.locator(".admin-current-campus select").boundingBox();
+    assert.ok(campus && bar && campus.y >= bar.y && campus.y + campus.height <= bar.y + bar.height);
+    assert.ok(campus.x >= bar.x && campus.x + campus.width <= bar.x + bar.width);
     if (width === 390) {
       await page.getByRole("button", { name: "打开菜单", exact: true }).click();
       await page.waitForFunction(() => document.querySelector(".admin-sidebar").getBoundingClientRect().left >= 0);
     }
-    const metrics = await page.evaluate(() => { const aside = document.querySelector(".admin-sidebar").getBoundingClientRect(), selector = document.querySelector(".admin-sidebar-campus").getBoundingClientRect(), nav = document.querySelector("#admin-navigation").getBoundingClientRect(); return { bottom: selector.bottom, asideBottom: aside.bottom, navBottom: nav.bottom, selectorTop: selector.top, overflow: document.documentElement.scrollWidth > window.innerWidth }; });
-    assert(metrics.bottom <= metrics.asideBottom && metrics.navBottom <= metrics.selectorTop && !metrics.overflow);
+    const metrics = await page.evaluate(() => {
+      const aside = document.querySelector(".admin-sidebar").getBoundingClientRect();
+      const nav = document.querySelector("#admin-navigation").getBoundingClientRect();
+      return { bottom: nav.bottom, asideBottom: aside.bottom, right: aside.right, overflow: document.documentElement.scrollWidth > window.innerWidth };
+    });
+    assert(metrics.bottom <= metrics.asideBottom && !metrics.overflow);
+    if (width === 390) assert.ok(await page.locator(".admin-main").evaluate(el => el.inert));
+    else assert.ok(metrics.right <= campus.x);
     await page.screenshot({ path: resolve(run, "sidebar-" + width + ".png") });
     if (width === 390) { await page.getByRole("button", { name: "关闭菜单", exact: true }).click(); }
   }
-  checks.push("teacher-only account page has five campus choices; selector appears only at sidebar bottom; account status completes; 1366/390px no overlap or overflow");
+  checks.push("staff shortcut opens grouped accounts with five campus choices and role isolation; selector appears only in the workspace header; account status completes; 1366/390px no overlap or overflow");
   phase = "failure-retry-and-boundaries";
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.route("**/api/admin/identity/campus", r => r.fulfill({ status: 503, contentType: "application/json", body: '{"error":{"code":"TEMPORARY_UNAVAILABLE"}}' }));
@@ -120,7 +159,7 @@ try {
   await page.getByRole("alert").getByText("校区选择暂时无法保存，请重试。", { exact: true }).waitFor();
   assert.equal(await page.getByLabel("当前校区", { exact: true }).inputValue(), fixture.campuses[0].id);
   await page.unroute("**/api/admin/identity/campus");
-  await choose(page, ".admin-sidebar [aria-label='当前校区']", fixture.campuses[1].id);
+  await choose(page, ".admin-workspace-bar [aria-label='当前校区']", fixture.campuses[1].id);
   await page.getByText("账号资料已加载。", { exact: true }).waitFor();
   assert.equal((await read(page, "/api/admin/directory")).campus.id, fixture.campuses[1].id);
   const limited = await login("limited"); await limited.goto(origin + "/admin/accounts"); await ready(limited);
@@ -128,7 +167,7 @@ try {
   const denied = await limited.request.post(origin + "/api/admin/identity/campus", { headers: { origin }, data: { campus_id: fixture.campuses[1].id } }); assert.equal(denied.status(), 403);
   const cross = await page.request.post(origin + "/api/admin/identity/campus", { headers: { origin: "https://untrusted.invalid" }, data: { campus_id: fixture.campuses[2].id } }); assert.equal(cross.status(), 403);
   checks.push("one simulated 503 preserves old campus and retry succeeds; single-campus administrator cannot acquire another campus; cross-origin switch403");
-  await writeFile(resolve(run, "browser-result.json"), JSON.stringify({ status: "PASS", at: new Date().toISOString(), checks, statuses, fixture: "new isolated PostgreSQL56542, real Nest API, HTTPS website BFF and candidate private-gateway header allowlist", businessData: "synthetic only", productionBusinessWrites: 0 }, null, 2));
+  await writeFile(resolve(run, "browser-result.json"), JSON.stringify({ status: "PASS", at: new Date().toISOString(), checks, statuses, fixture: "new isolated PostgreSQL56542, real Nest API, local website BFF and HTTPS private-gateway header allowlist", businessData: "synthetic only", productionBusinessWrites: 0 }, null, 2));
   console.log("PASS five-campus account creation, scope persistence, responsive sidebar and failure recovery.");
 } catch (e) {
   let error = String(e.stack ?? e); for (const secret of [...secrets, ...Object.values(credentials.accounts).map(a => a.password)]) error = error.replaceAll(secret, "[REDACTED]");

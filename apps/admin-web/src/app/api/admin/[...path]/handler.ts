@@ -1,3 +1,4 @@
+import { queueSummary } from "../../../admin/workbench/queue-summary.ts";
 import { parseDailyReportFields } from "../../../../../../../packages/contracts/src/report-fields.ts";
 import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
@@ -2163,8 +2164,15 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   return json(safePayload, upstream.status, responseHeaders);
 }
 
-export function GET(request: Request, context: RouteContext): Promise<Response> {
-  return handle(request, context);
+export async function GET(request: Request, context: RouteContext): Promise<Response> {
+  const response = await handle(request, context);
+  if (!response.ok || request.headers.get("x-workbench-summary") !== "counts") return response;
+  const endpoint = (await context.params).path.join("/");
+  const payload: unknown = await response.json().catch(() => undefined);
+  const summary = isRecord(payload) ? queueSummary(endpoint, payload.data) : undefined;
+  if (summary === "FORBIDDEN") return error(403, "FORBIDDEN", "当前账号没有此项审核权限。");
+  if (!summary) return error(502, "INVALID_API_RESPONSE", "暂时无法核对审核数量。");
+  return json({data: summary});
 }
 
 export function POST(request: Request, context: RouteContext): Promise<Response> {

@@ -402,7 +402,7 @@ export function StaffCarePanel() {
                         </button>
                       ) : null}
                       {canWithdraw ? (
-                        <button
+                        <button data-action-kind="danger"
                           className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
                           data-staff-care-action="withdraw"
                           onClick={() => {
@@ -420,7 +420,7 @@ export function StaffCarePanel() {
                         </button>
                       ) : null}
                       {canRevokePublication ? (
-                        <button
+                        <button data-action-kind="danger"
                           className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
                           data-staff-care-action="revoke-publication"
                           onClick={() => {

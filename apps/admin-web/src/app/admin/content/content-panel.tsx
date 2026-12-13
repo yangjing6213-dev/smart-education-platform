@@ -443,7 +443,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
             我已核对本次操作及内容使用范围
           </label>
           <div className={styles.actions}>
-            <button
+            <button data-action-kind={["ARCHIVE", "REVOKE", "SOFT_DELETE", "UNPUBLISH"].includes(confirmation.action) ? "destructive" : "primary"}
               type="button"
               disabled={busy || !confirmed}
               onClick={() => void confirm()}
@@ -498,7 +498,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                   onChange={(e) => setExpiry(e.target.value)}
                 />
               </label>
-              <button type="submit" disabled={busy || !file || !title.trim()}>
+              <button data-action-kind="upload" type="submit" disabled={busy || !file || !title.trim()}>
                 上传并保存
               </button>
             </form>
@@ -574,7 +574,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                       编辑名称与有效期
                     </button>
                     {row.state === "PENDING" ? (
-                      <button
+                      <button data-action-kind="primary"
                         disabled={busy}
                         type="button"
                         onClick={() =>
@@ -596,7 +596,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                       </button>
                     ) : (
                       <>
-                        <button
+                        <button data-action-kind="danger"
                           disabled={busy || !!row.references.length}
                           type="button"
                           onClick={() =>
@@ -605,7 +605,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                         >
                           归档
                         </button>
-                        <button
+                        <button data-action-kind="danger"
                           disabled={busy || !!row.references.length}
                           type="button"
                           onClick={() =>
@@ -617,7 +617,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                       </>
                     )}
                     {row.state !== "DELETED" ? (
-                      <button
+                      <button data-action-kind="danger"
                         disabled={busy || !!row.references.length}
                         type="button"
                         onClick={() =>
@@ -706,7 +706,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
             <div className={styles.row}>
               <h2>学园动态</h2>
               {mode === "activities" ? (
-                <button
+                <button data-action-kind="create"
                   type="button"
                   disabled={busy || dirty}
                   onClick={newActivity}
@@ -761,7 +761,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                         编辑草稿
                       </button>
                     ) : null}
-                    <button
+                    <button data-action-kind="primary"
                       disabled={
                         busy ||
                         dirty ||
@@ -776,7 +776,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                       核对并发布
                     </button>
                     {row.status === "PUBLISHED" ? (
-                      <button
+                      <button data-action-kind="danger"
                         disabled={busy || dirty}
                         type="button"
                         onClick={() =>
@@ -897,7 +897,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                         {data.media.find((m) => m.id === image.id)?.title ??
                           "素材暂不可用"}
                       </span>
-                      <button
+                      <button data-action-kind="danger"
                         type="button"
                         onClick={() =>
                           update(

@@ -90,7 +90,7 @@ test("parent pickup actions send selected version and return only credential dat
   };
   const input = {
     bindingId,
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "TEMPORARY",
     startDate: "2026-10-25",
     endDate: "2026-10-25",
@@ -119,7 +119,7 @@ test("staff preview returns only labels and confirmation requires all three chec
   const post = async (path, body) => {
     calls.push({ path, body });
     return path.endsWith("/preview")
-      ? { studentLabel: "合成学生甲", classLabel: "合成班级甲", recipientLabel: "示例接送人甲" }
+      ? { studentLabel: "合成学生甲", classLabel: "合成班级甲", recipientLabel: "合成监护人", expiresAt: "2099-01-01T00:00:00.000Z" }
       : { id, status: "COMPLETED" };
   };
 
@@ -133,7 +133,8 @@ test("staff preview returns only labels and confirmation requires all three chec
   assert.deepEqual(preview, {
     studentLabel: "合成学生甲",
     classLabel: "合成班级甲",
-    recipientLabel: "示例接送人甲",
+    recipientLabel: "合成监护人",
+    expiresAt: "2099-01-01T00:00:00.000Z",
   });
   assert.deepEqual(completed, { id, status: "COMPLETED" });
   assert.deepEqual(calls, [
@@ -173,4 +174,22 @@ test("pickup client rejects malformed or over-shared service responses and inval
     pickup.previewStaffPickupCredential(async () => ({}), "short"),
     /凭证/u,
   );
+});
+
+test("legacy pickup recipients remain read only and a preview needs a valid expiry", async () => {
+  let writes = 0;
+  await assert.rejects(pickup.createParentPickupAuthorization(async () => { writes++; }, {
+    bindingId, recipient: "pickup-alpha", type: "TEMPORARY", startDate: "2026-10-25",
+    endDate: "2026-10-25", startTime: "15:00", endTime: "19:00",
+  }));
+  assert.equal(writes, 0);
+  await assert.rejects(pickup.previewStaffPickupCredential(async () => ({
+    studentLabel: "合成学生", classLabel: "合成班级", recipientLabel: "合成监护人",
+  }), credential));
+});
+
+test("接送码按北京时间展示跨日到期时刻并保留秒", () => {
+  assert.equal(pickup.pickupExpiryTime("2026-12-13T16:01:04.000Z"), "12月14日 00:01:04");
+  assert.equal(pickup.pickupExpiryTime("2026-12-13T10:08:26.000Z"), "12月13日 18:08:26");
+  assert.equal(pickup.pickupExpiryTime("invalid"), "");
 });

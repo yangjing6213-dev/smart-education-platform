@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./staff-pickup.module.css";
 import { PickupExceptionReport } from "./pickup-exception-report";
 
 type Preview = {
+  readonly credential: string;
+  readonly expiresAt: number;
   readonly studentLabel: string;
   readonly classLabel: string;
   readonly recipientLabel: string;
@@ -25,7 +27,10 @@ async function request(path: string, credential: string, checks?: Checks): Promi
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(path === "preview" ? { "x-pickup-contract": "2" } : {}),
+    },
     body: JSON.stringify({ credential, ...(checks ? { checks } : {}) }),
     signal: AbortSignal.timeout(8000),
   });
@@ -43,9 +48,11 @@ async function request(path: string, credential: string, checks?: Checks): Promi
   return payload.data;
 }
 
-function parsePreview(value: unknown): Preview | null {
+function parsePreview(value: unknown, credential: string): Preview | null {
   if (
     !record(value) ||
+    typeof value.expiresAt !== "string" ||
+    !Number.isFinite(Date.parse(value.expiresAt)) ||
     typeof value.studentLabel !== "string" ||
     typeof value.classLabel !== "string" ||
     typeof value.recipientLabel !== "string" ||
@@ -55,6 +62,8 @@ function parsePreview(value: unknown): Preview | null {
   )
     return null;
   return {
+    credential,
+    expiresAt: Date.parse(value.expiresAt),
     studentLabel: value.studentLabel,
     classLabel: value.classLabel,
     recipientLabel: value.recipientLabel,
@@ -67,64 +76,80 @@ export function StaffPickupPanel() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [checks, setChecks] = useState<Checks>(noChecks);
   const [message, setMessage] = useState("请输入家长当前展示的一次性接送凭证。");
+  const requestActive = useRef(false);
   const busy = state === "PREVIEWING" || state === "CONFIRMING";
   const allChecked = checks.student && checks.recipient && checks.authorization;
 
-  function updateCredential(value: string) {
-    setCredential(value.replace(/\s/gu, "").slice(0, 43));
-    if (state === "DONE" || state === "ERROR") {
-      setState("IDLE");
-      setPreview(null);
-      setChecks(noChecks);
-      setMessage("请输入家长当前展示的一次性接送凭证。");
-    }
+  function reset(next: State, message: string, value = "") {
+    setCredential(value);
+    setPreview(null);
+    setChecks(noChecks);
+    setState(next);
+    setMessage(message);
   }
+
+  function updateCredential(value: string) {
+    if (requestActive.current) return;
+    reset("IDLE", "请核对家长当前展示的凭证。", value.replace(/\s/gu, ""));
+  }
+
+  useEffect(() => {
+    if (state !== "READY" || !preview) return;
+    const expire = () => {
+      if (!requestActive.current && preview.expiresAt <= Date.now())
+        reset("ERROR", "凭证已过期，请让家长重新出示后核对。");
+    };
+    const timer = window.setTimeout(expire, Math.max(0, preview.expiresAt - Date.now()) + 1);
+    document.addEventListener("visibilitychange", expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", expire);
+    };
+  }, [preview, state]);
 
   async function previewCredential(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (requestActive.current) return;
     if (!TOKEN.test(credential)) {
-      setPreview(null);
-      setChecks(noChecks);
-      setState("ERROR");
-      setCredential("");
-      setMessage("凭证格式无效。请让家长重新打开接送码后再试。");
+      reset("ERROR", "凭证格式无效。请让家长重新打开接送码后再试。");
       return;
     }
-    setState("PREVIEWING");
-    setPreview(null);
-    setChecks(noChecks);
-    setMessage("正在核对凭证…");
+    requestActive.current = true;
+    reset("PREVIEWING", "正在核对凭证…", credential);
     try {
-      const value = parsePreview(await request("preview", credential));
-      if (!value) throw new Error("接送核验暂时不可用，请稍后重试。");
+      const value = parsePreview(await request("preview", credential), credential);
+      if (!value || value.expiresAt <= Date.now()) {
+        reset("ERROR", "核验未完成，凭证已过期或资料不全，请重新出示。");
+        return;
+      }
       setPreview(value);
       setState("READY");
       setMessage("请当面逐项核对以下信息，全部确认后才能记录离校。");
     } catch (error) {
-      setState("ERROR");
-      setCredential("");
-      setMessage(error instanceof Error ? error.message : "接送核验暂时不可用，请稍后重试。");
+      reset("ERROR", error instanceof Error && error.name === "Error" ? error.message : "核验连接中断，请确认网络后重试。");
+    } finally {
+      requestActive.current = false;
     }
   }
 
   async function confirmCredential() {
-    if (state !== "READY" || !preview || !TOKEN.test(credential) || !allChecked) return;
+    if (requestActive.current || state !== "READY" || !preview || !allChecked) return;
+    if (preview.credential !== credential || preview.expiresAt <= Date.now()) {
+      reset("ERROR", "凭证已更换或过期，请重新核对。");
+      return;
+    }
+    requestActive.current = true;
     setState("CONFIRMING");
     setMessage("正在提交核验结果…");
     try {
-      const result = await request("confirm", credential, checks);
-      if (!record(result) || result.status !== "COMPLETED")
-        throw new Error("核验暂未完成，请刷新后确认记录状态。");
-      setCredential("");
-      setChecks(noChecks);
-      setState("DONE");
-      setMessage("核验完成，服务端已记录学生离校。一次性凭证已清除。");
-    } catch (error) {
-      setCredential("");
-      setPreview(null);
-      setChecks(noChecks);
-      setState("ERROR");
-      setMessage(error instanceof Error ? error.message : "接送核验暂时不可用，请稍后重试。");
+      const result = await request("confirm", preview.credential, checks);
+      if (!record(result) || result.status !== "COMPLETED" || typeof result.id !== "string" || !result.id.trim())
+        throw new Error();
+      reset("DONE", "核验完成，服务端已记录学生离校。一次性凭证已清除。");
+    } catch {
+      reset("ERROR", "离校结果待核实。请先刷新到校名单核对状态，勿重复提交。");
+    } finally {
+      requestActive.current = false;
     }
   }
 
@@ -141,7 +166,6 @@ export function StaffPickupPanel() {
     >
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>接送服务 · 一次性凭证</p>
           <h2 id="staff-pickup-title">核对后确认离校</h2>
           <p>只接受家长当前有效的凭证。核验成功后，同一凭证不能重复使用。</p>
         </div>
@@ -156,7 +180,8 @@ export function StaffPickupPanel() {
               data-staff-pickup-credential
               id="staff-pickup-credential"
               inputMode="text"
-              maxLength={43}
+              disabled={busy}
+              maxLength={128}
               onChange={(event) => updateCredential(event.currentTarget.value)}
               spellCheck={false}
               type="password"
@@ -180,6 +205,7 @@ export function StaffPickupPanel() {
       {preview && state !== "ERROR" ? (
         <div className={styles.preview} data-staff-pickup-preview-state={state}>
           <h3>请当面核对</h3>
+          <p className={styles.note}>凭证有效至北京时间 {new Date(preview.expiresAt).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hourCycle: "h23" })}</p>
           <dl className={styles.details}>
             <div>
               <dt>学生</dt>
@@ -254,10 +280,6 @@ export function StaffPickupPanel() {
       {state === "DONE" ? (
         <div className={styles.successCard} data-staff-pickup-receipt>
           <h3>离校记录已完成</h3>
-          <p>
-            {preview?.studentLabel} · {preview?.classLabel}
-          </p>
-          <p>接送人：{preview?.recipientLabel}</p>
           <button
             className={styles.secondaryButton}
             onClick={() => {

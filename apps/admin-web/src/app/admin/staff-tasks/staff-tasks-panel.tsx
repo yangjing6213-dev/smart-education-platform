@@ -399,7 +399,7 @@ export function StaffTasksPanel() {
                           </>
                         ) : null}
                         {canCancel ? (
-                          <button
+                          <button data-action-kind="danger"
                             className={styles.secondaryButton}
                             data-admin-task-action="cancel"
                             onClick={() =>

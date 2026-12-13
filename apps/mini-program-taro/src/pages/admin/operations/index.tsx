@@ -315,7 +315,7 @@ export default function Page() {
           <Picker mode="date" value={to} disabled={busy} onChange={(e) => setTo(e.detail.value)}>
             <View className="ops-field">结束日期：{to}</View>
           </Picker>
-          <Button disabled={busy} onClick={() => void load()}>
+          <Button className="mini-primary" disabled={busy} onClick={() => void load()}>
             应用筛选
           </Button>
           {learning && (

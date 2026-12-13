@@ -31,5 +31,5 @@ export function DiscardDraftButton({ path, version, patch, disabled, onDiscarded
     }
   }
 
-  return <Button className={className} disabled={disabled || busy} onClick={() => void discard()}>删除草稿</Button>;
+  return <Button className={[className, "mini-danger"].filter(Boolean).join(" ")} disabled={disabled || busy} onClick={() => void discard()}>删除草稿</Button>;
 }

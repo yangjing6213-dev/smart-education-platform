@@ -2,7 +2,6 @@ import { Button, Image, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide, useRouter, useShareAppMessage } from "@tarojs/taro";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
-  applyOriginalFont,
   hasOriginalBrand,
   publicBrandImage,
   publicEntry,
@@ -29,7 +28,6 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
       const result = await publicEntry.open(next);
       if (attempt !== generation.current || !shown.current) return;
       setState(result);
-      if (result.organization?.available) applyOriginalFont(result.organization.publicRef);
       if (route === "home" && result.organization)
         void Taro.setNavigationBarTitle({ title: result.organization.name });
     }

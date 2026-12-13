@@ -357,7 +357,7 @@ export default function ParentLeavePage() {
               {request.actions.some((action) => ["withdraw", "resubmit", "acknowledge"].includes(action)) ? (
                 <View className="leave-action-row">
                   {request.actions.includes("withdraw") ? (
-                    <Button className="leave-button leave-button-secondary" disabled={!!busyId} onClick={() => void runAction(request, "withdraw")}>删除申请</Button>
+                    <Button className="leave-button leave-button-secondary mini-danger" disabled={!!busyId} onClick={() => void runAction(request, "withdraw")}>删除申请</Button>
                   ) : null}
                   {request.actions.includes("resubmit") ? (
                     <Button className="leave-button" disabled={!!busyId} onClick={() => void runAction(request, "resubmit")}>修改并重提</Button>

@@ -74,7 +74,7 @@ function RuleEditor({ view, save, busy }: Props) {
             <h2>{selected ? "编辑考勤规则" : view.campus_name + " · 新建考勤规则"}</h2>
             <p>按校区设置打卡范围。新规则最早从次日生效。</p>
           </div>
-          {selected && <button type="button" disabled={busy} onClick={() => select()}>新建考勤规则</button>}
+          {selected && <button data-action-kind="create" type="button" disabled={busy} onClick={() => select()}>新建考勤规则</button>}
         </header>
         <div className={styles.form}>
           <label>
@@ -136,8 +136,8 @@ function RuleEditor({ view, save, busy }: Props) {
               </div>
               {editable && <div className="workspace-actions">
                 <button type="button" disabled={busy} onClick={() => select(rule)}>编辑规则</button>
-                {rule.enabled !== false && <button type="button" disabled={busy} onClick={() => command("DISABLE", rule)}>停用规则</button>}
-                {scheduled && <button type="button" disabled={busy} onClick={() => command("DELETE", rule)}>删除规则</button>}
+                {rule.enabled !== false && <button data-action-kind="danger" type="button" disabled={busy} onClick={() => command("DISABLE", rule)}>停用规则</button>}
+                {scheduled && <button data-action-kind="danger" type="button" disabled={busy} onClick={() => command("DELETE", rule)}>删除规则</button>}
               </div>}
               </details>
             </article>
@@ -398,7 +398,7 @@ function RuleForm({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      <button type="submit" className="workspace-primary" disabled={locating || busy}>
+      <button data-action-kind="confirm" type="submit" className="workspace-primary" disabled={locating || busy}>
         保存规则
       </button>
     </form>
@@ -487,7 +487,7 @@ function Exceptions({ view, save, busy }: Props) {
               placeholder="例如：校区调休或老师半日请假"
             />
           </label>
-          <button className="workspace-primary">保存日历例外</button>
+          <button data-action-kind="confirm" className="workspace-primary">保存日历例外</button>
         </fieldset>
         {problem && <p role="alert">{problem}</p>}
       </form>

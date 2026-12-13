@@ -206,7 +206,7 @@ export default function Page() {
                 )}
                 {activeConsent && consent ? (
                   <>
-                    <Button
+                    <Button className="mini-danger"
                       disabled={busy}
                       onClick={() =>
                         void perform(
@@ -297,7 +297,7 @@ export default function Page() {
                 </Text>
                 {r.response && <Text className="ops-copy">机构反馈：{r.response}</Text>}
                 {["SUBMITTED", "IN_REVIEW"].includes(r.status) && (
-                  <Button
+                  <Button className="mini-danger"
                     disabled={busy}
                     onClick={() =>
                       void perform("撤回申请", "撤回尚未完成的隐私申请，不影响原有业务资料。", {

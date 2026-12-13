@@ -115,7 +115,7 @@ test("published public content works through Nest; drafts, private and other sco
   assert.doesNotMatch(home, /本页机构介绍为网站固定文案，目前不由管理后台编辑/u);
   assert.doesNotMatch(home, /页面内容均为模拟数据/u);
   assert.match(home, /class="[^"]*banner-home[^"]*"/u);
-  assert.match(home, /id="visitor-home-heading" class="visually-hidden">做有温度的教育 温暖孩子成长路/u);
+  assert.match(home, /<h1 id="visitor-home-heading">放学后，<br\/>在<em>同芯<\/em>见。<\/h1>/u);
   assert.match(home, /合成公开活动/);
   assert.doesNotMatch(
     home,
@@ -243,7 +243,7 @@ test("published public content works through Nest; drafts, private and other sco
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineHome.status, 200);
-  assert.match(await offlineHome.text(), /id="visitor-home-heading" class="visually-hidden">做有温度的教育 温暖孩子成长路/u);
+  assert.match(await offlineHome.text(), /<h1 id="visitor-home-heading">放学后，<br\/>在<em>同芯<\/em>见。<\/h1>/u);
   const unavailable = await fetch(runtime.baseUrl + "/visitor/content/synthetic-public", {
     signal: AbortSignal.timeout(5000),
   });

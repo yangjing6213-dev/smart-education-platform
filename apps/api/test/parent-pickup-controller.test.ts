@@ -120,7 +120,7 @@ test("parent pickup forwards only trusted scope and versioned operations", async
   const instance = controller(trustedAuth(), operations);
   const input = {
     bindingId: "00000000-0000-4000-8000-000000000006",
-    recipient: "pickup-alpha",
+    recipient: "guardian-self",
     type: "TEMPORARY",
     startDate: "2026-10-25",
     endDate: "2026-10-25",
@@ -176,6 +176,7 @@ test("pickup credential endpoints use trusted parent and staff scopes", async ()
         studentLabel: "模拟学生甲",
         classLabel: "模拟三年级一班",
         recipientLabel: "模拟接送人甲",
+        expiresAt: "2026-10-25T01:05:00.000Z",
       };
     },
     confirmCredential: async (context: unknown, value: unknown) => {
@@ -262,4 +263,34 @@ test("pickup credential endpoints use trusted parent and staff scopes", async ()
   await unprivileged.previewCredential({ credential }, request(), denied);
   assert.equal(denied.statusCode, 403);
   assert.equal(calls.length, 3);
+});
+
+test("pickup projects compatible data for older clients and keeps v2 fields for opted-in clients", async () => {
+  const legacyBinding = { id: ACTOR_ID, version: 1, studentId: ACTOR_ID, studentLabel: "合成学生", classLabel: "合成班级", status: "APPROVED" };
+  const binding = { ...legacyBinding, recipientLabel: "合成监护人" };
+  const legacy = { recipient: "pickup-alpha", currentlyValid: false };
+  const current = { recipient: "guardian-self", currentlyValid: true };
+  const records = [{ recipient: "已核准监护人本人" }];
+  const preview = { studentLabel: "合成学生", classLabel: "合成班级", recipientLabel: binding.recipientLabel };
+  const expiresAt = "2026-12-13T01:05:00.000Z";
+  const service = {
+    list: async () => ({ bindings: [binding], authorizations: [legacy, current], records }),
+    previewCredential: async () => ({ ...preview, expiresAt }),
+  } as unknown as ParentPickupOperations;
+  const parent = controller(trustedAuth(), service);
+  const staff = controller(trustedAuth([CAMPUS_ID], ["attendance:write"]), service);
+  for (const optIn of [false, true]) {
+    const req = request({}, optIn ? { "x-pickup-contract": "2" } : {});
+    const list = response(), check = response();
+    await parent.parentPickup(req, list);
+    await staff.previewCredential({}, req, check);
+    assert.equal(list.statusCode, 200);
+    assert.equal(check.statusCode, 200);
+    assert.deepEqual((list.body as { data: unknown }).data, {
+      bindings: [optIn ? binding : legacyBinding],
+      authorizations: optIn ? [legacy, current] : [legacy],
+      records,
+    });
+    assert.deepEqual((check.body as { data: unknown }).data, optIn ? { ...preview, expiresAt } : preview);
+  }
 });

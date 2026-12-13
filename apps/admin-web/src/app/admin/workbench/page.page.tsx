@@ -8,7 +8,11 @@ export const dynamic = "force-dynamic";
 export default function AdminWorkbenchPage() {
   return (
     <AdminShell currentPath="/admin/workbench">
-      <AdminWorkbenchPanel />
+      {(identity) => <AdminWorkbenchPanel
+        date={new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "short", timeZone: "Asia/Shanghai" }).format(new Date())}
+        healthReview={identity.healthReview} healthPublish={identity.healthPublish}
+        noticeReview={identity.noticeReview} noticePublish={identity.noticePublish}
+      />}
     </AdminShell>
   );
 }

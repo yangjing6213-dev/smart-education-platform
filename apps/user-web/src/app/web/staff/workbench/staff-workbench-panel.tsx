@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
 import { STAFF_TASK_RESULTS } from "../../../../local-synthetic/task-assignment";
 import {
@@ -46,6 +46,7 @@ function visibleSnapshot(client: InviteStaffTaskClient): InviteStaffTaskSnapshot
 
 export function StaffWorkbenchPanel() {
   const clientRef = useRef<Connection | null>(null);
+  const [revision, setRevision] = useState(0);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const identity = useWebsiteIdentity();
   const attendanceEnabled = identity?.attendanceEnabled && identity.services.some(service => service.href === "/web/staff/attendance");
@@ -107,6 +108,10 @@ export function StaffWorkbenchPanel() {
     }
   };
 
+  const taskOrder = { IN_PROGRESS: 0, CLAIMED: 0, ASSIGNED: 0, RETURNED: 1, COMPLETED: 2, CHECKED: 3, CANCELLED: 4 };
+  const urgency = { URGENT: 0, IMPORTANT: 1, NORMAL: 2 };
+  const ordered = [...snapshot.tasks].sort((a, b) =>
+    taskOrder[a.status] - taskOrder[b.status] || urgency[a.priority] - urgency[b.priority]);
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
 
   return (
@@ -118,21 +123,21 @@ export function StaffWorkbenchPanel() {
     >
       <div className={workbenchStyles.toolbar}>
         <h2 className={workbenchStyles.taskTitle} id="staff-workbench-title">
-          <ClipboardList aria-hidden="true" focusable="false" size={22} />
+          <TongxinIcon name="list" size={22} />
           我的工作任务
         </h2>
         <button
           className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
           data-staff-workbench-refresh
           disabled={busy}
-          onClick={() =>
+          onClick={() => {
+            setRevision(previous => previous + 1);
             void perform((client) =>
               client.snapshot.status === "READY" ? client.refresh() : client.restore(),
-            )
-          }
+            );
+          }}
           type="button"
         >
-          <RefreshCw aria-hidden="true" focusable="false" size={16} />
           {busy
             ? "正在更新…"
             : snapshot.status === "ERROR" ||
@@ -143,7 +148,7 @@ export function StaffWorkbenchPanel() {
         </button>
       </div>
       {attendanceEnabled && <StaffAttendanceSummary />}
-      {(snapshot.status === "READY" || snapshot.status === "ERROR") && <WorkProgress />}
+      {snapshot.status !== "DENIED" && snapshot.status !== "IDLE" && <WorkProgress revision={revision} />}
       {(busy || snapshot.status === "READY") && snapshot.message && (
         <p className={styles.status} role="status" aria-live="polite">{snapshot.message}</p>
       )}
@@ -162,7 +167,7 @@ export function StaffWorkbenchPanel() {
         <p className={styles.stateCard}>正在读取分配给你的工作任务…</p>
       ) : snapshot.tasks.length === 0 ? null : (
         <div className={styles.recordList}>
-          {snapshot.tasks.map((task, index) => {
+          {ordered.map((task, index) => {
             const claim = task.actions.includes("claim");
             const start = task.actions.includes("start");
             const complete = task.actions.includes("complete");

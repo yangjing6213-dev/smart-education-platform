@@ -18,7 +18,7 @@ export default async function PlatformOwnerLoginPage() {
     <main id="main-content" className={styles.signInPage}>
       <section className={styles.signInCard} aria-labelledby="platform-sign-in-title">
         <header className={styles.signInHeading}>
-          <p className={styles.brand}>ENHE</p>
+          <img className={styles.platformLogo} src="/admin/owner/assets/enhe-logo.png" alt="ENHE" width={1024} height={341} />
           <h1 id="platform-sign-in-title">平台所有者登录</h1>
           <p>统一管理机构和授权。</p>
         </header>

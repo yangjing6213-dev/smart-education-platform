@@ -186,7 +186,7 @@ export default function Page() {
           {s.publishedAt ? (
             <Text>已人工复核并发布 · {s.publishedAt}</Text>
           ) : (
-            <Button disabled={busy || !s.canPublish} onClick={() => void publish(s)}>
+            <Button className="mini-primary" disabled={busy || !s.canPublish} onClick={() => void publish(s)}>
               核对并发布摘要
             </Button>
           )}

@@ -133,8 +133,8 @@ export function AdminLoginPanel() {
         />
       </label>
       <label className={styles.keepLogin}>
-        <input type="checkbox" name="keepLogin" disabled={!ready || busy} />
-        在此设备保持登录
+        <input type="checkbox" name="keepLogin" aria-label="在此设备保持登录" aria-describedby="keep-login-hint" disabled={!ready || busy} />
+        <span>在此设备保持登录<small id="keep-login-hint">公用设备请勿勾选</small></span>
       </label>
       <p aria-live="polite" className={styles.message} role="status">
         {message}

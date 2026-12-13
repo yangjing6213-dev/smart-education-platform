@@ -142,7 +142,7 @@ export function PublicTeachersPanel() {
             <button data-primary="true" disabled={actionsDisabled} onClick={publish} type="button">
               {view.publishAction}
             </button>
-            <button disabled={actionsDisabled} onClick={unpublish} type="button">
+            <button data-action-kind="danger" disabled={actionsDisabled} onClick={unpublish} type="button">
               {view.unpublishAction}
             </button>
           </div>

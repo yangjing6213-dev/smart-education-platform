@@ -1,0 +1,16 @@
+.campus-today, .campus-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14rpx;
+}
+.campus-tools { flex-wrap: wrap; }
+.campus-today .mini-title { display: block; font-size: 44rpx; font-weight: 700; margin: 10rpx 0; line-height:1.5; }
+.campus-name, .campus-summary { display:block; color:#456459; font-size:27rpx; line-height:1.55; }
+.campus-scene { width:220rpx; height:196rpx; flex:none; }
+.campus-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16rpx; }
+page .campus-shortcuts button:not([size="mini"]) { padding:16rpx 10rpx; font-size:28rpx; }
+.campus-shortcuts .mini-primary:not([disabled])::after {
+  position:static; display:inline-block; transform:none; flex:none; width:0; height:0;
+  margin-left:14rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid #ffcf58;
+}

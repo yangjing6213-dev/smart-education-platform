@@ -148,7 +148,7 @@ export function ClassesPanel() {
         </div>
         <div className="workspace-actions class-primary-actions">
           <button type="button" onClick={() => void load()} disabled={busy}>刷新</button>
-          {data && <button type="button" className="workspace-primary" aria-expanded={creating}
+          {data && <button data-action-kind="create" type="button" className="workspace-primary" aria-expanded={creating}
             aria-controls="class-create-form" disabled={busy} onClick={() => setCreating(!creating)}>
             <Plus aria-hidden="true" size={18} />创建班级
           </button>}
@@ -176,7 +176,7 @@ export function ClassesPanel() {
               <input ref={createName} name="name" required maxLength={80} disabled={busy} />
             </label>
             {data?.teacher_choices && <TeacherChoices choices={data.teacher_choices} disabled={busy} />}
-            <button type="submit" className="workspace-primary" disabled={busy || !data}>
+            <button data-action-kind="confirm" type="submit" className="workspace-primary" disabled={busy || !data}>
               确认创建
             </button>
           </form>
@@ -228,7 +228,7 @@ export function ClassesPanel() {
                         <a href={"/admin/campus-people?class=" + encodeURIComponent(c.ref)}>
                           查看名单
                         </a>
-                        {c.students === 0 && c.teachers.length === 0 && <button type="button" disabled={busy}
+                        {c.students === 0 && c.teachers.length === 0 && <button data-action-kind="danger" type="button" disabled={busy}
                           onClick={() => void archive(c)}>删除班级</button>}
                       </div>
                     </td>

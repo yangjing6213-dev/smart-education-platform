@@ -37,7 +37,13 @@ export async function readOrganization<T>(
       redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
-    if (!result.ok) return { status: result.status };
+    if (!result.ok) {
+      const failure = await result.json().catch(() => null);
+      const code = failure?.error?.code ?? failure?.code;
+      const selectionRequired = (result.status === 403 || result.status === 409) &&
+        (code === "ORGANIZATION_CHANGED" || code === "ORGANIZATION_SELECTION_REQUIRED");
+      return { status: result.status, selectionRequired };
+    }
     const payload = await result.json();
     return { status: result.status, data: payload.data as T };
   } catch {
@@ -71,7 +77,16 @@ export async function organizationAccess(
     );
   if (expected && org.role !== expected) redirect(roleHome(org.role));
   const reply = await readOrganization<LicenseStatus>(origin, "status", admin, org.id);
-  if (!reply.data || reply.data.organizationId !== org.id) redirect("/web/organizations");
+  if (reply.status === 401) redirect(admin ? "/admin/login" : "/web/login");
+  if (reply.selectionRequired) redirect("/web/organizations");
+  if (reply.status === 403) {
+    const status: LicenseStatus = { organizationId: org.id, name: org.name, status: "UNAVAILABLE", brand: {} };
+    return { org, context, status };
+  }
+  if (
+    !reply.data || reply.data.organizationId !== org.id ||
+    !["UNACTIVATED", "ACTIVE", "EXPIRED", "SUSPENDED", "REVOKED", "UNAVAILABLE"].includes(reply.data.status)
+  ) throw new Error("暂时无法核对机构服务，请稍后重试。");
   return { org, context, status: reply.data };
 }
 

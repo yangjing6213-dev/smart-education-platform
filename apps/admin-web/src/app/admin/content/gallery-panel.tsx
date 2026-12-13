@@ -56,14 +56,14 @@ export function GalleryPanel({media}:{media:readonly CampusMediaRow[]}){
         <div className={styles.actions}>
           <button type="button" disabled={busy||i===0} onClick={()=>{const next=[...photos];[next[i-1],next[i]]=[next[i]!,next[i-1]!];update(next);}}>上移第{i+1}张</button>
           <button type="button" disabled={busy||i===photos.length-1} onClick={()=>{const next=[...photos];[next[i+1],next[i]]=[next[i]!,next[i+1]!];update(next);}}>下移第{i+1}张</button>
-          <button type="button" disabled={busy} onClick={()=>update(photos.filter((_,n)=>n!==i))}>移除第{i+1}张</button>
+          <button data-action-kind="danger" type="button" disabled={busy} onClick={()=>update(photos.filter((_,n)=>n!==i))}>移除第{i+1}张</button>
         </div>
       </li>)}</ol>
       <label>添加首页照片<select value="" disabled={busy||photos.length>=20} onChange={e=>{const chosen=options.find(p=>p.source+":"+p.id===e.target.value);if(chosen)update([...photos,{...chosen}]);}}><option value="">请选择照片（最多20张）</option>{options.map(p=><option key={p.source+p.id} value={p.source+":"+p.id}>{p.alt}</option>)}</select></label>
-      <div className={styles.actions}><button type="button" disabled={busy||photos.some(p=>!p.alt.trim())} onClick={()=>void request("save")}>保存首页动态草稿</button></div>
+      <div className={styles.actions}><button data-action-kind="primary" type="button" disabled={busy||photos.some(p=>!p.alt.trim())} onClick={()=>void request("save")}>保存首页动态草稿</button></div>
       {row?<><label><input type="checkbox" checked={confirmed} disabled={busy||dirty} onChange={e=>setConfirmed(e.target.checked)}/>已核对照片、标题、顺序及公开展示许可</label><div className={styles.actions}>
-        <button type="button" disabled={busy||dirty||!confirmed||!photos.length||row.status==="PUBLISHED"&&row.publishedVersion===row.version} onClick={()=>void request("PUBLISH")}>发布首页动态</button>
-        <button type="button" disabled={busy||dirty||!confirmed||row.status!=="PUBLISHED"} onClick={()=>void request("UNPUBLISH")}>撤下首页动态</button>
+        <button data-action-kind="primary" type="button" disabled={busy||dirty||!confirmed||!photos.length||row.status==="PUBLISHED"&&row.publishedVersion===row.version} onClick={()=>void request("PUBLISH")}>发布首页动态</button>
+        <button data-action-kind="danger" type="button" disabled={busy||dirty||!confirmed||row.status!=="PUBLISHED"} onClick={()=>void request("UNPUBLISH")}>撤下首页动态</button>
       </div></>:null}
     </div>:busy?<p role="status">正在读取首页动态…</p>:null}
   </section>;

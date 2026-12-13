@@ -212,7 +212,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
               {canManage && member.status !== "REVOKED" ? (
                 <div className={styles.actions}>
                   {member.status === "ACTIVE" ? (
-                    <button
+                    <button data-action-kind="danger"
                       className={styles.secondaryButton}
                       data-staff-member-action="SUSPENDED"
                       disabled={busy}
@@ -232,7 +232,7 @@ export function StaffMembersPanel({ servicePort }: Readonly<{ servicePort: numbe
                       恢复
                     </button>
                   )}
-                  <button
+                  <button data-action-kind="danger"
                     className={styles.dangerButton}
                     data-staff-member-action="REVOKED"
                     disabled={busy}

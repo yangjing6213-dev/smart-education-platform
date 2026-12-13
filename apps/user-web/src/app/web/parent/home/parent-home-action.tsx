@@ -1,10 +1,11 @@
-import { LoaderCircle, type LucideIcon } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { TongxinIcon, type TongxinIconName } from "../../tongxin-icon";
 import type { ComponentPropsWithoutRef } from "react";
 import sharedStyles from "../binding/parent-binding-panel.module.css";
 import styles from "./parent-home.module.css";
 
 type ParentHomeActionProps = Omit<ComponentPropsWithoutRef<"button">, "className"> & {
-  icon: LucideIcon;
+  icon?: TongxinIconName;
   pending?: boolean;
   variant?: "primary" | "secondary";
 };
@@ -18,7 +19,6 @@ export function ParentHomeAction({
   variant = "primary",
   ...props
 }: ParentHomeActionProps) {
-  const Icon = pending ? LoaderCircle : icon;
   const buttonStyle = variant === "primary" ? sharedStyles.primaryButton : sharedStyles.secondaryButton;
 
   return (
@@ -29,7 +29,8 @@ export function ParentHomeAction({
       disabled={disabled || pending}
       type={type}
     >
-      <Icon aria-hidden="true" className={pending ? styles.pendingIcon : undefined} focusable="false" size={17} />
+      {pending ? <LoaderCircle aria-hidden="true" className={styles.pendingIcon} focusable="false" size={17} />
+        : icon && <TongxinIcon name={icon} size={17} />}
       {children}
     </button>
   );

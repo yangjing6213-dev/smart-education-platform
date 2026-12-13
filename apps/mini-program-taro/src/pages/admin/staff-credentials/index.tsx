@@ -299,8 +299,8 @@ export default function Page() {
               {photo ? (
                 <View>
                   <Text>{photo.name}</Text>
-                  <Button disabled={busy} onClick={() => setPhoto(null)}>移除所选照片</Button>
-                  {selected && <Button disabled={busy} onClick={() => void save(true)}>保存照片</Button>}
+                  <Button className="mini-danger" disabled={busy} onClick={() => setPhoto(null)}>移除所选照片</Button>
+                  {selected && <Button className="mini-primary" disabled={busy} onClick={() => void save(true)}>保存照片</Button>}
                 </View>
               ) : <Text>支持 PNG、JPEG、WebP，最大 10 MB。</Text>}
               <Button
@@ -338,7 +338,7 @@ export default function Page() {
               ) : (
                 <Text>所属人员当前未启用，保留历史。</Text>
               )}
-              <Button disabled={busy} onClick={() => void voidCredential(row)}>作废材料</Button>
+              <Button className="mini-danger" disabled={busy} onClick={() => void voidCredential(row)}>作废材料</Button>
               <Text>修改历史</Text>
               {row.history.map((h) => (
                 <Text key={h.version}>

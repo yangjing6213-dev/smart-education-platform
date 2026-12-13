@@ -94,12 +94,15 @@ function messageFor(status: number): string {
 
 export function HealthIncidentReviewPanel() {
   const [snapshot, setSnapshot] = useState<PanelState>(INITIAL);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState<HealthRow>();
   const [busy, setBusy] = useState(false);
   const [dispositions, setDispositions] = useState<Record<string, DispositionCode>>({});
   const [summaries, setSummaries] = useState<Record<string, SummaryCode>>({});
 
   const load = useCallback(async () => {
+    setConfirmed(undefined);
+    setDispositions({});
+    setSummaries({});
     setSnapshot((current) => ({
       ...current,
       status: "CHECKING",
@@ -210,8 +213,9 @@ export function HealthIncidentReviewPanel() {
     action: "review" | "supplement" | "publish" | "revoke",
     body: Record<string, unknown>,
   ) {
+    if (busy || confirmed !== row || snapshot.status !== "READY") return;
     setBusy(true);
-    setConfirmed(false);
+    setConfirmed(undefined);
     try {
       const response = await fetch(`/api/admin/staff/health-incidents/${row.id}/${action}`, {
         method: "POST",
@@ -267,8 +271,8 @@ export function HealthIncidentReviewPanel() {
 
   const can = (capability: Capability) => snapshot.capabilities.includes(capability);
   const ready = snapshot.status === "READY";
-  const rowActionEnabled = (capability: Capability) =>
-    ready && !busy && confirmed && can(capability);
+  const rowActionEnabled = (row: HealthRow, capability: Capability) =>
+    ready && !busy && confirmed === row && can(capability);
 
   return (
     <section
@@ -328,19 +332,6 @@ export function HealthIncidentReviewPanel() {
         </p>
       ) : null}
 
-      {ready ? (
-        <label className="pickup-review-confirm">
-          <input
-            data-health-incident-confirm
-            type="checkbox"
-            checked={confirmed}
-            disabled={busy}
-            onChange={(event) => setConfirmed(event.currentTarget.checked)}
-          />
-          我已核对当前仅为记录，处理结果不会自动发送给家长。
-        </label>
-      ) : null}
-
       <section className="pickup-review-section" aria-labelledby="health-incident-queue-title">
         <div className="pickup-review-section-heading">
           <h2 id="health-incident-queue-title">待审核与已发布记录</h2>
@@ -369,13 +360,25 @@ export function HealthIncidentReviewPanel() {
                   </p>
                 ) : null}
 
+                {["SUBMITTED", "EXCEPTION_PENDING", "CONFIRMED", "PUBLISHED"].includes(row.status) && (
+                  <label className="pickup-review-confirm">
+                    <input
+                      data-health-incident-confirm
+                      type="checkbox"
+                      checked={confirmed === row}
+                      disabled={busy}
+                      onChange={event => setConfirmed(event.currentTarget.checked ? row : undefined)}
+                    />
+                    我已核对本条记录和处理对象。只有发布摘要后，家长才可查看。
+                  </label>
+                )}
                 {row.status === "SUBMITTED" || row.status === "EXCEPTION_PENDING" ? (
                   <div className="health-incident-actions">
-                    <button
+                    <button data-action-kind="confirm"
                       className="pickup-review-primary"
                       data-health-incident-action="CONFIRM"
                       type="button"
-                      disabled={!rowActionEnabled("health:review")}
+                      disabled={!rowActionEnabled(row, "health:review")}
                       onClick={() =>
                         void perform(row, "review", {
                           version: row.version,
@@ -389,7 +392,7 @@ export function HealthIncidentReviewPanel() {
                       className="pickup-review-secondary"
                       data-health-incident-action="RETURN"
                       type="button"
-                      disabled={!rowActionEnabled("health:review")}
+                      disabled={!rowActionEnabled(row, "health:review")}
                       onClick={() =>
                         void perform(row, "review", {
                           version: row.version,
@@ -404,7 +407,7 @@ export function HealthIncidentReviewPanel() {
                         className="pickup-review-secondary"
                         data-health-incident-action="ESCALATE"
                         type="button"
-                        disabled={!rowActionEnabled("health:review")}
+                        disabled={!rowActionEnabled(row, "health:review")}
                         onClick={() =>
                           void perform(row, "review", {
                             version: row.version,
@@ -430,6 +433,7 @@ export function HealthIncidentReviewPanel() {
                         }
                         onChange={(event) => {
                           const value = event.currentTarget.value as DispositionCode;
+                          setConfirmed(undefined);
                           setDispositions((current) => ({
                             ...current,
                             [row.id]: value,
@@ -447,7 +451,7 @@ export function HealthIncidentReviewPanel() {
                       className="pickup-review-secondary"
                       data-health-incident-action="SUPPLEMENT"
                       type="button"
-                      disabled={!rowActionEnabled("health:supplement")}
+                      disabled={!rowActionEnabled(row, "health:supplement")}
                       onClick={() =>
                         void perform(row, "supplement", {
                           version: row.version,
@@ -468,6 +472,7 @@ export function HealthIncidentReviewPanel() {
                             value={summaries[row.id] ?? "FOLLOW_UP_IN_PROGRESS"}
                             onChange={(event) => {
                               const value = event.currentTarget.value as SummaryCode;
+                          setConfirmed(undefined);
                               setSummaries((current) => ({
                                 ...current,
                                 [row.id]: value,
@@ -485,7 +490,7 @@ export function HealthIncidentReviewPanel() {
                           className="pickup-review-primary"
                           data-health-incident-action="PUBLISH"
                           type="button"
-                          disabled={!rowActionEnabled("health:publish")}
+                          disabled={!rowActionEnabled(row, "health:publish")}
                           onClick={() =>
                             void perform(row, "publish", {
                               version: row.version,
@@ -497,11 +502,11 @@ export function HealthIncidentReviewPanel() {
                         </button>
                       </>
                     ) : (
-                      <button
+                      <button data-action-kind="danger"
                         className="pickup-review-secondary"
                         data-health-incident-action="REVOKE"
                         type="button"
-                        disabled={!rowActionEnabled("health:revoke")}
+                        disabled={!rowActionEnabled(row, "health:revoke")}
                         onClick={() => void perform(row, "revoke", { version: row.version })}
                       >
                         撤回家长摘要

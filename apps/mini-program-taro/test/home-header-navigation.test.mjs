@@ -49,6 +49,8 @@ function mountHome(route) {
         publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
       if (name.endsWith("role-gate")) return { hasRoleAccess: unused };
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
+      if (name.endsWith("directory/arrivals")) return { attendanceClock:()=>({day:"2026-12-13"}) };
+      if (name.endsWith("contracts/src/attendance")) return {};
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
       if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
       if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
@@ -57,6 +59,8 @@ function mountHome(route) {
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
       if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };
+      if (name.endsWith("components/family-today") || name.endsWith("notices/parent-notices") || name.endsWith("leave/leave-requests")) return {};
+      if (name.endsWith("care-record/care-record")) return { loadParentCareRecords: unused };
       if (name.endsWith("parent-learning-summary")) return {
         selectParentLearningStudent: () => undefined,
         loadParentLearningSummary: unused, requestParentLearningContact: unused, saveParentLearningControls: unused,
@@ -126,9 +130,12 @@ test("staff home moves the existing home action beside the logo and keeps accoun
   const home = p.button("返回首页", header);
   assert(home, "Home must be inside the logo header");
   const utility = p.findClass("staff-utility-actions");
-  assert.deepEqual(p.within(utility, "Button").map(p.text), ["我的账号", "退出登录"]);
+  const dock = p.findClass("mini-dock");
+  assert.deepEqual(p.within(dock, "Button").map(p.text), ["工作台","全部","我的"]);
+  assert.equal(p.button("我的", dock).props.ariaLabel, "我的账号");
+  assert.deepEqual(p.within(utility, "Button").map(p.text), ["退出登录"]);
   await p.click(home);
-  await p.click(p.button("我的账号", utility));
+  await p.click(p.button("我的", dock));
   await p.click(p.button("退出登录", utility));
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
@@ -144,9 +151,12 @@ test("parent home moves its safe visitor action beside the logo and preserves sw
   const home = p.button("返回首页", header);
   assert(home, "The existing visitor-home action must be inside the logo header");
   const utility = p.findClass("parent-utility-actions");
-  assert.deepEqual(p.within(utility, "Button").map(p.text), ["我的账号", "切换账号"]);
+  const dock = p.findClass("mini-dock");
+  assert.deepEqual(p.within(dock, "Button").map(p.text), ["今天","月报","全部","我的"]);
+  assert.equal(p.button("我的", dock).props.ariaLabel, "我的账号");
+  assert.deepEqual(p.within(utility, "Button").map(p.text), ["切换账号"]);
   await p.click(home);
-  await p.click(p.button("我的账号", utility));
+  await p.click(p.button("我的", dock));
   await p.click(p.button("切换账号", utility));
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
@@ -164,10 +174,11 @@ test("visitor login stays beside the logo and three full-width actions follow th
   assert.equal(p.button("学园介绍"), undefined);
   const footer = p.findClass("mini-home-footer");
   assert(footer);
-  assert.equal(p.tree.props.children.at(-1), footer, "Public entries must follow all home content");
+  assert.equal(p.tree.props.children[2], footer, "Public actions must be directly below the illustration");
   assert.equal(p.button("预约咨询", footer), undefined);
   const labels = ["了解同芯学园", "服务理念", "联系我们"];
-  assert.deepEqual(Array.from(footer.props.children, p.text), labels);
+  assert.equal(p.within(p.findClass("mini-home-hero"), "Image")[0].props.src, "tongxin-welcome.png");
+  assert.match(p.text(footer), /放学接送课后点心学习陪伴安心离园/);
   assert.deepEqual(p.within(footer, "Button").map(p.text), labels);
   for (const label of labels) {
     assert.equal(p.within(p.tree, "Button").filter(b => p.text(b) === label).length, 1);
@@ -196,6 +207,7 @@ test("visitor home photos rotate and stay swipeable without visible navigation c
   assert.equal(swiper.props.autoplay, true);
   assert.notEqual(swiper.props.indicatorDots, true);
   assert.equal(p.findClass("mini-gallery-controls"), undefined);
+  assert(p.button("暂停轮播"));
   assert.equal(p.within(swiper, "Image").length, 2);
   await p.click(p.within(swiper, "SwiperItem")[0]);
   assert.deepEqual(p.routes, [{ method: "navigateTo", url: "/pages/visitor/activities/index" }]);

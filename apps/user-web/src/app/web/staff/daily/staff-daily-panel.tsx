@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDate } from "../business-date";
 import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
@@ -63,7 +64,7 @@ export function StaffDailyPanel() {
   const clientRef = useRef<InviteStaffDailyClient | null>(null);
   const mounted = useRef(false);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => beijingDate());
   const [values, setValues] = useState<StaffDailyValues>(emptyValues);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingVersion, setEditingVersion] = useState<number | null>(null);
@@ -78,7 +79,7 @@ export function StaffDailyPanel() {
     const connecting = client.restore();
     setSnapshot(client.snapshot);
     void connecting.finally(() => {
-      if (mounted.current) setSnapshot(client.snapshot);
+      if (mounted.current && clientRef.current === client) setSnapshot(client.snapshot);
     });
     return () => {
       mounted.current = false;
@@ -109,14 +110,14 @@ export function StaffDailyPanel() {
     setEditingId(null);
     setEditingVersion(null);
     setEditingReturned(false);
-    setDate(new Date().toISOString().slice(0, 10));
+    setDate(beijingDate());
     setValues(emptyValues);
   }
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const client = clientRef.current;
-    if (!client) return;
+    if (!client || !showForm || busy) return;
     const pending =
       editingId && editingVersion !== null
         ? editingReturned
@@ -134,12 +135,22 @@ export function StaffDailyPanel() {
     run((client) => client.restore());
   }
 
-  const dayAlreadyHasReport = snapshot.records.some((row) => row.date === date);
+  const selectedReport = snapshot.records.find((row) => row.date === date);
   const editingRow = editingId ? snapshot.records.find((row) => row.id === editingId) : null;
+  function changeDate(next: string) {
+    if (busy || next === date) return;
+    const initial = editingRow?.values ?? emptyValues;
+    const dirty = fields.some(field => values[field] !== initial[field]) ||
+      (values.reportNote ?? "") !== (initial.reportNote ?? "");
+    if (dirty && !window.confirm("切换日期会放弃当前未保存的修改，继续吗？")) return;
+    clearEdit();
+    setDate(next);
+  }
+
   const showForm =
     snapshot.status === "READY" &&
     snapshot.canCreate &&
-    (Boolean(editingRow) || !dayAlreadyHasReport);
+    (editingId ? Boolean(editingRow) : Boolean(date) && !selectedReport);
 
   return (
     <section
@@ -150,9 +161,8 @@ export function StaffDailyPanel() {
     >
       <div className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>老师内部流程 · 受邀账号权限范围内</p>
-          <h2 id="staff-daily-title">工作日报</h2>
-          <p>填写工作内容后提交审核，日报仅供内部查看。</p>
+          <h2 id="staff-daily-title">日报内容</h2>
+          <p>仅供内部查看</p>
         </div>
         {snapshot.status === "ERROR" ? (
           <button
@@ -183,22 +193,30 @@ export function StaffDailyPanel() {
         {snapshot.error ?? snapshot.message}
       </p>
 
-      {showForm ? (
-        <form className={styles.form} onSubmit={(event) => void save(event)} data-staff-daily-form>
-          <h3>
-            {editingReturned ? "修改并重新提交" : editingId ? "编辑日报草稿" : "填写工作日报"}
-          </h3>
+      {(snapshot.status === "READY" || snapshot.status === "BUSY") && (
+        <div className={styles.dateBar}>
           <label className={styles.field}>
-            日期
+            日报日期（北京时间）
             <input
               name="date"
               type="date"
               value={date}
               required
-              disabled={busy || Boolean(editingId)}
-              onChange={(event) => setDate(event.target.value)}
+              disabled={busy}
+              onChange={(event) => changeDate(event.currentTarget.value)}
             />
           </label>
+          <button type="button" className={styles.secondaryButton}
+            disabled={busy}
+            onClick={() => changeDate(beijingDate())}>回到今天</button>
+        </div>
+      )}
+
+      {showForm ? (
+        <form className={styles.form} onSubmit={(event) => void save(event)} data-staff-daily-form>
+          <h3>
+            {editingReturned ? "修改并重新提交" : editingId ? "编辑日报草稿" : "填写工作日报"}
+          </h3>
           <div className={styles.fields}>
             {fields.map((field) => (
               <label className={styles.field} key={field}>
@@ -251,8 +269,8 @@ export function StaffDailyPanel() {
             ) : null}
           </div>
         </form>
-      ) : snapshot.status === "READY" && dayAlreadyHasReport && !editingId ? (
-        <p className={styles.notice}>所选日期已有日报，请在下方打开草稿继续编辑或查看审核状态。</p>
+      ) : snapshot.status === "READY" && selectedReport && !editingId ? (
+        <p className={styles.notice}>所选日期已有日报 · {statuses[selectedReport.status]}。请在下方查看。</p>
       ) : null}
 
       <div className={styles.listHeading}>
@@ -264,7 +282,7 @@ export function StaffDailyPanel() {
           {snapshot.records.map((row, index) => (
             <article
               className={styles.card}
-              key={`${row.date}-${index}`}
+              key={row.id}
               data-staff-daily-row={index}
             >
               <div className={styles.cardHeading}>
@@ -307,7 +325,7 @@ export function StaffDailyPanel() {
                   {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit") || row.actions.includes("resubmit")) && (
                     <DiscardDraftButton
                       kind="daily-reports" id={row.id} version={row.version} disabled={busy}
-                      className={styles.secondaryButton} onDiscarded={() => run(client => client.refresh())}
+                      className={styles.secondaryButton} onDiscarded={() => { if (editingId === row.id) clearEdit(); run(client => client.refresh()); }}
                     />
                   )}
                   {row.actions.includes("submit") ? (
