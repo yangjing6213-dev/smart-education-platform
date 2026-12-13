@@ -61,6 +61,7 @@
   padding: 10px 24px;
   color: #106149;
   border: 1px solid #89ac97;
+  border-radius: var(--tongxin-control-radius);
   background-color: #fff;
   font-size: 1.0625rem;
   font-weight: 700;

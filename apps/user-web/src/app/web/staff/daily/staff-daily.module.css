@@ -11,7 +11,7 @@
   align-content: start;
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid #dce7d3;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: #fff;
   box-shadow: 0 8px 26px rgb(35 70 48 / 7%);
 }
@@ -68,7 +68,7 @@
 
 .error {
   padding: 10px 12px;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   color: #8f302b;
   background: #fff3f1;
 }
@@ -124,7 +124,7 @@
   min-height: 42px;
   padding: 9px 15px;
   border: 1px solid #6c963f;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   font: inherit;
   font-weight: 700;
   line-height: 1.4;
@@ -184,7 +184,7 @@
 
 .notice {
   padding: 12px 14px;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: #f7faef;
 }
 

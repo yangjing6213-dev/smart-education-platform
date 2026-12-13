@@ -9,6 +9,7 @@
 }
 
 .card {
+  border-radius: var(--tongxin-card-radius);
   width: min(100%, 448px);
   padding: clamp(20px, 4vw, 36px);
   border: 1px solid #d8e3d7;

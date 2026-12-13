@@ -68,7 +68,7 @@
   justify-self: end;
   padding: clamp(20px, 4vw, 36px);
   border: 1px solid #e1e9d8;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: white;
   border-top: 4px solid var(--tx-action);
 }
@@ -134,7 +134,7 @@
   gap: 12px;
   padding: 12px 20px;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   font: inherit;
   font-weight: 700;
   text-align: center;
@@ -188,7 +188,7 @@
 }
 .notice {
   padding: 12px;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: #fff7d5;
   color: #6a633e;
   line-height: 1.7;

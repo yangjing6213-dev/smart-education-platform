@@ -21,11 +21,11 @@
   padding: 8px 14px;
   font: inherit;
   border: 1px solid #86a383;
-  border-radius: 0;
   background: white;
   color: inherit;
 }
 .panel button {
+  border-radius: var(--tongxin-control-radius);
   background: #316a38;
   border-color: #316a38;
   color: white;
@@ -93,6 +93,9 @@
 .choice small {
   display: block;
   color: #586d5e;
+}
+.confirm, .recheck {
+  border-radius: var(--tongxin-card-radius);
 }
 .confirm {
   background: #eff6e9;

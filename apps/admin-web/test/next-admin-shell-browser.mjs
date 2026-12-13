@@ -554,9 +554,10 @@ test("workbench keeps square actions usable on narrow screens and retries only u
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     for (const region of [hero, pending, quickLinks]) {
+      assert.equal(await region.evaluate((node) => getComputedStyle(node).borderRadius), "0px");
       assert.deepEqual(await region.evaluate((node) => {
-        const elements = [node, ...node.querySelectorAll("button, a, summary")];
-        return elements.filter((item) => getComputedStyle(item).borderRadius !== "0px").map((item) => item.tagName);
+        const elements = [...node.querySelectorAll("button, a, summary")];
+        return elements.filter((item) => getComputedStyle(item).borderRadius !== "8px").map((item) => item.tagName);
       }), []);
       assert.equal(await region.evaluate((node) => node.scrollWidth <= node.clientWidth), true);
     }

@@ -1,3 +1,8 @@
+:root {
+  --tongxin-control-radius: 8px;
+  --tongxin-card-radius: 12px;
+}
+
 [data-tongxin-web] {
   --tx-action: #106149;
   --tx-action-hover: #094d39;
@@ -10,7 +15,6 @@
   --tx-control-line: #91a993;
   --tx-tint: #f1f6ee;
   --tx-highlight: #e3f1df;
-  --tongxin-control-radius: 0px;
   --tongxin-nav-highlight: var(--soft-green, #e4f0c6);
   --tongxin-control-time: 150ms;
   --tongxin-control-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -143,7 +147,7 @@
   align-items: center;
   background: var(--tx-action);
   border: 1px solid var(--tx-action);
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   bottom: calc(1rem + env(safe-area-inset-bottom));
   box-shadow: 0 0.5rem 1.5rem rgb(15 23 42 / 18%);
   color: #fff;
@@ -166,7 +170,7 @@
 .website-inbox-dialog {
   background: #fff;
   border: 1px solid var(--line, #cbd5e1);
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   box-shadow: 0 1rem 3rem rgb(15 23 42 / 18%);
   color: var(--ink, #111827);
   inset: auto calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) auto;
@@ -197,7 +201,7 @@
 .website-inbox-header button {
   background: transparent;
   border: 1px solid var(--line, #cbd5e1);
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   color: inherit;
   cursor: pointer;
   font: inherit;
@@ -217,27 +221,23 @@
 }
 
 .website-footer-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(24px, 4vi, 64px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: clamp(12px, 3vw, 28px);
   min-inline-size: 0;
 }
 
-.website-footer-group h2 {
-  margin: 0 0 6px;
-  font-size: 15px;
-  font-weight: 650;
-  line-height: 1.6;
-}
+.website-footer-group { display: contents; }
 
 .website-footer-group a {
-  display: block;
-  inline-size: fit-content;
-  margin-block: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: inherit;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: clamp(13px, 3.75vw, 14px);
+  line-height: 1.5;
   text-underline-offset: 4px;
 }
 
@@ -253,8 +253,8 @@
 
 .footer-badge {
   display: block;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
+  inline-size: 44px;
+  block-size: 44px;
   object-fit: contain;
 }
 
@@ -274,10 +274,6 @@
 .website-breadcrumb button:focus-visible {
   outline: 3px solid var(--tongxin-focus-color);
   outline-offset: 4px;
-}
-
-@media (max-width: 600px) {
-  .footer-badge { inline-size: 3rem; block-size: 3rem; }
 }
 
 /* A1.652: shared title-card geometry, forms and photographic community content. */
@@ -349,7 +345,7 @@
 .directory-check{display:flex!important;align-items:center;gap:8px}
 .directory-check input{width:20px;min-height:20px;height:20px}
 .directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px}
-.directory-person{min-width:0;padding:24px;background:#fff;border:1px solid #d9e3ce;border-radius:0}
+.directory-person{min-width:0;padding:24px;background:#fff;border:1px solid #d9e3ce;border-radius:var(--tongxin-card-radius)}
 .directory-person header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .directory-person h3{margin:0 0 12px;font-size:22px}
 .directory-person dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;font-size:15px}
@@ -361,16 +357,16 @@
 .directory-form fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
 .directory-form label{display:grid;gap:8px;font-size:15px;min-width:0}
 .directory-form button[type=submit],.directory-contact-fields{grid-column:1/-1}
-.directory-contact-fields{padding:12px;border:1px solid #d9e3ce;border-radius:0}
+.directory-contact-fields{padding:12px;border:1px solid #d9e3ce;border-radius:var(--tongxin-card-radius)}
 .directory-contact-row{display:grid;gap:12px;margin-block:16px}
 .directory-secondary{background:#fff!important}
 .directory-staff-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}
-.directory-empty{padding:24px;border:1px solid #d9e3ce;border-radius:0}
+.directory-empty{padding:24px;border:1px solid #d9e3ce;border-radius:var(--tongxin-card-radius)}
 @media(max-width:760px){.directory-staff-layout{grid-template-columns:1fr}.directory-person{padding:18px}.directory-form fieldset{grid-template-columns:1fr}.directory-panel h2{font-size:22px}.directory-person dl{grid-template-columns:90px minmax(0,1fr)}}
 
 [data-tongxin-web] :is(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"]),
 [data-tongxin-web] input::file-selector-button {
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
 }
 
 /* Shared website controls. Native switches and file pickers keep their own shapes. */
@@ -419,7 +415,7 @@
   [data-welcome-entry], .text-link, .site-navigation a, .admin-nav-link, :where(nav[aria-label="老师任务"]) > a, summary
 ) {
   font-family: var(--tx-action-font);
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   touch-action: manipulation;
   overflow-wrap: anywhere;
   transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, scale 120ms ease-out;
@@ -466,7 +462,7 @@
   font: 600 15px/1.5 var(--tx-action-font);
   color: var(--tx-action);
   border: 1px solid var(--tx-control-line);
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   background: var(--tx-action-soft);
   cursor: pointer;
 }

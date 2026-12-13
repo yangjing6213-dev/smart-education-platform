@@ -10,7 +10,7 @@
 .card,
 .confirm {
   border: 1px solid var(--admin-border, #dce6d5);
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: var(--admin-surface, #fff);
   padding: clamp(1rem, 2.4vw, 1.8rem);
   min-width: 0;
@@ -82,7 +82,7 @@
 .login {
   min-height: 2.75rem;
   border: 1px solid var(--admin-border, #dce6d5);
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   padding: 0.65rem 1rem;
   font: inherit;
   font-weight: 600;
@@ -116,7 +116,7 @@
 }
 .page fieldset {
   border: 1px solid var(--admin-border, #dce6d5);
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   padding: 1rem;
   min-width: 0;
 }

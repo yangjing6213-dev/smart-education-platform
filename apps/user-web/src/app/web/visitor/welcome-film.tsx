@@ -9,6 +9,7 @@ const filmUrl = "/assets/field.mp4";
 // Browsers do not send fragments to the server. Preserve bookmarks shared before the route split.
 const previousSections: Record<string, string> = {
   "#visitor-home": "/home",
+  "#school-day": "/home#school-day",
   "#contact-intent": "/web/visitor/contact",
   "#visitor-campus-activity": "/home#visitor-campus-activity",
   "#visitor-teacher-team": "/home#visitor-teacher-team",
@@ -100,7 +101,7 @@ export function WelcomeFilm() {
         <h1 id="welcome-title"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <p lang="en">Education with heart. Warmth at every step as children grow.</p>
         <div className={styles.actions}>
-          <a className={styles.enter} data-welcome-entry="" href="/home">进入同芯学园</a>
+          <a className={styles.enter} data-welcome-entry="" href="/home">进入学园</a>
           <a className={styles.consult} href="/web/visitor/contact">预约咨询<DirectionIcon /></a>
         </div>
       </div>

@@ -149,16 +149,16 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseUrl + "/");
   assert.equal(new URL(page.url()).pathname, "/");
-  await page.getByRole("link", { name: "进入同芯学园" }).click();
+  await page.getByRole("link", { name: "进入学园", exact: true }).click();
   await page.waitForURL(baseUrl + "/home");
   const home = page.getByRole("main");
   await home.getByRole("heading", { name: "同芯学园动态", exact: true }).waitFor();
   await page.getByRole("button", { name: "打开主导航" }).click();
   assert.deepEqual(await page.locator("#site-navigation a").allTextContents(),
-    ["首页", "机构介绍", "服务方向", "联系我们", "账号登录"]);
-  await page.getByRole("link", { name: "机构介绍", exact: true }).click();
+    ["首页", "学园介绍", "服务方向", "联系我们", "账号登录"]);
+  await page.getByRole("link", { name: "学园介绍", exact: true }).click();
   const breadcrumb = page.getByRole("navigation", { name: "当前位置" });
-  assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "机构介绍");
+  assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "学园介绍");
   await breadcrumb.getByRole("link", { name: "首页" }).click();
   await page.waitForURL(baseUrl + "/home");
   const icon = await context.request.get(baseUrl + "/icon.png");

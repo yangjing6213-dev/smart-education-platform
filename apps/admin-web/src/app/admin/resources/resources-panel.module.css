@@ -11,7 +11,7 @@
 .card {
   min-width: 0;
   border: 1px solid #dce7d5;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: #fff;
   box-shadow: 0 10px 26px rgb(35 74 49 / 6%);
 }
@@ -191,7 +191,7 @@
   gap: 8px;
   padding: 13px;
   border: 1px solid #e1ebd8;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   color: #526b57;
   background: #f8fbf4;
   font-size: 13px;
@@ -220,7 +220,7 @@
   min-height: 40px;
   padding: 8px 14px;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -270,7 +270,7 @@
   margin: 0;
   padding: 30px 18px;
   border: 1px dashed #d6e3cc;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   color: #687a6e;
   background: #fbfdf8;
   text-align: center;
@@ -326,7 +326,7 @@
 
   .header,
   .card {
-    border-radius: 0;
+    border-radius: var(--tongxin-card-radius);
     padding: 17px;
   }
 

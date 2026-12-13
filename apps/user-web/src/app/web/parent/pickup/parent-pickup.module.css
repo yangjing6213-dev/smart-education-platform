@@ -49,7 +49,7 @@
   gap: 14px;
   padding: clamp(20px, 3vw, 28px);
   border: 1px solid #a9c78d;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   color: #304d37;
   background: #f3f8eb;
   line-height: 1.65;

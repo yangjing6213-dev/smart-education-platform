@@ -47,7 +47,7 @@
   color: #143f34;
   margin: 28rpx 0 10rpx;
 }
-.day-accent { background: linear-gradient(transparent 76%, #ffda74 76%, #ffda74 94%, transparent 94%); }
+.day-heading text { display: block; }
 .day-welcome { display: block; width: 100%; }
 
 .community-mini-home button {

@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { apiOrigin } from "./api-local/[...path]/handler";
 import { requireLegacyPublicSite } from "./organization/workbench-access";
 export const dynamic="force-dynamic";
-import { SchoolDay } from "./web/visitor/school-day";
-import { SiteHeader, SiteFooter } from "./web/visitor/site-header";
 import { PreviousBookmarks, WelcomeFilm } from "./web/visitor/welcome-film";
 
 const pageTitle = "欢迎来到同芯学园";
-const pageDescription = "做有温度的教育 温暖孩子成长路。进入同芯学园，了解课后托管服务或预约咨询。";
+const pageDescription = "做有温度的教育 温暖孩子成长路。进入学园，了解课后托管服务或预约咨询。";
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -40,7 +38,7 @@ const institutionJsonLd = {
   description: "做有温度的教育 温暖孩子成长路",
 };
 
-export default async function VisitorPage({ searchParams }: { searchParams: Promise<{ film?: string }> }) {
+export default async function VisitorPage() {
   await requireLegacyPublicSite(apiOrigin());
   return (
     <>
@@ -49,15 +47,7 @@ export default async function VisitorPage({ searchParams }: { searchParams: Prom
         dangerouslySetInnerHTML={{ __html: JSON.stringify(institutionJsonLd) }}
       />
       <PreviousBookmarks />
-      {(await searchParams).film === "1" ? <WelcomeFilm /> : (
-        <>
-          <SiteHeader active="home" />
-          <main id="main-content" className="visitor-main public-vertical-main school-entrance">
-            <SchoolDay entrance />
-          </main>
-          <SiteFooter />
-        </>
-      )}
+      <WelcomeFilm />
     </>
   );
 }

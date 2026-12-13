@@ -131,6 +131,23 @@ async function seedTodayDraft(apiBaseUrl, date) {
   return { owner, meal: draft };
 }
 
+async function assertCompactHomepage(page) {
+  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.banner-home-button')).borderRadius"), "8px");
+  assert.deepEqual(
+    await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.textContent.trim())"),
+    ["首页", "学园介绍", "服务方向", "联系我们", "账号登录"],
+  );
+  const footer = await evaluate(page, `(() => {
+    const node = document.querySelector('#site-footer');
+    return {
+      height: node.getBoundingClientRect().height,
+      links: Array.from(node.querySelectorAll('.website-footer-links a'), a => a.textContent),
+    };
+  })()`);
+  assert.deepEqual(footer.links, ["常见问题与联系", "账号登录", "字体与版权"]);
+  assert.ok(footer.height <= 72, "首页页尾高度 " + footer.height + "px 超过 72px");
+}
+
 async function assertHomepagePhotoLayout(page, previous) {
   const layout = await evaluate(page, `(() => {
     const geometry = (image) => {
@@ -324,12 +341,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     patterns: [{ urlPattern: baseUrl + "/api/admin/me", requestStage: "Request" }],
   });
   const anonymousRoot = await fetch(baseUrl + "/", { redirect: "manual" });
-  assert.equal(anonymousRoot.status, 200, "根路由应展示学园入口。");
+  assert.equal(anonymousRoot.status, 200, "根路由应直接展示学园短片。");
   const opening = await anonymousRoot.text();
   assert.match(opening, /id="welcome-title"/u);
-  assert.match(opening, /href="\/\?film=1"/u);
-  assert.match(opening, /id="school-day"/u);
-  assert.doesNotMatch(opening, /<video\b/u);
+  assert.match(opening, /<video\b[^>]*poster="\/assets\/field-poster\.jpg"/u);
+  assert.match(opening, /data-welcome-entry="" href="\/home">进入学园<\/a>/u);
+  assert.doesNotMatch(opening, /id="school-day"/u);
   const film = await (await fetch(baseUrl + "/?film=1")).text();
   assert.match(film, /id="welcome-title"/u);
   assert.match(film, /<video\b/u);
@@ -369,6 +386,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "登录页的品牌入口应返回访客首页。",
   );
   assert.doesNotMatch(loginHtml, /class="header-action"|返回访客首页|当前仅使用本机合成资料体验/u);
+  assert.doesNotMatch(loginNavigation, /学园动态|#visitor-campus-activity/u);
   assert.match(loginNavigation, /学园介绍/u);
   assert.match(loginNavigation, /服务方向/u);
   assert.match(loginNavigation, /联系我们/u);
@@ -644,6 +662,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     mobile: false,
   });
   assert.equal(await evaluate(page, "document.documentElement.scrollWidth <= innerWidth"), true);
+  await assertCompactHomepage(page);
   await assertHomepagePhotoLayout(page);
   await mkdir(resolve(evidenceRoot, "screenshots"), { recursive: true });
   await evaluate(
@@ -667,6 +686,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     page,
     "document.querySelector('.campus-introduction-section')?.scrollIntoView({ block: 'start' })",
   );
+  await assertCompactHomepage(page);
   await assertHomepagePhotoLayout(page);
   assert.equal(await evaluate(page, "Boolean(document.querySelector('.menu-toggle'))"), true);
   await evaluate(page, "document.querySelector('.menu-toggle').click()");

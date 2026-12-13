@@ -177,6 +177,7 @@ test("visitor login stays beside the logo and three full-width actions follow th
   assert.equal(p.tree.props.children[2], footer, "Public actions must be directly below the illustration");
   assert.equal(p.button("预约咨询", footer), undefined);
   const labels = ["了解同芯学园", "服务理念", "联系我们"];
+  assert.equal(p.text(p.findClass("day-heading")).trim(), "做有温度的教育 温暖孩子成长路");
   assert.equal(p.within(p.findClass("mini-home-hero"), "Image")[0].props.src, "tongxin-welcome.png");
   assert.match(p.text(footer), /放学接送课后点心学习陪伴安心离园/);
   assert.deepEqual(p.within(footer, "Button").map(p.text), labels);

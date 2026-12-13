@@ -33,7 +33,7 @@
 .notice,
 .secret {
   border: 1px solid #bccfc2;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
   background: #fff;
   padding: clamp(0.95rem, 2vw, 1.5rem);
   margin: 1rem 0;
@@ -85,7 +85,7 @@
   align-items: center;
   padding: 8px 16px;
   border: 1px solid #829673;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   background: #fff;
   color: #245337;
   font-weight: 650;
@@ -96,7 +96,7 @@
 .panel button {
   font: inherit;
   border: 1px solid #22643f;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   background: #235c40;
   color: white;
   font-weight: 600;
@@ -213,7 +213,7 @@
 .brandLogoControls input::file-selector-button {
   margin-inline-end: 8px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
   padding: 4px 8px;
   background: #e8f0e7;
   color: #183d30;
@@ -276,7 +276,7 @@
   padding: 1rem;
   background: #fff4ed;
   border: 1px solid #c69375;
-  border-radius: 0;
+  border-radius: var(--tongxin-card-radius);
 }
 .tabs {
   display: flex;

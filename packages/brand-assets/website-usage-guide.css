@@ -18,6 +18,8 @@
 }
 
 .usage-guide-sections {
+  border-radius: var(--tongxin-card-radius);
+  background: #fff;
   display: grid;
   gap: 0;
   margin-top: 1rem;
@@ -28,8 +30,7 @@
   min-width: 0;
   padding: 0 clamp(0.875rem, 2vw, 1.25rem);
   border: 0;
-  border-radius: 0;
-  background: #fff;
+  background: transparent;
   overflow-wrap: anywhere;
 }
 
@@ -51,7 +52,7 @@
 .usage-guide-section > summary:focus-visible {
   outline: 2px solid #2e6942;
   outline-offset: 3px;
-  border-radius: 0;
+  border-radius: var(--tongxin-control-radius);
 }
 
 .usage-guide-section-body {

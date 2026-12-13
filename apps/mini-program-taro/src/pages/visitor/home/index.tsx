@@ -31,7 +31,7 @@ function VisitorHome({organization}: {organization?:PublicOrganization} = {}){
       <Button className="mini-home-login" onClick={()=>go("/pages/auth/login/index")}>登录</Button>
     </View>
     <View className="mini-home-hero">
-      <View className="day-heading">放学后，在<Text className="day-accent">同芯</Text>见。</View>
+      <View className="day-heading"><Text>做有温度的教育</Text>{" "}<Text>温暖孩子成长路</Text></View>
       <Image className="day-welcome" src={welcome} mode="widthFix" ariaLabel={INSTITUTION_INTRODUCTION}/>
     </View>
     <View className="mini-home-footer">

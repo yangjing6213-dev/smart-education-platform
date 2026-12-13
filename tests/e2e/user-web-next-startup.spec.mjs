@@ -72,7 +72,7 @@ test("prebuilt API and Next start with isolated sessions, both clocks, and owned
           page,
           "document.querySelector('[data-official-institution-profile] h1').textContent.trim()",
         ),
-        "放学后，在同芯见。",
+        "做有温度的教育 温暖孩子成长路",
       );
       assert.equal(
         await evaluate(

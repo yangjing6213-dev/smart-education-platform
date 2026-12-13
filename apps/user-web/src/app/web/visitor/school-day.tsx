@@ -1,5 +1,3 @@
-import { DirectionIcon } from "../direction-icon";
-
 const moments = [
   ["school", "放学接送", "pickup"],
   ["food", "课后点心", "day"],
@@ -7,16 +5,14 @@ const moments = [
   ["sun", "安心离园", "communication"],
 ] as const;
 
-export function SchoolDay({ entrance = false }: { readonly entrance?: boolean }) {
-  const title = entrance ? "welcome-title" : "visitor-home-heading";
+export function SchoolDay() {
   return (
     <>
-      <section className="public-vertical-hero visitor-home-intro banner-hero banner-home" aria-labelledby={title} data-official-institution-profile>
-        <h1 id={title}>放学后，<br />在<em>同芯</em>见。</h1>
+      <section className="public-vertical-hero visitor-home-intro banner-hero banner-home" aria-labelledby="visitor-home-heading" data-official-institution-profile>
+        <h1 id="visitor-home-heading"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <img className="school-illustration" alt="" width={1240} height={827} fetchPriority="high" src="/assets/tongxin/welcome.webp" />
         <div className="hero-actions">
-          <a className="button banner-home-button" href={entrance ? "/home" : "/web/visitor/institution"} data-welcome-entry={entrance ? "" : undefined}>走进同芯</a>
-          {entrance && <a className="film-link" href="/?film=1"><DirectionIcon />学园短片</a>}
+          <a className="button banner-home-button" href="/web/visitor/institution">走进同芯</a>
         </div>
       </section>
       <section aria-labelledby="school-day" className="school-day">

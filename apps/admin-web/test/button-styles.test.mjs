@@ -19,7 +19,8 @@ test("shared web actions preserve intent, keyboard focus and narrow layouts", as
         '<button class="primaryButton" data-action-kind="danger">删除</button>' +
         '<button data-action-kind="destructive">确认撤回</button>' +
         '<button aria-pressed="true">我的记录</button><button disabled type="submit">提交中</button>' +
-        '<button hidden>隐藏</button></div></div></body></html>');
+        '<button hidden>隐藏</button></div>' +
+        '<section class="workspace-card">审核</section><article class="directory-person">资料</article></div></body></html>');
       for (const file of [app, "packages/brand-assets/web-interface.css", "packages/brand-assets/workspace-standard.css"]) {
         await page.addStyleTag({ content: css(file) });
       }
@@ -36,10 +37,12 @@ test("shared web actions preserve intent, keyboard focus and narrow layouts", as
         const [entry, save, list, add, danger, confirm, active, disabled, hidden] = values;
         for (const v of values.slice(0,-1)) {
           assert.ok(v.height >= 44 && v.right <= width && v.width > 0, JSON.stringify(v));
-          assert.equal(v.edge, "0px");
+          assert.equal(v.edge, "8px");
           assert.match(v.family, /^"Microsoft YaHei"/);
           assert.equal(v.motion, "0s");
         }
+        assert.deepEqual(await page.locator(".workspace-card, .directory-person").evaluateAll((cards) =>
+          cards.map((card) => globalThis.getComputedStyle(card).borderRadius)), ["12px", "12px"]);
         assert.equal(entry.fill, "rgb(16, 97, 73)");
         assert.match(entry.decoration, /image\/svg\+xml/);
         assert.equal(save.fill, entry.fill);
@@ -59,8 +62,12 @@ test("shared web actions preserve intent, keyboard focus and narrow layouts", as
           const doc = globalThis.document;
           doc.body.innerHTML = '<section class="public-vertical-hero visitor-home-intro banner-hero banner-home">' +
             '<div class="hero-actions"><a class="button banner-home-button" href="#visit">走进同芯</a></div></section>' +
-            '<div style="height:200px"></div>';
+            '<header class="site-header" data-visitor><a class="mobile-signin" href="#login">登录</a></header>' +
+            '<div class="workspace-standard" data-workspace-role="staff"><nav class="school-day-actions"><a href="#service">登记到校</a></nav></div><div style="height:200px"></div>';
         });
+        await page.addStyleTag({ content: css("apps/user-web/src/app/web/staff/roles.css") });
+        assert.deepEqual(await page.locator(".mobile-signin, .school-day-actions a").evaluateAll((links) =>
+          links.map((link) => globalThis.getComputedStyle(link).borderRadius)), ["8px", "8px"]);
         for (const width of [320, 390, 600, 601, 1366]) {
           await page.setViewportSize({ width, height: 800 });
           await page.locator(".banner-home-button").click({ trial: true, timeout: 1800 });
