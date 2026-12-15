@@ -1,19 +1,22 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { parseCampusServiceInfo } from "@student-care/contracts";
 import type { CampusIntroductionCommand, CampusIntroductionState, PublicCampusIntroduction } from "@student-care/contracts";
 import type { CampusMediaContext, CampusMediaScope } from "./prisma-campus-media.service.js";
 
 type Tx = Prisma.TransactionClient;
-type Draft = { version: number; description: string; photo_asset_id: string };
-type PublicRow = { id: string; name: string; description: string; photo_id: string | null };
+type Draft = { service_info: unknown; version: number; description: string; photo_asset_id: string };
+type PublicRow = { service_info: unknown; id: string; name: string; description: string; photo_id: string | null };
 function reject(statusCode: number, code: string): never {
   throw Object.assign(new Error(code), { statusCode, code });
 }
 
 export function publishedCampusIntroductions(tx: Tx, tenantId: string, campusId?: string) {
-  return tx.$queryRaw<PublicRow[]>`SELECT c.id,c.name,p.description,m.id AS photo_id
+  return tx.$queryRaw<PublicRow[]>`SELECT c.id,c.name,p.description,m.id AS photo_id,
+    CASE WHEN p.service_info->>'validThrough' >= to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')
+         THEN p.service_info END AS service_info
     FROM campuses c JOIN tenants t ON t.id=c.tenant_id AND t.status='ACTIVE'
     JOIN LATERAL (
-      SELECT r.action,r.description,r.photo_asset_id FROM campus_introduction_revisions r
+      SELECT r.action,r.description,r.photo_asset_id,r.service_info FROM campus_introduction_revisions r
       WHERE (r.tenant_id,r.campus_id)=(c.tenant_id,c.id) AND r.action IN ('PUBLISH','UNPUBLISH')
       ORDER BY r.version DESC LIMIT 1
     ) p ON p.action='PUBLISH'
@@ -42,13 +45,15 @@ export class PrismaCampusIntroductionsService {
   }
 
   private async current(tx: Tx, c: CampusMediaScope, campusName: string): Promise<CampusIntroductionState> {
-    const [draft] = await tx.$queryRaw<Draft[]>`SELECT version,description,photo_asset_id FROM campus_introduction_revisions
+    const [draft] = await tx.$queryRaw<Draft[]>`SELECT version,description,photo_asset_id,service_info FROM campus_introduction_revisions
       WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY version DESC LIMIT 1`;
     if (!draft) return { campusId: c.campusId, campusName, introduction: null };
     const [visible] = await tx.$queryRaw<{ action: "PUBLISH" | "UNPUBLISH"; version: number }[]>`SELECT action,version FROM campus_introduction_revisions
       WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND action IN ('PUBLISH','UNPUBLISH')
       ORDER BY version DESC LIMIT 1`;
+    const service = parseCampusServiceInfo(draft.service_info);
     return { campusId: c.campusId, campusName, introduction: {
+      ...(service ? { service } : {}),
       version: draft.version,
       description: draft.description,
       photoId: draft.photo_asset_id,
@@ -73,7 +78,11 @@ export class PrismaCampusIntroductionsService {
       if (command.action !== "SAVE" && !current) reject(404, "INTRODUCTION_NOT_FOUND");
       if (command.action === "UNPUBLISH" && current?.status !== "PUBLISHED") reject(409, "INTRODUCTION_NOT_PUBLISHED");
       if (command.action === "PUBLISH" && current?.publishedVersion === current?.version) reject(409, "INTRODUCTION_ALREADY_PUBLISHED");
-      const { description, photoId } = command.action === "SAVE" ? command : current!;
+      const { description, photoId, service } = command.action === "SAVE" ? command : current!;
+      if (command.action === "PUBLISH" && service) {
+        const [day] = await tx.$queryRaw<{today: string}[]>`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') AS today`;
+        if (!day || service.validThrough < day.today) reject(409, "INTRODUCTION_SERVICE_EXPIRED");
+      }
       if (command.action !== "UNPUBLISH") {
         const [photo] = await tx.$queryRaw<{ state: string; public_approved: boolean }[]>`SELECT state,public_approved
           FROM campus_media_assets WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${photoId}::uuid
@@ -84,8 +93,8 @@ export class PrismaCampusIntroductionsService {
           reject(409, "INTRODUCTION_PHOTO_UNAVAILABLE");
       }
       await tx.$executeRaw`INSERT INTO campus_introduction_revisions
-        (tenant_id,campus_id,version,action,description,photo_asset_id,actor_membership_id)
-        VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${command.version + 1},${command.action},${description},${photoId}::uuid,${member.membershipId}::uuid)`;
+        (tenant_id,campus_id,version,action,description,photo_asset_id,actor_membership_id,service_info)
+        VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${command.version + 1},${command.action},${description},${photoId}::uuid,${member.membershipId}::uuid,${service ? JSON.stringify(service) : null}::jsonb)`;
       return this.current(tx, c, member.campus.name);
     }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
       if (typeof error === "object" && error !== null && "code" in error &&
@@ -96,9 +105,10 @@ export class PrismaCampusIntroductionsService {
     });
   }
 
-  async publicList(c: CampusMediaScope): Promise<PublicCampusIntroduction[]> {
-    return (await publishedCampusIntroductions(this.db, c.tenantId)).map(({ id, name, description, photo_id }) => ({
-      id, name, description, hasPhoto: photo_id !== null,
-    }));
+  async publicList(c: CampusMediaScope, includeService = false): Promise<PublicCampusIntroduction[]> {
+    return (await publishedCampusIntroductions(this.db, c.tenantId)).map(({ id, name, description, photo_id, service_info }) => {
+      const service = includeService && parseCampusServiceInfo(service_info);
+      return { id, name, description, hasPhoto: photo_id !== null, ...(service ? { service } : {}) };
+    });
   }
 }

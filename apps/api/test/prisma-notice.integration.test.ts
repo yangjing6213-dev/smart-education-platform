@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import type { TrustedAuthResult } from "@student-care/auth";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaNoticeService } from "../src/modules/notices/prisma-notice.service.js";
+import { PrivateDirectory } from "../src/modules/directory/private-directory.js";
 import { createApiApp } from "../src/nest/api-app.js";
-import type { ApiHttpRequest } from "../src/nest/api-tokens.js";
+import type { ApiHttpRequest, ManagedAccountRole } from "../src/nest/api-tokens.js";
+import { managedAccountCapabilities } from "../src/nest/invite-account.store.js";
+import { createInvitePasswordHash, InviteAuthService } from "../src/nest/invite-auth.service.js";
+import { PrismaInviteAccountStore } from "../src/nest/prisma-invite-account.store.js";
 import { listenOnFetchSafePort } from "./support/fetch-safe-port.js";
 
 const databaseUrl = process.env.TASK20_NOTICE_DATABASE_URL;
@@ -52,6 +56,65 @@ function trustedAuth(
         capabilities: capabilities as TrustedAuthResult["memberships"][number]["capabilities"],
       },
     ],
+  };
+}
+
+async function managedNoticeSessions(
+  prisma: PrismaClient,
+  tenantId: string,
+  campusId: string,
+  actorId: string,
+  studentId: string,
+) {
+  const owner = { tenant_id: tenantId, actor_id: actorId };
+  const scope = { ...owner, campus_ids: [campusId], capabilities: managedAccountCapabilities("INSTITUTION_ADMIN") };
+  const password = `Synthetic7-${randomUUID()}`;
+  const ownerName = `owner-${randomUUID()}`;
+  const store = new PrismaInviteAccountStore(prisma, new PrivateDirectory(randomBytes(32)));
+  const auth = new InviteAuthService([{
+    username: ownerName,
+    password_hash: await createInvitePasswordHash(password),
+    identity: { actor_id: actorId, display_name: "模拟机构负责人" },
+    memberships: [{
+      tenant_id: tenantId, campus_ids: [campusId], status: "ACTIVE", capabilities: scope.capabilities,
+    }],
+  }], undefined, undefined, store, owner);
+  const login = async (username: string) => {
+    const session = await auth.login(username, password);
+    assert.ok(session.ok);
+    const trusted = await auth.getTrustedAuthResult({
+      params: {}, query: {}, headers: { authorization: `Bearer ${session.access_token}` },
+    });
+    assert.ok(trusted);
+    return trusted;
+  };
+  const create = async (role: ManagedAccountRole, designate = false) => {
+    const username = `synthetic-${randomUUID()}`;
+    const { result } = await auth.createManagedAccount({
+      role, username, password, scope, campus_id: campusId, display_name: "模拟通知参与者",
+      class_refs: role === "STAFF" ? ["synthetic-class-a"] : undefined,
+      guardian: role === "GUARDIAN"
+        ? { student_id: studentId, relation: "监护人", phone: "00000000000", confirmed: true }
+        : undefined,
+    });
+    assert.ok(result.ok);
+    if (designate) {
+      const before = await login(username);
+      assert.equal(before.memberships[0]!.capabilities.includes("notice:create"), false);
+      await store.initialize([{
+        username, identity: before.identity, password_hash: await createInvitePasswordHash(password),
+        memberships: [{tenant_id: tenantId, campus_ids: [campusId], status:"ACTIVE",
+          capabilities: [...managedAccountCapabilities("STAFF"), "notice:create", "notice:submit"]}],
+      }]);
+    }
+    return login(username);
+  };
+  return {
+    owner: await login(ownerName),
+    managedadmin: await create("INSTITUTION_ADMIN"),
+    designated: await create("STAFF", true),
+    managedstaff: await create("STAFF"),
+    managedparent: await create("GUARDIAN"),
   };
 }
 
@@ -144,8 +207,9 @@ test(
     const studentId = randomUUID();
     const applicationId = randomUUID();
     const relationshipId = randomUUID();
-    const sessions = {
+    const sessions: Record<string, TrustedAuthResult> = {
       author: trustedAuth(authorId, campusId, tenantId, ["notice:create", "notice:submit"]),
+      dualrole: trustedAuth(authorId, campusId, tenantId, ["notice:create", "notice:submit", "notice:review"]),
       reviewer: trustedAuth(reviewerId, campusId, tenantId, [
         "notice:review",
         "notice:publish",
@@ -163,7 +227,7 @@ test(
       othertenant: trustedAuth(otherTenantGuardianId, otherTenantCampusId, otherTenantId, [
         "binding:read",
       ]),
-    } satisfies Readonly<Record<string, TrustedAuthResult>>;
+    };
     let prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     let api: Awaited<ReturnType<typeof startApi>> | undefined;
 
@@ -416,7 +480,24 @@ test(
         },
       });
 
+      const { designated, ...managed } = await managedNoticeSessions(prisma, tenantId, campusId, reviewerId, studentId);
+      Object.assign(sessions, managed);
       api = await startApi(prisma, sessions);
+      sessions.designated = designated;
+      sessions.designatedreviewer = trustedAuth(designated.identity.actor_id,campusId,tenantId,
+        ["notice:create","notice:submit","notice:review","notice:publish"]);
+      assert.deepEqual((await requestJson(api.baseUrl, "/staff/notices/targets", "designated")).body.data, {classRefs:["synthetic-class-a"]});
+      assert.equal((await requestJson(api.baseUrl, "/staff/notices/targets", "managedstaff")).status, 403);
+      assert.equal((await requestJson(api.baseUrl, "/staff/notices", "designated", "POST", {templateCode:"INSTITUTION_ANNOUNCEMENT"})).status,403);
+      assert.equal((await requestJson(api.baseUrl, "/staff/notices", "designated", "POST", {templateCode:"CLASS_ACTIVITY",classRef:"synthetic-class-b"})).status,404);
+      // Default accounts still cannot author or submit.
+      for (const actor of Object.keys(managed)) {
+        assert.equal((await requestJson(api.baseUrl, "/staff/notices", actor)).status, 403);
+        assert.equal((await requestJson(api.baseUrl, "/staff/notices", actor, "POST", {
+          templateCode: "CLASS_ACTIVITY", classRef: "synthetic-class-a",
+        })).status, 403);
+      }
+      assert.equal((await requestJson(api.baseUrl, "/staff/notices/review", "managedstaff")).status, 403);
       const forgedScope = await requestJson(
         api.baseUrl,
         "/staff/notices",
@@ -444,24 +525,59 @@ test(
       assert.equal((institutionDraft.body.data as Record<string, unknown>).target, "INSTITUTION");
       assert.equal("classRef" in (institutionDraft.body.data as Record<string, unknown>), false);
 
-      const returnedDraft = await requestJson(api.baseUrl, "/staff/notices", "author", "POST", {
+      const returnedDraft = await requestJson(api.baseUrl, "/staff/notices", "designated", "POST", {
         templateCode: "CLASS_ACTIVITY",
         classRef: "synthetic-class-a",
       });
       assert.equal(returnedDraft.status, 201);
+      assert.equal((returnedDraft.body.data as { classRef: string }).classRef, "synthetic-class-a");
       const returnedNotice = returnedDraft.body.data as { id: string };
+      for (const actor of Object.keys(managed)) {
+        assert.equal((await requestJson(
+          api.baseUrl, `/staff/notices/${returnedNotice.id}/submit`, actor, "POST", { version: 1 },
+        )).status, 403);
+      }
       const returnedSubmit = await requestJson(
         api.baseUrl,
         `/staff/notices/${returnedNotice.id}/submit`,
-        "author",
+        "designated",
         "POST",
         { version: 1 },
       );
       assert.equal(returnedSubmit.status, 200);
+      assert.equal((await requestJson(api.baseUrl, `/staff/notices/${returnedNotice.id}/review`, "designated", "POST",
+        {version:2,action:"APPROVE"})).status,403);
+      assert.equal((await requestJson(
+        api.baseUrl, `/staff/notices/${returnedNotice.id}/review`, "designatedreviewer", "POST",
+        { version: 2, action: "APPROVE" },
+      )).status, 403);
+      // A teacher's account remains the same person after changing posts.
+      const original = await prisma.membership.findFirstOrThrow({
+        where: { tenantId, userId: designated.identity.actor_id, status: "ACTIVE" },
+      });
+      const previous = { tenantId, id: original.id };
+      const alternate = { tenantId, id: randomUUID() };
+      // The non-revoked tenant/user pair must remain unique during reappointment.
+      await prisma.membership.update({ where: { tenantId_id: previous }, data: { status: "REVOKED" } });
+      await prisma.membership.create({ data: {
+        ...alternate, userId: designated.identity.actor_id, status: "ACTIVE", role: "INSTITUTION_ADMIN",
+      } });
+      await prisma.membershipCampus.create({ data: { tenantId, membershipId: alternate.id, campusId } });
+      const ownQueue = await requestJson(api.baseUrl, "/staff/notices/review", "designatedreviewer");
+      assert.equal(ownQueue.status, 200);
+      assert.ok(!(ownQueue.body.data as {id:string}[]).some(row => row.id === returnedNotice.id));
+      assert.equal((await requestJson(
+        api.baseUrl, `/staff/notices/${returnedNotice.id}/review`, "designatedreviewer", "POST",
+        { version: 2, action: "APPROVE" },
+      )).status, 403);
+      await prisma.membership.update({ where: { tenantId_id: alternate }, data: { status: "REVOKED" } });
+      await prisma.membership.update({ where: { tenantId_id: previous }, data: { status: "ACTIVE" } });
+      const scoped = await requestJson(api.baseUrl, "/staff/notices/review", "managedadmin", "GET", undefined, {"x-notice-target":"1"});
+      assert.equal((scoped.body.data as {id:string;classRef?:string}[]).find(row=>row.id===returnedNotice.id)?.classRef,"synthetic-class-a");
       const returnedReview = await requestJson(
         api.baseUrl,
         `/staff/notices/${returnedNotice.id}/review`,
-        "reviewer",
+        "managedadmin",
         "POST",
         { version: 2, action: "RETURN" },
       );
@@ -469,7 +585,7 @@ test(
       const resubmitted = await requestJson(
         api.baseUrl,
         `/staff/notices/${returnedNotice.id}/submit`,
-        "author",
+        "designated",
         "POST",
         { version: 3 },
       );
@@ -477,13 +593,27 @@ test(
       const approvedAfterReturn = await requestJson(
         api.baseUrl,
         `/staff/notices/${returnedNotice.id}/review`,
-        "reviewer",
+        "managedadmin",
         "POST",
         { version: 4, action: "APPROVE" },
       );
       assert.equal((approvedAfterReturn.body.data as Record<string, unknown>).status, "APPROVED");
       const notYetPublished = await requestJson(api.baseUrl, "/parent/notices", "parent");
       assert.deepEqual(notYetPublished.body.data, []);
+      const path = `/staff/notices/${returnedNotice.id}`;
+      const parentPath = `/parent/notices/${returnedNotice.id}`;
+      assert.equal((await requestJson(api.baseUrl, `${path}/publish`, "designatedreviewer", "POST", { version: 5 })).status, 403);
+      const publication = await requestJson(api.baseUrl, `${path}/publish`, "managedadmin", "POST", { version: 5 });
+      assert.equal(publication.status, 200);
+      const delivered = await requestJson(api.baseUrl, "/parent/notices", "managedparent");
+      assert.deepEqual((delivered.body.data as { id: string }[]).map(row => row.id), [returnedNotice.id]);
+      assert.deepEqual((await requestJson(api.baseUrl, "/parent/notices", "othercampus")).body.data, []);
+      assert.equal((await requestJson(api.baseUrl, `${parentPath}/read`, "managedparent", "POST", { version: 6 })).status, 200);
+      const receipt = await requestJson(api.baseUrl, `${parentPath}/ack`, "managedparent", "POST", { version: 6 });
+      assert.equal((receipt.body.data as Record<string, unknown>).receiptStatus, "ACKNOWLEDGED");
+      assert.equal((await requestJson(api.baseUrl, `${path}/revoke`, "managedadmin", "POST", { version: 6 })).status, 403);
+      assert.equal((await requestJson(api.baseUrl, `${path}/revoke`, "owner", "POST", { version: 6 })).status, 200);
+      assert.deepEqual((await requestJson(api.baseUrl, "/parent/notices", "managedparent")).body.data, []);
 
       const created = await requestJson(api.baseUrl, "/staff/notices", "author", "POST", {
         templateCode: "CLASS_ACTIVITY",

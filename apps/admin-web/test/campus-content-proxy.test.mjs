@@ -1,4 +1,4 @@
-/* global Request, Response, URL */
+/* global Request, Response, Headers, URL, ReadableStream, AbortController, TextDecoder */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -156,6 +156,115 @@ test("public content proxy injects only configured public scope and never forwar
     globalThis.fetch = original;
   }
 });
+function readPublicVideo(range, signal) {
+  const path = ["public", "content", "media", id];
+  const headers = { cookie: "ignored", ...(range === undefined ? {} : {range}) };
+  return forwardWebsitePublicCampusContent(
+    new Request("https://site.example/api-local/" + path.join("/"), { headers, signal }),
+    path, { publicOrigin: "https://api.example", publicRef: "synthetic" },
+  );
+}
+
+test("two 1 KiB public video ranges transfer exactly 2 KiB upstream and recheck publication", async t => {
+  const seen = [];
+  let withdrawn = false;
+  const size = 1024 * 1024;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const headers = new Headers(init.headers);
+    assert.equal(new URL(url).searchParams.get("public_ref"), "synthetic");
+    assert.equal(headers.get("cookie"), null);
+    if (withdrawn) return new Response(null, {status: 404});
+    const range = headers.get("range");
+    const start = range === "bytes=4096-5119" ? 4096 : 0;
+    const bytes = new Uint8Array(range ? 1024 : size).fill(start ? 2 : 1);
+    seen.push({range, size: bytes.length});
+    return new Response(bytes, {
+      status: range ? 206 : 200,
+      headers: { "content-type": "video/mp4",
+        ...(range ? {"content-range": `bytes ${start}-${start + 1023}/${size}`} : {}) },
+    });
+  });
+  for (const start of [0, 4096]) {
+    const response = await readPublicVideo(`bytes=${start}-${start + 1023}`);
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get("content-range"), `bytes ${start}-${start + 1023}/${size}`);
+    assert.equal(response.headers.get("content-length"), "1024");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    assert.equal(bytes.length, 1024);
+    assert.equal(bytes[0], start ? 2 : 1);
+  }
+  assert.deepEqual(seen, [{range:"bytes=0-1023", size:1024}, {range:"bytes=4096-5119", size:1024}]);
+  withdrawn = true;
+  assert.equal((await readPublicVideo("bytes=0-1023")).status, 404);
+});
+
+test("public ranges fail closed on malformed, mismatched or oversized upstream data", async t => {
+  let response;
+  t.mock.method(globalThis, "fetch", async () => response);
+  const partial = (extra = {}, bytes = [1, 2]) => new Response(new Uint8Array(bytes), {
+    status: 206,
+    headers: { "content-type": "video/mp4", "content-range": "bytes 0-1/10", ...extra },
+  });
+  for (const invalid of [
+    {"content-type":"image/png"}, {"content-range":""}, {"content-range":"bytes 1-2/10"},
+    {"content-range":"bytes 0-1/5242881"}, {"content-length":"3"}, {"content-encoding":"gzip"},
+  ]) {
+    response = partial(invalid);
+    assert.equal((await readPublicVideo("bytes=0-1")).status, 502);
+  }
+  response = partial();
+  assert.equal((await readPublicVideo()).status, 502);
+  for (const bytes of [[1], [1, 2, 3]]) {
+    response = partial({}, bytes);
+    await assert.rejects((await readPublicVideo("bytes=0-1")).arrayBuffer());
+  }
+  response = new Response(null, {status:416, headers:{"content-type":"video/mp4","content-range":"bytes */10"}});
+  const outside = await readPublicVideo("bytes=30-");
+  assert.equal(outside.status, 416);
+  assert.equal(outside.headers.get("content-range"), "bytes */10");
+});
+
+test("an upstream ignoring ranges is bounded and preserves suffix, open-ended and invalid requests", async t => {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    seen.push(new Headers(init.headers).get("range"));
+    return new Response(new Uint8Array([1,2,3,4]), {headers:{"content-type":"video/mp4"}});
+  });
+  for (const range of ["bytes=-2", "bytes=2-"]) {
+    const response = await readPublicVideo(range);
+    assert.equal(response.status, 206);
+    assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [3,4]);
+  }
+  for (const range of ["bytes=3-1", "bytes=0-1,2-3", "bytes=4-", "bytes=-0"]) {
+    const response = await readPublicVideo(range);
+    assert.equal(response.status, 416);
+    assert.equal(response.headers.get("content-range"), "bytes */4");
+  }
+  assert.deepEqual(seen.slice(0, 2), ["bytes=-2", "bytes=2-"]);
+  assert.ok(!seen.includes("bytes=0-1,2-3"));
+});
+
+test("range playback streams before the final chunk and stops upstream on cancellation", {timeout:4000}, async t => {
+  let cancelled = false;
+  let upstreamSignal;
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    upstreamSignal = init.signal;
+    return new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new Uint8Array([1])); },
+      cancel() { cancelled = true; },
+    }), {status:206, headers:{"content-type":"video/mp4", "content-range":"bytes 0-1/4"}});
+  });
+  const controller = new AbortController();
+  const response = await readPublicVideo("bytes=0-1", controller.signal);
+  const reader = response.body.getReader();
+  assert.deepEqual((await reader.read()).value, new Uint8Array([1]));
+  controller.abort();
+  await assert.rejects(reader.read());
+  assert.equal(upstreamSignal.aborted, true);
+  assert.equal(cancelled, true);
+});
+
 test("content BFF enforces role, exact routes, same-origin and server-selected campus", async () => {
   const original = globalThis.fetch;
   try {

@@ -5,7 +5,7 @@ import { VisitorRouteView } from "../web/visitor/route-view";
 
 export const dynamic = "force-dynamic";
 
-const pageTitle = "同芯学园访客首页";
+const pageTitle = "课后托管与校区服务｜同芯学园";
 const pageDescription = "了解同芯学园的机构介绍、教育理念与公开服务信息。";
 
 export const metadata: Metadata = {

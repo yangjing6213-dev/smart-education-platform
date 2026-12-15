@@ -1,4 +1,5 @@
 import { websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+import { queues } from "../src/app/admin/workbench/queue-summary.ts";
 import { localProductionSite } from "../../../tests/e2e/helpers/organization-licensing-site.mjs";
 import { beijingMonth } from "../src/app/admin/teacher-attendance/attendance-client.ts";
 import { createServer as createHttpServer } from "node:http";
@@ -503,32 +504,37 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   let bindingReads = 0;
   let empty = false;
   let urgent = false;
+  let monthly = false;
   await page.route("**/api/admin/directory/campuses", route => route.fulfill({ json: { data: { campus_id: fixtureCampusId } } }));
-  const summary = (route, waiting) => {
+  let nextOverride = {};
+  await page.route("**/api/admin/workbench-summary", route => {
     assert.equal(route.request().headers()["x-workbench-summary"], "counts");
-    return route.fulfill({ json: { data: { waiting, publish: 0, oldest: null } } });
-  };
+    const selected = route.request().headers()["x-workbench-queue"];
+    const data = {};
+    for (const { endpoint } of queues) {
+      if (selected && selected !== endpoint) continue;
+      if (endpoint === "staff/guardian-binding/applications") bindingReads++;
+      const waiting = endpoint === "pickup-exceptions" && urgent ? 1
+        : ["monthly-feedback","child-monthly-reports"].includes(endpoint) && monthly ? 1
+        : endpoint === "staff/guardian-binding/applications" && !empty ? 1
+        : endpoint === "staff/leave-requests" && !empty ? 2 : 0;
+      data[endpoint] = {waiting, publish:0, oldest:null};
+    }
+    Object.assign(data, nextOverride);
+    nextOverride = {};
+    return route.fulfill({json:{data}});
+  });
   await page.route("**/api/admin/identity/campuses", route => route.fulfill({
     json: { data: { campuses: [
       { id: fixtureCampusId, tenant_id: originalOrganization.id, name: "模拟东校区" },
       { id: "00000000-0000-4000-8000-000000000066", tenant_id: originalOrganization.id, name: "模拟西校区" },
     ], selected_id: fixtureCampusId } },
   }));
-  for (const path of ["staff/care-records", "staff/notices/review", "supply-requests", "community", "daily-reports", "student-transfers"]) {
-    await page.route("**/api/admin/" + path, route => summary(route, 0));
-  }
-  await page.route("**/api/admin/pickup-exceptions", route => summary(route, urgent ? 1 : 0));
-  await page.route("**/api/admin/staff/guardian-binding/applications", (route) => {
-    bindingReads++;
-    return summary(route, empty ? 0 : 1);
-  });
-  await page.route("**/api/admin/staff/leave-requests", (route) =>
-    summary(route, empty ? 0 : 2));
   await page.goto(baseUrl + "/admin/workbench");
   const pending = page.getByRole("region", { name: "审核待办", exact: true });
   const quickLinks = page.getByRole("region", { name: "常用工作", exact: true });
   await pending.getByText("共 3 项待处理").waitFor();
-  await pending.getByText("7 类暂无待办").waitFor();
+  await pending.getByText("11 类暂无待办").waitFor();
   const start = page.getByRole("link", { name: "开始处理" });
   assert.equal(await start.getAttribute("href"), "/admin/leave-review");
   await page.getByRole("combobox", { name: "当前校区" }).waitFor();
@@ -576,7 +582,7 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   await pending.getByText("共 4 项待处理").waitFor();
   assert.equal(await start.getAttribute("href"), "/admin/pickup-review");
   urgent = false;
-  await page.route("**/api/admin/staff/leave-requests", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  nextOverride = {"staff/leave-requests":"UNAVAILABLE"};
   await refresh.click();
   const retry = pending.getByRole("button", { name: "重试，请假审核" });
   await retry.waitFor();
@@ -586,16 +592,23 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   await retry.click();
   await pending.getByRole("link", { name: "去处理，请假审核" }).waitFor();
   assert.equal(bindingReads, beforeRetry);
-  await page.route("**/api/admin/staff/guardian-binding/applications", (route) => route.fulfill({ status: 403 }), { times: 1 });
+  nextOverride = {"staff/guardian-binding/applications":"FORBIDDEN"};
   await refresh.click();
   await quickLinks.locator('a[href="/admin/binding-review"]').waitFor({ state: "detached" });
   assert.equal(await pending.getByText("家长关系审核").count(), 0);
   empty = true;
   await refresh.click();
   await pending.getByText("查看全部审核入口").click();
-  assert.equal(await pending.getByRole("link").count(), 9);
+  assert.equal(await pending.getByRole("link").count(), 13);
   assert.equal(await start.count(), 0);
-  await page.route("**/api/admin/daily-reports", route => route.fulfill({ json: { data: {} } }), { times: 1 });
+  monthly = true;
+  await refresh.click();
+  await pending.getByText("共 2 项待处理").waitFor();
+  for (const [title, path] of [["班级月度总结审核", "monthly-feedback-review"], ["孩子月报审核", "child-monthly-review"]]) {
+    assert.equal(await pending.getByRole("link", { name: "去处理，" + title }).getAttribute("href"), "/admin/" + path);
+  }
+  monthly = false;
+  nextOverride = {"daily-reports":{}};
   await refresh.click();
   await pending.getByRole("button", { name: "重试，老师工作日报" }).waitFor();
   await hero.getByText("部分待办读取失败").waitFor();
@@ -1211,11 +1224,12 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   const transferRows = [];
   const transferRequests = [];
   let transferReviewer = false;
+  let transferNextDay = false;
   const transferProjection = (row) => ({
     ...row,
     isOwnRequest: !transferReviewer,
     canReview: transferReviewer && row.status === "PENDING",
-    canApprove: transferReviewer && row.status === "PENDING",
+    canApprove: transferReviewer && transferNextDay && row.status === "PENDING",
   });
   const privacyRows = new Map([
     [
@@ -1406,13 +1420,16 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     }
     return route.fallback();
   });
-  await page.route("**/api/admin/directory", (route) => fulfillJson(route, { data: {
-    campus: communityCampus,
-    classes: new URL(page.url()).pathname === "/admin/institution"
-      ? [{ name: "fixture-class", display_name: "虚构一班", status: "ACTIVE", version: 1 }]
-      : [],
-    students: [], staff: [],
-  } }));
+  await page.route("**/api/admin/directory", (route) => route.fulfill({
+    headers: { "x-directory-draft": "d".repeat(64) },
+    json: { data: {
+      campus: communityCampus,
+      classes: new URL(page.url()).pathname === "/admin/institution"
+        ? [{ name: "fixture-class", display_name: "虚构一班", status: "ACTIVE", version: 1 }]
+        : [],
+      students: [], staff: [],
+    } },
+  }));
   const pointsOption = { id: "00000000-0000-4000-8000-000000000111", kind: "AWARD", label: "合成学习奖励", points: 9, version: 1, active: true };
   const pointStudents = ["00000000-0000-4000-8000-000000000112", "00000000-0000-4000-8000-000000000113"];
   const points = {
@@ -1468,11 +1485,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     };
     return Object.hasOwn(payloads, pathname) ? fulfillJson(route, { data: payloads[pathname] }) : route.fallback();
   });
-  const workbenchQueues = [
-    "/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests",
-    "/api/admin/student-transfers", "/api/admin/daily-reports", "/api/admin/staff/care-records",
-    "/api/admin/staff/notices/review", "/api/admin/pickup-exceptions", "/api/admin/supply-requests", "/api/admin/community",
-  ];
+  const workbenchEndpoint = "/api/admin/workbench-summary";
   await page.route("**/api/admin/fees/collections", (route) =>
     fulfillJson(route, { data: null }));
   const classRows = [];
@@ -1674,7 +1687,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     ["/admin/licensing", ["/api/admin/licensing/history"]],
     ["/admin/points", ["/api/admin/directory", "/api/admin/directory/points"]],
     ["/admin/workbench", [
-      ...workbenchQueues, "/api/admin/directory/campuses",
+      workbenchEndpoint, "/api/admin/directory/campuses",
     ]],
     ["/admin/home-content", ["/api/admin/content", "/api/admin/content/gallery", "/api/admin/content/introductions"]],
   ].map(([route, endpoints]) => [baseUrl + route, endpoints.map((endpoint) => baseUrl + endpoint)]));
@@ -1882,10 +1895,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const row = transferRows.find((entry) => entry.id === url.pathname.split("/")[4]);
       assert.ok(row);
       assert.equal(transferReviewer, true);
+      assert.equal(transferNextDay, true, "申请当天不得提交转班批准。");
       assert.equal(body.expected_version, row.version);
       row.status = body.decision === "APPROVE" ? "APPROVED" : "REJECTED";
       row.version = 2;
-      row.reviewedAt = "2026-10-30T08:01:00.000Z";
+      row.reviewedAt = "2026-10-31T08:01:00.000Z";
       row.events.push({
         action: row.status,
         actorId: reviewerId,
@@ -2281,9 +2295,12 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       externalRequests.push(url.origin);
       return route.abort();
     }
-    if (new URL(page.url()).pathname === "/admin/workbench" && workbenchQueues.includes(url.pathname) && route.request().headers()["x-workbench-summary"] === "counts") {
-      const waiting = ["/api/admin/staff/guardian-binding/applications", "/api/admin/staff/leave-requests"].includes(url.pathname) ? 1 : 0;
-      return fulfillJson(route, { data: { waiting, publish: 0, oldest: null } });
+    if (new URL(page.url()).pathname === "/admin/workbench" && url.pathname === workbenchEndpoint && route.request().headers()["x-workbench-summary"] === "counts") {
+      const data = Object.fromEntries(queues.map(({endpoint}) => [endpoint, {
+        waiting: ["staff/guardian-binding/applications", "staff/leave-requests"].includes(endpoint) ? 1 : 0,
+        publish: 0, oldest: null,
+      }]));
+      return fulfillJson(route, {data});
     }
     if (url.pathname.startsWith("/api/admin/community") || url.pathname.startsWith("/api/admin/identity/") || url.pathname === "/api/admin/directory" || url.pathname === "/api/admin/directory/classes" || url.pathname === "/api/admin/directory/classes/archive" || url.pathname === "/api/admin/directory/points" || url.pathname === "/api/admin/directory/campuses" || url.pathname === "/api/admin/fees/collections" || url.pathname.startsWith("/api/admin/content") || url.pathname.startsWith("/api/admin/staff-operations") || url.pathname.startsWith("/api/admin/governance/consents") || url.pathname.startsWith("/api/admin/governance/privacy-requests"))
       return route.fallback();
@@ -3548,7 +3565,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         .selectOption(transferStudent.id);
       await panel.getByRole("combobox", { name: "目标班级", exact: true }).selectOption("合成乙班");
       await panel.getByRole("button", { name: "提交转班申请", exact: true }).click();
-      await panel.getByText("转班申请已提交，等待另一名审核人员处理。", { exact: true }).waitFor();
+      await panel.getByText("转班申请已提交，次日起由另一位校区负责人复核，通过后生效。", { exact: true }).waitFor();
       assert.deepEqual(transferRequests[0], {
         student_id: transferStudent.id,
         destination_class_ref: "合成乙班",
@@ -3556,8 +3573,13 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await panel.getByRole("button", { name: "批准转班" }).count(), 0);
       transferReviewer = true;
       await panel.getByRole("button", { name: "刷新列表" }).click();
-      await page.getByRole("button", { name: "批准转班", exact: true }).waitFor();
-      await page.getByRole("button", { name: "批准转班", exact: true }).click();
+      const approveTransfer = panel.getByRole("button", { name: "批准转班", exact: true });
+      await panel.getByRole("note").filter({ hasText: "转班最早可在申请次日批准" }).waitFor();
+      assert.equal(await approveTransfer.isDisabled(), true);
+      assert.equal(transferRequests.length, 1);
+      transferNextDay = true;
+      await panel.getByRole("button", { name: "刷新列表" }).click();
+      await approveTransfer.click();
       await panel.getByText("审核已通过，学生已转入新班级。", { exact: true }).waitFor();
       assert.deepEqual(transferRequests[1], { decision: "APPROVE", expected_version: 1 });
       const history = panel.getByRole("region", { name: "转班历史" });
@@ -4665,11 +4687,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       completedSecondReadByVisit.get(start.key) > request.failureSequence;
   });
   const communityReplays = expectedReadReplays.filter(request => request.url === baseUrl + "/api/admin/community");
-  const queueReplays = communityReplays.filter(request => request.requestStart.pageUrl === baseUrl + "/admin/workbench");
+  const queueReplays = expectedReadReplays.filter(request => request.url === baseUrl + workbenchEndpoint && request.requestStart.pageUrl === baseUrl + "/admin/workbench");
   assert.equal(new Set(communityReplays.map(request => request.requestStart.navigationSequence)).size,
     communityReplays.length, "each visit can replay the community read only once");
   assert.ok(queueReplays.length <= 1, "only the initial workbench queue read may replay");
-  assert.ok(communityReplays.length - queueReplays.length <= 4, "only one replay for each of the four community page visits");
+  assert.ok(communityReplays.length <= 4, "only one replay for each of the four community page visits");
   const unexpectedFailedRequests = failedRequests.filter(
     (request) =>
       !cancelledNavigationRequests.includes(request) &&

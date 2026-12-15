@@ -208,6 +208,10 @@ function staffView(notice: NoticeRow) {
   };
 }
 
+function authorView(notice: NoticeRow) {
+  return { ...staffView(notice), ...(notice.target === "CLASS" ? { classRef: notice.classRef } : {}) };
+}
+
 function parentView(notice: NoticeRow, receiptStatus: "UNREAD" | "READ" | "ACKNOWLEDGED") {
   const template = TEMPLATES[notice.templateCode];
   return {
@@ -222,6 +226,16 @@ function parentView(notice: NoticeRow, receiptStatus: "UNREAD" | "READ" | "ACKNO
     receiptStatus,
     synthetic: true as const,
   };
+}
+
+async function requireIndependentReviewer(
+  database: Database, context: StaffNoticeContext, notice: NoticeRow,
+) {
+  const author = await database.membership.findUnique({
+    where: { tenantId_id: { tenantId: context.tenantId, id: notice.createdByMembershipId } },
+    select: { userId: true },
+  });
+  if (!author || author.userId === context.actorId) throw forbidden();
 }
 
 async function findStaffNotice(
@@ -273,6 +287,12 @@ function assertVersion(notice: NoticeRow, version: number): void {
 export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeOperations {
   public constructor(private readonly prisma: PrismaClient) {}
 
+  public async listTargets(context: StaffNoticeContext) {
+    const scope = await resolveStaff(this.prisma, context, "notice:create");
+    if (!context.capabilities.includes("notice:submit")) throw forbidden();
+    return { classRefs: [...new Set(scope.classRefs)].sort() };
+  }
+
   public async listAuthored(context: StaffNoticeContext): Promise<readonly unknown[]> {
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:create");
@@ -285,25 +305,25 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
         },
         orderBy: { updatedAt: "desc" },
       });
-      return notices.map(staffView);
+      return notices.map(authorView);
     });
   }
 
-  public async listForReview(context: StaffNoticeContext): Promise<readonly unknown[]> {
+  public async listForReview(context: StaffNoticeContext, showTarget = false): Promise<readonly unknown[]> {
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:review");
       const visibleStates: Prisma.NoticeWhereInput[] = [
         {
           status: "SUBMITTED",
           published: false,
-          createdByMembershipId: { not: scope.membershipId },
+          createdBy: { membership: { userId: { not: context.actorId } } },
         },
       ];
       if (context.capabilities.includes("notice:publish"))
         visibleStates.push({
           status: "APPROVED",
           published: false,
-          createdByMembershipId: { not: scope.membershipId },
+          createdBy: { membership: { userId: { not: context.actorId } } },
         });
       if (context.capabilities.includes("notice:revoke"))
         visibleStates.push({ status: "PUBLISHED", published: true });
@@ -315,7 +335,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
         },
         orderBy: { updatedAt: "asc" },
       });
-      return notices.map(staffView);
+      return showTarget ? notices.map(authorView) : notices.map(staffView);
     });
   }
 
@@ -323,6 +343,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
     const input = createBody(value);
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:create");
+      if (input.classRef === null && context.capabilities.includes("care:write")) throw forbidden();
       if (input.classRef !== null && !matchesCampusClass(scope, input.classRef)) throw notFound();
       const target = TEMPLATES[input.templateCode].target;
       const notice = await transaction.notice.create({
@@ -338,7 +359,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
           createdByMembershipId: scope.membershipId,
         },
       });
-      return staffView(notice);
+      return authorView(notice);
     });
   }
 
@@ -347,7 +368,8 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:submit");
       const notice = await findStaffNotice(transaction, scope, noticeId);
-      if (notice.createdByMembershipId !== scope.membershipId) throw forbidden();
+      if (notice.createdByMembershipId !== scope.membershipId ||
+          (notice.target !== "CLASS" && context.capabilities.includes("care:write"))) throw forbidden();
       assertVersion(notice, input.version);
       if (notice.status !== "DRAFT" && notice.status !== "RETURNED") throw conflict();
       const changed = await transaction.notice.updateMany({
@@ -369,7 +391,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
         },
       });
       if (changed.count !== 1) throw conflict();
-      return staffView(await findStaffNotice(transaction, scope, noticeId));
+      return authorView(await findStaffNotice(transaction, scope, noticeId));
     });
   }
 
@@ -378,7 +400,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveStaff(transaction, context, "notice:review");
       const notice = await findStaffNotice(transaction, scope, noticeId);
-      if (notice.createdByMembershipId === scope.membershipId) throw forbidden();
+      await requireIndependentReviewer(transaction, context, notice);
       assertVersion(notice, input.version);
       if (notice.status !== "SUBMITTED") throw conflict();
       const changed = await transaction.notice.updateMany({
@@ -408,6 +430,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
       const notice = await findStaffNotice(transaction, scope, noticeId);
       assertVersion(notice, input.version);
       if (notice.status !== "APPROVED" || notice.reviewedByMembershipId === null) throw conflict();
+      await requireIndependentReviewer(transaction, context, notice);
       const changed = await transaction.notice.updateMany({
         where: {
           tenantId: scope.tenantId,

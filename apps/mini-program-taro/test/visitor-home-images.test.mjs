@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -29,7 +30,8 @@ test("Taro visitor home shows owner-provided activity photos and the published c
     ]);
 
   assert.match(page, /教师团队/u);
-  assert.match(page, /DEFAULT_CAMPUS_PHOTOS/u);
+  assert.doesNotMatch(page, /DEFAULT_CAMPUS_PHOTOS|defaultSlides/u);
+  assert.match(page, /usePublicCampusGallery/u);
   assert.match(page, /mini-campus-slide/u);
   assert.match(page, /mini-activity-caption/u);
   assert.match(page, /interval=\{3000\}/u);
@@ -52,7 +54,7 @@ test("Taro visitor home shows owner-provided activity photos and the published c
   assert.deepEqual([...activityPhoto.subarray(0, 2)], [0xff, 0xd8]);
 });
 
-test("website and Mini default gallery share the five owner-selected photographs and titles",async()=>{
+test("five owner-selected gallery presets retain their source files and titles for explicit publication",async()=>{
   const {DEFAULT_CAMPUS_PHOTOS}=await import("../../../packages/brand-assets/campus-dynamics.ts");
   assert.equal(DEFAULT_CAMPUS_PHOTOS.length,5);
   assert.equal(new Set(DEFAULT_CAMPUS_PHOTOS.map(([path])=>path)).size,5);

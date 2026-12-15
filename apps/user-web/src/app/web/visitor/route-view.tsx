@@ -1,28 +1,17 @@
-import {readPublicCampusContent} from "./public-campus-content";
-import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
+import { readActivities, readGallery, readCampuses } from "./public-campus-content";
 import { readPublicCommunity } from "./public-community";
 import { CampusCarousel } from "./campus-carousel";
-import type { ParentReviewCard } from "../../../../../../packages/contracts/src/website-community";
-import type { ReactNode } from "react";
+import { CampusChoice } from "./campus-choice";
+import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation.js";
-import {
-  createSyntheticPublicVerticalResponse,
-  isPublicDayFlow,
-  resolvePublicVertical,
-} from "../../../pages/visitor-public-verticals";
-import {
-  PublicInstitutionClient,
-  type PublicInstitutionReadState,
-  type PublicInstitutionVisitorItem,
-} from "./public-institution";
-import { campuses, services, steps } from "./visitor-editorial";
+import { PublicInstitutionClient, type PublicInstitutionReadState } from "./public-institution";
+import { steps } from "./visitor-editorial";
 import { ContactInformationPage, TermsInformationPage } from "./information-pages";
 import { SchoolDay } from "./school-day";
 import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
 import { SiteBreadcrumb, SiteFooter, SiteHeader, type VisitorSection } from "./site-header";
 
-const publicVerticals = createSyntheticPublicVerticalResponse();
 const officialInstitution = {
   introduction:
     "一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。",
@@ -66,17 +55,18 @@ function publicContentPage(
       id="main-content"
       className="visitor-main public-vertical-main"
       aria-labelledby="visitor-content-heading"
-      data-synthetic="true"
     >
       <article className="content-page visitor-content-page">
         <header className="visitor-content-header">
-          <p className="eyebrow">同芯学园 · 已发布公开内容 · 合成数据</p>
+          <p className="eyebrow">同芯学园 · 已发布公开内容</p>
           <p className="visitor-content-brand">公开资料来自已发布的机构内容。</p>
         </header>
         <p className="status-message" role="status" aria-live="polite">
           当前显示已发布且可公开的内容。
         </p>
-        <header data-page-hero><h1 id="visitor-content-heading">{title}</h1></header>
+        <header data-page-hero>
+          <h1 id="visitor-content-heading">{title}</h1>
+        </header>
         {summary.length > 0 ? <p className="public-vertical-lede">{summary}</p> : null}
         <div className="content-body">
           {paragraphs.map((paragraph, index) => (
@@ -89,7 +79,7 @@ function publicContentPage(
   );
 }
 
-function officialInstitutionPage(): ReactNode {
+function officialInstitutionPage() {
   return (
     <main
       id="main-content"
@@ -98,8 +88,14 @@ function officialInstitutionPage(): ReactNode {
       data-official-institution-profile
     >
       <SiteBreadcrumb current="学园介绍" />
-      <section className="public-vertical-hero banner-hero banner-institution" aria-labelledby="official-institution-heading">
-        <div><h1 id="official-institution-heading">学园介绍</h1><p>做有温度的教育，温暖孩子成长路。</p></div>
+      <section
+        className="public-vertical-hero banner-hero banner-institution"
+        aria-labelledby="official-institution-heading"
+      >
+        <div>
+          <h1 id="official-institution-heading">学园介绍</h1>
+          <p>做有温度的教育，温暖孩子成长路。</p>
+        </div>
         <img src="/assets/tongxin/reading.webp" alt="" width={760} height={507} />
       </section>
       <section className="public-vertical-section" aria-label="学园简介">
@@ -136,31 +132,26 @@ function officialInstitutionPage(): ReactNode {
         </div>
       </section>
       <section className="public-vertical-section" aria-labelledby="campuses-heading">
-        <a className="text-link" href="/web/visitor/institution/teachers">认识教师团队<DirectionIcon /></a>
+        <a className="text-link" href="/web/visitor/institution/teachers">
+          认识教师团队
+          <DirectionIcon />
+        </a>
         <h2 id="campuses-heading">校区分布</h2>
-        <p className="public-vertical-lede">{campuses.join("、")}，共 {campuses.length} 个校区。</p>
+        <Suspense fallback={<p>正在读取校区…</p>}>
+          <CampusDirectory />
+        </Suspense>
       </section>
     </main>
   );
 }
 
-function publicHomePage(
-  items: readonly PublicInstitutionVisitorItem[],
-  dynamicState: PublicInstitutionReadState,
-  reviews: ParentReviewCard[],
-  reviewError: boolean,
-  campusContent: Awaited<ReturnType<typeof readPublicCampusContent>>,
-): ReactNode {
-  const { activities, gallery, introductions } = campusContent;
-  const activityError = campusContent.state === "ERROR";
-  const galleryError = campusContent.galleryState === "ERROR";
+async function News({ client }: { client: PublicInstitutionClient }) {
+  const result = await client.list("home");
+  const items = result.state === "READY" ? result.items : [];
+  const dynamicState = result.state;
   return (
-    <main
-      id="main-content"
-      className="visitor-main public-vertical-main"
-      aria-labelledby="visitor-home-heading"
-    >
-      <SchoolDay />
+    <>
+      {" "}
       {dynamicState === "ERROR" ? (
         <p className="status-message" role="status" aria-live="polite">
           校园动态暂时无法读取，机构介绍仍可浏览。
@@ -170,7 +161,6 @@ function publicHomePage(
         <section
           className="public-vertical-section"
           aria-labelledby="visitor-public-content-heading"
-          data-synthetic="true"
         >
           <div className="visitor-section-heading">
             <div>
@@ -181,8 +171,7 @@ function publicHomePage(
           </div>
           <div className="visitor-update-grid">
             {items.map((item) => (
-              <article className="content-card" data-synthetic="true" key={item.slug}>
-
+              <article className="content-card" key={item.slug}>
                 <h3>{item.title}</h3>
                 <p className="content-card-summary">{item.summary}</p>
                 <a className="text-link" href={`/visitor/content/${encodeURIComponent(item.slug)}`}>
@@ -194,22 +183,140 @@ function publicHomePage(
           </div>
         </section>
       ) : null}
-      <section
-        id="visitor-campus-activity"
-        className="public-vertical-section visitor-home-activity-section"
-        aria-labelledby="visitor-home-activity-heading"
-        tabIndex={-1}
-      >
-        <CampusCarousel photos={galleryError?[]:gallery?.configured?gallery.photos.map(photo=>[photo.source==="preset"?"/assets/campus-dynamics/"+photo.id+".webp":"/api-local/public/content/media/"+photo.id,photo.alt] as const):DEFAULT_CAMPUS_PHOTOS} />
-        {galleryError?<p role="status">动态照片暂时无法读取，请稍后刷新。</p>:null}
-        {activityError?<p role="status">最新活动暂时无法读取，请稍后刷新。</p>:null}
-        {activities.length?<div className="visitor-update-grid" aria-label="近期活动">{activities.slice(0,6).map(activity=><article className="content-card" data-public-activity={activity.id} key={activity.id}>
-          <h3>{activity.title}</h3><p>{activity.summary}</p><p>{activity.startDate} 至 {activity.endDate} · {activity.location}</p><p style={{whiteSpace:"pre-wrap"}}>{activity.body}</p>
-          {activity.images.map(media => media.mime === "video/mp4"
-            ? <video key={media.id} className="visitor-activity-video" src={"/api-local/public/content/media/" + media.id} aria-label={media.alt} controls preload="none" playsInline />
-            : <img key={media.id} className="visitor-activity-photo" src={"/api-local/public/content/media/" + media.id} alt={media.alt} loading="lazy" />)}
-        </article>)}</div>:null}
-      </section>
+    </>
+  );
+}
+async function Gallery() {
+  const { state, gallery } = await readGallery();
+  const galleryError = state === "ERROR";
+  return (
+    <>
+      {" "}
+      <CampusCarousel
+        photos={
+          galleryError
+            ? []
+            : gallery?.configured
+              ? gallery.photos.filter(photo => photo.source === "media").map(
+                  (photo) =>
+                    [
+                      "/api-local/public/content/media/" + photo.id,
+                      photo.alt,
+                    ] as const,
+                )
+              : []
+        }
+      />
+      {galleryError ? <p role="status">动态照片暂时无法读取，请稍后刷新。</p> : null}
+    </>
+  );
+}
+async function Activities() {
+  const { state, activities } = await readActivities();
+  const activityError = state === "ERROR";
+  return (
+    <>
+      {" "}
+      {activityError ? <p role="status">最新活动暂时无法读取，请稍后刷新。</p> : null}
+      {activities.length ? (
+        <div className="visitor-update-grid" aria-label="近期活动">
+          {activities.slice(0, 6).map((activity) => (
+            <article className="content-card" data-public-activity={activity.id} key={activity.id}>
+              <h3>{activity.title}</h3>
+              <p>{activity.summary}</p>
+              <p>
+                {activity.startDate} 至 {activity.endDate} · {activity.location}
+              </p>
+              <p style={{ whiteSpace: "pre-wrap" }}>{activity.body}</p>
+              {activity.images.map((media) =>
+                media.mime === "video/mp4" ? (
+                  <video
+                    key={media.id}
+                    className="visitor-activity-video"
+                    src={"/api-local/public/content/media/" + media.id}
+                    aria-label={media.alt}
+                    controls
+                    preload="none"
+                    playsInline
+                  />
+                ) : (
+                  <img
+                    key={media.id}
+                    className="visitor-activity-photo"
+                    src={"/api-local/public/content/media/" + media.id}
+                    alt={media.alt}
+                    loading="lazy"
+                  />
+                ),
+              )}
+            </article>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+async function Reviews() {
+  const community = await readPublicCommunity();
+  const reviews = community.data.reviews,
+    reviewError = community.state === "ERROR";
+  return (
+    <>
+      {" "}
+      {reviews.length || reviewError ? (
+        <section
+          id="parent-reviews"
+          className="public-vertical-section"
+          aria-labelledby="parent-reviews-heading"
+        >
+          <div className="visitor-section-heading">
+            <h2 id="parent-reviews-heading">家长评价</h2>
+          </div>
+          {reviews.length ? (
+            <div className="public-parent-reviews">
+              {reviews.map((review) => (
+                <figure className="parent-review-card" key={review.id}>
+                  <Quote aria-hidden="true" size={30} />
+                  <blockquote>{review.body}</blockquote>
+                  <figcaption>
+                    {review.alias} · {review.rating} 分
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <p role="status">家长评价暂时无法读取，请稍后刷新。</p>
+          )}
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+async function CampusDirectory() {
+  const { names, introductions, state } = await readCampuses();
+  return (
+    <>
+      <CampusChoice names={names} introductions={introductions} />
+      {!introductions.length && (
+        <p role="status">
+          {state === "ERROR"
+            ? "校区介绍暂时无法读取，可先咨询老师。"
+            : "可向老师确认服务时段、接送范围和费用。"}
+        </p>
+      )}
+    </>
+  );
+}
+
+function publicHomePage(client: PublicInstitutionClient) {
+  return (
+    <main
+      id="main-content"
+      className="visitor-main public-vertical-main"
+      aria-labelledby="visitor-home-heading"
+    >
+      <SchoolDay />
       <section
         id="visitor-teacher-team"
         className="public-vertical-section campus-introduction-section"
@@ -219,28 +326,35 @@ function publicHomePage(
         <div className="visitor-section-heading">
           <h2 id="campus-introductions-heading">同芯校区介绍</h2>
         </div>
-        {introductions.length ? (
-          <div className="campus-introduction-grid">
-            {introductions.map((campus) => (
-              <article className="content-card campus-introduction-card" key={campus.id}>
-                {campus.hasPhoto && <img className="campus-introduction-photo"
-                  src={"/api-local/public/content/introductions/" + campus.id + "/photo"}
-                  alt={campus.name + "照片"} loading="lazy" decoding="async" />}
-                <h3>{campus.name}</h3>
-                <p>{campus.description}</p>
-              </article>
-            ))}
-          </div>
-        ) : <p role="status">{campusContent.introductionState === "ERROR" ? "校区介绍暂时无法读取，请稍后刷新。" : "校区介绍整理中。"}</p>}
+        <Suspense
+          fallback={
+            <a className="text-link" href="/web/visitor/contact#contact-intent">
+              向老师咨询校区
+            </a>
+          }
+        >
+          <CampusDirectory />
+        </Suspense>
       </section>
-      {reviews.length || reviewError ? <section id="parent-reviews" className="public-vertical-section" aria-labelledby="parent-reviews-heading">
-        <div className="visitor-section-heading">
-          <h2 id="parent-reviews-heading">家长评价</h2>
-        </div>
-        {reviews.length ? <div className="public-parent-reviews">{reviews.map(review => <figure className="parent-review-card" key={review.id}>
-          <Quote aria-hidden="true" size={30} /><blockquote>{review.body}</blockquote><figcaption>{review.alias} · {review.rating} 分</figcaption>
-        </figure>)}</div> : <p role="status">家长评价暂时无法读取，请稍后刷新。</p>}
-      </section> : null}
+      <Suspense fallback={null}>
+        <News client={client} />
+      </Suspense>
+      <section
+        id="visitor-campus-activity"
+        className="public-vertical-section visitor-home-activity-section"
+        aria-labelledby="visitor-home-activity-heading"
+        tabIndex={-1}
+      >
+        <Suspense fallback={<h2 id="visitor-home-activity-heading">同芯学园动态</h2>}>
+          <Gallery />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Activities />
+        </Suspense>
+      </section>
+      <Suspense fallback={null}>
+        <Reviews />
+      </Suspense>
     </main>
   );
 }
@@ -268,75 +382,51 @@ export async function VisitorRouteView({
         ? publicContentPage(result.item.title, result.item.summary, result.item.body)
         : unavailablePage("访客内容暂不可用", result.state);
   } else if (section === "home") {
-    const [result,community,campusContent] = await Promise.all([institutionClient.list("home"),readPublicCommunity(),readPublicCampusContent()]);
-    content = publicHomePage(result.state === "READY" ? result.items : [], result.state,community.data.reviews,community.state === "ERROR",campusContent);
+    content = publicHomePage(institutionClient);
   } else if (section === "contact") {
-    content = <ContactInformationPage />;
+    const { names, introductions } = await readCampuses();
+    content = <ContactInformationPage campusNames={names} introductions={introductions} />;
   } else if (section === "terms") {
     content = <TermsInformationPage />;
   } else if (section === "institution") {
     content = officialInstitutionPage();
   } else {
-    const result = resolvePublicVertical(publicVerticals, "dayFlow", "PUBLISHED", isPublicDayFlow);
-    const flow = result.value;
     content = (
       <main
         id="main-content"
         className="visitor-main public-vertical-main visitor-day-flow"
         aria-labelledby="day-flow-heading"
-        data-synthetic="true"
       >
         <SiteBreadcrumb current="服务方向" />
-        <section className="public-vertical-hero banner-hero banner-day-flow" aria-labelledby="day-flow-heading">
-          <div><h1 id="day-flow-heading">同芯学园的一日陪伴</h1><p>从放学交接，到安心离园。</p></div>
+        <section
+          className="public-vertical-hero banner-hero banner-day-flow"
+          aria-labelledby="day-flow-heading"
+        >
+          <div>
+            <h1 id="day-flow-heading">同芯学园的一日陪伴</h1>
+            <p>从放学交接，到安心离园。</p>
+          </div>
           <img src="/assets/tongxin/snack.webp" alt="" width={760} height={507} />
         </section>
-        <section className="public-vertical-section" aria-labelledby="day-flow-steps-heading">
-          <div className="visitor-section-heading">
-            <div>
-              <h2 id="day-flow-steps-heading">学习、探索，也好好回家</h2>
-            </div>
-            <p className="section-note">每个校区具体安排时间可能存在差异，以每个校区实际信息为准。</p>
-          </div>
-          <div className="public-vertical-timeline">
-            {flow?.steps.map((step, index) => (
-              <details
-                className="public-vertical-timeline-step"
-                data-synthetic="true"
-                open
-                key={step.time}
-              >
-                <summary>
-                  <time>{step.time}</time>
-                  <span>
-                    <span className="visitor-card-index">{String(index + 1).padStart(2, "0")}</span>
-                    <strong className="public-vertical-timeline-title">{step.title}</strong>
-                  </span>
-                </summary>
-                <p>{step.description}</p>
-              </details>
-            ))}
-          </div>
+        <section
+          id="day"
+          className="public-vertical-section"
+          aria-labelledby="day-flow-steps-heading"
+        >
+          <h2 id="day-flow-steps-heading">托管流程示例</h2>
+          <p>上学日和假期安排可能不同。服务时间、供餐和收费请与意向校区确认。</p>
+          <a href="#day" className="show-all-steps">查看全天流程</a>
+          {steps.map(({ id, title, body }) => (
+            <article key={id} id={id} tabIndex={-1} className="care-step">
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </article>
+          ))}
+          <h2>校区服务与费用</h2>
+          <Suspense fallback={<a href="/web/visitor/contact#contact-intent">预约咨询</a>}>
+            <CampusDirectory />
+          </Suspense>
         </section>
-        <section id="day" className="public-vertical-section" aria-labelledby="care-day-heading">
-          <h2 id="care-day-heading">托管的一天</h2>
-          <div className="public-vertical-grid">
-            {steps.map(([title, body]) => (
-              <article key={title} className="public-vertical-card"><h3>{title}</h3><p>{body}</p></article>
-            ))}
-          </div>
-        </section>
-        <section className="public-vertical-section" aria-labelledby="services-heading">
-          <h2 id="services-heading">托管服务</h2>
-          <div className="public-vertical-timeline">
-            {services.map(({ id, title, summary, detail }) => (
-              <details id={id} key={id} className="public-vertical-timeline-step">
-                <summary><strong>{title}</strong></summary><p>{summary} {detail}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
       </main>
     );
   }

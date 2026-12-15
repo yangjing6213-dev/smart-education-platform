@@ -1,5 +1,5 @@
 import Taro from "@tarojs/taro";
-import {parsePublicCampusActivities, parsePublicCampusIntroductions, campusContentUuid, campusContentDay, type PublicCampusActivity} from "../../../../packages/contracts/src/campus-content";
+import {parsePublicCampusActivities, parsePublicCampusIntroductions, campusContentUuid, campusContentDay, type PublicCampusActivity, type PublicCampusIntroduction} from "../../../../packages/contracts/src/campus-content";
 import {publicCommunityUrl} from "../community/client";
 import {parsePublicCampusGallery,type PublicCampusGallery} from "../../../../packages/contracts/src/campus-gallery";
 export function publicCampusContentUrl(path="activities"):string{
@@ -32,8 +32,25 @@ export async function loadPublicCampusGallery():Promise<PublicCampusGallery>{
   if(!parsed)throw new Error("动态照片响应未能核对，请重新读取。");
   return parsed;
 }
+export function campusServiceText(campus?: PublicCampusIntroduction, now = Date.now()) {
+  const service = campus?.service;
+  const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+  if (!service || !campusContentDay(service.validThrough) || service.validThrough < today) return "";
+  return [
+    "适用年级　" + service.grades,
+    "上学日　" + service.schoolDays,
+    "节假日　" + service.holidays,
+    "费用　" + service.fees,
+    "接送范围　" + service.pickup,
+    "有效至　" + service.validThrough,
+  ].join("\n");
+}
+
 export async function loadPublicCampusIntroductions() {
-  const response = await Taro.request({ url: publicCampusContentUrl("introductions"), method: "GET", timeout: 8000 });
+  const response = await Taro.request({
+    url: publicCampusContentUrl("introductions"), method: "GET", timeout: 8000,
+    header: { "x-campus-service": "1" },
+  });
   const payload: unknown = response.data;
   const parsed = response.statusCode === 200 && typeof payload === "object" && payload !== null && Object.keys(payload).length === 1 && "data" in payload
     ? parsePublicCampusIntroductions(payload.data)

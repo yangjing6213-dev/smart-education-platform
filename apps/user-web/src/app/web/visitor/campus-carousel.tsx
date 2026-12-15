@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
-const defaultSlides=DEFAULT_CAMPUS_PHOTOS;
+const defaultSlides = [] as const;
 export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
   const slides=photos??defaultSlides;
   const [index, setIndex] = useState(0),
@@ -42,15 +41,19 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
       role="region"
       aria-roledescription="轮播"
       aria-label="同芯学园动态照片"
-      onMouseEnter={() => setHovered(true)}
+      onPointerEnter={(e) => {if(e.pointerType==="mouse")setHovered(true)}}
       onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
+      onFocusCapture={(e) => setFocused(e.target.classList.contains("campus-carousel-viewport"))}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
       <div className="visitor-section-heading">
         <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
+        {slides.length>1 && !reduced && <button type="button" className="gallery-motion"
+          onClick={()=>{setPaused(!paused);setHovered(false);setFocused(false)}}>
+          {paused ? "继续播放" : "暂停播放"}
+        </button>}
         <p className="section-note campus-carousel-caption" data-carousel-caption aria-live={focused || paused ? "polite" : "off"}>
           {slides[current]?.[1]}
         </p>
@@ -68,7 +71,11 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
             move(event.key === "ArrowRight" ? 1 : -1);
           } else if (event.key === " " && !reduced) {
             event.preventDefault();
-            if (!event.repeat) setPaused((value) => !value);
+            if (!event.repeat) {
+              setFocused(false);
+              setHovered(false);
+              setPaused((value) => !value);
+            }
           }
         }}
         onTouchStart={(event) => {

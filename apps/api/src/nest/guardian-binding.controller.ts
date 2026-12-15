@@ -266,13 +266,14 @@ export class GuardianBindingController {
       this.getTrustedAuthResult,
     );
     if (!access.ok) return sendBindingAccessError(response, requestId, access);
-    if (Object.keys(request.query).length > 0) {
+    const display = request.query.include === "display";
+    if (Object.keys(request.query).length !== (display ? 1 : 0)) {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     }
     return response.status(200).json({
-      data: await this.service.listRelationships(access.context),
+      data: await this.service.listRelationships(access.context, display),
       request_id: requestId,
     });
   }
@@ -326,6 +327,11 @@ export class GuardianBindingController {
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     }
+    const countsOnly = request.headers["x-workbench-summary"] === "counts";
+    if (countsOnly && this.service.pendingSummary) {
+      const data = await this.service.pendingSummary(access.context);
+      return response.status(200).json({ data, request_id: requestId });
+    }
     const data = this.service.listPendingForReview
       ? await this.service.listPendingForReview(access.context)
       : (await this.service.listPending(access.context)).map((application) => ({
@@ -338,6 +344,14 @@ export class GuardianBindingController {
           applicant_label: "申请人信息待补充",
           student_label: "学生信息待补充",
         }));
+    if (countsOnly) {
+      // The in-memory adapters expose the complete pending queue.
+      const oldest = data.reduce((min, row) => Math.min(min, Date.parse(row.submitted_at)), Infinity);
+      return response.status(200).json({
+        data: { waiting: data.length, publish: 0, oldest: data.length ? oldest : null },
+        request_id: requestId,
+      });
+    }
     return response.status(200).json({ data, request_id: requestId });
   }
 

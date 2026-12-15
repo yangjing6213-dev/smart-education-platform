@@ -46,6 +46,10 @@ test("public campus introductions, menus and private credential photos enforce t
     const tenantId = randomUUID(), otherTenantId = randomUUID(), east = randomUUID(), west = randomUUID(), foreign = randomUUID();
     const admin = randomUUID(), staff = randomUUID();
     await db.tenant.createMany({ data: [tenantId, otherTenantId].map((id) => ({ id, name: "虚构校区介绍验收机构", slug: "intro-" + id, status: "ACTIVE" })) });
+    await db.organizationLicense.createMany({ data: [tenantId, otherTenantId].map(id => ({
+      tenantId:id, startsAt:new Date(Date.now()-3600000), endsAt:new Date(Date.now()+86400000),
+      features:["core","fees","attendance"],
+    })) });
     await db.campus.createMany({ data: [
       { tenantId, id: east, name: "虚构东校区", publicProfileRef: "intro-" + east, status: "ACTIVE" },
       { tenantId, id: west, name: "虚构西校区", status: "ACTIVE" },
@@ -85,7 +89,8 @@ test("public campus introductions, menus and private credential photos enforce t
     const media = options.campusContentOperations!.media;
     const photoScope = { tenantId, campusId: west, actorId: admin, capabilities: ["memberships:manage", "content:write", "content:publish"] };
     await media.upload(photoScope, { id: photoId, mime: "image/png", title: "虚构校区照片", expiresOn: null, base64: photo.toString("base64") });
-    const draft = { campusId: west, version: 0, action: "SAVE", description: "虚构西校区的自习区与活动室。", photoId };
+    const serviceFacts = {"grades":"模拟年级","schoolDays":"模拟上课日","holidays":"模拟假日","fees":"模拟费用","pickup":"模拟接送","validThrough":"2099-12-31"};
+    const draft = { service: serviceFacts, campusId: west, version: 0, action: "SAVE", description: "虚构西校区的自习区与活动室。", photoId };
     assert.equal((await manage(draft, east)).status, 409);
     assert.equal((await manage({ ...draft, campusId: east }, east)).status, 409);
     assert.equal((await manage(draft)).status, 201);
@@ -97,18 +102,25 @@ test("public campus introductions, menus and private credential photos enforce t
     assert.equal((await manage(publish)).status, 409);
     const readback = (await (await publicRead()).json() as { data: unknown }).data;
     assert.deepEqual(readback, [{ id: west, name: "虚构西校区", description: draft.description, hasPhoto: true }]);
+    const enriched = async () => (await (await fetch(origin + "/public/content/introductions?public_ref=intro-" + east, { headers: { "x-campus-service": "1" } })).json() as {data: {service?: unknown}[]}).data;
+    assert.deepEqual((await enriched())[0]?.service, serviceFacts);
     assert.deepEqual((await (await publicRead("", foreign)).json() as { data: unknown }).data, []);
     assert.equal((await publicRead("/" + west + "/photo", foreign)).status, 404);
     const image = await publicRead("/" + west + "/photo");
     assert.equal(image.status, 200);
     assert.equal(image.headers.get("cache-control"), "no-store");
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), photo);
-    assert.equal((await manage({ ...draft, version: 2, description: "虚构西校区新草稿。" })).status, 201);
+    assert.equal((await manage({ ...draft, service: {...serviceFacts, validThrough:"2001-03-01"}, version: 2, description: "虚构西校区新草稿。" })).status, 201);
     assert.deepEqual((await (await publicRead()).json() as { data: unknown }).data, readback);
+    assert.deepEqual((await enriched())[0]?.service, serviceFacts);
+    assert.equal((await manage({ ...publish, version: 3 })).status, 409);
     assert.equal((await manage({ ...publish, version: 3, action: "UNPUBLISH" })).status, 201);
     assert.deepEqual((await (await publicRead()).json() as { data: unknown }).data, []);
     assert.equal((await publicRead("/" + west + "/photo")).status, 404);
 
+    await media.command(photoScope, photoId, {version:2,action:"REVOKE",confirmed:true});
+    assert.equal((await publicRead("/" + west + "/photo")).status, 404);
+    assert.equal((await manage({ ...draft, version: 4 })).status, 409);
     const credentialsPath = "/admin/staff-credentials";
     const credentialHeaders = { authorization: "Bearer " + token, "x-campus-selection": west };
     const people = await (await fetch(origin + credentialsPath, { headers: credentialHeaders })).json() as { data: { staff: { id: string }[] } };

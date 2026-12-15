@@ -99,7 +99,7 @@ export function createProductionApiOptions(
       ...(campusFileCrypto ? { files: new PrismaCampusFilesService(prisma, campusFileCrypto) } : {}),
       links: campusMediaService,
       activities: new PrismaCampusActivityService(prisma),
-      gallery: new PrismaCampusGalleryService(prisma, process.env.LICENSING_LEGACY_PUBLIC_REF, owner?.tenant_id),
+      gallery: new PrismaCampusGalleryService(prisma),
       introductions: new PrismaCampusIntroductionsService(prisma),
       introductionPhoto: campusMediaService.publicIntroductionPhoto.bind(campusMediaService),
     } } : {}),

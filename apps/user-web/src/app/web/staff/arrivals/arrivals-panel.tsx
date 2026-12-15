@@ -225,6 +225,7 @@ function ArrivalRoster() {
           刷新
         </button>
       </div>
+      <p className={styles.count}>按系统当前时间登记，补录请申请考勤更正。</p>
       <p role="status" aria-live="polite">
         {notice}
       </p>
@@ -347,6 +348,9 @@ function ArrivalRoster() {
                     <span>
                       {student.name}
                       <small>{labels.get(student.class_ref) ?? student.class_ref}</small>
+                      {row?.status === "DEPARTED" && row.leave_overlap && (
+                        <small role="note">已离校，时间与请假重叠，请核实后申请考勤更正或联系负责人。</small>
+                      )}
                     </span>
                   </label>
                   <span className={styles.status}>{statusLabel(item)}</span>

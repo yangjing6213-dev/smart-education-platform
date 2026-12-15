@@ -19,6 +19,32 @@ export function canWithdraw(student: DirectoryStudent, row: RecordRow | undefine
     row.actions.includes("depart");
 }
 
+export function canRequestCorrection(student: DirectoryStudent, row: RecordRow | undefined, day: string): row is RecordRow {
+  return student.record_status === "ACTIVE" && row?.student_id === student.id &&
+    row.class_ref === student.class_ref && row.service_date === day && row.actions.includes("correct") &&
+    row.correction_status !== "PENDING" && (row.status === "ARRIVED" || row.status === "DEPARTED");
+}
+
+export async function requestTimeCorrection(
+  post: (path: string, body: unknown) => Promise<unknown>, student: DirectoryStudent, row: RecordRow,
+  arrival: string, departure: string | null, now = attendanceClock(),
+) {
+  const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+  if (!canRequestCorrection(student, row, now.day) || !time.test(arrival) || arrival > now.time ||
+      (row.status === "DEPARTED" ? !departure || !time.test(departure) || arrival > departure || departure > now.time : departure !== null) ||
+      (arrival === row.arrival_time && departure === row.departure_time))
+    throw new Error("请核对实际考勤时段。");
+  const result = await post("/staff/attendance-records/" + encodeURIComponent(row.id) + "/correction", {
+    version: row.version, reason: "TIME_ENTRY_ERROR",
+    proposed: { status: row.status, arrival_time: arrival, departure_time: departure },
+  });
+  const next = parseAttendanceStaffList([result], now.day)?.[0];
+  if (!next || next.id !== row.id || next.student_id !== student.id || next.class_ref !== student.class_ref ||
+      next.version <= row.version || next.correction_status !== "PENDING" || next.status !== row.status ||
+      next.arrival_time !== row.arrival_time || next.departure_time !== row.departure_time)
+    throw new Error("请刷新核对申请状态。");
+}
+
 interface Batch {
   students: readonly DirectoryStudent[];
   rows: readonly RecordRow[];

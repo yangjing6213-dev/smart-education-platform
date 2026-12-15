@@ -57,11 +57,16 @@ function storedMemberships(
       sameCampusScope(membership.campus_ids, campusIds));
     if (role !== undefined || configured !== undefined) {
       const resolvedRole = role ?? managedAccountRoleFromMembership(configured!);
+      // Only an explicitly designated, active teacher at this exact campus may draft.
+      const designated = role === "STAFF" && row.status === "ACTIVE" && campusIds.length === 1 &&
+        configured?.status === "ACTIVE" && configured.capabilities.includes("notice:create") &&
+        configured.capabilities.includes("notice:submit");
       return [{
         tenant_id: row.tenantId,
         campus_ids: campusIds,
         status: row.status,
-        capabilities: resolvedRole ? managedAccountCapabilities(resolvedRole) : configured!.capabilities,
+        capabilities: designated ? [...managedAccountCapabilities("STAFF"), "notice:create", "notice:submit"]
+          : resolvedRole ? managedAccountCapabilities(resolvedRole) : configured!.capabilities,
       } as TrustedMembership];
     }
     const scopedConfigurations = fallback.filter((membership) =>

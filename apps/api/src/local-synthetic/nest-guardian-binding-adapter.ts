@@ -156,7 +156,7 @@ export class LocalSyntheticGuardianBindingAdapter implements GuardianBindingOper
     if (!member?.actions.includes("binding:review")) return [];
     const visibleIds = new Set(this.bindings.bindings(member).map((row) => row.id));
     return this.rows(context, false)
-      .filter((row) => row.status === "PENDING" && visibleIds.has(row.id))
+      .filter((row) => row.status === "PENDING" && row.guardianId !== member.actorId && visibleIds.has(row.id))
       .map(applicationProjection)
       .filter((row): row is GuardianBindingApplicationProjection => row !== undefined);
   }
@@ -168,7 +168,7 @@ export class LocalSyntheticGuardianBindingAdapter implements GuardianBindingOper
     if (!reviewer?.actions.includes("binding:review")) return [];
     const visibleIds = new Set(this.bindings.bindings(reviewer).map((row) => row.id));
     return this.rows(context, false)
-      .filter((row) => row.status === "PENDING" && visibleIds.has(row.id))
+      .filter((row) => row.status === "PENDING" && row.guardianId !== reviewer.actorId && visibleIds.has(row.id))
       .flatMap((row) => {
         const applicant = memberForActor(row.guardianId);
         const student = studentForId(row.studentId);
@@ -200,7 +200,7 @@ export class LocalSyntheticGuardianBindingAdapter implements GuardianBindingOper
     }
     const visibleIds = new Set(this.bindings.bindings(member).map((row) => row.id));
     const row = this.repository.get(applicationId);
-    if (row?.kind !== "binding" || !visibleIds.has(row.id) || !this.inScope(context, row)) {
+    if (row?.kind !== "binding" || row.guardianId === member.actorId || !visibleIds.has(row.id) || !this.inScope(context, row)) {
       return failure("NOT_FOUND_SCOPED", "Application was not found in the allowed scope.");
     }
     if (row.version !== input.version) {

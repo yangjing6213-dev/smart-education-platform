@@ -9,6 +9,7 @@ export type LearningReviewStudent = {
   activeSessions: number;
   knowledgePoints: { label: string; sessionCount: number; completedSessions: number }[];
   contactRequestedAt: string | null;
+  contactQueue?: { pending: number; guardianOrder: number };
   publishedAt: string | null;
   canPublish: boolean;
   sourceFingerprint: string;
@@ -19,6 +20,7 @@ export type LearningReviewInput = {
   date: string;
   sourceFingerprint: string;
   confirmed: true;
+  action?: "resolve-contact";
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const fingerprint = /^[0-9a-f]{64}$/u;
@@ -40,7 +42,13 @@ export function learningReviewDate(v: unknown): v is string {
 export function parseLearningReviewInput(v: unknown): LearningReviewInput | null {
   if (
     !object(v) ||
-    !exact(v, ["studentId", "date", "sourceFingerprint", "confirmed"]) ||
+    !exact(v, [
+      "studentId",
+      "date",
+      "sourceFingerprint",
+      "confirmed",
+      ...(v.action === "resolve-contact" ? ["action"] : []),
+    ]) ||
     typeof v.studentId !== "string" ||
     !uuid.test(v.studentId) ||
     !learningReviewDate(v.date) ||
@@ -77,6 +85,7 @@ export function parseLearningReview(v: unknown): LearningReview | null {
         "activeSessions",
         "knowledgePoints",
         "contactRequestedAt",
+        ...("contactQueue" in s ? ["contactQueue"] : []),
         "publishedAt",
         "canPublish",
         "sourceFingerprint",
@@ -100,6 +109,14 @@ export function parseLearningReview(v: unknown): LearningReview | null {
       !Array.isArray(s.knowledgePoints) ||
       s.knowledgePoints.length > 12 ||
       !stamp(s.contactRequestedAt) ||
+      ("contactQueue" in s &&
+        (!s.contactRequestedAt ||
+          !object(s.contactQueue) ||
+          !exact(s.contactQueue, ["pending", "guardianOrder"]) ||
+          !count(s.contactQueue.pending) ||
+          !s.contactQueue.pending ||
+          !count(s.contactQueue.guardianOrder) ||
+          !s.contactQueue.guardianOrder)) ||
       !stamp(s.publishedAt) ||
       typeof s.canPublish !== "boolean" ||
       typeof s.sourceFingerprint !== "string" ||

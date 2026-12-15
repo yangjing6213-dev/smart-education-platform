@@ -1,10 +1,11 @@
+/* global AbortSignal, queueMicrotask */
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { resolve, join } from 'node:path';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed } from './owned-local-lifecycle.mjs';
 
 function child() {
@@ -132,7 +133,12 @@ test('actual workbench startup registers teardown before readiness and retains i
   const original = child(); original.stdout = new EventEmitter(); original.stderr = new EventEmitter();
   original.kill = signal => { original.signals.push(signal); queueMicrotask(() => original.finish(null, signal)); return true; };
   const readinessError = new Error('READINESS_FAILED'), hooks = [], ports = [];
-  const dependencies = { resolve, join, access: async () => {}, repositoryRoot: resolve('C:/synthetic-owned-workspace'), process: { execPath: 'node', env: { USER_WEB_BROWSER: 'synthetic-browser' } }, freePort: async () => 58011, spawn: () => original, watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed: async origin => { ports.push(origin); }, tmpdir: () => resolve('C:/synthetic-owned-profile'), waitForHttp: async () => { assert.equal(hooks.length, 1); throw readinessError; }, assert };
+  const startOrganizationFixture = async (t, options) => {
+    assert.equal(typeof t.after, 'function');
+    assert.deepEqual(options, { memberApi: 'http://127.0.0.1:58012', features: ['core', 'attendance'] });
+    return { origin: 'http://127.0.0.1:58013' };
+  };
+  const dependencies = { startOrganizationFixture, resolve, join, access: async () => {}, repositoryRoot: resolve('C:/synthetic-owned-workspace'), process: { execPath: 'node', env: { USER_WEB_BROWSER: 'synthetic-browser' } }, freePort: async () => 58011, spawn: () => original, watchOwnedChild, stopOwnedChild, closePublicResource, cleanupOwned, createOwnedProfile, removeOwnedProfile, assertLoopbackClosed: async origin => { ports.push(origin); }, tmpdir: () => resolve('C:/synthetic-owned-profile'), waitForHttp: async () => { assert.equal(hooks.length, 1); throw readinessError; }, assert };
   const start = Function(...Object.keys(dependencies), body + '\nreturn startBrowser;')(...Object.values(dependencies));
   await assert.rejects(start({ after: callback => hooks.push(callback) }, 'http://127.0.0.1:58012'), error => error === readinessError);
   await hooks[0]();

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  parseCampusServiceInfo,
   parseCampusMediaUpload,
   parseCampusMediaCommand,
   parseCampusMediaMetadata,
@@ -55,7 +56,9 @@ test("administrative content projections reject private bytes, foreign scope, du
     images: [{ id: image, alt: "活动照片", mime: "image/png" }],
     publishedAt: "2026-12-01T00:00:00.000Z",
   };
-  const { privateNotes: _private, ...publicValue } = published;
+  const { privateNotes, ...publicValue } = published;
+  assert.equal(privateNotes, draft.privateNotes);
+  assert.equal(Object.hasOwn(publicValue, "privateNotes"), false);
   const activity = {
     id,
     version: 3,
@@ -253,4 +256,11 @@ test("activity drafts accept bounded plain text and unique real image references
     }),
     null,
   );
+});
+
+test("campus service facts are complete, dated and public only", () => {
+  const facts = {"grades":"模拟年级","schoolDays":"模拟上课日","holidays":"模拟假日","fees":"模拟费用","pickup":"模拟接送","validThrough":"2099-12-31"};
+  assert.deepEqual(parseCampusServiceInfo(facts), facts);
+  for (const invalid of [{fees:""}, {validThrough:"2026-02-29"}, {internal:"private"}])
+    assert.equal(parseCampusServiceInfo({...facts, ...invalid}), undefined);
 });

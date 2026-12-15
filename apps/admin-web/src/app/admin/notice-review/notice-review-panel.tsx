@@ -33,7 +33,7 @@ function targetLabel(target: AdminNotice["target"]): string {
 export function NoticeReviewPanel() {
   const client = useMemo(() => new NoticeInviteClient(), []);
   const [snapshot, setSnapshot] = useState(INITIAL);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const busyRef = useRef(true);
   const mountedRef = useRef(false);
 
@@ -53,7 +53,7 @@ export function NoticeReviewPanel() {
   async function perform(action: () => Promise<void>, allowUnavailable = false) {
     if (busyRef.current || (!allowUnavailable && snapshot.status !== "READY")) return;
     busyRef.current = true;
-    setConfirmed(false);
+    setConfirmedId(null);
     setSnapshot({
       ...client.snapshot,
       status: "BUSY",
@@ -74,6 +74,7 @@ export function NoticeReviewPanel() {
   const ready = snapshot.status === "READY";
 
   function renderNotice(notice: AdminNotice) {
+    const confirmed = confirmedId === notice.id;
     return (
       <article className="notice-review-row" key={notice.id}>
         <div className="notice-review-row-heading">
@@ -82,8 +83,13 @@ export function NoticeReviewPanel() {
           </h2>
           <span>第 {notice.version} 版</span>
         </div>
-        <p className="notice-review-meta">{targetLabel(notice.target)}</p>
+        <p className="notice-review-meta">{notice.classLabel ?? targetLabel(notice.target)}</p>
         <p className="notice-review-body">{notice.body}</p>
+        <label className="notice-review-confirm">
+          <input type="checkbox" checked={confirmed} disabled={busy}
+            onChange={event => setConfirmedId(event.currentTarget.checked ? notice.id : null)} />
+          我已核对这条通知的内容和接收范围
+        </label>
         {notice.status === "SUBMITTED" ? (
           <div className="notice-review-actions">
             <button data-action-kind="confirm"
@@ -151,7 +157,7 @@ export function NoticeReviewPanel() {
             ? `当前账号：${snapshot.displayName}。审核范围由服务端校区和班级权限确定。`
             : "使用机构发放的账号登录；审核范围由服务端校区和班级权限确定。"}
         </p>
-        <p>审核通过和发布是两个步骤。家长打开页面后可查看并确认。</p>
+        <p>校区负责人独立审核。审核通过后需另行发布，指定范围内的家长才可查看并确认。</p>
       </header>
 <div className="workspace-card workspace-panel-body">
 
@@ -182,18 +188,6 @@ export function NoticeReviewPanel() {
         <p className="notice-review-empty">
           <Link className="workspace-button" href="/admin/login?next=%2Fadmin%2Fnotice-review">前往管理端登录</Link>
         </p>
-      ) : null}
-
-      {ready ? (
-        <label className="notice-review-confirm">
-          <input
-            checked={confirmed}
-            disabled={busy}
-            onChange={(event) => setConfirmed(event.currentTarget.checked)}
-            type="checkbox"
-          />
-          我已确认：本次处理使用开发测试资料，不会向真实家长发送通知。
-        </label>
       ) : null}
 
       {snapshot.status === "FORBIDDEN" ? (

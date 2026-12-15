@@ -99,8 +99,28 @@ test("parent learning invite client uses only same-origin invite credentials and
   assert.equal(calls[0]?.url, "https://parent.example/api-local/parent/learning");
   assert.equal(calls[0]?.method, "GET");
   assert.equal(calls[0]?.init?.credentials, "same-origin");
+  assert.equal(new Headers(calls[0]?.init?.headers).get("x-contact-receipts"), "1");
   assert.equal(new Headers(calls[0]?.init?.headers).has("authorization"), false);
   assert.equal(calls[0]?.init?.body, undefined);
+});
+
+test("completed contacts stay scoped to a single approved student and expose only timestamps", async () => {
+  const Client = await clientConstructor();
+  const receipt = { requestedAt: "2026-12-01T03:00:00.000Z", resolvedAt: "2026-12-01T03:10:00.000Z" };
+  let controls: unknown[] = [{ ...baseControls, contactReceipts: [receipt] }];
+  const client = new Client({
+    baseUrl: "https://parent.example",
+    fetcher: async () => envelope(learningData({ parentControls: controls })),
+  });
+  await client.connect();
+  assert.deepEqual(client.snapshot.parentControls?.[0]?.contactReceipts, [receipt]);
+  for (const contactReceipts of [[{ ...receipt, actor: "模拟账号" }], [{ ...receipt, requestedAt: "bad" }],
+    [{ ...receipt, resolvedAt: "2026-11-29T03:10:00.000Z" }], null, Array(11).fill(receipt)]) {
+    controls = [{ ...baseControls, contactReceipts }];
+    await client.connect();
+    assert.equal(client.snapshot.status, "DENIED");
+    assert.deepEqual(client.snapshot.parentControls, []);
+  }
 });
 
 test("parent learning controls and contact use approved-child routes and never send messages", async () => {

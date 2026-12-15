@@ -116,6 +116,20 @@ test("parent controls cannot introduce another child, duplicate rows, invalid li
   }
 });
 
+test("办结回执只接受十次内按时序办结的 UTC 时间，不接受额外身份字段", () => {
+  const receipt = { requestedAt: "2026-12-11T23:58:10.000Z", resolvedAt: "2026-12-12T00:01:00.000Z" };
+  const read = contactReceipts => summaryModule.parseParentLearningProjection({
+    ...summary, parentControls: [{ ...control, contactReceipts }],
+  });
+  assert.deepEqual(read([receipt]).parentControls[0].contactReceipts, [receipt]);
+  assert.deepEqual(read([]).parentControls[0].contactReceipts, []);
+  for (const invalid of [
+    null, [null], [receipt.requestedAt], Array(11).fill(receipt),
+    [{ ...receipt, guardian: "模拟家长" }], [{ ...receipt, requestedAt: "2026-02-30T16:23:22.000Z" }],
+    [{ ...receipt, resolvedAt: "2026-12-11T20:00:00Z" }],
+  ]) assert.equal(read(invalid), null);
+});
+
 test("parent can switch between approved children from one loaded projection without another request", async () => {
   assert.ok(summaryModule?.selectParentLearningStudent, "the approved-child selector must exist");
   const secondStudentId = "00000000-0000-4000-8000-000000000302";

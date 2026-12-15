@@ -50,10 +50,14 @@ export interface GuardianBindingOperations {
   ): MaybePromise<readonly GuardianBindingApplicationProjection[]>;
   listRelationships(
     context: GuardianBindingContext,
+    includeDisplay?: boolean,
   ): MaybePromise<readonly GuardianRelationshipProjection[]>;
   listPending(
     context: GuardianBindingContext,
   ): MaybePromise<readonly GuardianBindingApplicationProjection[]>;
+  pendingSummary?(
+    context: GuardianBindingContext,
+  ): MaybePromise<{ waiting: number; publish: 0; oldest: number | null }>;
   listPendingForReview?(
     context: GuardianBindingContext,
   ): MaybePromise<readonly GuardianBindingReviewQueueProjection[]>;
@@ -119,6 +123,12 @@ function hasScope(
 
 function inScope(context: GuardianBindingContext, item: ScopedApplication | ScopedRelationship) {
   return hasScope(context, item.scope);
+}
+
+function canReview(context: GuardianBindingContext, item: ScopedApplication): boolean {
+  const reviewerId = context.scopes[0]?.actorId;
+  return !!reviewerId && item.applicantActorId !== reviewerId &&
+    context.scopes.every((scope) => scope.actorId === reviewerId) && inScope(context, item);
 }
 
 function boundedLabel(value: string | undefined, fallback: string): string {
@@ -220,7 +230,7 @@ export class GuardianBindingService implements GuardianBindingOperations {
     context: GuardianBindingContext,
   ): readonly GuardianBindingApplicationProjection[] {
     return [...this.applications.values()]
-      .filter((item) => item.projection.status === "PENDING" && inScope(context, item))
+      .filter((item) => item.projection.status === "PENDING" && canReview(context, item))
       .map((item) => ({ ...item.projection }));
   }
 
@@ -228,7 +238,7 @@ export class GuardianBindingService implements GuardianBindingOperations {
     context: GuardianBindingContext,
   ): readonly GuardianBindingReviewQueueProjection[] {
     return [...this.applications.values()]
-      .filter((item) => item.projection.status === "PENDING" && inScope(context, item))
+      .filter((item) => item.projection.status === "PENDING" && canReview(context, item))
       .map((item) => ({
         id: item.projection.id,
         relationship: item.projection.relationship,
@@ -247,7 +257,7 @@ export class GuardianBindingService implements GuardianBindingOperations {
     input: GuardianBindingApplicationReviewInput,
   ): GuardianBindingResult<GuardianBindingApplicationProjection> {
     const item = this.applications.get(applicationId);
-    if (item === undefined || !inScope(context, item)) {
+    if (item === undefined || !canReview(context, item)) {
       return failure("NOT_FOUND_SCOPED", "Application was not found in the allowed scope.");
     }
     if (item.projection.version !== input.version) {

@@ -61,11 +61,13 @@ async function requestJson(
   token: string,
   method: "GET" | "POST" = "GET",
   body?: unknown,
+  intervals = false,
 ): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       authorization: `Bearer ${token}`,
+      ...(intervals ? { "x-leave-intervals": "1" } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -386,6 +388,109 @@ test(
       assert.equal(parentData[0]?.status, "CONFIRMED");
       assert.equal("guardian_relationship_id" in (parentData[0] ?? {}), false);
       assert.equal("requester_user_id" in (parentData[0] ?? {}), false);
+
+      assert.equal("start_time" in (parentData[0] ?? {}), false);
+      assert.ok(history.every((entry) => entry.startTime === null && entry.endTime === null));
+      const url = api.baseUrl;
+      const parent = "/parent/leave-requests";
+      const timed = {
+        student_id: studentId, start_date: "2026-10-25", end_date: "2026-10-25",
+        start_time: "08:15", end_time: "11:35", reason_category: "TEMPORARY_MATTER",
+      };
+      const submit = (change: object) => requestJson(url, parent, "guardian", "POST", { ...timed, ...change });
+      for (const invalid of [
+        { start_time: "8:15" }, { end_time: "24:00" }, { end_time: undefined }, { start_time: null },
+        { end_time: "08:15" }, { end_time: "08:00" }, { end_date: "2026-10-26" },
+        { start_time: "08:15", tenant_id: tenantId },
+      ]) assert.equal((await submit(invalid)).status, 400);
+      const attempts = await Promise.all([submit({}), submit({ start_time: "10:00" })]);
+      assert.deepEqual(attempts.map(({ status }) => status).sort(), [201, 409]);
+      const first = attempts.find((item) => item.status === 201)!.body.data as Record<string, unknown>;
+      assert.equal(first.end_time, "11:35");
+      const id = String(first.id);
+      const legacyItem = async (role: "guardian" | "staff") => {
+        const path = role === "guardian" ? parent : "/staff/leave-requests";
+        const result = await requestJson(url, path, role);
+        assert.equal(result.status, 200);
+        const rows = result.body.data as Record<string, unknown>[];
+        const row = rows.find((entry) => entry.id === id);
+        assert.ok(row);
+        assert.equal("start_time" in row || "end_time" in row, false);
+        assert.equal(row.student_display_ref, "时段假 " + String(first.start_time) + "–11:35 · 模拟学生-请假-01");
+        assert.equal(row.student_id, studentId);
+        return row;
+      };
+      const oldStaff = await legacyItem("staff");
+      assert.equal(oldStaff.class_ref, "合成一班");
+      assert.equal(oldStaff.status, "SUBMITTED");
+      assert.deepEqual(oldStaff.actions, ["confirm", "return"]);
+      assert.deepEqual(Object.keys(oldStaff).sort(), [...Object.keys(parentData[0]!), "class_ref"].sort());
+      const modernStaff = await requestJson(url, "/staff/leave-requests", "staff", "GET", undefined, true);
+      const modern = (modernStaff.body.data as Record<string, unknown>[]).find((entry) => entry.id === id);
+      assert.equal(modern?.student_display_ref, first.student_display_ref);
+      assert.equal(modern?.start_time, first.start_time);
+      const review = (action: string, version: number, actor = "staff", intervals = false) =>
+        requestJson(url, "/staff/leave-requests/" + id + "/review", actor, "POST", { version, action }, intervals);
+      for (const actor of ["otherclass", "othercampus", "othertenant"])
+        assert.equal((await review("confirm", 1, actor)).status, 404);
+      const adjacent = await submit({ start_time: "11:35", end_time: "13:00" });
+      assert.equal(adjacent.status, 201);
+      assert.equal((await submit({ start_time: undefined, end_time: undefined })).status, 409);
+      const returnedLegacy = await review("return", 1);
+      assert.equal(returnedLegacy.status, 200);
+      const oldParent = await legacyItem("guardian");
+      assert.equal(oldParent.status, "RETURNED");
+      assert.deepEqual(Object.keys(oldParent).sort(), Object.keys(parentData[0]!).sort());
+      assert.deepEqual(oldParent.actions, ["withdraw", "acknowledge"]);
+      assert.deepEqual(returnedLegacy.body.data, { ...oldParent, class_ref: "合成一班", actions: [] });
+      // A legacy client must never accidentally turn a returned interval into a full day.
+      assert.equal((await requestJson(url, parent + "/" + id + "/resubmit", "guardian", "POST", {
+        version: 2, start_date: "2026-10-27", end_date: "2026-10-27", reason_category: timed.reason_category,
+      })).status, 409);
+      const resubmit = (end: string) => requestJson(url, parent + "/" + id + "/resubmit", "guardian", "POST", {
+        version: 2, start_date: timed.start_date, end_date: timed.end_date, reason_category: timed.reason_category,
+        start_time: "08:00", end_time: end,
+      });
+      assert.equal((await resubmit("11:36")).status, 409);
+      assert.equal((await resubmit("11:00")).status, 200);
+      const reviewed = await review("confirm", 3, "staff", true);
+      assert.equal(reviewed.status, 200);
+      assert.equal((reviewed.body.data as Record<string, unknown>).start_time, "08:00");
+      const revised = await prisma.leaveRequestRevision.findMany({
+        where: { tenantId, campusId, leaveRequestId: id }, orderBy: { version: "asc" },
+      });
+      assert.deepEqual(revised.map((entry) => entry.endTime), ["11:35", "11:35", "11:00", "11:00"]);
+      const times = (await requestJson(url, parent, "guardian", "GET", undefined, true)).body.data as Record<string, unknown>[];
+      assert.equal(times.find((entry) => entry.id === id)?.end_time, "11:00");
+      await assert.rejects(prisma.leaveRequest.updateMany({
+        where: { tenantId, campusId, id }, data: { endTime: null },
+      }));
+      const secondId = String((adjacent.body.data as Record<string, unknown>).id);
+      assert.equal((await requestJson(url, "/staff/leave-requests/" + secondId + "/review", "staff", "POST", {
+        version: 1, action: "return",
+      })).status, 200);
+      const second = parent + "/" + secondId;
+      assert.equal((await requestJson(url, second + "/acknowledge", "guardian", "POST", { version: 2 })).status, 200);
+      const withdrawn = await requestJson(url, second + "/withdraw", "guardian", "POST", { version: 3 });
+      assert.equal(withdrawn.status, 200);
+      assert.equal((withdrawn.body.data as Record<string, unknown>).acknowledged, false);
+      const oldWithdrawal = withdrawn.body.data as Record<string, unknown>;
+      assert.equal(oldWithdrawal.student_display_ref, "时段假 11:35–13:00 · 模拟学生-请假-01");
+      assert.deepEqual(Object.keys(oldWithdrawal).sort(), Object.keys(parentData[0]!).sort());
+      const third = await submit({ start_time: "14:00", end_time: "15:00" });
+      assert.equal(third.status, 201);
+      const thirdId = String((third.body.data as Record<string, unknown>).id);
+      const oldApproval = await requestJson(url, "/staff/leave-requests/" + thirdId + "/review", "staff", "POST", {
+        version: 1, action: "confirm",
+      });
+      assert.equal(oldApproval.status, 200);
+      assert.equal((oldApproval.body.data as Record<string, unknown>).student_display_ref,
+        "时段假 14:00–15:00 · 模拟学生-请假-01");
+      const confirmedInterval = await prisma.leaveRequest.findFirstOrThrow({
+        where: { tenantId, campusId, id: thirdId },
+        select: { status: true, startTime: true, endTime: true },
+      });
+      assert.deepEqual(confirmedInterval, { status: "CONFIRMED", startTime: "14:00", endTime: "15:00" });
 
       await prisma.guardianRelationship.update({
         where: { tenantId_campusId_id: { tenantId, campusId, id: relationshipId } },

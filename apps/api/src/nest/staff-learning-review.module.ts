@@ -81,7 +81,8 @@ class StaffLearningReviewController {
       campusId: m.campus_ids[0]!,
       actorId: a.context.identity.actor_id,
       capabilities: m.capabilities,
-    } satisfies ParentLearningContext;
+      showContactQueue: r.headers["x-learning-queue"] === "1",
+    } satisfies ParentLearningContext & {showContactQueue: boolean};
   }
   private async run(action: () => Promise<unknown>) {
     try {

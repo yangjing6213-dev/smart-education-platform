@@ -1,10 +1,12 @@
-/* global Buffer, fetch, Intl */
+/* global Buffer, fetch */
+import { URL } from "node:url";
+const { structuredClone } = globalThis;
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdir, readFile } from "node:fs/promises";
-import { CAMPUS_GALLERY_PRESETS, parseCampusGalleryRow, parsePublicCampusGallery } from "../../packages/contracts/src/campus-gallery.ts";
+import { mkdir } from "node:fs/promises";
+import { parseCampusGalleryRow, parsePublicCampusGallery } from "../../packages/contracts/src/campus-gallery.ts";
 import { parsePublicCampusActivities } from "../../packages/contracts/src/campus-content.ts";
-import { DEFAULT_CAMPUS_PHOTOS } from "../../packages/brand-assets/campus-dynamics.ts";
+import { syntheticGalleryMedia, syntheticPng } from "./helpers/synthetic-gallery.mjs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
@@ -144,7 +146,7 @@ async function assertCompactHomepage(page) {
       links: Array.from(node.querySelectorAll('.website-footer-links a'), a => a.textContent),
     };
   })()`);
-  assert.deepEqual(footer.links, ["常见问题与联系", "账号登录", "字体与版权"]);
+  assert.deepEqual(footer.links, ["常见问题与联系", "账号登录", "隐私与个人信息保护", "字体与版权"]);
   assert.ok(footer.height <= 72, "首页页尾高度 " + footer.height + "px 超过 72px");
 }
 
@@ -219,9 +221,9 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     true,
   );
   const contacts = [];
-  const galleryPhotos = ["reading-trip", "encouragement", "clean-plate", "learning-environment", "autumn-outing"]
-    .map(id => ({ source: "preset", id, alt: "模拟数据：公开相册·" + id }));
-  assert.deepEqual(galleryPhotos.map(photo => photo.id).sort(), [...CAMPUS_GALLERY_PRESETS].sort());
+  const assets = syntheticGalleryMedia();
+  const galleryPhotos = assets.map(({ photo }) => photo);
+  assert.equal(galleryPhotos.length, 5);
   const galleryRow = parseCampusGalleryRow({
     id: "00000000-0000-4000-8000-000000001300", version: 2, status: "PUBLISHED",
     draft: { version: 2, photos: galleryPhotos }, published: galleryPhotos, publishedVersion: 2, updatedAt: "2026-12-01T00:00:00.000Z",
@@ -229,24 +231,32 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.ok(galleryRow, "相册夹具必须是当前契约认可的已发布版本。");
   const publishedGallery = parsePublicCampusGallery({ configured: true, version: galleryRow.publishedVersion, status: galleryRow.status, photos: galleryRow.published });
   assert.ok(publishedGallery);
-  const expectedGalleryImages = publishedGallery.photos.map(photo => ({ src: `/assets/campus-dynamics/${photo.id}.webp`, alt: photo.alt }));
-  const expectedGalleryBytes = new Map();
-  for (const image of expectedGalleryImages) {
-    assert.ok(DEFAULT_CAMPUS_PHOTOS.some(([src]) => src === image.src), "相册只能引用本包已存在的正式preset素材。");
-    const bytes = await readFile(resolve(repositoryRoot, "apps/user-web/public", image.src.slice(1)));
+  const expectedGalleryImages = publishedGallery.photos.map(photo => ({ src: "/api-local/public/content/media/" + photo.id, alt: photo.alt }));
+  const expectedGalleryBytes = new Map(assets.map(({ photo, bytes }) => [photo.id, bytes]));
+  assert.equal(expectedGalleryBytes.size, 5);
+  for (const bytes of expectedGalleryBytes.values()) {
     assert.equal(bytes.subarray(0, 4).toString("ascii"), "RIFF");
     assert.equal(bytes.subarray(8, 12).toString("ascii"), "WEBP");
     assert.ok(bytes.length > 32);
-    expectedGalleryBytes.set(image.src, bytes);
   }
   const campusIntroductions = [{"id":"00000000-0000-4000-8000-000000000031","name":"虚构东校区","description":"虚构东校区的公开介绍。","hasPhoto":true},{"id":"00000000-0000-4000-8000-000000000032","name":"虚构西校区","description":"虚构西校区的公开介绍。","hasPhoto":true}];
   const expectedIntroductionImages = campusIntroductions.map(campus => ({ src: "/api-local/public/content/introductions/" + campus.id + "/photo", alt: campus.name + "照片" }));
-  const introductionPhoto = await readFile(resolve(repositoryRoot, "apps/user-web/public/assets/tongxin-logo.png"));
+  const introductionPhoto = syntheticPng();
   const publicContentReads = [];
   const unexpectedContentOperations = [];
-  const unexpectedContentOperation = async () => { unexpectedContentOperations.push("UNEXPECTED_CONTENT_OPERATION"); assert.fail("访客相册夹具不得调用管理写入或媒体接口。"); };
+  const unexpectedContentOperation = async () => { unexpectedContentOperations.push("UNEXPECTED_CONTENT_OPERATION"); assert.fail("访客相册夹具不得调用管理写入或私有媒体接口。"); };
   const campusContentOperations = {
-    media: { list: unexpectedContentOperation, upload: unexpectedContentOperation, metadata: unexpectedContentOperation, command: unexpectedContentOperation, read: unexpectedContentOperation, publicImage: unexpectedContentOperation },
+    media: {
+      list: unexpectedContentOperation, upload: unexpectedContentOperation, metadata: unexpectedContentOperation,
+      command: unexpectedContentOperation, read: unexpectedContentOperation,
+      async publicImage(scope, id) {
+        assert.deepEqual(scope, { tenantId, campusId });
+        const bytes = expectedGalleryBytes.get(id);
+        if (!bytes) return unexpectedContentOperation();
+        publicContentReads.push(id);
+        return { mime: "image/webp", bytes };
+      },
+    },
     activities: { list: unexpectedContentOperation, save: unexpectedContentOperation, command: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("activities"); return []; } },
     gallery: { list: unexpectedContentOperation, save: unexpectedContentOperation, command: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("gallery"); return structuredClone(publishedGallery); } },
     introductions: { get: unexpectedContentOperation, write: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("introductions"); return structuredClone(campusIntroductions); } },
@@ -286,6 +296,10 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.equal(foreignGallery.status, 403);
   await foreignGallery.body?.cancel();
   assert.equal(publicContentReads.length, publicReadsBeforeForeignScope, "无效公开校区引用不能读取合成相册。");
+  const foreignAsset = await fetch(publicApiUrl + "/public/content/media/" + galleryPhotos[0].id + "?public_ref=synthetic-unconfigured-campus");
+  assert.equal(foreignAsset.status, 403);
+  await foreignAsset.body?.cancel();
+  assert.equal(publicContentReads.length, publicReadsBeforeForeignScope, "无效校区不能读取合成媒体。");
   const oldApi = process.env.PUBLIC_API_BASE_URL;
   const oldRef = process.env.PUBLIC_CAMPUS_REF;
   process.env.PUBLIC_API_BASE_URL = publicApiUrl;
@@ -457,6 +471,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       const galleryImages = [...body.matchAll(/class="visitor-home-activity-photo" src="([^"]+)" alt="([^"]+)"/gu)].map(([, src, alt]) => ({ src, alt }));
       assert.deepEqual(galleryImages, expectedGalleryImages, path + "：SSR必须按已发布相册顺序呈现全部五图，不能回退到默认次序。");
       assert.doesNotMatch(body, /src="\/assets\/teacher-team-(?:outdoor|campus)\.jpg"/u, path);
+      assert.ok(!body.includes("/assets/campus-dynamics/"), "获准的媒体不能回退到旧静态地址。");
       for (const campus of campusIntroductions) assert.ok(body.includes(campus.description), path);
       assert.ok(body.includes(`alt="${expectedGalleryImages[0].alt}"`), path);
       assert.doesNotMatch(body, /动态照片暂时无法读取|最新活动暂时无法读取|动态照片暂未发布/u, path);
@@ -558,7 +573,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "校园活动照片没有成功加载。",
   );
   assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-carousel-slide img')).map(image => ({src:image.getAttribute('src'),alt:image.getAttribute('alt')}))"), expectedGalleryImages);
-  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-carousel button, .campus-carousel-controls').length"), 0);
+  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-carousel button.gallery-motion').length"), await evaluate(page, "matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1"));
   await evaluate(page, "document.querySelector('.campus-carousel-viewport').focus()");
   assert.equal(await evaluate(page, "document.activeElement?.classList.contains('campus-carousel-viewport')"), true);
   const pressNextPhoto = async () => {
@@ -574,7 +589,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     const asset = await fetch(baseUrl + image.src);
     assert.equal(asset.status, 200);
     assert.match(asset.headers.get("content-type") ?? "", /^image\/webp(?:;|$)/u);
-    assert.deepEqual(Buffer.from(await asset.arrayBuffer()), expectedGalleryBytes.get(image.src), "公开素材响应必须与本次source资产字节一致。");
+    assert.deepEqual(Buffer.from(await asset.arrayBuffer()), expectedGalleryBytes.get(galleryPhotos[index].id), "公开素材响应必须与本次合成资产字节一致。");
+    assert.ok(publicContentReads.includes(galleryPhotos[index].id));
   }
   await pressNextPhoto();
   await waitForExpression(page, `document.querySelector('.campus-carousel-slide[data-active=true] img')?.getAttribute('src') === ${JSON.stringify(expectedGalleryImages[0].src)}`, "轮播应能正常回到已发布相册首图。");
@@ -605,24 +621,54 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     /校区介绍暂时无法读取/u,
   );
 
-  await navigate(page, baseUrl + "/web/visitor/contact", "document.querySelector('#contact-page-heading')");
+  const requestedCampus = campusIntroductions[0].name;
+  const selectedCampusUrl = baseUrl + "/web/visitor/contact?campus=" + encodeURIComponent(requestedCampus) + "#contact-intent";
+  const campusMatches = `document.querySelector('.campus-choice select')?.value === ${JSON.stringify(requestedCampus)} &&
+    document.querySelector('.campus-choice a')?.href === ${JSON.stringify(selectedCampusUrl)} &&
+    document.querySelectorAll('.campus-introduction-card').length === 1 &&
+    document.querySelector('.campus-introduction-card h3')?.textContent === ${JSON.stringify(requestedCampus)}`;
+  await evaluate(page, `(() => {
+    const picker = document.querySelector('.campus-choice select');
+    picker.value = ${JSON.stringify(requestedCampus)};
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await waitForExpression(page, campusMatches, "校区筛选、卡片和预约链接必须一致。");
+  await navigate(page, selectedCampusUrl, "document.querySelector('#contact-page-heading')");
+  await waitForExpression(page, "document.querySelector('#contact-intent-campus')?.value === " + JSON.stringify(requestedCampus),
+    "预约表单应带入首次选择的校区。");
+  await evaluate(page, "history.back()");
+  await waitForExpression(page, campusMatches, "返回后应恢复原校区、卡片和再次预约的链接。");
+  await evaluate(page, "document.querySelector('.campus-choice a').click()");
+  await waitForExpression(page, "location.pathname === '/web/visitor/contact' && document.querySelector('#contact-page-heading')",
+    "返回后再次点击，应进入该校区的预约页。");
+  await page.send("Page.bringToFront");
+  await waitForExpression(
+    page,
+    "document.querySelector('#contact-intent-campus')?.value === " + JSON.stringify(requestedCampus),
+    "咨询表单应完成初始化并带入已发布校区。",
+  );
   await waitForExpression(
     page,
     "document.querySelector('[data-contact-intent-form] #contact-intent-phone')",
     "联系表单未显示手机号码字段。",
   );
   const formText = await evaluate(page, "document.querySelector('main')?.innerText ?? ''");
-  assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /想进一步了解同芯？在下方留下联系方式和想咨询的问题。/u);
+  assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /想进一步了解同芯？留下联系方式，请老师回电。来访时间由校区另行确认。/u);
   assert.equal(await evaluate(page, "document.querySelector('.banner-contact img')?.getAttribute('src')"), "/assets/tongxin/bye.webp");
   assert.match(formText, /授权管理员，用于本次咨询联系/u);
   assert.doesNotMatch(formText, /模拟|只展示本地确认流程|仅用于当前浏览器演示/u);
-  assert.equal(await evaluate(page, "document.querySelector('#contact-intent-submit').textContent.trim()"), "提交");
+  assert.equal(await evaluate(page, "document.querySelector('#contact-intent-submit').textContent.trim()"), "请老师回电");
   const requestsBeforeSubmit = requests.length;
   await evaluate(page, "document.querySelector('#contact-intent-submit').click()");
   await waitForExpression(
     page,
-    "document.querySelector('#contact-intent [role=alert]')?.textContent.includes('手机号')",
+    "document.querySelector('#contact-intent [aria-invalid=true]') && document.querySelector('#contact-intent-name:focus') && document.querySelector('#contact-intent-phone-error')?.textContent.includes('手机号')",
     "空表单未显示校验提示。",
+  );
+  await waitForExpression(
+    page,
+    "document.activeElement === document.querySelector('#contact-intent-name') && document.activeElement.getBoundingClientRect().top >= 0 && document.querySelector('#contact-intent-name-error').getBoundingClientRect().bottom <= innerHeight",
+    "联系人输入框和首条错误提示必须同时完整可见。",
   );
   assert.equal(requests.length, requestsBeforeSubmit);
   await evaluate(
@@ -644,6 +690,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   );
   assert.equal(contacts.length, 1);
   assert.equal(contacts[0].contact_name, "合成联系人");
+  assert.equal(contacts[0].campus_preference, requestedCampus);
   assert.equal(contacts[0].phone, "19900000000");
   assert.deepEqual(
     JSON.parse(await evaluate(page, "JSON.stringify({local:localStorage.length,session:sessionStorage.length})")),
@@ -749,6 +796,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     requests.every(({ url }) => new URL(url).origin === baseUrl),
     "访客页面只能访问本机地址。",
   );
+  assert.ok(requests.every(({ url }) => !new URL(url).pathname.startsWith("/assets/campus-dynamics/")));
   assert.deepEqual(pageErrors, []);
   await publicApi.close();
   publicApiClosed = true;

@@ -1,3 +1,4 @@
+import { openStayEnd, readLeaveTimes, stayOverlapsLeave } from "../modules/attendance/service-day.js";
 import { randomUUID } from "node:crypto";
 import { LocalRepository, type Binding, type Leave, type ScopedRow } from "./repository.js";
 import {
@@ -66,7 +67,9 @@ function validDates(body: Record<string, unknown>) {
     !["FAMILY_ARRANGEMENT", "TEMPORARY_MATTER"].includes(reason)
   )
     throw invalid();
-  return { startDate, endDate, reason: reason as Leave["reason"] };
+  const times = readLeaveTimes(startDate, endDate, body.startTime, body.endTime);
+  if (!times) throw invalid();
+  return { startDate, endDate, ...times, reason: reason as Leave["reason"] };
 }
 function bindingView(row: Binding) {
   const student = studentForId(row.studentId);
@@ -94,6 +97,7 @@ function leaveView(row: Leave) {
     status: row.status,
     startDate: row.startDate,
     endDate: row.endDate,
+    ...(row.startTime && row.endTime ? { startTime: row.startTime, endTime: row.endTime } : {}),
     reason: row.reason,
     acknowledged: row.acknowledged,
     studentId: student.id,
@@ -206,7 +210,7 @@ export class BindingLeaveService {
 
   applyLeave(member: LocalMember, body: unknown) {
     permitted(member, "leave:apply");
-    const data = exactBody(body, ["bindingId", "startDate", "endDate", "reason"]);
+    const data = exactBody(body, ["bindingId", "startDate", "endDate", "reason"], ["startTime", "endTime"]);
     const fields = validDates(data);
     const binding =
       typeof data.bindingId === "string" ? this.repository.get(data.bindingId) : undefined;
@@ -218,7 +222,7 @@ export class BindingLeaveService {
       !inScope(member, binding)
     )
       throw unavailable();
-    this.noOverlap(binding.id, fields.startDate, fields.endDate);
+    this.noOverlap(binding, fields);
     const row: Leave = {
       id: randomUUID(),
       version: 1,
@@ -243,12 +247,12 @@ export class BindingLeaveService {
 
   resubmitLeave(member: LocalMember, id: string, body: unknown) {
     permitted(member, "leave:apply");
-    const data = exactBody(body, ["version", "startDate", "endDate", "reason"]);
+    const data = exactBody(body, ["version", "startDate", "endDate", "reason"], ["startTime", "endTime"]);
     const fields = validDates(data);
     const row = this.ownedLeave(member, id);
     expectVersion(row, data.version);
     if (row.status !== "RETURNED") throw conflict();
-    this.noOverlap(row.bindingId, fields.startDate, fields.endDate, id);
+    this.noOverlap(row, fields, id);
     const next: Leave = {
       ...row,
       ...fields,
@@ -285,7 +289,18 @@ export class BindingLeaveService {
       if (typeof input.id !== "string") throw invalid();
       const row = this.visibleLeave(member, input.id);
       expectVersion(row, input.version);
-      if (row.status !== "SUBMITTED") throw conflict();
+      if (row.status !== "SUBMITTED" || row.guardianId === member.actorId) throw conflict();
+      if (action === "confirm" && this.repository.list().some((record) => {
+        if (record.kind !== "attendance" || record.studentId !== row.studentId ||
+            record.tenantId !== row.tenantId || record.campusId !== row.campusId ||
+            record.date < row.startDate || record.date > row.endDate) return false;
+        if (record.correction?.status === "PENDING") return true;
+        if (record.status === "NOT_ARRIVED") return false;
+        const end = record.departureTime ?? openStayEnd(record.date, new Date(this.now()));
+        return stayOverlapsLeave(
+          { startTime: row.startTime ?? null, endTime: row.endTime ?? null }, record.arrivalTime, end,
+        );
+      })) throw conflict();
       return {
         ...row,
         version: row.version + 1,
@@ -304,7 +319,7 @@ export class BindingLeaveService {
       row = this.ownedLeave(member, id);
     expectVersion(row, data.version);
     if (row.status !== "SUBMITTED" && row.status !== "RETURNED") throw conflict();
-    const next: Leave = { ...row, version: row.version + 1, status: "WITHDRAWN" };
+    const next: Leave = { ...row, version: row.version + 1, status: "WITHDRAWN", acknowledged: false };
     this.commit([next], member);
     this.audit(member, next, "leave.withdraw");
     return leaveView(next);
@@ -388,18 +403,26 @@ export class BindingLeaveService {
     if (row.guardianId !== member.actorId) throw unavailable();
     return row;
   }
-  private noOverlap(bindingId: string, start: string, end: string, exceptId?: string) {
+  private noOverlap(
+    target: Pick<Leave, "tenantId" | "campusId" | "studentId">,
+    dates: ReturnType<typeof validDates>,
+    exceptId?: string,
+  ) {
     if (
       this.repository
         .list()
         .some(
           (row) =>
             row.kind === "leave" &&
-            row.bindingId === bindingId &&
+            row.tenantId === target.tenantId &&
+            row.campusId === target.campusId &&
+            row.studentId === target.studentId &&
             row.id !== exceptId &&
             row.status !== "WITHDRAWN" &&
-            row.startDate <= end &&
-            row.endDate >= start,
+            row.startDate <= dates.endDate &&
+            row.endDate >= dates.startDate &&
+            (!dates.startTime || !dates.endTime || !row.startTime || !row.endTime ||
+              (row.startTime < dates.endTime && row.endTime > dates.startTime)),
         )
     )
       throw conflict();

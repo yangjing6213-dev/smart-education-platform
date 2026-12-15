@@ -745,6 +745,14 @@ test(
           status: "ACTIVE",
         },
       });
+      await db.organizationLicense.create({
+        data: {
+          tenantId,
+          startsAt: new Date(Date.now() - 3_600_000),
+          endsAt: new Date(Date.now() + 86_400_000),
+          features: ["core"],
+        },
+      });
       await db.campus.createMany({
         data: [east, west].map((id) => ({ id, tenantId, name: "模拟数据校区", status: "ACTIVE" })),
       });
@@ -1322,17 +1330,13 @@ test(
             data: { status: "SUSPENDED" },
           });
           assert.equal((await request(base, parentPath(), "GET", tokens.parent)).status, 403);
-          await db.membership.updateMany({
-            where: { tenantId, id: people.parent.membershipId },
-            data: { status: "ACTIVE" },
-          });
-          const duplicate = randomUUID();
-          await db.membership.create({
-            data: { tenantId, id: duplicate, userId: people.parent.userId, status: "ACTIVE" },
-          });
-          await db.membershipCampus.create({
-            data: { tenantId, campusId: east, membershipId: duplicate },
-          });
+          // The partial unique index rejects a second non-revoked membership, even during suspension.
+          await assert.rejects(
+            db.membership.create({
+              data: { tenantId, id: randomUUID(), userId: people.parent.userId, status: "ACTIVE" },
+            }),
+            { code: "P2002" },
+          );
           assert.equal((await request(base, parentPath(), "GET", tokens.parent)).status, 403);
           assert.equal(
             (
@@ -1344,9 +1348,10 @@ test(
             403,
           );
           await db.membership.updateMany({
-            where: { tenantId, id: duplicate },
-            data: { status: "SUSPENDED" },
+            where: { tenantId, id: people.parent.membershipId },
+            data: { status: "ACTIVE" },
           });
+          assert.equal((await request(base, parentPath(), "GET", tokens.parent)).status, 200);
           await db.guardianRelationship.updateMany({
             where: { tenantId, campusId: east, id: relation.id },
             data: { status: "RELEASED", releasedAt: new Date(), version: { increment: 1 } },

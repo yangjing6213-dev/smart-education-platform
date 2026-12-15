@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { fresh, saveDirectory, StudentCreation, validateStudent } from "./directory-save";
 import {
   CARE_TYPES,
   GENDERS,
@@ -10,25 +11,15 @@ import {
   type DirectoryStudent,
   type DirectoryStaff,
 } from "@student-care/contracts";
-const blankContact = { name: "", phone: "" };
-const fresh = (cls: string): DirectoryStudentInput => ({
-  name: "",
-  age: null,
-  gender: "UNDISCLOSED",
-  school: "",
-  grade: "",
-  class_ref: cls,
-  care_type: "LUNCH",
-  contacts: [],
-  emergency_contact: { ...blankContact },
-  record_status: "ACTIVE",
-  version: 0,
-});
-export async function callDirectory(base: string, path = "", body?: unknown) {
+export async function callDirectory(base: string, path = "", body?: unknown, draft?: {
+  expected?: string;
+  received?: (scope: string) => void;
+}) {
   const r = await fetch(base + path, {
     method: body ? "POST" : "GET",
-    headers: body ? { "content-type": "application/json" } : {},
+    headers: body ? { "content-type": "application/json", ...(draft?.expected ? {"x-directory-draft":draft.expected} : {}) } : {},
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const v: unknown = await r.json().catch(() => null);
@@ -45,10 +36,14 @@ export async function callDirectory(base: string, path = "", body?: unknown) {
         : "名单暂时无法读取，请重试。";
     throw Object.assign(new Error(message), { status: r.status });
   }
+  draft?.received?.(r.headers.get("x-directory-draft") ?? "");
   return typeof v === "object" && v !== null && "data" in v ? v.data : undefined;
 }
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
+  const saving = useRef(false);
+  const creation = useRef<StudentCreation | null>(null);
   const [data, setData] = useState<DirectoryPayload>(),
+    [draftKey, setDraftKey] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取名单…"),
     [search, setSearch] = useState(""),
@@ -56,18 +51,30 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     [archived, setArchived] = useState(false),
     [tab, setTab] = useState<"students" | "staff">("students");
   const base = role === "admin" ? "/api/admin/directory" : "/api-local/" + role + "/directory";
-  async function reload() {
-    const next = parseDirectoryPayload(await callDirectory(base));
+  async function reload(active = () => true) {
+    let account = "";
+    const next = parseDirectoryPayload(await callDirectory(base, "", undefined, {received: (value) => { account = value; }}));
     if (!next) throw new Error("名单返回内容不正确，请重新读取。");
+    if (!active()) return;
+    let reconciled = false;
+    if (role !== "parent") {
+      if (!/^[a-f0-9]{64}$/u.test(account)) throw new Error("账号范围未确认，请重新读取名单。");
+      const scope = [account, role, next.campus.tenant_id, next.campus.id].join("/");
+      if (creation.current?.scope !== scope) creation.current = new StudentCreation(scope);
+      reconciled = creation.current.reconcile(next.students);
+      setDraftKey(creation.current.id);
+    }
     setData(next);
-    return next;
+    return reconciled
+      ? "已在名单中找到上次新增的学生，请核对资料，无需重复新增。"
+      : next.students.length ? "名单已更新。" : "当前范围暂无学生。";
   }
   useEffect(() => {
     let alive = true;
     setBusy(true);
-    void reload()
-      .then((next) => {
-        if (alive) setMessage(next.students.length ? "名单已更新。" : "当前范围暂无学生。");
+    void reload(() => alive)
+      .then((notice) => {
+        if (alive && notice) setMessage(notice);
       })
       .catch((e) => {
         if (alive) {
@@ -82,20 +89,32 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       alive = false;
     };
   }, [base]);
-  async function save(path: string, input: unknown, successMessage = "已保存，相关名单已同步。") {
+  async function save(path: string | StudentCreation, input: unknown, successMessage = "已保存，相关名单已同步。") {
+    if (saving.current || busy) return false;
+    saving.current = true;
     setBusy(true);
     setMessage("");
     try {
-      await callDirectory(base, path, input);
-      await reload();
-      setMessage(successMessage);
+      const target = typeof path === "string" ? path : "/students/" + path.begin();
+      const result = await saveDirectory(() => callDirectory(base, target, input,
+        typeof path === "string" ? undefined : { expected: path.scope.slice(0,64) }), async () => {
+        if (typeof path !== "string") path.complete();
+        await reload();
+      });
+      if (result === "STALE") {
+        setData(undefined);
+        setMessage("已保存，名单未刷新。请刷新名单核对，无需重复提交。");
+      } else setMessage(successMessage);
       return true;
     } catch (e) {
-      if (e && typeof e === "object" && "status" in e && [401, 403].includes(Number(e.status)))
-        setData(undefined);
-      setMessage(e instanceof Error ? e.message : "保存失败，请重试。");
+      const status = e && typeof e === "object" && "status" in e ? Number(e.status) : 0;
+      if (status === 401 || status === 403) setData(undefined);
+      setMessage(!status || status >= 500
+        ? "暂时无法确认保存结果，请先刷新名单核对，再重试原操作。"
+        : e instanceof Error ? e.message : "保存失败，请重试。");
       return false;
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
@@ -141,7 +160,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       onClick={() => {
         setBusy(true);
         void reload()
-          .then(() => setMessage("名单已更新。"))
+          .then(notice => { if (notice) setMessage(notice); })
           .catch((e) => {
             setData(undefined);
             setMessage(e instanceof Error ? e.message : "名单暂时无法读取，请重试。");
@@ -158,7 +177,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       data-directory-state={data ? "READY" : busy ? "LOADING" : "ERROR"}
       aria-busy={busy}
     >
-      {role !== "admin" ? <div className="directory-toolbar">{refreshButton}</div> : null}
+      {role !== "admin" || !data ? <div className="directory-toolbar">{refreshButton}</div> : null}
       <p role="status" aria-live="polite">
         {message}
       </p>
@@ -271,6 +290,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                               {s.bound_guardians.length
                                 ? s.bound_guardians.map((g) => (
                                     <p key={g.actor_id}>
+                                      {g.contact_order && `监护人 ${g.contact_order} · `}
                                       {g.relation ? g.relation + " · " : ""}
                                       {g.name}
                                       {g.phone ? " · " + g.phone : " · 尚未填写电话"}
@@ -374,12 +394,12 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                   <h2>增加学生</h2>
                   {data.classes.length ? (
                     <StudentForm
-                      key={data.classes.map((c) => c.name).join("|")}
+                      key={draftKey + data.classes.map((c) => c.name).join("|")}
                       initial={fresh(data.classes[0]!.name)}
                       classes={data.classes.map((c) => c.name)}
                       labels={labels}
                       busy={busy}
-                      onSave={(v) => save("/students/" + crypto.randomUUID(), v)}
+                      onSave={(v) => creation.current ? save(creation.current, v) : Promise.resolve(false)}
                     />
                   ) : (
                     <p>
@@ -489,10 +509,14 @@ function StudentForm({
   const [draft, setDraft] = useState<DirectoryStudentInput>(
     "id" in initial ? studentInput(initial as DirectoryStudent) : initial,
   );
+  const [validation, setValidation] = useState("");
   const set = <K extends keyof DirectoryStudentInput>(key: K, value: DirectoryStudentInput[K]) =>
     setDraft((v) => ({ ...v, [key]: value }));
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const error = validateStudent(draft);
+    setValidation(error);
+    if (error) return;
     if (await onSave(draft)) {
       if (!("id" in initial)) setDraft(fresh(draft.class_ref));
     }
@@ -653,6 +677,7 @@ function StudentForm({
             maxLength={30}
           />
         </label>
+        {validation && <p role="alert">{validation}</p>}
         <button type="submit">{"id" in initial ? "保存学生资料" : "增加学生"}</button>
       </fieldset>
     </form>

@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -153,7 +154,7 @@ test("Taro visitor meal page is registered, date-filtered, read-only, and has cl
   assert.match(page, /暂时无法读取/u);
   assert.match(page, /返回首页/u);
   const flow = await readFile(new URL("../src/pages/visitor/day-flow/index.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(flow, /餐食安排|pages\/visitor\/meals\/index/u);
+  assert.match(flow, /pages\/visitor\/meals\/index/u);
   const institution = await readFile(new URL("../src/pages/visitor/institution/index.tsx", import.meta.url), "utf8");
   assert.match(institution, /查看餐食安排/u);
   assert.match(institution, /pages\/visitor\/meals\/index/u);

@@ -1,3 +1,5 @@
+import { knownDbConflict } from "../transaction-conflict.js";
+import { canDepart, hasLeaveConflict, isValidTime, openStayEnd, shanghaiParts } from "./service-day.js";
 import type { IdentityCapability } from "@student-care/contracts";
 import {
   ATTENDANCE_ACTIONS,
@@ -129,7 +131,7 @@ function errorResult<T>(error: unknown): AttendanceResult<T> {
   }
   if (isPrismaCode(error, "P2002")) return errorResult(conflict());
   if (isPrismaCode(error, "P2003")) return errorResult(notFound());
-  if (isPrismaCode(error, "P2034")) return errorResult(stale());
+  if (knownDbConflict(error)) return errorResult(stale());
   if (isPrismaCode(error, "P2025")) return errorResult(stale());
   throw error;
 }
@@ -153,10 +155,6 @@ function isValidDate(value: string): boolean {
     Number.isFinite(date.getTime()) &&
     date.toISOString().slice(0, 10) === value
   );
-}
-
-function isValidTime(value: unknown): value is string {
-  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 function isValidValues(value: AttendanceValues): boolean {
@@ -239,16 +237,19 @@ function actionList(
   row: IncludedRecord,
   correctionStatus: "PENDING" | "APPROVED" | "RETURNED" | null,
   scopes: readonly StaffScope[],
+  today: string,
 ): readonly AttendanceAction[] {
+  if (row.student.classRef !== row.classRef) return [];
+  const date = dateString(row.serviceDate);
   const actions = new Set<AttendanceAction>();
   for (const staff of scopes) {
     if (!isInScope(staff.access, row) || !staff.classRefs.includes(row.classRef)) continue;
     const canWrite = staff.access.capabilities.includes("attendance:write");
     const canReview = staff.access.capabilities.includes("attendance:review");
     if (canWrite && correctionStatus !== "PENDING") {
-      if (row.status === "NOT_ARRIVED") actions.add("arrive");
-      if (row.status === "ARRIVED") actions.add("depart");
-      actions.add("correct");
+      if (date === today && row.status === "NOT_ARRIVED") actions.add("arrive");
+      if (date === today && row.status === "ARRIVED") actions.add("depart");
+      if (date <= today) actions.add("correct");
     }
     if (
       canReview &&
@@ -265,6 +266,7 @@ function actionList(
 function staffProjection(
   row: IncludedRecord,
   scopes: readonly StaffScope[],
+  today: string,
 ): AttendanceStaffProjection {
   const last = row.corrections[0];
   // A review closes at requestVersion + 1. Later direct arrivals can be withdrawn independently.
@@ -281,8 +283,9 @@ function staffProjection(
     departure_time: row.departureTime,
     corrected: row.corrected,
     version: row.version,
+    ...(row.leaveOverlap ? { leave_overlap: true } : {}),
     correction_status: correctionStatus,
-    actions: actionList(row, correctionStatus, scopes),
+    actions: actionList(row, correctionStatus, scopes, today),
   };
 }
 
@@ -304,7 +307,7 @@ function parentProjection(
     arrival_time: row.arrivalTime,
     departure_time: row.departureTime,
     corrected: row.corrected,
-    confirmed_leave: confirmedLeave,
+    confirmed_leave: row.status === "NOT_ARRIVED" && confirmedLeave,
   };
 }
 
@@ -331,6 +334,32 @@ async function staffRecord(
   return access === undefined ? undefined : { row, access, scopes };
 }
 
+async function checkCorrectionDay(
+  transaction: Prisma.TransactionClient,
+  row: IncludedRecord,
+  proposed: AttendanceValues,
+  now: Date,
+) {
+  const current = shanghaiParts(now);
+  const date = dateString(row.serviceDate);
+  const lastEvent = proposed.departure_time ?? proposed.arrival_time;
+  if (date > current.date || (date === current.date && lastEvent !== null && lastEvent > current.time))
+    throw conflict();
+  if (proposed.status !== "NOT_ARRIVED") {
+    const end = proposed.departure_time ?? openStayEnd(date, now);
+    if (await hasLeaveConflict(transaction, row, proposed.arrival_time, end)) throw conflict();
+  }
+  // A correction may amend arrival but cannot reopen or retime a verified pickup.
+  if (row.status === "DEPARTED" && proposed.departure_time !== row.departureTime) {
+    const { tenantId, campusId, studentId, serviceDate } = row;
+    const pickup = await transaction.pickupRecord.findFirst({
+      where: { tenantId, campusId, studentId, serviceDate },
+      select: { id: true },
+    });
+    if (pickup) throw conflict();
+  }
+}
+
 async function addRevision(
   database: Database,
   row: {
@@ -342,6 +371,7 @@ async function addRevision(
     readonly arrivalTime: string | null;
     readonly departureTime: string | null;
     readonly corrected: boolean;
+    readonly leaveOverlap: boolean;
     readonly updatedByMembershipId: string;
     readonly updatedAt: Date;
   },
@@ -364,6 +394,7 @@ async function addRevision(
       arrivalTime: row.arrivalTime,
       departureTime: row.departureTime,
       corrected: row.corrected,
+      leaveOverlap: row.leaveOverlap,
       action,
       updatedByMembershipId: row.updatedByMembershipId,
       updatedAt: row.updatedAt,
@@ -372,7 +403,10 @@ async function addRevision(
 }
 
 export class PrismaAttendanceService implements AttendanceOperations {
-  public constructor(private readonly prisma: PrismaClient) {}
+  public constructor(
+    private readonly prisma: PrismaClient,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   public async listStaffStudents(
     context: AttendanceContext,
@@ -408,7 +442,8 @@ export class PrismaAttendanceService implements AttendanceOperations {
       include: recordInclude,
       orderBy: [{ serviceDate: "desc" }, { updatedAt: "desc" }],
     });
-    return rows.map((row) => staffProjection(row, scopes));
+    const today = shanghaiParts(this.now()).date;
+    return rows.map((row) => staffProjection(row, scopes, today));
   }
 
   public create(
@@ -431,7 +466,9 @@ export class PrismaAttendanceService implements AttendanceOperations {
             staff.access.capabilities.includes("attendance:write"),
         );
         if (access === undefined) throw notFound();
-        const now = new Date();
+        const now = this.now();
+        const today = shanghaiParts(now).date;
+        if (input.service_date > today) throw conflict();
         const row = await transaction.attendanceRecord.create({
           data: {
             tenantId: student.tenantId,
@@ -451,8 +488,8 @@ export class PrismaAttendanceService implements AttendanceOperations {
           include: recordInclude,
         });
         await addRevision(transaction, row, "CREATED");
-        return staffProjection(row, scopes);
-      }),
+        return staffProjection(row, scopes, today);
+      }, { isolationLevel: "Serializable" }),
     );
   }
 
@@ -465,7 +502,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
       const reviewerScoped =
         scoped ?? (await staffRecord(this.prisma, context, recordId, "attendance:review"));
       if (reviewerScoped === undefined) throw notFound();
-      return staffProjection(reviewerScoped.row, reviewerScoped.scopes);
+      return staffProjection(reviewerScoped.row, reviewerScoped.scopes, shanghaiParts(this.now()).date);
     });
   }
 
@@ -484,8 +521,8 @@ export class PrismaAttendanceService implements AttendanceOperations {
           if (row.version !== version) throw stale();
           if (row.student.status !== "ACTIVE" || row.student.classRef !== row.classRef)
             throw notFound();
-          const now = new Date();
-          const today = dateString(new Date(now.getTime() + 8 * 3600_000));
+          const now = this.now();
+          const today = shanghaiParts(now).date;
           if (
             dateString(row.serviceDate) !== today ||
             row.status !== "ARRIVED" ||
@@ -526,7 +563,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
             include: recordInclude,
           });
           await addRevision(transaction, updated, "ARRIVAL_WITHDRAWN");
-          return staffProjection(updated, scopes);
+          return staffProjection(updated, scopes, today);
         },
         { isolationLevel: "Serializable" },
       ),
@@ -547,39 +584,28 @@ export class PrismaAttendanceService implements AttendanceOperations {
           const scoped = await staffRecord(transaction, context, recordId, "attendance:write");
           if (scoped === undefined) throw notFound();
           const { row, access, scopes } = scoped;
+          if (row.student.classRef !== row.classRef) throw notFound();
           if (row.version !== input.version) throw stale();
           if (row.corrections.some(({ status }) => status === "PENDING")) throw conflict();
-          if (action === "arrive" && row.status !== "NOT_ARRIVED") throw conflict();
+          // The legacy time field is validated for compatibility. Only a reviewed correction
+          // may supply an event time different from the server clock.
+          const updatedAt = this.now();
+          const current = shanghaiParts(updatedAt);
+          if (dateString(row.serviceDate) !== current.date) throw conflict();
           if (action === "arrive") {
-            if (row.student.status !== "ACTIVE" || row.student.classRef !== row.classRef)
-              throw notFound();
-            const leave = await transaction.leaveRequest.findFirst({
-              where: {
-                tenantId: row.tenantId,
-                campusId: row.campusId,
-                studentId: row.studentId,
-                status: "CONFIRMED",
-                startDate: { lte: row.serviceDate },
-                endDate: { gte: row.serviceDate },
-              },
-              select: { id: true },
-            });
-            if (leave) throw conflict();
+            if (row.status !== "NOT_ARRIVED") throw conflict();
+            if (row.student.status !== "ACTIVE") throw notFound();
+          } else if (row.status !== "ARRIVED" || !canDepart(row.arrivalTime, current.time)) {
+            throw conflict();
           }
-          if (action === "depart" && row.status !== "ARRIVED") throw conflict();
           const next = {
             status: action === "arrive" ? ("ARRIVED" as const) : ("DEPARTED" as const),
-            arrivalTime: action === "arrive" ? input.time : row.arrivalTime,
-            departureTime: action === "depart" ? input.time : null,
+            arrivalTime: action === "arrive" ? current.time : row.arrivalTime,
+            departureTime: action === "depart" ? current.time : null,
           };
-          if (
-            next.status === "DEPARTED" &&
-            next.arrivalTime !== null &&
-            next.departureTime !== null &&
-            next.departureTime < next.arrivalTime
-          )
-            throw invalid();
-          const updatedAt = new Date();
+          // A real departure must close the stay. Keep a review flag and an immutable revision.
+          const leaveOverlap = await hasLeaveConflict(transaction, row, next.arrivalTime, next.departureTime);
+          if (action === "arrive" && leaveOverlap) throw conflict();
           const update = await transaction.attendanceRecord.updateMany({
             where: {
               tenantId: row.tenantId,
@@ -589,6 +615,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
             },
             data: {
               ...next,
+              leaveOverlap,
               version: { increment: 1 },
               updatedByMembershipId: access.membershipId,
               updatedAt,
@@ -600,7 +627,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
             include: recordInclude,
           });
           await addRevision(transaction, updated, action === "arrive" ? "ARRIVED" : "DEPARTED");
-          return staffProjection(updated, scopes);
+          return staffProjection(updated, scopes, current.date);
         },
         { isolationLevel: "Serializable" },
       ),
@@ -623,6 +650,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
         const scoped = await staffRecord(transaction, context, recordId, "attendance:write");
         if (scoped === undefined) throw notFound();
         const { row, access, scopes } = scoped;
+        if (row.student.classRef !== row.classRef) throw notFound();
         if (row.version !== input.version) throw stale();
         if (row.corrections.some(({ status }) => status === "PENDING")) throw conflict();
         const original: AttendanceValues = {
@@ -635,7 +663,8 @@ export class PrismaAttendanceService implements AttendanceOperations {
           !["TIME_ENTRY_ERROR", "EVENT_ENTRY_ERROR", "LATE_ENTRY"].includes(input.reason)
         )
           throw invalid();
-        const updatedAt = new Date();
+        const updatedAt = this.now();
+        await checkCorrectionDay(transaction, row, input.proposed, updatedAt);
         const nextVersion = row.version + 1;
         const update = await transaction.attendanceRecord.updateMany({
           where: {
@@ -677,7 +706,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
           include: recordInclude,
         });
         await addRevision(transaction, updated, "CORRECTION_REQUESTED");
-        return staffProjection(updated, scopes);
+        return staffProjection(updated, scopes, shanghaiParts(updatedAt).date);
       }, { isolationLevel: "Serializable" }),
     );
   }
@@ -698,6 +727,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
         const scoped = await staffRecord(transaction, context, recordId, "attendance:review");
         if (scoped === undefined) throw notFound();
         const { row, access, scopes } = scoped;
+        if (row.student.classRef !== row.classRef) throw notFound();
         if (row.version !== input.version) throw stale();
         const correction = await transaction.attendanceCorrection.findFirst({
           where: {
@@ -709,7 +739,16 @@ export class PrismaAttendanceService implements AttendanceOperations {
         });
         if (correction === null) throw conflict();
         if (correction.requestedByMembershipId === access.membershipId) throw forbiddenActor();
-        const updatedAt = new Date();
+        const updatedAt = this.now();
+        if (input.action === "approve") {
+          const proposed = {
+            status: correction.proposedStatus,
+            arrival_time: correction.proposedArrivalTime,
+            departure_time: correction.proposedDepartureTime,
+          };
+          if (!isValidValues(proposed)) throw conflict();
+          await checkCorrectionDay(transaction, row, proposed, updatedAt);
+        }
         const update = await transaction.attendanceRecord.updateMany({
           where: {
             tenantId: row.tenantId,
@@ -724,6 +763,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
                   arrivalTime: correction.proposedArrivalTime,
                   departureTime: correction.proposedDepartureTime,
                   corrected: true,
+                  leaveOverlap: false,
                 }
               : {}),
             version: { increment: 1 },
@@ -756,7 +796,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
           updated,
           input.action === "approve" ? "CORRECTION_APPROVED" : "CORRECTION_RETURNED",
         );
-        return staffProjection(updated, scopes);
+        return staffProjection(updated, scopes, shanghaiParts(updatedAt).date);
       }, { isolationLevel: "Serializable" }),
     );
   }
@@ -802,6 +842,7 @@ export class PrismaAttendanceService implements AttendanceOperations {
     const leaveRequests = await this.prisma.leaveRequest.findMany({
       where: {
         status: "CONFIRMED",
+        startTime: null,
         OR: relationships.map(({ tenantId, campusId, studentId }) => ({
           tenantId,
           campusId,

@@ -1,3 +1,8 @@
+import { URL } from "node:url";
+import { Buffer } from "node:buffer";
+import process from "node:process";
+import { setTimeout } from "node:timers";
+const { fetch } = globalThis;
 import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -52,7 +57,6 @@ const accounts = new Map([
 const parentSelector = "[data-leave-role='parent']";
 const staffSelector = "[data-leave-role='staff']";
 const rowSelector = "[data-leave-record]";
-const reasonLabels = { FAMILY_ARRANGEMENT: "家庭安排", TEMPORARY_MATTER: "临时事务" };
 const query = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
 
 async function readBody(request) {
@@ -78,6 +82,7 @@ function projection(row, role) {
     ...(role === "staff" ? { class_ref: "模拟班级一" } : {}),
     start_date: row.start_date,
     end_date: row.end_date,
+    ...(row.start_time ? { start_time:row.start_time, end_time:row.end_time } : {}),
     reason_category: row.reason_category,
     status: row.status,
     version: row.version,
@@ -139,6 +144,7 @@ async function createSyntheticNestApi() {
               student_id: studentId,
               relationship: "GUARDIAN",
               status: "ACTIVE",
+              ...(url.searchParams.get("include")==="display"?{student_display_ref:"模拟学生A",class_ref:"模拟一班"}:{}),
               source_application_id: "00000000-0000-4000-8000-000000000501",
               version: 2,
               approved_at: "2026-10-18T00:00:00.000Z",
@@ -176,6 +182,8 @@ async function createSyntheticNestApi() {
           student_id: studentId,
           start_date: body.start_date,
           end_date: body.end_date,
+          start_time: body.start_time,
+          end_time: body.end_time,
           reason_category: body.reason_category,
           status: "SUBMITTED",
           version: 1,
@@ -196,6 +204,8 @@ async function createSyntheticNestApi() {
         if (parentAction[2] === "resubmit" && row.status === "RETURNED") {
           row.start_date = body.start_date;
           row.end_date = body.end_date;
+          row.start_time = body.start_time;
+          row.end_time = body.end_time;
           row.reason_category = body.reason_category;
           row.status = "SUBMITTED";
           row.acknowledged = false;
@@ -596,14 +606,21 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
     "家长应能确认已收到退回结果。",
   );
   await click(page, `${parentSelector} [data-leave-action='edit']`);
+  await setValue(page, "[data-leave-form] select[name='period']", "timed");
   await setValue(page, "[data-leave-form] input[name='startDate']", "2026-10-22");
-  await setValue(page, "[data-leave-form] input[name='endDate']", "2026-10-23");
+  await setValue(page, "[data-leave-form] input[name='startTime']", "08:15");
+  await setValue(page, "[data-leave-form] input[name='endTime']", "08:10");
+  assert.equal(await evaluate(page, "document.querySelector('[data-leave-form] button[type=submit]').disabled"), true);
+  await setValue(page, "[data-leave-form] input[name='endTime']", "11:35");
   await click(page, "[data-leave-form] button[type='submit']");
   await waitForExpression(
     page,
     `${query(`${parentSelector} ${rowSelector}`)}?.dataset.leaveStatus==='SUBMITTED'&&${query(`${parentSelector} ${rowSelector}`)}?.dataset.leaveAcknowledged==='false'`,
     "修改后的申请应重新提交并清除旧回执。",
   );
+  assert.equal(api.rows[0].end_date, api.rows[0].start_date);
+  assert.equal(api.rows[0].start_time, "08:15");
+  assert.equal(api.rows[0].end_time, "11:35");
 
   await logout(page, "parent");
   await navigate(
@@ -612,6 +629,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
     "Boolean(document.querySelector('[data-invite-state=IDLE]'))",
   );
   await login(page, "staff", "synthetic-staff");
+  assert.match(await evaluate(page, "document.querySelector('[data-leave-record]').innerText"), /08:15 至 11:35/);
   await click(page, `${staffSelector} [data-leave-action='confirm']`);
   await waitForExpression(
     page,
@@ -632,6 +650,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
     `${query(`${parentSelector} ${rowSelector}`)}?.dataset.leaveAcknowledged==='true'`,
     "家长应能确认知悉审核结果。",
   );
+  assert.match(await evaluate(page, "document.querySelector('[data-leave-record]').innerText"), /08:15 至 11:35/);
   await setValue(page, "[data-leave-form] input[name='startDate']", "2026-10-25");
   await setValue(page, "[data-leave-form] input[name='endDate']", "2026-10-25");
   await click(page, "[data-leave-form] button[type='submit']");

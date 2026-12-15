@@ -319,9 +319,6 @@ export function parsePublicCampusActivity(
       "publishedAt",
     ]) ||
     !version(value.version) ||
-    typeof value.publishedAt !== "string" ||
-    !Number.isFinite(Date.parse(value.publishedAt)) ||
-    new Date(value.publishedAt).toISOString() !== value.publishedAt ||
     !Array.isArray(value.images)
   )
     return null;
@@ -333,8 +330,9 @@ export function parsePublicCampusActivity(
     )
       return null;
   }
-  const { publishedAt: _publishedAt, ...draft } = value;
+  const { publishedAt, ...draft } = value;
   if (
+    !instant(publishedAt) ||
     !parseCampusActivityDraft({
       ...draft,
       privateNotes: "",
@@ -475,15 +473,34 @@ export function parsePublicCampusActivities(
   return value.activities as PublicCampusActivity[];
 }
 
+export interface CampusServiceInfo {
+  grades: string;
+  schoolDays: string;
+  holidays: string;
+  fees: string;
+  pickup: string;
+  validThrough: string;
+}
+export function parseCampusServiceInfo(value: unknown): CampusServiceInfo | undefined {
+  if (!object(value) || Object.keys(value).length !== 6 ||
+      !text(value.grades, 80) || !text(value.schoolDays, 160) ||
+      !text(value.holidays, 160) || !text(value.fees, 240) ||
+      !text(value.pickup, 160) || !campusContentDay(value.validThrough)) return;
+  const { grades, schoolDays, holidays, fees, pickup, validThrough } = value;
+  return { grades, schoolDays, holidays, fees, pickup, validThrough };
+}
+
 export type CampusIntroductionCommand =
-  | { campusId: string; version: number; action: "SAVE"; description: string; photoId: string }
+  | { campusId: string; version: number; action: "SAVE"; description: string; photoId: string; service?: CampusServiceInfo }
   | { campusId: string; version: number; action: "PUBLISH" | "UNPUBLISH"; confirmed: true };
 
 export function parseCampusIntroductionCommand(value: unknown): CampusIntroductionCommand | undefined {
   if (!object(value) || !campusContentUuid(value.campusId) || !version(value.version, true) || value.version >= 2147483647) return;
   const base = { campusId: value.campusId.toLowerCase(), version: value.version };
-  if (value.action === "SAVE" && Object.keys(value).length === 5 && text(value.description, 800, false, true) && campusContentUuid(value.photoId)) {
-    return { ...base, action: value.action, description: value.description, photoId: value.photoId.toLowerCase() };
+  if (value.action === "SAVE" && text(value.description, 800, false, true) && campusContentUuid(value.photoId)) {
+    const service = parseCampusServiceInfo(value.service);
+    if (("service" in value && !service) || Object.keys(value).length !== (service ? 6 : 5)) return;
+    return { ...base, action: value.action, description: value.description, photoId: value.photoId.toLowerCase(), ...(service && {service}) };
   }
   if ((value.action === "PUBLISH" || value.action === "UNPUBLISH") && Object.keys(value).length === 4 && value.confirmed === true && value.version > 0) {
     return { ...base, action: value.action, confirmed: true };
@@ -497,6 +514,7 @@ export interface CampusIntroductionState {
     version: number;
     description: string;
     photoId: string;
+    service?: CampusServiceInfo;
     status: "DRAFT" | "PUBLISHED" | "UNPUBLISHED";
     publishedVersion: number;
   } | null;
@@ -507,26 +525,30 @@ export function parseCampusIntroductionState(value: unknown): CampusIntroduction
     !value.campusName.trim() || value.campusName.length > 180) return;
   if (value.introduction === null) return { campusId: value.campusId, campusName: value.campusName, introduction: null };
   const draft = value.introduction;
+  const service = object(draft) && parseCampusServiceInfo(draft.service);
+  if (object(draft) && "service" in draft && !service) return;
   if (!object(draft) || !text(draft.description, 800, false, true) || !campusContentUuid(draft.photoId) ||
     !version(draft.version) || draft.version === 0 || !version(draft.publishedVersion, true) || draft.publishedVersion > draft.version ||
     (draft.status !== "DRAFT" && draft.status !== "PUBLISHED" && draft.status !== "UNPUBLISHED") ||
     (draft.status === "PUBLISHED") !== (draft.publishedVersion > 0)) return;
   return {
     campusId: value.campusId, campusName: value.campusName,
-    introduction: { version: draft.version, description: draft.description, photoId: draft.photoId, status: draft.status, publishedVersion: draft.publishedVersion },
+    introduction: { ...(service && {service}), version: draft.version, description: draft.description, photoId: draft.photoId, status: draft.status, publishedVersion: draft.publishedVersion },
   };
 }
 
-export interface PublicCampusIntroduction { id: string; name: string; description: string; hasPhoto: boolean }
+export interface PublicCampusIntroduction { id: string; name: string; description: string; hasPhoto: boolean; service?: CampusServiceInfo }
 export function parsePublicCampusIntroductions(value: unknown): PublicCampusIntroduction[] | undefined {
   if (!Array.isArray(value)) return;
   const rows: PublicCampusIntroduction[] = [];
   const seen = new Set<string>();
   for (const row of value) {
-    if (!object(row) || Object.keys(row).length !== 4 || !campusContentUuid(row.id) || seen.has(row.id) || typeof row.name !== "string" ||
+    if (!object(row)) return;
+    const service = parseCampusServiceInfo(row.service);
+    if (("service" in row && !service) || Object.keys(row).length !== (service ? 5 : 4) || !campusContentUuid(row.id) || seen.has(row.id) || typeof row.name !== "string" ||
       !row.name.trim() || row.name.length > 180 || !text(row.description, 800, false, true) || typeof row.hasPhoto !== "boolean") return;
     seen.add(row.id);
-    rows.push({ id: row.id, name: row.name, description: row.description, hasPhoto: row.hasPhoto });
+    rows.push({ id: row.id, name: row.name, description: row.description, hasPhoto: row.hasPhoto, ...(service && {service}) });
   }
   return rows;
 }

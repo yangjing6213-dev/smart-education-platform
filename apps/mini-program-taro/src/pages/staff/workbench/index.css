@@ -187,18 +187,8 @@ page .staff-menu-grid button:not([size="mini"]) {
   min-height: 96rpx;
   margin: 0;
   padding: 12rpx 8rpx;
-  background: #fff;
-  color: var(--action-fill);
-  border: 1px solid var(--action-line);
-  border-radius: 0;
   font-size: 26rpx;
   line-height: 1.4;
-}
-page .staff-menu-grid button.mini-primary:not([size="mini"]),
-page .staff-menu-grid button.staff-menu-active:not([size="mini"]) {
-  background: var(--action-fill);
-  border-color: var(--action-fill);
-  color: #fff;
 }
 .staff-menu-grid button::after { border: 0; }
 .staff-menu-tip, .staff-sort-tools {
@@ -216,8 +206,6 @@ page .staff-menu-grid button.staff-menu-active:not([size="mini"]) {
 }
 .staff-sort-tools button, .staff-progress-row button {
   margin: 0;
-  color: #31583a;
-  background: #fff;
   min-height: 88rpx;
   line-height: 88rpx;
 }
@@ -288,7 +276,7 @@ page .staff-menu-grid button[hidden] { display:none; }
 page .staff-menu-grid button:not([size="mini"]) { font-size:30rpx; min-height:96rpx; padding:18rpx 12rpx; }
 page .staff-menu-grid button.mini-primary::after {
   position:static; display:inline-block; transform:none; width:0; height:0;
-  margin-left:16rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid #ffcf58;
+  margin-left:16rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid currentColor;
 }
 .staff-workbench-page .staff-progress { background:#fff; padding:0 26rpx; border:0; border-radius:var(--mini-card-radius); }
 .staff-progress-row .staff-copy { white-space:pre-wrap; }

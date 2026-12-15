@@ -1,3 +1,5 @@
+import { knownDbConflict } from "../transaction-conflict.js";
+import { shanghaiParts } from "../attendance/service-day.js";
 import type { StudentTransferDto, StudentTransferListing } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
@@ -53,6 +55,8 @@ function projection(
   row: Transfer,
   context: StudentTransferContext,
   activeClasses: ReadonlySet<string>,
+  now: Date,
+  attendanceBlocked = false,
 ): StudentTransferDto {
   const isOwnRequest = row.requestedByUserId === context.actorId;
   const canReview =
@@ -71,6 +75,8 @@ function projection(
     canReview,
     canApprove:
       canReview &&
+      shanghaiParts(row.requestedAt).date < shanghaiParts(now).date &&
+      !attendanceBlocked &&
       row.student.status === "ACTIVE" &&
       row.student.classRef === row.sourceClassRef &&
       activeClasses.has(row.destinationClassRef),
@@ -80,6 +86,22 @@ function projection(
       actorId: event.actorUserId,
       occurredAt: event.occurredAt.toISOString(),
     })),
+  };
+}
+
+function openAttendance(context: StudentTransferContext, now: Date): Prisma.AttendanceRecordWhereInput {
+  const today = new Date(shanghaiParts(now).date);
+  return {
+    tenantId: context.tenantId,
+    campusId: context.campusId,
+    OR: [
+      // An unfinished stay or review must remain with the class that can resolve it.
+      { status: "ARRIVED" },
+      { corrections: { some: { status: "PENDING" } } },
+      // A withdrawn arrival still owns today's unique record. Re-evaluate at manual review.
+      { serviceDate: today, status: "NOT_ARRIVED" },
+      { serviceDate: { gt: today } },
+    ],
   };
 }
 
@@ -106,8 +128,9 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
+      if (knownDbConflict(error)) throw conflict();
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        if (["P2002", "P2025", "P2034"].includes(error.code)) throw conflict();
+        if (error.code === "P2025") throw conflict();
         if (error.code === "P2003") throw notFound();
       }
       throw error;
@@ -141,6 +164,15 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
         include: included,
         orderBy: [{ requestedAt: "desc" }, { id: "desc" }],
       });
+      const pending = rows.filter(row => row.status === "PENDING").map(row => row.studentId);
+      const now = this.now();
+      const blocked = canReview && pending.length
+        ? await db.attendanceRecord.findMany({
+            where: { ...openAttendance(context, now), studentId: { in: pending } },
+            select: { studentId: true },
+          })
+        : [];
+      const blockedIds = new Set(blocked.map(row => row.studentId));
       return {
         canRequest,
         canReview,
@@ -150,7 +182,7 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
           classRef: student.classRef,
         })),
         destinationClasses: canRequest ? [...activeClasses] : [],
-        requests: rows.map((row) => projection(row, context, activeClasses)),
+        requests: rows.map((row) => projection(row, context, activeClasses, now, blockedIds.has(row.studentId))),
       };
     });
   }
@@ -201,7 +233,7 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
         where: { tenantId_campusId_id: { ...scope, id: row.id } },
         include: included,
       });
-      return projection(complete, context, activeClasses);
+      return projection(complete, context, activeClasses, at);
     });
   }
 
@@ -224,15 +256,20 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
       if (row.requestedByUserId === context.actorId) throw forbidden();
       if (row.status !== "PENDING" || row.version !== input.expected_version) throw conflict();
       const activeClasses = await classes(db, context);
+      const at = this.now();
       if (input.decision === "APPROVE") {
-        if (!projection(row, context, activeClasses).canApprove) throw conflict();
+        if (!projection(row, context, activeClasses, at).canApprove) throw conflict();
+        const attendance = await db.attendanceRecord.findFirst({
+          where: { ...openAttendance(context, at), studentId: row.studentId },
+          select: { id: true },
+        });
+        if (attendance) throw conflict();
         const moved = await db.student.updateMany({
           where: { ...scope, id: row.studentId, status: "ACTIVE", classRef: row.sourceClassRef },
           data: { classRef: row.destinationClassRef },
         });
         if (moved.count !== 1) throw conflict();
       }
-      const at = this.now();
       const status = input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
       const updated = await db.studentTransferRequest.updateMany({
         where: { ...key, status: "PENDING", version: input.expected_version },
@@ -260,7 +297,7 @@ export class PrismaStudentTransferService implements StudentTransferOperations {
         where: { tenantId_campusId_id: key },
         include: included,
       });
-      return projection(complete, context, activeClasses);
+      return projection(complete, context, activeClasses, at);
     });
   }
 }

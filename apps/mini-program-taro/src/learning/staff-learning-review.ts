@@ -36,3 +36,25 @@ export async function publishStaffLearningReview(
     throw Error("发布结果暂时无法确认，请刷新。");
   return view;
 }
+
+export async function resolveStaffLearningContact(
+  post: (path: string, body: unknown) => Promise<unknown>,
+  date: string,
+  row: LearningReviewStudent,
+) {
+  const input = parseLearningReviewInput({
+    studentId: row.studentId,
+    date,
+    sourceFingerprint: row.sourceFingerprint,
+    confirmed: true,
+    action: "resolve-contact",
+  });
+  if (!input || !row.contactRequestedAt) throw Error("请刷新后核对待联系请求。");
+  const view = parseLearningReview(await post("/staff/learning-review", input));
+  // The fingerprint includes the exact pending request. Two guardians can share a timestamp.
+  if (!view || view.date !== date || !view.students.some(student =>
+    student.studentId === row.studentId && student.sourceFingerprint !== row.sourceFingerprint)) {
+    throw Error("联系状态暂时无法确认，请刷新核对。");
+  }
+  return view;
+}

@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 import assert from "node:assert/strict";
 import { parsePickupExceptionProjection } from "../../packages/contracts/src/pickup-exception.ts";
@@ -140,7 +141,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
       assert.equal(context.campusId, campusId);
       assert.deepEqual(context.capabilities, authorizedAccount.capabilities);
       exceptionReadCalls.push({ actorId: context.actorId, tenantId: context.tenantId, campusId: context.campusId });
-      return structuredClone(pickupExceptionProjection);
+      return globalThis.structuredClone(pickupExceptionProjection);
     },
     async report() { assert.fail("本凭证核验流程不得登记接送异常。"); },
     async review() { assert.fail("本老师凭证核验流程不得审核接送异常。"); },
@@ -398,7 +399,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     await capture(page, join(evidenceRoot, `staff-pickup-done-${width}.png`), true);
   }
 
-  const unprivilegedLogin = await fetch(`${apiUrl}/identity/login`, {
+  const unprivilegedLogin = await globalThis.fetch(`${apiUrl}/identity/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -408,7 +409,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   });
   assert.equal(unprivilegedLogin.status, 200);
   const unprivilegedSession = (await unprivilegedLogin.json()).data.access_token;
-  const denied = await fetch(`${apiUrl}/staff/pickup/credentials/preview`, {
+  const denied = await globalThis.fetch(`${apiUrl}/staff/pickup/credentials/preview`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${unprivilegedSession}`,
@@ -419,13 +420,18 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   assert.equal(denied.status, 403);
   assert.equal(operationCalls.length, 3, "无权限老师的凭证请求不得到达接送操作层。");
   const exceptionReadsBeforeDenial = exceptionReadCalls.length;
-  const deniedExceptionRead = await fetch(`${apiUrl}/staff/pickup-exceptions`, {
+  const deniedExceptionRead = await globalThis.fetch(`${apiUrl}/staff/pickup-exceptions`, {
     headers: { authorization: `Bearer ${unprivilegedSession}` },
   });
   assert.equal(deniedExceptionRead.status, 403);
   await deniedExceptionRead.body?.cancel();
   assert.equal(exceptionReadCalls.length, exceptionReadsBeforeDenial, "无权限账号的异常读取不得到达操作层。");
 
+  assert.equal(
+    browserRequests.some(row => new URL(row.url).pathname === "/api-local/staff/learning-review"),
+    false,
+    "未授权学习复核的员工不应请求学习数据。",
+  );
   assert.equal(postLoginFailures.filter(({ status }) => status === 409).length, 1);
   assert.equal(
     postLoginFailures.every(({ status }) => status === 409),

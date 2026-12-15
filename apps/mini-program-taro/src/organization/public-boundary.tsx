@@ -9,7 +9,11 @@ import {
 import { entryFromQuery, sharePath, type PublicOrganization } from "./public-entry";
 import "./organization.css";
 
-type PublicProps = { organization?: PublicOrganization };
+export type PublicProps = {
+  organization?: PublicOrganization;
+  homeCampus?: string;
+  rememberCampus?: (name: string) => void;
+};
 export function withPublicOrganization(Page: ComponentType<PublicProps>, route: string) {
   return function PublicOrganizationBoundary() {
     const params = useRouter().params;
@@ -18,15 +22,22 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
       loading: true,
       error: "",
     });
+    // Only a public picker choice survives revalidation of this page instance.
+    const [choice, setChoice] = useState<{ scope: string; name: string } | null>(null);
     const generation = useRef(0),
       shown = useRef(false);
-    async function refresh() {
+    async function refresh(background = false) {
       const attempt = ++generation.current;
       const explicit = entryFromQuery(params);
       const next = explicit.kind === "legacy" ? publicEntry.entry : explicit;
-      setState({ organization: null, loading: true, error: "" });
+      if (!background || route !== "contact") setState({ organization: null, loading: true, error: "" });
       const result = await publicEntry.open(next);
       if (attempt !== generation.current || !shown.current) return;
+      const current = result.organization;
+      if (route === "home") {
+        setChoice(previous => current?.available && previous?.scope === current.id + "/" + current.publicRef
+          ? previous : null);
+      }
       setState(result);
       if (route === "home" && result.organization)
         void Taro.setNavigationBarTitle({ title: result.organization.name });
@@ -46,7 +57,7 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
         void refresh();
       }
       const timer = setInterval(() => {
-        if (shown.current) void refresh();
+        if (shown.current) void refresh(true);
       }, 45000);
       return () => {
         clearInterval(timer);
@@ -98,8 +109,14 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
         </View>
       );
     const original = hasOriginalBrand(org.publicRef);
+    if (original && route === "home") {
+      const scope = org.id + "/" + org.publicRef;
+      return <Page key={scope} organization={org}
+        homeCampus={choice?.scope === scope ? choice.name : ""}
+        rememberCampus={name => setChoice(name ? { scope, name } : null)} />;
+    }
     if (original || ["teachers", "activities", "activity-detail", "meals"].includes(route))
-      return <Page organization={org} />;
+      return <Page key={org.id + "/" + org.publicRef} organization={org} />;
     const go = (part: string) =>
       void Taro.navigateTo({ url: "/pages/visitor/" + part + "/index?slug=" + org.slug });
     return (
@@ -126,8 +143,8 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
             />
           )}
           {org.brand.shareText && <Text className="org-meta">{org.brand.shareText}</Text>}
-          {org.brand.address && <Text className="org-meta">地址　{org.brand.address}</Text>}
-          {org.brand.phone && <Text className="org-meta">联系机构　{org.brand.phone}</Text>}
+          {org.brand.address && <Text className="org-meta">地址{"\u3000"}{org.brand.address}</Text>}
+          {org.brand.phone && <Text className="org-meta">联系机构{"\u3000"}{org.brand.phone}</Text>}
           <Button className="org-primary" onClick={login}>
             登录账号
           </Button>

@@ -96,10 +96,8 @@
   margin: 24rpx 0 0;
   padding: 0 28rpx;
   border: 0;
-  border-radius: 0;
-  background: #1c7039;
+  border-radius: var(--button-radius);
   box-shadow: none;
-  color: #fff;
   font-size: 28rpx;
   font-weight: 800;
   line-height: 1;

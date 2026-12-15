@@ -43,6 +43,8 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
   const [history, setHistory] = useState(false);
   const requests = snapshot.requests.filter(row => role !== "parent" || history || row.status !== "WITHDRAWN");
   const [input, setInput] = useState(initialInput);
+  const timed = input.startTime !== undefined;
+  const invalidTime = !!(timed && input.startTime && input.endTime && input.startTime >= input.endTime);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,8 +53,14 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
     clientRef.current = current;
     const restore = client.restore();
     setSnapshot(client.snapshot);
+    setEditingId(null);
+    setInput(initialInput);
     void restore.then(() => {
-      if (clientRef.current === current) setSnapshot(client.snapshot);
+      if (clientRef.current !== current) return;
+      const next = client.snapshot;
+      setSnapshot(next);
+      if (next.bindings.length === 1)
+        setInput({ ...initialInput, bindingId: next.bindings[0]!.id });
     });
     return () => {
       if (clientRef.current === current) clientRef.current = null;
@@ -71,12 +79,15 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
       if (clientRef.current !== current) return;
       const next = current.client.snapshot;
       setSnapshot(next);
-      setEditingId((id) =>
-        next.status === "READY" &&
-        next.requests.some((row) => row.id === id && row.status === "RETURNED")
-          ? id
-          : null,
+      if (next.status === "ERROR" && next.role) return;
+      const canKeepSelection = next.bindings.some(row => row.id === input.bindingId && row.selectable);
+      const canKeepEdit = !editingId || next.requests.some(row =>
+        row.id === editingId && row.bindingId === input.bindingId && row.status === "RETURNED",
       );
+      if (!canKeepSelection || !canKeepEdit) {
+        setEditingId(null);
+        setInput(initialInput);
+      }
     } catch {
       if (clientRef.current !== current) return;
       setEditingId(null);
@@ -97,8 +108,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
     (row) => row.id === editingId && row.status === "RETURNED",
   );
   const chosen = editing?.bindingId ?? input.bindingId;
-  const selectedIndex = chosen ? snapshot.bindings.findIndex(row => row.id === chosen) : 0;
-  const selectedBinding = snapshot.bindings[selectedIndex];
+  const selectedBinding = snapshot.bindings.find(row => row.id === chosen && row.selectable);
   const pending = snapshot.requests.filter((row) => row.status === "SUBMITTED").length;
 
   return (
@@ -153,6 +163,16 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
           <h3>当前账号未获此项操作权限</h3>
           <p>登录状态有效时无需重复登录。请联系机构管理员核对角色、校区和负责班级。</p>
         </div>
+      ) : snapshot.status === "ERROR" ? (
+        <div className={styles.stateCard} role="alert">
+          <h3>暂时无法查看请假记录</h3>
+          {!snapshot.role && (
+            <button className={sharedStyles.secondaryButton} type="button"
+              onClick={() => void perform((client) => client.restore())}>
+              重新读取
+            </button>
+          )}
+        </div>
       ) : snapshot.role === null ? (
         <div className={styles.stateCard}>
           <h3>{busy ? "正在核对账号" : "使用受邀账号进入服务"}</h3>
@@ -166,11 +186,6 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               前往账号登录
             </a>
           ) : null}
-        </div>
-      ) : snapshot.status === "ERROR" ? (
-        <div className={styles.stateCard} role="alert">
-          <h3>暂时无法查看请假记录</h3>
-          <p>已清除当前显示的申请和处理结果，请重新登录后核对当前状态。</p>
         </div>
       ) : snapshot.status !== "READY" ? (
         <p className={styles.stateCard}>正在读取当前可查看的请假记录…</p>
@@ -191,10 +206,11 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               ref={formRef}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!selectedBinding) return;
+                if (!selectedBinding || invalidTime) return;
                 const fields = {
                   startDate: input.startDate,
-                  endDate: input.endDate,
+                  endDate: timed ? input.startDate : input.endDate,
+                  ...(timed ? {startTime:input.startTime!, endTime:input.endTime!} : {}),
                   reason: input.reason,
                 };
                 void perform((client) =>
@@ -211,6 +227,9 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                 可填写 2026 至 2029 年内的日期，最多连续 31 天。
                 {editing ? "本次修改不能更换孩子。" : "提交后由负责老师审核。"}
               </p>
+              {snapshot.bindings.some(row => !row.selectable) && (
+                <p role="alert">部分孩子的称呼和班级无法区分，请联系校区核对后再申请。</p>
+              )}
               <div className={leaveStyles.fields}>
                 <label>
                   孩子
@@ -218,14 +237,14 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     disabled={!!editing}
                     name="bindingId"
                     onChange={(event) => setInput({
-                      ...initialInput, bindingId: snapshot.bindings[Number(event.currentTarget.value)]?.id ?? "",
+                      ...initialInput, bindingId: event.currentTarget.value,
                     })}
                     required
-                    value={String(selectedIndex)}
+                    value={selectedBinding?.id ?? ""}
                   >
-                    {!selectedBinding && <option value="-1">请重新选择孩子</option>}
-                    {snapshot.bindings.map((binding, index) => (
-                      <option key={binding.id} value={String(index)}>
+                    {!selectedBinding && <option value="">请选择孩子</option>}
+                    {snapshot.bindings.map((binding) => (
+                      <option key={binding.id} value={binding.id} disabled={!binding.selectable}>
                         {binding.studentLabel} · {binding.classLabel}
                       </option>
                     ))}
@@ -246,7 +265,18 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   </select>
                 </label>
                 <label>
-                  开始日期
+                  请假时段
+                  <select name="period" value={timed ? "timed" : "day"} onChange={event => {
+                    const { bindingId, startDate, reason } = input;
+                    setInput({ bindingId, startDate, endDate:startDate, reason,
+                      ...(event.currentTarget.value === "timed" ? {startTime:"", endTime:""} : {}) });
+                  }}>
+                    <option value="day">整天或连续多天</option>
+                    <option value="timed">半天或指定时段</option>
+                  </select>
+                </label>
+                <label>
+                  {timed ? "请假日期" : "开始日期"}
                   <input
                     name="startDate"
                     min="2026-01-01" max="2029-12-31"
@@ -256,7 +286,16 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     value={input.startDate}
                   />
                 </label>
-                <label>
+                {timed ? <>
+                  <label>开始时间（北京时间）
+                    <input type="time" name="startTime" required value={input.startTime}
+                      onChange={event => updateInput("startTime",event.currentTarget.value)} />
+                  </label>
+                  <label>结束时间（北京时间）
+                    <input type="time" name="endTime" required value={input.endTime}
+                      aria-invalid={invalidTime} onChange={event => updateInput("endTime",event.currentTarget.value)} />
+                  </label>
+                </> : <label>
                   结束日期
                   <input
                     name="endDate"
@@ -266,12 +305,15 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     type="date"
                     value={input.endDate}
                   />
-                </label>
+                </label>}
               </div>
+              {timed && <p role={invalidTime ? "alert" : undefined} className={styles.recordMeta}>
+                {invalidTime ? "结束时间须晚于开始时间。" : "请填写同一天内的实际起止时间，按北京时间计算。"}
+              </p>}
               <div className={leaveStyles.actions}>
                 <button
                   className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
-                  disabled={busy || !selectedBinding}
+                  disabled={busy || !selectedBinding || invalidTime}
                   type="submit"
                 >
                   {editing ? "修改并重新提交" : "提交请假申请"}
@@ -320,16 +362,15 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     <span className={styles.receipt}>{statusLabels[row.status]}</span>
                   </div>
                   <p className={styles.recordMeta}>
-                    {role === "staff"
-                      ? `班级：${row.classLabel} · 监护人：${row.guardianLabel}`
-                      : `监护人：${row.guardianLabel}`}
+                    {row.classLabel} · 监护人：{row.guardianLabel}
                   </p>
                   <dl className={styles.details}>
                     <div className={styles.detailItem}>
                       <dt>请假日期</dt>
                       <dd>
-                        <time dateTime={row.startDate}>{row.startDate}</time> 至{" "}
-                        <time dateTime={row.endDate}>{row.endDate}</time>
+                        <time dateTime={row.startDate}>{row.startDate}</time>{" "}
+                        {row.startTime ? <span>{row.startTime} 至 {row.endTime}（北京时间）</span>
+                          : <>至 <time dateTime={row.endDate}>{row.endDate}</time></>}
                       </dd>
                     </div>
                     <div className={styles.detailItem}>
@@ -376,13 +417,14 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                       <button
                         className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
                         data-leave-action="edit"
-                        disabled={busy}
+                        disabled={busy || !snapshot.bindings.some(binding => binding.id === row.bindingId && binding.selectable)}
                         onClick={() => {
                           setEditingId(row.id);
                           setInput({
                             bindingId: row.bindingId,
                             startDate: row.startDate,
                             endDate: row.endDate,
+                            ...(row.startTime && row.endTime ? {startTime:row.startTime, endTime:row.endTime} : {}),
                             reason: row.reason,
                           });
                           formRef.current
@@ -404,7 +446,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                           if (clientRef.current?.busy) return;
                           if (
                             window.confirm(
-                              `撤回${row.studentLabel}在${row.startDate}至${row.endDate}的请假申请？撤回后可在撤回记录中查看。`,
+                              `撤回${row.studentLabel}在${row.startDate}${row.startTime ? " " + row.startTime + "至" + row.endTime : "至" + row.endDate}的请假申请？撤回后可在撤回记录中查看。`,
                             )
                           )
                             void perform((client) => client.withdraw(row.id, row.version));

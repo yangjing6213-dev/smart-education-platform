@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -33,7 +34,9 @@ test("public visitor routes declare unique, canonical index metadata", async () 
   assert.match(institution, /twitter:/u);
   assert.doesNotMatch(institution, /pageTitle\s*=\s*["']机构介绍\s*\|\s*同芯学园["']/u);
   assert.match(visitorHome, /permanentRedirect\("\/home"\)/u);
-  assert.match(dayFlow, /index:\s*false/u);
+  assert.match(dayFlow, /index:\s*true/u);
+  assert.ok(dayFlow.includes('canonical: "/web/visitor/day-flow"'));
+  assert.match(await read("../src/app/home/page.page.tsx"), /课后托管与校区服务/u);
   assert.match(content, /index:\s*false/u);
 });
 
@@ -53,8 +56,9 @@ test("robots and sitemap expose only indexable public pages", async () => {
     "https://www.enhe-tongxin.com/home",
     "https://www.enhe-tongxin.com/web/visitor/institution",
     "https://www.enhe-tongxin.com/web/visitor/contact",
+    "https://www.enhe-tongxin.com/web/visitor/day-flow",
   ]);
-  assert.doesNotMatch(sitemap, /\/admin|\/web\/parent|\/web\/staff|\/web\/login|day-flow|content\//u);
+  assert.doesNotMatch(sitemap, /\/admin|\/web\/parent|\/web\/staff|\/web\/login|content\//u);
 });
 
 test("the opening and the visitor homepage have separate canonical documents", async () => {

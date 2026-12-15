@@ -1,3 +1,410 @@
+### 2026-12-15 · TX-20261214 双端整改本地自动复测回执
+
+2026-12-15，使用合成数据。`artifacts/tx-upgrade-20261214-r2/` 内的 `report.md`、`results.csv`、`verification.json` 和 `files.csv` 分别记录本轮范围、22 项进度、检查证据及文件。跟进的 15 项中 9 项达到本地专项条件，合计 16 项本地专项通过。TX-09、10、12 待核准资料，TX-16 缺 5 位成年人实测，TX-19、20 缺线上匿名数据。新构建未连接到可控手机，未请求扫码，不替代实体机验收。TXM7 本地预检 15/15，隔离库 14 组 29/29，许可、启动和月报分组另测。用户网站 65/65，管理网站 21/21，小程序 428/428。微信开发者工具标准包 10 项，访客与请假模拟场景各 29、22 项。标准包 TXM7 与已测 TXM6 的 49 页、211 份文件摘要逐项相同，SHA-256 `35b899ddfac9570ceb3df3c0729fc85ba4619462a6ecb439cb3f80056264d445`。未改生产数据库、权限或外部环境，未推送、部署或提审，正式发布条件未齐。
+
+
+### 2026-12-15 · TX-20261214 访客网站返回校区一致性
+
+Edge 返回后下拉框有值但预约链接未带校区。对同一段浏览历史恢复已选公开校区名，校区撤下或主动清空时不带入咨询，无持久化账号或联系方式。网页仅修改独立工作树中已比对的组件，主树整合浏览器验收断言。记录并重测筛选内容和再次预约。不变的预检步骤和新构建区分记录。
+
+- MODIFY `apps/user-web/src/app/web/visitor/campus-choice.tsx`、`tests/e2e/user-web-next-visitor-public.spec.mjs`
+- CREATE `artifacts/txm7/**`、`apps/api/.dist-txm7-api/**`、`apps/user-web/.next-txm7-user-web/**`、`apps/admin-web/.next-txm7-admin-web/**`、`apps/mini-program-taro/dist-txm7-mini/**`
+
+### 2026-12-15 · TX-20261214 首页机构重验后恢复已选校区
+
+首次修正返回路由后，开发者工具发现隐藏和 45 秒重验会卸载首页。保留原机构核验、隐藏时卸载和失败关闭，在当前首页实例中只记忆已选公开校区名。重验通过且机构相同、仍在公开名单中才恢复。切换机构或核验失败即丢弃。不持久化，不缓存照片或咨询表单。第二轮复验页面隐藏、定时刷新、切换与直接访问。
+
+- MODIFY `apps/mini-program-taro/src/organization/public-boundary.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/test/organization-pages.test.mjs`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`
+- CREATE `apps/mini-program-taro/dist-tx-r2-qg/**`、`artifacts/tx-upgrade-20261214-r2/Mini-QA4/**`、`artifacts/tx-upgrade-20261214-r2/qa-build-return.cjs`
+
+### 2026-12-15 · TX-20261214 访客预约返回保持选校区
+
+自动复核发现从首页选校区到预约正常，按返回首页会重启并清空原选择。仅当上层连续为访客页面且存在原首页时回到原首页，直接打开、跨角色或无法返回时保留重新打开首页的兜底。沿用已登记的独立小程序树、可还原的离线夹具与合成资料，复验两条校区、深层路径和直接打开。仅改变小程序，在 txm6 首次进入小程序构建前整合。
+
+- MODIFY `apps/mini-program-taro/src/pages/visitor/contact/index.tsx`、`apps/mini-program-taro/test/visitor-contact.test.mjs`
+- CREATE `apps/mini-program-taro/dist-tx-r2-qf/**`、`artifacts/tx-upgrade-20261214-r2/Mini-QA3/**`、`artifacts/tx-upgrade-20261214-r2/qa-build-final.cjs`
+
+### 2026-12-15 · TX-20261214 双端全量连续复验
+
+管理站模拟测试同步次日转班复核条件和目录草稿的账号范围响应头。未更改正式鉴权。原 15 项本地预检改用空目录顺序复验，仅用隔离合成资料。微信开发者工具按包摘要自动验证，既有 iPhone 记录与模拟器分列。暂不执行任何远端写入、真实库迁移或上传。
+
+- CREATE `artifacts/txm6/**`、`apps/api/.dist-txm6-api/**`、`apps/user-web/.next-txm6-user-web/**`、`apps/admin-web/.next-txm6-admin-web/**`、`apps/mini-program-taro/dist-txm6-mini/**`
+
+### 2026-12-15 · TX-20261214 触屏表单错误定位与最终候选
+
+模拟触屏实测 WebKit 在平滑滚动后截去首错字段，调整聚焦和可视区变化时的定位。复验窄竖屏、横屏、键盘缩小可见范围、角色鉴权、数据与两端构建。仅本地验证。
+
+- MODIFY `apps/user-web/src/app/web/visitor/contact-intent.tsx`、`tests/e2e/user-web-next-visitor-public.spec.mjs`
+- CREATE `artifacts/txm5/**`、`apps/api/.dist-txm5-api/**`、`apps/user-web/.next-txm5-user-web/**`、`apps/admin-web/.next-txm5-admin-web/**`、`apps/mini-program-taro/dist-txm5-mini/**`
+
+### 2026-12-15 · TX-20261214 双端全量复测与角色场景核对
+
+沿用第二轮写集和隔离合成数据。上轮网页构建进程异常退出，单独按新路径串行重建。补齐员工任务、接送核验测试中真实采用的请求和模拟响应，仍逐一检查异常与失败数。月报测试继续沿用已登记写集。
+
+- MODIFY `tests/e2e/user-web-next-admin-staff-tasks.spec.mjs`、`tests/e2e/user-web-next-invited-tasks-current.spec.mjs`、`tests/e2e/user-web-next-staff-pickup.spec.mjs`
+- CREATE `artifacts/txm4/**`、`apps/api/.dist-txm4-api/**`、`apps/user-web/.next-txm4-user-web/**`、`apps/admin-web/.next-txm4-admin-web/**`、`apps/mini-program-taro/dist-txm4-mini/**`
+
+### 2026-12-14 · TX-20261214 真机模拟数据隔离
+
+仅限独立小程序工作树临时编译，结束后按原始哈希复原。
+
+- MODIFY `apps/mini-program-taro/src/app.tsx`、`apps/mini-program-taro/src/app.config.ts`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`
+- CREATE `apps/mini-program-taro/src/leave/qa-fixture.ts`、`artifacts/tx-upgrade-20261214-r2/qa-leave-build.cjs`
+
+### 2026-12-14 · TX-20261214 真机大名单专测
+
+仅小程序独立工作树的临时测试构建，使用 101 条模拟申请，真实展示组件接入内存测试夹具，与正式包分开，不写入真实账号或发送业务数据。
+
+- CREATE `apps/mini-program-taro/dist-tx-r2-ql/**`、`artifacts/tx-upgrade-20261214-r2/Leave-QA/**`
+
+### 2026-12-14 · TX-20261214 月报 HTTP 隔离夹具
+
+补齐模拟机构许可使测试进入月报业务校验，保留未许可访问拒绝及全部原断言。
+
+- MODIFY `apps/api/test/monthly-feedback-http.test.ts`、`apps/api/test/child-monthly-http.test.ts`
+- CREATE `apps/api/.dist-tx-monthly-r2/**`
+
+### 2026-12-14 · TX-20261214 独立候选路径复测
+
+浏览器验证要求 artifacts/<任务名>/run 直系目录，沿用原路径边界。重新生成全量候选。
+
+- CREATE `artifacts/mat2/run/**`、`artifacts/txm3/**`、`apps/api/.dist-txm3-api/**`、`apps/user-web/.next-txm3-user-web/**`、`apps/admin-web/.next-txm3-admin-web/**`、`apps/mini-program-taro/dist-txm3-mini/**`
+
+### 2026-12-14 · TX-20261214 全量测试清单对齐
+
+Taro 目录 62 个测试模块，保留精确数量校验并明确包含此次新增的通知和咨询用例。
+
+- MODIFY `scripts/local-release-preflight.test.mjs`
+
+### 2026-12-14 · TX-20261214 收尾异常测试补全
+
+测试调用与当前组织上下文一致，继续覆盖原异常路径。
+
+- MODIFY `tests/e2e/helpers/owned-local-lifecycle.test.mjs`
+
+### 2026-12-14 · TX-20261214 既有工作台验收夹具与回归
+
+修复测试夹具缺失。所有修改结束后使用全新目录重新验证。
+
+- MODIFY `tests/e2e/user-web-next-staff-workbench.spec.mjs`
+- CREATE `apps/api/.dist-mat2-api/**`、`apps/user-web/.next-mat2-user-web/**`、`apps/admin-web/.next-mat2-admin-web/**`、`apps/mini-program-taro/dist-mat2-mini/**`
+
+### 2026-12-14 · TX-20261214 家长联系顺序及匿名搜索统计
+
+统一教师名单与联系队列显示顺序，不向家长暴露他人的账号信息。离线统计只接受已汇总数字，不读取搜索语句、访问标识、联系方式，不生成虚假转化。
+
+- MODIFY `apps/api/src/modules/directory/prisma-campus-directory.ts`、`apps/api/test/campus-directory.integration.test.ts`、`packages/contracts/src/campus-directory.ts`、`apps/user-web/src/app/web/directory-panel.tsx`、`apps/mini-program-taro/src/directory/panel.tsx`、`apps/user-web/src/app/web/parent/learning/learning-panel.tsx`、`apps/mini-program-taro/src/pages/parent/home/index.tsx`
+- CREATE `scripts/tx-search-report.mjs`、`scripts/tx-search-report.test.mjs`
+
+### 2026-12-14 · TX-20261214 本地 Edge 验收收尾
+
+关闭后确认进程退出并处理临时目录占用，保留清理失败门禁。
+
+- MODIFY `tests/e2e/helpers/user-web-next-browser.mjs`
+
+### 2026-12-14 · TX-20261214 待办查询范围断言
+
+保留原条件并断言不包含本人提交的申请。
+
+- MODIFY `apps/api/test/prisma-care-actions-binding-labels.test.ts`
+
+### 2026-12-14 · TX-20261214 工作台计数与独立复核补测
+
+同一操作者切换身份仍禁止自审，绑定审核精确待办计数，旧客户端维持列表格式。修正隔离预览数据结构。
+
+- MODIFY `apps/api/src/modules/guardian-bindings/guardian-binding.service.ts`、`apps/api/src/modules/guardian-bindings/prisma-guardian-binding.service.ts`、`apps/api/src/local-synthetic/nest-guardian-binding-adapter.ts`、`apps/api/src/nest/guardian-binding.controller.ts`、`apps/api/test/prisma-guardian-binding.integration.test.ts`、`apps/api/test/local-synthetic-nest-guardian-binding.test.ts`、`apps/admin-web/src/app/api/admin/[...path]/handler.ts`、`apps/admin-web/src/app/admin/workbench/queue-summary.ts`、`apps/admin-web/test/workbench-summary.test.mjs`
+- CREATE `apps/mini-program-taro/dist-tx-r2-qc/**`
+
+### 2026-12-14 · TX-20261214 全量验证矩阵
+
+按现有预检脚本顺序运行 15 关。Next 临时类型引用仅在本轮构建改写时还原。禁止外部写入。
+
+- MODIFY `apps/admin-web/next-env.d.ts`、`apps/user-web/next-env.d.ts`
+- CREATE `apps/api/.dist-mat1-api/**`、`apps/user-web/.next-mat1-user-web/**`、`apps/admin-web/.next-mat1-admin-web/**`、`apps/mini-program-taro/dist-mat1-mini/**`
+
+### 2026-12-14 · TX-20261214 合成相册跨端回归
+
+独立网页工作树临时构建。模拟媒体及教师图，仅本地测试。
+
+- CREATE `tests/e2e/helpers/synthetic-gallery.mjs`、`apps/api/.dist-tx-upgrade-20261214-r2-api/**`、`apps/user-web/.next-tx-upgrade-20261214-r2-user-web/**`、`apps/admin-web/.next-tx-upgrade-20261214-r2-admin-web/**`
+
+### 2026-12-14 · TX-20261214 原发布矩阵访客 E2E 维护
+
+原先固定要求加载未核准照片的样例改用五张经接口发布的合成图，逐张验证原排序、可用性与撤回，保持校区隔离和隐私检查。
+
+- MODIFY `tests/e2e/user-web-next-visitor-public.spec.mjs`、`tests/e2e/website-community.spec.mjs`
+
+### 2026-12-14 · TX-20261214 真机样包复用已确认标题
+
+仅向隔离小程序树补齐负责人已确认、主树有记录的 A 版标题素材，主树原文件保持不变。
+
+- CREATE `apps/mini-program-taro/dist-tx-r2-qb/**`、`apps/mini-program-taro/src/assets/tongxin-motto.png`
+
+### 2026-12-14 · TX-20261214 隔离真机样包
+
+仅在隔离小程序工作树临时装配合成响应，禁止读取旧会话和发出业务请求，编译后校验恢复，主树与线上代码不注入测试入口。用户真机临时预览且不上传审核。
+
+- MODIFY `apps/mini-program-taro/src/app.tsx`、`apps/mini-program-taro/src/auth/runtime-session.ts`
+- CREATE `apps/mini-program-taro/dist-tx-r2-qa/**`
+
+### 2026-12-14 · TX-20261214 转班复核提示
+
+按负责人确认的规则同步双端与服务，仅在合成环境验证。
+
+- MODIFY `apps/mini-program-taro/src/directory/panel.tsx`
+
+### 2026-12-14 · TX-20261214 小程序路由与咨询校区核对
+
+按负责人确认的规则同步双端与服务，仅在合成环境验证。
+
+- MODIFY `apps/mini-program-taro/test/staff-monthly-page.test.mjs`、`apps/api/src/nest/web-contact.module.ts`、`apps/api/test/tx-contact.integration.test.ts`
+
+### 2026-12-14 · TX-20261214 班级名单时段联动
+
+
+
+- MODIFY `apps/api/src/modules/directory/prisma-campus-directory.ts`、`apps/api/test/class-directory.integration.test.ts`
+
+### 2026-12-14 · TX-20261214 公开照片撤下与必跑数据库门禁
+
+保留原有 15 个预检阶段，在 API 测试步骤内加入独立数据库必测项，禁用未核准静态照片。
+
+- MODIFY `apps/api/src/nest/production-api-options.ts`、`apps/user-web/src/proxy.js`、`scripts/local-release-api-tests.mjs`、`scripts/tx-upgrade-verification.mjs`
+
+### 2026-12-14 · TX-20261214 登记纠错入口
+
+按负责人确认的规则同步双端与服务，仅在合成环境验证。
+
+- MODIFY `apps/mini-program-taro/src/pages/staff/arrivals/index.css`、`apps/mini-program-taro/src/directory/arrivals.ts`、`apps/mini-program-taro/test/arrivals.test.mjs`
+
+### 2026-12-14 · TX-20261214 指定教师和生成文件验证
+
+仅识别可信配置中同一机构、同一校区、完整起草与提交能力的指定教师。清除生成器引入的无关行末空格。
+
+- MODIFY `apps/api/src/nest/prisma-invite-account.store.ts`、`apps/api/src/generated/prisma/internal/prismaNamespace.ts`、`apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts`、`apps/api/src/generated/prisma/browser.ts`、`apps/api/src/generated/prisma/client.ts`、`apps/api/src/generated/prisma/models/LicensingPlatformOwner.ts`、`apps/api/src/generated/prisma/models/LicensingRequestReceipt.ts`、`apps/api/src/generated/prisma/models/OrganizationAdminInvitation.ts`、`apps/api/src/generated/prisma/models/OrganizationAuthorizationEvent.ts`、`apps/api/src/generated/prisma/models/OrganizationLicense.ts`、`apps/api/src/generated/prisma/models/OrganizationLicenseCode.ts`
+
+### 2026-12-14 · TX-20261214 重叠离校保留事实与复核标记
+
+
+
+- MODIFY `apps/api/src/local-synthetic/attendance.service.ts`、`packages/contracts/src/attendance.ts`、`apps/api/src/generated/prisma/models/AttendanceRecord.ts`、`apps/api/src/generated/prisma/models/AttendanceRecordRevision.ts`
+
+### 2026-12-14 · TX-20261214 模拟时段、通知班级选择
+
+
+
+- MODIFY `apps/api/src/local-synthetic/repository.ts`、`apps/api/src/local-synthetic/binding-leave.service.ts`、`apps/api/src/local-synthetic/nest-leave.adapter.ts`、`apps/api/test/local-synthetic-attendance.test.ts`、`apps/api/src/nest/staff-notices.controller.ts`
+
+### 2026-12-14 · TX-20261214 半天假、次日复核、指定教师通知
+
+按负责人确认的规则同步双端与服务，仅在合成环境验证。
+
+- MODIFY `apps/user-web/src/app/web/parent/leave/leave-panel.tsx`、`apps/user-web/src/local-synthetic/leave-client.ts`、`apps/user-web/src/local-synthetic/leave-client.test.ts`、`apps/admin-web/src/app/admin/leave-review/leave-review-panel.tsx`、`apps/admin-web/test/admin-leave-review-invite-proxy.test.mjs`、`tests/e2e/user-web-next-parent-staff-leave.spec.mjs`、`apps/mini-program-taro/src/leave/leave-requests.ts`、`apps/mini-program-taro/src/pages/parent/leave/index.tsx`、`apps/mini-program-taro/src/pages/parent/leave/index.css`、`apps/mini-program-taro/src/pages/staff/leave/index.tsx`、`apps/mini-program-taro/src/pages/staff/leave/index.css`、`apps/mini-program-taro/test/leave-requests.test.mjs`、`apps/mini-program-taro/test/leave-pages.test.mjs`、`apps/mini-program-taro/src/app.config.ts`、`packages/contracts/src/leave.ts`、`apps/api/prisma/schema.prisma`、`apps/api/src/nest/leave.controller.ts`、`apps/api/test/prisma-leave.integration.test.ts`、`apps/api/src/generated/prisma/internal/class.ts`、`apps/api/src/generated/prisma/models/LeaveRequest.ts`、`apps/api/src/generated/prisma/models/LeaveRequestRevision.ts`
+- CREATE `apps/user-web/src/app/web/staff/workbench/notice-author-panel.tsx`、`apps/mini-program-taro/src/notices/staff-notices.ts`、`apps/mini-program-taro/src/pages/staff/notices/index.config.ts`、`apps/mini-program-taro/src/pages/staff/notices/index.tsx`、`apps/mini-program-taro/src/pages/staff/notices/index.css`、`apps/mini-program-taro/test/staff-notices.test.mjs`、`apps/api/prisma/migrations/202612140003_leave_intervals/migration.sql`
+
+### 2026-12-14 · TX-20261214 教师待办同步
+
+教师待办与空态一致。
+
+- MODIFY `apps/user-web/src/app/web/staff/workbench/work-progress.tsx`
+
+### 2026-12-14 · TX-20261214 转班提示、通知范围与权限展示
+
+仅给有权起草的本人显示目标班，不改变审核和家长数据。
+
+- MODIFY `apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx`、`apps/admin-web/src/app/admin/notice-review/page.page.tsx`、`apps/api/src/modules/notices/prisma-notice.service.ts`、`apps/api/test/prisma-notice.integration.test.ts`
+
+### 2026-12-14 · TX-20261214 校区服务与公开数据
+
+校区服务按已核实信息随介绍版本发布，过期隐藏，保留旧端响应。只在一次性模拟库验证。
+
+- MODIFY `packages/contracts/src/campus-content.ts`、`packages/contracts/test/campus-content.test.ts`、`apps/api/src/modules/campus-content/prisma-campus-introductions.service.ts`、`apps/api/src/nest/campus-content.module.ts`、`apps/api/test/campus-introductions.integration.test.ts`、`packages/brand-assets/website-campus-content-proxy.ts`、`apps/admin-web/src/app/admin/home-content/campus-introduction-panel.tsx`、`apps/mini-program-taro/src/public/campus-content-client.ts`、`apps/user-web/src/app/web/visitor/route-view.tsx`、`apps/user-web/src/app/web/visitor/campus-choice.tsx`、`apps/user-web/src/app/web/visitor/information-pages.tsx`、`apps/user-web/src/app/web/visitor/contact-intent.tsx`、`apps/user-web/src/app/web/visitor/welcome-film.tsx`、`apps/user-web/src/app/web/visitor/public-campus-content.ts`、`apps/user-web/src/styles/user-web.css`、`apps/user-web/test/tx-upgrade.test.mjs`、`apps/user-web/test/seo-metadata.test.mjs`、`apps/user-web/src/app/home/page.page.tsx`、`apps/user-web/src/app/web/visitor/day-flow/page.page.tsx`
+- CREATE `apps/api/prisma/migrations/202612140002_tx_campus_service/migration.sql`
+
+### 2026-12-14 · TX-20261214 通知入口和双端回执
+
+作者入口放入共享目录，取代原定管理站组件。仅展示现有授权，不改默认角色。在合成库验证限定于当前有效监护关系的办结回执。两独立树允许 artifacts/tx-upgrade-20261214-r2/** 和本地编译产物。
+
+- MODIFY `apps/admin-web/test/next-admin-shell-browser.mjs`、`packages/contracts/src/website-role.ts`、`apps/api/src/nest/parent-learning.controller.ts`、`apps/api/src/nest/api-tokens.ts`、`apps/api/src/modules/learning/prisma-parent-learning-summary.service.ts`、`apps/api/test/prisma-staff-learning-review.integration.test.ts`、`apps/api/test/parent-learning.controller.test.ts`
+- CREATE `packages/brand-assets/website-notice-author-panel.tsx`、`packages/brand-assets/website-notice-author-proxy.ts`、`packages/brand-assets/website-notice-author.ts`
+
+### 2026-12-14 · TX-20261214 小程序服务和工作台
+
+保留当前组织边界、读取有效公开资料和家长办结回执，适配正常打点和回访。
+
+- MODIFY `apps/mini-program-taro/src/auth/invite-session.ts`、`apps/mini-program-taro/src/learning/parent-learning-summary.ts`、`apps/mini-program-taro/src/pages/parent/home/index.tsx`、`apps/mini-program-taro/src/components/staff-progress.ts`、`apps/mini-program-taro/src/pages/staff/workbench/index.tsx`、`apps/mini-program-taro/src/pages/staff/arrivals/index.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.css`、`apps/mini-program-taro/src/pages/visitor/contact/index.tsx`、`apps/mini-program-taro/src/pages/visitor/contact/index.css`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx`、`apps/mini-program-taro/src/pages/visitor/institution/index.tsx`、`apps/mini-program-taro/src/public/use-campus-activities.ts`、`apps/mini-program-taro/test/parent-learning-controls.test.mjs`、`apps/mini-program-taro/test/parent-learning-summary.test.mjs`、`apps/mini-program-taro/test/invite-session.test.mjs`、`apps/mini-program-taro/test/staff-menu.test.mjs`、`apps/mini-program-taro/test/staff-workbench-pages.test.mjs`、`apps/mini-program-taro/test/visitor-contact.test.mjs`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`、`apps/mini-program-taro/test/visitor-day-flow.test.mjs`、`apps/mini-program-taro/test/campus-content-client.test.mjs`
+
+### 2026-12-14 · TX-20261214 网站角色队列与职责
+
+用户站与管理站显式归并待办、授权起草、回访记录、代理边界和打点指引。
+
+- MODIFY `apps/admin-web/src/app/api/admin/[...path]/handler.ts`、`apps/admin-web/src/app/admin/workbench/admin-workbench-panel.tsx`、`apps/admin-web/src/app/admin/workbench/queue-summary.ts`、`apps/admin-web/src/app/admin/notice-review/notice-invite-client.ts`、`apps/admin-web/src/app/admin/notice-review/notice-review-panel.tsx`、`apps/admin-web/test/workbench-summary.test.mjs`、`apps/admin-web/test/notice-invite-client.test.mjs`、`apps/admin-web/test/next-admin-notice-browser.mjs`、`apps/user-web/src/app/api-local/[...path]/handler.ts`、`apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx`、`apps/user-web/src/app/web/parent/learning/learning-panel.tsx`、`apps/user-web/src/local-synthetic/learning.ts`、`apps/user-web/src/local-synthetic/parent-learning-invite-client.ts`、`apps/user-web/src/local-synthetic/parent-learning-invite-client.test.ts`、`apps/user-web/test/api-local-proxy.test.mjs`、`apps/user-web/test/learning-review-proxy.test.mjs`、`packages/brand-assets/website-learning-review-proxy.ts`、`apps/user-web/src/app/organization/licensing-api.ts`、`apps/user-web/src/app/web/staff/arrivals/arrivals-panel.tsx`
+- CREATE `packages/brand-assets/website-licensing-proxy.ts`、`apps/admin-web/src/app/api/admin/[...path]/workbench-proxy.ts`、`apps/admin-web/src/app/admin/notice-review/notice-author-panel.tsx`、`apps/admin-web/test/notice-author-proxy.test.mjs`
+
+### 2026-12-14 · TX-20261214 考勤与服务日
+
+正常打点以服务端时钟为准，保持原有请求格式，检查并发、转班和补录。
+
+- MODIFY `apps/api/src/modules/attendance/prisma-attendance.service.ts`、`apps/api/src/modules/leave/prisma-leave.service.ts`、`apps/api/src/modules/pickup/prisma-parent-pickup.service.ts`、`apps/api/src/modules/student-transfers/prisma-student-transfer.service.ts`、`apps/api/test/prisma-attendance.integration.test.ts`、`apps/api/test/prisma-student-transfer.integration.test.ts`、`apps/api/test/prisma-parent-pickup.integration.test.ts`、`apps/api/test/prisma-student-day-consistency.test.ts`
+- CREATE `apps/api/src/modules/attendance/service-day.ts`
+
+### 2026-12-14 · TX-20261214 第二轮双端整改启动
+
+承接 artifacts/tx-upgrade-20261214/results.csv 的 15 项部分完成。HEAD c4563f48。沿用 tx-upgrade-web-1214、tx-upgrade-mini-1214 独立工作树，在 Mini 工作树同步首轮已经核验的基线文件 apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/src/directory/panel.tsx、apps/mini-program-taro/src/organization/public-boundary.tsx、apps/mini-program-taro/src/pages/staff/learning/index.tsx、apps/mini-program-taro/test/campus-content-client.test.mjs、apps/mini-program-taro/test/leave-pages.test.mjs、apps/mini-program-taro/test/organization-pages.test.mjs、apps/mini-program-taro/test/staff-learning-review.test.mjs、apps/mini-program-taro/test/staff-workbench-pages.test.mjs、apps/mini-program-taro/test/visitor-day-flow.test.mjs、apps/mini-program-taro/test/visitor-home-images.test.mjs、apps/mini-program-taro/test/visitor-meals.test.mjs、apps/mini-program-taro/test/visitor-public-info.test.mjs、apps/mini-program-taro/test/visitor-contact.test.mjs、packages/contracts/src/learning-review.ts、packages/contracts/src/web-contact.ts。按原清单验收，保留首轮成果及原有改动，合成环境执行数据库集成与发布矩阵，复核开发者工具及真机。禁止真实数据、正式迁移、改权限和远端发布。
+
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`
+- CREATE `artifacts/tx-upgrade-20261214-r2/**`
+
+### 2026-12-14 · TX-20261214 三阶段双端首轮回执
+
+按 2026-12-14 原审计 22 项分组，本轮为 PARTIAL。本地范围 7 项专项通过，15 项部分完成。用户站和管理站 Next 构建、Taro 普通本地构建、受影响代码 ESLint、网站 87、小程序 402、API 32、独立 PostgreSQL 9 组 18 项通过。浏览器复核了三角色、两个校区、双角色新增重试、请假、咨询、管理员队列、窄屏服务落点及延迟活动。只使用模拟记录。详见 artifacts/tx-upgrade-20261214/report.md、results.csv、files.csv 和 database.json。未执行生产迁移、权限变更、远端发布或微信上传，未替代完整发布门禁、真机与负责人验收。
+
+
+### 2026-12-14 · TX-20261214 新增学生草稿保护
+
+复查回执丢失后重进页面时的草稿。网站将待确认操作限定到当前账号和校区，旧客户端沿用既有接口。小程序核对到上次已保存时，不自动清空新表单。
+
+- MODIFY `packages/brand-assets/website-campus-proxy.ts`、`apps/user-web/test/campus-directory-proxy.test.mjs`
+
+### 2026-12-14 · TX-20261214 多监护人回访与触屏复查
+
+旧版契约保持不变。双端按最早请求优先处理，展示当前绑定顺序和剩余数量，不读取家长联系方式。新增并发办结冲突验证，复用已有的数据库冲突分类。复核手机服务落点和页尾。
+
+- MODIFY `apps/api/src/nest/staff-learning-review.module.ts`
+- CREATE `apps/api/src/modules/transaction-conflict.ts`
+
+### 2026-12-14 · TX-20261214 双端同时打卡
+
+在现有并发复现用例下准确识别数据库事务冲突。
+
+- MODIFY `apps/api/src/modules/teacher-attendance/service.ts`
+
+### 2026-12-14 · TX-20261214 撤回学习授权
+
+按有效监护与学习授权双重核对摘要，保留不含练习内容的控制入口。
+
+- MODIFY `apps/api/src/modules/learning/prisma-parent-learning-summary.service.ts`、`apps/api/test/prisma-parent-learning-summary.test.ts`
+
+### 2026-12-14 · TX-20261214 无称呼与空相册的保护
+
+缺少称呼不提交，未发布的相册不补静态照片。
+
+- MODIFY `apps/mini-program-taro/test/visitor-home-images.test.mjs`、`tests/e2e/user-web-next-parent-staff-leave.spec.mjs`
+
+### 2026-12-14 · TX-20261214 咨询与页面集成复核
+
+限定公开展示名和可见状态，校区选择不决定系统权限。
+
+- MODIFY `tests/e2e/website-contact-inbox.spec.mjs`
+- CREATE `apps/user-web/src/app/web/visitor/campus-choice.tsx`
+
+### 2026-12-14 · TX-20261214 执行合成库检查
+
+明确隔离模式下运行，临时库，未执行不能记通过。
+
+- CREATE `scripts/tx-upgrade-verification.mjs`
+
+### 2026-12-14 · TX-20261214 面向家长的服务、隐私和无障碍
+
+公开流程不显示未经证实时间，服务入口一致，咨询与校区优先显示。
+
+- MODIFY `apps/user-web/src/app/web/visitor/route-view.tsx`、`apps/user-web/src/app/web/visitor/visitor-editorial.tsx`、`apps/user-web/src/app/web/visitor/campus-carousel.tsx`、`apps/user-web/src/app/web/visitor/school-day.tsx`、`apps/user-web/src/app/web/visitor/contact-intent.tsx`、`apps/user-web/src/app/web/visitor/information-pages.tsx`、`apps/user-web/src/app/web/visitor/day-flow/page.page.tsx`、`apps/user-web/src/app/web/visitor/public-campus-content.ts`、`apps/user-web/src/styles/user-web.css`、`apps/user-web/src/app/home/page.page.tsx`、`packages/brand-assets/website-navigation.tsx`、`apps/user-web/public/sitemap.xml`、`apps/user-web/test/seo-metadata.test.mjs`、`apps/user-web/test/visitor-privacy-notice.test.mjs`、`apps/user-web/test/tongxin-upgrade.test.mjs`、`tests/e2e/user-web-next-visitor-public.spec.mjs`
+- CREATE `apps/user-web/test/tx-upgrade.test.mjs`
+
+### 2026-12-14 · TX-20261214 通知作者边界验证
+
+检查现有授权限定、自审拒绝与指定范围，不扩大默认角色权限。
+
+- MODIFY `apps/api/test/prisma-notice.integration.test.ts`
+
+### 2026-12-14 · TX-20261214 媒体读取
+
+单段读取限制与回退。
+
+- MODIFY `packages/brand-assets/website-campus-content-proxy.ts`、`apps/admin-web/test/campus-content-proxy.test.mjs`
+
+### 2026-12-14 · TX-20261214 复核代理与咨询队列
+
+加上范围内认领、进度和审计事件，沿用原有后台授权。
+
+- MODIFY `packages/brand-assets/website-learning-review-proxy.ts`、`apps/api/src/nest/web-contact.module.ts`、`apps/admin-web/src/app/admin-site-inbox.tsx`、`apps/admin-web/src/app/api/admin/[...path]/handler.ts`、`apps/api/test/web-contact-inbox.test.ts`
+- CREATE `apps/api/test/tx-contact.integration.test.ts`
+
+### 2026-12-14 · TX-20261214 授权称呼、咨询与教师复核契约
+
+仅新增可选输入，不改变旧小程序响应。回访与快照保留记录。SQL 仅为本地草案并在一次性模拟库验证。
+
+- MODIFY `packages/contracts/src/learning-review.ts`、`packages/contracts/src/web-contact.ts`、`packages/contracts/src/requests.ts`、`apps/user-web/src/app/api-local/[...path]/handler.ts`、`apps/api/src/modules/guardian-bindings/prisma-guardian-binding.service.ts`、`apps/api/src/modules/guardian-bindings/guardian-binding.service.ts`、`apps/api/src/nest/guardian-binding.controller.ts`、`apps/mini-program-taro/src/auth/invite-session.ts`、`apps/mini-program-taro/test/invite-session.test.mjs`、`apps/api/src/modules/learning/prisma-staff-learning-review.service.ts`、`apps/api/test/prisma-staff-learning-review.integration.test.ts`、`apps/user-web/src/app/web/staff/learning/learning-review-panel.tsx`
+- CREATE `apps/api/prisma/migrations/202612140001_tx_service_followup/migration.sql`、`apps/api/test/tx-service-contracts.test.ts`
+
+### 2026-12-14 · TX-20261214 校区共用读取
+
+沿用十秒刷新及同一公开目录。
+
+- MODIFY `apps/mini-program-taro/src/public/use-campus-activities.ts`、`apps/mini-program-taro/test/campus-content-client.test.mjs`
+
+### 2026-12-14 · TX-20261214 双端兼容及待办验证
+
+仅在可见时刷新，保证学习跟进及旧客户端兼容。
+
+- MODIFY `apps/admin-web/test/next-admin-shell-browser.mjs`、`apps/mini-program-taro/src/binding/parent-binding.ts`、`apps/mini-program-taro/test/parent-binding.test.mjs`、`apps/mini-program-taro/src/organization/public-boundary.tsx`、`apps/mini-program-taro/test/organization-pages.test.mjs`、`apps/mini-program-taro/src/pages/staff/learning/index.tsx`、`apps/mini-program-taro/src/learning/staff-learning-review.ts`、`apps/mini-program-taro/test/staff-learning-review.test.mjs`
+
+### 2026-12-14 · TX-20261214 小程序工作流和访客体验
+
+保留已审定的视觉与轮播操作，同步网站请假确认、名单保存与校区咨询，使用 Taro 合成测试验证。
+
+- MODIFY `apps/mini-program-taro/src/leave/leave-requests.ts`、`apps/mini-program-taro/src/pages/parent/leave/index.tsx`、`apps/mini-program-taro/src/pages/staff/leave/index.tsx`、`apps/mini-program-taro/src/directory/panel.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.css`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.css`、`apps/mini-program-taro/src/pages/visitor/institution/index.tsx`、`apps/mini-program-taro/src/pages/visitor/contact/index.tsx`、`apps/mini-program-taro/test/leave-pages.test.mjs`、`apps/mini-program-taro/test/leave-requests.test.mjs`、`apps/mini-program-taro/test/staff-workbench-pages.test.mjs`、`apps/mini-program-taro/test/visitor-day-flow.test.mjs`、`apps/mini-program-taro/test/visitor-public-info.test.mjs`、`apps/mini-program-taro/test/visitor-meals.test.mjs`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`
+- CREATE `apps/mini-program-taro/src/pages/visitor/contact/index.css`、`apps/mini-program-taro/test/visitor-contact.test.mjs`
+
+### 2026-12-14 · TX-20261214 网站工作流 01、03、04、06、07、21
+
+浏览器与合成测试验证绑定稳定选择、冲突留在本页、建档同编号和月报摘要。
+
+- MODIFY `apps/user-web/src/local-synthetic/leave-client.ts`、`apps/user-web/src/local-synthetic/leave-client.test.ts`、`apps/user-web/src/app/web/parent/leave/leave-panel.tsx`、`apps/user-web/src/app/web/directory-panel.tsx`、`apps/admin-web/src/app/admin/workbench/admin-workbench-panel.tsx`、`apps/admin-web/src/app/admin/workbench/queue-summary.ts`、`apps/admin-web/test/workbench-summary.test.mjs`、`apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx`
+- CREATE `apps/user-web/src/app/web/directory-save.ts`、`apps/user-web/src/app/web/directory-save.test.ts`
+
+### 2026-12-14 · TX-20261214 三阶段双端升级 · 一 / 安全一致性
+
+负责人已要求按 artifacts/tx-website-audit-20261214/actions.csv 启动网站、小程序三个阶段。基线 c4563f48e，保留小程序 1.0.20 审核现场。沿用 V42。按学生记录与公开信息、服务流程、工程质量依次实施，各批写集按实登记。网站及小程序子任务在 tx-upgrade-web-1214、tx-upgrade-mini-1214 独立工作树，主工作树统一集成。先复现再改，隔离合成数据，双向考勤请假、交接、建档重试、两校区及角色验证，类型、构建、专项和差异复查。仅本地改动，不动真实账号、生产权限、数据库或发布。数据库脚本仅做隔离验证，未获授权不上线。风险按项记录，回退仅限本轮明确差异。
+
+- MODIFY `apps/api/src/modules/attendance/prisma-attendance.service.ts`、`apps/api/src/modules/leave/prisma-leave.service.ts`、`apps/api/src/modules/student-transfers/prisma-student-transfer.service.ts`、`apps/api/src/modules/pickup/prisma-parent-pickup.service.ts`、`apps/api/src/modules/directory/prisma-campus-directory.ts`、`apps/api/test/prisma-attendance.integration.test.ts`、`apps/api/test/prisma-student-transfer.integration.test.ts`、`apps/api/test/prisma-parent-pickup.integration.test.ts`、`apps/api/test/campus-directory.integration.test.ts`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`
+- CREATE `apps/api/test/prisma-student-day-consistency.test.ts`、`artifacts/tx-upgrade-20261214/**`
+
+### 2026-12-14 · 首页操作精简与 Logo 位置样稿（MINI-20261214-HOME）
+
+- 负责人要求去掉暂停轮播按钮和首页底部三角，纸飞机仅用于登录，Logo 不再居中，先提供样稿确认，再按新要求更新并重新上传。已上传的 1.0.19 不继续送审。未选定前保留正式版 Logo 排版，所有样稿仅在本地，使用原机构图、原 A 版字图及插画，动态区不使用学生照片。
+- MODIFY `apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/src/pages/visitor/home/index.css`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`、`apps/mini-program-taro/test/action-styles.test.mjs`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。CREATE 仅限 `artifacts/tx-home-options-20261214/` 下设计预览、检查输出和隔离编译副本。验证包括先复现、自动轮播、手动划动后可继续、页面后台停播、四入口、样式与窄屏检查。后续正式替换及上传前复核同包和版本。
+
+- 负责人已确认 A 草地校牌，标题上方取消居中占位。修改前述相同路径，保留远端机构标志、本地图回退和点击回首页。用户要求更新后重新上传，包版本为 1.0.20。构建及隔离模拟器副本仅用 `apps/mini-program-taro/dist-tx-home-20261214-mini/`、`artifacts/tongxin-home-20261214/Tongxin-Home-QA/`，其余记录在 `artifacts/tx-home-options-20261214/`。复核变更后再上传提审，不发布。
+
+- 2026-12-14 12:56（北京时间），微信开发者工具上传 1.0.20 成功。负责人在微信公众平台核实 1.0.20 已在审核中。助手未执行最终提审，未重复提交、未发布。 A 草地校牌及精简按钮已按选稿完成，381 项测试通过，发布检查 15 项通过（12 项核验复用、3 项重跑），开发者工具及负责人 iPhone 同包复核通过。见 `artifacts/tx-home-options-20261214/report.md`。
+
+### 2026-12-14 · 同芯首页机构 Logo 修复及小程序提审（MINI-20261214-LOGO）
+
+- 负责人已确认 A 版和按钮，要求查明 Logo 加载失败并修复、复测。先完成同包微信开发者工具和 iPhone 复核及全部本地验证，通过后向既有同芯学园小程序上传新版并提交审核。保护既有在审版本，不发布、不推送网站、不改网关、数据库、权限和生产数据。
+- MODIFY `apps/mini-program-taro/config/index.ts`、`apps/mini-program-taro/test/build-trial.test.mjs`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`、`PLANS.md`、`docs/exec-plans/active/project-completion.md`。不新增产品文件。CREATE 验证记录及测试副本限 `artifacts/tx-logo-20261214/`、构建 `apps/mini-program-taro/dist-tx-logo-20261214-mini/`。回退按本轮前的 SHA 逐项还原本次差异，保留既有未提交修改。
+- 公开品牌图在 API 域名返回 404，网站返回 200。校正默认图片来源，保留显式配置、其它环境和机构隔离，远端失败时仅同芯原机构回退本地 Logo。验证包括先失败用例、全部小程序测试、类型检查、构建、原生编译、同包模拟器、真机及发布矩阵。复查上一版 12 项未变输入及回执，重跑 3 项小程序门禁。外部写入前核对清单、版本与身份。
+
+- 结果记录（MINI-20261214-LOGO） 2026-12-14 12:35（北京时间），1.0.19 已上传。微信公众平台已显示开发版 1.0.19，线上版 1.0.18。已打开提审须知。负责人新增首页调整后，保留开发版本，未提审、未发布。 小程序 380 项测试及同包开发者工具复核通过，负责人确认 iPhone 四项均正常。15 项发布检查中小程序 3 项重跑，另 12 项核验输入不变并复用。详见 `artifacts/tx-logo-20261214/report.md`。
+
+### 2026-12-14 · 小程序首页 A 版标题与全端按钮样式（MINI-20261214-GREEN）
+
+- 负责人已确认 A 稿与附件 3。沿用访客首页原文和插画，标题使用本地字图并保留读屏和加载失败文字。小程序所有角色按钮用 #A3D43E，标准圆角 11px、紧凑圆角 88%，保持选中、不可用、加载与危险操作可辨。
+- 仅本地实施及验收。基线 c4563f48edd25444f06f08a7b16e128f3d71d08a 加已有首页和网关工作区修改，不变更网站、网关、接口或线上版本，不推送、上传和提审。使用模拟数据。
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/mini-program-taro/src/app.css`、`apps/mini-program-taro/src/pages/auth/login/index.css`、`apps/mini-program-taro/src/pages/staff/workbench/index.css`、`apps/mini-program-taro/src/pages/visitor/home/index.css`、`apps/mini-program-taro/src/pages/visitor/home/index.tsx`、`apps/mini-program-taro/test/action-styles.test.mjs`、`apps/mini-program-taro/test/card-corners.test.mjs`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`。
+- CREATE `apps/mini-program-taro/src/assets/tongxin-motto.png`。本地验证产物限 `artifacts/tongxin-mini-green-20261214/` 和 `apps/mini-program-taro/dist-tx-green-20261214-mini/`，保留上轮构建。
+- 复核补充 MODIFY `apps/mini-program-taro/src/pages/parent/home/index.css`、`apps/mini-program-taro/src/community/dashboard.css` 的三角图标对比度。首页标志加载失败时收起空白占位，紧凑操作保证窄屏下的可点高度。复测产物 `apps/mini-program-taro/dist-tx-green-20261214-r2-mini/`。
+- 验证顺序为样式和导航回归、小程序全量测试、类型、构建、原生编译、页面样式和微信开发者工具检查。回退仅逆转本轮差异。
+- 本地结果 PASS。378 项测试、改动脚本 ESLint、TypeScript 和 Taro 构建通过。微信原生编译 48 页、51 份模板与脚本、35 份样式，组件选择器提示与前次编译的来源和数量一致。检查 371 处按钮和 432 组样式，5 页 × 4 个屏宽的模拟布局无水平溢出或按钮内容裁切。微信开发者工具核对了标题、暂停和继续、首页四个入口与返回、11 处按钮计算样式。未执行物理真机、真实账号测试、推送或提审。
+- 验证记录 `artifacts/tongxin-mini-green-20261214/report.md`，最终构建摘要 `eed4d660795aea18186782ee79f7ad17edee20617105a5afa56ed40619271a6f`。
+
+### 2026-12-13 · 小程序访客首页底部登录和校区介绍自动读取
+
+- 在 c4563f48e 上将同芯首页四项操作等宽置底，登录最后。校区介绍首次进入立即读取，在首页可见时每 10 秒刷新，切走或卸载时停止，拒绝过期结果。照片轮播和其他请求保持原样。
+- 初次核对校区介绍返回 HTTP 404。负责人随后批准网关变更。12 月 13 日 18:05 已仅上线两条带 public_ref 的校区介绍及照片公开 GET 路由，保留上版配置供回退。网站、API 进程、账号、数据和在审小程序未改动。
+- 小程序与网站的公开校区列表均返回 200 和 0 条记录，实际校区图文显示待核。微信开发者工具复核底部登录、5 张动态照片和模拟校区图文。独立计时副本实测正常间隔 9.997–10.011 秒，隐藏暂停，返回或机构复核后立即重读。自动读取仅在本地新版验证。证据见 artifacts/tongxin-mini-campus-20261213/gateway-release/。
+- 写集和复核依据见 docs/exec-plans/active/project-completion.md 同名小节。
+
 ### 2026-12-13 · 恢复短片入口和教育标语，精简导航与页尾
 
 - 负责人随后确认推送部署。在既有 63 个文件范围内推送，发布用户网站与管理网站，保留在审小程序，禁止本次上传。完成 15 项本地验证和微信开发者工具同包核对，验证 Linux 产物及线上基线后，只切换两个网站，回退目标为 tongxin-release-20261213。不改 API、数据库、权限、网关和付费资源。发布证据记入 artifacts/tx-film-release-20261213/。

@@ -2,13 +2,15 @@
 import { NextResponse } from "next/server";
 import { apiOrigin } from "./app/api-local/[...path]/handler.ts";
 
-export const config = { matcher: ["/", "/home", "/visitor/:path*", "/web/visitor/:path*"] };
+export const config = { matcher: ["/assets/campus-dynamics/:path*", "/", "/home", "/visitor/:path*", "/web/visitor/:path*"] };
 const invalid = () =>
   new NextResponse("机构公开入口无效，请使用机构提供的专属链接。", {
     status: 404,
     headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" },
   });
 export async function proxy(request) {
+  if (request.nextUrl.pathname.startsWith("/assets/campus-dynamics/"))
+    return new NextResponse(null, { status: 410, headers: { "cache-control": "no-store" } });
   const query = request.nextUrl.searchParams;
   const slugs = ["slug", "org", "organization"].flatMap((key) => query.getAll(key)),
     refs = ["public_ref", "publicRef"].flatMap((key) => query.getAll(key));

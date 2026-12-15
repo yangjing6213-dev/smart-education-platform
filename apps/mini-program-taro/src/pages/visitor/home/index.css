@@ -3,37 +3,39 @@
   flex-direction: column;
   gap: 24rpx;
   min-height: 100vh;
-  padding: 32rpx 28rpx 56rpx;
+  padding: 16rpx 28rpx 56rpx;
   background: #fbfaf3;
   color: #173b2d;
   font-size: 30rpx;
   line-height: 1.6;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin: 8rpx 4rpx;
+.welcome-scene {
+  position: relative;
 }
 
-.brand-identity {
-  display: flex;
-  min-width: 0;
-  min-height: 88rpx;
-  flex: 0 1 276rpx;
-  align-items: center;
+/* The 216 × 116 sign scales with the illustration. Keep the live logo separate. */
+.welcome-scene .brand {
+  position: absolute;
+  right: 0;
+  bottom: 4.6%;
+  width: 32.8%;
+  height: 0;
+  padding-bottom: 17.615%;
+  transform: rotate(-3deg);
+  background: url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%20216%20116%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22%23d4924f%22%20stroke%3D%22%23b07339%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M38%2065h14v41H38zM163%2065h14v41h-14z%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M42%2071v32m125-30v29%22%20stroke%3D%22%23efb572%22%20stroke-width%3D%224%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%22212%22%20height%3D%2273%22%20rx%3D%2211%22%20fill%3D%22%23b86d2e%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%22212%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23f5c581%22%20stroke%3D%22%23c68442%22%20stroke-width%3D%222.3%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%22202%22%20height%3D%2262%22%20rx%3D%227%22%20fill%3D%22%23fffef5%22%20stroke%3D%22%23f6dcab%22%20stroke-width%3D%221.7%22%2F%3E%3Cg%20fill%3D%22%23d99352%22%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2237%22%20r%3D%223.2%22%2F%3E%3Ccircle%20cx%3D%22201%22%20cy%3D%2237%22%20r%3D%223.2%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%2379a94a%22%3E%3Cpath%20d%3D%22M25%20110q-16-5-15-13Q25%2094%2035%20104Q29%2095%2032%2085Q45%2086%2047%20103Q57%2087%2066%2092Q64%20109%2046%20110Z%22%2F%3E%3Cpath%20d%3D%22M146%20109Q130%20101%20131%2092Q144%2091%20154%2099Q144%2084%20154%2081Q165%2082%20168%20102Q174%2084%20187%2083Q187%2092%20179%20102Q198%2090%20205%2097Q200%20111%20176%20112Z%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23b1cd52%22%20d%3D%22M29%20110Q10%20100%205%20108Q11%20114%2029%20114H70Q78%2097%2055%20108Q62%2098%2051%20101L41%20110Q28%2081%2021%2092ZM147%20112Q133%20101%20135%2098Q148%2097%20158%20107Q154%2097%20161%2097Q169%2098%20169%20108Q187%2093%20190%20103L183%20111Q200%20100%20207%20107L194%20114Z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
 }
 
-.brand-logo {
+.welcome-scene .brand-logo {
+  position: absolute;
+  top: 9.5%;
+  left: 7.1%;
   display: block;
-  width: 276rpx;
-  max-width: 100%;
-  height: auto;
+  width: 82.5%;
 }
 
 .mini-home-hero {
+  padding-top: 15rpx;
   display: flex;
   flex-direction: column;
   gap: 16rpx;
@@ -45,7 +47,15 @@
   font-weight: 700;
   line-height: 1.55;
   color: #143f34;
-  margin: 28rpx 0 10rpx;
+  min-height: 226rpx;
+}
+
+.day-motto {
+  display: block;
+  width: 608rpx;
+  max-width: 100%;
+  height: 226rpx;
+  margin: 0 auto;
 }
 .day-heading text { display: block; }
 .day-welcome { display: block; width: 100%; }
@@ -61,10 +71,6 @@
   justify-content: center;
   margin: 0;
   padding: 20rpx 24rpx;
-  border: 1px solid var(--action-line);
-  border-radius: 0;
-  background: #fff;
-  color: var(--action-fill);
   font-size: 30rpx;
   font-weight: 600;
   line-height: 1.45;
@@ -75,22 +81,7 @@
   border: 0;
 }
 
-.community-mini-home .brand .mini-home-login {
-  width: auto;
-  min-width: 104rpx;
-  flex: 0 0 auto;
-  padding: 16rpx 22rpx;
-  font-size: 28rpx;
-}
-
-.community-mini-home .mini-logo-button {
-  background: var(--action-fill);
-  border-color: var(--action-fill);
-  font-weight: 700;
-  color: #fff;
-}
-
-.community-mini-home .mini-logo-button::after {
+.community-mini-home .mini-home-login::after {
   content: "";
   background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2032%22%3E%3Cpath%20fill%3D%22%23F18A2D%22%20d%3D%22M2%2010%2034%202%2015%2029%2012%2017Z%22%2F%3E%3Cpath%20fill%3D%22%23FFDF76%22%20d%3D%22M1.7%209.2%2035%202%2012.3%2017%201.4%2011Q.1%2010%201.7%209.2%22%2F%3E%3Cpath%20fill%3D%22%23FFB32C%22%20d%3D%22M35%202%2024%2025Q23.4%2026.2%2022%2025.3L14%2019Z%22%2F%3E%3Cpath%20fill%3D%22%23FFDD64%22%20d%3D%22M14%2019%2018.3%2022.5%2015%2029Z%22%2F%3E%3Cpath%20fill%3D%22%23FFF1B2%22%20d%3D%22M12.3%2017%2035%202%2014%2019%2015%2029Z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
   display: block;
@@ -162,7 +153,12 @@
 }
 
 .mini-campus-introduction-description {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 
 .mini-home-footer {
@@ -171,19 +167,42 @@
   gap: 16rpx;
 }
 
-.community-mini-home .mini-logo-button { width: 72%; margin: 0 auto 26rpx; }
+.community-mini-home .mini-home-footer button { width: 100%; }
 .day-flow { padding: 26rpx 8rpx 32rpx; border-radius: var(--mini-card-radius); background: white; }
 .day-label { display: block; margin: 0 0 26rpx 22rpx; font-size: 34rpx; font-weight: 700; }
-.day-steps, .day-links { display: flex; }
-.day-links { gap: 18rpx; }
-.day-links button { flex: 1; }
-.community-mini-home .day-links button::after {
-  position: static; display:block; transform:none; width:0; height:0; margin-left:20rpx;
-  border: 10rpx solid transparent; border-right:0; border-left:14rpx solid var(--action-fill);
+.mini-campus-choices { display: flex; align-items: stretch; gap: 16rpx; }
+.mini-campus-choices picker, .community-mini-home .mini-campus-choices button { flex: 1; min-width: 0; }
+.mini-campus-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 104rpx;
+  height: 100%;
+  padding: 16rpx;
+  border-radius: var(--button-radius);
+  color: #fff;
+  background: #1c7039;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.day-step { flex: 1; text-align: center; font-weight: 600; font-size: 26rpx; }
+.day-steps { display: flex; gap: 8rpx; }
+.community-mini-home button.day-step {
+  flex: 1;
+  flex-direction: column;
+  padding: 18rpx 4rpx;
+  font-size: 26rpx;
+}
 .day-icon { width: 72rpx; height: 72rpx; margin: 0 auto 14rpx; background: center/contain no-repeat; }
-.community-mini-home .mini-play-toggle { align-self: flex-end; width: auto; }
+.day-label,
+.community-mini-home > .mini-section-title {
+  padding-left: 54rpx;
+  background: url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2052%2031%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20transform%3D%22translate(22%2029)rotate(-3)scale(1)%22%3E%3Cpath%20fill%3D%22%2390BC33%22%20d%3D%22M1%200Q-1-26%2028-24Q27%202%201%200%22%3E%3C%2Fpath%3E%3Cpath%20fill%3D%22%23498248%22%20d%3D%22M1%200Q-4-18-21-15Q-19%203%201%200%22%3E%3C%2Fpath%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat left center / 42rpx 26rpx;
+}
+
+@media (max-width: 374PX) {
+  .community-mini-home .mini-home-footer button { font-size: 14PX; }
+}
 
 .day-school { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20class%3D%22ico%20pict%22%20aria-hidden%3D%22true%22%20fill%3D%22none%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22i13_gold%22%20cx%3D%22.29%22%20cy%3D%22.15%22%20r%3D%22.93%22%3E%3Cstop%20stop-color%3D%22%23ffe993%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23ffc64d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e88713%22%2F%3E%3C%2FradialGradient%3E%3CradialGradient%20id%3D%22i13_orange%22%20cx%3D%22.29%22%20cy%3D%22.15%22%20r%3D%22.93%22%3E%3Cstop%20stop-color%3D%22%23ffbb73%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23ff8a3e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23de5321%22%2F%3E%3C%2FradialGradient%3E%3CradialGradient%20id%3D%22i13_rim%22%20cx%3D%22.29%22%20cy%3D%22.15%22%20r%3D%22.93%22%3E%3Cstop%20stop-color%3D%22%2344655f%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23214342%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b2929%22%2F%3E%3C%2FradialGradient%3E%3CradialGradient%20id%3D%22i13_glass%22%20cx%3D%22.29%22%20cy%3D%22.15%22%20r%3D%22.93%22%3E%3Cstop%20stop-color%3D%22%23e0fcfd%22%2F%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%239ddad8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2360aeaf%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2259%22%20rx%3D%2222%22%20ry%3D%223.4%22%20fill%3D%22%23674e2f%22%20opacity%3D%22.11%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2242%22%20width%3D%2212%22%20height%3D%2217%22%20rx%3D%225%22%20fill%3D%22url(%23i13_rim)%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2242%22%20width%3D%2212%22%20height%3D%2217%22%20rx%3D%225%22%20fill%3D%22url(%23i13_rim)%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2221%22%20width%3D%2262%22%20height%3D%2212%22%20rx%3D%226%22%20fill%3D%22url(%23i13_orange)%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2252%22%20height%3D%2247%22%20rx%3D%2213%22%20fill%3D%22url(%23i13_gold)%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2214%22%20width%3D%2242%22%20height%3D%2221%22%20rx%3D%226%22%20fill%3D%22url(%23i13_rim)%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2216%22%20width%3D%2236%22%20height%3D%2216%22%20rx%3D%224%22%20fill%3D%22url(%23i13_glass)%22%2F%3E%3Cpath%20d%3D%22M20%2016H29L19%2032H16Q14%2031%2014%2028Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.45%22%2F%3E%3Crect%20x%3D%2230%22%20y%3D%2216%22%20width%3D%224%22%20height%3D%2216%22%20rx%3D%221%22%20fill%3D%22%23265550%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%228%22%20width%3D%2218%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22%23ffffda%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2242%22%20r%3D%226%22%20fill%3D%22url(%23i13_orange)%22%2F%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2242%22%20r%3D%226%22%20fill%3D%22url(%23i13_orange)%22%2F%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2241%22%20r%3D%224%22%20fill%3D%22%23fffce2%22%2F%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2241%22%20r%3D%224%22%20fill%3D%22%23fffce2%22%2F%3E%3Crect%20x%3D%2225%22%20y%3D%2244%22%20width%3D%2214%22%20height%3D%224%22%20rx%3D%222%22%20fill%3D%22url(%23i13_rim)%22%2F%3E%3C%2Fsvg%3E"); }
 

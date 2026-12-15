@@ -10,6 +10,7 @@ export type AdminNotice = Readonly<{
   id: string;
   templateCode: "INSTITUTION_ANNOUNCEMENT" | "CLASS_ACTIVITY";
   target: "INSTITUTION" | "CLASS";
+  classLabel?: string;
   status: NoticeStatus;
   version: number;
   published: boolean;
@@ -123,12 +124,15 @@ function parseIdentity(value: unknown): {
 function parseNotice(value: unknown): AdminNotice {
   if (
     !isRecord(value) ||
-    Object.keys(value).length !== FIELDS.length ||
+    Object.keys(value).length !== FIELDS.length + Number("classLabel" in value) ||
+    ("classLabel" in value && (value.target !== "CLASS" || typeof value.classLabel !== "string" ||
+      !value.classLabel || value.classLabel.trim() !== value.classLabel || value.classLabel.length > 80 ||
+      UUID.test(value.classLabel) || /[\p{Cc}\p{Cf}]/u.test(value.classLabel))) ||
     !FIELDS.every((field) => Object.hasOwn(value, field)) ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
     typeof value.templateCode !== "string" ||
-    !(value.templateCode in TEMPLATES) ||
+    !Object.hasOwn(TEMPLATES, value.templateCode) ||
     !STATUSES.includes(value.status as (typeof STATUSES)[number]) ||
     !Number.isSafeInteger(value.version) ||
     Number(value.version) < 1 ||
@@ -152,6 +156,7 @@ function parseNotice(value: unknown): AdminNotice {
     id: value.id,
     templateCode: value.templateCode as AdminNotice["templateCode"],
     target: template.target,
+    ...(typeof value.classLabel === "string" ? {classLabel:value.classLabel} : {}),
     status: value.status as NoticeStatus,
     version: Number(value.version),
     published: value.published,
@@ -235,8 +240,8 @@ export class NoticeInviteClient {
   public async review(id: string, version: number, action: "APPROVE" | "RETURN"): Promise<void> {
     const message =
       action === "APPROVE"
-        ? "通知已审核通过，可由有发布权限的老师单独发布。"
-        : "通知已退回，提交人可修改后重新提交。";
+        ? "通知已审核通过，待校区负责人发布。"
+        : "通知已退回，起草老师可核对后重新送审。";
     await this.mutate(id, version, "review", { version, action }, "SUBMITTED", message);
   }
 
@@ -342,6 +347,7 @@ export class NoticeInviteClient {
       signal: AbortSignal.timeout(5000),
       headers: {
         accept: "application/json",
+        ...(path === "/staff/notices/review" ? {"x-notice-target":"1"} : {}),
         ...(init.body ? { "content-type": "application/json" } : {}),
       },
       ...(init.body ? { body: JSON.stringify(init.body) } : {}),

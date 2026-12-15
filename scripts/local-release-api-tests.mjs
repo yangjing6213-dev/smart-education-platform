@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 
 const repositoryRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -99,7 +99,11 @@ function main(argv) {
     }
     if (result.status !== 0) return Number.isInteger(result.status) ? result.status : 1;
   }
-  return 0;
+  // The ordinary test runner may skip database tests. These suites must run in isolation.
+  const required = spawnSync(process.execPath, ["scripts/tx-upgrade-verification.mjs", "--isolated"], {
+    cwd: repositoryRoot, stdio: "inherit", windowsHide: true,
+  });
+  return required.error || !Number.isInteger(required.status) ? 1 : required.status;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

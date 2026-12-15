@@ -61,6 +61,33 @@ test("switching campus accepts only the authenticated catalog and never a caller
   );
   assert.equal(calls, before);
 });
+test("pending student saves are scoped to the current website account", async t => {
+  const previous=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=previous;});
+  let actor=id, writes=0;
+  globalThis.fetch=async (url,init)=>{
+    if(new URL(url).pathname==="/me")return Response.json({data:{
+      actor_id:actor,display_name:"模拟老师",memberships:[{status:"ACTIVE",capabilities:["care:write"]}]
+    }});
+    if(init.method==="POST"){writes++;return Response.json({data:{saved:true}})}
+    return Response.json({data:{campus:{id,tenant_id:other,name:"模拟校区"},classes:[],students:[],staff:[]}});
+  };
+  const get=async()=> {
+    const r=await forwardWebsiteCampus(make("staff/directory"),["staff","directory"],base);
+    assert.equal(r.status,200);
+    return r.headers.get("x-directory-draft");
+  };
+  const first=await get();
+  assert.match(first,/^[0-9a-f]{64}$/u);
+  assert.equal(await get(),first);
+  actor=other;
+  assert.notEqual(await get(),first);
+  const path="staff/directory/students/"+id, req=make(path,{version:0});
+  req.headers.set("x-directory-draft",first);
+  assert.equal((await forwardWebsiteCampus(req,path.split("/"),base)).status,409);
+  assert.equal(writes,0);
+});
+
 test("student removal only accepts a scoped version and returns the save result", async (t) => {
   const previous = globalThis.fetch;
   t.after(() => (globalThis.fetch = previous));

@@ -37,6 +37,7 @@ export interface GuardianLink {
   confirmed: true;
 }
 export interface BoundGuardian extends FamilyContact {
+  contact_order?: number;
   actor_id: string;
   account_status: "ACTIVE" | "SUSPENDED" | "REVOKED";
 }
@@ -277,6 +278,7 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
       if (
         !directoryObject(g) ||
         !directoryUuid(g.actor_id) ||
+        (g.contact_order !== undefined && (typeof g.contact_order !== "number" || !Number.isSafeInteger(g.contact_order) || g.contact_order < 1)) ||
         !text(g.name, 80) ||
         !directoryPhone(g.phone) ||
         !text(g.relation, 40, true) ||
@@ -285,6 +287,7 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
         return;
       guardians.push({
         actor_id: g.actor_id,
+        ...(typeof g.contact_order === "number" ? { contact_order: g.contact_order } : {}),
         name: g.name,
         phone: g.phone,
         relation: g.relation,

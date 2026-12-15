@@ -123,7 +123,7 @@ export class ParentLearningController {
       });
     try {
       return response.status(200).json({
-        data: await this.service.parentLearning(access.context),
+        data: await this.service.parentLearning(access.context, request.headers["x-contact-receipts"] === "1"),
         request_id: requestId,
       });
     } catch (error) {

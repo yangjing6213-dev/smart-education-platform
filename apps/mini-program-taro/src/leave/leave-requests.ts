@@ -3,12 +3,17 @@ export type ParentLeaveAction = "resubmit" | "withdraw" | "acknowledge";
 export type StaffLeaveAction = "confirm" | "return";
 export type LeaveRequestStatus = "SUBMITTED" | "RETURNED" | "CONFIRMED" | "WITHDRAWN";
 
-export type ParentLeaveRequest = {
+type LeavePeriod = {
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly startTime?: string;
+  readonly endTime?: string;
+};
+
+export type ParentLeaveRequest = LeavePeriod & {
   readonly id: string;
   readonly studentId: string;
   readonly studentLabel: string;
-  readonly startDate: string;
-  readonly endDate: string;
   readonly reasonCategory: LeaveReasonCategory;
   readonly status: LeaveRequestStatus;
   readonly version: number;
@@ -25,10 +30,8 @@ export type StaffLeaveRequest = Omit<ParentLeaveRequest, "actions"> & {
 export type AuthenticatedGet = (path: string) => Promise<unknown>;
 export type AuthenticatedPost = (path: string, body: unknown) => Promise<unknown>;
 
-export type ParentLeaveInput = {
+export type ParentLeaveInput = LeavePeriod & {
   readonly studentId: string;
-  readonly startDate: string;
-  readonly endDate: string;
   readonly reasonCategory: LeaveReasonCategory;
 };
 
@@ -84,6 +87,36 @@ function actionList<T extends string>(value: unknown, allowed: readonly T[]): va
   );
 }
 
+function clock(value: unknown): value is string {
+  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(value);
+}
+
+function timeFields(value: Record<string, unknown>) {
+  if (!("start_time" in value || "end_time" in value)) return {};
+  if (!clock(value.start_time) || !clock(value.end_time) ||
+      value.start_date !== value.end_date || value.start_time >= value.end_time)
+    throw new Error("请假时段格式不正确。");
+  return { startTime: value.start_time, endTime: value.end_time };
+}
+
+function sendTimes(input: LeavePeriod) {
+  if (!("startTime" in input || "endTime" in input)) return {};
+  if (input.startDate !== input.endDate || !clock(input.startTime) || !clock(input.endTime) || input.startTime >= input.endTime)
+    throw new Error("请假时段应在同一天，结束时间应晚于开始时间。");
+  return { start_time: input.startTime, end_time: input.endTime };
+}
+
+function samePeriod(a: LeavePeriod, b: LeavePeriod) {
+  return a.startDate === b.startDate && a.endDate === b.endDate &&
+    a.startTime === b.startTime && a.endTime === b.endTime;
+}
+
+export function leavePeriod(row: LeavePeriod) {
+  if (row.startTime && row.endTime)
+    return row.startDate + " " + row.startTime + " 至 " + row.endTime + "（北京时间）";
+  return row.startDate === row.endDate ? row.startDate + " 全天" : row.startDate + " 至 " + row.endDate;
+}
+
 function parseParentRequest(value: unknown): ParentLeaveRequest {
   const keys = [
     "id",
@@ -100,7 +133,7 @@ function parseParentRequest(value: unknown): ParentLeaveRequest {
   ];
   if (
     !record(value) ||
-    !exactKeys(value, keys) ||
+    !exactKeys(value, "start_time" in value ? [...keys, "start_time", "end_time"] : keys) ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
     typeof value.student_id !== "string" ||
@@ -118,12 +151,18 @@ function parseParentRequest(value: unknown): ParentLeaveRequest {
   ) {
     throw new Error("请假申请信息格式不正确。");
   }
+  // 请求头丢失时，服务端在称呼前加时段。须在页面使用绑定称呼前恢复时间。
+  const display = value.student_display_ref.trim();
+  const encoded = !("start_time" in value) && /^时段假 \d{2}:\d{2}–/u.test(display);
+  const interval = encoded ? /^时段假 (\d{2}:\d{2})–(\d{2}:\d{2}) · (.+)$/u.exec(display) : null;
+  if (encoded && (!interval || !label(interval[3]))) throw new Error("请假时段格式不正确。");
   return {
     id: value.id,
     studentId: value.student_id,
-    studentLabel: value.student_display_ref.trim(),
+    studentLabel: interval?.[3]?.trim() ?? display,
     startDate: value.start_date,
     endDate: value.end_date,
+    ...timeFields(interval ? { ...value, start_time: interval[1], end_time: interval[2] } : value),
     reasonCategory: value.reason_category as LeaveReasonCategory,
     status: value.status as LeaveRequestStatus,
     version: value.version,
@@ -150,7 +189,7 @@ function parseStaffRequest(value: unknown, pendingOnly = true): StaffLeaveReques
     "class_ref",
   ];
   if (
-    !exactKeys(value, keys) ||
+    !exactKeys(value, "start_time" in value ? [...keys, "start_time", "end_time"] : keys) ||
     !label(value.class_ref) ||
     !STATUSES.includes(value.status as LeaveRequestStatus) ||
     !actionList(value.actions, STAFF_ACTIONS)
@@ -170,6 +209,7 @@ function parseStaffRequest(value: unknown, pendingOnly = true): StaffLeaveReques
     student_display_ref: value.student_display_ref,
     start_date: value.start_date,
     end_date: value.end_date,
+    ...("start_time" in value ? { start_time: value.start_time, end_time: value.end_time } : {}),
     reason_category: value.reason_category,
     status: value.status,
     version: value.version,
@@ -180,16 +220,30 @@ function parseStaffRequest(value: unknown, pendingOnly = true): StaffLeaveReques
   return { ...parent, classLabel: value.class_ref.trim(), actions: value.actions };
 }
 
-function parseList<T>(value: unknown, parse: (item: unknown) => T, message: string): T[] {
-  if (!Array.isArray(value) || value.length > 100) throw new Error(message);
-  const result = value.map(parse);
+function parseList<T extends { readonly id: string }>(value: unknown, parse: (item: unknown) => T, message: string): T[] {
+  if (!Array.isArray(value)) throw new Error(message);
+  const result: T[] = [];
   const ids = new Set<string>();
-  for (const item of result) {
-    const id = (item as { readonly id: string }).id;
-    if (ids.has(id)) throw new Error(message);
-    ids.add(id);
+  const batchSize = 100;
+  for (let offset = 0; offset < value.length; offset += batchSize) {
+    for (const row of value.slice(offset, offset + batchSize)) {
+      const item = parse(row);
+      const id = item.id.toLowerCase();
+      if (ids.has(id)) throw new Error(message);
+      ids.add(id);
+      result.push(item);
+    }
   }
   return result;
+}
+
+export const LEAVE_PAGE_SIZE = 20;
+
+export function leavePage<T>(filtered: readonly T[], requested: number) {
+  const pages = Math.max(1, Math.ceil(filtered.length / LEAVE_PAGE_SIZE));
+  const page = Math.max(1, Math.min(requested, pages));
+  const offset = (page - 1) * LEAVE_PAGE_SIZE;
+  return { page, pages, rows: filtered.slice(offset, offset + LEAVE_PAGE_SIZE) };
 }
 
 function validInput(input: ParentLeaveInput | ParentResubmitInput): boolean {
@@ -220,9 +274,12 @@ export async function createParentLeaveRequest(
     student_id: input.studentId,
     start_date: input.startDate,
     end_date: input.endDate,
+    ...sendTimes(input),
     reason_category: input.reasonCategory,
   }));
-  if (result.status !== "SUBMITTED") throw new Error("申请状态未能确认，请刷新列表核对。");
+  if (result.studentId !== input.studentId || result.status !== "SUBMITTED" || !samePeriod(input, result)) {
+    throw new Error("请假申请状态未能确认，请刷新列表核对。");
+  }
   return result;
 }
 
@@ -244,13 +301,18 @@ export async function runParentLeaveAction(
       version: request.version,
       start_date: resubmit.startDate,
       end_date: resubmit.endDate,
+      ...sendTimes(resubmit),
       reason_category: resubmit.reasonCategory,
     };
   } else {
     path = `/parent/leave-requests/${request.id}/${action}`;
     body = { version: request.version };
   }
-  return parseParentRequest(await post(path, body));
+  const result = parseParentRequest(await post(path, body));
+  if (result.id !== request.id || result.studentId !== request.studentId ||
+      !samePeriod(action === "resubmit" && resubmit ? resubmit : request, result))
+    throw new Error("请假申请返回信息不一致，请刷新核对。");
+  return result;
 }
 
 export async function loadStaffLeaveRequests(get: AuthenticatedGet): Promise<StaffLeaveRequest[]> {
@@ -263,8 +325,11 @@ export async function reviewStaffLeaveRequest(
   action: StaffLeaveAction,
 ): Promise<StaffLeaveRequest> {
   if (!request.actions.includes(action)) throw new Error("该申请当前没有此审核操作，请刷新列表。");
-  return parseStaffRequest(await post(`/staff/leave-requests/${request.id}/review`, {
+  const result = parseStaffRequest(await post(`/staff/leave-requests/${request.id}/review`, {
     version: request.version,
     action,
   }), false);
+  if (result.id !== request.id || result.studentId !== request.studentId || !samePeriod(request, result))
+    throw new Error("请假审核返回信息不一致，请刷新核对。");
+  return result;
 }

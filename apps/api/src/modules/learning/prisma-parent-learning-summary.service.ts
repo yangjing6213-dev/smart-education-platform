@@ -215,7 +215,7 @@ export class PrismaParentLearningSummaryService implements ParentLearningOperati
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  public async parentLearning(context: ParentLearningContext) {
+  public async parentLearning(context: ParentLearningContext, includeReceipts = false) {
     if (!context.capabilities.includes("binding:read")) throw forbidden();
     const relationships = await this.prisma.guardianRelationship.findMany({
       where: {
@@ -224,9 +224,24 @@ export class PrismaParentLearningSummaryService implements ParentLearningOperati
         guardianUserId: context.actorId,
         status: "ACTIVE",
       },
-      include: { student: true, parentLearningControl: true, parentLearningContactIntent: true },
+      include: { student: true, parentLearningControl: true, parentLearningContactIntent: true,
+        guardianConsents: {where:{scope:"LEARNING_SUPPORT",status:"ACTIVE"},select:{id:true}} },
     });
-    const studentIds = relationships.map((relationship) => relationship.studentId);
+    const receipts = includeReceipts && relationships.length
+      ? await this.prisma.$queryRaw<{ relationship_id: string; requested_at: Date; completed_at: Date }[]>`
+          SELECT g.id AS relationship_id, c.requested_at, c.completed_at
+          FROM guardian_relationships g
+          CROSS JOIN LATERAL (
+            SELECT requested_at, completed_at, intent_id FROM learning_contact_completions
+            WHERE (tenant_id, campus_id, student_id, relationship_id) =
+                  (g.tenant_id, g.campus_id, g.student_id, g.id)
+            ORDER BY completed_at DESC, intent_id DESC LIMIT 10
+          ) c
+          WHERE g.tenant_id=${context.tenantId}::uuid AND g.campus_id=${context.campusId}::uuid
+            AND g.guardian_user_id=${context.actorId}::uuid AND g.status='ACTIVE'
+          ORDER BY c.completed_at DESC, c.intent_id DESC`
+      : [];
+    const studentIds = relationships.filter(r=>r.guardianConsents.length>0).map((relationship) => relationship.studentId);
     const snapshots = studentIds.length
       ? await this.prisma.parentLearningSummarySnapshot.findMany({
           where: {
@@ -250,13 +265,18 @@ export class PrismaParentLearningSummaryService implements ParentLearningOperati
         enabled: relationship.parentLearningControl?.enabled ?? true,
         maxDurationMinutes: relationship.parentLearningControl?.maxDurationMinutes ?? 15,
         maxHintLevel: relationship.parentLearningControl?.maxHintLevel ?? 3,
+        ...(includeReceipts ? { contactReceipts: relationship.guardianConsents.length
+          ? receipts.filter((row) => row.relationship_id === relationship.id).map((row) => ({
+              requestedAt: row.requested_at.toISOString(), resolvedAt: row.completed_at.toISOString(),
+            }))
+          : [] } : {}),
         contactStatus: relationship.parentLearningContactIntent ? "RECORDED_LOCAL" : "NOT_REQUESTED",
       })),
       parentSummary: relationships.map((relationship) =>
         aggregateRows(
           relationship.studentId,
           relationship.student.displayRef,
-          snapshots.filter((snapshot) => snapshot.studentId === relationship.studentId),
+          relationship.guardianConsents.length ? snapshots.filter((snapshot) => snapshot.studentId === relationship.studentId) : [],
         ),
       ),
       parentSummaryUpdatedAt: this.now().toISOString(),

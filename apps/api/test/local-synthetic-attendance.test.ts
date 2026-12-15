@@ -16,6 +16,9 @@ type Row = {
   departureTime: string | null;
   corrected: boolean;
   confirmedLeave: boolean;
+  leaveOverlap?: boolean;
+  startTime?: string;
+  endTime?: string;
   history: Row[];
   correction: null | {
     id: string;
@@ -454,4 +457,35 @@ test("repository retains scoped audit and detached correction history; even a du
   assert.equal(audits[0]?.campusId, teacher.campusId);
   audits[0]!.action = "MUTATED";
   assert.equal(repository.audits()[0]?.action, "attendance.create");
+});
+
+test("timed leave validates boundaries and annotates a real departure that ran into approved leave", async () => {
+  const app = await buildLocalSyntheticServer({ mode: "local-synthetic" });
+  try {
+    const parent = await identity(app, "parent-alpha");
+    const teacher = await identity(app, "teacher-east");
+    const source = await bind(app, parent, await identity(app, "owner-east"));
+    const endpoint = "/local/leave-requests";
+    const request = {
+      bindingId: source.id, startDate: original.date, endDate: original.date,
+      startTime: "14:00", endTime: "15:30", reason: "FAMILY_ARRANGEMENT",
+    };
+    await post(app, parent, endpoint, { ...request, endTime: "14:00" }, 400);
+    const leave = await post(app, parent, endpoint, request, 201);
+    assert.equal(leave.startTime, "14:00");
+    await post(app, parent, endpoint, { ...request, startTime: "15:29", endTime: "16:00" }, 409);
+    await post(app, parent, endpoint, { ...request, startTime: "15:30", endTime: "16:00" }, 201);
+    await post(app, teacher, endpoint + "/" + leave.id + "/review", { version: 1, action: "confirm" });
+    await post(app, teacher, base, original, 409);
+    const arrival = await post(app, teacher, base, { ...original, time: "13:59" }, 201);
+    const departure = await post(app, teacher, base + "/" + arrival.id + "/depart", { version: 1, time: "14:10" });
+    assert.equal(departure.leaveOverlap, true);
+    assert.equal(departure.status, "DEPARTED");
+    assert.equal(departure.confirmedLeave, false);
+    const parentView = (await call(app, parent, "GET", base + "/" + arrival.id)).json<Row>();
+    assert.equal("leaveOverlap" in parentView, false);
+    assert.equal(parentView.departureTime, "14:10");
+  } finally {
+    await app.close();
+  }
 });

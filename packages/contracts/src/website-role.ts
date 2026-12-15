@@ -103,6 +103,7 @@ export type WebsiteService = {
 };
 export type WebsiteIdentity = {
   readonly platformOperations?: boolean;
+  readonly noticeAuthor?: boolean;
   readonly role: WebsiteRole;
   readonly campusDirectory?: boolean;
   readonly roleLabel: "老师" | "家长" | "管理员";
@@ -177,6 +178,9 @@ export function resolveWebsiteIdentity(value: unknown): WebsiteIdentity | null {
   ).map(({ href, label }) => ({ href, label }));
   return {
     role,
+    ...(role === "staff" && memberships.some(m =>
+      m.capabilities.includes("notice:create") && m.capabilities.includes("notice:submit"))
+      ? {noticeAuthor:true} : {}),
     displayName: value.display_name,
     services,
     campusDirectory: object(value.features) && value.features.campus_directory === true,

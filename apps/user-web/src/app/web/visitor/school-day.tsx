@@ -1,8 +1,8 @@
 const moments = [
   ["school", "放学接送", "pickup"],
-  ["food", "课后点心", "day"],
+  ["food", "课后点心", "snack"],
   ["book", "学习陪伴", "study"],
-  ["sun", "安心离园", "communication"],
+  ["sun", "安心离园", "departure"],
 ] as const;
 
 export function SchoolDay() {
@@ -12,7 +12,9 @@ export function SchoolDay() {
         <h1 id="visitor-home-heading"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <img className="school-illustration" alt="" width={1240} height={827} fetchPriority="high" src="/assets/tongxin/welcome.webp" />
         <div className="hero-actions">
-          <a className="button banner-home-button" href="/web/visitor/institution">走进同芯</a>
+          <a className="button banner-home-button" href="#visitor-teacher-team">选校区</a>
+          <a className="text-link" href="/web/visitor/contact#contact-intent">预约咨询</a>
+          <a className="text-link" href="/web/visitor/institution">走进同芯</a>
         </div>
       </section>
       <section aria-labelledby="school-day" className="school-day">

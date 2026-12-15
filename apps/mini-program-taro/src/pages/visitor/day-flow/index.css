@@ -39,23 +39,13 @@
   background: #fff;
 }
 
-.day-flow-title,
 .day-flow-intro,
-.flow-time,
 .flow-step-title,
 .flow-step-description {
   display: block;
 }
 
-.day-flow-title {
-  color: #173b2d;
-  font-size: 34rpx;
-  font-weight: 700;
-  line-height: 1.45;
-}
-
 .day-flow-intro {
-  margin-top: 12rpx;
   color: #53685a;
   font-size: 28rpx;
   line-height: 1.65;
@@ -89,12 +79,9 @@
   background: #edf4e3;
 }
 
-.flow-time {
-  width: 104rpx;
-  flex-shrink: 0;
-  color: #477b21;
-  font-size: 28rpx;
-  font-weight: 700;
+.day-flow-page .day-meal-link {
+  margin-bottom: 24rpx;
+  font-size: 30rpx;
 }
 
 .flow-step-copy {

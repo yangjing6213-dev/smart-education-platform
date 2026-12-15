@@ -4,6 +4,7 @@ import { validStaffTaskInstructions } from "../../../../packages/contracts/src/s
 import { loadStaffDailyReports } from "../staff-daily/staff-daily.ts";
 import { loadStaffMonthlyReports } from "../monthly-feedback/staff-monthly.ts";
 import { loadStaffChildMonthlyReports } from "../monthly-feedback/child-monthly.ts";
+import { loadStaffLearningReview } from "../learning/staff-learning-review.ts";
 import { loadStaffLeaveRequests } from "../leave/leave-requests.ts";
 
 export type StaffProgress = { title: string; detail: string; url?: string; retry?: string };
@@ -76,6 +77,18 @@ export async function loadStaffProgress(
       return detail ? [{ title, detail, url: "/pages/staff/" + page + "/index" }] : [];
     });
   }
+  add("care", "学习跟进", async () => {
+    const date = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    const { students } = await loadStaffLearningReview(get, date);
+    const contacts = students.reduce((sum, row) =>
+      sum + (row.contactRequestedAt ? (row.contactQueue?.pending ?? 1) : 0), 0);
+    const reviews = students.filter(row => row.canPublish).length;
+    const detail = [
+      contacts ? "待联系 " + contacts + " 条" : "",
+      reviews ? "待复核 " + reviews + " 份" : "",
+    ].filter(Boolean).join(" · ");
+    return detail ? [{ title: "学习跟进", detail, url: "/pages/staff/learning/index" }] : [];
+  });
   add("leave", "请假审核", async () => {
     const count = (await loadStaffLeaveRequests(get)).filter(row => row.status === "SUBMITTED" && row.actions.length).length;
     return count ? [{ title: "请假审核", detail: "待审核 " + count + " 条", url: "/pages/staff/leave/index" }] : [];

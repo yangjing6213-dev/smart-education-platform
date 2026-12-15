@@ -103,7 +103,7 @@ export function StudentTransfersPanel() {
       return;
     void perform(
       () => createTransfer({ student_id: studentId, destination_class_ref: destination }),
-      "转班申请已提交，等待另一名审核人员处理。",
+      "转班申请已提交，次日起由另一位校区负责人复核，通过后生效。",
     );
   };
   const ready = state === "READY" && !busy;
@@ -126,11 +126,11 @@ export function StudentTransfersPanel() {
         {date(row.requestedAt)}
       </p>
       {row.status === "PENDING" && row.isOwnRequest && (
-        <p className={styles.muted}>需要另一名有审核权的老师处理。</p>
+        <p className={styles.muted}>需由另一位有审核权的校区负责人在次日或之后复核。</p>
       )}
       {row.canReview && (
         <>
-          {!row.canApprove && <p role="note">学生或班级状态已变化，可拒绝本次申请后重新发起。</p>}
+          {!row.canApprove && <p role="note">转班最早可在申请次日批准。请核对学生、班级和考勤，到校未离校或更正待审的记录须由原班先处理。</p>}
           <div className={styles.actions}>
             <button data-action-kind="confirm"
               type="button"
@@ -185,7 +185,7 @@ export function StudentTransfersPanel() {
         <div>
           <p className={styles.eyebrow}>当前校区 · 学生管理</p>
           <h1>学生转班审核</h1>
-          <p>选择学生和目标班级，即可提交转班申请。</p>
+          <p>选择学生和目标班级。次日起由校区负责人复核，通过后生效。</p>
         </div>
         <button
           type="button"

@@ -1,10 +1,12 @@
 page {
   --mini-card-radius: 12rpx;
   --action-fill: #106149;
-  --action-danger: #9e2e27;
+  --button-bg: #a3d43e;
+  --button-ink: #173b2d;
+  --button-radius: 11PX;
+  --action-danger: #5d2420;
   --action-line: #91a993;
-  --action-muted: #edf1ed;
-  --action-soft: #edf6ef;
+  --action-muted: #3d4f29;
   min-height: 100%;
   --mini-paper: #fbfaf3;
   --mini-ink: #153f34;
@@ -61,12 +63,8 @@ page button.mini-refresh-button:not([size="mini"]) {
   margin-right: 0;
 }
 
-page button,
 page button::after {
   border-radius: 0;
-}
-
-page button::after {
   border: 0;
 }
 
@@ -208,22 +206,25 @@ page .mini-saved-note {
   overflow-wrap: anywhere;
 }
 
-page button,
-page .ops-page button,
-page .org-page button,
-page .staff-sort-tools button,
-page .staff-progress-row button,
-page .public-info-page button,
-page .att-page button {
-  border: 1px solid var(--action-line);
-  background: #fff;
-  color: var(--action-fill);
+/* Only the shared surface overrides WeChat style:v2 and route-specific button skins.
+   Layout, icons and touch behavior remain local to each control. */
+page button {
+  border: 0 !important;
+  border-radius: var(--button-radius) !important;
+  background-color: var(--button-bg) !important;
+  color: var(--button-ink) !important;
   font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   font-weight: 600;
-  transition: transform 120ms ease-out, background-color 150ms ease-out;
+  transition: transform 120ms ease-out;
+}
+
+page button text,
+page button view {
+  color: inherit !important;
 }
 
 page button[size="mini"] {
+  border-radius: calc(var(--button-radius) * 0.88) !important;
   min-height: 88rpx;
   max-width: 100%;
   height: auto;
@@ -234,77 +235,42 @@ page button[size="mini"] {
   overflow-wrap: anywhere;
 }
 
-/* Route styles own layout. Buttons in all three roles share the same action colours. */
+@media (max-width: 374PX) {
+  page button[size="mini"] { min-height: 44PX; }
+}
+
 page button.mini-primary,
 page button[class*="primary"],
-page button[class*="primary"]:not([size="mini"]),
-page button.auth-submit:not([size="mini"]),
-page button.auth-role-button:not([size="mini"]),
-page button.staff-monthly-button:not([size="mini"]),
 page button.auth-submit,
 page button.auth-role-button,
-page .att-page button.att-main,
-page button.role-action,
-page button.staff-monthly-button,
-page button.staff-care-button,
-page button.staff-leave-button,
-page button.health-report-button,
-page button.child-monthly-button,
-page button.leave-button,
-page button.parent-button,
-page button.parent-fixed-learning-button,
-page button.parent-care-button,
-page button.parent-fees-button,
-page button.parent-health-button,
-page button.parent-notices-button {
-  border-color: var(--action-fill);
-  background-color: var(--action-fill);
-  color: #fff;
+page button.att-main,
+page button.role-action {
   font-weight: 700;
 }
 
-page button[class*="secondary"],
-page button[class*="secondary"]:not([size="mini"]),
-page button.mini-refresh-button:not([size="mini"]),
-page button.mini-home-return:not([size="mini"]),
-page button[class*="-back"]:not([size="mini"]),
-page button.public-info-action:not(.public-info-action-primary),
-page button.activities-clear-button:not([size="mini"]),
-page button.mini-refresh-button,
-page button.mini-home-return,
-page button[class*="-back"],
-page button[class*="-return"],
-page .att-page button.att-action {
-  border: 1px solid var(--action-line);
-  background-color: #fff;
-  color: var(--action-fill);
-  font-weight: 600;
+/* The selected item must remain identifiable without changing its fill. */
+page button.att-selected,
+page button.att-calendar-selected,
+page button.staff-menu-active,
+page button.mini-tab-current,
+page button.dock-active,
+page button.flow-step-active,
+page button.is-checked,
+page button.parent-child-option-active {
+  box-shadow: inset 0 0 0 4rpx #265b3b !important;
+  font-weight: 700;
 }
 
-page .att-page button.att-selected,
-page .day-flow-page button.flow-step-active {
-  border-color: var(--action-fill);
-  background-color: var(--action-soft);
-  box-shadow: inset 0 -6rpx var(--action-fill);
-  color: #163f34;
+page button.att-calendar-abnormal {
+  color: var(--action-danger) !important;
 }
 
 page button.mini-danger,
-page button.mini-danger:not([size="mini"]),
-page button.campus-files-danger:not([size="mini"]),
-page button.binding-release-button:not([size="mini"]),
-page button.campus-files-danger,
-page button.binding-release-button {
-  color: var(--action-danger);
-  background-color: #fff9f6;
-  border: 1px solid #c8867e;
-}
-
 page button.mini-destructive,
-page button.mini-destructive:not([size="mini"]) {
-  color: #fff;
-  background-color: var(--action-danger);
-  border: 1px solid var(--action-danger);
+page button.binding-release-button,
+page button.campus-files-danger {
+  color: var(--action-danger) !important;
+  box-shadow: inset 0 0 0 2.5rpx #794036 !important;
 }
 
 /* Keep ::before free for the native loading spinner. */
@@ -319,26 +285,23 @@ page button.mini-upload::after {
   height: 30rpx;
   border: 0;
   transform: none;
-  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23FFCF58' d='M8 1h4v7h7v4h-7v7H8v-7H1V8h7Z'/%3E%3C/svg%3E");
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23173b2d' d='M8 1h4v7h7v4h-7v7H8v-7H1V8h7Z'/%3E%3C/svg%3E");
 }
 page button.mini-upload::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23FFCF58' d='M0 3h8l2 2h10v13H0Z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23173b2d' d='M0 3h8l2 2h10v13H0Z'/%3E%3C/svg%3E");
 }
 
 page button[disabled],
-page button[loading],
-page button[disabled]:not([size="mini"]),
-page button[loading]:not([size="mini"]),
-page button[disabled][size="mini"],
-page button[loading][size="mini"] {
-  border: 1px solid #ccd8cf;
-  background-color: var(--action-muted);
-  color: #53685d;
-  opacity: 1;
-  box-shadow: none;
+page button[loading] {
+  color: var(--action-muted) !important;
+  opacity: 1 !important;
+  font-weight: 400;
+}
+page button[disabled]:not([loading]) {
+  border: 2rpx dashed #526b30 !important;
 }
 page button[disabled]::after,
-page button[loading]::after { display: none; }
+page button[loading]::after { display: none !important; }
 
 page button.button-hover:not([disabled]):not([loading]),
 page button:active:not([disabled]):not([loading]) {
@@ -391,33 +354,30 @@ page .staff-pickup-title, page .usage-guide-title, page .visitor-meals-title {
 page .mini-home-tabs, page .mini-feed-row { display:flex; align-items:center; gap:16rpx; }
 page .mini-home-tabs { margin:20rpx 0 16rpx; }
 page .mini-home-tabs button[size="mini"] {
-  background:transparent; min-height:88rpx;
-  padding:20rpx 8rpx; margin:0; font-size:30rpx;
-  border:0; border-bottom:5rpx solid transparent;
-  color:#4f675e;
+  min-height:88rpx;
+  padding:20rpx 22rpx; margin:0; font-size:30rpx;
 }
-page .mini-home-tabs button.mini-tab-current[size="mini"] { border-bottom-color:var(--action-fill); color:var(--mini-ink); }
-.mini-home-feed { padding:0 24rpx; border-radius:var(--mini-card-radius); background:white; }
+.mini-home-feed { padding:16rpx; border-radius:var(--mini-card-radius); background:white; }
 page .mini-home-feed button.mini-feed-row:not([size="mini"]) {
-  margin:0; background:transparent; border:0; padding:24rpx 0;
-  min-height:110rpx; font-size:29rpx; color:var(--mini-ink);
+  margin:0; padding:20rpx;
+  min-height:110rpx; font-size:29rpx;
   justify-content:flex-start; text-align:left;
 }
-page .mini-home-feed button.mini-feed-row + button.mini-feed-row { border-top:1rpx solid var(--mini-rule); }
+page .mini-home-feed button.mini-feed-row + button.mini-feed-row:not([size="mini"]) { margin-top:12rpx; }
 .mini-feed-note { margin-left:auto; color:#4d665f; font-weight:400; font-size:26rpx; }
 page .mini-home-feed .mini-feed-row::after {
   content:""; position:static; width:0; height:0; transform:none; flex:none;
-  border:9rpx solid transparent; border-right:0; border-left:13rpx solid #4d665f;
+  border:9rpx solid transparent; border-right:0; border-left:13rpx solid currentColor;
 }
 .mini-dock-space { height:calc(142rpx + env(safe-area-inset-bottom)); }
 .mini-dock {
-  display:flex; position:fixed; z-index:8; left:0; right:0; bottom:0; gap:0;
+  display:flex; position:fixed; z-index:8; left:0; right:0; bottom:0; gap:10rpx;
   padding:6rpx 12rpx calc(8rpx + env(safe-area-inset-bottom));
   background:#fff; border-top:1rpx solid var(--mini-rule);
 }
 page .mini-dock button:not([size="mini"]) {
   display:flex; flex:1; gap:6rpx; flex-direction:column; align-items:center; min-width:0;
-  padding:10rpx 0; margin:0; font-size:24rpx; color:var(--action-fill); border:0; background:#fff;
+  padding:10rpx 0; margin:0; font-size:24rpx;
 }
 page .mini-dock button.dock-active:not([size="mini"]) { font-weight:700; }
 .mini-glyph { display:block; width:38rpx; height:38rpx; flex:none; background:center/contain no-repeat; }

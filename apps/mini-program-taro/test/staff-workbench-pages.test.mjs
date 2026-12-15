@@ -37,8 +37,13 @@ test("老师菜单在标题前且只显示一次，登记到校独立于学生�
   assert.match(page, /loadStaffProgress/);
   assert.doesNotMatch(page, /staff-footer-actions|请选择下方已开通的老师任务/);
   assert.doesNotMatch(directory, /登记到校|attendance-records/);
+  assert.match(directory, /次日由另一位负责人复核，批准后生效/);
+  assert.match(directory, /跨日未离校.*待更正考勤.*原班/);
   assert.match(directory, /删除学生资料/);
   assert.match(directory, /student\.id \+ "\/remove"/);
+  assert.match(page, /sections\.care/);
+  assert.match(arrivals, /按系统当前时间登记，补录请申请考勤更正/);
+  assert.equal(arrivals.match(/mode="time"/g)?.length, 2, "仅更正弹层有两个时间选择器");
   assert.match(arrivals, /writeArrivals/);
   assert.match(arrivals, /一键登记到校/);
   assert.match(arrivals, /canWithdraw/);
@@ -53,6 +58,7 @@ import * as directory from "../../../packages/contracts/src/campus-directory.ts"
 import * as attendance from "../../../packages/contracts/src/attendance.ts";
 import * as roles from "../src/auth/role-gate.ts";
 import * as arrivals from "../src/directory/arrivals.ts";
+import * as notices from "../src/notices/staff-notices.ts";
 import * as progress from "../src/components/staff-progress.ts";
 import * as menu from "../src/components/staff-menu.ts";
 
@@ -81,12 +87,13 @@ async function renderStaff(route, session, taro, role = "staff") {
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Text", "View", "Picker", "Checkbox", "Image"].map(x => [x, x])),
-    "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {} },
-    "community/client": {}, "tongxin-welcome.png": "tongxin-welcome.png",
+    "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {}, useDidHide() {} },
+    "community/client": { communityId: taro.communityId }, "tongxin-welcome.png": "tongxin-welcome.png",
     "auth/runtime-session": { useOrganizationPageSession: () => session },
     "auth/role-gate": roles, "contracts/src/website-role": website,
     "contracts/src/campus-directory": directory, "contracts/src/attendance": attendance,
-    "directory/arrivals": arrivals, "components/staff-menu": menu, "components/staff-progress": progress,
+    "campus/current-campus": {selectedCampus: () => mockId(1)},
+    "notices/staff-notices": notices, "directory/arrivals": arrivals, "components/staff-menu": menu, "components/staff-progress": progress,
     "teacher-attendance-calendar": {}, "attendance/staff-attendance": {}, "staff-binding-review": {},
     "directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" }, "./index.css": {},
   };
@@ -118,7 +125,8 @@ async function renderStaff(route, session, taro, role = "staff") {
   render();
   effects.slice().forEach(mount => mount());
   await flush();
-  return { button, click, flush, text: () => text(tree) };
+  const studentForm = () => all(tree).find(node => node.type?.name === "StudentForm")?.props;
+  return { button, click, flush, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
 }
 
 function mockSession(getAuthenticated) {
@@ -128,6 +136,83 @@ function mockSession(getAuthenticated) {
     organization: { selected: { id: mockId(3) } }, brand: { name: "模拟机构" },
   };
 }
+
+test("默认老师和拆分权限均无通知入口，双授权老师仅起草和送审，复查权限失效即隐藏", async () => {
+  let caps = ["care:write"];
+  const posts = [], reads = [];
+  let list = [];
+  const session = mockSession(async path => {
+    reads.push(path);
+    if (path === "/me") return teacher(caps);
+    if (path === "/staff/notices/targets") return {classRefs:["模拟班"]};
+    if (path === "/staff/notices") return list;
+    throw Error("不访问其他资源");
+  });
+  session.postAuthenticated = async (path, body) => {
+    posts.push([path,body]);
+    list = [{
+      id: mockId(52), classRef:"模拟班", target:"CLASS", templateCode:"CLASS_ACTIVITY", synthetic:true,
+      status:posts.length === 1 ? "DRAFT" : "SUBMITTED", version:posts.length, published:false,
+      title:"模拟活动", body:"模拟班级活动内容", createdAt:"2026-12-14T00:00:00.000Z",updatedAt:"2026-12-14T00:00:00.000Z",
+    }];
+    return list[0];
+  };
+  const taro = {showModal: async () => ({confirm:true}), getStorageSync: () => []};
+  const denied = await renderStaff("notices",session,taro);
+  assert.equal(denied.button("保存草稿"),undefined);
+  assert.deepEqual(reads,["/me"]);
+  const split = teacher(["care:write","notice:create"]);
+  split.memberships.push({status:"ACTIVE",capabilities:["notice:submit"]});
+  const splitSession = mockSession(async path => { assert.equal(path, "/me"); return split; });
+  assert.equal((await renderStaff("notices",splitSession,taro)).button("保存草稿"),undefined);
+  caps.push("notice:create");
+  assert.equal((await renderStaff("workbench",session,taro)).button("通知起草"),undefined);
+  caps.push("notice:submit");
+  assert.ok((await renderStaff("workbench",session,taro)).button("通知起草"));
+  const page = await renderStaff("notices",session,taro);
+  page.pickers()[0].props.onChange({detail:{value:1}});
+  await page.flush();
+  await page.click("保存草稿");
+  assert.match(page.text(),/模拟班级活动内容/);
+  taro.showModal = async () => ({confirm:false});
+  await page.click("提交审核");
+  assert.equal(posts.length,1);
+  taro.showModal = async () => ({confirm:true});
+  await page.click("提交审核");
+  assert.equal(posts.length,2);
+  assert.match(page.text(),/待审核/);
+  assert.equal(page.button("提交审核"),undefined);
+  assert.equal(page.button("发布"),undefined);
+  caps = ["care:write"];
+  await page.click("刷新");
+  assert.doesNotMatch(page.text(),/模拟班级活动内容/);
+});
+
+test("通知草稿遇到弱网或权限失效时清空表单，不重放不明结果，刷新重新鉴权", async () => {
+  const calls = [];
+  const session = mockSession(async path => {
+    calls.push(path);
+    if (path === "/me") return teacher(["care:write","notice:create","notice:submit"]);
+    return path.endsWith("targets") ? {classRefs:["模拟班"]} : [];
+  });
+  let writes = 0;
+  session.postAuthenticated = async () => { writes++; throw Error("模拟网络中断，隐藏内部错误"); };
+  const page = await renderStaff("notices",session,{});
+  page.pickers()[0].props.onChange({detail:{value:1}});
+  await page.flush();
+  const create = page.button("保存草稿");
+  create.props.onClick();
+  create.props.onClick();
+  await page.flush();
+  assert.equal(writes,1);
+  assert.match(page.text(), /未能确认结果/);
+  assert.doesNotMatch(page.text(), /隐藏内部错误|模拟班/);
+  assert.equal(page.button("保存草稿"),undefined);
+  await page.click("刷新");
+  assert.equal(calls.filter(path => path === "/me").length,2);
+  assert.equal(writes,1);
+  assert.equal(page.button("保存草稿").props.disabled,true);
+});
 
 test("老师工作台实页长按后选择目标、重进保持顺序，权限收回后隐藏登记入口", async () => {
   const stored = new Map(), opened = [];
@@ -176,6 +261,95 @@ function mockRoster() {
     })), staff: [],
   };
 }
+
+for (const role of ["staff", "admin"]) {
+  test(role + " 回执丢失但名单已更新时，不清空下一位学生的表单", async () => {
+    const roster = mockRoster(), writes = [];
+    let consent = false, stored = roster.students[0].id;
+    const session = mockSession(async path => path === "/me" ? { actor_id:mockId(13) } : roster);
+    session.snapshot.roles = [role.toUpperCase()];
+    session.postAuthenticated = async (path, value) => {
+      writes.push(path);
+      roster.students.push({...roster.students[0], ...value, id:mockId(101), version:1});
+      return {saved:true};
+    };
+    const page = await renderStaff("directory", session, {
+      communityId: async () => mockId(101), getCurrentInstance: () => ({}),
+      getStorageSync: () => stored, setStorageSync: (_, value) => { stored = value; },
+      removeStorageSync: () => { stored = ""; },
+      showModal: async () => ({confirm:consent}),
+    }, role);
+    const form = page.studentForm(), next = {...form.initial, name:"模拟学生另一位"};
+    assert.equal(await form.save(next),false);
+    assert.equal(writes.length,0);
+    assert.equal(stored,roster.students[0].id);
+    consent=true;
+    assert.equal(await form.save(next),true);
+    assert.deepEqual(writes,["/"+role+"/directory/students/"+mockId(101)]);
+  });
+  test(role + " 建档双击只提交一次，回执丢失时重进仍沿用同一操作编号，名单读取失败只可刷新", async () => {
+    const roster = mockRoster(), writes = [], stored = new Map();
+    let sequence = 100, readFailed = false, lost = true;
+    const taro = {
+      communityId: async () => mockId(++sequence),
+      getCurrentInstance: () => ({}),
+      getStorageSync: key => stored.get(key) ?? "",
+      setStorageSync: (key, value) => stored.set(key, value),
+      removeStorageSync: key => stored.delete(key),
+    };
+    const session = mockSession(async path => {
+      if (path === "/me") return { actor_id: mockId(13) };
+      if (readFailed) throw { statusCode: 503 };
+      return roster;
+    });
+    session.snapshot.roles = [role.toUpperCase()];
+    session.postAuthenticated = async (path, value) => {
+      writes.push(path);
+      if (lost) throw { statusCode: 503 };
+      roster.students.push({ ...roster.students[0], ...value, id: path.split("/").at(-1), version: 1 });
+      readFailed = true;
+      return { saved: true };
+    };
+    let page = await renderStaff("directory", session, taro, role);
+    const form = page.studentForm();
+    const draft = { ...form.initial, name: "模拟学生同名" };
+    await Promise.all([form.save(draft), form.save(draft)]);
+    await page.flush();
+    assert.equal(writes.length, 1);
+    assert.match(page.text(), /结果尚未确认/);
+    assert.doesNotMatch(JSON.stringify([...stored]), /模拟学生/);
+    lost = false;
+    page = await renderStaff("directory", session, taro, role);
+    assert.equal(await page.studentForm().save(draft), true);
+    await page.flush();
+    assert.equal(writes[0], writes[1]);
+    assert.match(page.text(), /已保存.*名单.*未刷新/);
+    assert.ok(!page.studentForm() || page.studentForm().busy);
+    readFailed = false;
+    await page.click("刷新名单");
+    assert.equal(writes.length, 2);
+    assert.match(page.text(), /模拟学生同名/);
+    assert.equal(await page.studentForm().save(draft), true);
+    assert.notEqual(writes[2], writes[1]);
+  });
+}
+
+test("已离校与请假时段冲突时先提醒核对，只有点击有权限的更正入口才能选择时间", async () => {
+  const day = arrivals.attendanceClock().day;
+  const row = { id:mockId(7), student_id:mockId(4), service_date:day, class_ref:"模拟班", student_display_ref:"模拟学生4",
+    version:3, corrected:false, correction_status:null, leave_overlap:true, status:"DEPARTED", arrival_time:"00:00",
+    departure_time:"00:01", actions:["correct"] };
+  const session = mockSession(async path => path === "/me" ? teacher(["care:write","attendance:write"]) :
+    path === "/staff/directory" ? mockRoster() : [row]);
+  const page = await renderStaff("arrivals", session, {});
+  assert.match(page.text(), /请假.*重叠/);
+  assert.equal(page.pickers().filter(n => n.props.mode === "time").length,0);
+  await page.click("申请更正");
+  assert.match(page.text(), /独立审核/);
+  assert.equal(page.pickers().filter(n => n.props.mode === "time").length,2);
+  await page.click("取消更正");
+  assert.equal(page.pickers().filter(n => n.props.mode === "time").length,0);
+});
 
 test("到校实页全选跳过请假、取消无写入、确认后刷新并撤回，当日可重登", async () => {
   const roster = mockRoster();
@@ -264,5 +438,6 @@ test("不同成员身份分别持有名单和到校权限时，菜单与直达�
   assert.equal(workbench.button("登记到校"), undefined);
   const page = await renderStaff("arrivals", session, {});
   assert.match(page.text(), /没有学生名单或到校登记权限/);
-  assert.deepEqual(calls, ["/me", "/me"]);
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  assert.deepEqual(calls, ["/me", "/staff/learning-review?date=" + today, "/me"]);
 });

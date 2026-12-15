@@ -24,10 +24,16 @@ export type ParentLearningSettings = {
   readonly maxHintLevel: number;
 };
 
+type ContactReceipt = {
+  readonly requestedAt: string;
+  readonly resolvedAt: string;
+};
+
 export type ParentLearningControl = ParentLearningSettings & {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly contactStatus: "NOT_REQUESTED" | "RECORDED_LOCAL";
+  readonly contactReceipts?: readonly ContactReceipt[];
 };
 
 export type ParentLearningProjection = {
@@ -54,7 +60,8 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  return Object.keys(value).sort().join(",") === [...keys].sort().join(",");
+  return Object.keys(value).length === keys.length &&
+    keys.every(key => Object.prototype.hasOwnProperty.call(value, key));
 }
 
 function nonNegativeInteger(value: unknown): value is number {
@@ -73,6 +80,20 @@ function validSettings(
   );
 }
 
+function utcStamp(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u.test(value)) return false;
+  const stamp = Date.parse(value);
+  return Number.isFinite(stamp) && new Date(stamp).toISOString() === value.replace(/(\d\d:\d\d:\d\d)Z$/u, "$1.000Z");
+}
+
+function validReceipts(value: unknown): value is ContactReceipt[] {
+  return Array.isArray(value) && value.length <= 10 && value.every(row =>
+    object(row) && hasExactKeys(row, ["requestedAt", "resolvedAt"]) &&
+    utcStamp(row.requestedAt) && utcStamp(row.resolvedAt) &&
+    Date.parse(row.requestedAt) <= Date.parse(row.resolvedAt)
+  );
+}
+
 function parseControl(value: unknown): ParentLearningControl | null {
   if (
     !object(value) ||
@@ -83,6 +104,7 @@ function parseControl(value: unknown): ParentLearningControl | null {
       "maxDurationMinutes",
       "maxHintLevel",
       "contactStatus",
+      ...("contactReceipts" in value ? ["contactReceipts"] : []),
     ]) ||
     typeof value.studentId !== "string" ||
     !UUID.test(value.studentId) ||
@@ -92,6 +114,11 @@ function parseControl(value: unknown): ParentLearningControl | null {
     (value.contactStatus !== "NOT_REQUESTED" && value.contactStatus !== "RECORDED_LOCAL")
   )
     return null;
+  let receipts: ContactReceipt[] | undefined;
+  if ("contactReceipts" in value) {
+    if (!validReceipts(value.contactReceipts)) return null;
+    receipts = value.contactReceipts;
+  }
   return {
     studentId: value.studentId,
     studentLabel: value.studentLabel,
@@ -99,6 +126,7 @@ function parseControl(value: unknown): ParentLearningControl | null {
     maxDurationMinutes: value.maxDurationMinutes,
     maxHintLevel: value.maxHintLevel,
     contactStatus: value.contactStatus,
+    ...(receipts === undefined ? {} : { contactReceipts: receipts }),
   };
 }
 
@@ -284,6 +312,7 @@ export async function requestParentLearningContact(
 ): Promise<ParentLearningControl> {
   const current = parseControl(control);
   if (!current) throw new Error("学习监督设置无效，请重新读取后再试。");
+  if (current.contactStatus === "RECORDED_LOCAL") throw new Error("联系意向已记录，请等待老师处理。");
   const response = await write(`/parent/learning/${current.studentId}/contact`, {});
   if (
     !object(response) ||

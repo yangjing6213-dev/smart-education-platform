@@ -1,9 +1,13 @@
-import { Button, Image, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { selectedCampus } from "../../../campus/current-campus";
 import {
+  LEAVE_PAGE_SIZE,
+  leavePage,
+  leavePeriod,
   loadStaffLeaveRequests,
   reviewStaffLeaveRequest,
   type StaffLeaveAction,
@@ -24,11 +28,6 @@ function errorMessage(error: unknown): string {
   return "请假审核列表暂时无法读取，请稍后重试。";
 }
 
-function showDate(value: string): string {
-  const [year, month, day] = value.split("-");
-  return `${year}年${Number(month)}月${Number(day)}日`;
-}
-
 function reasonLabel(category: StaffLeaveRequest["reasonCategory"]): string {
   return category === "FAMILY_ARRANGEMENT" ? "家庭安排" : "临时事项";
 }
@@ -39,6 +38,14 @@ export default function StaffLeavePage() {
   const [message, setMessage] = useState("正在读取当前账号可审核的请假申请…");
   const [requests, setRequests] = useState<StaffLeaveRequest[]>([]);
   const [busyId, setBusyId] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [studentId, setStudentId] = useState("");
+  const loadedScope = useRef<{ campus?: string; session: typeof inviteSession.snapshot } | null>(null);
+  function currentScope() {
+    const session = inviteSession.snapshot;
+    return hasRoleAccess(session, "STAFF") && session === loadedScope.current?.session &&
+      selectedCampus() === loadedScope.current.campus;
+  }
   const mounted = useRef(false);
   const inFlight = useRef(false);
 
@@ -67,8 +74,10 @@ export default function StaffLeavePage() {
     }
   }
 
-  async function refreshQueue(resultMessage?: string) {
-    if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
+  async function refreshQueue(resultMessage?: string, conflictId?: string) {
+    const session = inviteSession.snapshot;
+    const campus = selectedCampus();
+    if (!hasRoleAccess(session, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
@@ -76,14 +85,29 @@ export default function StaffLeavePage() {
     try {
       const next = await loadStaffLeaveRequests((path) => inviteSession.getAuthenticated(path));
       if (!mounted.current) return;
+      if (session !== inviteSession.snapshot || !hasRoleAccess(session, "STAFF") || campus !== selectedCampus()) {
+        setRequests([]);
+        setMessage("账号或校区已变化，请重新读取申请。");
+        setStatus("ERROR");
+        return;
+      }
+      if (!currentScope() || next.length <= LEAVE_PAGE_SIZE || !next.some(row => row.studentId === studentId)) {
+        setStudentId("");
+      }
+      loadedScope.current = { campus, session };
       setRequests(next);
-      setMessage(resultMessage ?? (next.length
+      setPageNumber(1);
+      setMessage(conflictId ? next.some(row => row.id === conflictId)
+        ? "申请状态或考勤有冲突，已刷新，请核实后再处理。"
+        : "这条申请已处理或已移出待审范围，列表已更新。"
+        : resultMessage ?? (next.length
         ? "仅显示当前账号授权范围内的待审核申请。"
         : "当前账号范围内暂无待审核申请。"));
       setStatus("READY");
     } catch (error) {
       if (!mounted.current) return;
       setRequests([]);
+      if ((error as { statusCode?: number })?.statusCode === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
       setMessage(errorMessage(error));
       setStatus("ERROR");
     }
@@ -91,18 +115,16 @@ export default function StaffLeavePage() {
 
   async function review(request: StaffLeaveRequest, action: StaffLeaveAction) {
     if (inFlight.current || busyId || !request.actions.includes(action)) return;
-    if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
-      void Taro.redirectTo({ url: "/pages/auth/login/index" });
-      return;
-    }
+    if (!currentScope()) return refreshQueue();
     const actionLabel = action === "confirm" ? "同意请假" : "退回补充";
     const confirmation = await Taro.showModal({
       title: `确认${actionLabel}`,
-      content: `将${actionLabel}：${request.studentLabel}，${showDate(request.startDate)} 至 ${showDate(request.endDate)}。`,
+      content: `将${actionLabel}：${request.studentLabel}，${leavePeriod(request)}。`,
       confirmText: actionLabel,
       cancelText: "再看看",
     });
-    if (!confirmation.confirm || inFlight.current) return;
+    if (!confirmation.confirm || inFlight.current || !mounted.current) return;
+    if (!currentScope()) return refreshQueue();
 
     inFlight.current = true;
     setBusyId(request.id);
@@ -116,12 +138,38 @@ export default function StaffLeavePage() {
       await refreshQueue(action === "confirm" ? "已同意请假，审核列表已更新。" : "已退回补充，审核列表已更新。");
     } catch (error) {
       if (!mounted.current) return;
+      const code = (error as { statusCode?: number })?.statusCode;
+      if (code === 409) {
+        await refreshQueue(undefined, request.id);
+        return;
+      }
+      setRequests([]);
+      if (code === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
       setMessage(errorMessage(error));
       setStatus("ERROR");
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusyId("");
     }
+  }
+
+  if (status === "READY" && !currentScope()) {
+    return <View className="staff-leave-card">
+      <Text className="staff-leave-message">账号或校区已变化，请重新读取申请。</Text>
+      <Button className="staff-leave-button mini-refresh-button" onClick={() => void refreshQueue()}>重新读取</Button>
+    </View>;
+  }
+  const students = new Map<string, string>();
+  if (requests.length > LEAVE_PAGE_SIZE) {
+    for (const row of requests) students.set(row.studentId, row.studentLabel + " · " + row.classLabel);
+  }
+  const studentIds = ["", ...students.keys()];
+  const filtered = studentId ? requests.filter(row => row.studentId === studentId) : requests;
+  const { rows, page, pages } = leavePage(filtered, pageNumber);
+  function turnPage(next: number) {
+    if (!currentScope()) return void refreshQueue();
+    setPageNumber(next);
+    void Taro.pageScrollTo({ scrollTop: 0, duration: 0 });
   }
 
   return (
@@ -163,12 +211,25 @@ export default function StaffLeavePage() {
         </View>
       ) : null}
 
-      {status === "READY" ? requests.map((request) => (
+      {status === "READY" && students.size > 1 && (
+        <View className="staff-leave-card">
+          <Picker mode="selector" range={["全部学生", ...students.values()]}
+            disabled={!!busyId} value={Math.max(0, studentIds.indexOf(studentId))}
+            onChange={event => {
+              setStudentId(studentIds[Number(event.detail.value)] ?? "");
+              setPageNumber(1);
+            }}>
+            <View className="staff-leave-button staff-leave-button-secondary">筛选学生 · {students.get(studentId) ?? "全部学生"}</View>
+          </Picker>
+        </View>
+      )}
+
+      {status === "READY" ? rows.map((request) => (
         <View className="staff-leave-card" key={request.id}>
           <Text className="staff-leave-eyebrow">请假申请 · 待审核</Text>
           <Text className="staff-leave-request-title">{request.studentLabel}</Text>
           <Text className="staff-leave-meta">班级：{request.classLabel}</Text>
-          <Text className="staff-leave-meta">日期：{showDate(request.startDate)} 至 {showDate(request.endDate)}</Text>
+          <Text className="staff-leave-meta">请假时段：{leavePeriod(request)}</Text>
           <Text className="staff-leave-meta">申请原因：{reasonLabel(request.reasonCategory)}</Text>
           <Text className="staff-leave-meta">最近更新：{new Date(request.updatedAt).toLocaleString("zh-CN")}</Text>
           {request.actions.includes("confirm") || request.actions.includes("return") ? (
@@ -196,6 +257,14 @@ export default function StaffLeavePage() {
           ) : null}
         </View>
       )) : null}
+
+      {status === "READY" && pages > 1 && <View className="staff-leave-card">
+        <Text className="staff-leave-meta" aria-live="polite">{`第 ${page} / ${pages} 页，共 ${filtered.length} 条`}</Text>
+        <View className="staff-leave-action-row">
+          <Button className="staff-leave-button" disabled={!!busyId || page === 1} onClick={() => turnPage(page - 1)}>上一页</Button>
+          <Button className="staff-leave-button" disabled={!!busyId || page === pages} onClick={() => turnPage(page + 1)}>下一页</Button>
+        </View>
+      </View>}
 
       <Button
         className="staff-leave-button staff-leave-button-secondary staff-leave-wide-button"

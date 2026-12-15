@@ -119,6 +119,23 @@ test("contact records only an empty request for the current child and keeps sett
   assert.equal(control.contactStatus, "NOT_REQUESTED");
 });
 
+test("办结后可再次申请，不重复提交待办，也不将历史回执发送给服务端", async () => {
+  const contactReceipts = [{ requestedAt: "2026-12-11T07:00:00.000Z", resolvedAt: "2026-12-12T10:00:00.000Z" }];
+  const current = { ...control, contactReceipts };
+  const changed = await learning.saveParentLearningControls(async (_, body) => {
+    assert.deepEqual(body, settings);
+    return saved();
+  }, current, settings);
+  const pending = await learning.requestParentLearningContact(async (_, body) => {
+    assert.deepEqual(body, {});
+    return contacted();
+  }, changed);
+  assert.deepEqual(pending, { ...changed, contactReceipts, contactStatus: "RECORDED_LOCAL" });
+  let writes = 0;
+  await assert.rejects(learning.requestParentLearningContact(async () => { writes++; return contacted(); }, pending));
+  assert.equal(writes, 0);
+});
+
 test("contact rejects other identities, delivered claims and hidden or missing fields", async () => {
   for (const response of [
     null,

@@ -316,6 +316,11 @@ test(
       ),
       { local: [], session: [] },
     );
+    assert.equal(
+      requests.some(row => row.path === "/api-local/staff/learning-review"),
+      false,
+      "未授权学习复核的员工不应请求学习数据。",
+    );
     assert.deepEqual(failures, [
       { path: "/api-local/me", status: 401 },
       { path: "/api/admin/me", status: 404 },

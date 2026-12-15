@@ -8,6 +8,7 @@ import {
   type InviteStaffTaskSnapshot,
 } from "../../../../local-synthetic/invite-staff-task-client";
 import { WorkProgress } from "./work-progress";
+import { NoticeAuthorPanel } from "./notice-author-panel";
 import { DirectionIcon } from "../../direction-icon";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
 import styles from "../../parent/home/parent-home.module.css";
@@ -43,6 +44,7 @@ function createConnection(): Connection {
 function visibleSnapshot(client: InviteStaffTaskClient): InviteStaffTaskSnapshot {
   return client.snapshot;
 }
+
 
 export function StaffWorkbenchPanel() {
   const clientRef = useRef<Connection | null>(null);
@@ -148,6 +150,7 @@ export function StaffWorkbenchPanel() {
         </button>
       </div>
       {attendanceEnabled && <StaffAttendanceSummary />}
+      {identity?.role === "staff" && identity.noticeAuthor && <NoticeAuthorPanel key={identity.menuKey} />}
       {snapshot.status !== "DENIED" && snapshot.status !== "IDLE" && <WorkProgress revision={revision} />}
       {(busy || snapshot.status === "READY") && snapshot.message && (
         <p className={styles.status} role="status" aria-live="polite">{snapshot.message}</p>

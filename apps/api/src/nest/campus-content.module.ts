@@ -587,7 +587,7 @@ class CampusContentController {
     const c = await this.publicScope(r);
     if (!c) reject(403, "FORBIDDEN_SCOPE");
     if (!this.ops.introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
-    return { data: await this.run(() => this.ops.introductions!.publicList(c)) };
+    return { data: await this.run(() => this.ops.introductions!.publicList(c, r.headers["x-campus-service"] === "1")) };
   }
   @Get("public/content/introductions/:campusId/photo")
   async publicCampusIntroductionPhoto(@Req() r: ApiHttpRequest, @Param("campusId") campusId: string, @Res() res: BinaryResponse) {

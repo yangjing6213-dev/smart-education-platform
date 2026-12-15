@@ -45,6 +45,7 @@ function serviceWith(overrides: Record<string, unknown> = {}) {
             studentId: ids.student,
             status: "ACTIVE",
             student: { id: ids.student, displayRef: "模拟学生甲", classRef: "三年级甲班" },
+            guardianConsents:[{id:"synthetic-consent"}],
             parentLearningControl: null,
             parentLearningContactIntent: null,
           },
@@ -221,6 +222,7 @@ test("parent learning reads only active relationship snapshots and exposes the s
     },
     include: {
       student: true,
+      guardianConsents:{where:{scope:"LEARNING_SUPPORT",status:"ACTIVE"},select:{id:true}},
       parentLearningControl: true,
       parentLearningContactIntent: true,
     },

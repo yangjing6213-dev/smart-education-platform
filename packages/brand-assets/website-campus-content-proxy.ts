@@ -411,7 +411,11 @@ class PublicContentFailure extends Error {
     this.status = status;
   }
 }
-async function publicRequest(path: string, options: PublicOptions) {
+async function publicRequest(
+  path: string,
+  options: PublicOptions,
+  media?: { range: string | null; signal: AbortSignal },
+) {
   const base = origin(options.publicOrigin);
   if (
     !base ||
@@ -423,17 +427,72 @@ async function publicRequest(path: string, options: PublicOptions) {
   url.searchParams.set("public_ref", options.publicRef);
   const response = await fetch(url, {
     headers: {
+      ...(path === "/public/content/introductions" ? {"x-campus-service": "1"} : {}),
       accept: path.includes("/media/")
         ? "image/png, image/jpeg, image/webp, video/mp4"
         : "application/json",
+      ...(media?.range ? { range: media.range, "accept-encoding": "identity" } : {}),
     },
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(8000),
+    signal: media?.signal ?? AbortSignal.timeout(8000),
   });
-  if (!response.ok)
+  if (!response.ok && !(media?.range && response.status === 416)) {
+    void response.body?.cancel().catch(() => {});
     throw new PublicContentFailure(response.status === 404 ? 404 : 503);
+  }
   return response;
+}
+
+function rejectMedia(response: Response): never {
+  void response.body?.cancel().catch(() => {});
+  throw new PublicContentFailure(502);
+}
+
+function streamVideo(response: Response, length: number, headers: Headers, signal: AbortSignal) {
+  const declared = response.headers.get("content-length");
+  if (!response.body || !Number.isSafeInteger(length) || length < 1 || length > MAX_FILE ||
+    (declared !== null && declared !== String(length)) ||
+    (response.headers.get("content-encoding") ?? "identity") !== "identity") return rejectMedia(response);
+  headers.set("content-length", String(length));
+  let received = 0;
+  const stream = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      if (received > length) throw new Error("BODY_LIMIT");
+      controller.enqueue(chunk);
+    },
+    flush() {
+      if (received !== length) throw new Error("INCOMPLETE_BODY");
+    },
+  }), { signal });
+  return new Response(stream, { status: response.status, headers });
+}
+
+function partialVideo(
+  response: Response,
+  requested: string,
+  forwarded: string,
+  headers: Headers,
+  signal: AbortSignal,
+) {
+  const contentRange = response.headers.get("content-range") ?? "";
+  const match = /^bytes (?:\d{1,7}-\d{1,7}|\*)\/([1-9]\d{0,6})$/u.exec(contentRange);
+  const size = Number(match?.[1]);
+  if (!match || size > MAX_FILE) return rejectMedia(response);
+  const expected = parseCampusMediaRange(forwarded, size);
+  if (response.status === 416) {
+    if (expected || contentRange !== `bytes */${size}`) return rejectMedia(response);
+  } else if (!expected || contentRange !== `bytes ${expected.start}-${expected.end}/${size}`) {
+    return rejectMedia(response);
+  }
+  if (!expected || requested !== forwarded) {
+    void response.body?.cancel().catch(() => {});
+    headers.set("content-range", `bytes */${size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  headers.set("content-range", contentRange);
+  return streamVideo(response, expected.end - expected.start + 1, headers, signal);
 }
 async function publicActivities(
   options: PublicOptions,
@@ -501,19 +560,32 @@ export async function forwardWebsitePublicCampusContent(
     if (introductions) return json({ data: await publicIntroductions(options) });
     if (list)
       return json({ data: { activities: await publicActivities(options, path[2] === "activities-with-media") } });
+    const requested = image ? request.headers.get("range") : null;
+    // A one-byte probe checks publication and size without forwarding an invalid range.
+    const forwarded = requested === null || parseCampusMediaRange(requested, MAX_FILE)
+      ? requested : "bytes=0-0";
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
     const response = await publicRequest(
         introductionPhoto ? "/public/content/introductions/" + path[3] + "/photo" : "/public/content/media/" + path[3],
         options,
+        { range: forwarded, signal },
       ),
       mime = response.headers.get("content-type");
     const allowed = introductionPhoto ? ["image/png", "image/jpeg", "image/webp"] : ["image/png", "image/jpeg", "image/webp", "video/mp4"];
-    if (!mime || !allowed.includes(mime)) throw new PublicContentFailure(502);
+    if (!mime || !allowed.includes(mime)) return rejectMedia(response);
+    const headers = new Headers({ "content-type": mime, "x-content-type-options": "nosniff", "cache-control": "no-store" });
+    if (mime === "video/mp4") headers.set("accept-ranges", "bytes");
+    if (response.status === 206 || response.status === 416) {
+      if (mime !== "video/mp4" || requested === null || forwarded === null) return rejectMedia(response);
+      return partialVideo(response, requested, forwarded, headers, signal);
+    }
+    if (response.status !== 200 || response.headers.has("content-range")) return rejectMedia(response);
+    if (mime === "video/mp4" && requested === null && response.headers.has("content-length"))
+      return streamVideo(response, Number(response.headers.get("content-length")), headers, signal);
+    // Older upstreams return a full 200 even for ranges. Slice only after enforcing the file limit.
     const bytes = await bounded(response, MAX_FILE);
     if (!bytes.length) throw new PublicContentFailure(502);
-    const headers = new Headers({ "content-type": mime, "x-content-type-options": "nosniff", "cache-control": "no-store" });
     if (mime === "video/mp4") {
-      headers.set("accept-ranges", "bytes");
-      const requested = request.headers.get("range");
       if (requested !== null) {
         const range = parseCampusMediaRange(requested, bytes.length);
         if (!range) {

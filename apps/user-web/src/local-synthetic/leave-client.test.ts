@@ -13,10 +13,13 @@ const input = {
 };
 
 type ApiRow = {
+  student_display_ref?: string;
   id: string;
   student_id: string;
   start_date: string;
   end_date: string;
+  start_time?: string;
+  end_time?: string;
   reason_category: string;
   status: "SUBMITTED" | "RETURNED" | "CONFIRMED" | "WITHDRAWN";
   version: number;
@@ -91,6 +94,7 @@ function createApi() {
                 student_id: STUDENT_ID,
                 relationship: "GUARDIAN",
                 status: "ACTIVE",
+                student_display_ref:"模拟学生A",class_ref:"模拟一班",
                 source_application_id: "00000000-0000-4000-8000-000000000501",
                 version: 2,
                 approved_at: "2026-10-18T00:00:00.000Z",
@@ -105,7 +109,7 @@ function createApi() {
         return response(
           rows.map((row) => ({
             ...row,
-            student_display_ref: "模拟学生A",
+            student_display_ref: row.student_display_ref ?? "模拟学生A",
             updated_at: "2026-10-18T00:00:00.000Z",
             actions: row.status === "SUBMITTED" ? ["confirm", "return"] : [],
             ...(role === "staff" ? { class_ref: "模拟班级一" } : {}),
@@ -124,6 +128,8 @@ function createApi() {
           student_id: STUDENT_ID,
           start_date: String(value.start_date),
           end_date: String(value.end_date),
+          ...(typeof value.start_time === "string" && typeof value.end_time === "string"
+            ? {start_time:value.start_time,end_time:value.end_time} : {}),
           reason_category: String(value.reason_category),
           status: "SUBMITTED",
           version: 1,
@@ -145,6 +151,13 @@ function createApi() {
         if (match[2] === "resubmit") {
           row.start_date = String(value.start_date);
           row.end_date = String(value.end_date);
+          if (typeof value.start_time === "string" && typeof value.end_time === "string") {
+            row.start_time = value.start_time;
+            row.end_time = value.end_time;
+          } else {
+            delete row.start_time;
+            delete row.end_time;
+          }
           row.reason_category = String(value.reason_category);
           row.status = "SUBMITTED";
           row.acknowledged = false;
@@ -176,6 +189,45 @@ function createApi() {
     },
   };
 }
+
+test("timed leave is same-day only, survives return and resubmission and remains visible at review", async () => {
+  const api = createApi(), baseUrl = "http://127.0.0.1:3000";
+  const parent = new LeaveClient({role:"parent",baseUrl,fetcher:api.fetcher("parent")});
+  const staff = new LeaveClient({role:"staff",baseUrl,fetcher:api.fetcher("staff")});
+  await parent.restore();
+  const timed = { ...input, bindingId:parent.snapshot.bindings[0]!.id, endDate:input.startDate,
+    startTime:"08:35", endTime:"11:10" };
+  for (const invalid of [{endDate:input.endDate}, {startTime:""}, {endTime:"24:00"}, {endTime:"08:35"}, {startTime:"12:00"}]) {
+    await parent.apply({...timed, ...invalid});
+  }
+  assert.equal(api.calls.filter(c => c.method === "POST").length,0);
+  await parent.apply(timed);
+  assert.equal(api.rows[0]?.start_time,"08:35");
+  await staff.restore();
+  assert.equal(staff.snapshot.requests[0]?.endTime, "11:10");
+  await staff.review(LEAVE_ID, 1, "return");
+  await parent.refresh();
+  assert.equal(parent.snapshot.requests[0]?.startTime,"08:35");
+  await parent.resubmit(LEAVE_ID,2,{ ...timed, startTime:"09:15" });
+  await staff.refresh();
+  assert.equal(staff.snapshot.requests[0]?.startTime,"09:15");
+  await staff.review(LEAVE_ID,3,"confirm");
+  await parent.refresh();
+  assert.equal(parent.snapshot.requests[0]?.status,"CONFIRMED");
+  assert.equal(parent.snapshot.requests[0]?.endTime,"11:10");
+  delete api.rows[0]!.end_time;
+  await parent.refresh();
+  assert.equal(parent.snapshot.status,"ERROR");
+  delete api.rows[0]!.start_time;
+  api.rows[0]!.student_display_ref = "时段假 09:15–11:10 · 模拟学生";
+  await parent.refresh();
+  assert.equal(parent.snapshot.requests[0]?.startTime, "09:15");
+  assert.equal(parent.snapshot.requests[0]?.endTime, "11:10");
+  api.rows[0]!.student_display_ref = "时段假 11:10–09:15 · 模拟学生";
+  await parent.refresh();
+  assert.equal(parent.snapshot.status,"ERROR");
+  assert.equal(parent.snapshot.requests.length,0);
+});
 
 test("leave transport restricts to the same-origin invite proxy, exact roles, methods, and paths", async () => {
   const sent: string[] = [];
@@ -403,4 +455,113 @@ test("malformed leave response clears previously visible parent records", async 
   assert.equal(client.snapshot.status, "ERROR");
   assert.equal(client.snapshot.bindings.length, 0);
   assert.equal(client.snapshot.requests.length, 0);
+});
+
+test("leave choices follow active relationships, never positional indices or reused IDs", async () => {
+  const api = createApi();
+  const parent = api.fetcher("parent");
+  const relationship = (suffix: number, name: string, group: string) => ({
+    id: RELATION_ID.slice(0, -1) + suffix,
+    student_id: STUDENT_ID.slice(0, -1) + suffix,
+    status: "ACTIVE", student_display_ref: name, class_ref: group,
+  });
+  const a = relationship(1, "模拟甲", "模拟一班");
+  const b = relationship(2, "模拟乙", "模拟一班");
+  const c = relationship(3, "模拟乙", "模拟二班");
+  let active = [a, b, c];
+  const posts: unknown[] = [];
+  const client = new LeaveClient({
+    role: "parent", baseUrl: "http://127.0.0.1:3000",
+    fetcher: async (url, init) => {
+      if (String(url).endsWith("/guardian-relationships")) {
+        assert.equal(new Headers(init?.headers).get("x-guardian-display"),"1");
+        return Response.json({ data: active });
+      }
+      if (init?.method === "POST") {
+        posts.push(JSON.parse(String(init.body)).student_id);
+        return Response.json({}, { status: 409 });
+      }
+      return parent(url, init);
+    },
+  });
+  await client.restore();
+  const bindingId = client.snapshot.bindings[1]!.id;
+  active = [c, b];
+  await client.refresh();
+  assert.equal(client.snapshot.bindings[1]!.studentLabel, "模拟乙");
+  active = [b, c];
+  await client.refresh();
+  assert.equal(client.snapshot.bindings[0]!.id, bindingId);
+  assert.equal(client.snapshot.bindings[0]!.classLabel, "模拟一班");
+  await client.apply({ ...input, bindingId });
+  assert.deepEqual(posts, [b.student_id]);
+  assert.equal(client.snapshot.status, "READY");
+  assert.equal(client.snapshot.role, "parent");
+  assert.match(client.snapshot.message, /重叠/);
+  assert.ok(!JSON.stringify(client.snapshot).includes(b.id));
+  assert.ok(!JSON.stringify(client.snapshot).includes(b.student_id));
+  active = [c];
+  await client.refresh();
+  await client.apply({ ...input, bindingId });
+  active = [{ ...b, id: a.id }, { ...c, class_ref: b.class_ref }];
+  await client.refresh();
+  await client.apply({ ...input, bindingId });
+  await client.apply({ ...input, bindingId: client.snapshot.bindings[0]!.id });
+  active = [{ ...b, student_display_ref:"" }];
+  await client.refresh();
+  assert.equal(client.snapshot.bindings[0]?.selectable,false);
+  await client.apply({...input,bindingId:client.snapshot.bindings[0]!.id});
+  assert.deepEqual(posts, [b.student_id], "撤销绑定、缺称呼和同名同班都不能误提交");
+});
+
+test("a competing staff review reloads the pending list once without replaying the change", async () => {
+  const api = createApi();
+  const staff = api.fetcher("staff");
+  api.rows.push({ id: LEAVE_ID, student_id: STUDENT_ID, start_date: input.startDate,
+    end_date: input.endDate, reason_category: input.reason, status: "SUBMITTED", version: 1, acknowledged: false });
+  let posts = 0;
+  const client = new LeaveClient({
+    role: "staff", baseUrl: "http://127.0.0.1:3000",
+    fetcher: async (url, init) => {
+      if (init?.method !== "POST") return staff(url, init);
+      posts++;
+      api.rows.length = 0;
+      return Response.json({}, { status: 409 });
+    },
+  });
+  await client.restore();
+  await client.review(LEAVE_ID, 1, "confirm");
+  assert.equal(posts, 1);
+  assert.equal(client.snapshot.status, "READY");
+  assert.match(client.snapshot.message, /已处理/);
+  assert.deepEqual(client.snapshot.requests, []);
+});
+
+test("temporary leave failures permit retry and expired or denied sessions clear all records", async () => {
+  for (const status of [401, 403]) {
+    const api = createApi();
+    const parent = api.fetcher("parent");
+    let failure = 0;
+    const client = new LeaveClient({
+      role: "parent", baseUrl: "http://127.0.0.1:3000",
+      fetcher: async (url, init) =>
+        failure ? Response.json({}, { status: failure }) : parent(url, init),
+    });
+    await client.restore();
+    const bindingId = client.snapshot.bindings[0]!.id;
+    failure = 503;
+    await client.apply({ ...input, bindingId });
+    assert.equal(client.snapshot.status, "ERROR");
+    assert.equal(client.snapshot.role, "parent");
+    failure = 0;
+    await client.refresh();
+    assert.equal(client.snapshot.status, "READY");
+    assert.equal(client.snapshot.bindings[0]!.id, bindingId);
+    failure = status;
+    await client.refresh();
+    assert.equal(client.snapshot.status, status === 403 ? "DENIED" : "IDLE");
+    assert.equal(client.snapshot.role, null);
+    assert.deepEqual(client.snapshot.requests, []);
+    assert.deepEqual(client.snapshot.bindings, []);
+  }
 });

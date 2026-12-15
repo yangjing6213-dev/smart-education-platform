@@ -1,3 +1,5 @@
+import { knownDbConflict } from "../transaction-conflict.js";
+import { canDepart, hasLeaveConflict, isValidTime, shanghaiParts } from "../attendance/service-day.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { createHash, randomBytes } from "node:crypto";
 import type {
@@ -41,7 +43,6 @@ type PickupCredentialRow = Prisma.PickupCredentialGetPayload<{
 }>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 function verifiedName(row: Pick<RelationshipRow, "guardian">) {
   return row.guardian.inviteAuthAccount?.displayName.trim() || undefined;
 }
@@ -82,23 +83,6 @@ function validDate(value: unknown): value is string {
 
 function dateOrdinal(value: string): number {
   return Date.parse(`${value}T00:00:00.000Z`);
-}
-
-function shanghaiParts(value: Date): { readonly date: string; readonly time: string } {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(value);
-  const values = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]));
-  return {
-    date: `${values.year}-${values.month}-${values.day}`,
-    time: `${values.hour}:${values.minute}`,
-  };
 }
 
 function dateOnly(value: Date): string {
@@ -227,9 +211,9 @@ function operationInput(value: unknown): PickupInput {
     endDate < startDate ||
     dateOrdinal(endDate) - dateOrdinal(startDate) > 90 * 86_400_000 ||
     typeof startTime !== "string" ||
-    !TIME.test(startTime) ||
+    !isValidTime(startTime) ||
     typeof endTime !== "string" ||
-    !TIME.test(endTime) ||
+    !isValidTime(endTime) ||
     startTime > endTime ||
     (type === "TEMPORARY" && startDate !== endDate)
   )
@@ -482,6 +466,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       if (consumed.count !== 1) throw conflict();
 
       const currentTime = shanghaiParts(now).time;
+      const leaveOverlap = await hasLeaveConflict(database, attendance, attendance.arrivalTime, currentTime);
       const updatedAttendance = await database.attendanceRecord.updateMany({
         where: {
           tenantId: context.tenantId,
@@ -490,6 +475,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
           studentId: attendance.studentId,
           serviceDate: attendance.serviceDate,
           status: "ARRIVED",
+          arrivalTime: attendance.arrivalTime,
           version: attendance.version,
           corrections: { none: { status: "PENDING" } },
           pickupRecords: { none: {} },
@@ -497,6 +483,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         data: {
           status: "DEPARTED",
           departureTime: currentTime,
+          leaveOverlap,
           version: { increment: 1 },
           updatedByMembershipId: checkedByMembershipId,
           updatedAt: now,
@@ -513,6 +500,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
           status: "DEPARTED",
           arrivalTime: attendance.arrivalTime,
           departureTime: currentTime,
+          leaveOverlap,
           corrected: attendance.corrected,
           action: "DEPARTED",
           updatedByMembershipId: checkedByMembershipId,
@@ -671,7 +659,8 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     });
     if (!relationship) throw conflict();
 
-    const serviceDate = new Date(`${shanghaiParts(now).date}T00:00:00.000Z`);
+    const current = shanghaiParts(now);
+    const serviceDate = new Date(`${current.date}T00:00:00.000Z`);
     const attendance = await database.attendanceRecord.findFirst({
       where: {
         tenantId: context.tenantId,
@@ -682,7 +671,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         corrections: { none: { status: "PENDING" } },
       },
     });
-    if (!attendance) throw conflict();
+    if (!attendance || !canDepart(attendance.arrivalTime, current.time)) throw conflict();
     const pickupRecord = await database.pickupRecord.findFirst({
       where: {
         tenantId: context.tenantId,
@@ -700,7 +689,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     return this.prisma
       .$transaction(operation, { isolationLevel: "Serializable" })
       .catch((error: unknown) => {
-        if (isRecord(error) && (error.code === "P2002" || error.code === "P2034")) throw conflict();
+        if (knownDbConflict(error)) throw conflict();
         throw error;
       });
   }

@@ -1,3 +1,4 @@
+import { knownDbConflict } from "../transaction-conflict.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
   DEFAULT_ATTENDANCE_RADIUS_M,
@@ -160,18 +161,6 @@ async function saveFact(tx: Tx, c: TeacherAttendanceContext, plan: Planned, date
   await tx.$executeRaw`INSERT INTO teacher_attendance_facts(tenant_id,campus_id,teacher_id,day,slot,rule_id,definition)
     VALUES(${c.tenant}::uuid,${plan.rule.campus_id}::uuid,${c.actor}::uuid,${date}::date,${plan.row.slot},${plan.rule.id}::uuid,${JSON.stringify(definition)}::jsonb)
     ON CONFLICT(tenant_id,teacher_id,day,slot) DO NOTHING`;
-}
-function knownDbConflict(e: unknown) {
-  if (!e || typeof e !== "object" || !("code" in e)) return false;
-  if (e.code === "P2034" || e.code === "P2002") return true;
-  return (
-    e.code === "P2010" &&
-    "meta" in e &&
-    !!e.meta &&
-    typeof e.meta === "object" &&
-    "code" in e.meta &&
-    ["23505", "40001", "40P01"].includes(String(e.meta.code))
-  );
 }
 export class TeacherAttendanceService {
   constructor(

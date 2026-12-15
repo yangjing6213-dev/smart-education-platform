@@ -1216,6 +1216,7 @@ model AttendanceRecord {
   arrivalTime             String?                            @map("arrival_time") @db.VarChar(5)
   departureTime           String?                            @map("departure_time") @db.VarChar(5)
   corrected               Boolean                            @default(false)
+  leaveOverlap            Boolean @default(false) @map("leave_overlap")
   version                 Int                                @default(1)
   recordedByMembershipId  String                             @map("recorded_by_membership_id") @db.Uuid
   updatedByMembershipId   String                             @map("updated_by_membership_id") @db.Uuid
@@ -1245,6 +1246,7 @@ model AttendanceRecordRevision {
   arrivalTime           String?                  @map("arrival_time") @db.VarChar(5)
   departureTime         String?                  @map("departure_time") @db.VarChar(5)
   corrected             Boolean
+  leaveOverlap          Boolean @default(false) @map("leave_overlap")
   action                AttendanceRevisionAction
   updatedByMembershipId String                   @map("updated_by_membership_id") @db.Uuid
   updatedAt             DateTime                 @map("updated_at") @db.Timestamptz(6)
@@ -1434,6 +1436,8 @@ model LeaveRequest {
   requesterUserId        String                 @map("requester_user_id") @db.Uuid
   startDate              DateTime               @map("start_date") @db.Date
   endDate                DateTime               @map("end_date") @db.Date
+  startTime              String?                @map("start_time") @db.VarChar(5)
+  endTime                String?                @map("end_time") @db.VarChar(5)
   reasonCategory         LeaveReasonCategory    @map("reason_category")
   status                 LeaveRequestStatus     @default(SUBMITTED)
   version                Int                    @default(1)
@@ -1459,6 +1463,8 @@ model LeaveRequestRevision {
   version               Int
   startDate             DateTime            @map("start_date") @db.Date
   endDate               DateTime            @map("end_date") @db.Date
+  startTime             String?             @map("start_time") @db.VarChar(5)
+  endTime               String?             @map("end_time") @db.VarChar(5)
   reasonCategory        LeaveReasonCategory @map("reason_category")
   status                LeaveRequestStatus  @map("status")
   acknowledged          Boolean             @map("acknowledged")

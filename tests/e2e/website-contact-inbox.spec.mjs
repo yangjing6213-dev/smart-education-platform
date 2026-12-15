@@ -1,15 +1,13 @@
+/* global document, sessionStorage, localStorage, innerWidth */
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import process from "node:process";
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:net";
-import { setTimeout as delay } from "node:timers/promises";
-import { promisify } from "node:util";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
 import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
-const execute = promisify(execFile);
+import { localProductionSite } from "./helpers/organization-licensing-site.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
@@ -25,74 +23,6 @@ const { PrismaClient } = await import(browserApiModuleUrl(root, "generated/prism
 const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
 const { resolvePublicCampusScope } = await import(browserApiModuleUrl(root, "nest/public-campus-scope.js"));
 const { PrismaWebContactOperations } = await import(browserApiModuleUrl(root, "nest/web-contact.module.js"));
-
-async function startTestSite(t, app, apiOrigin) {
-  const probe = createServer();
-  await new Promise((ok, fail) => probe.listen(0, "127.0.0.1", ok).once("error", fail));
-  const port = probe.address().port;
-  await new Promise((ok) => probe.close(ok));
-  const appRoot = resolve(root, "apps", app);
-  const admin = app === "admin-web";
-  const origin = "http://127.0.0.1:" + port;
-  const child = spawn(process.execPath, [
-    resolve(appRoot, "node_modules/next/dist/bin/next"),
-    admin ? "dev" : "start",
-    ...(admin ? ["--webpack"] : []),
-    "--hostname", "127.0.0.1", "--port", String(port),
-  ], {
-    cwd: appRoot,
-    env: {
-      ...process.env,
-      NODE_ENV: admin ? "development" : "production",
-      TASK20_NEXT_DIST_DIR: ".next-rc-" + batch + (admin ? "-admin-web-contact-dev" : "-user-web"),
-      TASK20_NEXT_TSCONFIG: "../../artifacts/rc-" + batch + "/run/" + app + ".next.tsconfig.json",
-      TASK20_ADMIN_NEXT_TSCONFIG: "../../artifacts/rc-" + batch + "/run/admin-web.next.tsconfig.json",
-      USER_WEB_LOCAL_PREVIEW: "true",
-      USER_WEB_LOCAL_NEST_API: apiOrigin,
-      ADMIN_WEB_LOCAL_NEST_API: apiOrigin,
-      USER_WEB_NEST_API_BASE_URL: "",
-      ADMIN_WEB_NEST_API_BASE_URL: "",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  });
-  const childClosed = new Promise((ok) => child.once("close", ok));
-  let bytes = 0;
-  child.stdout.on("data", (data) => { bytes += data.length; });
-  child.stderr.on("data", (data) => { bytes += data.length; });
-  t.after(async () => {
-    if (child.exitCode !== null) return;
-    if (process.platform === "win32") {
-      try {
-        await execute("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
-      } catch (error) {
-        // Windows can report 255 when a descendant exits during tree shutdown.
-        const closed = await Promise.race([childClosed.then(() => true), delay(5_000).then(() => false)]);
-        if (error.code !== 255 || !closed) throw error;
-        const stopped = createServer();
-        await new Promise((ok, fail) => stopped.listen(port, "127.0.0.1", ok).once("error", fail));
-        await new Promise((ok) => stopped.close(ok));
-      }
-    } else {
-      child.kill();
-    }
-    await childClosed;
-  });
-  for (let count = 0; count < 120 && child.exitCode === null; count += 1) {
-    try {
-      const response = await fetch(origin + (admin ? "/admin/login" : "/"), { signal: AbortSignal.timeout(1500) });
-      if (response.ok) {
-        await response.body?.cancel();
-        return origin;
-      }
-      await response.body?.cancel();
-    } catch {
-      // Wait for the local candidate's listener.
-    }
-    await delay(200);
-  }
-  throw new Error(app + " local test app did not become ready (output bytes=" + bytes + ")");
-}
 
 test("a visitor submission reaches the authorized administrator and is isolated by role and campus", { timeout: 120_000 }, async (t) => {
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: config.href }) });
@@ -136,11 +66,29 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     },
   });
   t.after(() => api.close());
+  // Only the organization shell and empty public directory are fixture responses.
+  // Authenticated identity, contact submission, listing and changes use the Nest routes.
+  const organization = { id: tenantId, slug: "synthetic-a1646-visitor", name: "合成网站机构", publicRef };
+  api.use((request, response, next) => {
+    if (request.method !== "GET") return next();
+    if (request.url === "/licensing/public-entry")
+      return response.json({ data: { ...organization, available: true, brand: {} } });
+    if (request.url === "/public/content/introductions?public_ref=" + publicRef)
+      return response.json({ data: [] });
+    if (!["/licensing/context", "/licensing/status"].includes(request.url)) return next();
+    if (request.headers.authorization !== "Bearer " + ownerToken) return response.sendStatus(401);
+    if (request.url === "/licensing/context")
+      return response.json({ data: { owner: false, selectedId: tenantId,
+        organizations: [{ ...organization, role: "INSTITUTION_ADMIN" }] } });
+    if (request.headers["x-organization-selection"] !== tenantId) return response.sendStatus(403);
+    return response.json({ data: { organizationId: tenantId, name: organization.name, status: "ACTIVE", brand: {} } });
+  });
   await api.listen(0, "127.0.0.1");
   const apiOrigin = "http://127.0.0.1:" + api.getHttpServer().address().port;
-  process.env.PUBLIC_CAMPUS_REF = publicRef;
-  process.env.PUBLIC_API_BASE_URL = apiOrigin;
-  const [baseUrl, adminBaseUrl] = await Promise.all([startTestSite(t, "user-web", apiOrigin), startTestSite(t, "admin-web", apiOrigin)]);
+  const baseUrl = await localProductionSite(t, apiOrigin, publicRef, {
+    distDirs: { user: ".next-rc-" + batch + "-user-web", admin: ".next-rc-" + batch + "-admin-web" },
+  });
+  const adminBaseUrl = baseUrl;
   const browser = await chromium.launch({ headless: true, executablePath: process.env.USER_WEB_BROWSER });
   t.after(() => browser.close());
   const context = await browser.newContext();
@@ -156,7 +104,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await page.getByRole("button", { name: "打开主导航" }).click();
   assert.deepEqual(await page.locator("#site-navigation a").allTextContents(),
     ["首页", "学园介绍", "服务方向", "联系我们", "账号登录"]);
-  await page.getByRole("link", { name: "学园介绍", exact: true }).click();
+  await page.locator("#site-navigation").getByRole("link", { name: "学园介绍", exact: true }).click();
   const breadcrumb = page.getByRole("navigation", { name: "当前位置" });
   assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "学园介绍");
   await breadcrumb.getByRole("link", { name: "首页" }).click();
@@ -175,9 +123,17 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "ACCEPTED");
   assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "LIMITED");
 
-  await page.goto(baseUrl + "/web/visitor/contact");
+  const campus = home.locator(".campus-choice select");
+  await campus.waitFor();
+  assert.equal(await campus.getAttribute("disabled"), null);
+  assert.ok((await campus.locator("option").allTextContents()).includes("四小校区"),
+    "An empty public directory should still offer the configured campus fallback.");
+  await campus.selectOption({ label: "四小校区" });
+  t.diagnostic("Visitor navigation, deduplication, rate limit and public campus selection verified.");
+  await home.locator(".campus-choice").getByRole("link", { name: "预约咨询" }).click();
   await page.getByRole("heading", { name: "想进一步了解同芯？", exact: true }).waitFor();
   const form = page.locator("[data-contact-intent-form]");
+  await page.waitForFunction(() => document.querySelector("[name=contactCampus]")?.value === "四小校区");
   assert.deepEqual(await form.getByLabel("想了解的方向（选填）").locator("option").allTextContents(),
     ["请选择", "课后托管", "教师团队", "一日流程", "费用咨询", "管理形式", "教育形式", "其他"]);
 
@@ -185,7 +141,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await form.getByLabel("手机号码").fill("19900000000");
   await form.getByLabel("想了解的方向（选填）").selectOption("care");
   await form.getByRole("checkbox").check();
-  await form.getByRole("button", { name: "提交", exact: true }).click();
+  await form.getByRole("button", { name: "请老师回电", exact: true }).click();
   await form.getByRole("status").filter({ hasText: "已提交。" }).waitFor();
   assert.equal(await form.getByLabel("联系人", { exact: true }).inputValue(), "");
   assert.equal(await page.evaluate(() => sessionStorage.length + localStorage.length), 0);
@@ -197,7 +153,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     await form.getByRole("checkbox").check();
     const sent = page.waitForResponse(response =>
       response.url().endsWith("/api-local/public/contact-requests") && response.request().method() === "POST");
-    await form.getByRole("button", { name: "提交", exact: true }).click();
+    await form.getByRole("button", { name: "请老师回电", exact: true }).click();
     assert.equal((await sent).status(), 201, topic);
     await form.getByRole("status").filter({ hasText: "已提交。" }).waitFor();
     const record = (await operations.list([scope])).find(message => message.contact_name === "合成新增方向" + index);
@@ -206,12 +162,27 @@ test("a visitor submission reaches the authorized administrator and is isolated 
 
   const guestInbox = await context.request.get(adminBaseUrl + "/api/admin/contact-inbox");
   assert.equal(guestInbox.status(), 401);
-  await context.addCookies([{ name: "student_care_admin_session", value: ownerToken, url: adminBaseUrl }]);
+  t.diagnostic("One selected-campus inquiry, four additional topic submissions and anonymous denial verified.");
+  await context.addCookies([
+    { name: "student_care_session", value: ownerToken, url: adminBaseUrl, httpOnly: true },
+    { name: "student_care_org", value: tenantId, url: adminBaseUrl, httpOnly: true },
+  ]);
   await page.goto(adminBaseUrl + "/admin/institution");
+  assert.equal(new URL(page.url()).pathname, "/admin/institution");
   const trigger = page.getByRole("button", { name: "站内信息", exact: true });
   await trigger.click();
   const inbox = page.getByRole("dialog", { name: "站内信息" });
   await inbox.getByText("合成移动端联系", { exact: true }).waitFor();
+  const item = inbox.getByRole("listitem").filter({ hasText: "合成移动端联系" });
+  await item.getByText(/意向校区 四小校区/).waitFor();
+  await item.getByRole("button", { name: "认领", exact: true }).click();
+  await item.getByRole("button", { name: "标记已联系", exact: true }).click();
+  await item.getByText(/已联系.*由我跟进/).waitFor();
+  const updated = (await operations.list([scope], actorId)).find(row => row.contact_name === "合成移动端联系");
+  assert.equal(updated?.status, "CONTACTED");
+  assert.equal(updated.owner, "SELF");
+  assert.equal(updated.version, 3);
+  t.diagnostic("Administrator claim and contact actions confirmed by a separate database read.");
   for (const [index, label] of ["费用咨询", "管理形式", "教育形式", "其他"].entries()) {
     const message = inbox.getByText("合成新增方向" + index, { exact: true }).locator("..");
     await message.waitFor();
@@ -226,11 +197,18 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   assert.equal(await trigger.evaluate((button) => button === document.activeElement), true);
 
   for (const [token, expected] of [[otherToken, 200], [parentToken, 403]]) {
-    await context.addCookies([{ name: "student_care_admin_session", value: token, url: adminBaseUrl }]);
+    await context.addCookies([{ name: "student_care_session", value: token, url: adminBaseUrl, httpOnly: true }]);
     const response = await context.request.get(adminBaseUrl + "/api/admin/contact-inbox");
     assert.equal(response.status(), expected);
     const body = await response.json();
     if (expected === 200) assert.deepEqual(body.data.messages, []);
     else assert.equal(body.data, undefined);
+    const forbidden = await context.request.post(adminBaseUrl + "/api/admin/contact-inbox", {
+      headers: { origin: adminBaseUrl },
+      data: { key: updated.key, version: updated.version, action: "CLOSED" },
+    });
+    assert.equal(forbidden.status(), expected === 200 ? 409 : 403);
   }
+  assert.equal((await operations.list([scope], actorId)).find(row => row.key === updated.key)?.status, "CONTACTED");
+  t.diagnostic("Other-campus and parent accounts denied access to the inquiry and its updates.");
 });

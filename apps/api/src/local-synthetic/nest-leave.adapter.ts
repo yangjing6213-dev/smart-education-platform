@@ -31,6 +31,7 @@ function parentProjection(row: LocalLeaveView): LeaveRequestParentProjection {
     student_display_ref: row.studentLabel,
     start_date: row.startDate,
     end_date: row.endDate,
+    ...(row.startTime && row.endTime ? { start_time: row.startTime, end_time: row.endTime } : {}),
     reason_category: row.reason,
     status: row.status,
     version: row.version,
@@ -134,6 +135,8 @@ export class LocalSyntheticNestLeaveAdapter implements LeaveOperations {
         bindingId: binding.id,
         startDate: input.start_date,
         endDate: input.end_date,
+        startTime: input.start_time,
+        endTime: input.end_time,
         reason: input.reason_category,
       });
       return parentProjection(row);
@@ -148,11 +151,16 @@ export class LocalSyntheticNestLeaveAdapter implements LeaveOperations {
     return this.execute(() => {
       const member = this.member(context, "leave:apply");
       if (!member) throw new LocalError(403, "UNAVAILABLE");
+      if (context.legacyDayOnly && !input.start_time && this.service.leave(member, requestId).startTime) {
+        throw new LocalError(409, "STATE_CONFLICT");
+      }
       return parentProjection(
         this.service.resubmitLeave(member, requestId, {
           version: input.version,
           startDate: input.start_date,
           endDate: input.end_date,
+          startTime: input.start_time,
+          endTime: input.end_time,
           reason: input.reason_category,
         }),
       );

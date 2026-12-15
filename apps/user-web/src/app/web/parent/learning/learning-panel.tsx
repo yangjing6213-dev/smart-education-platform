@@ -16,6 +16,9 @@ const initialSnapshot: ParentLearningSnapshot = {
   parentSummary: [],
   parentSummaryUpdatedAt: null,
 };
+const receiptTime = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai", dateStyle: "medium", timeStyle: "short",
+});
 
 export function ParentLearningPanel() {
   const clientRef = useRef<ParentLearningInviteClient | null>(null);
@@ -231,6 +234,21 @@ export function ParentLearningPanel() {
                       {control.contactStatus === "RECORDED_LOCAL" ? "已记录联系意向" : "联系教师"}
                     </button>
                   </div>
+                  {control.contactStatus === "RECORDED_LOCAL" && !control.contactReceipts?.length &&
+                    <p>学习支持授权有效时，可在这里查看办结回执。</p>}
+                  {control.contactReceipts?.length ? (
+                    <details data-contact-receipts>
+                      <summary>已办结的联系请求（最近 {control.contactReceipts.length} 条）</summary>
+                      <ul>
+                        {control.contactReceipts.map(({ requestedAt, resolvedAt }) => (
+                          <li key={requestedAt + resolvedAt}>
+                            <time dateTime={requestedAt}>{receiptTime.format(new Date(requestedAt))}</time> 发起，
+                            <time dateTime={resolvedAt}>{receiptTime.format(new Date(resolvedAt))}</time> 老师已办结
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : null}
                 </section>
               </article>
             );

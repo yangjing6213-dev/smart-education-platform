@@ -67,6 +67,7 @@ test("monthly route preserves every existing route and provides a permission-gat
     "staff/care-record",
     "staff/daily-report",
     "staff/leave",
+    "staff/notices",
     "staff/health-report",
   ];
   assert.deepEqual(

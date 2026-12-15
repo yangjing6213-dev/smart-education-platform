@@ -198,6 +198,17 @@ export async function forwardWebsiteCampus(
       const payload: unknown = await upstream.json(),
         identity = resolveWebsiteIdentity(directoryObject(payload) ? payload.data : undefined);
       if (identity?.role !== role) return fail(403);
+      if (role !== "parent" && directoryObject(payload) && directoryObject(payload.data)) {
+        // Browser draft namespace only. Authorization still comes from /me and the directory service.
+        const scope = JSON.stringify([role, payload.data.actor_id, headers.get("x-organization-selection"), headers.get("x-campus-selection")]);
+        const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(scope));
+        const draft = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+        const expected = request.headers.get("x-directory-draft");
+        if (expected !== null && expected !== draft) {
+          return json({error:{message:"账号或校区已切换，请刷新名单后重新核对。"}},409);
+        }
+        if (!write && !tail.length) responseHeaders.set("x-directory-draft", draft);
+      }
     }
     const target = new URL(
       catalog
@@ -248,7 +259,7 @@ export async function forwardWebsiteCampus(
       : classList
         ? parseDirectoryClassList(payload.data)
         : parseDirectoryPayload(payload.data);
-    return data ? json({ data }) : fail(502);
+    return data ? json({ data }, 200, responseHeaders) : fail(502);
   } catch {
     return fail(503);
   }

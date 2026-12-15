@@ -302,6 +302,9 @@ export class InviteSession {
         (options.method === "POST" && path === "/staff/pickup/credentials/preview")) {
       headers["x-pickup-contract"] = "2";
     }
+    if (options.method === "GET" && path === "/parent/learning") headers["x-contact-receipts"] = "1";
+    if (/^\/(parent|staff)\/leave-requests(?:\/|$)/.test(path)) headers["x-leave-intervals"] = "1";
+    if (path.split("?")[0] === "/staff/learning-review") headers["x-learning-queue"] = "1";
     if (options.organizationId) headers["x-organization-selection"] = options.organizationId;
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
     const response = await this.request(new URL(path, this.baseUrl).toString(), {
@@ -349,7 +352,8 @@ export class InviteSession {
     const accounts = /^\/identity\/managed-accounts(?:\/([a-z0-9-]+)\/status)?\?tenant_id=([a-z0-9-]+)$/iu.exec(path);
     const managedAccounts = Boolean(accounts && directoryUuid(accounts[2]) &&
       (accounts[1] ? method === "PATCH" && directoryUuid(accounts[1]) : method === "GET"));
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    const guardianDisplay = method === "GET" && path === "/guardian-relationships?include=display";
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const epoch = this.organizations?.generation;
     this.organizations?.guard(path);
@@ -521,25 +525,27 @@ export class InviteSession {
   }
 
   public bindOrganizationPage() {
-    const session=this, epoch=this.organizations?.generation;
-    const valid=()=>session.organizations?.generation===epoch;
+    const readSession = () => this.snapshot;
+    const readOrganization = () => this.organizations?.state;
+    const epoch=this.organizations?.generation;
+    const valid=()=>this.organizations?.generation===epoch;
     const guarded=<T>(run:()=>Promise<T>):Promise<T>=>{
       if (!valid()) return Promise.reject(new Error("机构已切换，请重新进入页面。"));
       return run().then(value=>{if(!valid())throw new Error("机构已切换。");return value;});
     };
     return {
-      get snapshot(){return valid()?session.snapshot:signedOut("机构已变化。");},
-      get organization(){return valid()?session.organizations?.state:undefined;},
-      restore:()=>valid()?session.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
-      logout:()=>guarded(()=>session.logout()),
-      getAuthenticated:(path:string)=>guarded(()=>session.getAuthenticated(path)),
-      postAuthenticated:(path:string,data:unknown)=>guarded(()=>session.postAuthenticated(path,data)),
-      patchAuthenticated:(path:string,data:unknown)=>guarded(()=>session.patchAuthenticated(path,data)),
-      postPhotoAuthenticated:(path:string,bytes:ArrayBuffer,version:number)=>guarded(()=>session.postPhotoAuthenticated(path,bytes,version)),
-      saveCredentialPhoto:(...args:Parameters<InviteSession["saveCredentialPhoto"]>)=>guarded(()=>session.saveCredentialPhoto(...args)),
-      campusFileCommand:(...args:Parameters<InviteSession["campusFileCommand"]>)=>guarded(()=>session.campusFileCommand(...args)),
-      postCampusFilePart:(...args:Parameters<InviteSession["postCampusFilePart"]>)=>guarded(()=>session.postCampusFilePart(...args)),
-      downloadCampusFile:(...args:Parameters<InviteSession["downloadCampusFile"]>)=>guarded(()=>session.downloadCampusFile(...args)),
+      get snapshot(){return valid()?readSession():signedOut("机构已变化。");},
+      get organization(){return valid()?readOrganization():undefined;},
+      restore:()=>valid()?this.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
+      logout:()=>guarded(()=>this.logout()),
+      getAuthenticated:(path:string)=>guarded(()=>this.getAuthenticated(path)),
+      postAuthenticated:(path:string,data:unknown)=>guarded(()=>this.postAuthenticated(path,data)),
+      patchAuthenticated:(path:string,data:unknown)=>guarded(()=>this.patchAuthenticated(path,data)),
+      postPhotoAuthenticated:(path:string,bytes:ArrayBuffer,version:number)=>guarded(()=>this.postPhotoAuthenticated(path,bytes,version)),
+      saveCredentialPhoto:(...args:Parameters<InviteSession["saveCredentialPhoto"]>)=>guarded(()=>this.saveCredentialPhoto(...args)),
+      campusFileCommand:(...args:Parameters<InviteSession["campusFileCommand"]>)=>guarded(()=>this.campusFileCommand(...args)),
+      postCampusFilePart:(...args:Parameters<InviteSession["postCampusFilePart"]>)=>guarded(()=>this.postCampusFilePart(...args)),
+      downloadCampusFile:(...args:Parameters<InviteSession["downloadCampusFile"]>)=>guarded(()=>this.downloadCampusFile(...args)),
     };
   }
 

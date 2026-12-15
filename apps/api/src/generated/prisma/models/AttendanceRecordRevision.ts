@@ -43,6 +43,7 @@ export type AttendanceRecordRevisionMinAggregateOutputType = {
   arrivalTime: string | null
   departureTime: string | null
   corrected: boolean | null
+  leaveOverlap: boolean | null
   action: $Enums.AttendanceRevisionAction | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
@@ -57,6 +58,7 @@ export type AttendanceRecordRevisionMaxAggregateOutputType = {
   arrivalTime: string | null
   departureTime: string | null
   corrected: boolean | null
+  leaveOverlap: boolean | null
   action: $Enums.AttendanceRevisionAction | null
   updatedByMembershipId: string | null
   updatedAt: Date | null
@@ -71,6 +73,7 @@ export type AttendanceRecordRevisionCountAggregateOutputType = {
   arrivalTime: number
   departureTime: number
   corrected: number
+  leaveOverlap: number
   action: number
   updatedByMembershipId: number
   updatedAt: number
@@ -95,6 +98,7 @@ export type AttendanceRecordRevisionMinAggregateInputType = {
   arrivalTime?: true
   departureTime?: true
   corrected?: true
+  leaveOverlap?: true
   action?: true
   updatedByMembershipId?: true
   updatedAt?: true
@@ -109,6 +113,7 @@ export type AttendanceRecordRevisionMaxAggregateInputType = {
   arrivalTime?: true
   departureTime?: true
   corrected?: true
+  leaveOverlap?: true
   action?: true
   updatedByMembershipId?: true
   updatedAt?: true
@@ -123,6 +128,7 @@ export type AttendanceRecordRevisionCountAggregateInputType = {
   arrivalTime?: true
   departureTime?: true
   corrected?: true
+  leaveOverlap?: true
   action?: true
   updatedByMembershipId?: true
   updatedAt?: true
@@ -224,6 +230,7 @@ export type AttendanceRecordRevisionGroupByOutputType = {
   arrivalTime: string | null
   departureTime: string | null
   corrected: boolean
+  leaveOverlap: boolean
   action: $Enums.AttendanceRevisionAction
   updatedByMembershipId: string
   updatedAt: Date
@@ -261,6 +268,7 @@ export type AttendanceRecordRevisionWhereInput = {
   arrivalTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   departureTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   corrected?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
+  leaveOverlap?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
   action?: Prisma.EnumAttendanceRevisionActionFilter<"AttendanceRecordRevision"> | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.UuidFilter<"AttendanceRecordRevision"> | string
   updatedAt?: Prisma.DateTimeFilter<"AttendanceRecordRevision"> | Date | string
@@ -277,6 +285,7 @@ export type AttendanceRecordRevisionOrderByWithRelationInput = {
   arrivalTime?: Prisma.SortOrderInput | Prisma.SortOrder
   departureTime?: Prisma.SortOrderInput | Prisma.SortOrder
   corrected?: Prisma.SortOrder
+  leaveOverlap?: Prisma.SortOrder
   action?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -297,6 +306,7 @@ export type AttendanceRecordRevisionWhereUniqueInput = Prisma.AtLeast<{
   arrivalTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   departureTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   corrected?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
+  leaveOverlap?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
   action?: Prisma.EnumAttendanceRevisionActionFilter<"AttendanceRecordRevision"> | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.UuidFilter<"AttendanceRecordRevision"> | string
   updatedAt?: Prisma.DateTimeFilter<"AttendanceRecordRevision"> | Date | string
@@ -313,6 +323,7 @@ export type AttendanceRecordRevisionOrderByWithAggregationInput = {
   arrivalTime?: Prisma.SortOrderInput | Prisma.SortOrder
   departureTime?: Prisma.SortOrderInput | Prisma.SortOrder
   corrected?: Prisma.SortOrder
+  leaveOverlap?: Prisma.SortOrder
   action?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -335,6 +346,7 @@ export type AttendanceRecordRevisionScalarWhereWithAggregatesInput = {
   arrivalTime?: Prisma.StringNullableWithAggregatesFilter<"AttendanceRecordRevision"> | string | null
   departureTime?: Prisma.StringNullableWithAggregatesFilter<"AttendanceRecordRevision"> | string | null
   corrected?: Prisma.BoolWithAggregatesFilter<"AttendanceRecordRevision"> | boolean
+  leaveOverlap?: Prisma.BoolWithAggregatesFilter<"AttendanceRecordRevision"> | boolean
   action?: Prisma.EnumAttendanceRevisionActionWithAggregatesFilter<"AttendanceRecordRevision"> | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.UuidWithAggregatesFilter<"AttendanceRecordRevision"> | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"AttendanceRecordRevision"> | Date | string
@@ -346,6 +358,7 @@ export type AttendanceRecordRevisionCreateInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedAt: Date | string
   attendanceRecord: Prisma.AttendanceRecordCreateNestedOneWithoutRevisionsInput
@@ -361,6 +374,7 @@ export type AttendanceRecordRevisionUncheckedCreateInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedByMembershipId: string
   updatedAt: Date | string
@@ -372,6 +386,7 @@ export type AttendanceRecordRevisionUpdateInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attendanceRecord?: Prisma.AttendanceRecordUpdateOneRequiredWithoutRevisionsNestedInput
@@ -387,6 +402,7 @@ export type AttendanceRecordRevisionUncheckedUpdateInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -401,6 +417,7 @@ export type AttendanceRecordRevisionCreateManyInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedByMembershipId: string
   updatedAt: Date | string
@@ -412,6 +429,7 @@ export type AttendanceRecordRevisionUpdateManyMutationInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -425,6 +443,7 @@ export type AttendanceRecordRevisionUncheckedUpdateManyInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -456,6 +475,7 @@ export type AttendanceRecordRevisionCountOrderByAggregateInput = {
   arrivalTime?: Prisma.SortOrder
   departureTime?: Prisma.SortOrder
   corrected?: Prisma.SortOrder
+  leaveOverlap?: Prisma.SortOrder
   action?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -474,6 +494,7 @@ export type AttendanceRecordRevisionMaxOrderByAggregateInput = {
   arrivalTime?: Prisma.SortOrder
   departureTime?: Prisma.SortOrder
   corrected?: Prisma.SortOrder
+  leaveOverlap?: Prisma.SortOrder
   action?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -488,6 +509,7 @@ export type AttendanceRecordRevisionMinOrderByAggregateInput = {
   arrivalTime?: Prisma.SortOrder
   departureTime?: Prisma.SortOrder
   corrected?: Prisma.SortOrder
+  leaveOverlap?: Prisma.SortOrder
   action?: Prisma.SortOrder
   updatedByMembershipId?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -591,6 +613,7 @@ export type AttendanceRecordRevisionCreateWithoutUpdatedByInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedAt: Date | string
   attendanceRecord: Prisma.AttendanceRecordCreateNestedOneWithoutRevisionsInput
@@ -603,6 +626,7 @@ export type AttendanceRecordRevisionUncheckedCreateWithoutUpdatedByInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedAt: Date | string
 }
@@ -645,6 +669,7 @@ export type AttendanceRecordRevisionScalarWhereInput = {
   arrivalTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   departureTime?: Prisma.StringNullableFilter<"AttendanceRecordRevision"> | string | null
   corrected?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
+  leaveOverlap?: Prisma.BoolFilter<"AttendanceRecordRevision"> | boolean
   action?: Prisma.EnumAttendanceRevisionActionFilter<"AttendanceRecordRevision"> | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.UuidFilter<"AttendanceRecordRevision"> | string
   updatedAt?: Prisma.DateTimeFilter<"AttendanceRecordRevision"> | Date | string
@@ -656,6 +681,7 @@ export type AttendanceRecordRevisionCreateWithoutAttendanceRecordInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedAt: Date | string
   updatedBy: Prisma.MembershipCampusCreateNestedOneWithoutAttendanceRevisionsUpdatedInput
@@ -667,6 +693,7 @@ export type AttendanceRecordRevisionUncheckedCreateWithoutAttendanceRecordInput 
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedByMembershipId: string
   updatedAt: Date | string
@@ -705,6 +732,7 @@ export type AttendanceRecordRevisionCreateManyUpdatedByInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedAt: Date | string
 }
@@ -715,6 +743,7 @@ export type AttendanceRecordRevisionUpdateWithoutUpdatedByInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attendanceRecord?: Prisma.AttendanceRecordUpdateOneRequiredWithoutRevisionsNestedInput
@@ -727,6 +756,7 @@ export type AttendanceRecordRevisionUncheckedUpdateWithoutUpdatedByInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -738,6 +768,7 @@ export type AttendanceRecordRevisionUncheckedUpdateManyWithoutUpdatedByInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -748,6 +779,7 @@ export type AttendanceRecordRevisionCreateManyAttendanceRecordInput = {
   arrivalTime?: string | null
   departureTime?: string | null
   corrected: boolean
+  leaveOverlap?: boolean
   action: $Enums.AttendanceRevisionAction
   updatedByMembershipId: string
   updatedAt: Date | string
@@ -759,6 +791,7 @@ export type AttendanceRecordRevisionUpdateWithoutAttendanceRecordInput = {
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedBy?: Prisma.MembershipCampusUpdateOneRequiredWithoutAttendanceRevisionsUpdatedNestedInput
@@ -770,6 +803,7 @@ export type AttendanceRecordRevisionUncheckedUpdateWithoutAttendanceRecordInput 
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -781,6 +815,7 @@ export type AttendanceRecordRevisionUncheckedUpdateManyWithoutAttendanceRecordIn
   arrivalTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departureTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   corrected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaveOverlap?: Prisma.BoolFieldUpdateOperationsInput | boolean
   action?: Prisma.EnumAttendanceRevisionActionFieldUpdateOperationsInput | $Enums.AttendanceRevisionAction
   updatedByMembershipId?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -797,6 +832,7 @@ export type AttendanceRecordRevisionSelect<ExtArgs extends runtime.Types.Extensi
   arrivalTime?: boolean
   departureTime?: boolean
   corrected?: boolean
+  leaveOverlap?: boolean
   action?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
@@ -813,6 +849,7 @@ export type AttendanceRecordRevisionSelectCreateManyAndReturn<ExtArgs extends ru
   arrivalTime?: boolean
   departureTime?: boolean
   corrected?: boolean
+  leaveOverlap?: boolean
   action?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
@@ -829,6 +866,7 @@ export type AttendanceRecordRevisionSelectUpdateManyAndReturn<ExtArgs extends ru
   arrivalTime?: boolean
   departureTime?: boolean
   corrected?: boolean
+  leaveOverlap?: boolean
   action?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
@@ -845,12 +883,13 @@ export type AttendanceRecordRevisionSelectScalar = {
   arrivalTime?: boolean
   departureTime?: boolean
   corrected?: boolean
+  leaveOverlap?: boolean
   action?: boolean
   updatedByMembershipId?: boolean
   updatedAt?: boolean
 }
 
-export type AttendanceRecordRevisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "attendanceRecordId" | "version" | "status" | "arrivalTime" | "departureTime" | "corrected" | "action" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["attendanceRecordRevision"]>
+export type AttendanceRecordRevisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "attendanceRecordId" | "version" | "status" | "arrivalTime" | "departureTime" | "corrected" | "leaveOverlap" | "action" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["attendanceRecordRevision"]>
 export type AttendanceRecordRevisionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attendanceRecord?: boolean | Prisma.AttendanceRecordDefaultArgs<ExtArgs>
   updatedBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -879,6 +918,7 @@ export type $AttendanceRecordRevisionPayload<ExtArgs extends runtime.Types.Exten
     arrivalTime: string | null
     departureTime: string | null
     corrected: boolean
+    leaveOverlap: boolean
     action: $Enums.AttendanceRevisionAction
     updatedByMembershipId: string
     updatedAt: Date
@@ -1315,6 +1355,7 @@ export interface AttendanceRecordRevisionFieldRefs {
   readonly arrivalTime: Prisma.FieldRef<"AttendanceRecordRevision", 'String'>
   readonly departureTime: Prisma.FieldRef<"AttendanceRecordRevision", 'String'>
   readonly corrected: Prisma.FieldRef<"AttendanceRecordRevision", 'Boolean'>
+  readonly leaveOverlap: Prisma.FieldRef<"AttendanceRecordRevision", 'Boolean'>
   readonly action: Prisma.FieldRef<"AttendanceRecordRevision", 'AttendanceRevisionAction'>
   readonly updatedByMembershipId: Prisma.FieldRef<"AttendanceRecordRevision", 'String'>
   readonly updatedAt: Prisma.FieldRef<"AttendanceRecordRevision", 'DateTime'>

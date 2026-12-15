@@ -1,5 +1,5 @@
 import { fixtureRoleResponse, websiteRoleFixture, isIdentityRead } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
-/* global process, Request, Response */
+/* global process, Request, Response, URL, Headers */
 
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -166,6 +166,7 @@ test("parent binding routes are authenticated and the proxy forwards only the co
     forwarded.path = request.url;
     forwarded.method = request.method;
     forwarded.authorization = request.headers.authorization;
+    forwarded.receipts = request.headers["x-contact-receipts"];
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({
       data: request.url === "/consent-policies" ? governancePolicies() : [{ id: "synthetic" }],
@@ -217,6 +218,14 @@ test("parent binding routes are authenticated and the proxy forwards only the co
     assert.equal(forwarded.path, "/parent/learning");
     assert.equal(forwarded.method, "GET");
     assert.equal(forwarded.authorization, `Bearer ${sessionToken}`);
+    const invalidLearning = await GET(
+      new Request("http://127.0.0.1:3000/api-local/parent/learning", {
+        headers: { cookie: `student_care_local_session=${sessionToken}`, "x-contact-receipts": "1" },
+      }),
+      context(["parent", "learning"]),
+    );
+    assert.equal(invalidLearning.status, 502, "invalid receipt projection must never reach the parent");
+    assert.equal(forwarded.receipts, "1");
 
     const monthly = await GET(
       new Request("http://127.0.0.1:3000/api-local/parent/monthly-feedback", {

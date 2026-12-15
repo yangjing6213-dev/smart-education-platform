@@ -70,13 +70,22 @@ export function DirectoryPanel({
     [query, setQuery] = useState(""),
     [classFilter, setClassFilter] = useState(""),
     [editing, setEditing] = useState<DirectoryStudent>(),
+    [awaitingRoster, setAwaitingRoster] = useState(false),
     [phone, setPhone] = useState("");
+  const creating = useRef(false);
+  const savedDraft = useRef<{ key: string; id: string }>();
   const mounted = useRef(false),
     base = "/" + role + "/directory";
   async function load() {
     const next = parseDirectoryPayload(await inviteSession.getAuthenticated(base));
     if (!next) throw new Error("名单返回内容不正确。");
     if (mounted.current) {
+      const saved = savedDraft.current;
+      if (saved && next.students.some(student => student.id === saved.id)) {
+        if (Taro.getStorageSync(saved.key) === saved.id) Taro.removeStorageSync(saved.key);
+        savedDraft.current = undefined;
+        setAwaitingRoster(false);
+      }
       setData(next);
       setPhone(next.guardian_contact?.phone ?? "");
     }
@@ -109,6 +118,60 @@ export function DirectoryPanel({
       mounted.current = false;
     };
   }, [base]);
+  async function createStudent(value: DirectoryStudentInput) {
+    if (!data || role === "parent" || busy || creating.current || savedDraft.current) return false;
+    creating.current = true;
+    setBusy(true);
+    setMessage("");
+    let submitted = false, saved = false;
+    try {
+      const me = await inviteSession.getAuthenticated("/me");
+      if (!directoryObject(me) || !directoryUuid(me.actor_id)) throw new Error();
+      // Persist only the operation ID. Never put the student's details into device storage.
+      const key = ["student-create", data.campus.tenant_id, data.campus.id, role, me.actor_id].join("/");
+      const existing = Taro.getStorageSync(key);
+      if (existing && !directoryUuid(existing)) throw new Error();
+      if (!mounted.current) return false;
+      const previousSaved = existing && data.students.some(student => student.id === existing);
+      if (previousSaved) {
+        const answer = await Taro.showModal({
+          title: "上次新增已保存",
+          content: "名单中已有上次提交的学生。当前填写的是另一位学生吗？",
+          confirmText: "另建档案",
+          cancelText: "先核对",
+        });
+        if (!mounted.current || !answer.confirm) return false;
+      }
+      const id = existing && !previousSaved ? existing : await communityId();
+      if (!mounted.current || Taro.getStorageSync(key) !== existing) return false;
+      if (!existing || previousSaved) Taro.setStorageSync(key, id);
+      submitted = true;
+      const receipt = await inviteSession.postAuthenticated(base + "/students/" + id, value);
+      if (!directoryObject(receipt) || receipt.saved !== true) throw new Error();
+      saved = true;
+      if (!mounted.current) return true;
+      savedDraft.current = { key, id };
+      setAwaitingRoster(true);
+      await load();
+      if (mounted.current) setMessage(savedDraft.current
+        ? "资料已保存，名单尚未刷新，请刷新名单核对。"
+        : "学生资料已保存，名单已更新。");
+      return true;
+    } catch (error) {
+      if (!mounted.current) return saved;
+      const code = directoryObject(error) ? Number(error.statusCode) : 0;
+      if (code === 401 || code === 403) setData(undefined);
+      setMessage(saved ? "资料已保存，名单尚未刷新，请刷新名单核对。"
+        : code === 401 || code === 403 ? "请核对当前账号及校区权限。"
+        : code === 409 ? "资料与现有记录冲突，请刷新名单核对。"
+        : submitted ? "新增结果尚未确认，请先刷新名单。重试将沿用本次提交编号。"
+        : "暂时无法确认本次新增，请检查账号或设备存储后再试。");
+      return saved;
+    } finally {
+      creating.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
   async function save(path: string, value: unknown, successMessage = "已保存，相关名单已同步。") {
     if (busy) return false;
     setBusy(true);
@@ -207,7 +270,7 @@ export function DirectoryPanel({
         <Text className="mini-section-title">孩子资料</Text>
       )}
       <Text className="mini-status">{message}</Text>
-      {role !== "admin" ? (
+      {role !== "admin" || !data ? (
         <>
           <Button className="mini-refresh-button"
             disabled={busy}
@@ -316,10 +379,10 @@ export function DirectoryPanel({
                         </Text>
                         <Text>班级：{labels[s.class_ref] ?? s.class_ref}</Text>
                         <Text>
-                          年龄：{s.age ?? "未填写"}　性别：{GENDERS[s.gender]}
+                          年龄：{s.age ?? "未填写"}{"\u3000"}性别：{GENDERS[s.gender]}
                         </Text>
                         <Text>
-                          学校：{s.school || "未填写"}　年级：{s.grade || "未填写"}
+                          学校：{s.school || "未填写"}{"\u3000"}年级：{s.grade || "未填写"}
                         </Text>
                         <Text>类型：{CARE_TYPES[s.care_type]}</Text>
                         {s.contacts.map((c, i) => (
@@ -332,6 +395,7 @@ export function DirectoryPanel({
                           {s.bound_guardians
                             .map(
                               (g) =>
+                                (g.contact_order ? `监护人 ${g.contact_order} · ` : "") +
                                 g.name +
                                 (g.relation ? "（" + g.relation + "）" : "") +
                                 (g.phone ? " · " + g.phone : ""),
@@ -398,10 +462,11 @@ export function DirectoryPanel({
                       existing={!!editing}
                       classes={data.classes.map((c) => c.name)}
                       labels={labels}
-                      busy={busy}
+                      busy={busy || awaitingRoster}
                       save={async (value) => {
+                        if (!editing) return createStudent(value);
                         const ok = await save(
-                          "/students/" + (editing?.id ?? (await communityId())),
+                          "/students/" + editing.id,
                           value,
                         );
                         if (ok) setEditing(undefined);
@@ -1032,7 +1097,7 @@ function MiniTransfer({
   return (
     <View className="mini-community-row">
       <Text className="mini-section-title">变更班级</Text>
-      <Text>变更班级单独送审，其他资料请先保存。另一位审核人批准后生效。</Text>
+      <Text>转班最早次日由另一位负责人复核，批准后生效。跨日未离校或有待更正考勤时，请先由原班处理。其他资料请先保存。</Text>
       <Picker
         range={["请选择同校区班级", ...options.map((c) => c.display_name ?? c.name)]}
         value={Math.max(0, options.findIndex((c) => c.name === target) + 1)}
@@ -1049,7 +1114,7 @@ function MiniTransfer({
           void (async () => {
             const result = await Taro.showModal({
               title: "提交转班申请",
-              content: "确认目标班级后，将由另一位负责人审核。",
+              content: "请核对目标班级。转班最早次日由另一位负责人复核，批准后生效。",
               confirmText: "提交",
               cancelText: "取消",
             });

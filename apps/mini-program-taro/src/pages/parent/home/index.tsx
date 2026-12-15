@@ -105,6 +105,10 @@ function LearningControls({
   const [pending, setPending] = useState<"save" | "contact" | null>(null);
   const [feedback, setFeedback] = useState("");
   const active = useRef(false);
+  const [showReceipts, setShowReceipts] = useState(false);
+  const receipts = control.contactReceipts ?? [];
+  const localTime = (value: string) =>
+    new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
   const durations = [5, 10, 15];
   const hints = ["仅思路引导", "最多第 1 层提示", "最多第 2 层提示", "允许第 3 层讲解"];
 
@@ -223,10 +227,27 @@ function LearningControls({
           loading={pending === "contact"}
           onClick={() => void submit("contact")}
         >
-          {control.contactStatus === "RECORDED_LOCAL" ? "意向已记录" : "联系老师"}
+          {control.contactStatus === "RECORDED_LOCAL" ? "意向已记录" : receipts.length ? "再次联系老师" : "联系老师"}
         </Button>
       </View>
       {feedback ? <Text className="parent-muted">{feedback}</Text> : null}
+      {control.contactStatus === "RECORDED_LOCAL" && !receipts.length &&
+        <Text>学习支持授权有效时，可在这里查看办结回执。</Text>}
+      {receipts.length > 0 && <View>
+        <Text className="parent-control-label">联系回执 · 北京时间</Text>
+        {receipts.slice(0, showReceipts ? receipts.length : 1).map((receipt, index) => (
+          <View key={receipt.requestedAt + index}>
+            <Text className="parent-muted">申请于 {localTime(receipt.requestedAt)}</Text>
+            <Text className="parent-muted">老师已办结 {localTime(receipt.resolvedAt)}</Text>
+          </View>
+        ))}
+        {receipts.length > 1 && <Button
+          className="parent-button parent-button-secondary"
+          onClick={() => setShowReceipts(!showReceipts)}
+        >
+          {showReceipts ? "收起回执" : "查看最近 " + receipts.length + " 条回执"}
+        </Button>}
+      </View>}
     </View>
   );
 }

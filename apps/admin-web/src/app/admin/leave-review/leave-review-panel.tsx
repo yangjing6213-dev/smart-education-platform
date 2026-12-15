@@ -12,6 +12,8 @@ type LeaveRow = Readonly<{
   class_ref: string;
   start_date: string;
   end_date: string;
+  start_time?: string;
+  end_time?: string;
   reason_category: LeaveReason;
   acknowledged: boolean;
 }>;
@@ -50,6 +52,12 @@ function validDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+const clock = (v: unknown): v is string => typeof v === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(v);
+function leavePeriod(row: LeaveRow) {
+  return row.start_time ? row.start_date + " " + row.start_time + " 至 " + row.end_time + "（北京时间）"
+    : row.start_date + " 至 " + row.end_date;
+}
+
 function parseRows(value: unknown): readonly LeaveRow[] | undefined {
   if (!Array.isArray(value) || value.length > 200) return undefined;
   const rows = value.map((item): LeaveRow | undefined => {
@@ -69,6 +77,8 @@ function parseRows(value: unknown): readonly LeaveRow[] | undefined {
       !validDate(item.start_date) ||
       !validDate(item.end_date) ||
       item.start_date > item.end_date ||
+      (("start_time" in item || "end_time" in item) && (item.start_date !== item.end_date ||
+        !clock(item.start_time) || !clock(item.end_time) || item.start_time >= item.end_time)) ||
       (item.reason_category !== "FAMILY_ARRANGEMENT" &&
         item.reason_category !== "TEMPORARY_MATTER") ||
       typeof item.acknowledged !== "boolean"
@@ -82,6 +92,7 @@ function parseRows(value: unknown): readonly LeaveRow[] | undefined {
       class_ref: item.class_ref,
       start_date: item.start_date,
       end_date: item.end_date,
+      ...(clock(item.start_time) && clock(item.end_time) ? {start_time:item.start_time, end_time:item.end_time} : {}),
       reason_category: item.reason_category,
       acknowledged: item.acknowledged,
     };
@@ -151,7 +162,7 @@ export function LeaveReviewPanel() {
       const queueResponse = await fetch("/api/admin/staff/leave-requests", {
         cache: "no-store",
         credentials: "same-origin",
-        headers: { accept: "application/json" },
+        headers: { accept: "application/json", "x-leave-intervals":"1" },
       });
       if (!queueResponse.ok) {
         setSnapshot({
@@ -215,7 +226,7 @@ export function LeaveReviewPanel() {
           method: "POST",
           cache: "no-store",
           credentials: "same-origin",
-          headers: { accept: "application/json", "content-type": "application/json" },
+          headers: { accept: "application/json", "content-type": "application/json", "x-leave-intervals":"1" },
           body: JSON.stringify({ version: row.version, action }),
         },
       );
@@ -344,12 +355,12 @@ export function LeaveReviewPanel() {
                     </div>
                     <p>班级：{row.class_ref}</p>
                     <p>
-                      {row.start_date} 至 {row.end_date} · {REASONS[row.reason_category]}
+                      {leavePeriod(row)} · {REASONS[row.reason_category]}
                     </p>
                     <p>{row.acknowledged ? "家长已确认知悉" : "等待家长查看处理结果"}</p>
                     <label className="pickup-review-confirm">
                       <input
-                        aria-label={"确认审核 " + row.start_date + " 至 " + row.end_date + " 的请假申请"}
+                        aria-label={"确认审核 " + leavePeriod(row) + " 的请假申请"}
                         checked={confirmed[row.id] === true}
                         disabled={working}
                         onChange={(event) => {

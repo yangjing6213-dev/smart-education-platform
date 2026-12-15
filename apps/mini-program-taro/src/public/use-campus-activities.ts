@@ -40,30 +40,51 @@ export function usePublicCampusGallery(){
   return {gallery,error,loading,reload};
 }
 
-export function usePublicCampusIntroductions() {
+export function usePublicCampusIntroductions(visible = true) {
   const [introductions, setIntroductions] = useState<PublicCampusIntroduction[]>();
   const [error, setError] = useState("");
-  const requestId = useRef(0);
-  const hidden = useRef(false);
-  async function reload() {
-    const id = ++requestId.current;
-    setError("");
-    try {
-      const rows = await loadPublicCampusIntroductions();
-      if (!hidden.current && id === requestId.current) setIntroductions(rows);
-    } catch {
-      if (!hidden.current && id === requestId.current) setError("校区介绍暂时无法读取，请稍后重试。");
-    }
-  }
+
+  const [shown, setShown] = useState(true);
+  useDidHide(() => setShown(false));
+  useDidShow(() => setShown(true));
+  const enabled = visible && shown;
+
   useEffect(() => {
-    void reload();
-    return () => { requestId.current++; };
-  }, []);
-  useDidHide(() => { hidden.current = true; requestId.current++; });
-  useDidShow(() => {
-    if (!hidden.current) return;
-    hidden.current = false;
-    void reload();
-  });
-  return { introductions, error, reload };
+    if (!enabled) {
+      setIntroductions(undefined);
+      setError("");
+      return;
+    }
+    let active = true;
+    let loading = false;
+
+    async function refresh() {
+      if (loading || !active) return;
+      loading = true;
+      try {
+        const rows = await loadPublicCampusIntroductions();
+        if (!active) return;
+        setIntroductions(rows);
+        setError("");
+      } catch {
+        if (active) {
+          setIntroductions(undefined);
+          setError("校区介绍暂时无法读取，正在自动重试。");
+        }
+      } finally {
+        loading = false;
+      }
+    }
+
+    void refresh();
+    const timer = setInterval(refresh, 10_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [enabled]);
+
+  if (!enabled) return { introductions: undefined, error: "", campusNames: [] };
+  const campusNames = [...new Set(introductions?.map(campus => campus.name) ?? [])];
+  return { introductions, error, campusNames };
 }

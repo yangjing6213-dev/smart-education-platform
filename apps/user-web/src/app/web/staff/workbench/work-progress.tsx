@@ -5,9 +5,11 @@ import { parseSupplyProjection, supplyItemLabel, SUPPLY_STATUS_LABELS } from "..
 import { useWebsiteIdentity } from "../../website-session-context";
 import { TongxinIcon } from "../../tongxin-icon";
 import { DirectionIcon } from "../../direction-icon";
+import { beijingDate } from "../business-date";
 import styles from "./staff-workbench.module.css";
 
 const sources = [
+  ["learning", "家长联系请求", "learning-review", "message"],
   ["supplies", "物资申请", "supply-requests", "bag"],
   ["daily", "工作日报", "daily-reports", "file"],
   ["monthly", "班级月度总结", "monthly-feedback", "calendar"],
@@ -21,6 +23,11 @@ const pending: Progress = { state: "pending", detail: "正在读取…", rank: 4
 const failed: Progress = { state: "failed", detail: "暂未读到进度", rank: 2 };
 
 function summarize(service: Source[0], data: unknown): Progress {
+  if (service === "learning") {
+    if (!data || typeof data !== "object" || !("pending" in data) ||
+        !Number.isSafeInteger(data.pending) || Number(data.pending) < 0) throw new Error();
+    return {state:"ready", detail:data.pending ? data.pending + " 条待办结，去学习跟进" : "", rank:0};
+  }
   if (service === "supplies") {
     const projection = parseSupplyProjection(data);
     if (!projection?.canCreate || projection.canReview) throw new Error();
@@ -63,7 +70,9 @@ function ProgressList({ available, revision }: { available: readonly Source[]; r
     };
     update(pending);
     try {
-      const response = await fetch("/api-local/staff/" + endpoint, {
+      const contacts = service === "learning";
+      const response = await fetch("/api-local/staff/" + endpoint + (contacts ? "?date=" + beijingDate() : ""), {
+        ...(contacts ? { headers: { "x-workbench-summary": "counts" } } : {}),
         cache: "no-store", credentials: "same-origin",
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       });
@@ -113,7 +122,7 @@ function ProgressList({ available, revision }: { available: readonly Source[]; r
 export function WorkProgress({ revision = 0 }: { revision?: number }) {
   const identity = useWebsiteIdentity();
   const available = useMemo(() => sources.filter(([service]) =>
-    identity?.services.some(item => item.href === "/web/staff/" + service)
+    identity?.services.some(item => item.href === "/web/staff/" + (service === "learning" ? "care" : service))
   ), [identity]);
   return <ProgressList key={identity?.menuKey} available={available} revision={revision} />;
 }

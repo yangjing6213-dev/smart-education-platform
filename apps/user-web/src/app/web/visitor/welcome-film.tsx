@@ -40,13 +40,14 @@ export function WelcomeFilm() {
     const video = videoRef.current;
     if (!video) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     let inView = false;
     let active = true;
     function sync() {
       if (!active || !video) return;
       const allowed = manualChoice.current === "play" ||
-        (manualChoice.current !== "pause" && !motion.matches && !connection?.saveData);
+        (manualChoice.current !== "pause" && !motion.matches && !connection?.saveData &&
+          !["slow-2g","2g","3g"].includes(connection?.effectiveType ?? ""));
       if (!inView || document.hidden || !allowed) {
         video.pause();
         return;

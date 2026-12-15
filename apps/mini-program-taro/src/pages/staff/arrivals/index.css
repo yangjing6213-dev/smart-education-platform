@@ -13,7 +13,11 @@
   background: #fff;
   border-radius: var(--mini-card-radius);
 }
-.arrivals-row + .arrivals-row { border-top: 1rpx solid #d9e3d0; }
+.arrivals-row { flex-wrap: wrap; }
+.arrivals-pick { flex-basis: 260rpx; }
+.arrival-conflict { display: block; color: #962d23; font-size: 28rpx; }
+.arrival-correction { display: flex; flex-direction: column; gap: 16rpx; padding-bottom: 24rpx; }
+.arrivals-item + .arrivals-item { border-top: 1rpx solid #d9e3d0; }
 .arrivals-pick {
   flex: 1;
   min-width: 0;

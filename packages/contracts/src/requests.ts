@@ -84,6 +84,8 @@ export interface GuardianBindingApplicationProjection {
 }
 
 export interface GuardianRelationshipProjection {
+  readonly student_display_ref?: string;
+  readonly class_ref?: string;
   readonly id: string;
   readonly student_id: string;
   readonly relationship: GuardianRelationshipKind;

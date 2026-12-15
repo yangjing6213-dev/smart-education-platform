@@ -74,7 +74,7 @@ test("binding reviewer sees trusted labels only from the application's exact sco
   ]);
   assert.deepEqual(queries, [
     {
-      where: { status: "PENDING", OR: [{ tenantId, campusId }] },
+      where: { status: "PENDING", OR: [{ tenantId, campusId }], applicantUserId: { not: actorId } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: 100,
     },

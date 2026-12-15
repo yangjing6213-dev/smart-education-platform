@@ -131,6 +131,7 @@ export async function forwardWebsiteLearningReview(
       method,
       headers: new Headers([
         ...headers,
+        ...(route.startsWith("/staff/learning-review") ? [["x-learning-queue","1"] as [string,string]] : []),
         ...(body === undefined
           ? []
           : ([["content-type", "application/json"]] as [string, string][])),
@@ -178,10 +179,15 @@ export async function forwardWebsiteLearningReview(
       view.date !== (get ? dates[0] : input?.date) ||
       (!get &&
         !view.students.some(
-          (s) => s.studentId === input!.studentId && s.publishedAt !== null && !s.canPublish,
+          (s) => s.studentId === input!.studentId && (input!.action === "resolve-contact" ? s.sourceFingerprint !== input!.sourceFingerprint : s.publishedAt !== null && !s.canPublish),
         ))
     )
       return reply(502);
+    if (get && request.headers.get("x-workbench-summary") === "counts") {
+      const pending = view.students.reduce((total, student) =>
+        total + (student.contactQueue?.pending ?? (student.contactRequestedAt ? 1 : 0)), 0);
+      return reply(200, { pending }, outputHeaders);
+    }
     return reply(get ? 200 : 201, view, outputHeaders);
   } catch {
     return reply(503, undefined, outputHeaders);

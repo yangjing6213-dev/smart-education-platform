@@ -3,6 +3,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {forwardWebsiteLearningReview} from "../../../packages/brand-assets/website-learning-review-proxy.ts";
 import {fixtureFetch} from "../../../tests/e2e/helpers/website-role-fixture.mjs";
+test("workbench returns only pending contact counts from the teacher's assigned classes", async () => {
+  const original = globalThis.fetch;
+  const date = "2026-12-14";
+  const student = {
+    studentId: "10000000-0000-4000-8000-000000000001", studentLabel: "模拟数据", classRef: "模拟班级",
+    usedMinutes: 0, sessionCount: 0, completedSessions: 0, attentionCount: 0, activeSessions: 0,
+    knowledgePoints: [], contactRequestedAt: "2026-12-12T00:00:00Z", publishedAt: null,
+    canPublish: false, sourceFingerprint: "f".repeat(64),
+  };
+  try {
+    globalThis.fetch = fixtureFetch("staff", async (_, init) => {
+      assert.equal(init.headers.get("x-learning-queue"), "1");
+      return Response.json({data: { date, assigned: true, students: [
+        { ...student, contactQueue: { pending: 2, guardianOrder: 1 } },
+        { ...student, studentId: "10000000-0000-4000-8000-000000000002" },
+      ] }});
+    });
+    const response = await forwardWebsiteLearningReview(new Request(
+      "https://site.example/api-local/staff/learning-review?date=" + date,
+      {headers:{cookie:"student_care_session="+"s".repeat(43),"x-workbench-summary":"counts"}},
+    ), ["staff","learning-review"], "https://api.example");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {data:{pending:3}});
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 test("teacher review BFF enforces teacher identity, exact date, origin and private projection",async()=>{
  const old=globalThis.fetch,path=["staff","learning-review"],date="2026-12-01";
  const request=(search="?date="+date,extra={})=>new Request("https://site.example/api-local/staff/learning-review"+search,{headers:{host:"site.example",cookie:"student_care_session="+"s".repeat(43),...extra}});

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { URL } from "node:url";
 import { runInNewContext } from "node:vm";
+import {loadStaffLearningReview, publishStaffLearningReview, resolveStaffLearningContact} from "../src/learning/staff-learning-review.ts";
 
 const inviteSessionModule = await import("../src/auth/invite-session.ts").catch((error) => {
   if (error?.code === "ERR_MODULE_NOT_FOUND") return null;
@@ -312,6 +313,8 @@ test("authenticated reads send only a ready session token to a same-origin API p
     "the verified session must expose its scoped read",
   );
   const result = await session.getAuthenticated("/parent/learning");
+  assert.equal(calls[0].options.headers["x-contact-receipts"], undefined);
+  assert.equal(calls[1].options.headers["x-contact-receipts"], "1");
 
   assert.deepEqual(result, projection);
   assert.deepEqual(
@@ -321,6 +324,8 @@ test("authenticated reads send only a ready session token to a same-origin API p
   assert.equal(calls[1].options.headers.Authorization, `Bearer ${token}`);
   assert.equal(calls[1].options.headers["x-tenant-id"], undefined);
   assert.equal(calls[1].options.headers["x-campus-id"], undefined);
+  await session.getAuthenticated("/parent/leave-requests");
+  assert.equal(calls.at(-1).options.headers["x-leave-intervals"], "1");
   assert.doesNotMatch(JSON.stringify(session.snapshot), /token|aaaa/u);
 });
 
@@ -355,6 +360,65 @@ test("authenticated reads reject signed-out sessions and unsafe paths without se
   await assert.rejects(ready.session.getAuthenticated("//outside/collect"), /路径/u);
   await assert.rejects(ready.session.getAuthenticated("//outside.invalid/collect"), /路径/u);
   assert.equal(requests, 1);
+});
+
+test("监护关系公开称呼请求仅接受指定的只读参数", async () => {
+  const calls = [];
+  const { session } = createHarness({
+    storedSession: { accessToken: token, expiresAt },
+    request: async url => {
+      const { pathname, search } = new URL(url);
+      calls.push(pathname + search);
+      return { statusCode: 200, data: { data: pathname === "/me" ? parentIdentity : [] } };
+    },
+  });
+  await session.restore();
+  const path = "/guardian-relationships?include=display";
+  await session.getAuthenticated(path);
+  await assert.rejects(session.postAuthenticated(path, {}), /路径无效/);
+  await assert.rejects(session.getAuthenticated(path + "&campus_id=other"), /路径无效/);
+  assert.deepEqual(calls, ["/me", path]);
+});
+
+test("学习发布后使用最新版本，两个监护人同一时刻发起的待办逐一办结，拒绝未知响应字段", async () => {
+  const date = "2026-12-14", studentId = "00000000-0000-4000-8000-000000000019";
+  const identity = { ...parentIdentity, memberships:[{status:"ACTIVE", capabilities:["care:write"]}] };
+  const calls = [];
+  let invalid = false;
+  const { session } = createHarness({
+    storedSession: { accessToken: token, expiresAt },
+    request: async (url, options) => {
+      const {pathname, search} = new URL(url);
+      if (pathname === "/me") return {statusCode:200, data:{data:identity}};
+      assert.equal(pathname, "/staff/learning-review");
+      if (options.method === "POST") calls.push(options.data);
+      else assert.equal(search, "?date=" + date);
+      const next = {
+        studentId, studentLabel:"模拟学生",classRef:"模拟班",usedMinutes:12,sessionCount:2,completedSessions:2,
+        attentionCount:0,activeSessions:0,knowledgePoints:[{label:"两位数加法与进位",sessionCount:2,completedSessions:2}],
+        publishedAt:calls.length ? "2026-12-14T11:00:00.000Z" : null, canPublish:!calls.length,
+        contactRequestedAt:calls.length < 3 ? "2026-12-14T09:00:00.000Z" : null,
+        sourceFingerprint:"abcd"[calls.length].repeat(64),
+        ...(invalid ? { privateNote:"模拟受限信息" } : {}),
+      };
+      return {statusCode:options.method === "POST" ? 201 : 200, data:{data:{date, assigned:true, students:[next]}}};
+    },
+  });
+  await session.restore();
+  const read = path => session.getAuthenticated(path), post = (path, value) => session.postAuthenticated(path, value);
+  const first = await loadStaffLearningReview(read, date);
+  const published = await publishStaffLearningReview(post, date, first.students[0]);
+  const another = await resolveStaffLearningContact(post, date, published.students[0]);
+  assert.ok(another.students[0].contactRequestedAt);
+  const done = await resolveStaffLearningContact(post, date, another.students[0]);
+  assert.equal(done.students[0].contactRequestedAt, null);
+  assert.deepEqual(calls, [
+    {studentId,date,confirmed:true, sourceFingerprint:"a".repeat(64)},
+    {studentId,date,confirmed:true, sourceFingerprint:"b".repeat(64),action:"resolve-contact"},
+    {studentId,date,confirmed:true, sourceFingerprint:"c".repeat(64),action:"resolve-contact"},
+  ]);
+  invalid = true;
+  await assert.rejects(loadStaffLearningReview(read, date), /不一致/);
 });
 
 test("authenticated POST is limited to a ready invite session and carries the verified bearer token", async () => {

@@ -6,7 +6,7 @@ import { parseDirectoryPayload, type DirectoryPayload, type DirectoryStudent } f
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { attendanceClock, canArrive, canWithdraw, writeArrivals } from "../../../directory/arrivals";
+import { attendanceClock, canArrive, canWithdraw, canRequestCorrection, requestTimeCorrection, writeArrivals } from "../../../directory/arrivals";
 import "./index.css";
 
 interface Roster {
@@ -23,6 +23,7 @@ export default function StaffArrivals() {
   const [message, setMessage] = useState("正在读取今日到校名单…");
   const [roster, setRoster] = useState<Roster>();
   const [className, setClassName] = useState("");
+  const [draft, setDraft] = useState<{ id: string; arrival: string; departure: string | null }>();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const authorized = () => mounted.current && hasRoleAccess(session.snapshot, "STAFF");
@@ -43,6 +44,7 @@ export default function StaffArrivals() {
     const directory = parseDirectoryPayload(data);
     const rows = parseAttendanceStaffList(list, day);
     if (!directory || !rows || day !== attendanceClock().day || !authorized()) throw new Error();
+    setDraft(undefined);
     setRoster({ day, directory, rows });
     setSelected([]);
   }
@@ -76,6 +78,36 @@ export default function StaffArrivals() {
     } catch {
       if (mounted.current) setMessage("今日名单暂时无法读取，请刷新重试。");
     } finally {
+      lock(false);
+    }
+  }
+
+  async function requestCorrection(student: DirectoryStudent, row: AttendanceStaffProjection) {
+    if (locked.current || !authorized() || !draft || draft.id !== row.id) return;
+    const before = session.snapshot;
+    let submitted = false;
+    lock(true);
+    try {
+      const modal = await Taro.showModal({
+        title: "核对考勤更正",
+        content: [student.name, row.service_date, "到校 " + draft.arrival, draft.departure && "离校 " + draft.departure,
+          "提交后由其他审核人复核。"].filter(Boolean).join(" · "),
+        confirmText: "提交申请",
+      });
+      if (!modal.confirm || !authorized() || before !== session.snapshot) return;
+      submitted = true;
+      await requestTimeCorrection((path, body) => session.postAuthenticated(path, body),
+        student, row, draft.arrival, draft.departure);
+      if (mounted.current) setMessage("更正申请已提交，等待审核。");
+    } catch {
+      if (mounted.current) setMessage("未确认更正结果，请先核对最新名单。");
+    } finally {
+      if (submitted && mounted.current) {
+        setDraft(undefined);
+        setRoster(undefined);
+        try { await reload(); }
+        catch { if (mounted.current) setMessage("最新名单暂时无法读取，请刷新核实。"); }
+      }
       lock(false);
     }
   }
@@ -140,6 +172,7 @@ export default function StaffArrivals() {
         <Text className="mini-section-title">{roster?.day ?? attendanceClock().day} · 北京时间</Text>
         <Button className="mini-refresh-button" disabled={busy} onClick={() => void refresh()}>刷新</Button>
       </View>
+      <Text className="mini-status">按系统当前时间登记，补录请申请考勤更正。</Text>
       {message ? <Text className="mini-status">{message}</Text> : null}
       {roster ? <>
         <View className="arrivals-count">
@@ -168,7 +201,12 @@ export default function StaffArrivals() {
                 : row?.status === "DEPARTED" ? "已离校 " + row.departure_time
                 : row?.status === "ARRIVED" ? "已到校 " + row.arrival_time
                 : student.attendance_status === "LEAVE" ? "已请假" : allowed ? "未登记" : "暂不可登记";
-              return <View key={student.id} className="arrivals-row">
+              const editing = row && draft?.id === row.id ? draft : undefined;
+              const now = attendanceClock().time;
+              const invalid = editing && (editing.arrival > now || !editing.arrival ||
+                (editing.departure !== null && (editing.departure < editing.arrival || editing.departure > now)));
+              return <View key={student.id} className="arrivals-item">
+                <View className="arrivals-row">
                 <View className="arrivals-pick" onClick={() => {
                   if (allowed && !locked.current)
                     setSelected(current => current.includes(student.id) ? current.filter(id => id !== student.id) : [...current, student.id]);
@@ -177,10 +215,29 @@ export default function StaffArrivals() {
                   <View>
                     <Text>{student.name}</Text>
                     <Text className="mini-status">{classes.find(c => c.name === student.class_ref)?.display_name ?? student.class_ref} · {status}</Text>
+                    {row?.leave_overlap && <Text className="arrival-conflict">已离校，时间与请假重叠。请核实后申请考勤更正或联系负责人。</Text>}
                   </View>
                 </View>
                 {canWithdraw(student, row, roster.day)
                   ? <Button className="mini-danger" size="mini" disabled={busy} onClick={() => void save([student], "withdraw")}>撤回</Button> : null}
+                {canRequestCorrection(student, row, roster.day) && !editing &&
+                  <Button size="mini" disabled={busy} onClick={() => setDraft({ id: row.id, arrival: row.arrival_time ?? "", departure: row.departure_time })}>申请更正</Button>}
+                </View>
+                {row && editing && <View className="arrival-correction">
+                  <Text>请核实北京时间。更正申请须由其他人独立审核，审核前保留原登记。</Text>
+                  <Picker mode="time" value={editing.arrival} disabled={busy}
+                    onChange={event => setDraft({ ...editing, arrival: event.detail.value })}>
+                    <View className="mini-field">实际到校 {editing.arrival}</View>
+                  </Picker>
+                  {editing.departure !== null && <Picker mode="time" value={editing.departure} disabled={busy}
+                    onChange={event => setDraft({ ...editing, departure: event.detail.value })}>
+                    <View className="mini-field">实际离校 {editing.departure}</View>
+                  </Picker>}
+                  {invalid && <Text className="arrival-conflict">请核对到离校顺序，时间不能晚于现在。</Text>}
+                  <Button disabled={busy || !!invalid || (editing.arrival === row.arrival_time && editing.departure === row.departure_time)}
+                    onClick={() => void requestCorrection(student, row)}>提交更正申请</Button>
+                  <Button disabled={busy} onClick={() => setDraft(undefined)}>取消更正</Button>
+                </View>}
               </View>;
             })}
           </View>}

@@ -87,6 +87,7 @@ export function WebsiteFooterLinks({ organizationHref }: { readonly organization
       </div>
       <div className="website-footer-group">
         <h2 className="visually-hidden">合规条款</h2>
+        {!organizationHref && <a href="/web/visitor/terms#privacy">隐私与个人信息保护</a>}
         <a href={organizationHref ? "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt" : "/web/visitor/terms"}>字体与版权</a>
       </div>
     </nav>

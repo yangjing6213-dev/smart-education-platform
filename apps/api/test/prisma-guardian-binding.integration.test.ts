@@ -128,6 +128,19 @@ test(
       assert.equal((await service.listPending(eastReviewerContext)).length, 1);
       assert.deepEqual(await service.listPending(westReviewerContext), []);
 
+      assert.deepEqual(await service.listPending(guardianContext), []);
+      assert.deepEqual(await service.listPendingForReview(guardianContext), []);
+      for (const action of ["approve", "reject"] as const) {
+        const self = await service.review(guardianContext, application.data.id, { version: 1, action });
+        if (self.ok) assert.fail("An applicant cannot review their own application after a role change.");
+        assert.equal(self.error.code, "NOT_FOUND_SCOPED");
+      }
+      const emptySummary = { waiting: 0, publish: 0, oldest: null };
+      assert.deepEqual(await service.pendingSummary(guardianContext), emptySummary);
+      assert.deepEqual(await service.pendingSummary(westReviewerContext), emptySummary);
+      assert.deepEqual(await service.pendingSummary(eastReviewerContext), {
+        waiting: 1, publish: 0, oldest: Date.parse(application.data.submitted_at),
+      });
       const hiddenReview = await service.review(westReviewerContext, application.data.id, {
         version: 1,
         action: "approve",
@@ -141,6 +154,7 @@ test(
         action: "approve",
       });
       assert.equal(approved.ok, true);
+      assert.deepEqual(await service.pendingSummary(eastReviewerContext), emptySummary);
       const staleReview = await service.review(eastReviewerContext, application.data.id, {
         version: 1,
         action: "approve",
@@ -251,6 +265,37 @@ test(
         where: { tenantId, campusId: eastCampusId },
       });
       assert.equal(allAuditEvents.length, 3);
+
+      // The original Mini review screen accepts 100 entries, but counts must cover all actionable rows.
+      const extra = Array.from({ length: 102 }, (_, index) => ({
+        tenantId, campusId: eastCampusId, id: randomUUID(), classRef: "合成班级", status: "ACTIVE" as const,
+        displayRef: "模拟名单-" + index,
+      }));
+      await prisma.student.createMany({ data: extra });
+      const epoch = Date.parse("2026-01-01T00:00:00.000Z");
+      await prisma.bindingApplication.createMany({
+        data: extra.map(({ id }, index) => ({
+          tenantId, campusId: eastCampusId, studentCandidateRef: id, onboardingScopeRef: randomUUID(),
+          applicantUserId: index === 0 ? eastReviewerUserId : guardianUserId, createdAt: new Date(epoch + index),
+        })),
+      });
+      const firstBatch = await service.listPendingForReview(eastReviewerContext);
+      assert.equal(firstBatch.length, 100);
+      assert.equal(Date.parse(firstBatch[0]!.submitted_at), epoch + 1);
+      assert.deepEqual(await service.pendingSummary(eastReviewerContext), {
+        waiting: 101, publish: 0, oldest: epoch + 1,
+      });
+      assert.deepEqual(await service.pendingSummary(westReviewerContext), emptySummary);
+      const rejectedOldest = await service.review(eastReviewerContext, firstBatch[0]!.id, {
+        action: "reject", version: 1,
+      });
+      assert.equal(rejectedOldest.ok, true);
+      assert.deepEqual(await service.pendingSummary(eastReviewerContext), {
+        waiting: 100, publish: 0, oldest: epoch + 2,
+      });
+      const nextBatch = await service.listPendingForReview(eastReviewerContext);
+      assert.equal(nextBatch.length, 100);
+      assert.equal(Date.parse(nextBatch[99]!.submitted_at), epoch + 101);
 
       await prisma.$disconnect();
       restartedClient = createClient();

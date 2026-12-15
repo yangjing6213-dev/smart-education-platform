@@ -517,6 +517,14 @@ test(
       await prisma.tenant.create({
         data: { id: tenantId, name: "合成月报机构", slug: `monthly-${tenantId}`, status: "ACTIVE" },
       });
+      await prisma.organizationLicense.create({
+        data: {
+          tenantId,
+          startsAt: new Date(Date.now() - 3_600_000),
+          endsAt: new Date(Date.now() + 86_400_000),
+          features: ["core"],
+        },
+      });
       await prisma.campus.create({
         data: { id: campusId, tenantId, name: "合成校区", status: "ACTIVE" },
       });

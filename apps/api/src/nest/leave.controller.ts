@@ -1,7 +1,9 @@
+import { readLeaveTimes } from "../modules/attendance/service-day.js";
 import { resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import {
   LEAVE_REASON_CATEGORIES,
   type LeaveRequestCreateInput,
+  type LeaveRequestParentProjection,
   type LeaveRequestResubmitInput,
   type LeaveRequestReviewInput,
   type LeaveRequestVersionInput,
@@ -119,13 +121,26 @@ function isDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function leaveTimes(value: unknown, first: "student_id" | "version") {
+  const keys = [first, "start_date", "end_date", "reason_category"];
+  if (!exactBody(value, keys) && !exactBody(value, [...keys, "start_time", "end_time"]))
+    return undefined;
+  if (!isDate(value.start_date) || !isDate(value.end_date) || value.start_date > value.end_date)
+    return undefined;
+  const times = readLeaveTimes(value.start_date, value.end_date, value.start_time, value.end_time);
+  if (!times) return undefined;
+  return {
+    start_date: value.start_date,
+    end_date: value.end_date,
+    ...(times.startTime && times.endTime ? { start_time: times.startTime, end_time: times.endTime } : {}),
+  };
+}
+
 function createInput(value: unknown): LeaveRequestCreateInput | undefined {
+  const dates = leaveTimes(value, "student_id");
   if (
-    !exactBody(value, ["student_id", "start_date", "end_date", "reason_category"]) ||
+    !dates || !isRecord(value) ||
     !isUuid(value.student_id) ||
-    !isDate(value.start_date) ||
-    !isDate(value.end_date) ||
-    value.start_date > value.end_date ||
     !LEAVE_REASON_CATEGORIES.includes(
       value.reason_category as (typeof LEAVE_REASON_CATEGORIES)[number],
     )
@@ -134,19 +149,16 @@ function createInput(value: unknown): LeaveRequestCreateInput | undefined {
   }
   return {
     student_id: value.student_id,
-    start_date: value.start_date,
-    end_date: value.end_date,
+    ...dates,
     reason_category: value.reason_category as LeaveRequestCreateInput["reason_category"],
   };
 }
 
 function resubmitInput(value: unknown): LeaveRequestResubmitInput | undefined {
+  const dates = leaveTimes(value, "version");
   if (
-    !exactBody(value, ["version", "start_date", "end_date", "reason_category"]) ||
+    !dates || !isRecord(value) ||
     !isVersion(value.version) ||
-    !isDate(value.start_date) ||
-    !isDate(value.end_date) ||
-    value.start_date > value.end_date ||
     !LEAVE_REASON_CATEGORIES.includes(
       value.reason_category as (typeof LEAVE_REASON_CATEGORIES)[number],
     )
@@ -155,8 +167,7 @@ function resubmitInput(value: unknown): LeaveRequestResubmitInput | undefined {
   }
   return {
     version: value.version,
-    start_date: value.start_date,
-    end_date: value.end_date,
+    ...dates,
     reason_category: value.reason_category as LeaveRequestResubmitInput["reason_category"],
   };
 }
@@ -187,11 +198,25 @@ function rejectScopeHeader(request: ApiHttpRequest): boolean {
   );
 }
 
-function sendResult<T>(
-  result: LeaveResult<T>,
+// Old Mini clients accept a fixed key set and a display label of up to 80 UTF-16 units.
+// Keep the actual interval in storage and show its bounds before the student name.
+function forClient(row: LeaveRequestParentProjection, context: LeaveContext) {
+  if (!context.legacyDayOnly || !row.start_time || !row.end_time) return row;
+  const { start_time, end_time, ...rest } = row;
+  const label = `时段假 ${start_time}–${end_time} · ${row.student_display_ref}`;
+  return {
+    ...rest,
+    student_display_ref: label.slice(0, 80).replace(/[\uD800-\uDBFF]$/u, ""),
+    actions: row.actions.filter((action) => action !== "resubmit"),
+  };
+}
+
+function sendResult(
+  result: LeaveResult<LeaveRequestParentProjection>,
   response: ApiHttpResponse,
   requestId: string,
   successStatus = 200,
+  context?: LeaveContext,
 ): unknown {
   if (!result.ok) {
     const status =
@@ -202,7 +227,8 @@ function sendResult<T>(
           : 409;
     return response.status(status).json({ error: result.error, request_id: requestId });
   }
-  return response.status(successStatus).json({ data: result.data, request_id: requestId });
+  const data = context ? forClient(result.data, context) : result.data;
+  return response.status(successStatus).json({ data, request_id: requestId });
 }
 
 @Controller()
@@ -240,7 +266,7 @@ export class LeaveController {
       response.status(error.status).json(errorBody(error.code, error.message, requestId));
       return undefined;
     }
-    return context;
+    return { ...context, legacyDayOnly: request.headers["x-leave-intervals"] !== "1" };
   }
 
   private validRequestId(requestId: string, response: ApiHttpResponse, id: string): boolean {
@@ -257,9 +283,8 @@ export class LeaveController {
     const requestId = randomUUID();
     const context = await this.access(request, response, requestId, "leave:read");
     if (context === undefined) return;
-    return response
-      .status(200)
-      .json({ data: await this.service.listParent(context), request_id: requestId });
+    const rows = await this.service.listParent(context);
+    return response.status(200).json({ data: rows.map((row) => forClient(row, context)), request_id: requestId });
   }
 
   @Post("parent/leave-requests")
@@ -314,7 +339,7 @@ export class LeaveController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.withdraw(context, id, input), response, requestId);
+    return sendResult(await this.service.withdraw(context, id, input), response, requestId, 200, context);
   }
 
   @Post("parent/leave-requests/:requestId/acknowledge")
@@ -333,7 +358,7 @@ export class LeaveController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.acknowledge(context, id, input), response, requestId);
+    return sendResult(await this.service.acknowledge(context, id, input), response, requestId, 200, context);
   }
 
   @Get("staff/leave-requests")
@@ -344,9 +369,8 @@ export class LeaveController {
     const requestId = randomUUID();
     const context = await this.access(request, response, requestId, "leave:review");
     if (context === undefined) return;
-    return response
-      .status(200)
-      .json({ data: await this.service.listStaff(context), request_id: requestId });
+    const rows = await this.service.listStaff(context);
+    return response.status(200).json({ data: rows.map((row) => forClient(row, context)), request_id: requestId });
   }
 
   @Post("staff/leave-requests/:requestId/review")
@@ -365,6 +389,6 @@ export class LeaveController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.review(context, id, input), response, requestId);
+    return sendResult(await this.service.review(context, id, input), response, requestId, 200, context);
   }
 }

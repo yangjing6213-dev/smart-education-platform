@@ -1623,6 +1623,11 @@ test(
     assert.equal(await evaluate(admin.page, "performance.timeOrigin"), timeOrigin);
     phase = "final-network-audit";
 
+    assert.equal(
+      requests.some(row => row.role === "staff" && new URL(row.url).pathname === "/api-local/staff/learning-review"),
+      false,
+      "未授权学习复核的员工不应请求学习数据。",
+    );
     const iconRequests = requests.filter(
       (row) => row.role === "admin" && row.method === "GET" && row.url === adminIconHref,
     );

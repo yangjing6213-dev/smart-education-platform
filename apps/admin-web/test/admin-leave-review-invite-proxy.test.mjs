@@ -93,6 +93,15 @@ test("invite proxy exposes a minimal leave-review projection and sends the serve
       assert.equal(calls.length, 1);
       assert.equal(calls[0].url, "http://127.0.0.1:4321/staff/leave-requests");
       assert.equal(new Headers(calls[0].init.headers).get("authorization"), `Bearer ${TOKEN}`);
+      const read = () => routeModule.GET(request(["staff","leave-requests"]),context(["staff","leave-requests"]));
+      upstreamRow.start_time = "08:40";
+      assert.equal((await read()).status,502);
+      upstreamRow.end_time = "08:40";
+      assert.equal((await read()).status,502);
+      upstreamRow.end_time = "11:25";
+      assert.deepEqual((await (await read()).json()).data, [{...payload.data[0],start_time:"08:40",end_time:"11:25"}]);
+      upstreamRow.end_date = "2026-10-23";
+      assert.equal((await read()).status,502);
     } finally {
       globalThis.fetch = originalFetch;
     }

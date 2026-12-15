@@ -1,3 +1,4 @@
+import { openStayEnd, stayOverlapsLeave } from "../modules/attendance/service-day.js";
 import { randomUUID } from "node:crypto";
 import { exactBody, LocalError } from "./binding-leave.service.js";
 import {
@@ -123,6 +124,7 @@ export class AttendanceService {
       correction: null,
       history: [],
     };
+    if (this.overlapsLeave(row, current)) throw conflict();
     this.repository.insert(row);
     this.audit(member, row, "attendance.create");
     return this.staffView(row);
@@ -143,7 +145,9 @@ export class AttendanceService {
         ? { status: "ARRIVED", arrivalTime: data.time, departureTime: null }
         : { status: "DEPARTED", arrivalTime: row.arrivalTime, departureTime: data.time },
     );
-    return this.change(member, row, `attendance.${action}`, next);
+    const leaveOverlap = this.overlapsLeave(row, next);
+    if (action === "arrive" && leaveOverlap) throw conflict();
+    return this.change(member, row, `attendance.${action}`, { ...next, ...(leaveOverlap ? { leaveOverlap } : {}) });
   }
   correction(member: LocalMember, id: string, body: unknown) {
     permission(member, "attendance:write");
@@ -159,7 +163,8 @@ export class AttendanceService {
       throw invalid();
     const proposed = values(data.proposed),
       original = effective(row);
-    if (JSON.stringify(proposed) === JSON.stringify(original)) throw conflict();
+    if (JSON.stringify(proposed) === JSON.stringify(original) || this.overlapsLeave(row, proposed, true))
+      throw conflict();
     const correction: AttendanceCorrection = {
       id: randomUUID(),
       status: "PENDING",
@@ -181,8 +186,9 @@ export class AttendanceService {
     expected(row, data.version);
     if (!row.correction || row.correction.status !== "PENDING") throw conflict();
     if (row.correction.requestedBy === member.actorId) throw unavailable();
+    if (data.action === "approve" && this.overlapsLeave(row, row.correction.proposed, true)) throw conflict();
     return this.change(member, row, `attendance.${data.action}`, {
-      ...(data.action === "approve" ? { ...row.correction.proposed, corrected: true } : {}),
+      ...(data.action === "approve" ? { ...row.correction.proposed, corrected: true, leaveOverlap: false } : {}),
       correction: {
         ...row.correction,
         status: data.action === "approve" ? "APPROVED" : "RETURNED",
@@ -217,11 +223,25 @@ export class AttendanceService {
           binding.classId === row.classId,
       );
   }
+  private overlapsLeave(row: Attendance, value: AttendanceValues, correction = false) {
+    if (value.status === "NOT_ARRIVED") return false;
+    const end = value.departureTime ?? (correction ? openStayEnd(row.date, new Date(this.now())) : null);
+    return this.repository.list().some((leave) =>
+      leave.kind === "leave" && leave.status === "CONFIRMED" &&
+      leave.studentId === row.studentId && leave.tenantId === row.tenantId &&
+      leave.campusId === row.campusId && leave.startDate <= row.date && leave.endDate >= row.date &&
+      stayOverlapsLeave(
+        { startTime: leave.startTime ?? null, endTime: leave.endTime ?? null }, value.arrivalTime, end,
+      ),
+    );
+  }
   private confirmedLeave(row: Attendance) {
+    if (row.status !== "NOT_ARRIVED") return false;
     return this.repository.list().some((leave) => {
       if (
         leave.kind !== "leave" ||
         leave.status !== "CONFIRMED" ||
+        leave.startTime ||
         leave.studentId !== row.studentId ||
         leave.tenantId !== row.tenantId ||
         leave.campusId !== row.campusId ||

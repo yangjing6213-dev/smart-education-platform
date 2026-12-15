@@ -1,4 +1,6 @@
+import { shanghaiParts } from "../attendance/service-day.js";
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
   parseDirectoryStudentInput,
@@ -140,6 +142,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
     private readonly privateData: PrivateDirectory,
     private readonly owner?: PersistedAccountOwner,
     private readonly organizationMode=false,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   private async campusOwnerMembership(db: Tx, c: DirectoryContext) {
@@ -233,6 +236,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
                 : {}),
           },
           select: { studentId: true, guardianUserId: true },
+          orderBy: [{ approvedAt: "asc" }, { id: "asc" }],
         });
         const students = await tx.student.findMany({
           where: {
@@ -261,7 +265,11 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         const contacts = await tx.$queryRaw<
           { actor_id: string; private_payload: string; version: number }[]
         >`SELECT actor_id,private_payload,version FROM campus_guardian_contacts WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND actor_id IN (${Prisma.join((actorIds.length ? actorIds : ["00000000-0000-4000-8000-000000000000"]).map((id) => Prisma.sql`${id}::uuid`))} )`;
+        // Match the contact queue even if a binding has no displayable account.
+        const ordinals = new Map<string, number>();
         for (const r of relevant) {
+          const order = (ordinals.get(r.studentId) ?? 0) + 1;
+          ordinals.set(r.studentId, order);
           const account = accounts.find((a) => a.userId === r.guardianUserId);
           if (!account) continue;
           const saved = contacts.find((a) => a.actor_id === r.guardianUserId),
@@ -275,6 +283,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           const relation = typeof map[r.studentId] === "string" ? String(map[r.studentId]) : "";
           const row: BoundGuardian = {
             actor_id: r.guardianUserId,
+            ...(c.role === "staff" ? { contact_order: order } : {}),
             name: account.displayName,
             phone: typeof data?.phone === "string" ? data.phone : "",
             relation,
@@ -287,9 +296,21 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           };
           guardians.set(r.studentId, [...(guardians.get(r.studentId) ?? []), row]);
         }
-        const leaves = await tx.$queryRaw<
-          { student_id: string }[]
-        >`SELECT DISTINCT student_id FROM leave_requests WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND status='CONFIRMED' AND start_date<=(now() AT TIME ZONE 'Asia/Shanghai')::date AND end_date>=(now() AT TIME ZONE 'Asia/Shanghai')::date`;
+        const current = shanghaiParts(this.now());
+        const today = new Date(current.date);
+        const leaves = await tx.leaveRequest.findMany({
+          where: {
+            tenantId: c.tenantId, campusId: c.campusId, status: "CONFIRMED",
+            studentId: { in: students.map((student) => student.id) },
+            startDate: { lte: today }, endDate: { gte: today },
+            OR: [
+              { startTime: null },
+              { startTime: { lte: current.time }, endTime: { gt: current.time } },
+            ],
+          },
+          select: { studentId: true },
+        });
+        const onLeave = new Set(leaves.map((leave) => leave.studentId));
         const output: DirectoryPayload = {
           campus: { id: campus.id, tenant_id: campus.tenantId, name: campus.name },
           classes: (c.role === "parent"
@@ -337,7 +358,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
             ...parsed,
             contacts: c.role === "parent" ? [] : parsed.contacts,
             id: s.id,
-            attendance_status: leaves.some((l) => l.student_id === s.id) ? "LEAVE" : "NORMAL",
+            attendance_status: onLeave.has(s.id) ? "LEAVE" : "NORMAL",
             bound_guardians: guardians.get(s.id) ?? [],
           });
         }
@@ -517,7 +538,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           })
         )
           directoryReject(409, "TRANSFER_PENDING");
-        const at = new Date(),
+        const at = this.now(),
           request = await tx.studentTransferRequest.create({
             data: {
               ...scope,
@@ -592,7 +613,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
 
   async student(c: DirectoryContext, id: string, input: DirectoryStudentInput) {
     if (c.role === "parent") directoryReject(403, "FORBIDDEN_ROLE");
-    await this.db.$transaction(
+    const save = () => this.db.$transaction(
       async (tx) => {
         const classes = await allowedClasses(tx, c);
         if (!classes.includes(input.class_ref)) directoryReject(403, "FORBIDDEN_CLASS");
@@ -605,23 +626,29 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         if (old && old.classRef !== input.class_ref) directoryReject(409, "TRANSFER_REQUIRED");
         if (!old && (input.version !== 0 || input.record_status !== "ACTIVE"))
           directoryReject(409, "VERSION_CONFLICT");
-        const profiles = await tx.$queryRaw<
-          { version: number }[]
-        >`SELECT version FROM campus_student_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND student_id=${id}::uuid FOR UPDATE`;
-        if ((profiles[0]?.version ?? 0) !== input.version) directoryReject(409, "VERSION_CONFLICT");
-        const version = input.version + 1,
-          privatePayload = this.privateData.seal(
-            {
-              age: input.age,
-              gender: input.gender,
-              school: input.school,
-              grade: input.grade,
-              care_type: input.care_type,
-              contacts: input.contacts,
-              emergency_contact: input.emergency_contact,
-            },
-            aad(c, "student", id),
-          );
+        const [profile] = await tx.$queryRaw<
+          { version: number; private_payload: string }[]
+        >`SELECT version, private_payload FROM campus_student_profiles WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND student_id=${id}::uuid FOR UPDATE`;
+        const fields = {
+          age: input.age,
+          gender: input.gender,
+          school: input.school,
+          grade: input.grade,
+          care_type: input.care_type,
+          contacts: input.contacts,
+          emergency_contact: input.emergency_contact,
+        };
+        const scope = aad(c, "student", id);
+        // A lost create response may be retried, but never overwrite a later edit.
+        if (
+          input.version === 0 && profile?.version === 1 &&
+          old?.status === "ACTIVE" && input.record_status === "ACTIVE" &&
+          old.displayRef === input.name &&
+          isDeepStrictEqual(this.privateData.open(profile.private_payload, scope), fields)
+        ) return;
+        if ((profile?.version ?? 0) !== input.version) directoryReject(409, "VERSION_CONFLICT");
+        const version = input.version + 1;
+        const privatePayload = this.privateData.seal(fields, scope);
         if (old)
           await tx.student.update({
             where: { tenantId_campusId_id: { tenantId: c.tenantId, campusId: c.campusId, id } },
@@ -658,6 +685,14 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       },
       { isolationLevel: "Serializable", timeout: 10000 },
     );
+    try {
+      await save();
+    } catch (error) {
+      // Concurrent creates must re-read the winner in a fresh, fully scoped transaction.
+      if (input.version !== 0 || !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          !["P2002", "P2034"].includes(error.code)) throw error;
+      await save();
+    }
   }
   async staff(c: DirectoryContext, id: string, input: DirectoryStaffInput) {
     if (c.role !== "admin") directoryReject(403, "FORBIDDEN_ROLE");

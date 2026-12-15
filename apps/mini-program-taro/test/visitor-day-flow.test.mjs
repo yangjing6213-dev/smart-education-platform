@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -19,16 +20,20 @@ test("visitor home links to a registered Taro day-flow page", async () => {
 
   assert.match(appConfig, /pages\/visitor\/day-flow\/index/u);
   assert.match(home, /服务理念/u);
-  assert.ok(home.includes('go("/pages/visitor/day-flow/index")'));
+  assert.ok(home.includes('go("/pages/visitor/day-flow/index" + campusQuery)'));
 });
 
-test("day-flow page has selectable synthetic steps and a top home return", async () => {
+test("day-flow steps show no invented schedule and keep a top home return", async () => {
   const [page, style] = await Promise.all([
     read("../src/pages/visitor/day-flow/index.tsx"),
     read("../src/pages/visitor/day-flow/index.css"),
   ]);
 
-  assert.match(page, /每一步都有老师的呵护陪伴/u);
+  assert.doesNotMatch(page, /\b\d{1,2}[:：]\d{2}\b|synthetic|mock/iu);
+  for (const step of ["放学接送", "课后点心", "学习陪伴", "安心离园"]) assert.ok(page.includes(step));
+  assert.match(page, /campusServiceText/);
+  assert.match(page, /过敏/);
+  assert.match(page, /临时变更/);
   assert.match(page, /以每个校区实际信息为准/u);
   assert.match(page, /setActiveStep\(index\)/u);
   assert.match(page, />\s*返回首页\s*</u);

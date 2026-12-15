@@ -46,6 +46,7 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
   assert.ok(url);
   assert.equal(new URL(url).hostname, "127.0.0.1");
   assert.equal(new URL(url).port, "56545");
+  let clock = new Date("2026-12-14T09:30:00+08:00");
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   t.after(() => db.$disconnect());
   const tenant = randomUUID(),
@@ -88,7 +89,7 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
     data: { tenantId: tenant, membershipId: members[2]!, campusId: campus, classRef: "合成一班" },
   });
   const codec = new PrivateDirectory(randomBytes(32)),
-    directory = new PrismaCampusDirectory(db, codec),
+    directory = new PrismaCampusDirectory(db, codec, undefined, false, () => clock),
     ops = directory as unknown as ClassOps;
   const a: DirectoryContext = { tenantId: tenant, campusId: campus, actorId: admin, role: "admin" },
     s: DirectoryContext = { ...a, actorId: teacher, role: "staff" };
@@ -170,11 +171,21 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
   const relation = await db.guardianRelationship.findFirstOrThrow({
     where: { tenantId: tenant, campusId: campus, studentId: student, guardianUserId: parent },
   });
-  await db.$executeRaw`INSERT INTO leave_requests(tenant_id,campus_id,id,student_id,guardian_relationship_id,requester_user_id,start_date,end_date,reason_category,status,version,acknowledged,updated_by_membership_id,updated_at) VALUES(${tenant}::uuid,${campus}::uuid,${randomUUID()}::uuid,${student}::uuid,${relation.id}::uuid,${parent}::uuid,(now() AT TIME ZONE 'Asia/Shanghai')::date,(now() AT TIME ZONE 'Asia/Shanghai')::date,'FAMILY_ARRANGEMENT','CONFIRMED',2,false,${members[1]}::uuid,now())`;
+  await db.$executeRaw`INSERT INTO leave_requests(tenant_id,campus_id,id,student_id,guardian_relationship_id,requester_user_id,start_date,end_date,reason_category,status,version,acknowledged,updated_by_membership_id,updated_at) VALUES(${tenant}::uuid,${campus}::uuid,${randomUUID()}::uuid,${student}::uuid,${relation.id}::uuid,${parent}::uuid,'2026-12-14'::date,'2026-12-14'::date,'FAMILY_ARRANGEMENT','CONFIRMED',2,false,${members[1]}::uuid,now())`;
   const leaveClass = (await ops.classList(a)).classes.find((c) => c.ref === "合成一班")!;
   assert.equal(leaveClass.students, 1);
   assert.equal(leaveClass.normal, 0);
   assert.equal(leaveClass.on_leave, 1);
+  await db.leaveRequest.updateMany({
+    where: { tenantId: tenant, campusId: campus, studentId: student },
+    data: { startTime: "10:00", endTime: "11:30" },
+  });
+  const countOnLeave = async () => (await ops.classList(a)).classes.find(c => c.ref === "合成一班")?.on_leave;
+  assert.equal(await countOnLeave(), 0);
+  clock = new Date("2026-12-14T10:00:00+08:00");
+  assert.equal(await countOnLeave(), 1);
+  clock = new Date("2026-12-14T11:30:00+08:00");
+  assert.equal(await countOnLeave(), 0);
   const request = await ops.requestTransfer(s, student, "合成空班");
   assert.equal(request.status, "PENDING");
   await denied(ops.requestTransfer(s, student, "合成空班"), 409);
@@ -183,7 +194,7 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
     "合成一班",
     "unreviewed transfer is not applied",
   );
-  const transfers = new PrismaStudentTransferService(db),
+  const transfers = new PrismaStudentTransferService(db, () => clock),
     review = {
       actorId: reviewer,
       tenantId: tenant,
@@ -197,6 +208,11 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
     }),
     (e) => e instanceof Error && "statusCode" in e && e.statusCode === 403,
   );
+  await assert.rejects(
+    transfers.review(review, request.request_id, { expected_version: 1, decision: "APPROVE" }),
+    (e) => e instanceof Error && "statusCode" in e && e.statusCode === 409,
+  );
+  clock = new Date("2026-12-15T00:00:00+08:00");
   await transfers.review(review, request.request_id, { expected_version: 1, decision: "APPROVE" });
   rows = (await ops.classList(a)).classes;
   assert.equal(rows.find((c) => c.ref === "合成一班")?.students, 0);

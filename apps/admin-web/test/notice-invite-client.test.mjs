@@ -60,6 +60,7 @@ test("invite notice client loads the scoped queue through same-origin cookies", 
   assert.deepEqual(calls.map(({ url }) => url), ["/api/admin/me", "/api/admin/staff/notices/review"]);
   assert.ok(calls.every(({ init }) => init.credentials === "same-origin"));
   assert.ok(calls.every(({ init }) => !new Headers(init.headers).has("authorization")));
+  assert.equal(new Headers(calls[1].init.headers).get("x-notice-target"),"1");
 });
 
 test("review and publish use current versions and refresh the pending queue", async () => {
@@ -129,6 +130,9 @@ test("malformed notices and denied requests clear old rows", async () => {
 
   await client.connect();
   assert.equal(client.snapshot.notices.length, 1);
+  payload = [{...baseNotice, classLabel:"模拟一班"}];
+  await client.refresh();
+  assert.equal(client.snapshot.notices[0].classLabel,"模拟一班");
   payload = [{ ...baseNotice, classRef: "internal-class" }];
   await client.refresh();
   assert.equal(client.snapshot.status, "ERROR");

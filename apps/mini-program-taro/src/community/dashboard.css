@@ -10,7 +10,8 @@
 .campus-scene { width:220rpx; height:196rpx; flex:none; }
 .campus-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16rpx; }
 page .campus-shortcuts button:not([size="mini"]) { padding:16rpx 10rpx; font-size:28rpx; }
-.campus-shortcuts .mini-primary:not([disabled])::after {
+.campus-shortcuts .mini-primary:not([disabled]):not([loading])::after {
+  content:"";
   position:static; display:inline-block; transform:none; flex:none; width:0; height:0;
-  margin-left:14rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid #ffcf58;
+  margin-left:14rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid currentColor;
 }

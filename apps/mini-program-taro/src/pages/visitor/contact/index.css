@@ -1,0 +1,43 @@
+.mini-contact {
+  gap: 18rpx;
+  font-size: 30rpx;
+  line-height: 1.55;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+
+.mini-contact .mini-field,
+.mini-contact .contact-campus {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16PX;
+  overflow-wrap: anywhere;
+}
+
+.mini-contact .contact-campus,
+.mini-contact picker .mini-field {
+  display: block;
+  height: auto;
+  white-space: pre-wrap;
+}
+
+.mini-contact .contact-error {
+  display: block;
+  color: #982e22;
+}
+
+.contact-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: 22rpx;
+  border-radius: var(--mini-card-radius);
+  background: #fff;
+  font-size: 28rpx;
+  overflow-wrap: anywhere;
+}
+
+.contact-privacy .mini-switch text {
+  flex: 1;
+  min-width: 0;
+}

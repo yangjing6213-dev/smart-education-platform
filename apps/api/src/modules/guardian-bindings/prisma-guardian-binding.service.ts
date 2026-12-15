@@ -30,6 +30,13 @@ function scopePairs(context: GuardianBindingContext): ScopePair[] {
   );
 }
 
+function reviewScope(context: GuardianBindingContext) {
+  const actorId = context.scopes[0]?.actorId;
+  const pairs = scopePairs(context);
+  if (!actorId || !pairs.length || context.scopes.some((scope) => scope.actorId !== actorId)) return;
+  return { OR: pairs, applicantUserId: { not: actorId } };
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -223,24 +230,45 @@ export class PrismaGuardianBindingService implements GuardianBindingOperations {
 
   public async listRelationships(
     context: GuardianBindingContext,
+    includeDisplay = false,
   ): Promise<readonly GuardianRelationshipProjection[]> {
     const guardianUserId = context.scopes[0]?.actorId;
     const pairs = scopePairs(context);
     if (guardianUserId === undefined || pairs.length === 0) return [];
     const rows = await this.prisma.guardianRelationship.findMany({
       where: { guardianUserId, OR: pairs },
+      include: { student: {select: {status:true,displayRef:true,classRef:true}} },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
-    return rows.map(relationshipProjection);
+    return rows.map((row) => ({
+      ...relationshipProjection(row),
+      ...(includeDisplay && row.status === "ACTIVE" && row.student.status === "ACTIVE"
+        ? {student_display_ref:row.student.displayRef, class_ref:row.student.classRef} : {}),
+    }));
+  }
+
+  public async pendingSummary(context: GuardianBindingContext) {
+    const scope = reviewScope(context);
+    if (!scope) return { waiting: 0, publish: 0 as const, oldest: null };
+    const aggregate = await this.prisma.bindingApplication.aggregate({
+      where: { ...scope, status: "PENDING" },
+      _count: { _all: true },
+      _min: { createdAt: true },
+    });
+    return {
+      waiting: aggregate._count._all,
+      publish: 0 as const,
+      oldest: aggregate._min.createdAt?.getTime() ?? null,
+    };
   }
 
   public async listPending(
     context: GuardianBindingContext,
   ): Promise<readonly GuardianBindingApplicationProjection[]> {
-    const pairs = scopePairs(context);
-    if (pairs.length === 0) return [];
+    const scope = reviewScope(context);
+    if (!scope) return [];
     const rows = await this.prisma.bindingApplication.findMany({
-      where: { status: "PENDING", OR: pairs },
+      where: { ...scope, status: "PENDING" },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return rows.map(applicationProjection);
@@ -249,16 +277,10 @@ export class PrismaGuardianBindingService implements GuardianBindingOperations {
   public async listPendingForReview(
     context: GuardianBindingContext,
   ): Promise<readonly GuardianBindingReviewQueueProjection[]> {
-    const pairs = scopePairs(context);
-    const actorId = context.scopes[0]?.actorId;
-    if (
-      pairs.length === 0 ||
-      actorId === undefined ||
-      context.scopes.some((scope) => scope.actorId !== actorId)
-    )
-      return [];
+    const scope = reviewScope(context);
+    if (!scope) return [];
     const rows = await this.prisma.bindingApplication.findMany({
-      where: { status: "PENDING", OR: pairs },
+      where: { ...scope, status: "PENDING" },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: 100,
     });
@@ -304,15 +326,15 @@ export class PrismaGuardianBindingService implements GuardianBindingOperations {
     applicationId: string,
     input: GuardianBindingApplicationReviewInput,
   ): Promise<GuardianBindingResult<GuardianBindingApplicationProjection>> {
-    const pairs = scopePairs(context);
+    const scope = reviewScope(context);
     const reviewerActorId = context.scopes[0]?.actorId;
-    if (pairs.length === 0 || reviewerActorId === undefined) {
+    if (!scope || reviewerActorId === undefined) {
       return failure("NOT_FOUND_SCOPED", "Application was not found in the allowed scope.");
     }
 
     return this.prisma.$transaction(async (transaction) => {
       const application = await transaction.bindingApplication.findFirst({
-        where: { id: applicationId, OR: pairs },
+        where: { id: applicationId, ...scope },
       });
       if (application === null) {
         return failure("NOT_FOUND_SCOPED", "Application was not found in the allowed scope.");

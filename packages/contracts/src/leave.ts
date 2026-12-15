@@ -20,6 +20,8 @@ export interface LeaveRequestCreateInput {
   readonly student_id: string;
   readonly start_date: string;
   readonly end_date: string;
+  readonly start_time?: string;
+  readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
 }
 
@@ -27,6 +29,8 @@ export interface LeaveRequestResubmitInput {
   readonly version: number;
   readonly start_date: string;
   readonly end_date: string;
+  readonly start_time?: string;
+  readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
 }
 
@@ -44,6 +48,8 @@ export interface LeaveRequestParentProjection {
   readonly student_display_ref: string;
   readonly start_date: string;
   readonly end_date: string;
+  readonly start_time?: string;
+  readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
   readonly status: LeaveRequestStatus;
   readonly version: number;

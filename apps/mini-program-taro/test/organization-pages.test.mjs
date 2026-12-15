@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -59,7 +60,7 @@ function renderModule(file, dependencies, build, query = {}) {
         },
       ];
     },
-    useEffect: () => {},
+    useEffect: (fn) => { lifecycle.mount = fn; },
   };
   const taro = {
     getCurrentPages: () => [],
@@ -81,6 +82,8 @@ function renderModule(file, dependencies, build, query = {}) {
     {
       exports: env.exports,
       module: env,
+      setInterval(fn, ms) { lifecycle.timer = fn; lifecycle.delay = ms; },
+      clearInterval() {},
       require: (n) => {
         if (n === "react") return hooks;
         if (n === "react/jsx-runtime")
@@ -193,6 +196,61 @@ test("compiled boundary renders no old brand for missing legacy default, unavail
     m.hide();
     assert.ok(!m.nodes().some((n) => n.type === OldContent));
   }
+});
+test("访客首页只有在服务端确认当前原机构且可用后才挂载，隐藏、重验或其他机构不展示", async () => {
+  let resolve;
+  const entry = new entryModule.PublicEntry(() => new Promise(done => { resolve = done; }));
+  const runtime = {
+    hasOriginalBrand: ref => ref === cardA.publicRef,
+    publicBrandImage: () => "",
+    publicEntry: entry,
+  };
+  const Home = () => null;
+  const page = renderModule("organization/public-boundary.tsx", {"../auth/runtime-session":runtime},
+    exports => exports.withPublicOrganization(Home, "home"));
+  const visible = () => page.nodes().some(n => n.type === Home);
+  assert.ok(!visible());
+  page.lifecycle.mount();
+  await page.settle();
+  assert.ok(!visible());
+  resolve({ ...cardA, available:true, brand:{} });
+  await page.settle();
+  assert.ok(visible());
+  page.lifecycle.timer();
+  await page.settle();
+  assert.ok(!visible());
+  resolve({ ...cardB, available:true, brand:{} });
+  await page.settle();
+  assert.ok(!visible());
+  page.hide();
+  assert.ok(!visible());
+});
+
+test("同一机构定时核验期间保持咨询草稿，失效或隐藏立即卸载", async () => {
+  let resolve;
+  const entry = new entryModule.PublicEntry(() => new Promise(done => { resolve = done; }));
+  const runtime = {
+    hasOriginalBrand: ref => ref === cardA.publicRef,
+    publicBrandImage: () => "",
+    publicEntry: entry,
+  };
+  const Form = () => null;
+  const page = renderModule("organization/public-boundary.tsx", {"../auth/runtime-session": runtime},
+    exports => exports.withPublicOrganization(Form, "contact"), {slug: cardA.slug});
+  const visible = () => page.nodes().some(n => n.type === Form);
+  page.lifecycle.mount();
+  resolve({ ...cardA, available:true, brand:{} });
+  await page.settle();
+  assert.ok(visible());
+  assert.equal(page.lifecycle.delay, 45000);
+  page.lifecycle.timer();
+  await page.settle();
+  assert.ok(visible(), "核验期间不应卸载表单");
+  resolve({ ...cardA, available:false, brand:{} });
+  await page.settle();
+  assert.ok(!visible());
+  page.hide();
+  assert.ok(!visible());
 });
 test("rendered recovery page hides commercial information from families and offers authorized admin actions by state", async () => {
   for (const [member, status] of [
@@ -323,4 +381,36 @@ test("private home navigation carries the verified selected organization and swi
   await m.settle();
   assert.deepEqual(entered, [cardB.slug]);
   assert.deepEqual(m.routes, ["/PARENT"]);
+});
+
+test("首页重验仅恢复本次同机构的校区选择，隐藏不渲染，机构变化或不可用即丢弃", async () => {
+  let current = { ...cardA, available:true, brand:{} };
+  const runtime = {
+    hasOriginalBrand: ref => ref === cardA.publicRef,
+    publicBrandImage: () => "",
+    publicEntry: new entryModule.PublicEntry(async () => current),
+  };
+  const Home = () => null;
+  const page = renderModule("organization/public-boundary.tsx", {"../auth/runtime-session":runtime},
+    exports => exports.withPublicOrganization(Home, "home"));
+  const home = () => page.nodes().find(n => n.type === Home)?.props;
+  page.lifecycle.mount();
+  await page.settle();
+  home().rememberCampus("模拟东校区");
+  page.hide();
+  assert.equal(home(), undefined);
+  await page.show();
+  assert.equal(home().homeCampus, "模拟东校区");
+  page.lifecycle.timer();
+  await page.settle();
+  assert.equal(home().homeCampus, "模拟东校区");
+  for (const other of [{ ...cardB, available:true }, { ...cardA, available:false }, null]) {
+    home().rememberCampus("模拟东校区");
+    current = other && { ...other, brand:{} };
+    await page.show();
+    assert.equal(home(), undefined);
+    current = { ...cardA, available:true, brand:{} };
+    await page.show();
+    assert.equal(home().homeCampus, "");
+  }
 });

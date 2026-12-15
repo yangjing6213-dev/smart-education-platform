@@ -78,6 +78,9 @@ const sessions: Readonly<Record<string, TrustedAuthResult>> = {
     "binding:apply",
     "binding:read",
   ]),
+  "parent-as-reviewer": trustedAuth("00000000-0000-4000-8000-000000000101", EAST_CAMPUS_ID, [
+    "binding:review",
+  ]),
   "parent-other": trustedAuth("00000000-0000-4000-8000-000000000102", EAST_CAMPUS_ID, [
     "binding:apply",
     "binding:read",
@@ -250,6 +253,21 @@ test("Nest synthetic guardian binding completes parent application, campus revie
       [application.id],
     );
 
+    const endpoint = "/staff/guardian-binding/applications";
+    const summary = (session: string) =>
+      requestJson(baseUrl, endpoint, { session, headers: { "x-workbench-summary": "counts" } });
+    assert.deepEqual(dataOf(await summary("staff-east")), {
+      waiting: 1, publish: 0, oldest: Date.parse(application.submitted_at as string),
+    });
+    assert.equal((await summary("staff-no-review")).status, 403);
+    for (const session of ["staff-west", "staff-other-tenant", "parent-as-reviewer"]) {
+      assert.deepEqual(dataOf(await summary(session)), { waiting: 0, publish: 0, oldest: null });
+      assert.deepEqual(dataOf(await requestJson(baseUrl, endpoint, { session })), []);
+      assert.equal((await requestJson(baseUrl, endpoint + "/" + application.id + "/review", {
+        session, body: { version: 1, action: "approve" },
+      })).status, 404);
+    }
+
     const unrelatedParent = await requestJson(baseUrl, "/guardian-binding/applications", {
       session: "parent-other",
     });
@@ -274,6 +292,7 @@ test("Nest synthetic guardian binding completes parent application, campus revie
     assert.equal(approved.status, 200);
     assert.equal(dataOf(approved).status, "APPROVED");
     assert.equal(dataOf(approved).version, 2);
+    assert.deepEqual(dataOf(await summary("staff-east")), { waiting: 0, publish: 0, oldest: null });
 
     const parentRelationships = await requestJson(baseUrl, "/guardian-relationships", {
       session: "parent-east",

@@ -314,22 +314,23 @@ test("Next admin uses invite login and the same-origin proxy for notice review, 
       await page.screenshot({ path: resolve(screenshotDir, "desktop.png"), fullPage: true });
     }
 
-    await page.locator(".notice-review-confirm input").check();
+    await publishRow.locator(".notice-review-confirm input").check();
+    assert.equal(await returnRow.getByRole("button", {name:"退回修改"}).isDisabled(), true);
     await publishRow.getByRole("button", { name: "审核通过" }).click();
     await publishRow.getByRole("heading", { name: "班级活动 · 已审核，待发布" }).waitFor();
     await publishRow.getByRole("button", { name: "发布给家长" }).waitFor();
-    await page.locator(".notice-review-confirm input").check();
+    await publishRow.locator(".notice-review-confirm input").check();
     await publishRow.getByRole("button", { name: "发布给家长" }).click();
     await publishRow.getByRole("heading", { name: "班级活动 · 已发布" }).waitFor();
     await publishRow.getByRole("button", { name: "撤回发布" }).waitFor();
-    await page.locator(".notice-review-confirm input").check();
+    await publishRow.locator(".notice-review-confirm input").check();
     await publishRow.getByRole("button", { name: "撤回发布" }).click();
     await page.getByText("通知已撤回。", { exact: true }).waitFor();
     assert.equal(await queue.count(), 1);
 
-    await page.locator(".notice-review-confirm input").check();
+    await returnRow.locator(".notice-review-confirm input").check();
     await returnRow.getByRole("button", { name: "退回修改" }).click();
-    await page.getByText("通知已退回，提交人可修改后重新提交。", { exact: true }).waitFor();
+    await page.getByText("通知已退回，起草老师可核对后重新送审。", { exact: true }).waitFor();
     assert.equal(await queue.count(), 0);
     assert.equal(upstream.notices.get("11111111-1111-4111-8111-111111111111")?.status, "REVOKED");
     assert.equal(upstream.notices.get("22222222-2222-4222-8222-222222222222")?.status, "RETURNED");

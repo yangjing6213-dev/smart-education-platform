@@ -468,7 +468,7 @@ export interface ParentLearningSummaryInput {
 }
 
 export interface ParentLearningOperations {
-  parentLearning(context: ParentLearningContext): Promise<unknown>;
+  parentLearning(context: ParentLearningContext, includeReceipts?: boolean): Promise<unknown>;
   updateParentLearningControls(
     context: ParentLearningContext,
     studentId: string,
@@ -670,8 +670,9 @@ export interface StaffNoticeContext {
 }
 
 export interface StaffNoticeOperations {
+  listTargets(context: StaffNoticeContext): unknown;
   listAuthored(context: StaffNoticeContext): unknown;
-  listForReview(context: StaffNoticeContext): unknown;
+  listForReview(context: StaffNoticeContext, showTarget?: boolean): unknown;
   create(context: StaffNoticeContext, body: unknown): unknown;
   submit(context: StaffNoticeContext, noticeId: string, body: unknown): unknown;
   review(context: StaffNoticeContext, noticeId: string, body: unknown): unknown;

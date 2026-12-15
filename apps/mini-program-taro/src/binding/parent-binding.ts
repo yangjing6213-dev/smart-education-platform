@@ -22,6 +22,8 @@ export type ParentBindingApplication = {
 export type ParentGuardianRelationship = {
   readonly id: string;
   readonly studentId: string;
+  readonly studentLabel?: string;
+  readonly classLabel?: string;
   readonly sourceApplicationId: string;
   readonly status: "ACTIVE" | "RELEASED";
   readonly version: number;
@@ -152,7 +154,7 @@ export async function loadParentBindingApplications(
   });
 }
 
-function guardianRelationships(value: unknown): ParentGuardianRelationship[] {
+function guardianRelationships(value: unknown, includeDisplay = false): ParentGuardianRelationship[] {
   if (!Array.isArray(value) || value.length > 100) throw new Error("监护关系记录格式不正确。");
   const seen = new Set<string>();
   return value.map((item) => {
@@ -166,7 +168,10 @@ function guardianRelationships(value: unknown): ParentGuardianRelationship[] {
         "source_application_id",
         "version",
         "approved_at",
+        ...(includeDisplay && item.status === "ACTIVE" ? ["student_display_ref", "class_ref"] : []),
       ]) ||
+      [item.student_display_ref, item.class_ref].some(field =>
+        field !== undefined && (!label(field) || UUID.test(field.trim()))) ||
       typeof item.id !== "string" ||
       !UUID.test(item.id) ||
       seen.has(item.id) ||
@@ -186,6 +191,8 @@ function guardianRelationships(value: unknown): ParentGuardianRelationship[] {
       id: item.id,
       studentId: item.student_id,
       sourceApplicationId: item.source_application_id,
+      ...(label(item.student_display_ref) ? { studentLabel: item.student_display_ref.trim() } : {}),
+      ...(label(item.class_ref) ? { classLabel: item.class_ref.trim() } : {}),
       status: item.status,
       version: item.version as number,
       approvedAt: item.approved_at,
@@ -195,8 +202,10 @@ function guardianRelationships(value: unknown): ParentGuardianRelationship[] {
 
 export async function loadParentGuardianRelationships(
   get: AuthenticatedGet,
+  includeDisplay = false,
 ): Promise<ParentGuardianRelationship[]> {
-  return guardianRelationships(await get("/guardian-relationships"));
+  const path = includeDisplay ? "/guardian-relationships?include=display" : "/guardian-relationships";
+  return guardianRelationships(await get(path), includeDisplay);
 }
 
 export async function releaseParentGuardianRelationship(

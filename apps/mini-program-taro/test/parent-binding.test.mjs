@@ -214,6 +214,22 @@ test("parent relationship reader rejects duplicate and sensitive relationship ro
   );
 });
 
+test("请假只读取有效关系的称呼与班级，不接受撤销关系泄露、编号或额外字段", async () => {
+  const row = { ...activeRelationship, student_display_ref: "模拟甲", class_ref: "模拟班" };
+  const read = item => bindingModule.loadParentGuardianRelationships(async path => {
+    assert.equal(path, "/guardian-relationships?include=display");
+    return [item];
+  }, true);
+  const [active] = await read(row);
+  assert.equal(active.studentLabel, "模拟甲");
+  assert.equal(active.classLabel, "模拟班");
+  for (const bad of [
+    { ...row, status: "RELEASED" }, { ...row, student_display_ref: studentId },
+    { ...row, class_ref: relationshipId }, { ...row, address: "模拟位置" },
+  ]) await assert.rejects(read(bad), /格式/);
+  await assert.rejects(bindingModule.loadParentGuardianRelationships(async () => [row]), /格式/);
+});
+
 test("parent release requires confirmation, sends the current version, and verifies server readback", async () => {
   assert.ok(
     bindingModule?.releaseParentGuardianRelationship,

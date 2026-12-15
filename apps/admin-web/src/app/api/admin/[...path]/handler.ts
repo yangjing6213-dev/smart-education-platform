@@ -1,4 +1,5 @@
 import { queueSummary } from "../../../admin/workbench/queue-summary.ts";
+import { workbenchSummary } from "./workbench-proxy.ts";
 import { parseDailyReportFields } from "../../../../../../../packages/contracts/src/report-fields.ts";
 import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
@@ -23,8 +24,8 @@ import { forwardWebsiteCommunity } from "../../../../../../../packages/brand-ass
 import { resolveWebsiteIdentity } from "../../../../../../../packages/contracts/src/website-role.ts";
 import { readWebsiteSession, websiteSessionCookie, websiteLoginCookie, clearWebsiteSessionCookies, clearLegacyWebsiteSessionCookies } from "../../../../../../../packages/contracts/src/website-session.ts";
 import { isIP } from "node:net";
-import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../../../../../user-web/src/app/organization/licensing-api.ts";
-import { parseWebContactInbox } from "../../../../../../../packages/contracts/src/web-contact.ts";
+import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../../../../../../packages/brand-assets/website-licensing-proxy.ts";
+import { parseWebContactInbox, parseWebContactUpdate, isContactKey } from "../../../../../../../packages/contracts/src/web-contact.ts";
 import {
   parseChildMonthlyRecord,
   parseChildMonthlyListing,
@@ -271,6 +272,7 @@ function projectLibraryResponse(v: unknown, method: string, endpoint: string | u
 function allowed(method: string, path: readonly string[]): boolean {
   if(path[0]==="library") return libraryRoute(method,path);
   const joined = "/" + path.join("/");
+  if (joined === "/workbench-summary") return method === "GET";
   if (
     path.length === 4 &&
     path[0] === "institution" &&
@@ -321,7 +323,8 @@ function allowed(method: string, path: readonly string[]): boolean {
     return (path[2] === "publish" || path[2] === "unpublish") && method === "POST";
   }
   if (joined === "/identity/login" || joined === "/identity/logout") return method === "POST";
-  if (joined === "/identity/account" || joined === "/contact-inbox") return method === "GET";
+  if (joined === "/contact-inbox") return method === "GET" || method === "POST";
+  if (joined === "/identity/account") return method === "GET";
   if (joined === "/identity/managed-accounts") return method === "GET" || method === "POST";
   if (path.length === 3 && path[0] === "identity" && path[1] === "managed-accounts" && UUID.test(path[2] ?? "")) return method === "GET" || method === "PATCH";
   if (
@@ -460,6 +463,7 @@ async function readJsonBody(request: Request): Promise<JsonBody> {
 
 function validBody(path: readonly string[], value: unknown, method: string): boolean {
   if (!isRecord(value)) return false;
+  if(path.join("/")==="contact-inbox") return method==="POST" && !!parseWebContactUpdate(value);
   if(path[0]==="library") return libraryBody(path,value,method);
   const keys = Object.keys(value);
   const joined = "/" + path.join("/");
@@ -810,6 +814,7 @@ function validIdentityQuery(
 ): boolean {
   if ([...searchParams].length === 0) return true;
   const entries = [...searchParams.entries()];
+  if(path.join("/")==="contact-inbox")return method==="GET" && entries.length===1 && isContactKey(searchParams.get("before"));
   const scopedRead =
     method === "GET" && path.length === 2 && path[0] === "identity" && path[1] === "profile-change-requests";
   const scopedReview =
@@ -1389,10 +1394,18 @@ function safeNotice(value: unknown): Record<string, unknown> | undefined {
   };
 }
 
-function safeNotices(payload: unknown): unknown | undefined {
+function safeNotices(payload: unknown, includeTarget: boolean): unknown | undefined {
   if (!isRecord(payload) || !Array.isArray(payload.data) || payload.data.length > 500)
     return undefined;
-  const data = payload.data.map(safeNotice);
+  const data = payload.data.map(row => {
+    const notice = safeNotice(row);
+    if (!notice || !includeTarget || !isRecord(row) || !("classRef" in row)) return notice;
+    if (notice.target !== "CLASS" || typeof row.classRef !== "string" || !row.classRef ||
+        row.classRef.trim() !== row.classRef || row.classRef.length > 80 ||
+        UUID.test(row.classRef) || /[\p{Cc}\p{Cf}]/u.test(row.classRef)) return undefined;
+    notice.classLabel = row.classRef;
+    return notice;
+  });
   if (data.some((notice) => notice === undefined)) return undefined;
   if (new Set(data.map((notice) => notice?.id)).size !== data.length) return undefined;
   return { data };
@@ -1509,6 +1522,7 @@ function safeCareRecordResult(payload: unknown): unknown | undefined {
 }
 
 const LEAVE_REASONS = ["FAMILY_ARRANGEMENT", "TEMPORARY_MATTER"] as const;
+const leaveClock = (v: unknown): v is string => typeof v === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(v);
 
 function safeLeaveRequest(value: unknown): Record<string, unknown> | undefined {
   if (
@@ -1527,6 +1541,9 @@ function safeLeaveRequest(value: unknown): Record<string, unknown> | undefined {
     !calendarDate(value.start_date) ||
     !calendarDate(value.end_date) ||
     value.start_date > value.end_date ||
+    (("start_time" in value || "end_time" in value) &&
+      (value.start_date !== value.end_date || !leaveClock(value.start_time) ||
+        !leaveClock(value.end_time) || value.start_time >= value.end_time)) ||
     !LEAVE_REASONS.includes(value.reason_category as (typeof LEAVE_REASONS)[number]) ||
     typeof value.acknowledged !== "boolean"
   )
@@ -1539,6 +1556,7 @@ function safeLeaveRequest(value: unknown): Record<string, unknown> | undefined {
     class_ref: value.class_ref,
     start_date: value.start_date,
     end_date: value.end_date,
+    ...(value.start_time ? { start_time:value.start_time, end_time:value.end_time } : {}),
     reason_category: value.reason_category,
     acknowledged: value.acknowledged,
   };
@@ -1892,7 +1910,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     try {
       const check = await fetch(new URL("/me", origin), {
         headers: { authorization: "Bearer " + token, accept: "application/json",...websiteCampusHeaders(request.headers.get("cookie")) },
-        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+        cache: "no-store", redirect: "error", signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]),
       });
       if (check.status === 401) {
         clearWebsiteSessionCookies(responseHeaders, request.url);
@@ -1906,13 +1924,26 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       const payload: unknown = await check.json();
       const identity = resolveWebsiteIdentity(isRecord(payload) ? payload.data : undefined);
       if (identity?.role !== "admin") return error(403, "ROLE_NOT_ALLOWED", "此账号不能访问机构管理服务。");
+      if (path[0] === "workbench-summary") {
+        if (request.headers.has("origin") && !sameOrigin(request)) return error(403, "ORIGIN_NOT_ALLOWED", "请求来源不受允许。");
+        return workbenchSummary(request, isRecord(payload) && isRecord(payload.data) ? payload.data.memberships : undefined, handle);
+      }
     } catch {
       return error(503, "IDENTITY_UNAVAILABLE", "暂时无法核对账号身份。");
     }
   }
 
   const headers = new Headers({ accept: "application/json" });
+  if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
+    request.headers.get("x-leave-intervals") === "1")
+    headers.set("x-leave-intervals", "1");
   if (method !== "GET") headers.set("content-type", "application/json");
+  const includeTarget = method === "GET" && path.join("/") === "staff/notices/review" &&
+    request.headers.get("x-notice-target") === "1";
+  if (includeTarget) headers.set("x-notice-target", "1");
+  if (method === "GET" && path.join("/") === "staff/guardian-binding/applications" &&
+    request.headers.get("x-workbench-summary") === "counts")
+    headers.set("x-workbench-summary", "counts");
   if (token) headers.set("authorization", "Bearer " + token);
   for(const [name,value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))headers.set(name,value);
   const target = new URL(
@@ -1941,7 +1972,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       headers,
       cache: "no-store",
       redirect: "error",
-      ...([
+      ...(request.headers.get("x-workbench-summary") === "counts" || [
         "library",
         "institution",
         "learning-institution-setting",
@@ -1949,7 +1980,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
         "child-monthly-reports",
         "student-transfers",
       ].includes(path[0] ?? "")
-        ? { signal: AbortSignal.timeout(8000) }
+        ? { signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)]) }
         : {}),
       ...(method === "GET" || !("value" in body) ? {} : { body: JSON.stringify(body.value) }),
     });
@@ -2034,6 +2065,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   }
 
   if (path.join("/") === "contact-inbox") {
+    if(method==="POST"){
+      if(!isRecord(payload.data)||payload.data.updated!==true)return error(502,"INVALID_API_RESPONSE","更新结果无法确认。");
+      return json({data:{updated:true}},upstream.status,responseHeaders);
+    }
     const messages = parseWebContactInbox(payload.data);
     if (!messages) return error(502, "INVALID_API_RESPONSE", "管理服务返回了无效结果。");
     return json({ data: { messages } }, upstream.status, responseHeaders);
@@ -2097,6 +2132,13 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return json({ data }, upstream.status, responseHeaders);
   }
 
+  if (headers.has("x-workbench-summary") && isRecord(payload.data)) {
+    const data = queueSummary(path.join("/"), payload.data);
+    if (!data || data === "FORBIDDEN")
+      return error(502, "INVALID_API_RESPONSE", "暂时无法核对家长关系审核数量。");
+    return json({ data }, upstream.status, responseHeaders);
+  }
+
   const safePayload =
     path[0] === "identity" && path[1] === "managed-accounts"
       ? path.length === 3
@@ -2131,7 +2173,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
           : path.length === 1 && path[0] === "me"
             ? safeSession(payload)
             : path.length === 3 && path[0] === "staff" && path[1] === "notices"
-              ? safeNotices(payload)
+              ? safeNotices(payload, includeTarget)
               : path.length === 4 && path[0] === "staff" && path[1] === "notices"
                 ? safeNoticeResult(payload)
                 : path.length === 3 && path[0] === "staff" && path[2] === "applications"
@@ -2168,6 +2210,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
   const response = await handle(request, context);
   if (!response.ok || request.headers.get("x-workbench-summary") !== "counts") return response;
   const endpoint = (await context.params).path.join("/");
+  if (endpoint === "workbench-summary") return response;
   const payload: unknown = await response.json().catch(() => undefined);
   const summary = isRecord(payload) ? queueSummary(endpoint, payload.data) : undefined;
   if (summary === "FORBIDDEN") return error(403, "FORBIDDEN", "当前账号没有此项审核权限。");

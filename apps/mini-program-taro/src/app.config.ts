@@ -47,6 +47,7 @@ export default defineAppConfig({
     "pages/staff/monthly/index",
     "pages/staff/child-monthly/index",
     "pages/staff/leave/index",
+    "pages/staff/notices/index",
     "pages/staff/health-report/index",
   ],
   window: {

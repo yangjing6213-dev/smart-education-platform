@@ -1,16 +1,18 @@
-/* global process, document, innerWidth */
+/* global process, document, innerWidth, fetch */
 import assert from "node:assert/strict";
-import { randomUUID, createHash } from "node:crypto";
+import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
-import { DEFAULT_CAMPUS_PHOTOS } from "../../packages/brand-assets/campus-dynamics.ts";
-import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
+import { syntheticGalleryMedia, syntheticPng } from "./helpers/synthetic-gallery.mjs";
+import { browserApiModuleUrl, resolveLocalTestDatabase, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
+import { startOrganizationFixture } from "./helpers/user-web-organization-fixture.mjs";
 const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/rc-a1652/run");
+  builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined,
+  run = builds?.artifactRoot ?? resolve(root, "artifacts/rc-a1652/run");
 const config = resolveLocalTestDatabase();
 assert.equal(config.port, "56452");
 assert.equal(config.username, "a1652_web_e2e");
@@ -36,6 +38,12 @@ const { PrismaCampusActivityService } = await import(
 const { PrismaCampusGalleryService } = await import(
   browserApiModuleUrl(root, "modules/campus-content/prisma-campus-gallery.service.js")
 );
+const { PrismaCampusMediaService } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/prisma-campus-media.service.js")
+);
+const { PrivateCampusMedia } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/private-media.js")
+);
 test(
   "production browsers publish teacher photos and only explicitly approved, selected parent reviews across responsive pages",
   { timeout: 240000 },
@@ -54,7 +62,7 @@ test(
     await db.campus.createMany({
       data: [
         { id: campus, tenantId: tenant, name: "虚构一校区", status: "ACTIVE", publicProfileRef: publicRef },
-        { id: west, tenantId: tenant, name: "虚构二校区", status: "ACTIVE" },
+        { id: west, tenantId: tenant, name: "虚构二校区", status: "ACTIVE", publicProfileRef: publicRef + "-west" },
       ],
     });
     const actors = [
@@ -79,29 +87,66 @@ test(
         ],
       })),
     );
+    const media = new PrismaCampusMediaService(db, new PrivateCampusMedia(randomBytes(32)));
+    const galleryService = new PrismaCampusGalleryService(db);
     const api = await createApiApp({
       inviteAuthService,
       websiteCommunityOperations: new PrismaWebsiteCommunityOperations(db),
       platformOperations: new PrismaPlatformOperationsService(db),
       campusContentOperations: {
         activities: new PrismaCampusActivityService(db),
-        gallery: new PrismaCampusGalleryService(db),
+        gallery: galleryService,
+        media,
       },
       getPublicMealScope: (r) =>
         r.query.public_ref === publicRef
           ? { tenantId: tenant, campusId: campus }
-          : undefined,
+          : r.query.public_ref === publicRef + "-west"
+            ? { tenantId: tenant, campusId: west }
+            : undefined,
     });
     await api.listen(0, "127.0.0.1");
     t.after(() => api.close());
     const apiOrigin = "http://127.0.0.1:" + api.getHttpServer().address().port;
     const galleryResponse = await fetch(apiOrigin + "/public/content/gallery?public_ref=" + publicRef);
     assert.equal(galleryResponse.status, 200, "本机公开校区的相册接口必须可用。");
-    assert.equal((await galleryResponse.json()).data.configured, false);
+    assert.deepEqual((await galleryResponse.json()).data, {
+      configured: true, status: "UNPUBLISHED", version: 1, photos: [],
+    }, "未配置的普通校区不得触发旧客户端回退到预置照片。");
+    const actorId = actors.find(a => a.key === "admin").id;
+    const membershipId = randomUUID();
+    await db.user.create({ data: { id: actorId, status: "ACTIVE" } });
+    await db.membership.create({
+      data: { id: membershipId, tenantId: tenant, userId: actorId, role: "INSTITUTION_ADMIN", status: "ACTIVE" },
+    });
+    await db.membershipCampus.create({ data: { tenantId: tenant, membershipId, campusId: campus } });
+    const scope = { tenantId: tenant, campusId: campus, actorId, capabilities: managedAccountCapabilities("INSTITUTION_ADMIN") };
+    const assets = syntheticGalleryMedia();
+    const photos = assets.map(({ photo }) => photo);
+    assert.equal(photos.length, 5);
+    for (const { photo, bytes } of assets) {
+      const asset = await media.upload(scope, {
+        id: photo.id, title: photo.alt, mime: "image/webp", base64: bytes.toString("base64"), expiresOn: null,
+      });
+      await media.command(scope, photo.id, { version: asset.version, action: "APPROVE", confirmed: true });
+    }
+    const draft = await galleryService.save(scope, { version: 0, photos });
+    const publicPath = "/public/content/media/" + photos[0].id + "?public_ref=" + publicRef;
+    assert.equal((await fetch(apiOrigin + publicPath)).status, 404, "相册草稿中的素材不公开。");
+    const published = await galleryService.command(scope, { version: draft.version, action: "PUBLISH", confirmed: true });
+    const publicGallery = await fetch(apiOrigin + "/public/content/gallery?public_ref=" + publicRef);
+    assert.equal(publicGallery.status, 200);
+    assert.deepEqual((await publicGallery.json()).data.photos, photos);
+    assert.equal((await fetch(apiOrigin + publicPath + "-west")).status, 404, "其他校区不能读取已发布素材。");
+    const mediaUrls = photos.map(photo => "/api-local/public/content/media/" + photo.id);
+    const organization = await startOrganizationFixture(t, { memberApi: apiOrigin, publicRef });
     const origin = await startRoleSites(
       t,
-      apiOrigin,
-      { root, run, publicRef },
+      organization.origin,
+      {
+        root, run, publicRef,
+        ...(builds ? { distDirs: { user: builds.userDistDirectory, admin: builds.adminDistDirectory }, adminTsconfig: "next.tsconfig.json" } : {}),
+      },
     );
     const browser = await chromium.launch({
       headless: true,
@@ -155,6 +200,8 @@ test(
             )
           : null;
       await admin.goto(origin + route);
+      const expectedPath = ["/admin/activities", "/admin/publishing"].includes(route) ? "/admin/home-content" : route;
+      assert.equal(new URL(admin.url()).pathname, expectedPath, "管理入口不能退回登录或机构选择页。");
       await admin.getByRole("heading", { level: 1 }).first().waitFor();
       assert.equal(await admin.locator('[data-module-status="NOT_ENABLED"]').count(), 0);
       if (denied) {
@@ -193,12 +240,11 @@ test(
     const card = admin.locator("[data-teacher-id]");
     await card.waitFor();
     const teacherId = await card.getAttribute("data-teacher-id");
-    const pngPath = resolve(root, "apps/user-web/public/assets/footer-badge.png"),
-      png = await readFile(pngPath);
+    const png = syntheticPng();
     const photoResponse = admin.waitForResponse(
       (r) => r.url().endsWith("/photo") && r.request().method() === "POST",
     );
-    await card.locator("input[type=file]").setInputFiles(pngPath);
+    await card.locator("input[type=file]").setInputFiles({ name: "synthetic.png", mimeType: "image/png", buffer: png });
     assert.equal((await photoResponse).status(), 201);
     await card.locator("img").waitFor();
     const visitor = await browser.newContext({ reducedMotion: "reduce" });
@@ -266,20 +312,37 @@ test(
           0,
         );
       }
-      assert.equal(new Set(heights).size, 1, "four public hero cards share height at " + width);
+      assert.ok(heights.every(height => height > 0), "四个访客页均应显示首屏内容。");
+      assert.ok(heights[3] < Math.min(...heights.slice(0, 3)), "联系方式应使用较短的首屏，宽度 " + width);
+      assert.ok((await publicPage.locator("#contact-intent-name").boundingBox()).y < 900, "首屏应能看到咨询输入框。");
       await publicPage.goto(origin + "/home");
       await publicPage.getByText(text, { exact: true }).waitFor();
       const gallery = publicPage.locator(".campus-carousel");
       assert.equal(await gallery.getByRole("button").count(), 0);
-      await gallery.locator(".campus-carousel-viewport").press("ArrowRight");
-      await gallery
-        .locator(`.campus-carousel-slide[data-active=true] img[src="${DEFAULT_CAMPUS_PHOTOS[1][0]}"]`)
-        .waitFor();
+      const viewport = gallery.locator(".campus-carousel-viewport");
+      await viewport.scrollIntoViewIfNeeded();
+      const galleryImages = gallery.locator(".campus-carousel-slide img");
+      assert.deepEqual(await galleryImages.evaluateAll(images => images.map(image => image.getAttribute("src"))), mediaUrls);
+      for (let step = 0; step <= photos.length; step++) {
+        if (step) await viewport.press("ArrowRight");
+        const index = step % photos.length;
+        const current = gallery.locator('.campus-carousel-slide[data-active=true] img[src="' + mediaUrls[index] + '"]');
+        await current.waitFor();
+        assert.ok(await current.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+        assert.equal(await gallery.locator("[data-carousel-caption]").textContent(), photos[index].alt);
+      }
       await publicPage.screenshot({
         path: resolve(evidence, "home-" + width + ".png"),
         fullPage: width === 1365,
       });
-      records.push({ width, heroHeight: heights[0], overflow: false });
+      records.push({ width, heroHeight: heights[0], heroHeights: heights, overflow: false });
+    }
+    await galleryService.command(scope, { version: published.version, action: "UNPUBLISH", confirmed: true });
+    await publicPage.reload();
+    await publicPage.getByText("动态照片暂未发布。", { exact: true }).waitFor();
+    assert.equal(await publicPage.locator(".campus-carousel-slide img").count(), 0);
+    for (const url of mediaUrls) {
+      assert.equal((await publicPage.request.get(origin + url)).status(), 404, "撤下后不可继续读取相册照片。");
     }
     await login(teacher, "teacher");
     for (const [path, status] of [
@@ -311,7 +374,7 @@ test(
       .click();
     await admin.getByLabel("公开状态", { exact: true }).selectOption("ARCHIVED");
     await admin.getByRole("button", { name: "保存资料", exact: true }).click();
-    await admin.locator("[data-teacher-id]").getByText("已撤下", { exact: true }).waitFor();
+    await admin.locator("[data-teacher-id]").getByText("已归档", { exact: true }).waitFor();
     assert.equal(
       (
         await publicPage.request.get(
@@ -329,6 +392,7 @@ test(
           records,
           flows: [
             "teacher-save-photo-public-withdraw",
+            "five-media-gallery-approve-publish-isolate-withdraw",
             "parent-submit-admin-approve-select-home-withdraw",
           ],
           browserErrors: errors,

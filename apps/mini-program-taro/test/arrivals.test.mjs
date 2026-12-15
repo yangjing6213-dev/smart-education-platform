@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canArrive, canWithdraw, writeArrivals } from "../src/directory/arrivals.ts";
+import { canArrive, canWithdraw, writeArrivals, requestTimeCorrection } from "../src/directory/arrivals.ts";
 
 const day = "2026-12-13";
 const current = () => ({ day, time: "08:30" });
@@ -13,6 +13,24 @@ const record = (id, arrived = false) => ({
 });
 const write = (students, rows, post, action = "arrive", clock = current) =>
   writeArrivals({ students, rows, day, action, clock, post, authorized: () => true });
+
+test("仅原班授权的现有记录能申请时间更正，无更改、无权限、重复审核或无效时序均不写入", async () => {
+  const row = { ...record("a",true), status:"DEPARTED", departure_time:"08:28", arrival_time:"07:40", actions:["correct"] };
+  const calls = [];
+  const post = async (url, body) => { calls.push({url,body}); return {...row, version:6, correction_status:"PENDING", actions:[]}; };
+  const correct = (r, start="07:42", end="08:29") => requestTimeCorrection(post, student("a"), r, start, end, current());
+  for (const denied of [{...row,actions:[]}, {...row, class_ref:"他班"}, {...row, correction_status:"PENDING"},
+    {...row, service_date:"2026-12-12"}]) await assert.rejects(correct(denied));
+  for (const [a,b] of [["07:40","08:28"],["25:20","25:31"],["08:20","08:10"],["08:20","08:31"]])
+    await assert.rejects(correct(row,a,b));
+  assert.equal(calls.length,0);
+  await correct(row);
+  assert.deepEqual(calls, [{url:"/staff/attendance-records/item-a/correction",body:{
+    version:5, reason:"TIME_ENTRY_ERROR", proposed:{status:"DEPARTED", arrival_time:"07:42", departure_time:"08:29"},
+  }}]);
+  await assert.rejects(requestTimeCorrection(async () => ({ ...row, version:6, correction_status:"APPROVED" }),
+    student("a"), row, "07:42", "08:29", current()));
+});
 
 test("只允许在读、未请假、未到校及有权登记的学生，禁止更正待审和错误日期", () => {
   const s = student("a"), r = record("a");

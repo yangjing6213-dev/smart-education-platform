@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PrismaAttendanceService } from "../src/modules/attendance/prisma-attendance.service.js";
 import { PrismaParentPickupService } from "../src/modules/pickup/prisma-parent-pickup.service.js";
 
 const adminDatabaseUrl = process.env.DATABASE_URL;
@@ -368,10 +369,14 @@ test(
         { statusCode: 409 },
       );
       const second = await credentials.issueCredential(context, draft.id, { version: 2 });
+      const checks = { student: true, recipient: true, authorization: true };
+      const previewSecond = () => credentials.previewCredential(staffContext, { credential: second.credential });
+      const confirmSecond = () => credentials.confirmCredential(staffContext, { credential: second.credential, checks });
       await assert.rejects(
         credentials.previewCredential(staffContext, { credential: second.credential }),
         { statusCode: 409 },
       );
+      await assert.rejects(confirmSecond(), { statusCode: 409 });
       await prisma.attendanceCorrection.updateMany({
         where: { tenantId, campusId, id: correctionId, status: "PENDING" },
         data: {
@@ -388,6 +393,32 @@ test(
         (row) => row.credentialHash === createHash("sha256").update(first.credential).digest("hex"),
       );
       assert.ok(firstStored?.invalidatedAt);
+      const recordScope = { tenantId, campusId, id: attendanceRecordId };
+      // A legacy overlap must not lose an actual handover. It remains visible to staff for review.
+      await prisma.leaveRequest.create({
+        data: {
+          tenantId, campusId, studentId, guardianRelationshipId: relationshipId, requesterUserId: guardianUserId,
+          startDate: new Date("2026-10-25"), endDate: new Date("2026-10-25"),
+          startTime: "09:05", endTime: "10:30",
+          reasonCategory: "FAMILY_ARRANGEMENT", status: "CONFIRMED", acknowledged: true,
+          updatedByMembershipId: staffMembershipId,
+        },
+      });
+      // It is 09:06 in Shanghai. A later arrival cannot be handed over yet.
+      await prisma.attendanceRecord.updateMany({ where: recordScope, data: { arrivalTime: "09:07" } });
+      await assert.rejects(previewSecond(), { statusCode: 409 });
+      await assert.rejects(confirmSecond(), { statusCode: 409 });
+      assert.equal(await prisma.pickupCredential.count({
+        where: { tenantId, campusId, authorizationId: draft.id, consumedAt: { not: null } },
+      }), 0);
+      assert.equal(await prisma.attendanceRecordRevision.count({
+        where: { tenantId, campusId, attendanceRecordId },
+      }), 0);
+      assert.equal(await prisma.pickupRecord.count({ where: { tenantId, campusId, studentId } }), 0);
+      assert.equal((await prisma.attendanceRecord.findFirstOrThrow({ where: recordScope })).status, "ARRIVED");
+      await prisma.attendanceRecord.updateMany({ where: recordScope, data: { arrivalTime: "09:06" } });
+      assert.equal((await previewSecond()).studentLabel, "模拟学生甲");
+      await prisma.attendanceRecord.updateMany({ where: recordScope, data: { arrivalTime: "09:00" } });
       await assert.rejects(
         credentials.previewCredential(
           { ...staffContext, campusId: otherCampusId },
@@ -411,7 +442,6 @@ test(
         expiresAt: second.expiresAt,
       });
 
-      const checks = { student: true, recipient: true, authorization: true };
       await assert.rejects(
         credentials.confirmCredential(staffContext, {
           credential: second.credential,
@@ -432,6 +462,17 @@ test(
       );
       assert.equal(await prisma.pickupRecord.count({ where: { tenantId, campusId, studentId } }), 0);
       await prisma.membership.updateMany({ where: issuer, data: { status: "ACTIVE" } });
+      await prisma.guardianRelationship.updateMany({
+        where: { tenantId, campusId, id: relationshipId },
+        data: { status: "RELEASED", releasedAt: now },
+      });
+      await assert.rejects(previewSecond(), { statusCode: 409 });
+      await assert.rejects(confirmSecond(), { statusCode: 409 });
+      await prisma.guardianRelationship.updateMany({
+        where: { tenantId, campusId, id: relationshipId },
+        data: { status: "ACTIVE", releasedAt: null },
+      });
+      await prisma.attendanceRecord.updateMany({ where: recordScope, data: { arrivalTime: "09:06" } });
       const concurrent = await Promise.allSettled([
         credentials.confirmCredential(staffContext, { credential: second.credential, checks }),
         credentials.confirmCredential(staffContext, { credential: second.credential, checks }),
@@ -450,10 +491,28 @@ test(
         where: { tenantId_campusId_id: { tenantId, campusId, id: attendanceRecordId } },
       });
       assert.equal(departed.status, "DEPARTED");
+      assert.equal(departed.arrivalTime, "09:06");
+      assert.equal(departed.departureTime, "09:06");
       assert.equal(departed.version, 2);
+      await prisma.membershipClass.create({
+        data: { tenantId, campusId, membershipId: staffMembershipId, classRef: departed.classRef },
+      });
+      const attendance = new PrismaAttendanceService(prisma, () => new Date(now));
+      const staff = {
+        scopes: [{ scope: { tenantId, campusId, actorId: staffUserId }, capabilities: ["attendance:write"] }],
+      } as const;
+      assert.equal(departed.leaveOverlap, true);
+      const flagged = await attendance.getStaff(staff, departed.id);
+      assert.ok(flagged.ok && flagged.data.leave_overlap);
+      const reopen = await attendance.requestCorrection(staff, departed.id, {
+        reason: "EVENT_ENTRY_ERROR", version: departed.version,
+        proposed: { status: "NOT_ARRIVED", arrival_time: null, departure_time: null },
+      });
+      assert.ok(!reopen.ok && reopen.error.code === "CONFLICT_STATE");
+      assert.equal((await prisma.attendanceRecord.findFirstOrThrow({ where: recordScope })).version, 2);
       assert.equal(
         await prisma.attendanceRecordRevision.count({
-          where: { tenantId, campusId, attendanceRecordId, version: 2, action: "DEPARTED" },
+          where: { tenantId, campusId, attendanceRecordId, version: 2, action: "DEPARTED", leaveOverlap: true },
         }),
         1,
       );
@@ -475,6 +534,29 @@ test(
         statusCode: 409,
       });
       assert.equal((await restarted.list(otherContext)).authorizations.length, 0);
+
+      // A five-minute credential may outlive the service day, but yesterday's attendance must not.
+      now.setTime(Date.parse("2026-10-26T15:58:00.000Z"));
+      const overnight = await restarted.create(context, {
+        ...input, type: "REGULAR", startDate: "2026-10-26", endDate: "2026-10-27",
+        startTime: "00:00", endTime: "23:59",
+      });
+      await restarted.activate(context, overnight.id, { version: 1 });
+      await prisma.attendanceRecord.create({ data: {
+        tenantId, campusId, studentId, classRef: "模拟三年级一班", serviceDate: new Date("2026-10-26"),
+        status: "ARRIVED", arrivalTime: "23:50", recordedByMembershipId: staffMembershipId,
+        updatedByMembershipId: staffMembershipId,
+      } });
+      const issued = await credentials.issueCredential(context, overnight.id, { version: 2 });
+      const token = { credential: issued.credential };
+      assert.equal((await credentials.previewCredential(staffContext, token)).studentLabel, "模拟学生甲");
+      now.setTime(Date.parse("2026-10-26T16:01:00.000Z"));
+      assert.ok(now < new Date(issued.expiresAt));
+      await assert.rejects(credentials.previewCredential(staffContext, token), { statusCode: 409 });
+      await assert.rejects(credentials.confirmCredential(staffContext, { ...token, checks }), { statusCode: 409 });
+      assert.equal(await prisma.pickupCredential.count({
+        where: { tenantId, campusId, authorizationId: overnight.id, consumedAt: null },
+      }), 1);
     } finally {
       await prisma?.$disconnect();
       if (databaseCreated)

@@ -60,6 +60,7 @@
 .staff-leave-meta,
 .staff-leave-empty,
 .staff-leave-footnote {
+  overflow-wrap: anywhere;
   color: #53685a;
   font-size: 28rpx;
   line-height: 1.7;

@@ -63,8 +63,10 @@ export function LearningReviewPanel() {
       generation.current++;
     };
   }, [date]);
-  async function publish(student: LearningReviewStudent) {
-    if (busy || !student.canPublish) return;
+  async function publish(student: LearningReviewStudent, close = false) {
+    if (busy || (close ? !student.contactRequestedAt : !student.canPublish)) return;
+    const guardian = student.contactQueue ? "监护人 " + student.contactQueue.guardianOrder : "家长";
+    if (close && !window.confirm("确认已处理" + student.studentLabel + "的" + guardian + "联系请求？")) return;
     const run = generation.current;
     setBusy(true);
     try {
@@ -76,19 +78,29 @@ export function LearningReviewPanel() {
           date,
           sourceFingerprint: student.sourceFingerprint,
           confirmed: true,
+          ...(close ? {action:"resolve-contact"} : {}),
         }),
       });
+      if ([401,403,404].includes(response.status)) {
+        if (run === generation.current) setView(null);
+        throw Error(response.status === 401 ? "请重新登录。" : "当前无权查看，请重新核对负责班级。");
+      }
+      if (response.status === 409 && run === generation.current) {
+        await load(date);
+        if (generation.current === run + 1) setMessage("状态已变化，请核对最新结果再操作。");
+        return;
+      }
       const raw = await response.json(),
         value = response.ok ? parseLearningReview(raw.data) : null;
       if (!value)
         throw Error(
           response.status === 409
             ? "来源或状态已变化，请刷新后重新核对。"
-            : "发布暂未成功，请刷新后重试。",
+            : "暂未保存，请刷新后重试。",
         );
       if (run === generation.current) {
         setView(value);
-        setMessage("摘要已由你复核并发布，已批准绑定的家长可刷新查看。");
+        setMessage(close ? "已记录本次联系。" : "摘要已由你复核并发布，已批准绑定的家长可刷新查看。");
       }
     } catch (e) {
       if (run === generation.current)
@@ -136,7 +148,8 @@ export function LearningReviewPanel() {
           </h2>
           {s.contactRequestedAt ? (
             <p data-learning-contact-request>
-              已收到家长联系请求 · {new Date(s.contactRequestedAt).toLocaleString("zh-CN")}
+              已收到家长联系请求 · {s.contactQueue && `共 ${s.contactQueue.pending} 条待办，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · `}{new Date(s.contactRequestedAt).toLocaleString("zh-CN")}
+              <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>void publish(s,true)}>标记已联系</button>
               。请通过机构约定方式联系，不会自动发送外部消息。
             </p>
           ) : (
@@ -157,7 +170,7 @@ export function LearningReviewPanel() {
           {s.publishedAt ? (
             <p>已人工复核并发布 · {new Date(s.publishedAt).toLocaleString("zh-CN")}</p>
           ) : s.canPublish ? (
-            <form
+            <form key={s.sourceFingerprint}
               onSubmit={(e) => {
                 e.preventDefault();
                 void publish(s);

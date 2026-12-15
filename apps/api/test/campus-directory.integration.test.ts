@@ -117,7 +117,8 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
       record_status: "ACTIVE" as const,
       version: 0,
     };
-  await ops.student(teacher, studentId, input);
+  await Promise.all([ops.student(teacher, studentId, input), ops.student(teacher, studentId, input)]);
+  await ops.student(admin, otherStudent, { ...input, class_ref: "虚构二班" });
   await ops.student(admin, otherStudent, { ...input, class_ref: "虚构二班" });
   await ops.student(western, studentId, input);
   assert.deepEqual(
@@ -133,7 +134,20 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
     403,
   );
   await denied(ops.student(admin, studentId, { ...input, class_ref: "虚构二班", version: 1 }), 409);
-  await denied(ops.student(teacher, studentId, input), 409);
+  await ops.student(teacher, studentId, {
+    ...input, contacts: [{ name: "虚构联系人", phone: "00000000000", relation: "接送人" }],
+  });
+  await denied(ops.student(teacher, studentId, { ...input, name: "虚构另一个学生" }), 409);
+  await denied(ops.student(teacher, studentId, { ...input, grade: "二年级" }), 409);
+  await denied(ops.student(admin, otherStudent, { ...input, class_ref: "虚构二班", contacts: [] }), 409);
+  const createdProfiles = await db.$queryRaw<{ student_id: string; version: number; saves: number }[]>`
+    SELECT p.student_id, p.version, count(e.id)::int AS saves FROM campus_student_profiles p
+      JOIN campus_directory_events e ON e.tenant_id=p.tenant_id AND e.campus_id=p.campus_id
+      AND e.subject_id=p.student_id::text AND e.action='STUDENT_SAVED'
+    WHERE p.tenant_id=${tenant}::uuid AND p.campus_id=${campus}::uuid
+    GROUP BY p.student_id, p.version`;
+  assert.deepEqual(createdProfiles.map(p => p.student_id).sort(), [studentId, otherStudent].sort());
+  assert.ok(createdProfiles.every(p => p.version === 1 && p.saves === 1));
   const cipher = await db.$queryRaw<
     { private_payload: string }[]
   >`SELECT private_payload FROM campus_student_profiles WHERE tenant_id=${tenant}::uuid AND campus_id=${campus}::uuid`;
@@ -204,6 +218,8 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
   );
   assert.deepEqual(parentData.students[0]?.contacts, []);
   assert.equal(parentData.students[0]?.bound_guardians[0]?.name, "虚构新账号");
+  assert.equal(parentData.students[0]?.bound_guardians[0]?.contact_order, undefined);
+  assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.contact_order, 1);
   await store.updateProfile(parent.actorId, "虚构更新家长");
   assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.name, "虚构更新家长");
   await ops.contact(parent, "00000000001", 1);
@@ -265,6 +281,7 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
   assert.equal((await ops.list(western)).students[0]?.attendance_status, "NORMAL");
   await ops.student(teacher, studentId, { ...input, record_status: "ARCHIVED", version: 1 });
   assert.equal((await ops.list(teacher)).students[0]?.record_status, "ARCHIVED");
+  await denied(ops.student(teacher, studentId, input), 409);
   await ops.student(teacher, studentId, { ...input, version: 2 });
   assert.equal(
     await db.guardianRelationship.count({

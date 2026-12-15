@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { URL } from "node:url";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import test from "node:test";
 import { buildTrial, validateTrialEnv } from "../scripts/build-trial.mjs";
 
@@ -44,6 +47,30 @@ async function compile(output) {
     "getMeals({" + baseUrl + ',publicReference:(null===o?void 0:o.publicRef)||"",date:r,allowLocalHttp:!1})',
   );
 }
+test("Tongxin brand assets use the website while API, custom and local origins stay isolated", async () => {
+  const source = await readFile(new URL("../config/index.ts", import.meta.url), "utf8");
+  const code = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  function origin(api, assets) {
+    const exports = {};
+    runInNewContext(code, {
+      exports, __dirname: "/fixture", require(name) { assert.equal(name, "node:path"); return { resolve }; },
+      process: { env: { TARO_APP_API_BASE_URL: api, TARO_APP_PUBLIC_ASSET_ORIGIN: assets } },
+    });
+    const constants = exports.default.defineConstants;
+    assert.equal(JSON.parse(constants.__TARO_API_BASE_URL__), api);
+    return JSON.parse(constants.__TARO_PUBLIC_ASSET_ORIGIN__);
+  }
+  const api = "https://api.enhe-tongxin.com";
+  assert.equal(origin(api), "https://www.enhe-tongxin.com");
+  assert.equal(origin(api + ":443/"), "https://www.enhe-tongxin.com");
+  assert.equal(origin(api, "https://custom.example.org"), "https://custom.example.org");
+  for (const other of ["", "http://127.0.0.1:4400", api + ".example.org", "https://another.example.org"]) {
+    assert.equal(origin(other), other);
+  }
+});
+
 test("the ordinary build is preserved alongside the opt-in trial command", async () => {
   const { scripts } = JSON.parse(await readFile(new URL("../package.json", import.meta.url)));
   assert.equal(

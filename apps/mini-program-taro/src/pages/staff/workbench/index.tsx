@@ -41,15 +41,16 @@ function submittedAt(value: string): string {
 
 export default function StaffWorkbenchPage() {
   const inviteSession = useOrganizationPageSession();
+  const [canAuthorNotice,setCanAuthorNotice]=useState(false);
   const [canReportHealth,setCanReportHealth]=useState(false);
   const [services,setServices]=useState<string[]>([]);
   const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
   const [attendanceError, setAttendanceError] = useState(false);
   const [sections, setSections] = useState<Record<string,StaffProgress[]>>({});
   const [expanded, setExpanded] = useState(false);
-  const [arrivals, setArrivals] = useState<{ day:string; count:number | null }>();
+  const [arrivals, setArrivals] = useState<{ day:string; count:number | null; overlap:number }>();
   const [drafts, setDrafts] = useState(false);
-  const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? [])];
+  const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? []), ...(sections.care ?? [])];
   const records = ["supplies","daily","monthly","child-monthly"].flatMap(key => sections[key] ?? []);
   const progress = (drafts && records.length > 0) || !followUp.length ? records : followUp;
   const today = attendanceClock().day;
@@ -97,6 +98,7 @@ export default function StaffWorkbenchPage() {
       const me=await inviteSession.getAuthenticated("/me"),identity=resolveWebsiteIdentity(me);
       if(identity?.role!=="staff")throw new Error();
       if (!mounted.current || !directoryObject(me) || typeof me.actor_id !== "string") return;
+      setCanAuthorNotice(identity.noticeAuthor === true);
       servicesRef.current = identity.services.map(s => s.href);
       setServices(servicesRef.current);
       const organization = inviteSession.organization?.selected;
@@ -136,6 +138,7 @@ export default function StaffWorkbenchPage() {
     if (!servicesRef.current.includes("/web/staff/arrivals")) return;
     const { day } = attendanceClock();
     let count: number | null = null;
+    let overlap = 0;
     try {
       const [directoryData, attendanceData] = await Promise.all([
         inviteSession.getAuthenticated("/staff/directory"),
@@ -145,11 +148,12 @@ export default function StaffWorkbenchPage() {
       const rows = parseAttendanceStaffList(attendanceData, day);
       if (directory && rows) {
         const records = new Map(rows.map(row => [row.student_id, row]));
+        overlap = rows.filter(row => row.leave_overlap === true).length;
         count = directory.students.filter(student => canArrive(student, records.get(student.id), day)).length;
       }
     } catch { /* 缺少任一来源时不用 0 代替。 */ }
     if (mounted.current && progressRead.current === sequence && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
-      setArrivals({day, count});
+      setArrivals({day, count, overlap});
     }
   }
 
@@ -260,6 +264,7 @@ export default function StaffWorkbenchPage() {
     if (service === "/web/staff/attendance" && !attendanceEnabled()) continue;
     entries.push([url, label]);
   }
+  if (canAuthorNotice) entries.push(["/pages/staff/notices/index", "通知起草"]);
   if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
   if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
   entries.push(["/pages/usage-guide/index", "使用指导"]);
@@ -301,6 +306,8 @@ export default function StaffWorkbenchPage() {
               : arrivals?.day !== today ? "正在读取到校进度…"
               : arrivals.count === null ? "到校进度暂不可用"
               : arrivals.count + " 人待登记"}</Text>
+            {arrivals?.day === today && arrivals.overlap > 0 &&
+              <Text className="mini-status">请假与离校时间重叠 {arrivals.overlap} 人，请在登记到校中核对。</Text>}
           </View>
           {inviteSession.brand.original && <Image className="staff-scene" src={welcome} mode="aspectFit" aria-hidden/>}
         </View>

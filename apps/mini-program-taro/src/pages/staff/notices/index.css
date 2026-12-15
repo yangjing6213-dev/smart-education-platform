@@ -1,0 +1,22 @@
+.notice-author {
+  gap: 20rpx;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.notice-author .notice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.notice-author .notice-row {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  border-top: 1rpx solid #d9e3d0;
+  padding-top: 22rpx;
+}
+.notice-author .mini-field {
+  height: auto;
+  white-space: normal;
+}

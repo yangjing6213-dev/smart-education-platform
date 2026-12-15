@@ -98,6 +98,19 @@ export class StaffNoticesController {
     return access(resolveAuthContext(await this.getTrustedAuthResult(request)), capability);
   }
 
+  @Get("targets")
+  public async targets(@Req() request: ApiHttpRequest, @Res() response: ApiHttpResponse) {
+    const requestId = randomUUID();
+    const allowed = await this.authorize(request, "notice:create");
+    if (!allowed.ok) return responseError(response, allowed.status, allowed.code, requestId);
+    if (Object.keys(request.query).length) return responseError(response, 400, "VALIDATION_FAILED", requestId);
+    try {
+      return response.status(200).json({ data: await this.operations.listTargets(allowed.context), request_id: requestId });
+    } catch (error) {
+      return operationError(error, response, requestId);
+    }
+  }
+
   @Get("review")
   public async listForReview(
     @Req() request: ApiHttpRequest,
@@ -110,7 +123,7 @@ export class StaffNoticesController {
       return responseError(response, 400, "VALIDATION_FAILED", requestId);
     try {
       return response.status(200).json({
-        data: await this.operations.listForReview(allowed.context),
+        data: await this.operations.listForReview(allowed.context, request.headers["x-notice-target"] === "1"),
         request_id: requestId,
       });
     } catch (error) {

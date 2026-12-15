@@ -5,6 +5,7 @@ import test from "node:test";
 import type { TrustedAuthResult } from "@student-care/auth";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PrismaLeaveService } from "../src/modules/leave/prisma-leave.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
 import type { ApiHttpRequest } from "../src/nest/api-tokens.js";
 import { listenOnFetchSafePort } from "./support/fetch-safe-port.js";
@@ -45,11 +46,12 @@ function trustedAuth(
 async function startApi(
   prisma: PrismaClient,
   sessions: Readonly<Record<string, TrustedAuthResult>>,
+  now: () => Date,
 ): Promise<{ readonly baseUrl: string; close(): Promise<void> }> {
   const attendanceServiceModule = "../src/modules/attendance/prisma-attendance.service.js";
   const { PrismaAttendanceService } = await import(attendanceServiceModule);
   const app = await createApiApp({
-    attendanceOperations: new PrismaAttendanceService(prisma),
+    attendanceOperations: new PrismaAttendanceService(prisma, now),
     getTrustedAuthResult: (request: ApiHttpRequest) => {
       const authorization = request.headers.authorization;
       if (typeof authorization !== "string") return undefined;
@@ -117,6 +119,8 @@ test(
     const bindingApplicationId = randomUUID();
     const relationshipId = randomUUID();
     const serviceDate = "2026-10-17";
+    let clock = new Date("2026-10-17T08:12:00+08:00");
+    const today = "2026-10-19";
     const confirmedLeaveDate = "2026-10-18";
     let connected = false;
     let api: Awaited<ReturnType<typeof startApi>> | undefined;
@@ -310,7 +314,7 @@ test(
         },
       });
 
-      api = await startApi(prisma, sessions);
+      api = await startApi(prisma, sessions, () => clock);
       const studentList = await requestJson(api.baseUrl, "/staff/attendance-students", "writer");
       assert.equal(studentList.status, 200);
       assert.deepEqual(studentList.body.data, [
@@ -414,6 +418,7 @@ test(
         { version: 1, time: "25:00" },
       );
       assert.equal(invalidArrival.status, 400);
+      clock = new Date("2026-10-18T09:00:00+08:00");
       const leaveDayRecord = await requestJson(
         api.baseUrl,
         "/staff/attendance-records",
@@ -431,7 +436,19 @@ test(
         { version: 1, time: "08:40" },
       );
       assert.equal(blockedArrival.status, 409);
+      const lateArrival = {
+        version: 1, reason: "LATE_ENTRY",
+        proposed: { status: "ARRIVED", arrival_time: "08:40", departure_time: null },
+      };
+      const blockedCorrection = await requestJson(
+        api.baseUrl, `/staff/attendance-records/${leaveDayId}/correction`, "writer", "POST", lateArrival,
+      );
+      assert.equal(blockedCorrection.status, 409);
+      assert.equal(await prisma.attendanceCorrection.count({
+        where: { tenantId, campusId, attendanceRecordId: leaveDayId },
+      }), 0);
 
+      clock = new Date("2026-10-17T08:12:00+08:00");
       const duplicate = await requestJson(
         api.baseUrl,
         "/staff/attendance-records",
@@ -451,17 +468,16 @@ test(
       assert.equal(arrive.status, 200);
       assert.equal((arrive.body.data as Record<string, unknown>).status, "ARRIVED");
 
-      const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
-      if (today !== serviceDate) {
-        const previous = await requestJson(
-          api.baseUrl,
-          `/staff/attendance-records/${recordId}/withdraw`,
-          "writer",
-          "POST",
-          { version: 2 },
-        );
-        assert.equal(previous.status, 409);
-      }
+      assert.equal((arrive.body.data as { arrival_time: string }).arrival_time, "08:12");
+      const direct = (action: string, input: object) => requestJson(
+        api!.baseUrl, "/staff/attendance-records/" + recordId + "/" + action, "writer", "POST", input,
+      );
+      clock = new Date("2026-10-17T08:11:00+08:00");
+      assert.equal((await direct("depart", { version: 2, time: "17:05" })).status, 409);
+      clock = new Date("2026-10-18T00:00:00+08:00");
+      assert.equal((await direct("withdraw", { version: 2 })).status, 409);
+      assert.equal((await direct("depart", { version: 2, time: "17:05" })).status, 409);
+      clock = new Date("2026-10-17T17:07:00+08:00");
       const staleDepart = await requestJson(
         api.baseUrl,
         `/staff/attendance-records/${recordId}/depart`,
@@ -479,6 +495,7 @@ test(
         { version: 2, time: "17:05" },
       );
       assert.equal(depart.status, 200);
+      assert.equal((depart.body.data as { departure_time: string }).departure_time, "17:07");
       assert.equal((depart.body.data as Record<string, unknown>).status, "DEPARTED");
 
       const correction = await requestJson(
@@ -545,6 +562,7 @@ test(
         "unrelated",
       );
       assert.deepEqual(unrelatedParent.body.data, []);
+      clock = new Date("2026-10-19T09:30:00+08:00");
       const todayRecord = await requestJson(
         api.baseUrl,
         "/staff/attendance-records",
@@ -583,8 +601,12 @@ test(
       assert.equal(readBack.status, 200);
       assert.equal((readBack.body.data as { arrival_time: unknown }).arrival_time, null);
       assert.equal((readBack.body.data as { status: string }).status, "NOT_ARRIVED");
+      clock = new Date("2026-10-19T10:20:00+08:00");
       assert.equal((await transition("arrive", { version: 3, time: "10:20" })).status, 200);
-      assert.equal((await transition("depart", { version: 4, time: "17:05" })).status, 200);
+      // Equal server minutes are valid, even if the device clock is behind.
+      const equal = await transition("depart", { version: 4, time: "09:00" });
+      assert.equal(equal.status, 200);
+      assert.equal((equal.body.data as { departure_time: string }).departure_time, "10:20");
       assert.equal((await transition("withdraw", { version: 5 })).status, 409);
       const log = await prisma.attendanceRecordRevision.findMany({
         where: { tenantId, campusId, attendanceRecordId: todayId },
@@ -613,6 +635,125 @@ test(
       );
       assert.equal(forbiddenStudent.status, 404);
 
+      const leaveService = new PrismaLeaveService(prisma, () => clock);
+      const leaveStaff = {
+        scopes: [{ scope: { tenantId, campusId, actorId: reviewerId }, capabilities: ["leave:review"] }],
+      } as const;
+      const reviewLeave = (id: string, action: "confirm" | "return" = "confirm") =>
+        leaveService.review(leaveStaff, id, { version: 1, action });
+      const submitLeave = (start: string, end: string) => prisma.leaveRequest.create({
+        data: {
+          tenantId, campusId, studentId, guardianRelationshipId: relationshipId, requesterUserId: guardianId,
+          startDate: new Date(start), endDate: new Date(end), reasonCategory: "FAMILY_ARRANGEMENT",
+          status: "SUBMITTED", updatedByMembershipId: guardianMembershipId,
+        },
+      });
+      const spanningLeave = await submitLeave("2026-10-15", serviceDate);
+      const refused = await reviewLeave(spanningLeave.id);
+      assert.ok(!refused.ok && refused.error.code === "CONFLICT_STATE");
+      assert.equal(await prisma.leaveRequestRevision.count({
+        where: { tenantId, campusId, leaveRequestId: spanningLeave.id },
+      }), 0);
+      assert.equal((await reviewLeave(spanningLeave.id, "return")).ok, true);
+
+      // The same minute on a different device must not turn an approved interval into a day off.
+      const base = api.baseUrl;
+      const windowDay = async (date: string, begin: string, end: string) => {
+        const leave = await prisma.leaveRequest.create({
+          data: {
+            tenantId, campusId, studentId, guardianRelationshipId: relationshipId, requesterUserId: guardianId,
+            startDate: new Date(date), endDate: new Date(date), startTime: begin, endTime: end,
+            reasonCategory: "TEMPORARY_MATTER", status: "SUBMITTED", updatedByMembershipId: guardianMembershipId,
+          },
+        });
+        const opened = await requestJson(base, "/staff/attendance-records", "writer", "POST", {
+          student_id: studentId, service_date: date,
+        });
+        assert.equal(opened.status, 201);
+        const id = String((opened.body.data as { id: string }).id);
+        const action = (name: string, version: number, time = "16:30") => requestJson(
+          base, "/staff/attendance-records/" + id + "/" + name, "writer", "POST", { version, time },
+        );
+        return { id, action, approve: () => reviewLeave(leave.id) };
+      };
+      clock = new Date("2026-10-26T09:00:00+08:00");
+      const morning = await windowDay("2026-10-26", "09:00", "11:15");
+      assert.ok((await morning.approve()).ok);
+      assert.equal((await morning.action("arrive", 1)).status, 409);
+      clock = new Date("2026-10-26T11:15:00+08:00");
+      assert.equal((await morning.action("arrive", 1)).status, 200);
+      const accepted = await requestJson(base, "/parent/attendance-records/" + morning.id, "guardian");
+      assert.equal((accepted.body.data as { confirmed_leave: boolean }).confirmed_leave, false);
+      const conflicted = await requestJson(base, "/staff/attendance-records/" + morning.id + "/correction",
+        "writer", "POST", {
+          version: 2, reason: "LATE_ENTRY",
+          proposed: { status: "DEPARTED", arrival_time: "08:55", departure_time: "09:01" },
+        });
+      assert.equal(conflicted.status, 409);
+      assert.equal((await morning.action("depart", 2)).status, 200);
+      clock = new Date("2026-10-27T09:00:00+08:00");
+      const early = await windowDay("2026-10-27", "11:00", "15:00");
+      assert.equal((await early.action("arrive", 1)).status, 200);
+      clock = new Date("2026-10-27T11:00:00+08:00");
+      assert.equal((await early.action("depart", 2)).status, 200);
+      assert.ok((await early.approve()).ok);
+      clock = new Date("2026-10-28T09:00:00+08:00");
+      const delayed = await windowDay("2026-10-28", "11:00", "15:00");
+      assert.ok((await delayed.approve()).ok);
+      assert.equal((await delayed.action("arrive", 1)).status, 200);
+      clock = new Date("2026-10-28T11:01:00+08:00");
+      const flagged = await delayed.action("depart", 2);
+      assert.equal(flagged.status, 200);
+      assert.equal((flagged.body.data as Record<string, unknown>).leave_overlap, true);
+      const correct = await requestJson(base, "/staff/attendance-records/" + delayed.id + "/correction",
+        "writer", "POST", {
+          version: 3, reason: "TIME_ENTRY_ERROR",
+          proposed: { status: "DEPARTED", arrival_time: "09:00", departure_time: "11:00" },
+        });
+      assert.equal(correct.status, 200);
+      const confirmed = await requestJson(base, "/staff/attendance-records/" + delayed.id + "/review",
+        "reviewer", "POST", { version: 4, action: "approve" });
+      assert.equal(confirmed.status, 200);
+      assert.equal("leave_overlap" in (confirmed.body.data as object), false);
+      const flags = await prisma.attendanceRecordRevision.findMany({
+        where: { tenantId, campusId, attendanceRecordId: delayed.id }, orderBy: { version: "asc" },
+      });
+      assert.deepEqual(flags.map(({ leaveOverlap }) => leaveOverlap), [false, false, true, true, false]);
+      clock = new Date("2026-10-29T10:10:00+08:00");
+      const simultaneous = await windowDay("2026-10-29", "10:00", "10:30");
+      const [approvedSlot, checkedIn] = await Promise.all([simultaneous.approve(), simultaneous.action("arrive", 1)]);
+      assert.equal(checkedIn.status, approvedSlot.ok ? 409 : 200);
+      if (!approvedSlot.ok) assert.equal(approvedSlot.error.code, "CONFLICT_STATE");
+
+      const sameDay = "2026-11-04";
+      clock = new Date("2026-11-04T09:10:00+08:00");
+      const raceLeave = await submitLeave("2026-11-03", "2026-11-05");
+      const raceRecord = await requestJson(
+        api.baseUrl, "/staff/attendance-records", "writer", "POST", { student_id: studentId, service_date: sameDay },
+      );
+      assert.equal(raceRecord.status, 201);
+      const raceId = (raceRecord.body.data as { id: string }).id;
+      const [approvedLeave, arrived] = await Promise.all([
+        reviewLeave(raceLeave.id),
+        requestJson(api.baseUrl, `/staff/attendance-records/${raceId}/arrive`, "writer", "POST", { version: 1, time: "09:10" }),
+      ]);
+      assert.equal(arrived.status, approvedLeave.ok ? 409 : 200);
+      if (!approvedLeave.ok) assert.equal(approvedLeave.error.code, "CONFLICT_STATE");
+      const persistedAttendance = await prisma.attendanceRecord.findFirstOrThrow({
+        where: { tenantId, campusId, id: raceId },
+      });
+      const persistedLeave = await prisma.leaveRequest.findFirstOrThrow({
+        where: { tenantId, campusId, id: raceLeave.id },
+      });
+      assert.equal(persistedAttendance.status, approvedLeave.ok ? "NOT_ARRIVED" : "ARRIVED");
+      assert.equal(persistedLeave.status, approvedLeave.ok ? "CONFIRMED" : "SUBMITTED");
+      assert.equal(await prisma.attendanceRecordRevision.count({
+        where: { tenantId, campusId, attendanceRecordId: raceId },
+      }), approvedLeave.ok ? 1 : 2);
+      assert.equal(await prisma.leaveRequestRevision.count({
+        where: { tenantId, campusId, leaveRequestId: raceLeave.id },
+      }), approvedLeave.ok ? 1 : 0);
+
       await api.close();
       api = undefined;
       await prisma.$disconnect();
@@ -620,7 +761,7 @@ test(
       prisma = createClient();
       await prisma.$connect();
       connected = true;
-      api = await startApi(prisma, sessions);
+      api = await startApi(prisma, sessions, () => clock);
       const afterReconnect = await requestJson(
         api.baseUrl,
         "/parent/attendance-records",
@@ -646,6 +787,7 @@ test(
       assert.deepEqual(releasedParent.body.data, []);
 
       // An independently reviewed correction and a later direct arrival have separate versions.
+      clock = new Date("2026-10-19T10:40:00+08:00");
       const activeUrl = api.baseUrl;
       const amend = (action: string, body: object, actor = "writer") =>
         requestJson(activeUrl, `/staff/attendance-records/${todayId}/${action}`, actor, "POST", body);
@@ -697,6 +839,7 @@ test(
               where: { tenantId: cleanupTenantId },
             });
             await cleanup.attendanceRecord.deleteMany({ where: { tenantId: cleanupTenantId } });
+            await cleanup.leaveRequestRevision.deleteMany({ where: { tenantId: cleanupTenantId } });
             await cleanup.leaveRequest.deleteMany({ where: { tenantId: cleanupTenantId } });
             await cleanup.guardianRelationship.deleteMany({ where: { tenantId: cleanupTenantId } });
             await cleanup.bindingApplication.deleteMany({ where: { tenantId: cleanupTenantId } });

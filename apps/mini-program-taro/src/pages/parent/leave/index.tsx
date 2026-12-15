@@ -3,11 +3,11 @@ import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { loadParentGuardianRelationships } from "../../../binding/parent-binding";
+import { selectedCampus } from "../../../campus/current-campus";
 import {
-  loadParentLearningSummary,
-  type ParentLearningStudentSummary,
-} from "../../../learning/parent-learning-summary";
-import {
+  leavePage,
+  leavePeriod,
   createParentLeaveRequest,
   loadParentLeaveRequests,
   runParentLeaveAction,
@@ -18,7 +18,7 @@ import {
 import "./index.css";
 
 type PageStatus = "LOADING" | "READY" | "ERROR";
-type LeaveStudent = Pick<ParentLearningStudentSummary, "studentId" | "studentLabel">;
+type LeaveStudent = { id: string; studentId: string; studentLabel: string; selectable: boolean };
 
 const DEFAULT_REASON_CATEGORY: LeaveReasonCategory = "FAMILY_ARRANGEMENT";
 const REASON_CATEGORIES: readonly LeaveReasonCategory[] = [DEFAULT_REASON_CATEGORY, "TEMPORARY_MATTER"];
@@ -32,11 +32,7 @@ const STATUS_LABEL: Record<ParentLeaveRequest["status"], string> = {
 };
 
 function currentDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 }
 
 function errorMessage(error: unknown): string {
@@ -65,10 +61,28 @@ export default function ParentLeavePage() {
   const [students, setStudents] = useState<LeaveStudent[]>([]);
   const [requests, setRequests] = useState<ParentLeaveRequest[]>([]);
   const [history, setHistory] = useState(false);
-  const visibleRequests = requests.filter(request => history || request.status !== "WITHDRAWN");
-  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [selectedRelationId, setSelectedRelationId] = useState("");
+  const selectedStudent = students.find(item => item.id === selectedRelationId && item.selectable);
+  const loadedScope = useRef<{ campus?: string; session: typeof inviteSession.snapshot } | null>(null);
+  function currentScope() {
+    const session = inviteSession.snapshot;
+    return hasRoleAccess(session, "PARENT") && session === loadedScope.current?.session &&
+      selectedCampus() === loadedScope.current.campus;
+  }
   const [startDate, setStartDate] = useState(currentDate());
   const [endDate, setEndDate] = useState(currentDate());
+  const [timed, setTimed] = useState(false);
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const invalidTime = timed && (!startTime || !endTime || startTime >= endTime);
+  function resetPeriod() {
+    setStartDate(currentDate());
+    setEndDate(currentDate());
+    setTimed(false);
+    setStartTime("");
+    setEndTime("");
+  }
   const [reasonCategory, setReasonCategory] = useState<LeaveReasonCategory>(DEFAULT_REASON_CATEGORY);
   const [editingRequest, setEditingRequest] = useState<ParentLeaveRequest | null>(null);
   const [busyId, setBusyId] = useState("");
@@ -83,37 +97,77 @@ export default function ParentLeavePage() {
     };
   }, []);
 
-  async function loadData(resultMessage?: string) {
-    if (!hasRoleAccess(inviteSession.snapshot, "PARENT")) {
+  function handleReadError(error: unknown) {
+    const code = (error as { statusCode?: number })?.statusCode;
+    if (code === 401 || code === 403) {
+      setStudents([]);
+      setRequests([]);
+      setEditingRequest(null);
+      setSelectedRelationId("");
+      setHistory(false);
+      resetPeriod();
+      setReasonCategory(DEFAULT_REASON_CATEGORY);
+      if (code === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
+    }
+    setMessage(errorMessage(error));
+    setStatus("ERROR");
+  }
+
+  async function loadData(resultMessage?: string, finishedEdit = false) {
+    const session = inviteSession.snapshot;
+    if (!hasRoleAccess(session, "PARENT")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const campus = selectedCampus();
     setStatus("LOADING");
     try {
-      const [learning, leaveRequests] = await Promise.all([
-        loadParentLearningSummary((path) => inviteSession.getAuthenticated(path)),
+      const [relations, leaveRequests] = await Promise.all([
+        loadParentGuardianRelationships((path) => inviteSession.getAuthenticated(path), true),
         loadParentLeaveRequests((path) => inviteSession.getAuthenticated(path)),
       ]);
       if (!mounted.current) return;
-      const approvedStudents = learning.approvedStudents.map(({ studentId, studentLabel }) => ({
-        studentId,
-        studentLabel,
-      }));
+      if (session !== inviteSession.snapshot || !hasRoleAccess(session, "PARENT")) return handleReadError({ statusCode: 403 });
+      if (campus !== selectedCampus()) throw new Error("请假校区已变化，请重新读取。");
+      const active = relations.filter(row => row.status === "ACTIVE");
+      const approvedStudents = active.map(row => {
+        const selectable = !!row.studentLabel && !active.some(other =>
+          other.id !== row.id && (row.studentId === other.studentId ||
+            (other.studentLabel === row.studentLabel && other.classLabel === row.classLabel)));
+        const name = [row.studentLabel, row.classLabel].filter(Boolean).join(" · ");
+        return { id: row.id, studentId: row.studentId, selectable,
+          studentLabel: selectable ? name : (name ? name + " · " : "") + "请联系校区核实" };
+      });
+      const initial = !loadedScope.current;
+      const changedScope = !initial && (campus !== loadedScope.current?.campus || session !== loadedScope.current?.session);
+      const retained = !changedScope && approvedStudents.find(student => student.selectable &&
+        student.id === selectedRelationId && student.studentId === selectedStudent?.studentId);
+      const reset = changedScope || (!!selectedRelationId && !retained);
+      const staleEdit = !finishedEdit && editingRequest && !leaveRequests.some(row =>
+        row.id === editingRequest.id && row.studentId === editingRequest.studentId &&
+        row.version === editingRequest.version && row.actions.includes("resubmit"));
+      loadedScope.current = { campus, session };
       setStudents(approvedStudents);
-      setRequests(leaveRequests);
-      setSelectedStudentId((current) =>
-        approvedStudents.some((student) => student.studentId === current)
-          ? current
-          : (approvedStudents[0]?.studentId ?? ""),
-      );
-      setMessage(resultMessage ?? (approvedStudents.length
+      const activeIds = new Set(approvedStudents.map(student => student.studentId));
+      setRequests(leaveRequests.filter(row => activeIds.has(row.studentId)));
+      setPageNumber(1);
+      if (reset) setHistory(false);
+      if (reset || staleEdit) {
+        setEditingRequest(null);
+        resetPeriod();
+        setReasonCategory(DEFAULT_REASON_CATEGORY);
+      }
+      const only = initial && approvedStudents.length === 1 ? approvedStudents[0] : undefined;
+      setSelectedRelationId(retained ? retained.id : only?.selectable ? only.id : "");
+      setMessage(reset ? "校区或关联信息已变化，请重新选择学生并核对日期。"
+        : staleEdit ? "原申请已更新，请查看最新处理结果。"
+        : resultMessage ?? (approvedStudents.length
         ? "仅为已确认关联的学生提交申请。申请及审核结果由机构服务保存。"
         : "暂无已确认关联的学生，请先完成关系审核。"));
       setStatus("READY");
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(errorMessage(error));
-      setStatus("ERROR");
+      handleReadError(error);
     }
   }
 
@@ -142,9 +196,22 @@ export default function ParentLeavePage() {
     await loadData("请假申请列表已更新。");
   }
 
+  async function handleActionError(error: unknown) {
+    if (!mounted.current) return;
+    const code = (error as { statusCode?: number })?.statusCode;
+    if (code === 409) {
+      await loadData("日期或申请状态有冲突，已刷新记录，请核对后再操作。");
+    } else if (code === 401 || code === 403) {
+      handleReadError(error);
+    } else {
+      setMessage(errorMessage(error));
+    }
+  }
+
   async function submit() {
     if (inFlight.current || busyId || status !== "READY") return;
-    const student = students.find((item) => item.studentId === selectedStudentId);
+    if (!currentScope()) return loadData();
+    const student = selectedStudent;
     if (!student) {
       setMessage("请先选择已确认关联的学生。");
       return;
@@ -155,27 +222,28 @@ export default function ParentLeavePage() {
     }
     inFlight.current = true;
     setBusyId("FORM");
+    const period = timed ? { startDate, endDate: startDate, startTime, endTime } : { startDate, endDate };
     try {
       if (editingRequest) {
         await runParentLeaveAction(
           (path, body) => inviteSession.postAuthenticated(path, body),
           editingRequest,
           "resubmit",
-          { startDate, endDate, reasonCategory },
+          { ...period, reasonCategory },
         );
         if (!mounted.current) return;
         setEditingRequest(null);
-        await loadData("申请已重新提交，当前状态已更新。");
+        await loadData("申请已重新提交，当前状态已更新。", true);
       } else {
         await createParentLeaveRequest(
           (path, body) => inviteSession.postAuthenticated(path, body),
-          { studentId: student.studentId, startDate, endDate, reasonCategory },
+          { studentId: student.studentId, ...period, reasonCategory },
         );
         if (!mounted.current) return;
         await loadData("申请已提交，当前状态已更新。");
       }
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      await handleActionError(error);
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusyId("");
@@ -184,13 +252,18 @@ export default function ParentLeavePage() {
 
   function beginResubmit(request: ParentLeaveRequest) {
     if (!request.actions.includes("resubmit") || busyId || inFlight.current) return;
-    if (!students.some((student) => student.studentId === request.studentId)) {
+    const relation = students.find(student => student.studentId === request.studentId && student.selectable);
+    if (!relation) {
       setMessage("当前关联已变化，暂时不能重新提交这条申请。");
       return;
     }
-    setSelectedStudentId(request.studentId);
+    setSelectedRelationId(relation.id);
+    setPageNumber(1);
     setStartDate(request.startDate);
     setEndDate(request.endDate);
+    setTimed(!!request.startTime);
+    setStartTime(request.startTime ?? "");
+    setEndTime(request.endTime ?? "");
     setReasonCategory(request.reasonCategory);
     setEditingRequest(request);
     setMessage("请核对并修改退回申请，再提交审核。");
@@ -198,6 +271,7 @@ export default function ParentLeavePage() {
   }
 
   async function runAction(request: ParentLeaveRequest, action: ParentLeaveAction) {
+    if (!currentScope()) return loadData();
     if (action === "resubmit") {
       beginResubmit(request);
       return;
@@ -214,7 +288,8 @@ export default function ParentLeavePage() {
       confirmText: actionName,
       cancelText: "再看看",
     });
-    if (!confirmation.confirm || inFlight.current) return;
+    if (!confirmation.confirm || inFlight.current || !mounted.current) return;
+    if (!currentScope()) return loadData();
     inFlight.current = true;
     setBusyId(request.id);
     try {
@@ -226,14 +301,30 @@ export default function ParentLeavePage() {
       if (!mounted.current) return;
       await loadData(action === "withdraw" ? "申请已撤回，状态已更新。" : "已确认查看申请结果。 ");
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      await handleActionError(error);
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusyId("");
     }
   }
 
-  const selectedStudent = students.find((student) => student.studentId === selectedStudentId);
+  if (status === "READY" && !currentScope()) {
+    return <View className="leave-card">
+      <Text className="leave-message">账号或校区已变化，请重新读取申请。</Text>
+      <Button className="leave-button mini-refresh-button" onClick={() => void refresh()}>重新读取</Button>
+    </View>;
+  }
+  const studentRequests = selectedStudent
+    ? requests.filter(row => row.studentId === selectedStudent.studentId)
+    : requests;
+  const visibleRequests = history ? studentRequests : studentRequests.filter(row => row.status !== "WITHDRAWN");
+  const { rows, page, pages } = leavePage(visibleRequests, pageNumber);
+  function turnPage(next: number) {
+    if (!currentScope()) return void refresh();
+    setPageNumber(next);
+    void Taro.pageScrollTo({ selector: "#leave-records", duration: 0 });
+  }
+
   const studentLabels = students.map((student) => student.studentLabel);
   const selectedReasonIndex = Math.max(0, REASON_CATEGORIES.indexOf(reasonCategory));
 
@@ -271,10 +362,14 @@ export default function ParentLeavePage() {
             <Picker
               mode="selector"
               range={studentLabels}
+              value={Math.max(0, students.findIndex(student => student.id === selectedRelationId))}
               disabled={!!editingRequest || !!busyId}
               onChange={(event) => {
                 const student = students[Number(event.detail.value)];
-                if (student) setSelectedStudentId(student.studentId);
+                setSelectedRelationId(student?.selectable ? student.id : "");
+                setHistory(false);
+                setPageNumber(1);
+                setMessage(student?.selectable ? "请核对学生和日期后提交。" : "学生称呼或班级无法区分，请联系校区核实。");
               }}
             >
               <View className="leave-picker">{selectedStudent?.studentLabel ?? "请选择学生"}</View>
@@ -282,18 +377,50 @@ export default function ParentLeavePage() {
           </View>
           <View className="leave-date-row">
             <View className="leave-field">
-              <Text className="leave-field-label">开始日期</Text>
-              <Picker mode="date" value={startDate} onChange={(event) => setStartDate(event.detail.value)}>
+              <Text className="leave-field-label">{timed ? "请假日期" : "开始日期"}</Text>
+              <Picker mode="date" disabled={!!busyId} value={startDate} onChange={(event) => setStartDate(event.detail.value)}>
                 <View className="leave-picker">{showDate(startDate)}</View>
               </Picker>
             </View>
-            <View className="leave-field">
+            {!timed && <View className="leave-field">
               <Text className="leave-field-label">结束日期</Text>
-              <Picker mode="date" value={endDate} onChange={(event) => setEndDate(event.detail.value)}>
+              <Picker mode="date" disabled={!!busyId} value={endDate} onChange={(event) => setEndDate(event.detail.value)}>
                 <View className="leave-picker">{showDate(endDate)}</View>
               </Picker>
-            </View>
+            </View>}
           </View>
+          <View className="leave-field">
+            <Text className="leave-field-label">请假方式</Text>
+            <Picker mode="selector" disabled={!!busyId} range={["整天", "指定时段（含半天）"]} value={timed ? 1 : 0}
+              onChange={event => {
+                const next = Number(event.detail.value) === 1;
+                if (next !== timed) {
+                  setTimed(next);
+                  setEndDate(startDate);
+                  setStartTime("");
+                  setEndTime("");
+                }
+              }}>
+              <View className="leave-picker">{timed ? "指定时段（北京时间）" : "整天"}</View>
+            </Picker>
+          </View>
+          {timed && <View className="leave-date-row">
+            <View className="leave-field">
+              <Text className="leave-field-label">开始时间</Text>
+              <Picker mode="time" disabled={!!busyId} value={startTime} onChange={event => setStartTime(event.detail.value)}>
+                <View className="leave-picker">{startTime || "请选择"}</View>
+              </Picker>
+            </View>
+            <View className="leave-field">
+              <Text className="leave-field-label">结束时间</Text>
+              <Picker mode="time" disabled={!!busyId} value={endTime} onChange={event => setEndTime(event.detail.value)}>
+                <View className="leave-picker">{endTime || "请选择"}</View>
+              </Picker>
+            </View>
+          </View>}
+          {invalidTime && <Text className="leave-time-error" aria-live="polite">
+            {startTime && endTime ? "结束时间须晚于开始时间。" : "请选择同一天内的实际起止时间。"}
+          </Text>}
           <View className="leave-field">
             <Text className="leave-field-label">申请原因</Text>
             <Picker
@@ -307,7 +434,7 @@ export default function ParentLeavePage() {
           </View>
           <Button
             className="leave-button"
-            disabled={!!busyId || !selectedStudent}
+            disabled={!!busyId || !selectedStudent || !!invalidTime}
             loading={busyId === "FORM"}
             onClick={() => void submit()}
           >
@@ -334,24 +461,25 @@ export default function ParentLeavePage() {
 
       {status === "READY" ? (
         <View>
-          <View className="leave-card">
+          <View className="leave-card" id="leave-records">
             <Text className="leave-section-title">申请记录</Text>
             <Button className="leave-button leave-button-secondary mini-refresh-button" disabled={!!busyId} onClick={() => void refresh()}>
               刷新申请
             </Button>
           </View>
-          {requests.some(row => row.status === "WITHDRAWN") && (
-            <Button className="leave-button leave-button-secondary" onClick={() => setHistory(!history)}>
+          {studentRequests.some(row => row.status === "WITHDRAWN") && (
+            <Button className="leave-button leave-button-secondary" disabled={!!busyId}
+              onClick={() => { setHistory(!history); setPageNumber(1); }}>
               {history ? "收起撤回记录" : "查看撤回记录"}
             </Button>
           )}
           {visibleRequests.length === 0 ? (
             <View className="leave-card"><Text className="leave-copy">目前没有请假申请。</Text></View>
-          ) : visibleRequests.map((request) => (
+          ) : rows.map((request) => (
             <View className="leave-card" key={request.id}>
               <Text className="leave-eyebrow">{STATUS_LABEL[request.status]}</Text>
-              <Text className="leave-student">{request.studentLabel}</Text>
-              <Text className="leave-meta">{showDate(request.startDate)} 至 {showDate(request.endDate)}</Text>
+              <Text className="leave-student">{students.find(student => student.studentId === request.studentId && student.selectable)?.studentLabel ?? request.studentLabel}</Text>
+              <Text className="leave-meta">{leavePeriod(request)}</Text>
               <Text className="leave-meta">申请原因：{request.reasonCategory === "FAMILY_ARRANGEMENT" ? "家庭安排" : "临时事项"}</Text>
               <Text className="leave-meta">{request.acknowledged ? "已确认查看结果" : "结果知悉：待确认"}</Text>
               {request.actions.some((action) => ["withdraw", "resubmit", "acknowledge"].includes(action)) ? (
@@ -369,6 +497,13 @@ export default function ParentLeavePage() {
               ) : null}
             </View>
           ))}
+          {pages > 1 && <View className="leave-card">
+            <Text className="leave-meta" aria-live="polite">{`第 ${page} / ${pages} 页，共 ${visibleRequests.length} 条`}</Text>
+            <View className="leave-action-row">
+              <Button className="leave-button" disabled={!!busyId || page === 1} onClick={() => turnPage(page - 1)}>上一页</Button>
+              <Button className="leave-button" disabled={!!busyId || page === pages} onClick={() => turnPage(page + 1)}>下一页</Button>
+            </View>
+          </View>}
         </View>
       ) : null}
 

@@ -3,6 +3,8 @@ import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteLearningSessions} from "../../../../../../packages/brand-assets/website-learning-session-proxy.ts";
+import { parseParentLearningProjection } from "../../../local-synthetic/parent-learning-invite-client.ts";
+import { forwardWebsiteNoticeAuthor } from "../../../../../../packages/brand-assets/website-notice-author-proxy.ts";
 import {forwardWebsitePublicCampusContent,forwardWebsiteCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteTeacherAttendance } from "../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
@@ -14,7 +16,7 @@ import {
 } from "../../../../../../packages/contracts/src/website-campus.ts";
 import { forwardWebsiteCommunity } from "../../../../../../packages/brand-assets/website-community-proxy.ts";
 import { isIP } from "node:net";
-import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../organization/licensing-api.ts";
+import { forwardLicensing, scopeWebsiteRequest, organizationCookie } from "../../../../../../packages/brand-assets/website-licensing-proxy.ts";
 import {
   parseWebContactInput,
   readWebsiteSession,
@@ -631,6 +633,7 @@ async function forwardContactRequest(request: Request): Promise<Response> {
       signal: AbortSignal.timeout(8_000),
     });
     if (result.status === 429) return error(429, "CONTACT_RATE_LIMITED");
+    if (result.status === 409) return error(409, "CONTACT_REQUEST_CONFLICT");
     if (result.status !== 201) return error(503, "CONTACT_UNAVAILABLE");
     const value = await result.json();
     return value?.data?.accepted === true
@@ -652,6 +655,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND");
   }
   if (request.headers.has("x-campus-selection")) return error(400, "QUERY_NOT_ALLOWED");
+  if (path[0] === "staff" && path[1] === "notices")
+    return forwardWebsiteNoticeAuthor(request, path, apiOrigin());
   const publicContent=await forwardWebsitePublicCampusContent(request,path,{publicOrigin:process.env.PUBLIC_API_BASE_URL,publicRef:process.env.PUBLIC_CAMPUS_REF});
   if(publicContent)return publicContent;
   const feeCollections = await forwardWebsiteFeeCollections(request, path, apiOrigin()?.toString());
@@ -805,11 +810,17 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (isChildMonthly && method !== "GET" && !validChildMonthlyBody(path, body.value))
     return error(400, "INVALID_MONTHLY_INPUT");
   const headers = new Headers({ accept: "application/json" });
+  if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
+    request.headers.get("x-leave-intervals") === "1")
+    headers.set("x-leave-intervals", "1");
   if (body.value !== undefined) headers.set("content-type", "application/json");
   if (token) headers.set("authorization", `Bearer ${token}`);
   for (const [name, value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))
     headers.set(name, value);
   const target = new URL(`/${path.join("/")}`, upstream);
+  const receipts = target.pathname === "/parent/learning" && method === "GET" &&
+    request.headers.get("x-contact-receipts") === "1";
+  if (receipts) headers.set("x-contact-receipts", "1");
   if (
     request.headers.get("x-pickup-contract") === "2" &&
     (target.pathname === "/parent/pickup" || target.pathname === "/staff/pickup/credentials/preview")
@@ -817,6 +828,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     headers.set("x-pickup-contract", "2");
   }
   if (isArrival) target.search = requestUrl.search;
+  if (target.pathname === "/guardian-relationships" && method === "GET" && request.headers.get("x-guardian-display") === "1")
+    target.searchParams.set("include", "display");
 
   try {
     const response = await fetch(target, {
@@ -847,6 +860,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
         401,
         responseHeaders,
       );
+    }
+    if (receipts && response.ok) {
+      const data = isRecord(payload) ? parseParentLearningProjection(payload.data) : null;
+      return data ? json({data}, 200, responseHeaders) : error(502, "INVALID_LEARNING_RESPONSE");
     }
     if (isLibrary) {
       if (!response.ok)

@@ -9,6 +9,12 @@ const environment =
 
 const outputRoot = environment.TARO_APP_OUTPUT_ROOT ?? "dist";
 
+const apiBase = environment.TARO_APP_API_BASE_URL ?? "";
+// Tongxin serves public /assets/ on the website, outside the API gateway.
+const defaultAssetOrigin = /^https:\/\/api\.enhe-tongxin\.com(?::443)?\/?$/i.test(apiBase)
+  ? "https://www.enhe-tongxin.com"
+  : apiBase;
+
 const config = {
   projectName: "student-care-mini-taro",
   date: "2026-10-20",
@@ -29,8 +35,8 @@ const config = {
   framework: "react",
   compiler: "webpack5",
   defineConstants: {
-    __TARO_API_BASE_URL__: JSON.stringify(environment.TARO_APP_API_BASE_URL ?? ""),
-    __TARO_PUBLIC_ASSET_ORIGIN__: JSON.stringify(environment.TARO_APP_PUBLIC_ASSET_ORIGIN ?? environment.TARO_APP_API_BASE_URL ?? ""),
+    __TARO_API_BASE_URL__: JSON.stringify(apiBase),
+    __TARO_PUBLIC_ASSET_ORIGIN__: JSON.stringify(environment.TARO_APP_PUBLIC_ASSET_ORIGIN ?? defaultAssetOrigin),
     __TARO_PUBLIC_REFERENCE__: JSON.stringify(environment.TARO_APP_PUBLIC_REFERENCE ?? ""),
     __TARO_ALLOW_LOCAL_HTTP__: JSON.stringify(environment.TARO_APP_ALLOW_LOCAL_HTTP === "true"),
   },

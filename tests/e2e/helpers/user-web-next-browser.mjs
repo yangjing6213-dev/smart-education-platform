@@ -284,7 +284,14 @@ export async function startNextBrowser(
       async () => { pageCdp?.close(); },
       async () => { if (browserCdp) await closePublicResource({ close: () => browserCdp.send("Browser.close") }, "user-browser-CDP"); },
       async () => { browserCdp?.close(); },
-      async () => { await stopOwnedChild(browserOwned); },
+      async () => {
+        // Edge acknowledges Browser.close before its profile databases have been released.
+        if (browserCdp && browserOwned && !browserOwned.closed) {
+          const deadline = Date.now() + 4000;
+          while (!browserOwned.closed && Date.now() < deadline) await delay(50);
+        }
+        await stopOwnedChild(browserOwned);
+      },
       async () => { await stopOwnedChild(nextOwned); },
       async () => { if (browserOrigin) { await assertLoopbackClosed(browserOrigin); browserPortClosed = true; } },
       async () => { if (nextOrigin) await assertLoopbackClosed(nextOrigin); },

@@ -362,9 +362,6 @@
   border-left: 15rpx solid currentColor;
   border-right: 0;
 }
-.parent-task-actions button.parent-button:not(.parent-button-secondary)::after {
-  border-left-color: #ffcf58;
-}
 
 .parent-utility-actions {
   margin-top: 28rpx;

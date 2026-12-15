@@ -50,6 +50,7 @@ export type ParentLearningControl = {
   readonly maxDurationMinutes: 5 | 10 | 15;
   readonly maxHintLevel: 0 | 1 | 2 | 3;
   readonly contactStatus: "NOT_REQUESTED" | "RECORDED_LOCAL";
+  readonly contactReceipts?: readonly { readonly requestedAt: string; readonly resolvedAt: string }[];
 };
 export type LearningContactIntent = {
   readonly id: string;

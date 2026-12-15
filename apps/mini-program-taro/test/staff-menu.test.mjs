@@ -17,6 +17,27 @@ test("菜单顺序仅适用于当前教师与机构，忽略无权限、重复�
   assert.deepEqual(moveMenu(reordered, "unauthorized", "b"), ["b", "a", "c"]);
 });
 
+test("获准老师待办只展示联系和摘要的计数，旧数据兼容，弱网单独重试", async () => {
+  const row = {
+    studentId: "00000000-0000-4000-8000-000000000001", studentLabel: "模拟学生", classRef: "模拟班",
+    usedMinutes: 12, sessionCount: 2, completedSessions: 2, attentionCount: 0, activeSessions: 0,
+    knowledgePoints: [], contactRequestedAt: "2026-12-14T10:00:00.000Z", publishedAt: null,
+    canPublish: true, sourceFingerprint: "b".repeat(64),
+  };
+  const load = students => loadStaffProgress(async path => {
+    const date = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    assert.equal(path, "/staff/learning-review?date=" + date);
+    return { date, assigned: true, students };
+  }, ["/web/staff/care"]);
+  const [task] = await load([{ ...row, contactQueue: { pending: 2, guardianOrder: 1 } }]);
+  assert.equal(task.url, "/pages/staff/learning/index");
+  assert.match(task.detail, /待联系 2 条.*待复核 1 份/);
+  assert.doesNotMatch(JSON.stringify(task), /模拟|00000000|fingerprint/i);
+  assert.match((await load([row]))[0].detail, /待联系 1 条/);
+  assert.deepEqual(await load([]), []);
+  assert.equal((await load([{ ...row, privateNotes: "不可见" }]))[0].retry, "care");
+});
+
 test("工作进度只读取获准的服务，保留真实物资申请和任务说明，不展示已关闭任务", async () => {
   const paths = [];
   const row = {

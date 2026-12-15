@@ -75,6 +75,18 @@ function parseApprovedStudent(value: unknown): ApprovedLearningStudent | null {
   };
 }
 
+function utcStamp(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
+}
+
+function validReceipts(value: unknown): value is NonNullable<ParentLearningControl["contactReceipts"]> {
+  return Array.isArray(value) && value.length <= 10 && value.every((row) =>
+    object(row) && hasExactKeys(row, ["requestedAt", "resolvedAt"]) &&
+    utcStamp(row.requestedAt) && utcStamp(row.resolvedAt) &&
+    Date.parse(row.resolvedAt) >= Date.parse(row.requestedAt));
+}
+
 function parseControl(value: unknown): ParentLearningControl | null {
   if (
     !object(value) ||
@@ -85,7 +97,9 @@ function parseControl(value: unknown): ParentLearningControl | null {
       "maxDurationMinutes",
       "maxHintLevel",
       "contactStatus",
+      ...("contactReceipts" in value ? ["contactReceipts"] : []),
     ]) ||
+    ("contactReceipts" in value && !validReceipts(value.contactReceipts)) ||
     typeof value.studentId !== "string" ||
     !UUID.test(value.studentId) ||
     typeof value.studentLabel !== "string" ||
@@ -104,6 +118,7 @@ function parseControl(value: unknown): ParentLearningControl | null {
     maxDurationMinutes: value.maxDurationMinutes as 5 | 10 | 15,
     maxHintLevel: value.maxHintLevel as 0 | 1 | 2 | 3,
     contactStatus: value.contactStatus,
+    ...(validReceipts(value.contactReceipts) ? { contactReceipts: value.contactReceipts } : {}),
   };
 }
 
@@ -157,7 +172,7 @@ function parseSummary(value: unknown): ParentLearningSummary | null {
   };
 }
 
-function parseProjection(value: unknown): Projection | null {
+export function parseParentLearningProjection(value: unknown): Projection | null {
   if (
     !object(value) ||
     !hasExactKeys(value, ["approvedStudents", "parentControls", "parentSummary", "parentSummaryUpdatedAt"]) ||
@@ -190,6 +205,7 @@ function parseProjection(value: unknown): Projection | null {
   if (
     approvedIds.size !== approvedStudents.length ||
     parentControls.length !== approvedStudents.length ||
+    new Set(parentControls.map(row => row.studentId)).size !== parentControls.length ||
     parentControls.some((row) => !approvedIds.has(row.studentId)) ||
     parentSummary.some((row) => !approvedIds.has(row.studentId))
   )
@@ -342,7 +358,7 @@ export class ParentLearningInviteClient {
 
   private async readProjection(): Promise<Projection> {
     const data = await this.request("/api-local/parent/learning", "GET");
-    const projection = parseProjection(data);
+    const projection = parseParentLearningProjection(data);
     if (!projection) throw localError(502);
     return projection;
   }
@@ -355,7 +371,7 @@ export class ParentLearningInviteClient {
       redirect: "error",
       signal: AbortSignal.timeout(5000),
       ...(body === undefined
-        ? {}
+        ? { headers: { "x-contact-receipts": "1" } }
         : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
     if (!response.ok) throw localError(response.status);

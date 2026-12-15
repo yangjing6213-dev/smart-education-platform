@@ -22,6 +22,8 @@ export interface Leave extends ScopedRow {
   studentId: string;
   startDate: string;
   endDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   reason: "FAMILY_ARRANGEMENT" | "TEMPORARY_MATTER";
   status: "SUBMITTED" | "RETURNED" | "CONFIRMED" | "WITHDRAWN";
   acknowledged: boolean;
@@ -34,6 +36,8 @@ export type LeaveRevision = Pick<
   | "version"
   | "startDate"
   | "endDate"
+  | "startTime"
+  | "endTime"
   | "reason"
   | "status"
   | "acknowledged"
@@ -114,6 +118,7 @@ export interface Attendance extends ScopedRow, AttendanceValues {
   studentId: string;
   date: string;
   corrected: boolean;
+  leaveOverlap?: boolean;
   updatedBy: string;
   updatedAt: string;
   correction: AttendanceCorrection | null;
@@ -126,6 +131,7 @@ export type AttendanceRevision = Pick<
   | "arrivalTime"
   | "departureTime"
   | "corrected"
+  | "leaveOverlap"
   | "updatedBy"
   | "updatedAt"
   | "correction"
@@ -492,11 +498,11 @@ export class LocalRepository {
       const previous = this.#rows.get(row.id);
       const next = structuredClone(row);
       if (next.kind === "leave" && previous?.kind === "leave") {
-        const { version, startDate, endDate, reason, status, acknowledged, updatedBy, updatedAt } =
+        const { version, startDate, endDate, startTime, endTime, reason, status, acknowledged, updatedBy, updatedAt } =
           previous;
         next.history = [
           ...structuredClone(previous.history),
-          { version, startDate, endDate, reason, status, acknowledged, updatedBy, updatedAt },
+          { version, startDate, endDate, ...(startTime && endTime ? { startTime, endTime } : {}), reason, status, acknowledged, updatedBy, updatedAt },
         ];
       }
       if (next.kind === "care" && previous?.kind === "care") {
@@ -543,6 +549,7 @@ export class LocalRepository {
             arrivalTime,
             departureTime,
             corrected,
+            ...(previous.leaveOverlap ? { leaveOverlap: true } : {}),
             updatedBy,
             updatedAt,
             correction: structuredClone(correction),

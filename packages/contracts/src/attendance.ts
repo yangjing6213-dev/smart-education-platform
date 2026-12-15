@@ -74,6 +74,7 @@ export interface AttendanceStaffProjection extends AttendanceValues {
   readonly service_date: string;
   readonly corrected: boolean;
   readonly version: number;
+  readonly leave_overlap?: boolean;
   readonly correction_status: AttendanceCorrectionStatus | null;
   readonly actions: readonly AttendanceAction[];
 }
@@ -110,6 +111,7 @@ export function parseAttendanceStaffList(
       !Number.isSafeInteger(row.version) ||
       row.version < 1 ||
       typeof row.corrected !== "boolean" ||
+      (row.leave_overlap !== undefined && typeof row.leave_overlap !== "boolean") ||
       (row.correction_status !== null &&
         !ATTENDANCE_CORRECTION_STATUSES.includes(row.correction_status)) ||
       !Array.isArray(row.actions) ||

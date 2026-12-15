@@ -1,3 +1,4 @@
+import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -27,7 +28,9 @@ test("Taro visitor home exposes institution and home-school public pages", async
   assert.match(institution, /家校共育/u);
   assert.match(institution, /pages\/visitor\/home-school\/index/u);
   const flow = await read("../src/pages/visitor/day-flow/index.tsx");
-  assert.doesNotMatch(flow, /餐食安排|pages\/visitor\/meals\/index/u);
+  assert.match(flow, /pages\/visitor\/meals\/index/u);
+  assert.match(institution, /usePublicCampusIntroductions/);
+  assert.match(institution, /pages\/visitor\/contact\/index/);
   assert.match(institution, /查看餐食安排/u);
   assert.match(institution, /pages\/visitor\/meals\/index/u);
   assert.match(home, /className="mini-home-footer"/u);

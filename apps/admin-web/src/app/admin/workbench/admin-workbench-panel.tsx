@@ -4,7 +4,7 @@ import { CircleCheck, RefreshCw, Triangle, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
-import type { QueueSummary } from "./queue-summary";
+import { queues, type QueueSummary } from "./queue-summary";
 import { directoryObject, directoryUuid } from "../../../../../../packages/contracts/src/campus-directory";
 import styles from "./workbench.module.css";
 
@@ -30,19 +30,6 @@ const quickLinks = [
   { href: "/admin/public-teachers", title: "教师团队", icon: "family" },
 ] as const;
 
-const queues = [
-  { href: "/admin/pickup-review", title: "接送异常处理", icon: "house", endpoint: "pickup-exceptions", urgent: true },
-  { href: "/admin/health-incident-review", title: "健康异常审核", icon: "health", endpoint: "staff/health-incidents", urgent: true },
-  { href: "/admin/binding-review", title: "家长关系审核", icon: "family", endpoint: "staff/guardian-binding/applications" },
-  { href: "/admin/leave-review", title: "请假审核", icon: "calendar", endpoint: "staff/leave-requests" },
-  { href: "/admin/student-transfers", title: "学生转班审核", icon: "family", endpoint: "student-transfers" },
-  { href: "/admin/staff-daily-review", title: "老师工作日报", icon: "record", endpoint: "daily-reports" },
-  { href: "/admin/care-record-review", title: "成长记录审核与发布", icon: "book", endpoint: "staff/care-records" },
-  { href: "/admin/notice-review", title: "通知审核与发布", icon: "message", endpoint: "staff/notices/review" },
-  { href: "/admin/supply-request-review", title: "物资申请审核", icon: "box", endpoint: "supply-requests" },
-  { href: "/admin/parent-reviews", title: "家长评价审核", icon: "message", endpoint: "community" },
-] satisfies Array<{ href: string; title: string; icon: keyof typeof icons; endpoint: string; urgent?: boolean }>;
-
 type QueueState = QueueSummary | "UNAVAILABLE" | "FORBIDDEN";
 type QueueAccess = { date: string; healthReview: boolean; healthPublish: boolean; noticeReview: boolean; noticePublish: boolean };
 
@@ -56,42 +43,47 @@ export function AdminWorkbenchPanel({ date, healthReview, healthPublish, noticeR
   const [counts, setCounts] = useState<Record<string, QueueState | undefined>>({});
   const requests = useRef(new Map<string, AbortController>());
 
-  const load = useCallback(async (queue: typeof queues[number]) => {
-    const { endpoint } = queue;
-    if ((endpoint === "staff/health-incidents" && !healthReview) || (endpoint === "staff/notices/review" && !noticeReview)) return;
-    requests.current.get(endpoint)?.abort();
+  const load = useCallback(async (queue?: typeof queues[number]) => {
+    const key = queue?.endpoint ?? "all";
+    if (queue) requests.current.get(key)?.abort();
+    else {
+      requests.current.forEach(request => request.abort());
+      requests.current.clear();
+      setCounts({});
+    }
     const controller = new AbortController();
-    requests.current.set(endpoint, controller);
-    let outcome: QueueState = "UNAVAILABLE";
+    requests.current.set(key, controller);
+    let data: Record<string, unknown> = {};
     try {
-      const response = await fetch("/api/admin/" + endpoint, {
+      const response = await fetch("/api/admin/workbench-summary", {
         cache: "no-store",
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-        headers: { "x-workbench-summary": "counts" },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        headers: { "x-workbench-summary": "counts", ...(queue ? { "x-workbench-queue": key } : {}) },
       });
-      if (response.status === 403) outcome = "FORBIDDEN";
       if (response.ok) {
         const body: unknown = await response.json();
-        if (directoryObject(body) && validSummary(body.data)) {
-          const include = endpoint === "staff/health-incidents" ? healthPublish
-            : endpoint === "staff/notices/review" ? noticePublish : true;
-          outcome = { ...body.data, publish: include ? body.data.publish : 0 };
-        }
+        if (directoryObject(body) && directoryObject(body.data)) data = body.data;
       }
     } catch {
       if (controller.signal.aborted) return;
     }
-    if (!controller.signal.aborted) {
-      requests.current.delete(endpoint);
-      setCounts((current) => ({ ...current, [endpoint]: outcome }));
+    if (controller.signal.aborted) return;
+    requests.current.delete(key);
+    const outcomes: Record<string, QueueState> = {};
+    for (const {endpoint} of queue ? [queue] : queues) {
+      const value = data[endpoint];
+      const publish = endpoint === "staff/health-incidents" ? healthPublish
+        : endpoint === "staff/notices/review" ? noticePublish : true;
+      outcomes[endpoint] = value === "FORBIDDEN" ? value
+        : validSummary(value) ? { ...value, publish: publish ? value.publish : 0 } : "UNAVAILABLE";
     }
-  }, [healthReview, healthPublish, noticeReview, noticePublish]);
+    setCounts(current => ({ ...current, ...outcomes }));
+  }, [healthPublish, noticePublish]);
 
   useEffect(() => {
     const active = requests.current;
-    setCounts({});
-    queues.forEach(load);
-    return () => active.forEach((request) => request.abort());
+    void load();
+    return () => active.forEach(request => request.abort());
   }, [load]);
 
   const visible = queues
@@ -138,7 +130,7 @@ export function AdminWorkbenchPanel({ date, healthReview, healthPublish, noticeR
           <h2 id="manager-queue">审核待办</h2>
           {total > 0 && <span className={styles.total}>{partial ? "已读取 " : "共 "}<b>{total}</b> 项待处理</span>}
           <button type="button" className={`${styles.action} ${styles.refresh}`} aria-label="刷新待办"
-            onClick={() => { setCounts({}); queues.forEach(load); }}>
+            onClick={() => void load()}>
             <RefreshCw aria-hidden="true" />刷新
           </button>
         </header>

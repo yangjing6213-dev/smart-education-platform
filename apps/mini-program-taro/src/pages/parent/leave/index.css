@@ -86,6 +86,7 @@
 .leave-picker {
   box-sizing: border-box;
   min-height: 86rpx;
+  overflow-wrap: anywhere;
   padding: 23rpx 24rpx;
   border: 1rpx solid #dce9c8;
   border-radius: 18rpx;
@@ -99,6 +100,13 @@
   display: flex;
   align-items: stretch;
   gap: 14rpx;
+}
+
+.leave-time-error {
+  display: block;
+  margin-bottom: 20rpx;
+  font-size: 28rpx;
+  color: #962d23;
 }
 
 .leave-date-row .leave-field {

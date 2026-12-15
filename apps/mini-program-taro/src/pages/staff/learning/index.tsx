@@ -8,6 +8,7 @@ import { operationsMessage } from "../../../operations/campus-operations";
 import {
   loadStaffLearningReview,
   publishStaffLearningReview,
+  resolveStaffLearningContact,
 } from "../../../learning/staff-learning-review";
 import type {
   LearningReview,
@@ -94,18 +95,23 @@ export default function Page() {
     active.current = true;
     void load();
   });
-  async function publish(row: LearningReviewStudent) {
-    if (locked.current || !row.canPublish) return;
+  async function confirmAction(row: LearningReviewStudent, action: "publish" | "resolve-contact") {
+    const resolving = action === "resolve-contact";
+    if (locked.current || (resolving ? !row.contactRequestedAt : !row.canPublish)) return;
     const campus = selectedCampus(),
       session = inviteSession.snapshot,
       selected = dateRef.current,
       run = generation.current;
-    const confirm = await Taro.showModal({
+    const confirm = await Taro.showModal(resolving ? {
+      title: "确认已联系家长",
+      content: "我已通过校区约定方式联系" + row.studentLabel + "的" + (row.contactQueue ? "监护人 " + row.contactQueue.guardianOrder : "家长") + "，确认办结本次请求。",
+    } : {
       title: "确认复核并发布",
       content: "我已核对本日计数、知识点及需关注项，同意将摘要提供给已批准绑定的家长。",
     });
     if (
       !confirm.confirm ||
+      locked.current ||
       !active.current ||
       run !== generation.current ||
       campus !== selectedCampus() ||
@@ -115,7 +121,8 @@ export default function Page() {
     locked.current = true;
     setBusy(true);
     try {
-      const data = await publishStaffLearningReview(
+      const submit = resolving ? resolveStaffLearningContact : publishStaffLearningReview;
+      const data = await submit(
         (p, b) => inviteSession.postAuthenticated(p, b),
         selected,
         row,
@@ -127,10 +134,18 @@ export default function Page() {
         session === inviteSession.snapshot
       ) {
         setView(data);
-        setMessage("已人工复核并发布，家长可刷新查看。");
+        const stillPending = data.students.find(student => student.studentId === row.studentId)?.contactRequestedAt;
+        setMessage(!resolving ? "已人工复核并发布，家长可刷新查看。"
+          : stillPending ? "本次联系已办结，另有待联系请求，请核实后分别处理。"
+          : "已标记本次联系，列表已更新。");
       }
     } catch (e) {
-      if (active.current && run === generation.current) setMessage(operationsMessage(e));
+      if (active.current && run === generation.current) {
+        const code = (e as { statusCode?: number })?.statusCode;
+        if (code === 409) queued.current = true;
+        if (code === 401 || code === 403) setView(null);
+        setMessage(operationsMessage(e));
+      }
     } finally {
       locked.current = false;
       if (active.current) {
@@ -170,9 +185,12 @@ export default function Page() {
           </Text>
           <Text>
             {s.contactRequestedAt
-              ? "已收到家长联系请求，请通过机构约定方式联系；不会自动发送外部消息。"
+              ? "待联系 · " + (s.contactQueue ? `共 ${s.contactQueue.pending} 条，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · ` : "") + new Date(s.contactRequestedAt).toLocaleString("zh-CN") + "，请通过校区约定方式联系家长。"
               : "暂无家长联系请求。"}
           </Text>
+          {s.contactRequestedAt && <Button disabled={busy} onClick={() => void confirmAction(s, "resolve-contact")}>
+            标记已联系
+          </Button>}
           <Text>
             已结束 {s.sessionCount} 次 · 完成 {s.completedSessions} 次 · 使用 {s.usedMinutes} 分钟 ·
             需老师关注 {s.attentionCount} 次
@@ -183,10 +201,10 @@ export default function Page() {
             </Text>
           ))}
           {s.activeSessions ? <Text>另有 {s.activeSessions} 次进行中，结束后再复核。</Text> : null}
-          {s.publishedAt ? (
+          {s.publishedAt && !s.canPublish ? (
             <Text>已人工复核并发布 · {s.publishedAt}</Text>
           ) : (
-            <Button className="mini-primary" disabled={busy || !s.canPublish} onClick={() => void publish(s)}>
+            <Button className="mini-primary" disabled={busy || !s.canPublish} onClick={() => void confirmAction(s, "publish")}>
               核对并发布摘要
             </Button>
           )}

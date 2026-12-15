@@ -1,3 +1,5 @@
+import { openStayEnd, readLeaveTimes, stayOverlapsLeave } from "../attendance/service-day.js";
+import { knownDbConflict } from "../transaction-conflict.js";
 import type {
   IdentityCapability,
   LeaveRequestAction,
@@ -25,6 +27,7 @@ export interface LeaveScopeAccess {
 }
 
 export interface LeaveContext {
+  readonly legacyDayOnly?: boolean;
   readonly scopes: readonly LeaveScopeAccess[];
 }
 
@@ -89,14 +92,6 @@ const notFound = () => new LeaveFailure("NOT_FOUND_SCOPED");
 const conflict = () => new LeaveFailure("CONFLICT_STATE");
 const invalid = () => new LeaveFailure("VALIDATION_FAILED");
 const stale = () => new LeaveFailure("VERSION_MISMATCH");
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function hasCode(value: unknown, code: string): boolean {
-  return isRecord(value) && value.code === code;
-}
 
 function validUuid(value: unknown): value is string {
   return (
@@ -217,6 +212,8 @@ async function noOverlap(
     readonly studentId: string;
     readonly startDate: Date;
     readonly endDate: Date;
+    readonly startTime: string | null;
+    readonly endTime: string | null;
     readonly excludeId?: string;
   },
 ): Promise<void> {
@@ -228,6 +225,12 @@ async function noOverlap(
       status: { in: ["SUBMITTED", "RETURNED", "CONFIRMED"] },
       startDate: { lte: values.endDate },
       endDate: { gte: values.startDate },
+      ...(values.startTime && values.endTime ? {
+        OR: [
+          { startTime: null },
+          { startTime: { lt: values.endTime }, endTime: { gt: values.startTime } },
+        ],
+      } : {}),
       ...(values.excludeId === undefined ? {} : { id: { not: values.excludeId } }),
     },
     select: { id: true },
@@ -259,6 +262,7 @@ function parentProjection(row: LeaveRow): LeaveRequestParentProjection {
     student_display_ref: row.student.displayRef,
     start_date: dateString(row.startDate),
     end_date: dateString(row.endDate),
+    ...(row.startTime && row.endTime ? { start_time: row.startTime, end_time: row.endTime } : {}),
     reason_category: row.reasonCategory,
     status: row.status,
     version: row.version,
@@ -283,6 +287,8 @@ async function addRevision(
     readonly version: number;
     readonly startDate: Date;
     readonly endDate: Date;
+    readonly startTime: string | null;
+    readonly endTime: string | null;
     readonly reasonCategory: LeaveRow["reasonCategory"];
     readonly status: LeaveRow["status"];
     readonly acknowledged: boolean;
@@ -298,6 +304,8 @@ async function addRevision(
       version: row.version,
       startDate: row.startDate,
       endDate: row.endDate,
+      startTime: row.startTime,
+      endTime: row.endTime,
       reasonCategory: row.reasonCategory,
       status: row.status,
       acknowledged: row.acknowledged,
@@ -312,14 +320,17 @@ function operationError(error: LeaveFailure) {
 }
 
 export class PrismaLeaveService implements LeaveOperations {
-  public constructor(private readonly prisma: PrismaClient) {}
+  public constructor(
+    private readonly prisma: PrismaClient,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   private async execute<T>(operation: () => Promise<T>): Promise<LeaveResult<T>> {
     try {
       return { ok: true, data: await operation() };
     } catch (error) {
       if (error instanceof LeaveFailure) return operationError(error);
-      if (hasCode(error, "P2034") || hasCode(error, "P2002")) return operationError(conflict());
+      if (knownDbConflict(error)) return operationError(conflict());
       throw error;
     }
   }
@@ -363,7 +374,7 @@ export class PrismaLeaveService implements LeaveOperations {
     const where = staffWhere(scopes);
     if (where.length === 0) return [];
     const rows = await this.prisma.leaveRequest.findMany({
-      where: { status: "SUBMITTED", OR: where },
+      where: { status: "SUBMITTED", OR: where, requesterUserId: { notIn: scopes.map(({ access }) => access.scope.actorId) } },
       include: leaveInclude,
       orderBy: [{ startDate: "asc" }, { updatedAt: "asc" }],
     });
@@ -415,14 +426,17 @@ export class PrismaLeaveService implements LeaveOperations {
       if (membershipId === undefined) throw notFound();
       const startDate = dateValue(input.start_date);
       const endDate = dateValue(input.end_date);
+      const times = readLeaveTimes(input.start_date, input.end_date, input.start_time, input.end_time);
+      if (!times) throw invalid();
       await noOverlap(transaction, {
         tenantId: relationship.tenantId,
         campusId: relationship.campusId,
         studentId: student.id,
         startDate,
         endDate,
+        ...times,
       });
-      const now = new Date();
+      const now = this.now();
       const row = await transaction.leaveRequest.create({
         data: {
           tenantId: relationship.tenantId,
@@ -432,6 +446,7 @@ export class PrismaLeaveService implements LeaveOperations {
           requesterUserId: actorId,
           startDate,
           endDate,
+          ...times,
           reasonCategory: input.reason_category,
           status: "SUBMITTED",
           version: 1,
@@ -496,17 +511,21 @@ export class PrismaLeaveService implements LeaveOperations {
       const { row, membershipId } = current;
       if (row.version !== input.version) throw stale();
       if (row.status !== "RETURNED") throw conflict();
+      if (context.legacyDayOnly && row.startTime && !input.start_time) throw conflict();
       const startDate = dateValue(input.start_date);
       const endDate = dateValue(input.end_date);
+      const times = readLeaveTimes(input.start_date, input.end_date, input.start_time, input.end_time);
+      if (!times) throw invalid();
       await noOverlap(transaction, {
         tenantId: row.tenantId,
         campusId: row.campusId,
         studentId: row.studentId,
         startDate,
         endDate,
+        ...times,
         excludeId: row.id,
       });
-      const now = new Date();
+      const now = this.now();
       const updated = await transaction.leaveRequest.updateMany({
         where: {
           tenantId: row.tenantId,
@@ -518,6 +537,7 @@ export class PrismaLeaveService implements LeaveOperations {
         data: {
           startDate,
           endDate,
+          ...times,
           reasonCategory: input.reason_category,
           status: "SUBMITTED",
           version: row.version + 1,
@@ -531,6 +551,7 @@ export class PrismaLeaveService implements LeaveOperations {
         ...row,
         startDate,
         endDate,
+        ...times,
         reasonCategory: input.reason_category,
         status: "SUBMITTED" as const,
         version: row.version + 1,
@@ -563,9 +584,9 @@ export class PrismaLeaveService implements LeaveOperations {
       ) {
         throw conflict();
       }
-      const now = new Date();
+      const now = this.now();
       const status: LeaveRow["status"] = action === "withdraw" ? "WITHDRAWN" : row.status;
-      const acknowledged = action === "acknowledge" ? true : row.acknowledged;
+      const acknowledged = action === "acknowledge";
       const updated = await transaction.leaveRequest.updateMany({
         where: {
           tenantId: row.tenantId,
@@ -634,8 +655,39 @@ export class PrismaLeaveService implements LeaveOperations {
       );
       if (scope === undefined) throw notFound();
       if (row.version !== input.version) throw stale();
-      if (row.status !== "SUBMITTED") throw conflict();
-      const now = new Date();
+      if (row.status !== "SUBMITTED" || row.requesterUserId === scope.access.scope.actorId) throw conflict();
+      const now = this.now();
+      if (input.action === "confirm") {
+        // A partial request is constrained to one date and one unique attendance record.
+        // A full-day request conflicts with any stay or unresolved correction across the span.
+        const attendance = await transaction.attendanceRecord.findFirst({
+          where: {
+            tenantId: row.tenantId,
+            campusId: row.campusId,
+            studentId: row.studentId,
+            serviceDate: { gte: row.startDate, lte: row.endDate },
+            OR: [
+              { status: { in: ["ARRIVED", "DEPARTED"] } },
+              { corrections: { some: { status: "PENDING" } } },
+            ],
+          },
+          select: {
+            status: true,
+            arrivalTime: true,
+            departureTime: true,
+            corrections: { where: { status: "PENDING" }, select: { id: true }, take: 1 },
+          },
+        });
+        if (attendance) {
+          if (attendance.corrections.length) throw conflict();
+          if (attendance.status !== "NOT_ARRIVED") {
+            const end = attendance.status === "ARRIVED"
+              ? openStayEnd(dateString(row.startDate), now)
+              : attendance.departureTime;
+            if (stayOverlapsLeave(row, attendance.arrivalTime, end)) throw conflict();
+          }
+        }
+      }
       const status: LeaveRow["status"] = input.action === "confirm" ? "CONFIRMED" : "RETURNED";
       const updated = await transaction.leaveRequest.updateMany({
         where: {
