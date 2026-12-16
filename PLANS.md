@@ -1,3 +1,12 @@
+### 2026-12-17 · TX-HOME-20261217 首页实景短片与专业服务
+
+负责人指定两端首页固定播放器，放学接送、护送上学共用《送学》，另两项使用《课堂辅导》《用餐》。不新增第五项。未点选时按《培优训练》《趣味小课堂-2》《书写作业-1》静音循环，手动选择后保留点播，离页停止。移除小程序首页校区选择、预约咨询与旧动画入口，专业陪护页保留作息和咨询。网站采用 A 自然绘本，首页动态调至校区前，与小程序顺序一致。基线 9cb317dee。先运行变更前红测，完成双端与媒体适配，再执行 15 项发布矩阵、同包微信工具复核与浏览器实播。只使用授权素材及模拟业务数据。网站独立推送和部署沿用既有受控目标，未获核准不公开学生影像。小程序须另行真机通过并核实版本后方能上传提审。旧联合候选及其验证记录保留，禁止把模拟器结果记为真机。无迁移、网关、权限、V42 或其他服务变更。失败恢复原站点版本。验证记录见 `artifacts/tx-home-service-20261217/verification.md`。
+
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`.gitignore`、`scripts/stage-website-media.mjs`、`packages/brand-assets/school-day.ts`
+- MODIFY `apps/user-web/src/app/web/visitor/{route-view.tsx,site-header.tsx,school-day.tsx,day-flow/page.page.tsx,day-journal.tsx,day-journal.css}`、`apps/user-web/src/styles/user-web.css`、`apps/user-web/test/tx-upgrade.test.mjs`、`tests/e2e/{user-web-next-visitor-public,website-contact-inbox}.spec.mjs`
+- MODIFY `apps/mini-program-taro/src/pages/visitor/{home,day-flow}/index.{tsx,css}`、`apps/mini-program-taro/test/{home-header-navigation,visitor-day-flow,organization-pages}.test.mjs`、`apps/mini-program-taro/src/organization/public-boundary.tsx`（同机构后台重验保留首页播放器，切换和失效仍隔离）
+- CREATE `apps/user-web/public/assets/tongxin/{garden-title.svg,garden-leaf.svg,garden-read.webp,garden-walk.webp,garden-welcome.webp}`。仅本地打包不入库 `apps/user-web/public/assets/campus-{escort,class,meal,enrich,fun,writing}.mp4`。本轮验证脚本、材料和证据只在 `artifacts/tx-home-service-20261217/`、门禁目录 `artifacts/txh17r1/run`、`artifacts/txh17r2/run` 与对应隔离构建目录。主线程整合，分工只读。
+
 ### 2026-12-16 · TX-DAY-20261216 学园的一天（双端复核与条件发布）
 
 负责人已确认手账 B、图标 A、无叶女孩和 R2 全片。以 34550d044 为基线，整合到现有访客服务页，保留四项服务、校区费用和预约。先测三时段和按需播放，再接入手账与媒体，最后验证浏览器、Taro 构建与媒体清单。复核使用本地素材、模拟数据及已批准的公开机构入口，不操作业务数据、账号、生产数据库或 V42。负责人追加授权，15 项本地门禁、同一候选微信模拟器及真实 iPhone 全部通过、版本和目标核实后，按既有目标推送部署，复查网站及视频后上传最新开发版并提交审核，不重复提审或代为发布小程序。回退仅撤回本节写集的本轮差异。检查记录见 `artifacts/tx-day-implementation-20261216/verification.md`。

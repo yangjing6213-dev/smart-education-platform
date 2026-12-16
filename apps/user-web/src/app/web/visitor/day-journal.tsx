@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { dayPeriods, eveningNote } from "../../../../../../packages/brand-assets/school-day";
 import "./day-journal.css";
 
@@ -8,33 +8,27 @@ const art = "/assets/school-day/";
 
 export function DayJournal() {
   const [period, selectPeriod] = useState(dayPeriods[1]!);
-  const [film, setFilm] = useState<"closed" | "playing" | "error">("closed");
-  const dialog = useRef<HTMLDialogElement>(null);
+  const scenes = {
+    noon: ["read", "同芯小伙伴共读一本书"],
+    supper: ["welcome", "背着书包的小伙伴一起回校"],
+    sunset: ["walk", "小伙伴在校门前挥手道别"],
+  } as const;
+  const [scene, description] = scenes[period.photo];
+  const garden = "/assets/tongxin/garden-";
   return (
     <section id="day" className="day-journal" aria-labelledby="day-flow-heading" data-period={period.photo}>
-      <div className="day-rings" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, i) => <i key={i} />)}
+      <div className="day-story">
+        <h1 id="day-flow-heading">
+          <img src={garden + "title.svg"} width={392} height={110} alt="学园的一天" />
+        </h1>
+        <img className="day-photo" src={garden + scene + ".webp"} alt={description} width={1180} height={787} />
       </div>
       <div className="day-index">
-        <h1 id="day-flow-heading">
-          <img src={art + "title.png"} width={392} height={110} alt="学园的一天" />
-        </h1>
         <div className="day-tabs" role="group" aria-label="选择托管时段">
           {dayPeriods.map(item => (
             <button key={item.name} type="button" aria-pressed={period === item}
               onClick={() => selectPeriod(item)}>{item.name}</button>
           ))}
-        </div>
-      </div>
-      <div className="day-picture">
-        <div className="day-print">
-          <img className="day-photo" src={art + period.photo + ".webp"} alt={period.alt} />
-          <button className="day-watch" type="button" aria-haspopup="dialog" onClick={() => {
-            dialog.current?.showModal();
-            setFilm("playing");
-          }}>
-            <span aria-hidden="true" />观看动画
-          </button>
         </div>
       </div>
       <div className="day-times" aria-live="polite" aria-atomic="true">
@@ -44,7 +38,7 @@ export function DayJournal() {
               <img src={art + item.icon + ".png"} width={41} height={41} alt="" />
               <span className="day-time">{item.time}</span>
               <div>
-                <strong className={item.highlight ? "day-highlight" : undefined}>{item.label}</strong>
+                <strong>{item.label}</strong>
                 {item.detail && <small>{item.detail}</small>}
               </div>
             </li>
@@ -57,21 +51,6 @@ export function DayJournal() {
           <div><strong>趣味小课堂</strong>{eveningNote}</div>
         </aside>
       )}
-      <dialog aria-label="学园的一天动画" ref={dialog} onClose={() => setFilm("closed")}>
-        <div className="day-controls">
-          <span>动画由 AI 辅助制作</span>
-          <button type="button" onClick={() => dialog.current?.close()}>关闭动画</button>
-        </div>
-        {film === "playing" && (
-          <video src="/assets/day.mp4" aria-label="学园的一天" controls autoPlay playsInline
-            onError={() => setFilm("error")} />
-        )}
-        {film === "error" && (
-          <p role="alert">动画暂时无法播放，关闭后仍可查看作息。
-            <button type="button" onClick={() => setFilm("playing")}>重新播放</button>
-          </p>
-        )}
-      </dialog>
     </section>
   );
 }

@@ -103,7 +103,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await home.getByRole("heading", { name: "同芯学园动态", exact: true }).waitFor();
   await page.getByRole("button", { name: "打开主导航" }).click();
   assert.deepEqual(await page.locator("#site-navigation a").allTextContents(),
-    ["首页", "学园介绍", "服务方向", "联系我们", "账号登录"]);
+    ["首页", "学园介绍", "专业服务", "联系我们", "账号登录"]);
   await page.locator("#site-navigation").getByRole("link", { name: "学园介绍", exact: true }).click();
   const breadcrumb = page.getByRole("navigation", { name: "当前位置" });
   assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), "学园介绍");

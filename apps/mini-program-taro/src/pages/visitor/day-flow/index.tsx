@@ -3,12 +3,11 @@ import Taro from "@tarojs/taro";
 import { useState } from "react";
 import { campusServiceText } from "../../../public/campus-content-client";
 import { usePublicCampusIntroductions } from "../../../public/use-campus-activities";
-import { Button, Image, Picker, Text, Video, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import { dayPeriods, eveningNote } from "../../../../../../packages/brand-assets/school-day";
 import "./index.css";
 
 const art = "/assets/school-day/";
-const filmUrl = __TARO_PUBLIC_ASSET_ORIGIN__.replace(/\/$/, "") + "/assets/day-mobile.mp4";
 
 const DAY_FLOW_STEPS = [
   {
@@ -49,7 +48,6 @@ function VisitorDayFlow() {
   const steps = [...DAY_FLOW_STEPS].sort((a, b) => Number(b.key === step) - Number(a.key === step));
   const [activeStep, setActiveStep] = useState(0);
   const [period, selectPeriod] = useState(dayPeriods[1]!);
-  const [film, setFilm] = useState<"closed" | "playing" | "error">("closed");
   const journal = (
     <View className={`day-journal day-journal-${period.photo}`}>
       <Image src={art + "title.png"} className="day-title" mode="widthFix" ariaLabel="学园的一天" />
@@ -66,10 +64,6 @@ function VisitorDayFlow() {
         <View className="day-crop">
           <Image className="day-photo" src={art + period.photo + ".webp"} webp mode="aspectFill" ariaLabel={period.alt} />
         </View>
-        {film === "error" && <Text className="day-error" aria-live="polite">动画暂时无法播放，仍可查看作息。</Text>}
-        <Button className="day-watch" size="mini" onClick={() => setFilm("playing")}>
-          {film === "error" ? "重新播放" : "观看动画"}
-        </Button>
       </View>
       <View aria-live="polite" ariaLabel={period.name + "作息"}>
         {period.moments.map(item => (
@@ -150,14 +144,6 @@ function VisitorDayFlow() {
       </View>
       {fromService && journal}
       <Button className="mini-primary" onClick={() => void Taro.navigateTo({ url: "/pages/visitor/contact/index" + (selected ? "?campus=" + encodeURIComponent(selected) : "") })}>预约咨询</Button>
-      {film === "playing" && (
-        <View className="day-cinema" catchMove>
-          <Video className="day-video" src={filmUrl} autoplay controls objectFit="contain"
-            title="学园的一天" onError={() => setFilm("error")} />
-          <Text className="day-credits">动画由 AI 辅助制作</Text>
-          <Button size="mini" onClick={() => setFilm("closed")}>关闭动画</Button>
-        </View>
-      )}
     </View>
   );
 }

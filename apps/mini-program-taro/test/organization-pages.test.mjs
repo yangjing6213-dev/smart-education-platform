@@ -197,7 +197,7 @@ test("compiled boundary renders no old brand for missing legacy default, unavail
     assert.ok(!m.nodes().some((n) => n.type === OldContent));
   }
 });
-test("访客首页只有在服务端确认当前原机构且可用后才挂载，隐藏、重验或其他机构不展示", async () => {
+test("访客首页只有在服务端确认当前原机构且可用后才挂载，换机构核验时与隐藏后不展示", async () => {
   let resolve;
   const entry = new entryModule.PublicEntry(() => new Promise(done => { resolve = done; }));
   const runtime = {
@@ -216,6 +216,7 @@ test("访客首页只有在服务端确认当前原机构且可用后才挂载�
   resolve({ ...cardA, available:true, brand:{} });
   await page.settle();
   assert.ok(visible());
+  entry.entry = {kind:"slug", value:cardB.slug};
   page.lifecycle.timer();
   await page.settle();
   assert.ok(!visible());
@@ -226,7 +227,7 @@ test("访客首页只有在服务端确认当前原机构且可用后才挂载�
   assert.ok(!visible());
 });
 
-for (const route of ["contact", "day-flow"]) test(route + " 同一机构定时核验保持页面，失效或隐藏立即卸载", async () => {
+for (const route of ["contact", "day-flow", "home"]) test(route + " 同一机构定时核验保持页面，失效或隐藏立即卸载", async () => {
   let resolve;
   const entry = new entryModule.PublicEntry(() => new Promise(done => { resolve = done; }));
   const runtime = {

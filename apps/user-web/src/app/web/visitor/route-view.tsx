@@ -319,6 +319,22 @@ function publicHomePage(client: PublicInstitutionClient) {
     >
       <SchoolDay />
       <section
+        id="visitor-campus-activity"
+        className="public-vertical-section visitor-home-activity-section"
+        aria-labelledby="visitor-home-activity-heading"
+        tabIndex={-1}
+      >
+        <Suspense fallback={<h2 id="visitor-home-activity-heading">同芯学园动态</h2>}>
+          <Gallery />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Activities />
+        </Suspense>
+      </section>
+      <Suspense fallback={null}>
+        <News client={client} />
+      </Suspense>
+      <section
         id="visitor-teacher-team"
         className="public-vertical-section campus-introduction-section"
         aria-labelledby="campus-introductions-heading"
@@ -335,22 +351,6 @@ function publicHomePage(client: PublicInstitutionClient) {
           }
         >
           <CampusDirectory />
-        </Suspense>
-      </section>
-      <Suspense fallback={null}>
-        <News client={client} />
-      </Suspense>
-      <section
-        id="visitor-campus-activity"
-        className="public-vertical-section visitor-home-activity-section"
-        aria-labelledby="visitor-home-activity-heading"
-        tabIndex={-1}
-      >
-        <Suspense fallback={<h2 id="visitor-home-activity-heading">同芯学园动态</h2>}>
-          <Gallery />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Activities />
         </Suspense>
       </section>
       <Suspense fallback={null}>
@@ -398,7 +398,7 @@ export async function VisitorRouteView({
         className="visitor-main public-vertical-main visitor-day-flow"
         aria-labelledby="day-flow-heading"
       >
-        <SiteBreadcrumb current="服务方向" />
+        <SiteBreadcrumb current="专业服务" />
         <DayJournal />
         <section
           id="care-services"

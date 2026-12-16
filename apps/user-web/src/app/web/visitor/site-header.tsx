@@ -35,7 +35,7 @@ const visitorLinks: readonly {
 }[] = [
   { href: "/home", label: "首页" },
   { href: "/web/visitor/institution", label: "学园介绍" },
-  { href: "/web/visitor/day-flow", label: "服务方向" },
+  { href: "/web/visitor/day-flow", label: "专业服务" },
   { href: "/web/visitor/contact", label: "联系我们" },
   { href: "/web/login", label: "账号登录" },
 ];

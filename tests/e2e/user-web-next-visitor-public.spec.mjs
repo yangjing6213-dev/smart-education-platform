@@ -137,7 +137,7 @@ async function assertCompactHomepage(page) {
   assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.banner-home-button')).borderRadius"), "8px");
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.textContent.trim())"),
-    ["首页", "学园介绍", "服务方向", "联系我们", "账号登录"],
+    ["首页", "学园介绍", "专业服务", "联系我们", "账号登录"],
   );
   const footer = await evaluate(page, `(() => {
     const node = document.querySelector('#site-footer');
@@ -402,7 +402,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.doesNotMatch(loginHtml, /class="header-action"|返回访客首页|当前仅使用本机合成资料体验/u);
   assert.doesNotMatch(loginNavigation, /学园动态|#visitor-campus-activity/u);
   assert.match(loginNavigation, /学园介绍/u);
-  assert.match(loginNavigation, /服务方向/u);
+  assert.match(loginNavigation, /专业服务/u);
   assert.match(loginNavigation, /联系我们/u);
   assert.ok(
     loginHtml.includes('class="brand brand-footer" href="/home"'),
@@ -517,6 +517,30 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "document.querySelector('#visitor-home-heading')",
   );
   assert.match(await evaluate(page, "document.body.innerText"), /合成访客动态/u);
+  assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.school-day .day-clip'), b => b.textContent.trim())"),
+    ["放学接送", "课堂辅导", "营养用餐", "护送上学"]);
+  for (const [step, file] of ["enrich", "fun", "writing", "enrich"].entries()) {
+    await waitForExpression(page,
+      "(() => {const v=document.querySelector('.school-day video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && v.muted && v.autoplay && v.readyState >= 1 && !document.querySelector('.day-clip[aria-pressed=true]')})()",
+      "首页静音轮播与点播入口互斥");
+    if (step < 3) {
+      await evaluate(page, "document.querySelector('.school-day video').dispatchEvent(new Event('ended'))");
+    }
+  }
+  const screenSize = "Array.from(document.querySelectorAll('.day-screen'), e => [e.offsetWidth, e.offsetHeight])";
+  const before = await evaluate(page, screenSize);
+  assert.ok(before.length === 1 && before[0][1] > 0);
+  for (const [index, file, width, seconds] of [[0, "escort", 960, 19.4], [1, "class", 1280, 17.9], [2, "meal", 1280, 26.9], [3, "escort", 960, 19.4], [0, "escort", 960, 19.4]]) {
+    await evaluate(page, "document.querySelectorAll('.day-clip')[" + index + "].click()");
+    await waitForExpression(page,
+      "(() => {const v=document.querySelector('.day-screen video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && v.readyState >= 1 && v.videoWidth === " + width + " && v.videoHeight === 720 && Math.abs(v.duration - " + seconds + ") < 0.5 && document.querySelectorAll('.day-clip')[" + index + "].getAttribute('aria-pressed') === 'true'})()",
+      "视频来源、原始比例、时长和选中入口一致");
+    assert.deepEqual(await evaluate(page, screenSize), before);
+  }
+  await evaluate(page, "document.querySelector('.day-screen video').dispatchEvent(new Event('error'))");
+  await waitForExpression(page, "document.querySelector('.day-screen [role=alert] button')", "播放错误可重试");
+  await evaluate(page, "document.querySelector('.day-screen [role=alert] button').click()");
+  await waitForExpression(page, "document.querySelector('.day-screen video')?.readyState >= 1", "重试恢复播放器");
   assert.deepEqual(
     await evaluate(page, "['visitor-campus-activity','visitor-teacher-team'].map((id) => document.getElementById(id)?.tabIndex)"),
     [-1, -1],
@@ -540,8 +564,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       page,
       "document.querySelector('.site-header a[href=\"/web/visitor/day-flow\"]')?.textContent.trim()",
     ),
-    "服务方向",
-    "服务方向入口应指向真实的一日流程说明页。",
+    "专业服务",
+    "专业服务入口应指向真实的一日流程说明页。",
   );
   await evaluate(
     page,
@@ -550,7 +574,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   await waitForExpression(
     page,
     "location.pathname === '/web/visitor/day-flow' && document.querySelector('#day-flow-heading')",
-    "服务方向链接没有打开有效服务说明页。",
+    "专业服务链接没有打开有效服务说明页。",
   );
   assert.equal(
     await evaluate(page, "document.querySelector('.website-breadcrumb a')?.getAttribute('href')"),
@@ -565,13 +589,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       " && document.querySelector('#day').textContent.includes('" + time + "')", "时段应显示核准的作息");
     assert.equal(await evaluate(page, "document.querySelector('#day').textContent.includes('19:10 后不定期开设')"), index !== 0);
   }
-  await evaluate(page, "document.querySelector('#day .day-watch').click()");
-  await waitForExpression(page, "document.querySelector('#day dialog[open] video')?.getAttribute('src') === '/assets/day.mp4'", "用户操作后播放横版动画");
-  await waitForExpression(page,
-    "(() => { const v = document.querySelector('#day video'); return v?.readyState >= 1 && v.videoWidth === 1920 && v.videoHeight === 1080 && Math.abs(v.duration - 78) < 1; })()",
-    "横版正片必须可读，时长与画面尺寸匹配");
-  await evaluate(page, "document.querySelector('#day dialog button').click()");
-  await waitForExpression(page, "!document.querySelector('#day video')", "关闭后卸载动画");
+  assert.equal(await evaluate(page, "document.querySelector('#day video, #day .day-watch, #day dialog')"), null);
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await navigate(
     page,

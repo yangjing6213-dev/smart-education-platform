@@ -19,14 +19,14 @@ test("visitor home links to a registered Taro day-flow page", async () => {
   ]);
 
   assert.match(appConfig, /pages\/visitor\/day-flow\/index/u);
-  assert.match(home, /服务理念/u);
+  assert.match(home, /专业陪护/u);
   assert.ok(home.includes('go("/pages/visitor/day-flow/index" + campusQuery)'));
 });
 
-test("home journal heading fits beside the action without inheriting the hero height", async () => {
+test("home player reserves the same space before and during playback", async () => {
   const style = await read("../src/pages/visitor/home/index.css");
-  assert.match(style, /\.day-flow \.day-heading\s*\{[^}]*flex-wrap:\s*wrap;/u);
-  assert.match(style, /\.day-flow \.day-heading button\s*\{[^}]*width:\s*auto;/u);
+  assert.match(style, /\.day-screen\s*\{[^}]*height:\s*380rpx;/u);
+  assert.match(style, /\.day-screen video[^{]*\{[^}]*height:\s*100%;/u);
   assert.match(style, /\.day-label\s*\{[^}]*flex:\s*none;/u);
   assert.doesNotMatch(style, /^\.day-heading\s*\{[^}]*min-height:/mu);
 });

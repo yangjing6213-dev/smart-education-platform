@@ -1,3 +1,46 @@
+// Index identifies the action: pickup and escort deliberately share one recording.
+export const dayClips = [
+  { icon: "school", label: "放学接送", src: "/assets/campus-escort.mp4" },
+  { icon: "book", label: "课堂辅导", src: "/assets/campus-class.mp4" },
+  { icon: "meal", label: "营养用餐", src: "/assets/campus-meal.mp4" },
+  { icon: "sun", label: "护送上学", src: "/assets/campus-escort.mp4" },
+] as const;
+
+const dayReel = [
+  { label: "培优训练", src: "/assets/campus-enrich.mp4" },
+  { label: "趣味小课堂", src: "/assets/campus-fun.mp4" },
+  { label: "书写作业", src: "/assets/campus-writing.mp4" },
+] as const;
+
+export const initialPlayback = { selected: null as number | null, position: 0, attempt: 0, errors: 0 };
+type Playback = typeof initialPlayback;
+
+export function currentClip(state: Playback) {
+  const automatic = state.selected === null;
+  return {
+    clip: state.selected === null ? dayReel[state.position]! : dayClips[state.selected]!,
+    automatic,
+    failed: state.errors >= (automatic ? dayReel.length : 1),
+  };
+}
+
+export function playClip(selected: number | null) {
+  return (current: Playback) => ({ ...initialPlayback, selected, attempt: current.attempt + 1 });
+}
+
+// A late media event must not interrupt a newer pick. Stop after a full round of failures.
+export function finishClip(playing: Playback, error = false) {
+  return (current: Playback) => {
+    if (current !== playing || (current.selected !== null && !error)) return current;
+    return {
+      ...current,
+      attempt: current.attempt + 1,
+      position: (current.position + 1) % dayReel.length,
+      errors: error ? current.errors + 1 : 0,
+    };
+  };
+}
+
 export type DayMoment = {
   time: string;
   label: string;

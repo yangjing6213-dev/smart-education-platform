@@ -31,8 +31,21 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
       const explicit = entryFromQuery(params);
       const next = explicit.kind === "legacy" ? publicEntry.entry : explicit;
       // Keep drafts and playback mounted only while revalidating the same public entry.
-      if (!background || (route !== "contact" && route !== "day-flow"))
-        setState({ organization: null, loading: true, error: "" });
+      const loading = { organization: null, loading: true, error: "" };
+      if (background && route === "home") {
+        const active = publicEntry.state.organization;
+        setState(previous => {
+          const org = previous.organization;
+          if (!org?.available || active?.id !== org.id || active.publicRef !== org.publicRef ||
+              !hasOriginalBrand(org.publicRef)) return loading;
+          const same = next.kind === "legacy" ||
+            (next.kind === "slug" && next.value === org.slug) ||
+            (next.kind === "ref" && next.value === org.publicRef);
+          return same ? previous : loading;
+        });
+      } else if (!background || (route !== "contact" && route !== "day-flow")) {
+        setState(loading);
+      }
       const result = await publicEntry.open(next);
       if (attempt !== generation.current || !shown.current) return;
       const current = result.organization;

@@ -11,8 +11,12 @@ const welcomeMedia = [
   ["field-poster.jpg", 127074, "7311f9780626aa6622baf94b5d40d124c4255cc76d66fdc01c9a1d8a2b9b6b00"],
 ];
 const dayMedia = [
-  ["day.mp4", 85200863, "d52ae4d38bc294e8d569a3232691e495407cb34ec4b32111a4c1d058b80bf0c2"],
-  ["day-mobile.mp4", 85205155, "ce417527e61cae310e1518ea92d70931b3caf8598a3a97763c4f1266bbfb3fa1"],
+  ["campus-class.mp4", 5795849, "76965cb37d7bb69d158cc5919c7d92eafb142cbe0c8fad080b33a22d7cee7416"],
+  ["campus-escort.mp4", 6286386, "6b0d8e6264d5efbdb5d67e4091ca38461f2186881f159b02f4611f9a4d153faa"],
+  ["campus-meal.mp4", 8684229, "bf58eda47da9eabb9dd161e1fd416f7db788b81134bb53a69fd3cf7e2f230ebf"],
+  ["campus-enrich.mp4", 4861633, "dc3815ce48e36b02bd119bcff614892c00d12ea5ab75c57ec67ad05569b21c93"],
+  ["campus-fun.mp4", 9685834, "20af6b06752a6a311f04822b7e3691dd3808b43c5b59064396b013252c9316c3"],
+  ["campus-writing.mp4", 4638483, "426d0845db2ce61585dc4a4b32efb05c79d60dff8473ad723f403b593bf4d64e"],
 ];
 export const websiteMedia = [...welcomeMedia, ...dayMedia];
 const target = fileURLToPath(new URL("../apps/user-web/public/assets/", import.meta.url));

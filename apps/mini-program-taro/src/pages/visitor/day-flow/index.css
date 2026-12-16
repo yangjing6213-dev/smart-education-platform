@@ -170,21 +170,6 @@
   width: 140%;
   right: -4%;
 }
-.day-print button.day-watch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15rpx;
-  margin: 14rpx auto 6rpx;
-  font-size: 28rpx;
-}
-.day-print .day-watch::before {
-  content: "";
-  border-left: 20rpx solid #285e50;
-  border-top: 14rpx solid transparent;
-  border-bottom: 14rpx solid transparent;
-}
-.day-error { display: block; margin-top: 14rpx; color: #82400f; font-size: 26rpx; }
 .day-row {
   position: relative;
   display: flex;
@@ -216,23 +201,6 @@
 .day-note { display: flex; align-items: center; margin-top: 26rpx; gap: 14rpx; line-height: 1.6; font-size: 25rpx; color: #415640; }
 .day-plane { width: 78rpx; height: 38rpx; flex: none; transform: rotate(-10deg); }
 .day-note-title { display: block; margin-bottom: 4rpx; font-size: 28rpx; color: #225841; font-weight: 700; }
-.day-cinema {
-  position: fixed;
-  z-index: 20;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: #0e1a17;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.day-video { width: 100%; height: 75%; }
-.day-credits { font-size: 24rpx; color: #fffef9; margin-top: 10rpx; }
-.day-cinema button { margin: 18rpx auto; }
 @media (max-width: 374PX) {
   .day-journal .day-tabs .day-tab { min-height: 44PX; }
 }

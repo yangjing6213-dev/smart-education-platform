@@ -3,16 +3,19 @@ import motto from "../../../assets/tongxin-motto.png";
 import welcome from "../../../assets/tongxin-welcome.png";
 import brandLogo from "../../../assets/brand-logo.png";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
-import { Button, Image, Picker, Swiper, SwiperItem, Text, View } from "@tarojs/components";
+import { Button, Image, Swiper, SwiperItem, Text, Video, View } from "@tarojs/components";
 import { useEffect,useRef, useState } from "react";
 import { usePublicCampusActivities, usePublicCampusGallery, usePublicCampusIntroductions } from "../../../public/use-campus-activities";
-import {campusServiceText,publicCampusContentUrl} from "../../../public/campus-content-client";
+import {publicCampusContentUrl} from "../../../public/campus-content-client";
 import { INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import { loadPublicCommunity } from "../../../community/client";
 import type { PublicCommunity } from "../../../../../../packages/contracts/src/website-community";
+import { currentClip, dayClips, finishClip, initialPlayback, playClip } from "../../../../../../packages/brand-assets/school-day";
 import "./index.css";
+
+const assetOrigin = __TARO_PUBLIC_ASSET_ORIGIN__.replace(/\/$/, "");
 const go=(url:string)=>void Taro.navigateTo({url});
-function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicProps = {}) {
+function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
   // The public boundary reserves this home for the original school.
   const [failedLogo, setFailedLogo] = useState("");
   const configuredLogo = organization?.brand.logo;
@@ -22,9 +25,12 @@ function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicPr
   const {activities,error:activityError,loading:activityLoading,reload}=usePublicCampusActivities();
   const {gallery,error:galleryError,loading:galleryLoading,reload:reloadGallery}=usePublicCampusGallery();
   const { introductions, error: introError, campusNames } = usePublicCampusIntroductions(visible);
-  const [campusName, setCampusName] = useState(homeCampus);
-  const selected = campusNames.includes(campusName) ? campusName : "";
-  const selectedInfo = introductions?.find(campus => campus.name === selected);
+  const [selection, setSelection] = useState(initialPlayback);
+  const { clip, automatic, failed } = currentClip(selection);
+  function play(index: number | null) {
+    setSelection(playClip(index));
+  }
+  const selected = campusNames.includes(homeCampus) ? homeCampus : "";
   const campusQuery = selected ? "?campus=" + encodeURIComponent(selected) : "";
   const consult = () => go("/pages/visitor/contact/index" + campusQuery);
   const [failedMedia, setFailedMedia] = useState<string[]>([]);
@@ -38,7 +44,7 @@ function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicPr
   const shown=slides.length?current%slides.length:0,alive=useRef(false),generation=useRef(0),wasHidden=useRef(false);
   async function load(){const request=++generation.current;try{const value=await loadPublicCommunity();if(alive.current&&request===generation.current){setCommunity(value);setError("");}}catch{if(alive.current&&request===generation.current){setCommunity(null);setError("家长评价暂时无法读取，请稍后重试。");}}}
   useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;generation.current++;};},[]);
-  useDidHide(()=>{setVisible(false);setFailedMedia([]);wasHidden.current=true;generation.current++;setCommunity(null);});
+  useDidHide(()=>{setSelection(initialPlayback);setVisible(false);setFailedMedia([]);wasHidden.current=true;generation.current++;setCommunity(null);});
   useDidShow(()=>{setVisible(true);if(wasHidden.current&&alive.current){wasHidden.current=false;void load();}});
   return <View className="page community-mini-home">
     <View className="mini-home-hero">
@@ -60,29 +66,33 @@ function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicPr
         )}
       </View>
     </View>
-    <View className="mini-campus-choices">
-      <Picker mode="selector" range={["还不确定", ...campusNames]} value={campusNames.indexOf(selected) + 1}
-        onChange={event => {
-          const name = campusNames[Number(event.detail.value) - 1] ?? "";
-          setCampusName(name);
-          rememberCampus?.(name);
-        }}>
-        <View className="mini-campus-choice">{selected || "选校区"} ▼</View>
-      </Picker>
-      <Button onClick={consult}>预约咨询</Button>
-    </View>
-    {selectedInfo && <Text className="mini-campus-introduction-description">{[selectedInfo.description, campusServiceText(selectedInfo)].filter(Boolean).join("\n")}</Text>}
-    {introductions?.length === 0 && <Text>可先选意向校区，服务安排请向校区确认。</Text>}
     <View className="day-flow">
-      <View className="day-heading">
-        <Text className="day-label">学园的一天</Text>
-        <Button size="mini" onClick={() => go("/pages/visitor/day-flow/index" + campusQuery)}>查看作息与动画</Button>
+      <Text className="day-label">学园的一天</Text>
+      <View className="day-screen">
+        {!visible ? null : failed ? (
+          <View className="day-failure">
+            <Text aria-live="polite">{automatic ? "学园短片" : clip.label}暂时无法播放</Text>
+            <Button size="mini" onClick={() => play(selection.selected)}>重新播放</Button>
+          </View>
+        ) : (
+          <Video key={selection.attempt} className="day-video" src={assetOrigin + clip.src}
+            autoplay controls poster={welcome} objectFit="contain" title={clip.label}
+            muted={automatic} onEnded={() => setSelection(finishClip(selection))}
+            onError={() => setSelection(finishClip(selection, true))} />
+        )}
       </View>
       <View className="day-steps">
-        {([["school","放学接送"],["food","课后点心"],["book","学习陪伴"],["sun","安心离园"]] as const).map(([icon,label])=>
-          <Button className="day-step" key={icon} onClick={() => go("/pages/visitor/day-flow/index?step=" + icon + (selected ? "&campus=" + encodeURIComponent(selected) : ""))}>
-            <View aria-hidden className={"day-icon day-"+icon}/><Text>{label}</Text>
-          </Button>)}
+        {dayClips.map(({ icon, label }, index) => (
+          <Button className={index === selection.selected ? "day-step is-checked" : "day-step"}
+            key={icon} ariaLabel={"播放" + label} ariaSelected={index === selection.selected} onClick={() => play(index)}>
+            {icon === "meal" ? (
+              <Image className="day-icon" mode="aspectFit" src="/assets/school-day/meal.png" aria-hidden />
+            ) : (
+              <View aria-hidden className={"day-icon day-" + icon} />
+            )}
+            <Text>{label}</Text>
+          </Button>
+        ))}
       </View>
     </View>
     <Text className="mini-section-title">{organization?.brand.name || organization?.name ? (organization.brand.name || organization.name) + "动态" : "同芯学园动态"}</Text>
@@ -120,7 +130,7 @@ function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicPr
     {error?<><Text aria-live="polite">{error}</Text><Button className="mini-refresh-button" onClick={()=>void load()}>重新读取评价</Button></>:null}
     <View className="mini-home-footer">
       <Button className="mini-home-link" onClick={()=>go("/pages/visitor/institution/index")}>了解同芯学园</Button>
-      <Button className="mini-home-link" onClick={()=>go("/pages/visitor/day-flow/index" + campusQuery)}>服务理念</Button>
+      <Button className="mini-home-link" onClick={()=>go("/pages/visitor/day-flow/index" + campusQuery)}>专业陪护</Button>
       <Button className="mini-home-link" onClick={consult}>联系我们</Button>
       <Button className="mini-home-login mini-primary" onClick={()=>go("/pages/auth/login/index")}>登录</Button>
     </View>

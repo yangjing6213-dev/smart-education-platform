@@ -29,7 +29,7 @@ function mountHome(route, introError = "", props = {}) {
     useRef: initial => ({ current: initial }),
     useEffect: () => {},
   };
-  const jsx = (type, props) => ({ type, props });
+  const jsx = (type, props, key) => ({ type, props, key });
   const unused = () => { throw Error("Navigation rendering must not run a business request"); };
   const module = { exports: {} };
   const source = readFileSync(new URL(`../src/pages/${route}/index.tsx`, import.meta.url), "utf8");
@@ -214,13 +214,13 @@ test("visitor login is last in the four full-width actions after all home conten
   assert(login);
   assert.deepEqual(p.within(footer, "Button").filter(b => b.props.className?.split(" ").includes("mini-home-login")), [login]);
   assert.equal(p.button("预约咨询", footer), undefined);
-  const labels = ["了解同芯学园", "服务理念", "联系我们"];
+  const labels = ["了解同芯学园", "专业陪护", "联系我们"];
   const title = p.findClass("day-motto");
   assert.equal(title.props.src, "tongxin-motto.png");
   assert.equal(title.props.ariaLabel, "做有温度的教育，温暖孩子成长路");
   assert.equal(title.props.mode, "widthFix");
   assert.equal(p.findClass("day-welcome").props.src, "tongxin-welcome.png");
-  assert.match(p.text(p.findClass("day-flow")), /放学接送课后点心学习陪伴安心离园/);
+  assert.match(p.text(p.findClass("day-flow")), /放学接送课堂辅导营养用餐护送上学/);
   assert.deepEqual(p.within(footer, "Button").map(p.text), [...labels, "登录"]);
   assert.deepEqual(Array.from(footer.props.children, item => item.type), Array(4).fill("Button"));
   for (const label of [...labels, "登录"]) {
@@ -253,9 +253,9 @@ test("the school sign sits inside the welcome scene and taps only relaunch home"
   assert.deepEqual(p.routes, [{ method: "reLaunch", url: "/pages/visitor/home/index" }]);
 });
 
-test("学园的一天从首页直达，保留校区，三档切换，点播失败或关闭仍能看作息", async () => {
+test("专业陪护保留校区和三个时段，作息页不再加载视频", async () => {
   const home = mountHome("visitor/home", "", { homeCampus: "虚构东校区" });
-  await home.click(home.button("查看作息与动画"));
+  await home.click(home.button("专业陪护"));
   assert.equal(decodeURIComponent(home.routes[0].url), "/pages/visitor/day-flow/index?campus=虚构东校区");
   const page = mountHome("visitor/day-flow");
   const video = () => page.within(page.tree, "Video")[0];
@@ -274,28 +274,74 @@ test("学园的一天从首页直达，保留校区，三档切换，点播失�
     assert.equal(journal().includes("19:10 后不定期开设"), photo !== "noon");
     if (photo === "noon") assert.match(journal(), /听写.*基础巩固.*数学练习/);
   }
-  await page.click(page.button("观看动画"));
-  page.renderAgain();
-  assert.equal(video().props.src, "https://media.example.test/assets/day-mobile.mp4");
-  assert.ok(video().props.controls);
-  video().props.onError();
-  page.renderAgain();
-  assert.ok(!video());
-  assert.match(page.text(page.tree), /动画暂时无法播放/);
-  await page.click(page.button("重新播放"));
-  page.renderAgain();
-  assert.ok(video());
-  await page.click(page.button("关闭动画"));
-  page.renderAgain();
-  assert.ok(!video());
+  assert.equal(page.button("观看动画"), undefined);
+  assert.equal(video(), undefined);
   assert.match(journal(), /19:30 后家长接学/);
 });
 
-test("四个服务入口打开同名内容，只有点心附食谱，返回保留首页位置", async () => {
+test("首页共用一个播放器，连续切换和重播不跳页，失败可重试，离开时卸载", async () => {
   const home = mountHome("visitor/home");
+  const videos = () => home.within(home.tree, "Video");
+  assert.equal(home.button("查看作息与动画"), undefined);
+  const first = videos()[0];
+  for (const key of ["enrich", "fun", "writing", "enrich"]) {
+    const item = videos()[0];
+    assert.equal(videos().length, 1);
+    assert.equal(item.props.src, "https://media.example.test/assets/campus-" + key + ".mp4");
+    assert.ok(item.props.autoplay && item.props.muted && item.props.controls);
+    assert.equal(home.within(home.findClass("day-steps"), "Button").some(b => b.props.ariaSelected), false);
+    item.props.onEnded();
+    home.renderAgain();
+  }
+  for (let i = 0; i < 3; i++) {
+    videos()[0].props.onError();
+    home.renderAgain();
+  }
+  assert.equal(videos().length, 0);
+  await home.click(home.button("重新播放"));
+  home.renderAgain();
+  assert.equal(videos()[0].props.src, first.props.src);
+  const idle = videos()[0];
+  const tabs = home.within(home.findClass("day-steps"), "Button");
+  assert.deepEqual(tabs.map(home.text), ["放学接送", "课堂辅导", "营养用餐", "护送上学"]);
+  let previous;
+  for (const i of [0, 1, 2, 3, 0, 0]) {
+    await home.click(home.button(home.text(tabs[i])));
+    home.renderAgain();
+    idle.props.onEnded();
+    idle.props.onError();
+    previous?.props.onError();
+    home.renderAgain();
+    assert.equal(videos().length, 1);
+    const v = videos()[0];
+    assert.ok(v.key != null && v.key !== previous?.key);
+    assert.equal(v.props.src, "https://media.example.test/assets/campus-" + ["escort","class","meal","escort"][i] + ".mp4");
+    assert.ok(v.props.autoplay && v.props.controls);
+    assert.equal(v.props.objectFit, "contain");
+    assert.ok(home.within(home.findClass("day-steps"), "Button")[i].props.className.includes("is-checked"));
+    assert.equal(v.props.muted, false);
+    v.props.onEnded();
+    home.renderAgain();
+    assert.equal(videos()[0].key, v.key);
+    previous = v;
+  }
+  previous.props.onError();
+  home.renderAgain();
+  assert.equal(videos().length, 0);
+  await home.click(home.button("重新播放"));
+  home.renderAgain();
+  assert.equal(videos()[0].props.src, previous.props.src);
+  home.lifecycle.hide();
+  home.renderAgain();
+  assert.equal(videos().length, 0);
+  home.lifecycle.show();
+  home.renderAgain();
+  assert.equal(videos()[0].props.src, first.props.src);
+  assert.deepEqual(home.routes, []);
+});
+
+test("旧服务链接仍定位到原内容，保留点心食谱和返回", async () => {
   for (const [key, title] of [["school","放学接送"],["food","课后点心"],["book","学习陪伴"],["sun","安心离园"]]) {
-    await home.click(home.button(title));
-    assert.equal(home.routes.at(-1).url, "/pages/visitor/day-flow/index?step=" + key);
     const page = mountHome("visitor/day-flow", "", { query: { step: key }, stack: [{ route: "pages/visitor/home/index" }, {}] });
     assert.equal(page.text(page.findClass("flow-step-title")), title);
     assert.ok(page.text(page.findClass("flow-step-description")));
@@ -305,34 +351,31 @@ test("四个服务入口打开同名内容，只有点心附食谱，返回保�
   }
 });
 
-test("首页选校区后传递公开名称，未选择时也可直接咨询", async () => {
+test("首页不再展示校区选择和预约按钮，保留校区介绍和联系入口", async () => {
   const home = mountHome("visitor/home");
-  await home.click(home.button("预约咨询"));
+  assert.equal(home.within(home.tree, "Picker").length, 0);
+  assert.equal(home.button("预约咨询"), undefined);
+  assert.doesNotMatch(home.text(home.tree), /选校区|选意向校区/);
+  assert.ok(home.text(home.tree).indexOf("同芯学园动态") < home.text(home.tree).indexOf("同芯校区介绍"));
+  await home.click(home.button("联系我们"));
   assert.equal(home.routes[0].url, "/pages/visitor/contact/index");
-  const picker = home.within(home.tree, "Picker")[0];
-  assert.deepEqual(Array.from(picker.props.range), ["还不确定", "虚构东校区"]);
-  picker.props.onChange({ detail: { value: 1 } });
-  home.renderAgain();
-  await home.click(home.button("预约咨询"));
-  assert.equal(decodeURIComponent(home.routes[1].url), "/pages/visitor/contact/index?campus=虚构东校区");
 });
 
-test("活动延迟 8 秒内可选择校区，随一日流程带到咨询，失效校区不透传", async t => {
+test("活动延迟 8 秒仍可播放并进入专业陪护，失效校区不透传", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const props = { waiting:true };
   const home = mountHome("visitor/home", "", props);
   globalThis.setTimeout(() => { props.waiting = false; home.renderAgain(); }, 8000);
   t.mock.timers.tick(7999);
   assert.match(home.text(home.tree), /正在读取最新活动/);
-  home.within(home.tree, "Picker")[0].props.onChange({ detail: { value: 1 } });
+  await home.click(home.button("营养用餐"));
   home.renderAgain();
-  assert.match(home.text(home.tree), /模拟校区服务与费用/);
-  await home.click(home.button("课后点心"));
-  assert.equal(decodeURIComponent(home.routes[0].url), "/pages/visitor/day-flow/index?step=food&campus=虚构东校区");
+  assert.ok(home.within(home.tree, "Video").length);
+  assert.equal(home.routes.length, 0);
   t.mock.timers.tick(1);
   assert.doesNotMatch(home.text(home.tree), /正在读取最新活动/);
-  await home.click(home.button("服务理念"));
-  assert.equal(decodeURIComponent(home.routes[1].url), "/pages/visitor/day-flow/index?campus=虚构东校区");
+  await home.click(home.button("专业陪护"));
+  assert.equal(home.routes[0].url, "/pages/visitor/day-flow/index");
   for (const campus of [encodeURIComponent("虚构东校区"), "已撤下校区", "%ZZ"]) {
     const page = mountHome("visitor/day-flow", "", { query: { campus } });
     await page.click(page.button("预约咨询"));
@@ -351,7 +394,7 @@ test("图片加载失败时只保留可展示的图片，咨询入口和登录�
   assert.equal(page.findClass("mini-campus-swiper"), undefined);
   assert.equal(page.findClass("mini-campus-introduction-photo"), undefined);
   assert.match(page.text(page.tree), /虚构校区简介/);
-  await page.click(page.button("预约咨询"));
+  await page.click(page.button("联系我们"));
   await page.click(page.button("登录"));
   assert.deepEqual(page.routes.map(r => r.url), ["/pages/visitor/contact/index", "/pages/auth/login/index"]);
 });
@@ -476,22 +519,13 @@ test("a page without a logo starts with its home action and preserves redirectTo
   assert.deepEqual(p.sessionCalls, []);
 });
 
-test("首页重挂载时复用仍有效的公开校区，清空选择或校区撤下时不再带入预约", async () => {
-  let remembered;
-  const home = mountHome("visitor/home", "", {
-    homeCampus: "虚构东校区", rememberCampus: value => { remembered = value; },
-  });
-  assert.match(home.text(home.tree), /模拟校区服务与费用/);
-  const picker = home.within(home.tree, "Picker")[0];
-  picker.props.onChange({ detail: { value: 0 } });
-  assert.equal(remembered, "");
-  home.renderAgain();
-  await home.click(home.button("预约咨询"));
-  assert.equal(home.routes[0].url, "/pages/visitor/contact/index");
-  picker.props.onChange({ detail: { value: 1 } });
-  assert.equal(remembered, "虚构东校区");
+test("首页不展示旧选项，且不会把已撤下的校区带入联系页", async () => {
+  const home = mountHome("visitor/home", "", { homeCampus: "虚构东校区" });
+  assert.doesNotMatch(home.text(home.tree), /模拟校区服务与费用/);
+  await home.click(home.button("联系我们"));
+  assert.equal(decodeURIComponent(home.routes[0].url), "/pages/visitor/contact/index?campus=虚构东校区");
   const stale = mountHome("visitor/home", "", { homeCampus: "已撤下校区" });
   assert.doesNotMatch(stale.text(stale.tree), /已撤下校区|模拟校区服务与费用/);
-  await stale.click(stale.button("预约咨询"));
+  await stale.click(stale.button("联系我们"));
   assert.equal(stale.routes[0].url, "/pages/visitor/contact/index");
 });
