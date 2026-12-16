@@ -438,7 +438,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     assert.doesNotMatch(await response.text(), /data-(?:staff|parent)-.*state=/u, "拒绝时不输出业务页面。");
   }
   const guestHome = await (await fetch(baseUrl + "/home")).text();
-  assert.doesNotMatch(guestHome, /<video\b|id="welcome-title"/u);
+  assert.doesNotMatch(guestHome, /id="welcome-title"|\/assets\/field\.mp4/u);
+  const homePlayers = guestHome.match(/<video\b[^>]*>/gu) ?? [];
+  assert.equal(homePlayers.length, 1);
+  assert.ok(homePlayers[0].includes('src="/assets/campus-enrich.mp4"'));
+  assert.match(homePlayers[0], /\bmuted\b/iu);
+  assert.match(homePlayers[0], /\bautoplay\b/iu);
   assert.match(guestHome, /href="\/icon.png"/u);
   assert.match(guestHome, /class="brand" href="\/home" aria-label="同芯学园首页"/u);
   for (const alias of ["/visitor", "/web/visitor/home"]) {

@@ -34,6 +34,8 @@ export function SchoolDay() {
             ) : (
               <video key={selection.attempt} src={clip.src} aria-label={clip.label} autoPlay playsInline controls poster="/assets/tongxin/garden-walk.webp"
                 muted={automatic} onEnded={() => setSelection(finishClip(selection))}
+                // The first request can fail before React attaches its error handler.
+                ref={node => { if (node?.error) setSelection(finishClip(selection, true)); }}
                 onError={() => setSelection(finishClip(selection, true))} />
             )}
           </div>
