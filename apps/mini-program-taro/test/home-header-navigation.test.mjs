@@ -271,7 +271,15 @@ test("专业陪护保留校区和三个时段，作息页不再加载视频", as
   ]) {
     await page.click(page.nodes(page.tree).find(n => n.props.onClick && page.text(n) === name));
     page.renderAgain();
-    assert.equal(page.findClass("day-photo").props.src, "/assets/school-day/" + photo + ".webp");
+    const image = page.findClass("day-photo");
+    assert.equal(image.props.src, "/assets/school-day/" + photo + ".jpg");
+    const file = readFileSync(new URL("../src" + image.props.src, import.meta.url));
+    assert.equal(file.subarray(0, 3).toString("hex"), "ffd8ff");
+    assert.equal(file.subarray(-2).toString("hex"), "ffd9");
+    assert.equal(page.findClass("day-tape"), undefined);
+    image.props.onLoad();
+    page.renderAgain();
+    assert.ok(page.findClass("day-tape"));
     assert.deepEqual(page.within(page.tree,"Text").filter(n => n.props.className === "day-time").map(page.text), times);
     assert.equal(journal().includes("19:10 后不定期开设"), photo !== "noon");
     if (photo === "noon") assert.match(journal(), /听写.*基础巩固.*数学练习/);
@@ -279,6 +287,11 @@ test("专业陪护保留校区和三个时段，作息页不再加载视频", as
   assert.equal(page.button("观看动画"), undefined);
   assert.equal(video(), undefined);
   assert.match(journal(), /19:30 后家长接学/);
+  page.findClass("day-photo").props.onError();
+  page.renderAgain();
+  assert.equal(page.findClass("day-tape"), undefined);
+  assert.match(journal(), /同芯小伙伴一起用餐/);
+  assert.match(journal(), /16:50–17:15晚餐/);
 });
 
 test("首页共用一个播放器，连续切换和重播不跳页，失败可重试，离开时卸载", async () => {

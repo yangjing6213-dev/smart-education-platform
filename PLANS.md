@@ -3394,3 +3394,11 @@ iPhone 已完成 42 个页面和五个重点场景的布局检查。真机原始
 Web 构建在指定构建发行版的 /var/tmp/tongxin-20261204-home-carousel* 本轮隔离目录进行，继续校验旧封包中已授权的封面和开场影片。合同 JSON 的 LF 与 CRLF 字节差异按相同正文复核，生效配置和数据库无需迁移。
 
 用户端生产包类型检查、Lint 与构建通过，Edge 回归 65/65。另以真实本机 API 和合成库通过社区回归 1/1，校验机构管理员收到平台资料接口的 403，且页面隐藏平台资料和入口。用户端改动在 1365、390、320 像素宽度核对轮播，保留自动播放、触屏滑动和键盘切换。小程序 306/306 和类型检查通过，42 路由、176 文件的新包在微信开发者工具测得两个登录按钮同宽同高，首页四个入口尺寸一致且预约咨询在末位。沿用输入完全一致的 API 和管理端发布检查。此前真机全流程证据对应先前产物，本候选的界面已由微信开发者工具复核。回执位于 artifacts/rc-a1652/run/20261204-home-carousel/。微信版本由负责人回报线上和最新开发均为 1.0.7，本次使用独立版本 1.0.8。
+
+#### 2026-12-17 · TX-HOME-20261217 小程序专业陪护插画实机修复
+
+在 e23b38099 上复现 iPhone 本地 title.png 可读、noon、supper、sunset 三份 WebP 均返回 image not found。仅改小程序，保留已核准画面、网站与视频。修改范围如下。
+
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/mini-program-taro/config/index.ts`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`。
+- CREATE `apps/mini-program-taro/src/assets/school-day/{noon,supper,sunset}.jpg`。原尺寸转码，不改网站文件。复核脚本及证据保存在既有忽略目录 `artifacts/tx-home-service-20261217/`。
+- 先检查三时段图片及失败状态，再重跑小程序类型、全套测试和正式构建，核对 15 项检查、清单、应用及同包模拟器、iPhone 图片解码和加载回执、轮播、点播、作息与返回。未改动的非小程序检查沿用相同文件的已有证据。全部通过且核对后台版本后上传、提审、回读，不改线上版本、网站、权限、网关或数据库。失败保留旧包。

@@ -47,23 +47,30 @@ function VisitorDayFlow() {
   const service = campusServiceText(introductions?.find(item => item.name === selected));
   const steps = [...DAY_FLOW_STEPS].sort((a, b) => Number(b.key === step) - Number(a.key === step));
   const [activeStep, setActiveStep] = useState(0);
-  const [period, selectPeriod] = useState(dayPeriods[1]!);
+  const [{ period, photoState }, setPeriod] = useState({ period: dayPeriods[1]!, photoState: "pending" });
+  function photoResult(photoState: "loaded" | "failed") {
+    setPeriod(current => current.period === period ? { period, photoState } : current);
+  }
   const journal = (
     <View className={`day-journal day-journal-${period.photo}`}>
       <Image src={art + "title.png"} className="day-title" mode="widthFix" ariaLabel="学园的一天" />
       <View className="day-tabs" ariaRole="tablist" ariaLabel="选择托管时段">
         {dayPeriods.map(item => (
           <View key={item.name} className={period === item ? "day-tab selected" : "day-tab"}
-            ariaRole="tab" ariaSelected={period === item} onClick={() => selectPeriod(item)}>
+            ariaRole="tab" ariaSelected={period === item} onClick={() => { if (item !== period) setPeriod({ period: item, photoState: "pending" }); }}>
             {item.name}
           </View>
         ))}
       </View>
       <View className="day-print">
-        <View className="day-tape" aria-hidden />
-        <View className="day-crop">
-          <Image className="day-photo" src={art + period.photo + ".webp"} webp mode="aspectFill" ariaLabel={period.alt} />
-        </View>
+        {photoState === "loaded" && <View className="day-tape" aria-hidden />}
+        {photoState === "failed" ? <Text>{period.alt}</Text> : (
+          <View className="day-crop">
+            <Image key={period.photo} className="day-photo" src={art + period.photo + ".jpg"}
+              mode="aspectFill" ariaLabel={period.alt}
+              onLoad={() => photoResult("loaded")} onError={() => photoResult("failed")} />
+          </View>
+        )}
       </View>
       <View aria-live="polite" ariaLabel={period.name + "作息"}>
         {period.moments.map(item => (

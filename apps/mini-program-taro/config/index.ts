@@ -29,6 +29,11 @@ const config = {
   copy: {
     patterns: [{
       from: resolve(__dirname, "../../user-web/public/assets/school-day"),
+      ignore: ["**/*.webp"],
+      to: resolve(__dirname, "..", outputRoot, "assets/school-day"),
+    }, {
+      // WeChat omitted the local WebP illustrations from the iPhone package.
+      from: resolve(__dirname, "../src/assets/school-day"),
       to: resolve(__dirname, "..", outputRoot, "assets/school-day"),
     }, {
       from: resolve(__dirname, "../../../docs/user-guides/screenshots/mini-program"),
