@@ -74,6 +74,7 @@ test("actual Mini activity hook discards hidden and unmounted replies and refres
       useEffect(fn){if(first)cleanup=fn();},
     };
     if(name==="@tarojs/taro")return{useDidShow:fn=>events.show=fn,useDidHide:fn=>events.hide=fn};
+    if(name==="../auth/runtime-session")return {publicEntry:{state:{loading:false}}};
     if(name==="./campus-content-client")return{loadPublicCampusActivities:()=>new Promise(resolve=>pending.push(resolve))};
     if(name.endsWith("/campus-directory")) return { CAMPUS_NAMES: ["模拟默认校区"] };
     throw new Error("Unexpected import");
@@ -137,6 +138,7 @@ test("Mini introductions refresh every ten visible seconds without overlaps or l
   } }).outputText;
   const module = { exports: {} }, states = [], requests = [], events = {};
   let cursor, cleanup, writes = 0, previousVisible;
+  const publicEntry = { state: { loading: false } };
   vm.runInNewContext(code, { module, exports: module.exports, setInterval, clearInterval, require(name) {
     if (name === "react") return {
       useState(initial) {
@@ -154,6 +156,7 @@ test("Mini introductions refresh every ten visible seconds without overlaps or l
     };
     if (name === "@tarojs/taro") return { useDidShow(fn) { events.show = fn; }, useDidHide(fn) { events.hide = fn; } };
     if (name.endsWith("/campus-directory")) return { CAMPUS_NAMES: ["模拟默认校区"] };
+    if (name === "../auth/runtime-session") return { publicEntry };
     if (name === "./campus-content-client") return {
       loadPublicCampusIntroductions: () => new Promise((resolve, reject) => requests.push({ resolve, reject })),
     };
@@ -178,6 +181,11 @@ test("Mini introductions refresh every ten visible seconds without overlaps or l
   requests[1].resolve(campus);
   await flush();
   assert.deepEqual(states, [campus, "", true]);
+  publicEntry.state.loading = true;
+  t.mock.timers.tick(10000);
+  assert.equal(requests.length, 2, "重验重叠时不发缺少机构范围的请求");
+  assert.deepEqual(Array.from(show(true).campusNames), ["模拟校区"]);
+  publicEntry.state.loading = false;
   t.mock.timers.tick(10000);
   assert.equal(requests.length, 3);
   assert.equal(states[0], campus);

@@ -557,6 +557,21 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "/home",
     "一日流程返回应指向可访问的访客首页。",
   );
+  assert.equal(await evaluate(page, "document.querySelector('#day button[aria-pressed=true]')?.textContent"), "低年级晚托");
+  assert.equal(await evaluate(page, "document.querySelector('#day video')"), null);
+  for (const [index, count, time] of [[0,7,"11:50–12:00"], [2,4,"18:15–20:00"], [1,5,"16:44–16:50"]]) {
+    await evaluate(page, "document.querySelectorAll('#day button[aria-pressed]')[" + index + "].click()");
+    await waitForExpression(page, "document.querySelectorAll('#day li').length === " + count +
+      " && document.querySelector('#day').textContent.includes('" + time + "')", "时段应显示核准的作息");
+    assert.equal(await evaluate(page, "document.querySelector('#day').textContent.includes('19:10 后不定期开设')"), index !== 0);
+  }
+  await evaluate(page, "document.querySelector('#day .day-watch').click()");
+  await waitForExpression(page, "document.querySelector('#day dialog[open] video')?.getAttribute('src') === '/assets/day.mp4'", "用户操作后播放横版动画");
+  await waitForExpression(page,
+    "(() => { const v = document.querySelector('#day video'); return v?.readyState >= 1 && v.videoWidth === 1920 && v.videoHeight === 1080 && Math.abs(v.duration - 78) < 1; })()",
+    "横版正片必须可读，时长与画面尺寸匹配");
+  await evaluate(page, "document.querySelector('#day dialog button').click()");
+  await waitForExpression(page, "!document.querySelector('#day video')", "关闭后卸载动画");
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await navigate(
     page,

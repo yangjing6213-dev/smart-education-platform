@@ -1,3 +1,15 @@
+### 2026-12-16 · TX-DAY-20261216 学园的一天（双端复核与条件发布）
+
+负责人已确认手账 B、图标 A、无叶女孩和 R2 全片。以 34550d044 为基线，整合到现有访客服务页，保留四项服务、校区费用和预约。先测三时段和按需播放，再接入手账与媒体，最后验证浏览器、Taro 构建与媒体清单。复核使用本地素材、模拟数据及已批准的公开机构入口，不操作业务数据、账号、生产数据库或 V42。负责人追加授权，15 项本地门禁、同一候选微信模拟器及真实 iPhone 全部通过、版本和目标核实后，按既有目标推送部署，复查网站及视频后上传最新开发版并提交审核，不重复提审或代为发布小程序。回退仅撤回本节写集的本轮差异。检查记录见 `artifacts/tx-day-implementation-20261216/verification.md`。
+
+- 本地验证输出限本轮证据目录和发布脚本使用的 txd16r1 独立构建目录（artifacts/txd16r1/run、各应用对应构建目录），不入库。
+- MODIFY `apps/mini-program-taro/src/public/use-campus-activities.ts`、`apps/mini-program-taro/test/campus-content-client.test.mjs`（补充 45 秒入口核验与 10 秒校区读取重叠的保护及复验）
+- MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`.gitignore`、`scripts/stage-website-media.mjs`、`scripts/package-next-standalone.mjs`、`tests/e2e/user-web-next-visitor-public.spec.mjs`
+- MODIFY `apps/user-web/src/app/web/visitor/{route-view.tsx,school-day.tsx,day-flow/page.page.tsx}`、`apps/user-web/src/styles/user-web.css`
+- MODIFY `apps/mini-program-taro/config/index.ts`、`apps/mini-program-taro/src/organization/public-boundary.tsx`、`apps/mini-program-taro/src/pages/visitor/{home/index.tsx,home/index.css,day-flow/index.tsx,day-flow/index.css,day-flow/index.config.ts}`、`apps/mini-program-taro/test/{home-header-navigation.test.mjs,organization-pages.test.mjs,visitor-day-flow.test.mjs}`
+- CREATE `packages/brand-assets/school-day.ts`、`apps/user-web/src/app/web/visitor/day-journal.tsx`、`apps/user-web/src/app/web/visitor/day-journal.css`、`apps/user-web/public/assets/school-day/{noon,supper,sunset}.webp`、`apps/user-web/public/assets/school-day/{school,clock,meal,book,sun,pencil,plane,title}.png`
+- CREATE 本地不入库的 `apps/user-web/public/assets/{day,day-mobile}.mp4`（独立打包校验），检查脚本与证据限于 `artifacts/tx-day-implementation-20261216/`。本轮由主线程整合，分工只读。
+
 ### 2026-12-15 · TX-20261214 双端整改本地自动复测回执
 
 2026-12-15，使用合成数据。`artifacts/tx-upgrade-20261214-r2/` 内的 `report.md`、`results.csv`、`verification.json` 和 `files.csv` 分别记录本轮范围、22 项进度、检查证据及文件。跟进的 15 项中 9 项达到本地专项条件，合计 16 项本地专项通过。TX-09、10、12 待核准资料，TX-16 缺 5 位成年人实测，TX-19、20 缺线上匿名数据。新构建未连接到可控手机，未请求扫码，不替代实体机验收。TXM7 本地预检 15/15，隔离库 14 组 29/29，许可、启动和月报分组另测。用户网站 65/65，管理网站 21/21，小程序 428/428。微信开发者工具标准包 10 项，访客与请假模拟场景各 29、22 项。标准包 TXM7 与已测 TXM6 的 49 页、211 份文件摘要逐项相同，SHA-256 `35b899ddfac9570ceb3df3c0729fc85ba4619462a6ecb439cb3f80056264d445`。未改生产数据库、权限或外部环境，未推送、部署或提审，正式发布条件未齐。

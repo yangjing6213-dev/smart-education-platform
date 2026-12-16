@@ -7,6 +7,7 @@ import { notFound } from "next/navigation.js";
 import { PublicInstitutionClient, type PublicInstitutionReadState } from "./public-institution";
 import { steps } from "./visitor-editorial";
 import { ContactInformationPage, TermsInformationPage } from "./information-pages";
+import { DayJournal } from "./day-journal";
 import { SchoolDay } from "./school-day";
 import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
@@ -398,24 +399,15 @@ export async function VisitorRouteView({
         aria-labelledby="day-flow-heading"
       >
         <SiteBreadcrumb current="服务方向" />
+        <DayJournal />
         <section
-          className="public-vertical-hero banner-hero banner-day-flow"
-          aria-labelledby="day-flow-heading"
-        >
-          <div>
-            <h1 id="day-flow-heading">同芯学园的一日陪伴</h1>
-            <p>从放学交接，到安心离园。</p>
-          </div>
-          <img src="/assets/tongxin/snack.webp" alt="" width={760} height={507} />
-        </section>
-        <section
-          id="day"
+          id="care-services"
           className="public-vertical-section"
           aria-labelledby="day-flow-steps-heading"
         >
-          <h2 id="day-flow-steps-heading">托管流程示例</h2>
+          <h2 id="day-flow-steps-heading">服务须知</h2>
           <p>上学日和假期安排可能不同。服务时间、供餐和收费请与意向校区确认。</p>
-          <a href="#day" className="show-all-steps">查看全天流程</a>
+          <a href="#day" className="show-all-steps">查看全天作息</a>
           {steps.map(({ id, title, body }) => (
             <article key={id} id={id} tabIndex={-1} className="care-step">
               <h3>{title}</h3>

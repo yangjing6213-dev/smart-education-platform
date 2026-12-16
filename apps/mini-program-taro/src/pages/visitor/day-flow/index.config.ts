@@ -1,5 +1,5 @@
 export default definePageConfig({
-  navigationBarTitleText: "一日流程",
-  navigationBarBackgroundColor: "#FBFAF3",
+  navigationBarTitleText: "学园的一天",
+  navigationBarBackgroundColor: "#F8F0DC",
   navigationBarTextStyle: "black",
 });

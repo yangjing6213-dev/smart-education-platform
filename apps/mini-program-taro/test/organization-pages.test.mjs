@@ -226,7 +226,7 @@ test("访客首页只有在服务端确认当前原机构且可用后才挂载�
   assert.ok(!visible());
 });
 
-test("同一机构定时核验期间保持咨询草稿，失效或隐藏立即卸载", async () => {
+for (const route of ["contact", "day-flow"]) test(route + " 同一机构定时核验保持页面，失效或隐藏立即卸载", async () => {
   let resolve;
   const entry = new entryModule.PublicEntry(() => new Promise(done => { resolve = done; }));
   const runtime = {
@@ -236,7 +236,7 @@ test("同一机构定时核验期间保持咨询草稿，失效或隐藏立即�
   };
   const Form = () => null;
   const page = renderModule("organization/public-boundary.tsx", {"../auth/runtime-session": runtime},
-    exports => exports.withPublicOrganization(Form, "contact"), {slug: cardA.slug});
+    exports => exports.withPublicOrganization(Form, route), {slug: cardA.slug});
   const visible = () => page.nodes().some(n => n.type === Form);
   page.lifecycle.mount();
   resolve({ ...cardA, available:true, brand:{} });
@@ -245,7 +245,13 @@ test("同一机构定时核验期间保持咨询草稿，失效或隐藏立即�
   assert.equal(page.lifecycle.delay, 45000);
   page.lifecycle.timer();
   await page.settle();
-  assert.ok(visible(), "核验期间不应卸载表单");
+  assert.ok(visible(), "核验期间不应卸载页面");
+  resolve({ ...cardA, available:true, brand:{} });
+  await page.settle();
+  assert.ok(visible(), "同一机构复核通过，保留已挂载页面");
+  page.lifecycle.timer();
+  await page.settle();
+  assert.ok(visible(), "第二次重验也应保留页面");
   resolve({ ...cardA, available:false, brand:{} });
   await page.settle();
   assert.ok(!visible());

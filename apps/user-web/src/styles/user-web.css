@@ -3703,6 +3703,8 @@ body:has(.site-header[data-visitor]) {
 }
 .school-day h2 { margin: 0; font-size: clamp(22px,2.2vw,28px); line-height: 1.4; }
 .school-day a { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: clamp(16px,1.45vw,19px); font-weight: 700; }
+.school-day h2 a { flex-direction: column; align-items: flex-start; gap: 2px; font-size: inherit; }
+.school-day h2 a span { font-size: 14px; font-weight: 500; color: var(--green-dark); text-decoration: underline; text-underline-offset: 4px; }
 .school-day img { flex: none; width: clamp(36px,4vw,46px); height: auto; }
 .visitor-main [id] { scroll-margin-block: 20px; }
 @media (max-width: 1000px) {
@@ -3741,8 +3743,8 @@ body:has(.site-header[data-visitor]) {
 .campus-choice { margin-block: 16px 24px; }
 .campus-choice select { width:auto; min-width:10rem; max-width:100%; min-height:44px; border-radius:12px; font-size:16px; }
 .visitor-day-flow .show-all-steps { display: none; }
-.visitor-day-flow #day:has(> .care-step:target) > .care-step:not(:target) { display: none; }
-.visitor-day-flow #day:has(> .care-step:target) > .show-all-steps {
+.visitor-day-flow #care-services:has(> .care-step:target) > .care-step:not(:target) { display: none; }
+.visitor-day-flow #care-services:has(> .care-step:target) > .show-all-steps {
   display: inline-flex;
   min-height: 44px;
   align-items: center;

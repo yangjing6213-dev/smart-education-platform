@@ -74,7 +74,10 @@ function VisitorHome({ organization, homeCampus = "", rememberCampus }: PublicPr
     {selectedInfo && <Text className="mini-campus-introduction-description">{[selectedInfo.description, campusServiceText(selectedInfo)].filter(Boolean).join("\n")}</Text>}
     {introductions?.length === 0 && <Text>可先选意向校区，服务安排请向校区确认。</Text>}
     <View className="day-flow">
-      <Text className="day-label">学园的一天</Text>
+      <View className="day-heading">
+        <Text className="day-label">学园的一天</Text>
+        <Button size="mini" onClick={() => go("/pages/visitor/day-flow/index" + campusQuery)}>查看作息与动画</Button>
+      </View>
       <View className="day-steps">
         {([["school","放学接送"],["food","课后点心"],["book","学习陪伴"],["sun","安心离园"]] as const).map(([icon,label])=>
           <Button className="day-step" key={icon} onClick={() => go("/pages/visitor/day-flow/index?step=" + icon + (selected ? "&campus=" + encodeURIComponent(selected) : ""))}>

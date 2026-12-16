@@ -3,7 +3,7 @@
   flex-direction: column;
   min-height: 100vh;
   padding: 28rpx 28rpx 56rpx;
-  background: #f4f7ed;
+  --mini-paper: linear-gradient(100deg, #f8f0dc, #fffaef 50%, #f5ead2);
   color: #173b2d;
 }
 
@@ -109,4 +109,130 @@
   color: #477b21;
   font-size: 32rpx;
   font-weight: 700;
+}
+
+.day-flow-page .mini-home-header { margin-bottom: 18rpx; }
+.day-flow-page .mini-home-header button.mini-home-return {
+  min-height: 88rpx;
+  padding: 10rpx 24rpx;
+}
+.day-journal {
+  background: #fffef9;
+  border-radius: 28rpx;
+  margin: 6rpx 4rpx 36rpx;
+  padding: 28rpx 28rpx 34rpx;
+  box-shadow: 0 8rpx 6rpx #93743442, 0 17rpx 0 -6rpx #faf6e7, 0 26rpx 0 -4rpx #aac396, 0 40rpx 60rpx -16rpx #8c682644;
+}
+.day-title { display: block; width: 338rpx; height: 95rpx; margin: 0 auto 24rpx; transform: rotate(-2deg); }
+.day-tabs { display: flex; gap: 10rpx; border-bottom: 4rpx solid #6c906f; }
+.day-journal .day-tabs .day-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #edeedf;
+  color: #4a5c4e;
+  border-radius: 20rpx 20rpx 0 0;
+  flex: 1;
+  padding: 10rpx 2rpx;
+  min-height: 86rpx;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+.day-journal .day-tabs .selected {
+  background: #347056;
+  color: #fffef8;
+  font-weight: 700;
+}
+.day-print {
+  position: relative;
+  margin: 48rpx auto 20rpx;
+  width: 95%;
+  padding: 12rpx 12rpx 8rpx;
+  transform: rotate(1.8deg);
+  background: #fff;
+  box-shadow: 0 10rpx 32rpx #64431f2e;
+  text-align: center;
+}
+.day-tape {
+  position: absolute;
+  z-index: 1;
+  width: 25%;
+  height: 40rpx;
+  top: -19rpx;
+  left: 38%;
+  transform: rotate(-7deg);
+  background: repeating-linear-gradient(90deg, #edb5514d 0 18rpx, transparent 18rpx 32rpx), #ffe39ecc;
+}
+.day-crop { height: 352rpx; overflow: hidden; position: relative; }
+.day-photo { display: block; width: 100%; height: 100%; }
+.day-journal-noon .day-photo, .day-journal-sunset .day-photo {
+  position: absolute;
+  width: 140%;
+  right: -4%;
+}
+.day-print button.day-watch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15rpx;
+  margin: 14rpx auto 6rpx;
+  font-size: 28rpx;
+}
+.day-print .day-watch::before {
+  content: "";
+  border-left: 20rpx solid #285e50;
+  border-top: 14rpx solid transparent;
+  border-bottom: 14rpx solid transparent;
+}
+.day-error { display: block; margin-top: 14rpx; color: #82400f; font-size: 26rpx; }
+.day-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 94rpx;
+  gap: 18rpx;
+  color: #1a4136;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.day-journal-sunset .day-row { min-height: 118rpx; }
+.day-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 28rpx;
+  border-left: 4rpx dashed #b6ce96;
+}
+.day-row:first-child::before { top: 50%; }
+.day-row:last-child::before { bottom: 50%; }
+.day-row::after { content: ""; position: absolute; left: 78rpx; right: 0; bottom: 0; height: 2rpx; background: #dfe4d7; }
+.day-marker { width: 60rpx; height: 60rpx; flex: none; position: relative; background: #fffef9; }
+.day-time { width: 185rpx; flex: none; color: #845223; font-size: 29rpx; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-copy { min-width: 0; flex: 1; padding: 14rpx 0; }
+.day-detail { display: block; font-size: 24rpx; font-weight: 400; line-height: 1.55; margin-top: 4rpx; color: #52685c; }
+.day-highlight { background: linear-gradient(178deg, transparent 56%, #ffe798 57% 84%, transparent 86%); }
+.day-note { display: flex; align-items: center; margin-top: 26rpx; gap: 14rpx; line-height: 1.6; font-size: 25rpx; color: #415640; }
+.day-plane { width: 78rpx; height: 38rpx; flex: none; transform: rotate(-10deg); }
+.day-note-title { display: block; margin-bottom: 4rpx; font-size: 28rpx; color: #225841; font-weight: 700; }
+.day-cinema {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #0e1a17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.day-video { width: 100%; height: 75%; }
+.day-credits { font-size: 24rpx; color: #fffef9; margin-top: 10rpx; }
+.day-cinema button { margin: 18rpx auto; }
+@media (max-width: 374PX) {
+  .day-journal .day-tabs .day-tab { min-height: 44PX; }
 }

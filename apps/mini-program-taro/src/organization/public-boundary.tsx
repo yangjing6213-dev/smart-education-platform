@@ -30,7 +30,9 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
       const attempt = ++generation.current;
       const explicit = entryFromQuery(params);
       const next = explicit.kind === "legacy" ? publicEntry.entry : explicit;
-      if (!background || route !== "contact") setState({ organization: null, loading: true, error: "" });
+      // Keep drafts and playback mounted only while revalidating the same public entry.
+      if (!background || (route !== "contact" && route !== "day-flow"))
+        setState({ organization: null, loading: true, error: "" });
       const result = await publicEntry.open(next);
       if (attempt !== generation.current || !shown.current) return;
       const current = result.organization;

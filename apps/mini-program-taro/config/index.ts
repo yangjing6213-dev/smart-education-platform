@@ -28,6 +28,9 @@ const config = {
   outputRoot,
   copy: {
     patterns: [{
+      from: resolve(__dirname, "../../user-web/public/assets/school-day"),
+      to: resolve(__dirname, "..", outputRoot, "assets/school-day"),
+    }, {
       from: resolve(__dirname, "../../../docs/user-guides/screenshots/mini-program"),
       to: resolve(__dirname, "..", outputRoot, "assets/usage-guide"),
     }],
@@ -44,7 +47,7 @@ const config = {
     enable: false,
   },
   mini: {
-    compile: { include: [resolve(__dirname,"../../../packages/contracts/src"),resolve(__dirname,"../../../packages/brand-assets/campus-dynamics.ts")] },
+    compile: { include: [resolve(__dirname,"../../../packages/contracts/src"),resolve(__dirname,"../../../packages/brand-assets/campus-dynamics.ts"),resolve(__dirname,"../../../packages/brand-assets/school-day.ts")] },
     postcss: {
       autoprefixer: {
         enable: true,

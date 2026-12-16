@@ -3,8 +3,12 @@ import Taro from "@tarojs/taro";
 import { useState } from "react";
 import { campusServiceText } from "../../../public/campus-content-client";
 import { usePublicCampusIntroductions } from "../../../public/use-campus-activities";
-import { Button, Image, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, Video, View } from "@tarojs/components";
+import { dayPeriods, eveningNote } from "../../../../../../packages/brand-assets/school-day";
 import "./index.css";
+
+const art = "/assets/school-day/";
+const filmUrl = __TARO_PUBLIC_ASSET_ORIGIN__.replace(/\/$/, "") + "/assets/day-mobile.mp4";
 
 const DAY_FLOW_STEPS = [
   {
@@ -44,6 +48,51 @@ function VisitorDayFlow() {
   const service = campusServiceText(introductions?.find(item => item.name === selected));
   const steps = [...DAY_FLOW_STEPS].sort((a, b) => Number(b.key === step) - Number(a.key === step));
   const [activeStep, setActiveStep] = useState(0);
+  const [period, selectPeriod] = useState(dayPeriods[1]!);
+  const [film, setFilm] = useState<"closed" | "playing" | "error">("closed");
+  const journal = (
+    <View className={`day-journal day-journal-${period.photo}`}>
+      <Image src={art + "title.png"} className="day-title" mode="widthFix" ariaLabel="学园的一天" />
+      <View className="day-tabs" ariaRole="tablist" ariaLabel="选择托管时段">
+        {dayPeriods.map(item => (
+          <View key={item.name} className={period === item ? "day-tab selected" : "day-tab"}
+            ariaRole="tab" ariaSelected={period === item} onClick={() => selectPeriod(item)}>
+            {item.name}
+          </View>
+        ))}
+      </View>
+      <View className="day-print">
+        <View className="day-tape" aria-hidden />
+        <View className="day-crop">
+          <Image className="day-photo" src={art + period.photo + ".webp"} webp mode="aspectFill" ariaLabel={period.alt} />
+        </View>
+        {film === "error" && <Text className="day-error" aria-live="polite">动画暂时无法播放，仍可查看作息。</Text>}
+        <Button className="day-watch" size="mini" onClick={() => setFilm("playing")}>
+          {film === "error" ? "重新播放" : "观看动画"}
+        </Button>
+      </View>
+      <View aria-live="polite" ariaLabel={period.name + "作息"}>
+        {period.moments.map(item => (
+          <View key={item.time} className="day-row">
+            <Image src={art + item.icon + ".png"} className="day-marker" mode="aspectFit" aria-hidden />
+            <Text className="day-time">{item.time}</Text>
+            <View className="day-copy">
+              <Text className={item.highlight ? "day-highlight" : ""}>{item.label}</Text>
+              {item.detail && <Text className="day-detail">{item.detail}</Text>}
+            </View>
+          </View>
+        ))}
+      </View>
+      {period.evening && (
+        <View className="day-note">
+          <Image src={art + "plane.png"} className="day-plane" mode="aspectFit" aria-hidden />
+          <View><Text className="day-note-title">趣味小课堂</Text><Text>{eveningNote}</Text></View>
+        </View>
+      )}
+    </View>
+  );
+  const fromService = DAY_FLOW_STEPS.some(item => item.key === step);
+
   function returnHome() {
     const pages = Taro.getCurrentPages();
     if (pages[pages.length - 2]?.route === "pages/visitor/home/index") {
@@ -64,7 +113,7 @@ function VisitorDayFlow() {
       </Button>
       </View>
 
-      {!step && <Image className="mini-page-banner" src="https://www.enhe-tongxin.com/assets/banner-day-flow.png" mode="widthFix" ariaLabel="同芯学园的一日陪伴" />}
+      {!fromService && journal}
       <View className="day-flow-introduction">
         <Picker mode="selector" range={["还不确定", ...campusNames]} value={campusNames.indexOf(selected) + 1}
           onChange={event => setCampus(campusNames[Number(event.detail.value) - 1] ?? "")}>
@@ -99,7 +148,16 @@ function VisitorDayFlow() {
           </View>
         ))}
       </View>
+      {fromService && journal}
       <Button className="mini-primary" onClick={() => void Taro.navigateTo({ url: "/pages/visitor/contact/index" + (selected ? "?campus=" + encodeURIComponent(selected) : "") })}>预约咨询</Button>
+      {film === "playing" && (
+        <View className="day-cinema" catchMove>
+          <Video className="day-video" src={filmUrl} autoplay controls objectFit="contain"
+            title="学园的一天" onError={() => setFilm("error")} />
+          <Text className="day-credits">动画由 AI 辅助制作</Text>
+          <Button size="mini" onClick={() => setFilm("closed")}>关闭动画</Button>
+        </View>
+      )}
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import {useDidHide,useDidShow} from "@tarojs/taro";
 import {useEffect,useRef,useState} from "react";
+import { publicEntry } from "../auth/runtime-session";
 import type { PublicCampusActivity, PublicCampusIntroduction } from "../../../../packages/contracts/src/campus-content";
 import { loadPublicCampusActivities, loadPublicCampusGallery, loadPublicCampusIntroductions } from "./campus-content-client";
 import type {PublicCampusGallery} from "../../../../packages/contracts/src/campus-gallery";
@@ -59,7 +60,8 @@ export function usePublicCampusIntroductions(visible = true) {
     let loading = false;
 
     async function refresh() {
-      if (loading || !active) return;
+      // The 45s entry check temporarily clears the reference used by this 10s poll.
+      if (loading || !active || publicEntry.state.loading) return;
       loading = true;
       try {
         const rows = await loadPublicCampusIntroductions();

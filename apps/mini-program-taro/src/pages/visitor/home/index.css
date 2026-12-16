@@ -41,7 +41,7 @@
   gap: 16rpx;
 }
 
-.day-heading {
+.mini-home-hero .day-heading {
   text-align: center;
   font-size: 56rpx;
   font-weight: 700;
@@ -57,7 +57,7 @@
   height: 226rpx;
   margin: 0 auto;
 }
-.day-heading text { display: block; }
+.mini-home-hero .day-heading text { display: block; }
 .day-welcome { display: block; width: 100%; }
 
 .community-mini-home button {
@@ -169,7 +169,9 @@
 
 .community-mini-home .mini-home-footer button { width: 100%; }
 .day-flow { padding: 26rpx 8rpx 32rpx; border-radius: var(--mini-card-radius); background: white; }
-.day-label { display: block; margin: 0 0 26rpx 22rpx; font-size: 34rpx; font-weight: 700; }
+.day-flow .day-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8rpx; margin: 0 18rpx 24rpx; }
+.day-flow .day-heading button { width: auto; max-width: 100%; margin: 0; flex: none; }
+.day-label { display: block; flex: none; margin: 0; font-size: 34rpx; font-weight: 700; }
 .mini-campus-choices { display: flex; align-items: stretch; gap: 16rpx; }
 .mini-campus-choices picker, .community-mini-home .mini-campus-choices button { flex: 1; min-width: 0; }
 .mini-campus-choice {

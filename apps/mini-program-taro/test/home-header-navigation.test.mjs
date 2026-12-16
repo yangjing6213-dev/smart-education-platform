@@ -38,12 +38,13 @@ function mountHome(route, introError = "", props = {}) {
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
   } }).outputText;
   vm.runInNewContext(compiled, {
-    module, exports: module.exports,
+    module, exports: module.exports, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
     require(name) {
+      if (name.endsWith("brand-assets/school-day")) return require("../../packages/brand-assets/school-day.ts");
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/components") return Object.fromEntries(
-        ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem"].map(type => [type, type]),
+        ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem", "Video"].map(type => [type, type]),
       );
       if (name === "@tarojs/taro") return { __esModule: true, default: taro,
         useDidShow: fn => { lifecycle.show = fn; }, useDidHide: fn => { lifecycle.hide = fn; }, useUnload: () => {} };
@@ -250,6 +251,44 @@ test("the school sign sits inside the welcome scene and taps only relaunch home"
   assert.equal(p.within(p.tree, "Image").filter(i => i.props.src === "brand-logo.png").length, 1);
   await p.click(p.findClass("brand-logo"));
   assert.deepEqual(p.routes, [{ method: "reLaunch", url: "/pages/visitor/home/index" }]);
+});
+
+test("学园的一天从首页直达，保留校区，三档切换，点播失败或关闭仍能看作息", async () => {
+  const home = mountHome("visitor/home", "", { homeCampus: "虚构东校区" });
+  await home.click(home.button("查看作息与动画"));
+  assert.equal(decodeURIComponent(home.routes[0].url), "/pages/visitor/day-flow/index?campus=虚构东校区");
+  const page = mountHome("visitor/day-flow");
+  const video = () => page.within(page.tree, "Video")[0];
+  assert.equal(video(), undefined);
+  const journal = () => page.text(page.findClass("day-journal"));
+  assert.match(journal(), /16:44–16:50餐前准备/);
+  for (const [name, photo, times] of [
+    ["午间托管", "noon", ["10:30","11:10–11:30","11:50–12:00","12:00–12:20","12:20–12:25","12:25–13:30","13:30–13:45"]],
+    ["高年级晚托", "sunset", ["16:30–17:30","17:45–17:55","17:55–18:15","18:15–20:00"]],
+    ["低年级晚托", "supper", ["16:30","16:44–16:50","16:50–17:15","17:15–19:30","19:30 后"]],
+  ]) {
+    await page.click(page.nodes(page.tree).find(n => n.props.onClick && page.text(n) === name));
+    page.renderAgain();
+    assert.equal(page.findClass("day-photo").props.src, "/assets/school-day/" + photo + ".webp");
+    assert.deepEqual(page.within(page.tree,"Text").filter(n => n.props.className === "day-time").map(page.text), times);
+    assert.equal(journal().includes("19:10 后不定期开设"), photo !== "noon");
+    if (photo === "noon") assert.match(journal(), /听写.*基础巩固.*数学练习/);
+  }
+  await page.click(page.button("观看动画"));
+  page.renderAgain();
+  assert.equal(video().props.src, "https://media.example.test/assets/day-mobile.mp4");
+  assert.ok(video().props.controls);
+  video().props.onError();
+  page.renderAgain();
+  assert.ok(!video());
+  assert.match(page.text(page.tree), /动画暂时无法播放/);
+  await page.click(page.button("重新播放"));
+  page.renderAgain();
+  assert.ok(video());
+  await page.click(page.button("关闭动画"));
+  page.renderAgain();
+  assert.ok(!video());
+  assert.match(journal(), /19:30 后家长接学/);
 });
 
 test("四个服务入口打开同名内容，只有点心附食谱，返回保留首页位置", async () => {

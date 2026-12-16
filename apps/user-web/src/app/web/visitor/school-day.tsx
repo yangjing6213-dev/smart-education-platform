@@ -18,7 +18,9 @@ export function SchoolDay() {
         </div>
       </section>
       <section aria-labelledby="school-day" className="school-day">
-        <h2 id="school-day">学园的一天</h2>
+        <h2 id="school-day">
+          <a href="/web/visitor/day-flow#day">学园的一天<span>查看作息与动画</span></a>
+        </h2>
         {moments.map(([image, label, anchor]) => (
           <a key={image} href={"/web/visitor/day-flow#" + anchor}>
             <img alt="" width={46} height={46} src={"/assets/tongxin/" + image + ".svg"} />
