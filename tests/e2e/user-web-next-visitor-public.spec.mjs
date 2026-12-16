@@ -521,7 +521,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     ["放学接送", "课堂辅导", "营养用餐", "护送上学"]);
   for (const [step, file] of ["enrich", "fun", "writing", "enrich"].entries()) {
     await waitForExpression(page,
-      "(() => {const v=document.querySelector('.school-day video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && v.muted && v.autoplay && v.readyState >= 1 && !document.querySelector('.day-clip[aria-pressed=true]')})()",
+      "(() => {const v=document.querySelector('.school-day video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && getComputedStyle(v).objectFit === 'cover' && v.muted && v.autoplay && v.readyState >= 1 && !document.querySelector('.day-clip[aria-pressed=true]')})()",
       "首页静音轮播与点播入口互斥");
     if (step < 3) {
       await evaluate(page, "document.querySelector('.school-day video').dispatchEvent(new Event('ended'))");
@@ -533,7 +533,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   for (const [index, file, width, seconds] of [[0, "escort", 960, 19.4], [1, "class", 1280, 17.9], [2, "meal", 1280, 26.9], [3, "escort", 960, 19.4], [0, "escort", 960, 19.4]]) {
     await evaluate(page, "document.querySelectorAll('.day-clip')[" + index + "].click()");
     await waitForExpression(page,
-      "(() => {const v=document.querySelector('.day-screen video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && v.readyState >= 1 && v.videoWidth === " + width + " && v.videoHeight === 720 && Math.abs(v.duration - " + seconds + ") < 0.5 && document.querySelectorAll('.day-clip')[" + index + "].getAttribute('aria-pressed') === 'true'})()",
+      "(() => {const v=document.querySelector('.day-screen video'); return v?.getAttribute('src') === '/assets/campus-" + file + ".mp4' && v.readyState >= 1 && getComputedStyle(v).objectFit === 'cover' && v.videoWidth === " + width + " && v.videoHeight === 720 && Math.abs(v.duration - " + seconds + ") < 0.5 && document.querySelectorAll('.day-clip')[" + index + "].getAttribute('aria-pressed') === 'true'})()",
       "视频来源、原始比例、时长和选中入口一致");
     assert.deepEqual(await evaluate(page, screenSize), before);
   }

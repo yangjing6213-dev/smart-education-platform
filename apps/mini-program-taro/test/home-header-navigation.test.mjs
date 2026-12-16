@@ -18,6 +18,8 @@ function mountHome(route, introError = "", props = {}) {
   taro.getCurrentInstance = () => ({ router: { params: props.query ?? {} } });
   taro.getCurrentPages = () => props.stack ?? [];
   taro.navigateBack = () => { routes.push({ method: "navigateBack" }); };
+  const playerCalls = [];
+  taro.createVideoContext = id => ({ seek: t => playerCalls.push([id,"seek",t]), play: () => playerCalls.push([id,"play"]) });
   const states = new Map();
   let cursor = 0;
   const hooks = {
@@ -124,7 +126,7 @@ function mountHome(route, introError = "", props = {}) {
     }
     await setImmediate();
   }
-  return { renderAgain, lifecycle, get tree() { return tree; }, routes, sessionCalls, nodes, text, within, findClass, button, click };
+  return { renderAgain, lifecycle, playerCalls, get tree() { return tree; }, routes, sessionCalls, nodes, text, within, findClass, button, click };
 }
 
 test("家长联系回执默认仅展示最近一次，北京时间跨日准确，仍有待联系时不开重复入口", async () => {
@@ -317,7 +319,7 @@ test("首页共用一个播放器，连续切换和重播不跳页，失败可�
     assert.ok(v.key != null && v.key !== previous?.key);
     assert.equal(v.props.src, "https://media.example.test/assets/campus-" + ["escort","class","meal","escort"][i] + ".mp4");
     assert.ok(v.props.autoplay && v.props.controls);
-    assert.equal(v.props.objectFit, "contain");
+    assert.equal(v.props.objectFit, "cover");
     assert.ok(home.within(home.findClass("day-steps"), "Button")[i].props.className.includes("is-checked"));
     assert.equal(v.props.muted, false);
     v.props.onEnded();
@@ -325,6 +327,10 @@ test("首页共用一个播放器，连续切换和重播不跳页，失败可�
     assert.equal(videos()[0].key, v.key);
     previous = v;
   }
+  assert.deepEqual(home.playerCalls, [
+    ["school-day-player","seek",0], ["school-day-player","play"],
+    ["school-day-player","seek",0], ["school-day-player","play"],
+  ]);
   previous.props.onError();
   home.renderAgain();
   assert.equal(videos().length, 0);

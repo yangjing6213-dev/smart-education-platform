@@ -1,6 +1,6 @@
 ### 2026-12-17 · TX-HOME-20261217 首页实景短片与专业服务
 
-负责人指定两端首页固定播放器，放学接送、护送上学共用《送学》，另两项使用《课堂辅导》《用餐》。不新增第五项。未点选时按《培优训练》《趣味小课堂-2》《书写作业-1》静音循环，手动选择后保留点播，离页停止。移除小程序首页校区选择、预约咨询与旧动画入口，专业陪护页保留作息和咨询。网站采用 A 自然绘本，首页动态调至校区前，与小程序顺序一致。基线 9cb317dee。先运行变更前红测，完成双端与媒体适配，再执行 15 项发布矩阵、同包微信工具复核与浏览器实播。只使用授权素材及模拟业务数据。网站独立推送和部署沿用既有受控目标，未获核准不公开学生影像。小程序须另行真机通过并核实版本后方能上传提审。旧联合候选及其验证记录保留，禁止把模拟器结果记为真机。无迁移、网关、权限、V42 或其他服务变更。失败恢复原站点版本。验证记录见 `artifacts/tx-home-service-20261217/verification.md`。
+负责人指定两端首页固定播放器，放学接送、护送上学共用《送学》，另两项使用《课堂辅导》《用餐》。不新增第五项。未点选时按《培优训练》《趣味小课堂-2》《书写作业-1》静音循环，手动选择后保留点播，离页停止。首页两端按比例居中铺满，裁去《书写作业》片内黑边，原件不改。移除小程序首页校区选择、预约咨询与旧动画入口，专业陪护页保留作息和咨询。网站采用 A 自然绘本，首页动态调至校区前，与小程序顺序一致。基线 9cb317dee。先运行变更前红测，完成双端与媒体适配，再执行 15 项发布矩阵、同包微信工具复核与浏览器实播。只使用授权素材及模拟业务数据。网站独立推送和部署沿用既有受控目标，未获核准不公开学生影像。小程序须另行真机通过并核实版本后方能上传提审。旧联合候选及其验证记录保留，禁止把模拟器结果记为真机。无迁移、网关、权限、V42 或其他服务变更。失败恢复原站点版本。验证记录见 `artifacts/tx-home-service-20261217/verification.md`。
 
 - MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`.gitignore`、`scripts/stage-website-media.mjs`、`packages/brand-assets/school-day.ts`
 - MODIFY `apps/user-web/src/app/web/visitor/{route-view.tsx,site-header.tsx,school-day.tsx,day-flow/page.page.tsx,day-journal.tsx,day-journal.css}`、`apps/user-web/src/styles/user-web.css`、`apps/user-web/test/tx-upgrade.test.mjs`、`tests/e2e/{user-web-next-visitor-public,website-contact-inbox}.spec.mjs`

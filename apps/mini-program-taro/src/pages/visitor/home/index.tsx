@@ -28,6 +28,12 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
   const [selection, setSelection] = useState(initialPlayback);
   const { clip, automatic, failed } = currentClip(selection);
   function play(index: number | null) {
+    // WeChat can reuse the native player when both buttons point at the same file.
+    if (index !== null && !failed && dayClips[index]?.src === clip.src) {
+      const player = Taro.createVideoContext("school-day-player");
+      player.seek(0);
+      player.play();
+    }
     setSelection(playClip(index));
   }
   const selected = campusNames.includes(homeCampus) ? homeCampus : "";
@@ -75,8 +81,8 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
             <Button size="mini" onClick={() => play(selection.selected)}>重新播放</Button>
           </View>
         ) : (
-          <Video key={selection.attempt} className="day-video" src={assetOrigin + clip.src}
-            autoplay controls poster={welcome} objectFit="contain" title={clip.label}
+          <Video id="school-day-player" key={selection.attempt} className="day-video" src={assetOrigin + clip.src}
+            autoplay controls poster={welcome} objectFit="cover" title={clip.label}
             muted={automatic} onEnded={() => setSelection(finishClip(selection))}
             onError={() => setSelection(finishClip(selection, true))} />
         )}

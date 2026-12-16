@@ -16,7 +16,7 @@ const dayMedia = [
   ["campus-meal.mp4", 8684229, "bf58eda47da9eabb9dd161e1fd416f7db788b81134bb53a69fd3cf7e2f230ebf"],
   ["campus-enrich.mp4", 4861633, "dc3815ce48e36b02bd119bcff614892c00d12ea5ab75c57ec67ad05569b21c93"],
   ["campus-fun.mp4", 9685834, "20af6b06752a6a311f04822b7e3691dd3808b43c5b59064396b013252c9316c3"],
-  ["campus-writing.mp4", 4638483, "426d0845db2ce61585dc4a4b32efb05c79d60dff8473ad723f403b593bf4d64e"],
+  ["campus-writing.mp4", 4638487, "63af576428a664aff69fb6f5ed0b22c85b18819f3615055cdd93e1ac5b14f8ba"],
 ];
 export const websiteMedia = [...welcomeMedia, ...dayMedia];
 const target = fileURLToPath(new URL("../apps/user-web/public/assets/", import.meta.url));
