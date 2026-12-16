@@ -5,7 +5,7 @@
 - MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`.gitignore`、`scripts/stage-website-media.mjs`、`packages/brand-assets/school-day.ts`
 - MODIFY `apps/user-web/src/app/web/visitor/{route-view.tsx,site-header.tsx,school-day.tsx,day-flow/page.page.tsx,day-journal.tsx,day-journal.css}`、`apps/user-web/src/styles/user-web.css`、`apps/user-web/test/tx-upgrade.test.mjs`、`tests/e2e/{user-web-next-visitor-public,website-contact-inbox}.spec.mjs`
 - MODIFY `apps/mini-program-taro/src/pages/visitor/{home,day-flow}/index.{tsx,css}`、`apps/mini-program-taro/test/{home-header-navigation,visitor-day-flow,organization-pages}.test.mjs`、`apps/mini-program-taro/src/organization/public-boundary.tsx`（同机构后台重验保留首页播放器，切换和失效仍隔离）
-- CREATE `apps/user-web/public/assets/tongxin/{garden-title.svg,garden-leaf.svg,garden-read.webp,garden-walk.webp,garden-welcome.webp}`。仅本地打包不入库 `apps/user-web/public/assets/campus-{escort,class,meal,enrich,fun,writing}.mp4`。本轮验证脚本、材料和证据只在 `artifacts/tx-home-service-20261217/`、门禁目录 `artifacts/txh17r1/run`、`artifacts/txh17r2/run` 与对应隔离构建目录。主线程整合，分工只读。
+- CREATE `apps/user-web/public/assets/tongxin/{garden-title.svg,garden-leaf.svg,garden-read.webp,garden-walk.webp,garden-welcome.webp}`。仅本地打包不入库 `apps/user-web/public/assets/campus-{escort,class,meal,enrich,fun,writing}.mp4`。本轮验证脚本、材料和证据只在 `artifacts/tx-home-service-20261217/`、门禁目录 `artifacts/txh17r1/run`、`artifacts/txh17r2/run`、`artifacts/txh17r3/run` 与对应隔离构建目录。网站还要覆盖首片在交互脚本加载前已播完的场景。主线程整合，分工只读。
 
 ### 2026-12-16 · TX-DAY-20261216 学园的一天（双端复核与条件发布）
 
