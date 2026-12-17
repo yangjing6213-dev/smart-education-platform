@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 322 110" fill="none" aria-hidden="true">
+ <g fill="#f0b747"><path d="M10 51Q11 62 20 64Q12 65 10 75Q8 66 0 64Q9 61 10 51"/><path d="M311 22Q312 32 321 34Q313 35 311 45Q309 35 301 34Q310 32 311 22"/><circle cx="301" cy="16" r="2.7"/></g>
+ <g stroke="#173f35" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="translate(27,23) rotate(-4 30 32)">
+  <path d="M11 6l5 7M28 3l4 8M52 3l-9 10 M2 28l2-9Q31 18 58 19L56 28M16 29L43 28L30 38Q39 66 21 58M3 44L57 43"/>
+ </g>
+ <g transform="translate(97,24) rotate(2 30 32)">
+  <path d="M4 5L5 61M5 6Q35 4 57 4L56 60M5 57L56 57M20 17L40 16M14 27L46 26 M25 28Q26 39 15 46M36 28L36 41Q36 48 47 44"/>
+ </g>
+ <g stroke="#cc682f">
+  <g transform="translate(167,23) rotate(-3 30 32)">
+   <path d="M30 3Q21 17 3 27M30 3Q41 17 58 25M20 27Q22 48 9 59M42 26L43 59"/>
+  </g>
+  <g transform="translate(237,24) rotate(3 30 32)">
+   <path d="M16 4L4 24L16 22M21 15L5 42L21 38M4 57L22 50M29 7L57 6Q56 33 47 27M41 8Q39 22 28 29M29 38L29 60M29 38L56 37L56 60M29 57L56 56"/>
+  </g>
+ </g></g>
+ <g class="sprout"><path fill="#48814b" d="M138 17C124 18 119 12 120 3Q135 3 138 17"/><path fill="#a0c943" d="M138 17Q138 -1 159 1Q156 18 138 17"/></g>
+ <path d="M177 98Q232 88 286 96" stroke="#f0b747" stroke-width="5.6" stroke-linecap="round"/>
+ </svg>

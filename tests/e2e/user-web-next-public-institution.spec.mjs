@@ -116,6 +116,8 @@ test("published public content works through Nest; drafts, private and other sco
   assert.doesNotMatch(home, /页面内容均为模拟数据/u);
   assert.match(home, /class="[^"]*banner-home[^"]*"/u);
   assert.match(home, /<h1 id="visitor-home-heading"><span>做有温度的教育<\/span> <span>温暖孩子成长路<\/span><\/h1>/u);
+  assert.match(home, /id="campus-introductions-heading">同芯校区介绍<\/h2>/u);
+  assert.match(home, /garden-motto\.png/u);
   assert.match(home, /合成公开活动/);
   assert.doesNotMatch(
     home,
@@ -136,8 +138,11 @@ test("published public content works through Nest; drafts, private and other sco
     institutionBody,
     /一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。/u,
   );
+  assert.match(institutionBody, /garden-introduction\.svg/u);
+  assert.match(institutionBody, /garden-together\.svg/u);
+  assert.match(institutionBody, /garden-reading\.png/u);
   assert.match(institutionBody, /做家长最信任的托育平台/u);
-  assert.match(institutionBody, /做有温度的教育 温暖孩子成长路/u);
+  assert.match(institutionBody, /一起读书，一起长大/u);
   assert.match(institutionBody, /让每一个家庭因为我们的存在变得更加幸福和快乐/u);
   assert.match(institutionBody, /向善向上，学生至上/u);
   assert.doesNotMatch(institutionBody, /合成机构资料|模拟数据|暂不可用/u);
@@ -189,7 +194,8 @@ test("published public content works through Nest; drafts, private and other sco
   assert.doesNotMatch(visibleInstitution, /认识教师团队|校区分布|意向校区|预约咨询/u);
   assert.equal(await evaluate(page, "document.querySelectorAll('main a[href$=\"/teachers\"], main .campus-choice').length"), 0);
   assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.website-breadcrumb [aria-current]')).fontWeight"), "400");
-  await waitForExpression(page, "document.querySelectorAll('main img').length >= 4 && [...document.querySelectorAll('main img')].every(img => img.complete && img.naturalWidth > 0 && img.offsetHeight > 0 && !!img.alt)",
+  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.institution-cover')).backgroundColor === getComputedStyle(document.body).backgroundColor"), true);
+  await waitForExpression(page, "document.querySelectorAll('main img:not([aria-hidden])').length === 4 && document.querySelectorAll('.cover-lettering[data-loaded=true] img[aria-hidden=true]').length === 2 && [...document.querySelectorAll('main img')].every(img => img.complete && img.naturalWidth > 0 && img.offsetHeight > 0 && (img.closest('.cover-lettering') ? img.alt === '' : !!img.alt))",
     "学园介绍的主图和三幅插画均应可读取、可见且有替代文字。");
   assert.match(visibleInstitution, /做家长最信任的托育平台/u);
   assert.match(visibleInstitution, /创新协作，修己达人/u);
@@ -217,7 +223,7 @@ test("published public content works through Nest; drafts, private and other sco
   // Wait for the streamed article and the mobile hero before measuring the link for a real click.
   await waitForExpression(page, "document.querySelector(\"a[href='/visitor/content/synthetic-public']\")?.offsetHeight > 0",
     "已发布的动态卡片应在首页显示。");
-  await evaluate(page, "document.querySelector('.banner-home img').decode().then(() => document.fonts.ready).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))");
+  await evaluate(page, "Promise.all([...document.querySelectorAll('.banner-home img')].map(img => img.decode())).then(() => document.fonts.ready).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))");
   await clickParentControl(page, "a[href='/visitor/content/synthetic-public']");
   await waitForExpression(
     page,
@@ -247,7 +253,7 @@ test("published public content works through Nest; drafts, private and other sco
     signal: AbortSignal.timeout(5000),
   });
   assert.equal(offlineInstitution.status, 200);
-  assert.match(await offlineInstitution.text(), /做有温度的教育 温暖孩子成长路/u);
+  assert.match(await offlineInstitution.text(), /一起读书，一起长大/u);
   const offlineHome = await fetch(runtime.baseUrl + "/home", {
     signal: AbortSignal.timeout(5000),
   });

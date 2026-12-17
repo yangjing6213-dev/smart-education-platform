@@ -1,3 +1,10 @@
+### TX-VISITOR-TITLE-17 · 2026-12-17 访客网站封面与小程序绘本样稿
+
+负责人要求按“学园的一天”字样优化两幅网站封面，恢复“同芯校区介绍”，学园介绍封面与站点纸色一致，推送部署网站。负责人已人工确认 AI 辅助处理的透明共读封面和小程序整页样稿，继续落地学园介绍；小程序源码在本地独立验证，保留 1.0.23 审核，不上传、不提审。以 dddc7c272f29ec6b4b857b445aa83386a91518e8 为基线。仅向既有 origin 的 feature/phase-1b-task-19-final-delivery-acceptance 推送本轮网站范围，既有腾讯云站点仅切换访客端，失败回退 tx-visitor-art-20261217。保留既有授权素材、服务、接口、数据和权限，既存小程序未提交修改不推送。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/visitor/{school-day,route-view}.tsx、apps/user-web/src/styles/user-web.css、tests/e2e/user-web-next-public-institution.spec.mjs。
+- CREATE apps/user-web/src/app/web/visitor/cover-lettering.tsx、apps/user-web/public/assets/tongxin/{garden-motto.png,garden-introduction.svg}；本轮样稿、发布脚本、核验回执在 artifacts/tx-visitor-title-20261217/ 下，隔离输出 artifacts/txvt17r1/run/、.dist-txvt17r1-api、.next-txvt17r1-{user,admin}-web，慢载复核及追加需求使用相同格式的 txvt17r2、txvt17r3、txvt17r4 独立构建。只在临时本机库使用模拟资料。
+- 追加要求为介绍封面更换副标题、IP 去背景。CREATE apps/user-web/public/assets/tongxin/{garden-together.svg,garden-reading.png}。使用“一起读书，一起长大”，首页标语不变，透明封面独立核验。CREATE apps/user-web/public/assets/reader/{title.png,subtitle.png,cover.jpg,welcome.jpg,read.jpg,walk.jpg}，由已确认页面导出的手机展示资源，随访客网站部署。独立本地小程序 MODIFY apps/mini-program-taro/src/pages/visitor/institution/{index.tsx,index.css,index.config.ts} 和 apps/mini-program-taro/test/visitor-public-info.test.mjs。小程序检查记录和构建在本轮目录及 artifacts/txvt17mini/run/。保留语义标题、其余原配图和已核准文案；空目录仍有标题，不恢复首页咨询控件。复核 15 项矩阵，重跑网站和关联端，未变范围逐项核对原回执与同包小程序记录，另查多尺寸页面、标题回退、实际 Linux 包、图片视频清单与回退点。通过后推送、核对分支、部署、复验公网。
+
 ### 2026-12-17 · TX-HOME-20261217 首页实景短片与专业服务
 
 负责人指定两端首页固定播放器，放学接送、护送上学共用《送学》，另两项使用《课堂辅导》《用餐》。不新增第五项。未点选时按《培优训练》《趣味小课堂-2》《书写作业-1》静音循环，手动选择后保留点播，离页停止。首页两端按比例居中铺满，裁去《书写作业》片内黑边，原件不改。移除小程序首页校区选择、预约咨询与旧动画入口，专业陪护页保留作息和咨询。网站采用 A 自然绘本，首页动态调至校区前，与小程序顺序一致。基线 9cb317dee。先运行变更前红测，完成双端与媒体适配，再执行 15 项发布矩阵、同包微信工具复核与浏览器实播。只使用授权素材及模拟业务数据。网站独立推送和部署沿用既有受控目标，未获核准不公开学生影像。小程序须另行真机通过并核实版本后方能上传提审。旧联合候选及其验证记录保留，禁止把模拟器结果记为真机。无迁移、网关、权限、V42 或其他服务变更。失败恢复原站点版本。验证记录见 `artifacts/tx-home-service-20261217/verification.md`。

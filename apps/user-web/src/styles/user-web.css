@@ -3689,31 +3689,46 @@ body:has(.site-header[data-visitor]) {
 .visitor-main .banner-home h1 { font-size: clamp(30px,5vw,58px); font-weight: 700; line-height: 1.34; }
 .banner-home h1 span { display: block; }
 
+/* Keep real headings for assistive technology, high contrast and failed artwork. */
+.cover-lettering { display: grid; align-items: center; min-width: 0; }
+.cover-lettering > * { grid-area: 1 / 1; }
+.cover-lettering > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  pointer-events: none;
+}
+.cover-lettering[data-loaded="true"] > img { opacity: 1; }
+.visitor-main .cover-lettering[data-loaded="true"] > :is(h1, p) { color: transparent; }
+@media (forced-colors: active), print {
+  .cover-lettering > img { display: none; }
+  .visitor-main .cover-lettering[data-loaded="true"] > :is(h1, p) { color: inherit; }
+}
 .visitor-main .institution-cover {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-radius: clamp(18px, 2vw, 28px);
-  overflow: hidden;
-  background: #163e36;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  align-items: center;
+  background: var(--paper);
   margin-block-start: 12px;
   padding: 0;
 }
-.institution-cover > img, .institution-cover > div { grid-area: 1 / 1; }
-.institution-cover > img { display: block; width: 100%; height: auto; }
-.institution-cover > div { align-self: center; padding-inline-start: 7%; }
-.institution-cover h1 {
-  margin: 0;
-  color: #fffbee;
-  font-size: clamp(35px, 4.5vw, 58px);
-  letter-spacing: .04em;
-  line-height: 1.25;
+.institution-cover > img {
+  grid-area: 1 / 2;
+  display: block;
+  width: 94%;
+  margin-inline: auto;
+  height: auto;
 }
+.institution-cover > div { grid-area: 1 / 1; align-self: center; text-align: center; }
+.institution-cover .cover-introduction { width: 82%; margin-inline: auto; }
+.institution-cover .cover-together { width: 80%; margin: 6% auto 0; }
+.institution-cover h1 { margin: 0; font-size: clamp(32px, 4.5vw, 58px); line-height: 1.2; }
 .institution-cover p {
-  margin: .85em 0 0;
-  max-inline-size: 7.4em;
-  color: #ffda91;
-  font-size: clamp(18px, 2vw, 26px);
-  line-height: 1.65;
+  margin: 0 auto;
+  max-inline-size: none;
+  font-size: clamp(16px, 2vw, 26px);
+  line-height: 1.6;
 }
 .institution-intro p {
   margin: clamp(32px, 5vw, 64px) auto;
@@ -3734,17 +3749,11 @@ body:has(.site-header[data-visitor]) {
 .institution-scenes h2 { margin: .8em auto .45em; max-inline-size: none; font-size: clamp(22px, 2vw, 26px); }
 .institution-scenes p { margin: 0; color: var(--muted); line-height: 1.85; text-wrap: balance; }
 @media (max-width: 680px) {
-  .institution-cover > img { aspect-ratio: 1.7; object-fit: cover; object-position: right; }
-  .institution-cover > div {
-    grid-area: 2 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-evenly;
-    gap: 8px;
-    padding: 18px 8px;
-  }
-  .institution-cover h1 { font-size: clamp(24px, 7vw, 34px); }
-  .institution-cover p { margin: 0; font-size: clamp(14px, 3.9vw, 18px); }
+  .institution-cover > img { grid-area: 2 / 1; width: min(94%, 390px); }
+  .institution-cover .cover-introduction { width: min(65%, 260px); }
+  .institution-cover .cover-together { width: min(64%, 252px); margin: 14px auto 18px; }
+  .institution-cover h1 { font-size: clamp(26px, 7vw, 36px); }
+  .institution-cover p { font-size: clamp(14px, 3.9vw, 18px); }
   .institution-intro p { text-align: start; text-wrap: pretty; }
   .institution-scenes { grid-template-columns: minmax(0,1fr); gap: 36px; }
   .institution-scenes article { max-width: 380px; margin-inline: auto; }
@@ -3798,6 +3807,8 @@ body:has(.site-header[data-visitor]) {
 @media (max-width: 680px) {
   .visitor-main .banner-hero { grid-template-columns: minmax(0,1fr); gap: 16px; text-align: center; }
   .visitor-main .banner-hero > img { grid-area: auto; width: min(100%,390px); margin-inline: auto; }
+  .visitor-main .institution-cover { grid-template-columns: minmax(0, 1fr); }
+  .banner-home .cover-motto { width: min(96%, 420px); margin-inline: auto; }
   .visitor-main .banner-home h1 { width: 100%; font-size: clamp(25px,7.3vw,39px); }
   .visitor-main .public-vertical-timeline-step { padding-block: 12px; }
 }

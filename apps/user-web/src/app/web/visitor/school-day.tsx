@@ -1,5 +1,6 @@
 "use client";
 
+import { CoverLettering } from "./cover-lettering";
 import { useState } from "react";
 import { currentClip, dayClips, finishClip, initialPlayback, playClip } from "../../../../../../packages/brand-assets/school-day";
 
@@ -12,7 +13,9 @@ export function SchoolDay() {
   return (
     <>
       <section className="public-vertical-hero visitor-home-intro banner-hero banner-home" aria-labelledby="visitor-home-heading" data-official-institution-profile>
-        <h1 id="visitor-home-heading"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
+        <CoverLettering art="motto">
+          <h1 id="visitor-home-heading"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
+        </CoverLettering>
         <img className="school-illustration" alt="" width={1180} height={787} fetchPriority="high" src="/assets/tongxin/garden-welcome.webp" />
       </section>
       <section aria-labelledby="school-day" className="school-day public-vertical-section">

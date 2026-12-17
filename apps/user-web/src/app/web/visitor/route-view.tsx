@@ -8,6 +8,7 @@ import { PublicInstitutionClient, type PublicInstitutionReadState } from "./publ
 import { steps } from "./visitor-editorial";
 import { ContactInformationPage, TermsInformationPage } from "./information-pages";
 import { DayJournal } from "./day-journal";
+import { CoverLettering } from "./cover-lettering";
 import { SchoolDay } from "./school-day";
 import { Quote } from "lucide-react";
 import { DirectionIcon } from "../direction-icon";
@@ -17,7 +18,7 @@ const officialInstitution = {
   introduction:
     "一家和别的学习机构不一样、崇尚个性化的学习中心。我们注重培养孩子的学习能力、学习习惯与学习兴趣，做有温度的教育，温暖孩子成长之路。",
   vision: "做家长最信任的托育平台，成为最有爱最具影响力的教育企业。",
-  idea: "做有温度的教育 温暖孩子成长路",
+  subtitle: "一起读书，一起长大",
   mission:
     "成就每一个同芯学园人精神和物质双向幸福的同时，为更多学子成长赋能，让每一个家庭因为我们的存在变得更加幸福和快乐！",
   values: "向善向上，学生至上。至诚守信，谦虚感恩。创新协作，修己达人。",
@@ -95,11 +96,15 @@ function officialInstitutionPage() {
     >
       <SiteBreadcrumb current="学园介绍" />
       <header className="public-vertical-hero institution-cover">
-        <img src="/assets/school-day/sunset.webp" width={1242} height={540}
-          fetchPriority="high" alt="夕阳下，两个小伙伴在教室窗边共读一本书" />
+        <img src="/assets/tongxin/garden-reading.png" width={1448} height={1086}
+          fetchPriority="high" alt="两个小伙伴共读一本书，指着书页上的嫩芽" />
         <div>
-          <h1 id="official-institution-heading">学园介绍</h1>
-          <p>{officialInstitution.idea}</p>
+          <CoverLettering art="introduction">
+            <h1 id="official-institution-heading">学园介绍</h1>
+          </CoverLettering>
+          <CoverLettering art="together">
+            <p>{officialInstitution.subtitle}</p>
+          </CoverLettering>
         </div>
       </header>
       <section className="institution-intro" aria-label="学园简介">
@@ -268,7 +273,6 @@ async function Reviews() {
 
 async function HomeCampuses() {
   const { introductions, state } = await readCampuses();
-  if (!introductions.length && state !== "ERROR") return null;
   return (
     <section
       id="visitor-teacher-team"
@@ -282,7 +286,7 @@ async function HomeCampuses() {
       {introductions.length ? (
         <CampusCards introductions={introductions} />
       ) : (
-        <p role="status">校区介绍暂时无法读取，请稍后再试。</p>
+        <p role="status">{state === "ERROR" ? "校区介绍暂时无法读取，请稍后再试。" : "校区介绍整理中。"}</p>
       )}
     </section>
   );
