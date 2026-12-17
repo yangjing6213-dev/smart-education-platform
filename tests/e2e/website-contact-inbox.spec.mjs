@@ -23,6 +23,9 @@ const { PrismaClient } = await import(browserApiModuleUrl(root, "generated/prism
 const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
 const { resolvePublicCampusScope } = await import(browserApiModuleUrl(root, "nest/public-campus-scope.js"));
 const { PrismaWebContactOperations } = await import(browserApiModuleUrl(root, "nest/web-contact.module.js"));
+const { PrismaCampusIntroductionsService } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/prisma-campus-introductions.service.js"),
+);
 
 test("a visitor submission reaches the authorized administrator and is isolated by role and campus", { timeout: 120_000 }, async (t) => {
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: config.href }) });
@@ -37,7 +40,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   });
   await prisma.campus.createMany({
     data: [
-      { id: campusId, tenantId, name: "合成公开校区", status: "ACTIVE", publicProfileRef: publicRef },
+      { id: campusId, tenantId, name: "四小校区", status: "ACTIVE", publicProfileRef: publicRef },
       { id: otherCampus, tenantId, name: "合成第二校区", status: "ACTIVE" },
     ],
   });
@@ -46,6 +49,8 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const otherToken = "synthetic-other-a1646-" + randomUUID().replaceAll("-", "");
   const parentToken = "synthetic-parent-a1646-" + randomUUID().replaceAll("-", "");
   const operations = new PrismaWebContactOperations(prisma);
+  const introductions = new PrismaCampusIntroductionsService(prisma);
+  const scope = { tenantId, campusId };
   const api = await createApiApp({
     webContactOperations: operations,
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
@@ -66,7 +71,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     },
   });
   t.after(() => api.close());
-  // Only the organization shell and empty public directory are fixture responses.
+  // The public directory and contact validation share the same published records.
   // Authenticated identity, contact submission, listing and changes use the Nest routes.
   const organization = { id: tenantId, slug: "synthetic-a1646-visitor", name: "合成网站机构", publicRef };
   api.use((request, response, next) => {
@@ -74,7 +79,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     if (request.url === "/licensing/public-entry")
       return response.json({ data: { ...organization, available: true, brand: {} } });
     if (request.url === "/public/content/introductions?public_ref=" + publicRef)
-      return response.json({ data: [] });
+      return introductions.publicList(scope, true).then(data => response.json({ data }), next);
     if (!["/licensing/context", "/licensing/status"].includes(request.url)) return next();
     if (request.headers.authorization !== "Bearer " + ownerToken) return response.sendStatus(401);
     if (request.url === "/licensing/context")
@@ -114,7 +119,6 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   assert.equal(icon.headers()["content-type"], "image/png");
 
   const submission = { request_id: randomUUID(), contact_name: "合成重复核验", phone: "19800000000", topic: null, consent: true };
-  const scope = { tenantId, campusId };
   assert.deepEqual(await Promise.all([operations.submit(scope, submission), operations.submit(scope, submission)]),
     ["ACCEPTED", "ACCEPTED"]);
   assert.equal(await operations.submit(scope, { ...submission, contact_name: "合成冲突" }), "CONFLICT");
@@ -131,8 +135,31 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const campus = services.locator(".campus-choice select");
   await campus.waitFor();
   assert.equal(await campus.getAttribute("disabled"), null);
+  assert.deepEqual(await campus.locator("option").allTextContents(), ["还不确定"]);
+  assert.equal(await operations.submit(scope, {
+    ...submission, request_id: randomUUID(), phone: "19800000001", campus_preference: "四小校区",
+  }), "CONFLICT");
+
+  const membershipId = randomUUID();
+  const asset = randomUUID();
+  await prisma.user.create({ data: { id: actorId, status: "ACTIVE" } });
+  await prisma.membership.create({
+    data: { id: membershipId, tenantId, userId: actorId, role: "INSTITUTION_ADMIN", status: "ACTIVE" },
+  });
+  await prisma.membershipCampus.create({ data: { tenantId, campusId, membershipId } });
+  // An expired synthetic photo keeps the published introduction text-only.
+  await prisma.$executeRaw`INSERT INTO campus_media_assets
+    (tenant_id,campus_id,id,title,mime,size_bytes,checksum,encrypted_payload,uploaded_by_membership_id,
+     state,confirmed_by_membership_id,confirmed_at,public_approved,expires_on)
+    VALUES(${tenantId}::uuid,${campusId}::uuid,${asset}::uuid,'模拟素材','image/png',1,repeat('a',64),
+      decode('01'||repeat('00',29),'hex'),${membershipId}::uuid,'AVAILABLE',${membershipId}::uuid,now(),true,CURRENT_DATE-1)`;
+  await prisma.$executeRaw`INSERT INTO campus_introduction_revisions
+    (tenant_id,campus_id,version,action,description,photo_asset_id,actor_membership_id)
+    VALUES(${tenantId}::uuid,${campusId}::uuid,1,'PUBLISH','模拟校区介绍',${asset}::uuid,${membershipId}::uuid)`;
+  await page.reload();
+  await campus.waitFor();
   assert.ok((await campus.locator("option").allTextContents()).includes("四小校区"),
-    "An empty public directory should still offer the configured campus fallback.");
+    "The newly published campus should be selectable.");
   await campus.selectOption({ label: "四小校区" });
   t.diagnostic("Visitor navigation, deduplication, rate limit and public campus selection verified.");
   await services.locator(".campus-choice").getByRole("link", { name: "预约咨询" }).click();
