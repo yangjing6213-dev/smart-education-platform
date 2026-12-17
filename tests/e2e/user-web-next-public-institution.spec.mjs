@@ -186,6 +186,11 @@ test("published public content works through Nest; drafts, private and other sco
     "document.querySelector('main')?.innerText ?? ''",
   );
   assert.match(visibleInstitution, /学园介绍/u);
+  assert.doesNotMatch(visibleInstitution, /认识教师团队|校区分布|意向校区|预约咨询/u);
+  assert.equal(await evaluate(page, "document.querySelectorAll('main a[href$=\"/teachers\"], main .campus-choice').length"), 0);
+  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.website-breadcrumb [aria-current]')).fontWeight"), "400");
+  await waitForExpression(page, "document.querySelectorAll('main img').length >= 4 && [...document.querySelectorAll('main img')].every(img => img.complete && img.naturalWidth > 0 && img.offsetHeight > 0 && !!img.alt)",
+    "学园介绍的主图和三幅插画均应可读取、可见且有替代文字。");
   assert.match(visibleInstitution, /做家长最信任的托育平台/u);
   assert.match(visibleInstitution, /创新协作，修己达人/u);
   assert.doesNotMatch(visibleInstitution, /1[3-9]\d{9}/u);
@@ -209,6 +214,10 @@ test("published public content works through Nest; drafts, private and other sco
     runtime.baseUrl + "/home",
     "document.querySelector('#visitor-home-heading')",
   );
+  // Wait for the streamed article and the mobile hero before measuring the link for a real click.
+  await waitForExpression(page, "document.querySelector(\"a[href='/visitor/content/synthetic-public']\")?.offsetHeight > 0",
+    "已发布的动态卡片应在首页显示。");
+  await evaluate(page, "document.querySelector('.banner-home img').decode().then(() => document.fonts.ready).then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))");
   await clickParentControl(page, "a[href='/visitor/content/synthetic-public']");
   await waitForExpression(
     page,

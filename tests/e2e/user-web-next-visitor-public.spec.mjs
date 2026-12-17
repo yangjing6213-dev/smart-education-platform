@@ -134,7 +134,10 @@ async function seedTodayDraft(apiBaseUrl, date) {
 }
 
 async function assertCompactHomepage(page) {
-  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.banner-home-button')).borderRadius"), "8px");
+  assert.equal(await evaluate(page, "document.querySelectorAll('.banner-home .hero-actions, .banner-home a, .banner-home button').length"), 0);
+  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('#site-navigation a[href=\"/web/login\"]')).borderRadius"), "8px");
+  assert.equal(await evaluate(page, "[...document.querySelectorAll('#site-navigation a')].every(a => getComputedStyle(a).fontWeight === '400')"), true);
+  assert.equal(await evaluate(page, "[...document.querySelectorAll('.banner-home, .public-vertical-section, .site-footer-inner')].every(e => getComputedStyle(e).borderBottomWidth === '0px' && getComputedStyle(e).borderTopWidth === '0px')"), true);
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.textContent.trim())"),
     ["首页", "学园介绍", "专业服务", "联系我们", "账号登录"],
@@ -469,6 +472,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
       assert.doesNotMatch(body, /家长评价整理中/u, path);
       assert.match(body, /id="school-day"/u, path);
       assert.match(body, /同芯校区介绍/u, path);
+      assert.doesNotMatch(body, /选校区|预约咨询|走进同芯|向老师咨询校区|意向校区|还不确定|可向老师确认服务时段、接送范围和费用/u, path);
       assert.doesNotMatch(body, /了解教师团队/u, path);
       assert.match(body, /<h2 id="visitor-home-activity-heading">同芯学园动态<\/h2>/u, path);
       assert.doesNotMatch(body, /data-public-meals-state|class="visitor-home-jump"|同芯学园 · (?:校园动态|教师团队)/u, path);
@@ -659,6 +663,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     /校区介绍暂时无法读取/u,
   );
 
+  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-introduction-section :is(select, a, button)').length"), 0);
+  assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-introduction-card h3'), h=>h.textContent)"),
+    campusIntroductions.map(campus=>campus.name));
+  await navigate(page, baseUrl + "/web/visitor/day-flow", "document.querySelector('.campus-choice select')");
+  await waitForExpression(page, "document.querySelector('#day .day-tabs button[aria-pressed=true]')", "服务页应保留可切换的日程和校区。");
+  assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.website-breadcrumb [aria-current]')).fontWeight"), "400");
   const requestedCampus = campusIntroductions[0].name;
   const selectedCampusUrl = baseUrl + "/web/visitor/contact?campus=" + encodeURIComponent(requestedCampus) + "#contact-intent";
   const campusMatches = `document.querySelector('.campus-choice select')?.value === ${JSON.stringify(requestedCampus)} &&
@@ -690,6 +700,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "document.querySelector('[data-contact-intent-form] #contact-intent-phone')",
     "联系表单未显示手机号码字段。",
   );
+  assert.equal(await evaluate(page, "[...document.querySelectorAll('.contact-faq-item')].every(e=>getComputedStyle(e).borderBottomWidth==='0px')"),true);
   const formText = await evaluate(page, "document.querySelector('main')?.innerText ?? ''");
   assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /想进一步了解同芯？留下联系方式，请老师回电。来访时间由校区另行确认。/u);
   assert.equal(await evaluate(page, "document.querySelector('.banner-contact img')?.getAttribute('src')"), "/assets/tongxin/bye.webp");

@@ -59,14 +59,21 @@ export function CampusChoice({ names, introductions }: {
       </label>
       <a className="text-link" href={"/web/visitor/contact"+(campus?"?campus="+encodeURIComponent(campus):"")+"#contact-intent"}>预约咨询</a>
     </div>
-    {visible.length>0 && <div className="campus-introduction-grid">
-      {visible.map(item=><article className="content-card campus-introduction-card" key={item.id}>
+    <CampusCards introductions={visible} />
+  </>;
+}
+
+export function CampusCards({ introductions }: { introductions: readonly PublicCampusIntroduction[] }) {
+  if (!introductions.length) return null;
+  return (
+    <div className="campus-introduction-grid">
+      {introductions.map(item=><article className="content-card campus-introduction-card" key={item.id}>
         {item.hasPhoto && <img className="campus-introduction-photo"
           src={"/api-local/public/content/introductions/"+item.id+"/photo"}
           alt={item.name+"照片"} loading="lazy" decoding="async" />}
         <h3>{item.name}</h3><p>{item.description}</p>
         <ServiceFacts item={item} />
       </article>)}
-    </div>}
-  </>;
+    </div>
+  );
 }

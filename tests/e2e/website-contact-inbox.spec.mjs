@@ -123,14 +123,19 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "ACCEPTED");
   assert.equal(await operations.submit(scope, { ...submission, request_id: randomUUID() }), "LIMITED");
 
-  const campus = home.locator(".campus-choice select");
+  assert.equal(await home.locator(".campus-choice, .banner-home a").count(), 0);
+  await page.getByRole("button", { name: "打开主导航" }).click();
+  await page.locator("#site-navigation").getByRole("link", { name: "专业服务", exact: true }).click();
+  await page.waitForURL(baseUrl + "/web/visitor/day-flow");
+  const services = page.getByRole("main");
+  const campus = services.locator(".campus-choice select");
   await campus.waitFor();
   assert.equal(await campus.getAttribute("disabled"), null);
   assert.ok((await campus.locator("option").allTextContents()).includes("四小校区"),
     "An empty public directory should still offer the configured campus fallback.");
   await campus.selectOption({ label: "四小校区" });
   t.diagnostic("Visitor navigation, deduplication, rate limit and public campus selection verified.");
-  await home.locator(".campus-choice").getByRole("link", { name: "预约咨询" }).click();
+  await services.locator(".campus-choice").getByRole("link", { name: "预约咨询" }).click();
   await page.getByRole("heading", { name: "想进一步了解同芯？", exact: true }).waitFor();
   const form = page.locator("[data-contact-intent-form]");
   await page.waitForFunction(() => document.querySelector("[name=contactCampus]")?.value === "四小校区");

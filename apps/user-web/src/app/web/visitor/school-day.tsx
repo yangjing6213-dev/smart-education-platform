@@ -13,12 +13,7 @@ export function SchoolDay() {
     <>
       <section className="public-vertical-hero visitor-home-intro banner-hero banner-home" aria-labelledby="visitor-home-heading" data-official-institution-profile>
         <h1 id="visitor-home-heading"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
-        <img className="school-illustration" alt="" width={1240} height={827} fetchPriority="high" src="/assets/tongxin/welcome.webp" />
-        <div className="hero-actions">
-          <a className="button banner-home-button" href="#visitor-teacher-team">选校区</a>
-          <a className="text-link" href="/web/visitor/contact#contact-intent">预约咨询</a>
-          <a className="text-link" href="/web/visitor/institution">走进同芯</a>
-        </div>
+        <img className="school-illustration" alt="" width={1180} height={787} fetchPriority="high" src="/assets/tongxin/garden-welcome.webp" />
       </section>
       <section aria-labelledby="school-day" className="school-day public-vertical-section">
         <div className="visitor-section-heading">

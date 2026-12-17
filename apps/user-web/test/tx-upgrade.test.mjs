@@ -8,7 +8,7 @@ test("homepage videos share one player and original service links remain readabl
   assert.ok(hero.includes("dayClips.map("));
   assert.doesNotMatch(hero,/查看作息与动画/);
   assert.ok(publicRoute.includes('id="visitor-campus-activity"'));
-  assert.ok(publicRoute.indexOf('id="visitor-campus-activity"') < publicRoute.indexOf('id="visitor-teacher-team"'));
+  assert.ok(publicRoute.indexOf('id="visitor-campus-activity"') < publicRoute.indexOf('<HomeCampuses />'));
   assert.equal(publicRoute.includes("createSyntheticPublicVerticalResponse"),false);
   assert.equal(/\d{1,2}:\d{2}/u.test(copy),false);
   for(const [name,anchor] of [["放学接送","pickup"],["课后点心","snack"],["学习陪伴","study"],["安心离园","departure"]]){
@@ -16,10 +16,10 @@ test("homepage videos share one player and original service links remain readabl
     assert.ok(copy.includes('id: "'+anchor+'", title: "'+name+'"'));
   }
 });
-test("visitor shell and consultation do not wait on the activity feed",()=>{
+test("visitor shell has no hero shortcuts and does not wait on the activity feed",()=>{
   const route=read("route-view.tsx");
   assert.ok(route.includes("<Suspense"));
   assert.equal(route.includes("Promise.all("),false);
-  assert.match(read("school-day.tsx"),/选校区[\s\S]*预约咨询/u);
+  assert.doesNotMatch(read("school-day.tsx"),/hero-actions|选校区|预约咨询|走进同芯/u);
   assert.equal(route.includes("DEFAULT_CAMPUS_PHOTOS"),false);
 });

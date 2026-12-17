@@ -14372,3 +14372,15 @@ Web 构建在指定构建发行版的 /var/tmp/tongxin-20261204-home-carousel* �
 - MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/mini-program-taro/config/index.ts`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`。
 - CREATE `apps/mini-program-taro/src/assets/school-day/{noon,supper,sunset}.jpg`。原尺寸转码，不改网站文件。复核脚本及证据保存在既有忽略目录 `artifacts/tx-home-service-20261217/`。
 - 先检查三时段图片及失败状态，再重跑小程序类型、全套测试和正式构建，核对 15 项检查、清单、应用及同包模拟器、iPhone 图片解码和加载回执、轮播、点播、作息与返回。未改动的非小程序检查沿用相同文件的已有证据。全部通过且核对后台版本后上传、提审、回读，不改线上版本、网站、权限、网关或数据库。失败保留旧包。
+
+#### TX-VISITOR-ART-17 · 2026-12-17 访客网站首页与学园介绍
+
+按负责人本轮五项要求调整公开访客页面。MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/visitor/{school-day.tsx,campus-choice.tsx,route-view.tsx}、apps/user-web/src/styles/user-web.css、apps/user-web/test/tx-upgrade.test.mjs、tests/e2e/{user-web-next-visitor-public.spec.mjs,user-web-next-public-institution.spec.mjs,website-contact-inbox.spec.mjs}。CREATE artifacts/tx-visitor-art-20261217/ 下本地检查脚本、报告、日志及模拟截图、apps/user-web/.next-txart17-user-web/ 与 apps/user-web/next.txart17.tsconfig.json 临时构建配置，构建生成的 next-env.d.ts 用后还原。复用已跟踪插图，不新增依赖。
+- 先验证旧视觉和入口不满足新要求。移除访客分隔线、首页三按钮与意向控件，所有已发布校区资料正常显示。学园介绍改图文版，取消教师入口和下方校区分布。导航与面包屑常规字重。保留可聚焦状态、独立教师页、专业服务筛选、咨询表单及原授权边界。
+- 验证目标测试、类型、Lint、Next 构建和本地模拟浏览器，检查桌面与移动宽度、图片解码、无溢出和 Git 差异。仅本地修改，不推送、不部署、不改小程序、生产数据库、网关或审核状态。
+
+#### TX-VISITOR-ART-17-RELEASE · 2026-12-17 访客网站单站发布
+
+负责人在本地验收稿后明确要求“推送部署”，取代上一段本地限制。只提交 TX-VISITOR-ART-17 八个网站与对应测试文件及两份计划中本轮网站条目，保留其余工作区修改。远端沿用 origin 的 feature/phase-1b-task-19-final-delivery-acceptance，基线 739414783。既有腾讯云访客网站独立切换和回退，保留原管理站、平台 API、小程序、专用入口、业务数据库与权限。核准视频和两批照片在本地独立装包校验，不进 Git。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、上段列明的页面和测试（仅必要修复）；CREATE artifacts/tx-visitor-art-20261217/release/ 下的发布脚本、验证记录和产物，artifacts/txva17r1/run/ 及本批独立 .dist-txva17r1-api、.next-txva17r1-{user,admin}-web 构建。复用已验证 WSL 独立 Linux 构建和同站受控切换流程。局部迁移只在随机口令的本机临时合成测试库进行。
+- 复核 15 项，核对未变部分源代码、既有回执和 1.0.23 同包开发工具结果，重跑网站及受影响的交叉检查。核验 Linux 产物清单、目标与回退点，通过后精确推送、远端核对、切换，复验网页、媒体及既有服务。禁止发布无关改动或操作微信审核。

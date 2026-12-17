@@ -1,7 +1,7 @@
 import { readActivities, readGallery, readCampuses } from "./public-campus-content";
 import { readPublicCommunity } from "./public-community";
 import { CampusCarousel } from "./campus-carousel";
-import { CampusChoice } from "./campus-choice";
+import { CampusCards, CampusChoice } from "./campus-choice";
 import { Suspense, type ReactNode } from "react";
 import { notFound } from "next/navigation.js";
 import { PublicInstitutionClient, type PublicInstitutionReadState } from "./public-institution";
@@ -81,66 +81,38 @@ function publicContentPage(
 }
 
 function officialInstitutionPage() {
+  const scenes = [
+    { title: "愿景", copy: officialInstitution.vision, image: "welcome", alt: "两个小伙伴背着书包走进学园" },
+    { title: "使命", copy: officialInstitution.mission, image: "read", alt: "两个小伙伴一起读书，发现书中的嫩芽" },
+    { title: "价值观", copy: officialInstitution.values, image: "walk", alt: "放学时，小伙伴们在校门口挥手道别" },
+  ];
   return (
     <main
       id="main-content"
-      className="visitor-main public-vertical-main"
+      className="visitor-main public-vertical-main institution-story"
       aria-labelledby="official-institution-heading"
       data-official-institution-profile
     >
       <SiteBreadcrumb current="学园介绍" />
-      <section
-        className="public-vertical-hero banner-hero banner-institution"
-        aria-labelledby="official-institution-heading"
-      >
+      <header className="public-vertical-hero institution-cover">
+        <img src="/assets/school-day/sunset.webp" width={1242} height={540}
+          fetchPriority="high" alt="夕阳下，两个小伙伴在教室窗边共读一本书" />
         <div>
           <h1 id="official-institution-heading">学园介绍</h1>
-          <p>做有温度的教育，温暖孩子成长路。</p>
+          <p>{officialInstitution.idea}</p>
         </div>
-        <img src="/assets/tongxin/reading.webp" alt="" width={760} height={507} />
+      </header>
+      <section className="institution-intro" aria-label="学园简介">
+        <p>{officialInstitution.introduction}</p>
       </section>
-      <section className="public-vertical-section" aria-label="学园简介">
-        <p className="public-vertical-lede">{officialInstitution.introduction}</p>
-      </section>
-      <section
-        id="institution-culture"
-        className="public-vertical-section"
-        aria-labelledby="official-culture-heading"
-      >
-        <div className="visitor-section-heading">
-          <div>
-            <p className="visitor-section-kicker">同芯学园 · 企业文化</p>
-            <h2 id="official-culture-heading">做有温度的教育</h2>
-          </div>
-        </div>
-        <div className="public-vertical-grid">
-          <article className="public-vertical-card">
-            <p className="visitor-section-kicker">愿景</p>
-            <p>{officialInstitution.vision}</p>
+      <section id="institution-culture" className="institution-scenes" aria-label="同芯学园 · 企业文化">
+        {scenes.map(({ title, copy, image, alt }) => (
+          <article key={image}>
+            <img src={`/assets/tongxin/garden-${image}.webp`} alt={alt} width={1180} height={787} />
+            <h2>{title}</h2>
+            <p>{copy}</p>
           </article>
-          <article className="public-vertical-card">
-            <p className="visitor-section-kicker">理念</p>
-            <p>{officialInstitution.idea}</p>
-          </article>
-          <article className="public-vertical-card">
-            <p className="visitor-section-kicker">使命</p>
-            <p>{officialInstitution.mission}</p>
-          </article>
-          <article className="public-vertical-card">
-            <p className="visitor-section-kicker">价值观</p>
-            <p>{officialInstitution.values}</p>
-          </article>
-        </div>
-      </section>
-      <section className="public-vertical-section" aria-labelledby="campuses-heading">
-        <a className="text-link" href="/web/visitor/institution/teachers">
-          认识教师团队
-          <DirectionIcon />
-        </a>
-        <h2 id="campuses-heading">校区分布</h2>
-        <Suspense fallback={<p>正在读取校区…</p>}>
-          <CampusDirectory />
-        </Suspense>
+        ))}
       </section>
     </main>
   );
@@ -294,6 +266,28 @@ async function Reviews() {
   );
 }
 
+async function HomeCampuses() {
+  const { introductions, state } = await readCampuses();
+  if (!introductions.length && state !== "ERROR") return null;
+  return (
+    <section
+      id="visitor-teacher-team"
+      className="public-vertical-section campus-introduction-section"
+      aria-labelledby="campus-introductions-heading"
+      tabIndex={-1}
+    >
+      <div className="visitor-section-heading">
+        <h2 id="campus-introductions-heading">同芯校区介绍</h2>
+      </div>
+      {introductions.length ? (
+        <CampusCards introductions={introductions} />
+      ) : (
+        <p role="status">校区介绍暂时无法读取，请稍后再试。</p>
+      )}
+    </section>
+  );
+}
+
 async function CampusDirectory() {
   const { names, introductions, state } = await readCampuses();
   return (
@@ -334,25 +328,9 @@ function publicHomePage(client: PublicInstitutionClient) {
       <Suspense fallback={null}>
         <News client={client} />
       </Suspense>
-      <section
-        id="visitor-teacher-team"
-        className="public-vertical-section campus-introduction-section"
-        aria-labelledby="campus-introductions-heading"
-        tabIndex={-1}
-      >
-        <div className="visitor-section-heading">
-          <h2 id="campus-introductions-heading">同芯校区介绍</h2>
-        </div>
-        <Suspense
-          fallback={
-            <a className="text-link" href="/web/visitor/contact#contact-intent">
-              向老师咨询校区
-            </a>
-          }
-        >
-          <CampusDirectory />
-        </Suspense>
-      </section>
+      <Suspense fallback={null}>
+        <HomeCampuses />
+      </Suspense>
       <Suspense fallback={null}>
         <Reviews />
       </Suspense>
