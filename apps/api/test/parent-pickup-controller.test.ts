@@ -330,3 +330,20 @@ test("pickup projects compatible data and opts into temporary delegates only for
     assert.deepEqual((check.body as { data: unknown }).data, optIn ? { ...preview, expiresAt } : preview);
   }
 });
+test("recent checks are scoped to the signed-in teacher and take no client selectors", async () => {
+  const seen: unknown[] = [];
+  const service = { staffRecords: async (scope: unknown) => { seen.push(scope); return []; } } as unknown as ParentPickupOperations;
+  const staff = controller(trustedAuth([CAMPUS_ID], ["attendance:write"]), service);
+  for (const [actor, req, code] of [
+    [controller(undefined, service), request(), 401],
+    [controller(trustedAuth(), service), request(), 403],
+    [controller(trustedAuth([CAMPUS_ID, TENANT_ID], ["attendance:write"]), service), request(), 403],
+    [staff, request({ limit: 1000 }), 400],
+    [staff, request(), 200],
+  ] as const) {
+    const res = response();
+    await actor.staffRecords(req, res);
+    assert.equal(res.statusCode, code);
+  }
+  assert.deepEqual(seen, [{ tenantId: TENANT_ID, campusId: CAMPUS_ID, actorId: ACTOR_ID, capabilities: ["attendance:write"] }]);
+});

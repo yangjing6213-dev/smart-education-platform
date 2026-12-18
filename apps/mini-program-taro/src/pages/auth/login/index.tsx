@@ -123,7 +123,6 @@ export default function InviteLoginPage() {
               已按您的账号权限显示可用服务入口。
             </Text>
             <View className="auth-role-actions">
-              <Button className="auth-role-button" onClick={()=>void Taro.reLaunch({url:organizationPage})}>我的机构与授权</Button>
               {snapshot.roles.map((role) => (
                 <Button
                   key={role}

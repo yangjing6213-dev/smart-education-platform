@@ -1,4 +1,3 @@
-import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Input, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +7,7 @@ import { selectedCampus } from "../../../campus/current-campus";
 import { navigateBackOrRedirect } from "../../../navigation";
 import {
   confirmStaffPickupCredential,
+  loadStaffPickupRecords,
   previewStaffPickupCredential,
   type PickupChecks,
   type StaffPickupPreview,
@@ -20,11 +20,10 @@ type PageStatus = "LOADING" | "READY" | "ERROR" | "LOGIN";
 const checkItems = [
   { key: "student", label: "核对学生本人" },
   { key: "recipient", label: "核对接送人" },
-  { key: "authorization", label: "确认有效授权" },
 ] as const;
 
 function emptyChecks(): PickupChecks {
-  return { student: false, recipient: false, authorization: false };
+  return { student: false, recipient: false };
 }
 
 function errorMessage(error: unknown): string {
@@ -74,6 +73,8 @@ export default function StaffPickupPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在确认老师任务权限…");
   const [form, setForm] = useState<PickupForm>(emptyForm);
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof loadStaffPickupRecords>> | null>();
+  const historyRun = useRef(0);
   const live = useRef(form);
   const active = useRef(false);
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
@@ -107,7 +108,18 @@ export default function StaffPickupPage() {
     live.current = next;
     setForm(next);
   }
+  async function refreshHistory(session: StaffSession) {
+    const run = ++historyRun.current;
+    const campus = selectedCampus();
+    setHistory(undefined);
+    const rows = await loadStaffPickupRecords(path => inviteSession.getAuthenticated(path)).catch(() => null);
+    if (run === historyRun.current && active.current && session === inviteSession.snapshot &&
+        campus === selectedCampus() && live.current.session === session) setHistory(rows);
+  }
+
   function clear(next: PageStatus, text: string) {
+    historyRun.current++;
+    setHistory(undefined);
     camera.current = null;
     display(emptyForm());
     setStatus(next);
@@ -176,6 +188,7 @@ export default function StaffPickupPage() {
       else if (!hasRoleAccess(session, "STAFF")) clear("ERROR", "当前账号没有老师接送核验权限。");
       else {
         display(emptyForm(session));
+        void refreshHistory(session);
         setMessage("扫描接送人出示的二维码，相机不可用时可手动输入。仅显示现场核验所需信息。");
         setStatus("READY");
       }
@@ -285,7 +298,7 @@ export default function StaffPickupPage() {
       if (!current(pending)) return;
       if (Date.parse(result.expiresAt) <= Date.now()) return expire();
       display({ ...pending, preview: result, checks: emptyChecks(), action: "IDLE" });
-      setMessage("请在现场分别核对学生本人、接送人和有效授权。");
+      setMessage("系统已验证授权，请现场核对学生本人和接送人。");
     } catch (error) {
       fail(pending, error);
     }
@@ -306,9 +319,9 @@ export default function StaffPickupPage() {
 
   async function confirmPickup() {
     if (!preview || !current(form)) return;
-    const allChecksComplete = checks.student && checks.recipient && checks.authorization;
+    const allChecksComplete = checks.student && checks.recipient;
     if (!allChecksComplete) {
-      setMessage("请完成三项现场核对后再确认离校。");
+      setMessage("请核对学生本人和接送人后再确认离校。");
       return;
     }
     const pending = begin("CONFIRM");
@@ -316,7 +329,7 @@ export default function StaffPickupPage() {
     try {
       const confirmation = await Taro.showModal({
         title: "确认接送完成",
-        content: `已现场核对${preview.studentLabel}、${preview.recipientLabel}和有效授权？确认后将登记离校。`,
+        content: `已现场核对${preview.studentLabel}和${preview.recipientLabel}？系统将再次验证授权并登记离校。`,
         confirmText: "确认离校",
         cancelText: "再核对",
       });
@@ -334,11 +347,13 @@ export default function StaffPickupPage() {
       if (!current(pending)) return;
       display(emptyForm(pending.session));
       setMessage("接送核验完成，离校状态已更新。");
+      if (pending.session) void refreshHistory(pending.session);
     } catch (error) {
       const statusCode = typeof error === "object" && error && "statusCode" in error
         ? Number(error.statusCode) : 0;
       if (sending.current === pending && (!statusCode || statusCode >= 500) && current(pending)) {
         display(emptyForm(pending.session));
+        if (pending.session) void refreshHistory(pending.session);
         setMessage("离校登记结果待核实。请先联系校区核对记录，勿重复提交。");
       } else fail(pending, error);
     } finally {
@@ -347,10 +362,9 @@ export default function StaffPickupPage() {
   }
 
   return (
-    <View className="staff-pickup-page">
-      <StaffJobs />
+    <View className="staff-pickup-page staff-surface">
       <Button
-        className="staff-pickup-back-button"
+        className="staff-return"
         onClick={() => {
           leave();
           navigateBackOrRedirect(
@@ -361,7 +375,7 @@ export default function StaffPickupPage() {
           );
         }}
       >
-        返回老师工作台
+        返回工作台
       </Button>
 
       <View className="staff-pickup-intro">
@@ -484,9 +498,23 @@ export default function StaffPickupPage() {
           重新确认账号
         </Button>
       ) : null}
-      <Text className="staff-pickup-footnote">
-        只显示学生代号、班级代号和接送人代号；凭证不会保存到本机。
-      </Text>
+      <Text className="staff-pickup-footnote">接送凭证不会保存到本机。</Text>
+      {ready && !preview && (
+        <View className="staff-pickup-card">
+          <Text className="staff-pickup-card-title">核验记录</Text>
+          <Text className="staff-pickup-muted">当前校区 · 本人最近 20 条成功核验</Text>
+          {history === undefined ? <Text className="staff-pickup-message">正在读取…</Text> :
+            history === null ? (
+              <Button className="mini-refresh-button" onClick={() => void refreshHistory(inviteSession.snapshot)}>重新读取核验记录</Button>
+            ) : history.length === 0 ? <Text className="staff-pickup-message">暂无核验记录</Text> :
+              history.map((row, i) => (
+                <View className="staff-pickup-preview-row" key={i}>
+                  <Text className="staff-pickup-preview-value">{row.student} · {row.group}</Text>
+                  <Text className="staff-pickup-muted">{row.time} · {row.kind} · 已离校</Text>
+                </View>
+              ))}
+        </View>
+      )}
       {ready ? <PickupExceptionPanel blocked={busy} /> : null}
     </View>
   );

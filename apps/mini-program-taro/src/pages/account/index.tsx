@@ -150,7 +150,10 @@ export default function AccountPage() {
   }
 
   return (
-    <View className="account-page" aria-busy={busy}>
+    <View className={roles[0] === "STAFF" ? "account-page staff-surface" : "account-page"} aria-busy={busy}>
+      {roles[0] === "STAFF" && (
+        <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
+      )}
       <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization?.selected?.name || "当前机构"} · 切换机构</Button>
       <View className="account-brand">{inviteSession.brand.logo ? <Image className="account-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}</View>
       <View className="account-card account-heading">
@@ -196,14 +199,14 @@ export default function AccountPage() {
           </View>
         </View>
       </> : <View className="account-card"><Text className="account-copy">正在读取或无法读取账号资料，请重新登录后再试。</Text><Button className="account-secondary" onClick={() => void Taro.redirectTo({ url: "/pages/auth/login/index" })}>前往登录</Button></View>}
-      <Button className="account-secondary account-home" onClick={() =>
+      {roles[0] !== "STAFF" && <Button className="account-secondary account-home" onClick={() =>
         navigateBackOrRedirect(
           Taro.getCurrentPages().length,
           accountHomeForRoles(roles),
           () => void Taro.navigateBack(),
           (url) => void Taro.redirectTo({ url }),
         )
-      }>返回上一页</Button>
+      }>返回上一页</Button>}
     </View>
   );
 }

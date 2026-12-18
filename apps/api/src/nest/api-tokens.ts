@@ -437,6 +437,12 @@ export interface ParentPickupOperations {
     authorizationId: string,
     value: unknown,
   ): Promise<ParentPickupCredentialView>;
+  staffRecords(context: ParentPickupContext): Promise<readonly {
+    studentLabel: string;
+    classLabel: string;
+    kind: "self" | "delegate" | "other";
+    occurredAt: string;
+  }[]>;
   previewCredential(
     context: ParentPickupContext,
     value: unknown,

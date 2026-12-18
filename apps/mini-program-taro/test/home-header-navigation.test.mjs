@@ -179,12 +179,11 @@ test("staff home moves the existing home action beside the logo and keeps accoun
   const home = p.button("返回首页", header);
   assert(home, "Home must be inside the logo header");
   const utility = p.findClass("staff-utility-actions");
-  const dock = p.findClass("mini-dock");
-  assert.deepEqual(p.within(dock, "Button").map(p.text), ["工作台","全部","我的"]);
-  assert.equal(p.button("我的", dock).props.ariaLabel, "我的账号");
-  assert.deepEqual(p.within(utility, "Button").map(p.text), ["退出登录"]);
+  assert.equal(p.findClass("mini-dock"), undefined);
+  assert.equal(p.findClass("mini-dock-space"), undefined);
+  assert.deepEqual(p.within(utility, "Button").map(p.text), ["账号设置", "退出登录"]);
   await p.click(home);
-  await p.click(p.button("我的", dock));
+  await p.click(p.button("账号设置", utility));
   await p.click(p.button("退出登录", utility));
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
@@ -321,7 +320,8 @@ test("首页相框随照片等比适配，默认三组照片轮播，四个主�
   assert.equal(home.findClass("day-album-shade"),undefined);
   assert.ok(screen && home.within(screen,"Image").includes(frame));
   assert.equal(home.findClass("day-album-logo").props.src, "brand-logo.png");
-  assert.match(home.text(screen), /让我们的孩子.*HAPPY GO ON.*享受好的环境优质的教育.*同芯聚爱.*伴你同行/);
+  assert.match(home.text(screen), /让我们的孩子.*HAPPY GO ON.*享受好的环境优质的教育/);
+  assert.doesNotMatch(home.text(screen), /同芯聚爱|伴你同行/);
   assert.equal(home.within(home.findClass("day-screen"),"Button").length,0);
   assert.equal(home.within(home.tree, "Video").length, 0);
   assert.equal(home.button("查看作息与动画"), undefined);

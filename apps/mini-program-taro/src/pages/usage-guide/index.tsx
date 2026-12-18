@@ -69,7 +69,10 @@ export default function UsageGuidePage() {
   }
 
   return (
-    <View className="usage-guide-page">
+    <View className={view === "staff" ? "usage-guide-page staff-surface" : "usage-guide-page"}>
+      {view === "staff" && (
+        <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>
+      )}
       <View className="usage-guide-intro">
         <Text className="usage-guide-title">使用指导</Text>
         <Text className="usage-guide-label">{USAGE_GUIDE_ROLES[view]}的小程序操作步骤。</Text>
@@ -115,7 +118,7 @@ export default function UsageGuidePage() {
           </View>
         );
       })}
-      <Button className="usage-guide-back" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>
+      {view !== "staff" && <Button className="usage-guide-back" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>}
     </View>
   );
 }

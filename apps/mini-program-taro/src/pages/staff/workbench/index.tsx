@@ -266,12 +266,13 @@ export default function StaffWorkbenchPage() {
   }
 
   return (
-    <View className="staff-workbench-page">
+    <View className="staff-workbench-page staff-surface">
       <View className="staff-brand">
         {inviteSession.brand.logo ? <Image className="staff-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
         <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:inviteSession.publicHome})}>返回首页</Button>
       </View>
 
+      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
       {services.length > 0 ? <View className="staff-menu">
         <View className="staff-menu-grid">
           {menu.map(([url, title], index) => (
@@ -394,20 +395,9 @@ export default function StaffWorkbenchPage() {
             </View>
           ))
         : null}
-
-
-      {status === "READY" && <MiniPeopleSearch role="STAFF" />}
       <View className="staff-utility-actions">
+       <Button className="staff-secondary-button" onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>账号设置</Button>
        <Button className="staff-secondary-button staff-signout-button" onClick={()=>void switchAccount()}>退出登录</Button>
-      </View>
-      <View className="mini-dock-space" />
-      <View className="mini-dock">
-        <Button className="dock-active" onClick={()=>void Taro.pageScrollTo({scrollTop:0,duration:0})}><View aria-hidden className="mini-glyph glyph-home"/>工作台</Button>
-        {services.includes("/web/staff/students") && <Button onClick={()=>void Taro.navigateTo({url:"/pages/staff/students/index"})}>
-          <View aria-hidden className="mini-glyph glyph-people"/>班级
-        </Button>}
-        <Button onClick={()=>{void Taro.pageScrollTo({scrollTop:0,duration:0});}}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
-        <Button ariaLabel="我的账号" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}><View aria-hidden className="mini-glyph glyph-user"/>我的</Button>
       </View>
     </View>
   );

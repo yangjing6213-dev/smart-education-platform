@@ -174,7 +174,7 @@ export default function StaffLeavePage() {
   }
 
   return (
-    <View className="staff-leave-page">
+    <View className="staff-leave-page staff-surface">
       <StaffJobs />
       <View className="staff-leave-brand">
         {inviteSession.brand.logo ? <Image className="staff-leave-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
@@ -268,12 +268,6 @@ export default function StaffLeavePage() {
         </View>
       </View>}
 
-      <Button
-        className="staff-leave-button staff-leave-button-secondary staff-leave-wide-button"
-        onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}
-      >
-        返回工作台
-      </Button>
       <Text className="staff-leave-footnote">审核范围由机构服务根据当前老师账号确定。</Text>
     </View>
   );

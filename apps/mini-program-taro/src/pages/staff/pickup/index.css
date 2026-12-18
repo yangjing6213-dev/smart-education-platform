@@ -165,9 +165,9 @@ button.staff-pickup-check-row {
   box-sizing: border-box;
   display: flex;
   width: 100%;
-  min-height: 88rpx;
+  min-height: 96rpx;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12rpx;
   margin: 10rpx 0 0;
   padding: 14rpx 20rpx;
@@ -177,7 +177,7 @@ button.staff-pickup-check-row {
   color: #31583a;
   font-size: 28rpx;
   line-height: 1.4;
-  text-align: left;
+  text-align: center;
 }
 
 .staff-pickup-check-row.is-checked {

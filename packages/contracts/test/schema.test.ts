@@ -1078,6 +1078,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/staff/pickup-exceptions",
     "/staff/pickup/credentials/confirm",
     "/staff/pickup/credentials/preview",
+    "/staff/pickup/records",
     "/staff/resources",
     "/staff/resources/{resourceId}",
     "/staff/supply-requests",
@@ -2759,6 +2760,7 @@ test("OpenAPI keeps pickup credential issuance and staff verification scoped", (
 test("OpenAPI documents manual pickup incidents with scoped roles and fixed audited decisions", () => {
   const document = JSON.parse(readFileSync(openApiDocumentUrl, "utf8"));
   for (const [path, method, capability] of [
+    ["/staff/pickup/records", "get", "attendance:write"],
     ["/staff/pickup-exceptions", "get", "attendance:write"],
     ["/staff/pickup-exceptions", "post", "attendance:write"],
     ["/admin/pickup-exceptions", "get", "attendance:review"],

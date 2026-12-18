@@ -299,7 +299,7 @@ export function DirectoryPanel({
       ) ?? [];
   return (
     <View className="community-mini mini-directory mini-workspace">
-      {role !== "parent" ? (
+      {role === "admin" ? (
         <View className="mini-home-header">
           <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
             返回首页
@@ -602,20 +602,9 @@ export function DirectoryPanel({
           )}
         </>
       )}
-      {role !== "parent" ? (
+      {role === "admin" ? (
         <View className="mini-actions">
-          <Button
-            onClick={() =>
-              void Taro.redirectTo({
-                url:
-                  role === "admin"
-                    ? "/pages/admin/community/index"
-                    : "/pages/staff/workbench/index",
-              })
-            }
-          >
-            {role === "admin" ? "机构管理工作台" : "老师工作台"}
-          </Button>
+          <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>机构管理工作台</Button>
           <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
             我的账号
           </Button>

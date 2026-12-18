@@ -269,7 +269,7 @@ export default function StaffDailyReportPage() {
   }
 
   return (
-    <View className="staff-daily-page">
+    <View className="staff-daily-page staff-surface">
       <StaffJobs />
       <View className="daily-intro">
         <Text className="daily-eyebrow">老师端 · 日常工作</Text>

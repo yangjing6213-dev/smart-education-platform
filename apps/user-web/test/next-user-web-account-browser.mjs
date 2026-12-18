@@ -111,7 +111,17 @@ test("account updates persist and desktop and mobile navigation return each user
         memberships: [{ ...account.memberships[0], capabilities: ["task:read", "care:review", "identity:read", "memberships:read"] }],
       };
       const service = new InviteAuthService([account, staff]);
-      const api = await createApiApp({ inviteAuthService: service });
+      const api = await createApiApp({ inviteAuthService: service, guardianBindingOperations: {
+        listRelationships: async (_context, display) => {
+          assert.equal(display, true);
+          const child = (n, status) => ({
+            id: "00000000-0000-4000-8000-00000000010" + n,
+            student_id: "00000000-0000-4000-8000-00000000020" + n,
+            student_display_ref: "模拟孩子" + n, class_ref: "模拟班" + n, status,
+          });
+          return [child(1, "ACTIVE"), child(2, "RELEASED"), child(3, "ACTIVE")];
+        },
+      } });
       t.after(() => api.close());
       await api.listen(0, "127.0.0.1");
       apiBase = await api.getUrl();
@@ -226,6 +236,11 @@ test("account updates persist and desktop and mobile navigation return each user
       ["/web/org/synthetic-school", "/web/org/synthetic-school", "/web/login", "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt"],
     );
   };
+  const bound = "document.querySelector('[aria-labelledby=account-profile-heading]')?.innerText";
+  await waitForExpression(page, bound + "?.includes('模拟孩子3')", "家长账号应展示全部有效绑定");
+  const profile = await evaluate(page, bound);
+  for (const label of ["已绑定孩子", "模拟孩子1", "模拟班1", "模拟班3"]) assert.ok(profile.includes(label));
+  assert.doesNotMatch(profile, /模拟孩子2|模拟班2|000000000201/);
   await assertWorkspaceLayout("parent");
   await capture(page, resolve(artifacts, "account-parent.png"), true);
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
@@ -245,6 +260,7 @@ test("account updates persist and desktop and mobile navigation return each user
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
   returnLink = "#staff-task-links a[href='/web/staff/workbench']";
+  assert.doesNotMatch(await evaluate(page, "document.body.innerText"), /已绑定孩子|模拟孩子/);
   await assertWorkspaceLayout("staff");
   assert.equal(await evaluate(page, "document.querySelector('.site-header nav, .site-header button, .site-header a:not(.brand)') === null"), true);
   assert.deepEqual(

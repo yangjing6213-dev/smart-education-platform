@@ -156,7 +156,7 @@ export default function Page() {
     }
   }
   return (
-    <View className="ops-page">
+    <View className="ops-page staff-surface">
       <StaffJobs />
       <View className="ops-card mini-page-hero">
         <Text className="ops-title">学习跟进与摘要复核</Text>
@@ -212,12 +212,6 @@ export default function Page() {
           )}
         </View>
       ))}
-      <Button onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>
-        老师工作台
-      </Button>
-      <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
-        我的账号
-      </Button>
     </View>
   );
 }

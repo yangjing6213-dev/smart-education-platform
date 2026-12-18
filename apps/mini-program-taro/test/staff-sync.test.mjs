@@ -47,6 +47,22 @@ test("老师工作页面都带工作导航，工作台默认完整显示",async(
    assert.match(src,/mode="messages"/);
    assert.ok(src.indexOf('className="staff-menu-grid"') < src.indexOf('className="staff-title"'));
    assert.doesNotMatch(src,/hidden=\{index|!expanded/);
-  } else assert.match(src,/<StaffJobs \/>/,dir);
+    assert.ok(src.indexOf("返回首页") < src.indexOf("<MiniPeopleSearch") && src.indexOf("<MiniPeopleSearch") < src.indexOf('className="staff-menu-grid"'));
+    assert.doesNotMatch(src, /mini-dock/);
+  } else {
+    const matches = [...src.matchAll(/<StaffJobs\b|返回工作台/g)];
+    assert.equal(matches.length, 1, dir);
+    assert.doesNotMatch(src, />(老师工作台|我的账号|全部工作)</, dir);
+  }
  }
+});
+test("老师子页只有返回工作台，搜索和按钮按统一尺寸排列", async () => {
+  const src = file => readFile(new URL("../src/" + file, import.meta.url), "utf8");
+  const bar = await src("components/staff-jobs.tsx");
+  assert.match(bar, /返回工作台/);
+  assert.doesNotMatch(bar, /我的账号|全部工作|>老师工作台</);
+  assert.doesNotMatch(await src("pages/auth/login/index.tsx"), /我的机构与授权/);
+  assert.match(await src("directory/people-search.css"), /flex: 0 0 136rpx/);
+  assert.match(await src("app.css"), /staff-surface button[^{]*\{[^}]*min-height: 96rpx/);
+  assert.doesNotMatch(await src("pages/staff/monthly/index.tsx"), /"刷新"/);
 });

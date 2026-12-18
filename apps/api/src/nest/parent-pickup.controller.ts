@@ -261,6 +261,16 @@ export class ParentPickupController {
     );
   }
 
+  @Get("staff/pickup/records")
+  public async staffRecords(@Req() request: ApiHttpRequest, @Res() response: ApiHttpResponse) {
+    const requestId = randomUUID();
+    const access = await this.authorizeStaff(request);
+    if (!access.ok) return this.sendAccessError(response, requestId, access);
+    if (!hasNoQuery(request))
+      return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
+    return this.sendOperation(response, requestId, () => this.service.staffRecords(access.context));
+  }
+
   @Post("staff/pickup/credentials/preview")
   public async previewCredential(
     @Body() body: unknown,

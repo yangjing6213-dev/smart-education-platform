@@ -1,7 +1,21 @@
 .mini-people-search { margin: 0 0 20rpx; min-width: 0; }
 .mini-people-search-form { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; min-width: 0; }
-.mini-people-search-form .mini-field { flex: 1 1 0; min-width: 0; margin: 0; }
-.mini-people-search-form button { flex: 0 0 auto; margin: 0; width: auto; }
+page .mini-people-search-form input.mini-field {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 0;
+  height: 96rpx;
+  min-height: 96rpx;
+  margin: 0;
+}
+page .mini-people-search-form button:not([size="mini"]) {
+  flex: 0 0 136rpx;
+  width: 136rpx;
+  min-height: 96rpx;
+  padding: 0 12rpx;
+  margin: 0;
+}
+.mini-people-search-form button[size="mini"] { margin: 0; flex: none; }
 .mini-people-search-results { background: #fff; border: 1px solid #dce7d3; border-radius: var(--mini-card-radius); margin-top: 12rpx; padding: 20rpx; }
 .mini-people-search-person { padding: 8rpx 0; border-top: 1px solid #e2ebdc; }
 .mini-people-search-person button { width: 100%; text-align: left; margin: 0; }

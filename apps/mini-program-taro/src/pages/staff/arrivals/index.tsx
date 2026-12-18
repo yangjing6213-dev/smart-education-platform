@@ -164,11 +164,10 @@ export default function StaffArrivals() {
   const all = picked.length === eligible.length && !!eligible.length;
 
   return (
-    <View className="community-mini mini-workspace arrivals-page">
-      <StaffJobs />
+    <View className="community-mini mini-workspace arrivals-page staff-surface">
+      <StaffJobs disabled={busy} />
       <View className="arrivals-header">
         <Text className="mini-title">登记到校</Text>
-        <Button className="mini-home-return" disabled={busy} onClick={() => void Taro.redirectTo({ url: session.publicHome })}>返回首页</Button>
       </View>
       <View className="arrivals-header">
         <Text className="mini-section-title">{roster?.day ?? attendanceClock().day} · 北京时间</Text>
@@ -247,7 +246,6 @@ export default function StaffArrivals() {
           一键登记到校（{picked.length} 人）
         </Button>
       </> : null}
-      <Button disabled={busy} onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
     </View>
   );
 }

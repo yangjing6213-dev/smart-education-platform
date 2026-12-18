@@ -96,8 +96,8 @@ export default function StaffNotices() {
     }
   }
 
-  return <View className="community-mini mini-workspace notice-author">
-      <StaffJobs />
+  return <View className="community-mini mini-workspace notice-author staff-surface">
+      <StaffJobs disabled={busy} />
     <View className="notice-heading">
       <Text className="mini-title">通知起草</Text>
       <Button className="mini-refresh-button" size="mini" disabled={busy} onClick={() => void refresh()}>刷新</Button>
@@ -120,6 +120,5 @@ export default function StaffNotices() {
           <Button disabled={busy} onClick={() => void save(row)}>提交审核</Button>}
       </View>)}
     </> : <Text>当前没有获准起草通知的班级。</Text>)}
-    <Button disabled={busy} onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
   </View>;
 }

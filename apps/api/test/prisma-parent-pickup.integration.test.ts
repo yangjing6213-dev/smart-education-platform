@@ -642,7 +642,20 @@ test(
         credential, checks: { ...checks, recipient: false },
       }), { statusCode: 400 });
       const pending = await restarted.create(context, delegateInput);
-      const result = await restarted.confirmCredential(staffContext, { credential, checks });
+      const automatic = { ...checks, authorization: "server" };
+      await assert.rejects(restarted.confirmCredential(staffContext, {
+        credential, checks: { ...automatic, student: false },
+      }), { statusCode: 400 });
+      const result = await restarted.confirmCredential(staffContext, { credential, checks: automatic });
+      const history = await new PrismaParentPickupService(prisma).staffRecords(staffContext);
+      assert.equal(history.length, 2);
+      assert.equal(history[0]?.kind, "delegate");
+      assert.equal(history[0]?.studentLabel, "模拟学生甲");
+      assert.equal(history[0]?.occurredAt, now.toISOString());
+      assert.deepEqual(Object.keys(history[0]!).sort(), ["classLabel", "kind", "occurredAt", "studentLabel"]);
+      assert.deepEqual(await restarted.staffRecords({ ...staffContext, actorId: otherGuardianUserId }), []);
+      await assert.rejects(restarted.staffRecords({ ...staffContext, campusId: otherCampusId }), { statusCode: 403 });
+      await assert.rejects(restarted.staffRecords({ ...staffContext, capabilities: [] }), { statusCode: 403 });
       assert.equal(result.status, "COMPLETED");
       await assert.rejects(restarted.confirmCredential(staffContext, { credential, checks }), { statusCode: 409 });
       await assert.rejects(restarted.confirmCredential(staffContext, { credential: latestSelf.credential, checks }),

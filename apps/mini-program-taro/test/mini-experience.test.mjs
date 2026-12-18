@@ -52,7 +52,8 @@ test("首页视觉遵循用户选择，所有私有首页的插图均按机构�
   for (const path of ["pages/parent/home/index.tsx","pages/staff/workbench/index.tsx","community/panel.tsx"]) {
     const page = source(path);
     assert.match(page, /brand\??\.original && <Image/);
-    assert.match(page, /className="mini-dock"/);
+    if (path === "pages/staff/workbench/index.tsx") assert.doesNotMatch(page, /mini-dock/);
+    else assert.match(page, /className="mini-dock"/);
   }
   assert.match(source("pages/auth/login/index.tsx"), /brand\.original && <Image/);
   assert.match(source("pages/visitor/home/index.tsx"), /withPublicOrganization\(VisitorHome, "home"\)/);

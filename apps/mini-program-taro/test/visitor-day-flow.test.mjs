@@ -37,6 +37,9 @@ test("照片窗口保留四角，标题和卡通图案在窗口之外，不盖�
   }
   assert.match(box(".day-album-photo"), /height:\s*100%/u);
   assert.match(box(".day-album-frame"), /clip-path:\s*polygon\(/u);
+  assert.doesNotMatch(style, /day-album-slogan/);
+  assert.doesNotMatch(box(".day-album-footer"), /background|gradient/);
+  assert.match(box(".day-screen"), /padding-bottom: 2.25%/);
   assert.match(box(".day-album-footer"), /overflow:\s*hidden/u);
   assert.doesNotMatch(style, /day-album-shade|day-album-overlay/u);
   assert.doesNotMatch(style, /\.day-video|\.day-screen video/u);

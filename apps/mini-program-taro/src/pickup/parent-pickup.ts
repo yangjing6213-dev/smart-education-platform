@@ -69,7 +69,6 @@ export type StaffPickupResult = { readonly id: string; readonly status: "COMPLET
 export type PickupChecks = {
   readonly student: boolean;
   readonly recipient: boolean;
-  readonly authorization: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -424,6 +423,26 @@ export async function previewStaffPickupCredential(
   );
 }
 
+export async function loadStaffPickupRecords(get: AuthenticatedGet) {
+  const rows = await get("/staff/pickup/records");
+  const message = "核验记录暂时无法读取。";
+  if (!Array.isArray(rows) || rows.length > 20) throw new Error(message);
+  return rows.map(row => {
+    const item = requireObject(row, ["studentLabel", "classLabel", "kind", "occurredAt"], message);
+    if (!validLabel(item.studentLabel) || !validLabel(item.classLabel) ||
+        !validTimestamp(item.occurredAt) ||
+        (item.kind !== "self" && item.kind !== "delegate" && item.kind !== "other")) {
+      throw new Error(message);
+    }
+    return {
+      student: item.studentLabel,
+      group: item.classLabel,
+      time: new Date(Date.parse(item.occurredAt) + 8 * 3600000).toISOString().slice(0, 16).replace("T", " "),
+      kind: item.kind === "self" ? "家长本人" : item.kind === "delegate" ? "临时代接" : "授权接送",
+    };
+  });
+}
+
 export async function confirmStaffPickupCredential(
   post: AuthenticatedPost,
   credential: string,
@@ -433,15 +452,14 @@ export async function confirmStaffPickupCredential(
   if (
     !checks ||
     checks.student !== true ||
-    checks.recipient !== true ||
-    checks.authorization !== true
+    checks.recipient !== true
   ) {
-    throw new Error("请先完成三项现场核对。");
+    throw new Error("请先核对学生本人和接送人。");
   }
   return parseStaffResult(
     await post("/staff/pickup/credentials/confirm", {
       credential: token,
-      checks: { student: true, recipient: true, authorization: true },
+      checks: { student: true, recipient: true, authorization: "server" },
     }),
   );
 }

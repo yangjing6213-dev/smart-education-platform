@@ -401,26 +401,26 @@ page .mini-dock button.dock-active:not([size="mini"]) { font-weight:700; }
 
 .glyph-box {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20d%3D%22M4%2018L31%203L58%2018L32%2032ZM4%2022L29%2036V61L4%2046ZM59%2022L34%2036V61L59%2046Z%22%2F%3E%3C%2Fsvg%3E");}
 
-.mini-staff-jobs {
-  width: 100%;
-  padding: 10rpx 12rpx;
-  margin-bottom: 18rpx;
-  background: #fff;
-  border-radius: 20rpx;
-}
-.mini-jobs-row, .mini-jobs-grid { display: grid; gap: 10rpx; grid-template-columns: 1.2fr 1fr 1fr; }
-.mini-jobs-grid { margin-top: 12rpx; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-page .mini-staff-jobs button {
-  min-width: 0;
-  min-height: 80rpx;
-  width: 100%;
+/* Match the attendance tile and allow a second line on narrow screens. */
+page .staff-surface button:not([hidden]) {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 96rpx;
   height: auto;
-  padding: 10rpx 4rpx;
-  margin: 0;
-  font-size: 26rpx;
-  line-height: 1.4;
-  white-space: normal;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.35;
+  padding-top: 7rpx;
+  padding-bottom: 7rpx;
 }
+page .staff-surface button.staff-return:not([size="mini"]) {
+  width: 100%;
+  margin: 0 0 18rpx;
+  font-size: 28rpx;
+}
+.staff-shared-page .mini-staff-jobs { padding: 24rpx 24rpx 0; }
+.staff-shared-page .mini-supply-page, .staff-shared-page .mini-directory { padding-top: 0; }
 page .mini-directory .mini-roster-control { width: 100%; min-width: 0; box-sizing: border-box; }
 
 .mini-leave, .mini-leave-card { display: grid; gap: 16rpx; padding: 22rpx; margin: 16rpx 0; background: white; border-radius: 20rpx; overflow-wrap: anywhere; }

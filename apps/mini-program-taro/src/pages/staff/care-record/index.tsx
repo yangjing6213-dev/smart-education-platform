@@ -5,7 +5,6 @@ import Taro, { useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { navigateBackOrRedirect } from "../../../navigation";
 import {
   CARE_RECORD_FIELDS,
   careRecordValueLabel,
@@ -340,7 +339,7 @@ export default function StaffCareRecordPage() {
   }
 
   return (
-    <View className="staff-care-page">
+    <View className="staff-care-page staff-surface">
       <StaffJobs />
       <View className="staff-care-intro">
         <Text className="staff-care-eyebrow">老师端 · 成长记录</Text>
@@ -630,19 +629,6 @@ export default function StaffCareRecordPage() {
           ))
         : null}
 
-      <Button
-        className="staff-care-button staff-care-button-secondary staff-care-back"
-        onClick={() =>
-          navigateBackOrRedirect(
-            Taro.getCurrentPages().length,
-            "/pages/staff/workbench/index",
-            () => void Taro.navigateBack(),
-            (url) => void Taro.redirectTo({ url }),
-          )
-        }
-      >
-        返回工作台
-      </Button>
     </View>
   );
 }

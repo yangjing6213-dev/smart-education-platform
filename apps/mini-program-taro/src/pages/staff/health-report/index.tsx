@@ -210,7 +210,7 @@ export default function StaffHealthReportPage() {
   }
 
   return (
-    <View className="health-report-page">
+    <View className="health-report-page staff-surface">
       <StaffJobs />
       <View className="health-report-brand">
         {inviteSession.brand.logo ? <Image className="health-report-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}

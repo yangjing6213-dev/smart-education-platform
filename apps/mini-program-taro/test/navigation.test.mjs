@@ -35,7 +35,6 @@ test("all pages whose visible back action promises a destination handle direct e
     ["../src/pages/parent/binding/index.tsx", "/pages/parent/home/index"],
     ["../src/pages/parent/care-record/index.tsx", "/pages/parent/home/index"],
     ["../src/pages/parent/pickup/index.tsx", "/pages/parent/home/index"],
-    ["../src/pages/staff/care-record/index.tsx", "/pages/staff/workbench/index"],
     ["../src/pages/staff/pickup/index.tsx", "/pages/staff/workbench/index"],
   ];
 
@@ -44,6 +43,13 @@ test("all pages whose visible back action promises a destination handle direct e
     assert.match(page, /navigateBackOrRedirect/u, path);
     assert.ok(page.includes(route), `${path} should use ${route} as direct-entry fallback`);
   }
+
+  const care = await read("../src/pages/staff/care-record/index.tsx");
+  assert.match(care, /<StaffJobs \/>/u);
+  const back = await read("../src/components/staff-jobs.tsx");
+  assert.ok(back.includes("/pages/staff/workbench/index"));
+  assert.match(back, /index < 0.*Taro\.redirectTo/u);
+  assert.match(back, /Taro\.navigateBack\(\{ delta: pages\.length - 1 - index/u);
 
   const account = await read("../src/pages/account/index.tsx");
   assert.match(account, /navigateBackOrRedirect/u);

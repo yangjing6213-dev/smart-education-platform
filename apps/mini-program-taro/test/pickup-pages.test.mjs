@@ -54,11 +54,11 @@ test("staff pickup page scans or accepts a credential, previews minimal labels a
   assert.match(page, /confirmStaffPickupCredential/u);
   assert.match(
     page,
-    /const allChecksComplete = checks\.student\s*&&\s*checks\.recipient\s*&&\s*checks\.authorization/u,
+    /const allChecksComplete = checks\.student\s*&&\s*checks\.recipient;/u,
   );
   assert.match(page, /核对学生本人/u);
   assert.match(page, /核对接送人/u);
-  assert.match(page, /确认有效授权/u);
+  assert.doesNotMatch(page, /确认有效授权/u);
   assert.doesNotMatch(
     page,
     /setStorageSync|setStorage\s*\(|credential=.*url|console\.(?:log|error)/u,
@@ -713,7 +713,6 @@ const syntheticCode = (n) => n.repeat(43);
 const checkLabels = {
   student: "核对学生本人",
   recipient: "核对接送人",
-  authorization: "确认有效授权",
 };
 const allChecked = Object.keys(checkLabels);
 async function staffReady(options) {
@@ -892,12 +891,12 @@ test("staff credential input retains the last native edit before a render", asyn
 test("unchecking a required item before the next render prevents staff confirmation", async () => {
   const p = await staffReady();
   await preview(p);
-  const [student, recipient, authorization] = allChecked.map((key) => checkRow(p, key, false));
-  for (const row of [student, recipient, authorization, recipient]) row.props.onClick();
+  const [student, recipient] = allChecked.map((key) => checkRow(p, key, false));
+  for (const row of [student, recipient, recipient]) row.props.onClick();
   p.render();
   checkRow(p, "student", true);
   checkRow(p, "recipient", false);
-  checkRow(p, "authorization", true);
+  assert.doesNotMatch(p.text(), /确认有效授权/);
   const button = p.button("确认离校");
   if (!button.props.disabled) button.props.onClick();
   await p.flush();
@@ -926,7 +925,7 @@ test("taps from an old staff preview cannot check a new entry or a replaced empl
   assert.equal(p.writes.length, 2);
 });
 
-test("staff scans and previews without checking out, then explicitly checks three items before one confirmation", async () => {
+test("staff scans and previews without checking out, then explicitly checks both people before one confirmation", async () => {
   const p = await staffReady();
   p.click("扫描接送二维码");
   p.scans[0].resolve({ result: syntheticCode("X") });
@@ -937,7 +936,7 @@ test("staff scans and previews without checking out, then explicitly checks thre
   p.writes[0].reply(staffLabels("甲"));
   await p.flush();
   assert.match(p.text(), /合成学生甲/u);
-  check(p, ["student", "recipient"]);
+  check(p, ["student"]);
   const confirm = p.button("确认离校");
   if (!confirm.props.disabled) confirm.props.onClick();
   await p.flush();
@@ -959,7 +958,7 @@ test("staff scans and previews without checking out, then explicitly checks thre
   assert.equal(p.writes.length, 2);
   assert.match(p.writes[1].path, /\/confirm$/u);
   assert.equal(p.writes[1].body.credential === syntheticCode("X"), true);
-  assert.deepEqual(Object.values(p.writes[1].body.checks), [true, true, true]);
+  assert.deepEqual(Object.values(p.writes[1].body.checks), [true, true, "server"]);
   p.writes[1].reply({ id: uuid(408), status: "COMPLETED" });
   await p.flush();
   checked.props.onClick();
@@ -967,6 +966,18 @@ test("staff scans and previews without checking out, then explicitly checks thre
   assert.equal(p.modals.length, 2);
   assert.equal(p.writes.length, 2);
   assert.match(p.text(), /离校状态已更新/u);
+  assert.equal(p.reads.length, 2);
+  assert.equal(p.reads[1].path, "/staff/pickup/records");
+  p.reads[1].reply([{ studentLabel: "合成记录乙", classLabel: "合成班", occurredAt: "2026-12-18T09:30:00.000Z", kind: "delegate" }]);
+  await p.flush();
+  assert.match(p.text(), /合成记录乙/);
+  assert.match(p.text(), /17:30/);
+  p.reads[0].reply([]);
+  await p.flush();
+  assert.match(p.text(), /合成记录乙/);
+  await p.switchAccount();
+  p.render();
+  assert.doesNotMatch(p.text(), /合成记录乙/);
   assert.doesNotMatch(p.text(), /合成学生甲|合成接送人甲/u);
 });
 
@@ -997,7 +1008,7 @@ test("old staff modals cannot complete a handoff after reauthentication, hiding,
     check(p);
     p.click("确认离校");
     if (exit === "switch") await p.switchAccount();
-    else if (exit === "back") p.click("返回老师工作台");
+    else if (exit === "back") p.click("返回工作台");
     else p.events[exit]?.();
     p.render();
     p.modals[0].resolve({ confirm: true });

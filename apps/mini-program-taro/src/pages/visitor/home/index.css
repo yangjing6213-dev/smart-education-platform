@@ -172,6 +172,8 @@
 .day-label { display: block; flex: none; margin: 0 18rpx 20rpx; font-size: 34rpx; font-weight: 700; }
 .day-screen {
   width: 100%;
+  box-sizing: border-box;
+  padding-bottom: 2.25%;
   margin-bottom: 16rpx;
   overflow: hidden;
   border-radius: 20rpx;
@@ -180,7 +182,7 @@
 }
 .day-album-body {
   margin: 2.25% 2.25% 0;
-  border-radius: 13rpx 13rpx 0 0;
+  border-radius: 13rpx;
   overflow: hidden;
   background: #194936;
 }
@@ -223,18 +225,7 @@
 .day-album-footer {
   position: relative;
   overflow: hidden;
-  padding-bottom: 29%;
-  background: linear-gradient(180deg, #194936 0%, #356837 45%, #9dc342 82%);
-}
-.day-album-slogan {
-  position: absolute;
-  top: 6%;
-  width: 100%;
-  text-align: center;
-  font-size: 30rpx;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: 4rpx;
+  padding-bottom: 20%;
 }
 .day-mascots {
   position: absolute;

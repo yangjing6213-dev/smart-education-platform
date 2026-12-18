@@ -256,11 +256,11 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     !!parseSupplyDraft({ classRef, catalog: "CUSTOM", customName: customName.trim(), quantity: 1, purpose: purposes[purpose]! });
   return (
     <View className="mini-supply-page">
-      <View className="mini-home-header">
+      {admin && <View className="mini-home-header">
         <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>
           返回首页
         </Button>
-      </View>
+      </View>}
       <View className="mini-supply-heading">
         <Text className="mini-supply-title">{admin ? "物资申请审核" : "物资申请"}</Text>
         <Text>
@@ -270,9 +270,9 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         </Text>
       </View>
       <Text className="mini-supply-message">{message}</Text>
-      <Button className="mini-refresh-button" disabled={busy} onClick={() => void refresh()}>
+      {admin && <Button className="mini-refresh-button" disabled={busy} onClick={() => void refresh()}>
         刷新物资申请
-      </Button>
+      </Button>}
       {data?.canCreate ? (
         <View className="mini-supply-card">
           <Text className="mini-supply-subtitle">{editing ? "修改物资申请" : "新增物资申请"}</Text>
@@ -428,20 +428,12 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       {data && !data.records.length ? (
         <Text>当前校区暂无{admin ? "待处理及历史" : "本人"}物资申请。</Text>
       ) : null}
-      <View className="mini-supply-footer">
-        <Button
-          onClick={() =>
-            void Taro.redirectTo({
-              url: admin ? "/pages/admin/community/index" : "/pages/staff/workbench/index",
-            })
-          }
-        >
-          {admin ? "机构管理工作台" : "老师工作台"}
-        </Button>
-        <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>
-          我的账号
-        </Button>
-      </View>
+      {admin && (
+        <View className="mini-supply-footer">
+          <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>机构管理工作台</Button>
+          <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>我的账号</Button>
+        </View>
+      )}
     </View>
   );
 }

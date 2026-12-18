@@ -55,11 +55,41 @@ async function accountRequest(
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
+    ...(path === "guardian-relationships" ? { headers: { "x-guardian-display": "1" } } : {}),
     ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
   });
   const payload = (await response.json().catch(() => ({}))) as ApiPayload;
   if (!response.ok) throw Object.assign(new Error(requestMessage(response.status)), { status: response.status });
   return payload.data;
+}
+
+function BoundChildren() {
+  const [labels, setLabels] = useState<string[] | null>();
+  useEffect(() => {
+    let active = true;
+    void accountRequest("guardian-relationships", "GET").then((rows) => {
+      if (!active) return;
+      if (!Array.isArray(rows)) throw new Error();
+      const children = new Map<string, string>();
+      for (const row of rows) {
+        if (row?.status !== "ACTIVE" || typeof row.student_id !== "string") continue;
+        const name = typeof row.student_display_ref === "string" && row.student_display_ref.trim();
+        const group = typeof row.class_ref === "string" && row.class_ref.trim();
+        if (name) children.set(row.student_id, group ? name + " · " + group : name);
+      }
+      setLabels([...children.values()]);
+    }).catch(() => { if (active) setLabels(null); });
+    return () => { active = false; };
+  }, []);
+  return (
+    <div>
+      <dt>已绑定孩子</dt>
+      <dd aria-live="polite">
+        {labels === undefined ? "正在读取…" : labels === null ? "暂时无法读取绑定信息" :
+          labels.length ? labels.map((label, index) => <span key={index}>{index > 0 && <br />}{label}</span>) : "当前校区暂无已绑定孩子"}
+      </dd>
+    </div>
+  );
 }
 
 export function AccountPanel() {
@@ -247,6 +277,9 @@ export function AccountPanel() {
               <div><dt>账号状态</dt><dd>{account.account_status === "ACTIVE" ? "正常" : "不可用"}</dd></div>
               <div><dt>当前角色</dt><dd>{identity?.roleLabel??"已登录账号"}</dd></div>
               <div><dt>所属机构</dt><dd>{organizationName}</dd></div>
+              {identity?.role === "parent" && account.account_status === "ACTIVE" &&
+                memberships.some(m => m.tenant_id === organization?.id && m.capabilities.includes("binding:read")) &&
+                <BoundChildren key={account.actor_id + ":" + organization?.id} />}
             </dl>
           </section>
 

@@ -181,7 +181,6 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
           </View>
         </View>
         <View className="day-album-footer" aria-hidden>
-          <Text className="day-album-slogan">同芯聚爱 伴你同行</Text>
           <View className="day-mascots">
             <Image className="day-album-frame" src="/assets/school-day/album-frame.jpg" mode="aspectFit" />
           </View>

@@ -54,6 +54,10 @@ test("teacher routes require sessions and exact method and path", () => {
 });
 
 test("pickup self issuance is session-only and list v3 leaves staff preview unchanged", () => {
+  const records = "/staff/pickup/records";
+  assert.equal(policy("GET", records), "session");
+  for (const verb of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal(policy(verb, records), "");
+  for (const suffix of ["?campus=other", "/", "/extra"]) assert.equal(policy("GET", records + suffix), "");
   const issue = "/parent/pickup/self-credential";
   assert.equal(policy("POST",issue),"session");
   for (const verb of ["GET","PATCH","PUT","DELETE"]) assert.equal(policy(verb,issue),"");

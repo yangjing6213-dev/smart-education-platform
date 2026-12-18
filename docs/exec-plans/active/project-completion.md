@@ -1,3 +1,14 @@
+### TX-STAFF-126 · 老师小程序与家长网页
+
+基线 5a6ef7846。按负责人 13 项及补充选项，家长只读当前有效绑定，老师小程序简化导航、统一按钮、调整搜索和相框，接送现场核对两项，系统复核有效授权。新增仅当前老师和校区最近 20 条已核验记录的只读接口及网关，兼容旧版。仅用隔离模拟数据，无数据库迁移、权限扩大或真实业务写入。复查发布矩阵、产物哈希、开发者工具和 iPhone 后使用 1.0.26 上传提审，不撤回在审版本。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/account/account-panel.tsx、apps/user-web/test/next-user-web-account-browser.mjs。网页隔离于 tx-126-parent-web/student-care。
+- MODIFY apps/api/src/modules/pickup/prisma-parent-pickup.service.ts、apps/api/src/nest/{api-tokens,parent-pickup.controller}.ts、apps/api/test/{parent-pickup-controller.test,prisma-parent-pickup.integration.test}.ts、docs/operations/trial-mini-api.nginx.conf、scripts/staff-mini-gateway.test.mjs、packages/contracts/openapi/v1.json、packages/contracts/test/schema.test.ts、packages/contracts/src/mini-usage-guide.ts、docs/user-guides/mini-program.md。
+- MODIFY apps/mini-program-taro/src/{app.css,components/staff-jobs.tsx,components/supply-panel.tsx,directory/panel.tsx,directory/people-search.css,pickup/parent-pickup.ts,pages/auth/login/index.tsx,pages/account/index.tsx,pages/usage-guide/index.tsx,pages/visitor/home/index.tsx,pages/visitor/home/index.css}、apps/mini-program-taro/src/pages/staff/{arrivals,attendance,care-record,child-monthly,daily-report,health-report,learning,leave,monthly,notices,pickup,students,supplies,workbench}/index.tsx、apps/mini-program-taro/src/pages/staff/{workbench,pickup}/index.css。小程序隔离于 tx-126-staff-mini/student-care。
+- MODIFY apps/mini-program-taro/test/{home-header-navigation,visitor-day-flow,staff-sync,staff-workbench-pages,staff-monthly-page,pickup-pages,pickup-client,usage-guide,account-page}.test.mjs。CREATE artifacts/tx-staff-126/ 下本地核验与发布脚本、脱敏回执、隔离测试与构建输出。新增路径在实施前补记，不纳入既有改动及其他任务产物。
+- MODIFY apps/mini-program-taro/test/{mini-experience,navigation}.test.mjs，区分老师与其他角色底栏，并验证共用返回入口在单独打开时仍能回工作台。
+- CREATE packages/contracts/dist-tx-staff-126/ 下的隔离契约类型、JS 文件和测试输出，另有 tx-staff-126 命名的 15 项矩阵构建目录，仅本地复核。
+- CREATE 本地隔离构建与调试副本 artifacts/tx-staff-126r2/run/、apps/mini-program-taro/dist-tx-staff-126{r2,dev}-mini/。
+
 ### TX-NAV-1218 · 老师顶部导航精简
 
 基线 83c68011b。移除老师页面顶部的「老师工作台」「我的账号」及空导航，保留学园标识、工作菜单和右下角站内信息。家长、访客及机构管理入口保持原状。按负责人明确要求，校验通过后推送指定分支并部署既有网站，不更改小程序、权限、生产数据或接口。

@@ -121,7 +121,9 @@ function pickupCredential(value: unknown): string {
 function confirmationInput(value: unknown): { readonly credential: string } {
   const input = exactBody(value, ["credential", "checks"]);
   const checks = exactBody(input.checks, ["student", "recipient", "authorization"]);
-  if (checks.student !== true || checks.recipient !== true || checks.authorization !== true)
+  // Legacy clients attest all three checks. Both modes revalidate the authorization in the transaction.
+  if (checks.student !== true || checks.recipient !== true ||
+      (checks.authorization !== true && checks.authorization !== "server"))
     throw invalid();
   return { credential: pickupCredential({ credential: input.credential }) };
 }
@@ -529,6 +531,29 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       credential,
       expiresAt: expiresAt.toISOString(),
     };
+  }
+
+  public async staffRecords(context: ParentPickupContext) {
+    const checkedByMembershipId = await this.#staffMembershipId(this.prisma, context);
+    const rows = await this.prisma.pickupRecord.findMany({
+      where: {
+        tenantId: context.tenantId, campusId: context.campusId, checkedByMembershipId,
+        status: "COMPLETED", student: { is: { status: "ACTIVE" } },
+      },
+      select: {
+        occurredAt: true, authorizedPartyRef: true,
+        student: { select: { displayRef: true, classRef: true } },
+      },
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+      take: 20,
+    });
+    return rows.map(row => ({
+      studentLabel: row.student.displayRef,
+      classLabel: row.student.classRef,
+      occurredAt: row.occurredAt.toISOString(),
+      kind: row.authorizedPartyRef === "GUARDIAN_SELF" ? "self" as const
+        : row.authorizedPartyRef === "DELEGATE" ? "delegate" as const : "other" as const,
+    }));
   }
 
   public async previewCredential(context: ParentPickupContext, value: unknown) {

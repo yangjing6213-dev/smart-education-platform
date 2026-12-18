@@ -183,12 +183,12 @@
   gap: 10rpx;
 }
 page .staff-menu-grid button:not([size="mini"]) {
-  height: 100%;
+  width: 100%;
   min-height: 96rpx;
   margin: 0;
-  padding: 12rpx 8rpx;
-  font-size: 26rpx;
-  line-height: 1.4;
+  padding: 6rpx 8rpx;
+  font-size: 30rpx;
+  line-height: 1.35;
 }
 .staff-menu-grid button::after { border: 0; }
 .staff-menu-tip, .staff-sort-tools {
@@ -273,14 +273,13 @@ page .staff-menu-grid button:not([size="mini"]) {
 .staff-tools button { width:auto; margin:0; }
 .staff-tools .staff-menu-tip { margin:0; }
 page .staff-menu-grid button[hidden] { display:none; }
-page .staff-menu-grid button:not([size="mini"]) { font-size:30rpx; min-height:96rpx; padding:18rpx 12rpx; }
 page .staff-menu-grid button.mini-primary::after {
   position:static; display:inline-block; transform:none; width:0; height:0;
   margin-left:16rpx; border:10rpx solid transparent; border-right:0; border-left:14rpx solid currentColor;
 }
 .staff-workbench-page .staff-progress { background:#fff; padding:0 26rpx; border:0; border-radius:var(--mini-card-radius); }
 .staff-progress-row .staff-copy { white-space:pre-wrap; }
-.staff-workbench-page .staff-utility-actions { grid-template-columns:1fr; }
+.staff-workbench-page .staff-utility-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .staff-menu-grid button:not(.mini-primary):not(.staff-menu-active):nth-child(2)::after {
   display:block; position:static; transform:none; width:0; height:0; margin-left:16rpx;
   border:10rpx solid transparent; border-left:14rpx solid var(--action-fill); border-right:0;

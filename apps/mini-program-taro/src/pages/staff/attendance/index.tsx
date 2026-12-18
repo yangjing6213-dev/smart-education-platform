@@ -277,16 +277,10 @@ export default function StaffAttendancePage() {
   }
 
   return (
-    <View className="att-page">
+    <View className="att-page staff-surface">
       <StaffJobs />
       <View className="att-line att-header">
         {inviteSession.brand.logo ? <Image className="att-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
-        <Button
-          className="att-action mini-home-return"
-          onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}
-        >
-          返回首页
-        </Button>
       </View>
       <View className="att-panel">
         <View className="att-line">

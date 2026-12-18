@@ -1,4 +1,3 @@
-import { StaffJobs } from "../../../components/staff-jobs";
 import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
@@ -188,7 +187,7 @@ export default function StaffMonthlyPage() {
         return;
       }
       if (!sameSession()) return;
-      let message = "仅供老师内部使用，负责人审核和内部发布请在管理网页处理。";
+      let message = "";
       if (operation) {
         try {
           if (operation.action === "create") {
@@ -319,14 +318,8 @@ export default function StaffMonthlyPage() {
   ];
 
   return (
-    <View className="staff-monthly-page" data-monthly-state={view.status}>
-      <StaffJobs />
-      <View className="staff-monthly-topbar">
-        <Button className="staff-monthly-back" onClick={back}>
-          返回工作台
-        </Button>
-        <Text className="staff-monthly-role">老师端</Text>
-      </View>
+    <View className="staff-monthly-page staff-surface" data-monthly-state={view.status}>
+      <Button className="staff-return" onClick={back}>返回工作台</Button>
       <View className="staff-monthly-card">
         <Text className="staff-monthly-eyebrow">{inviteSession.brand.name} · 内部协作</Text>
         <Text className="staff-monthly-title">班级月度总结</Text>
@@ -334,8 +327,8 @@ export default function StaffMonthlyPage() {
           按月份整理班级整体情况。这里只填写和提交，审核与内部发布由负责人在管理网页完成。
         </Text>
       </View>
-      <View className="staff-monthly-card" aria-live="polite">
-        <Text className="staff-monthly-copy">{view.message}</Text>
+      {view.message ? <Text className="staff-monthly-copy" aria-live="polite">{view.message}</Text> : null}
+      {view.status === "ERROR" || view.status === "DENIED" ? (
         <View className="staff-monthly-actions">
           {view.status === "DENIED" ? (
             <Button
@@ -350,17 +343,12 @@ export default function StaffMonthlyPage() {
           ) : null}
           <Button
             className="staff-monthly-button mini-refresh-button"
-            disabled={view.status === "LOADING" || !!editing}
             onClick={() => void perform()}
           >
-            {view.status === "LOADING"
-              ? "正在读取…"
-              : view.status === "READY"
-                ? "刷新"
-                : "重新读取"}
+            重新读取
           </Button>
         </View>
-      </View>
+      ) : null}
       {view.status === "READY" && (view.canCreate || editing || records.length > 0) ? (
         <View className="staff-monthly-card" data-monthly-form>
           <Text className="staff-monthly-heading">

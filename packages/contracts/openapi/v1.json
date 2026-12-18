@@ -6508,6 +6508,88 @@
         }
       }
     },
+    "/staff/pickup/records": {
+      "get": {
+        "operationId": "listOwnStaffPickupRecords",
+        "summary": "List the current staff member's last 20 completed checks at the selected campus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "attendance:write",
+        "x-required-capabilities": [
+          "attendance:write"
+        ],
+        "responses": {
+          "200": {
+            "description": "Most recent first. No credentials or recipient identities.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "request_id"
+                  ],
+                  "properties": {
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "data": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "studentLabel",
+                          "classLabel",
+                          "occurredAt",
+                          "kind"
+                        ],
+                        "properties": {
+                          "studentLabel": {
+                            "type": "string"
+                          },
+                          "classLabel": {
+                            "type": "string"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "self",
+                              "delegate",
+                              "other"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          }
+        }
+      }
+    },
     "/staff/pickup/credentials/preview": {
       "post": {
         "operationId": "previewStaffPickupCredential",
@@ -6576,7 +6658,7 @@
       "post": {
         "operationId": "confirmStaffPickupCredential",
         "summary": "Confirm the in-person pickup checks and consume the credential",
-        "description": "Requires a trusted active staff membership with attendance:write in exactly one server-resolved campus. All three in-person checks must be true. Consuming the credential, recording departure, and creating the pickup record happen atomically.",
+        "description": "Requires a trusted active staff membership with attendance:write in exactly one server-resolved campus. Student and recipient checks must be true. Authorization is always verified by the server. Older clients may also attest the authorization check. Consuming the credential, recording departure, and creating the pickup record happen atomically.",
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "attendance:write",
@@ -6619,8 +6701,10 @@
                         "const": true
                       },
                       "authorization": {
-                        "type": "boolean",
-                        "const": true
+                        "enum": [
+                          true,
+                          "server"
+                        ]
                       }
                     }
                   }

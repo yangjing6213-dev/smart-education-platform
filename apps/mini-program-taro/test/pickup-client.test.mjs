@@ -161,7 +161,7 @@ test("parent pickup actions send selected version and return only credential dat
   assert.deepEqual(issued, { credential, expiresAt: "2026-10-25T06:05:00.000Z" });
 });
 
-test("staff preview returns only labels and confirmation requires all three checks", async () => {
+test("staff preview returns only labels and confirmation requires two checks and server validation", async () => {
   assert.ok(pickup?.previewStaffPickupCredential, "staff credential preview must exist");
   assert.ok(pickup?.confirmStaffPickupCredential, "staff credential confirmation must exist");
   const calls = [];
@@ -176,7 +176,6 @@ test("staff preview returns only labels and confirmation requires all three chec
   const completed = await pickup.confirmStaffPickupCredential(post, credential, {
     student: true,
     recipient: true,
-    authorization: true,
   });
 
   assert.deepEqual(preview, {
@@ -190,7 +189,7 @@ test("staff preview returns only labels and confirmation requires all three chec
     { path: "/staff/pickup/credentials/preview", body: { credential } },
     {
       path: "/staff/pickup/credentials/confirm",
-      body: { credential, checks: { student: true, recipient: true, authorization: true } },
+      body: { credential, checks: { student: true, recipient: true, authorization: "server" } },
     },
   ]);
 });
