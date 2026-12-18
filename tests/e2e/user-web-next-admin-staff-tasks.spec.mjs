@@ -320,7 +320,9 @@ async function screenshots(view, name) {
         const messages = document.querySelectorAll('.website-inbox-trigger');
         const box = messages[0]?.getBoundingClientRect();
         return {
-          header: [...document.querySelectorAll('.site-header #site-navigation a')].filter(a => a.offsetWidth > 0).map(a => a.textContent),
+          brand: !!document.querySelector('.site-header .brand')?.offsetWidth,
+          headerMenu: !!document.querySelector('.site-header nav, .site-header a:not(.brand)'),
+          workspaceLinks: links.filter(a => ['/web/staff/workbench', '/web/account'].includes(a.getAttribute('href'))).map(a => a.textContent.trim()).sort(),
           beforeTitle: !document.querySelector('main [data-page-hero]') || bounds.bottom <= document.querySelector('main [data-page-hero]').getBoundingClientRect().top,
           toggle: !!document.querySelector('[aria-controls=staff-task-links],.site-header button'),
           inbox: messages.length === 1 && !messages[0].closest('main, header')
@@ -333,7 +335,7 @@ async function screenshots(view, name) {
           }),
         };
       })()`);
-      assert.deepEqual(menu, { header: ["老师工作台", "我的账号"], beforeTitle: true, toggle: false, inbox: true, visible: true });
+      assert.deepEqual(menu, { brand: true, headerMenu: false, workspaceLinks: ["老师工作台", "我的账号"].sort(), beforeTitle: true, toggle: false, inbox: true, visible: true });
       assert.ok(layout.navWidth > 0 && layout.navHeight >= 44 && layout.panelWidth > 0 && layout.panelHeight > 0, "老师导航与任务内容必须实际可见。");
       assert.ok(layout.navBottom <= layout.panelTop + 1, "老师导航应在任务内容上方，不能重叠。");
       assert.ok(Math.abs(layout.navLeft - layout.panelLeft) <= 1 && Math.abs(layout.navRight - layout.panelRight) <= 1, "老师导航与内容应按已批准模板共享左右边线。");

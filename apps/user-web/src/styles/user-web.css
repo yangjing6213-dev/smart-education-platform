@@ -514,24 +514,8 @@ select:not(:disabled):active {
   background: #318565;
   pointer-events: none;
 }
-.site-header[data-staff] .site-header-inner {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-}
-.site-header[data-staff] .site-navigation {
-  position: static;
-  display: flex;
-  flex-direction: row;
-  margin-inline: 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
 @media (max-width: 540px) {
   .site-header[data-staff] .brand-logo { inline-size: clamp(90px, 30vw, 130px); }
-  .site-header[data-staff] .site-navigation { gap: 4px; }
-  .site-header[data-staff] .site-navigation a { padding-inline: 6px; font-size: 14px; }
 }
 .site-navigation a[aria-current="page"] {
   font-weight: 700;

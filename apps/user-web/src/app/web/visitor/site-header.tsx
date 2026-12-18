@@ -52,11 +52,6 @@ const parentLinks: typeof visitorLinks = [
   { href: "/web/account", label: "我的账号" },
 ];
 
-const staffLinks: typeof visitorLinks = [
-  { href: "/web/staff/workbench", label: "老师工作台" },
-  { href: "/web/account", label: "我的账号" },
-];
-
 export function NavigationPending() {
   const { pending } = useLinkStatus();
   return pending ? <span role="status" aria-label="正在打开页面" className="navigation-pending" /> : null;
@@ -73,11 +68,11 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const isParent = active.startsWith("parent-")||(active==="account"&&identity?.role==="parent");
   const isStaff = active.startsWith("staff-")||(active==="account"&&identity?.role==="staff");
   const roleHomeLabel = identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台";
-  const roleLinks = isParent ? parentLinks : isStaff ? staffLinks : active === "account" ? [
+  const roleLinks = isParent ? parentLinks : active === "account" ? [
     { href: identity?.workbenchHref ?? "/web/workspace", label: roleHomeLabel },
     { href: "/web/account", label: "我的账号" },
   ] : visitorLinks;
-  const links = !isParent && !isStaff ? roleLinks : roleLinks.filter(link =>
+  const links = !isParent ? roleLinks : roleLinks.filter(link =>
     link.href === "/web/account" || link.href === identity?.workbenchHref ||
     identity?.services.some(service => service.href === link.href));
   const isMember = isParent || isStaff || active === "account";
@@ -120,37 +115,39 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
             <Link href="/web/login" className="mobile-signin">登录<DirectionIcon /></Link>
           )}
           {!isStaff && (
-            <button
-              className="menu-toggle"
-              type="button"
-              aria-label={open ? "关闭主导航" : "打开主导航"}
-              aria-expanded={open}
-              aria-controls="site-navigation"
-              onClick={() => setOpen((value) => !value)}
-              ref={menuToggleRef}
-            >
-              <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
-            </button>
-          )}
-          <nav
-            id="site-navigation"
-            className="site-navigation"
-            aria-label="主导航"
-            data-open={open ? "" : undefined}
-          >
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                prefetch={isMember ? false : null}
-                aria-current={link.href === currentHref ? "page" : undefined}
-                onClick={() => setOpen(false)}
+            <>
+              <button
+                className="menu-toggle"
+                type="button"
+                aria-label={open ? "关闭主导航" : "打开主导航"}
+                aria-expanded={open}
+                aria-controls="site-navigation"
+                onClick={() => setOpen((value) => !value)}
+                ref={menuToggleRef}
               >
-                <NavigationPending />
-                {link.label}{link.href === "/web/login" && <DirectionIcon />}
-              </Link>
-            ))}
-          </nav>
+                <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
+              </button>
+              <nav
+                id="site-navigation"
+                className="site-navigation"
+                aria-label="主导航"
+                data-open={open ? "" : undefined}
+              >
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    prefetch={isMember ? false : null}
+                    aria-current={link.href === currentHref ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    <NavigationPending />
+                    {link.label}{link.href === "/web/login" && <DirectionIcon />}
+                  </Link>
+                ))}
+              </nav>
+            </>
+          )}
         </div>
       </header>
     </>

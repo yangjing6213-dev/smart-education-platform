@@ -265,10 +265,12 @@ test(
     const rows = await menu.locator("a").evaluateAll(links => new Set(links.map(link => link.offsetTop)).size);
     assert.ok(rows >= 1 && rows <= 2, "Desktop staff menu should fit within two rows");
     await teacher.screenshot({path:resolve(out, "workbench.png")});
-    await teacher.locator("#site-navigation").getByRole("link", {name:"我的账号"}).click();
+    assert.equal(await teacher.locator(".site-header nav, .site-header button, .site-header a:not(.brand)").count(), 0);
+    await menu.getByRole("link", {name:"我的账号", exact:true}).click();
     await teacher.locator("#account-title").waitFor();
-    assert.deepEqual(await teacher.locator("#site-navigation a").allTextContents(), ["老师工作台", "我的账号"]);
-    await teacher.locator("#site-navigation").getByRole("link", {name:"老师工作台"}).click();
+    assert.equal(await teacher.locator(".site-header nav, .site-header button, .site-header a:not(.brand)").count(), 0);
+    assert.deepEqual(await menu.locator('a[aria-current="page"]').allTextContents(), ["我的账号"]);
+    await menu.getByRole("link", {name:"老师工作台", exact:true}).click();
     await menu.getByRole("link", {name:"班级名单", exact:true}).click();
     await teacher.waitForURL(origin + "/web/staff/students");
     assert.equal(await teacher.evaluate(() => performance.timeOrigin), documentStart);

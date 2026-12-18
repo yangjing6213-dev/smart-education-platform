@@ -1,3 +1,9 @@
+### TX-NAV-1218 · 老师顶部导航精简
+
+基线 83c68011b。移除老师页面顶部的「老师工作台」「我的账号」及空导航，保留学园标识、工作菜单和右下角站内信息。家长、访客及机构管理入口保持原状。按负责人明确要求，校验通过后推送指定分支并部署既有网站，不更改小程序、权限、生产数据或接口。
+- MODIFY PLANS.md、apps/user-web/src/app/web/visitor/site-header.tsx、apps/user-web/src/styles/user-web.css、apps/user-web/test/next-user-web-account-browser.mjs、docs/exec-plans/active/project-completion.md、tests/e2e/campus-directory.spec.mjs、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs。
+- CREATE artifacts/tx-nav-1218/ 下的本地测试、打包与部署脚本、回执及配套隔离构建输出。验证老师页、账号往返、电脑与窄屏布局及其他身份，复核发布矩阵、构建哈希、线上匿名访问和旧版回退条件。
+
 ### TX-INBOX-1218 · 全站右下角站内信息
 
 基线 33e001e35。网站所有页面显示单一「站内信息」入口，固定于右下角。移除任务卡和顶栏重复入口，保留刷新任务。公开页面未登录时提供登录引导，角色信息仍按原授权读取。避开短片控制、页底操作与安全区。仅网站界面及相应验证，无数据库、小程序、网关或线上变更。

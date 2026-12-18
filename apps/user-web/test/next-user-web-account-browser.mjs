@@ -210,8 +210,10 @@ test("account updates persist and desktop and mobile navigation return each user
   assert.equal((await refreshed.json()).data.display_name, "模拟家长乙");
   await mkdir(artifacts, { recursive: true });
   const currentLinks = "Array.from(document.querySelectorAll('#site-navigation [aria-current=page]'), a => a.getAttribute('href'))";
+  const currentStaffLinks = currentLinks.replace("#site-navigation", "#staff-task-links");
   const assertWorkspaceLayout = async (role) => {
-    await waitForExpression(page, `document.querySelector('[data-workspace-role="${role}"] #site-navigation')`, "工作区导航已加载");
+    const menu = role === "staff" ? "#staff-task-links" : "#site-navigation";
+    await waitForExpression(page, `document.querySelector('[data-workspace-role="${role}"] ${menu}')`, "工作区导航已加载");
     assert.equal(await evaluate(page, `document.querySelector('nav[aria-label="机构服务"], a[href="/web/organizations"]') === null`), true);
     const chrome = await evaluate(page, `(() => {
       const style = getComputedStyle(document.querySelector('.site-header'));
@@ -242,23 +244,23 @@ test("account updates persist and desktop and mobile navigation return each user
   assert.equal(staffLogin, 200);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
-  returnLink = "#site-navigation a[href='/web/staff/workbench']";
+  returnLink = "#staff-task-links a[href='/web/staff/workbench']";
   await assertWorkspaceLayout("staff");
-  assert.equal(await evaluate(page, "document.querySelector('.site-header .menu-toggle') === null"), true);
+  assert.equal(await evaluate(page, "document.querySelector('.site-header nav, .site-header button, .site-header a:not(.brand)') === null"), true);
   assert.deepEqual(
-    await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.getBoundingClientRect().width > 0 && a.textContent)"),
+    await evaluate(page, "Array.from(document.querySelectorAll('#staff-task-links a:is([href=\"/web/staff/workbench\"], [href=\"/web/account\"])'), a => a.getBoundingClientRect().width > 0 && a.textContent.trim())"),
     ["老师工作台", "我的账号"],
   );
-  assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
+  assert.deepEqual(await evaluate(page, currentStaffLinks), ["/web/account"]);
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "老师从账号直链返回工作台");
   await assertWorkspaceLayout("staff");
-  assert.deepEqual(await evaluate(page, currentLinks), ["/web/staff/workbench"]);
+  assert.deepEqual(await evaluate(page, currentStaffLinks), ["/web/staff/workbench"]);
   await clickParentControl(page, "#staff-task-links a[href='/web/staff/care-review']");
   await waitForExpression(page, "location.pathname === '/web/staff/care-review'", "老师可直接进入成长记录审核");
   assert.deepEqual(await evaluate(page, currentLinks), []);
-  assert.deepEqual(await evaluate(page, currentLinks.replace("#site-navigation", "#staff-task-links")), ["/web/staff/care-review"]);
+  assert.deepEqual(await evaluate(page, currentStaffLinks), ["/web/staff/care-review"]);
   await navigate(page, browser.baseUrl + "/web/visitor/day-flow", "document.querySelector('#site-navigation')");
   assert.deepEqual(await evaluate(page, currentLinks), ["/web/visitor/day-flow"]);
   assert.deepEqual(errors, []);
