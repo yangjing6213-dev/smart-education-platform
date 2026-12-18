@@ -552,12 +552,14 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   const originalSize = page.viewportSize();
   for (const width of [1365, 1280, 1024, 900, 768, 600, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    if (width < 900) {
-      await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
-      const message = await page.getByRole("button", { name: "站内信息" }).boundingBox();
-      const bar = await page.locator(".mobile-navigation-bar").boundingBox();
-      assert.ok(message.y >= bar.y && message.y + message.height <= bar.y + bar.height);
-    }
+    if (width < 900) await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
+    const inbox = page.getByRole("button", { name: "站内信息", exact: true });
+    assert.equal(await inbox.count(), 1);
+    assert.equal(await inbox.evaluate(button => getComputedStyle(button).position), "fixed");
+    const message = await inbox.boundingBox();
+    const right = width - message.x - message.width;
+    const bottom = 900 - message.y - message.height;
+    assert.ok(right >= 8 && right <= 32 && bottom >= 8 && bottom <= 32, "站内信息固定在右下角");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     for (const region of [hero, pending, quickLinks]) {
       assert.equal(await region.evaluate((node) => getComputedStyle(node).borderRadius), "0px");

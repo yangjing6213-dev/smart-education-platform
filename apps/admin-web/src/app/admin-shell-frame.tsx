@@ -7,7 +7,6 @@ import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "./admin-routes";
 import {
   WebsiteBreadcrumb,
 } from "../../../../packages/brand-assets/website-navigation";
-import { AdminSiteInbox } from "./admin-site-inbox";
 import { AdminPeopleSearch } from "./admin/people-search";
 import { CampusSelector } from "../../../user-web/src/app/web/campus-selector";
 
@@ -164,7 +163,6 @@ export function AdminShellFrame({
             </div>
           )}
           <nav aria-label="管理快捷入口"><Link href="/home" prefetch={false}>网站首页</Link><Link href="/admin/account" prefetch={false} aria-current={currentPath==="/admin/account"?"page":undefined}>我的账号</Link></nav>
-          <AdminSiteInbox />
         </div>
         {currentRoute && currentPath !== "/admin/workbench" ? (
           <WebsiteBreadcrumb

@@ -73,8 +73,8 @@
 .actions .consult:hover, .control:hover { color: white; background: rgb(15 29 19 / .9); }
 .control {
   position: absolute;
-  right: var(--edge);
-  bottom: max(1.15rem, env(safe-area-inset-bottom));
+  right: calc(10rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
   width: 46px;
   height: 46px;
   padding: 0;
@@ -85,6 +85,7 @@
 .film :focus-visible { outline: 3px solid white; outline-offset: 4px; }
 @media (min-width: 1700px) { .film { --edge: clamp(7.55rem, 6.4vi, 9rem); } }
 @media (max-width: 680px) {
+  .control { left: var(--edge); right: auto; }
   .copy { margin-block-end: max(6rem, 13svh); }
   .copy h1 { font-size: clamp(2rem, 8.25vi, 3.4rem); }
   .copy p { max-width: 23em; }

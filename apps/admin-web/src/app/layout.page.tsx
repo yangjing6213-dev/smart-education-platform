@@ -1,9 +1,13 @@
+import dynamic from "next/dynamic";
+import { InboxButton } from "../../../user-web/src/app/inbox-button";
 import { SelectTools } from "../../../user-web/src/app/select-tools";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./admin-shell.css";
 import "../../../../packages/brand-assets/web-interface.css";
 import "../../../../packages/brand-assets/workspace-standard.css";
+
+const AdminInboxMessages = dynamic(() => import("./admin-site-inbox").then(module => module.AdminInboxMessages));
 
 export const metadata: Metadata = {
   title: {
@@ -22,6 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           跳到主要内容
         </a>
         {children}
+        <InboxButton><AdminInboxMessages /></InboxButton>
         <SelectTools />
       </body>
     </html>

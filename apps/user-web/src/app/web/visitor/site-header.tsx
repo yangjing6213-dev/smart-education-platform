@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWebsiteIdentity } from "../website-session-context";
 import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
-import { SiteUserInbox } from "../site-inbox";
 import { useOrganizationBrand } from "../../organization/context-panel";
 import { safePublicAsset } from "../../organization/licensing-client";
 
@@ -152,7 +151,6 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
               </Link>
             ))}
           </nav>
-          {isParent && <SiteUserInbox role="parent" />}
         </div>
       </header>
     </>

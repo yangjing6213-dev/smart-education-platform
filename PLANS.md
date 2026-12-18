@@ -1,3 +1,10 @@
+### TX-INBOX-1218 · 全站右下角站内信息
+
+基线 33e001e35。网站所有页面显示单一「站内信息」入口，固定于右下角。移除任务卡和顶栏重复入口，保留刷新任务。公开页面未登录时提供登录引导，角色信息仍按原授权读取。避开短片控制、页底操作与安全区。仅网站界面及相应验证，无数据库、小程序、网关或线上变更。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/layout.page.tsx、apps/user-web/src/app/web/site-inbox.tsx、apps/user-web/src/app/web/visitor/site-header.tsx、apps/user-web/src/app/web/visitor/welcome-film.module.css、apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx、apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css、apps/user-web/src/styles/user-web.css、apps/admin-web/src/app/layout.page.tsx、apps/admin-web/src/app/admin-shell-frame.tsx、apps/admin-web/src/app/admin-shell.css、apps/admin-web/src/app/admin-site-inbox.tsx、packages/brand-assets/web-interface.css、apps/admin-web/test/next-admin-shell-browser.mjs、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、tests/e2e/user-web-next-visitor-public.spec.mjs。
+- CREATE apps/user-web/src/app/inbox-button.tsx、artifacts/tx-inbox-1218/ 下本地验证脚本、回执及对应隔离构建产物。检查合成角色、未登录访问、弹窗开关、滚动定位、桌面和窄屏遮挡。验证网页类型、Lint、构建和浏览器回归。
+- 2026-12-18 本地复核 PASS。网站和管理端类型、Lint 和构建通过。82 个直接响应页面各有一个入口，8 个重定向另计，18 组页面与身份组合在 3 种宽度下通过。已修正窄屏页脚遮挡。通过本地模拟数据复核家长通知、任务、请假审批、管理员留言及权限隔离。记录在 artifacts/tx-inbox-1218/report.md。本次仅保存本地版本，未推送或部署。
+
 ### TX-PICKUP-1218 · 2026-12-18 本人动态接送码与临时委托
 
 基线 4dbf57f98。负责人要求网站及小程序同步，合并 TX-GUIDE-1218。本人一键出码，临时委托仅限指定学生、被委托人和同日时段，核对、作废、重发、离校和跨校区边界保留。旧客户端按旧契约兼容。只用隔离模拟数据，发布前复查迁移、网关、同一候选包的 15 项与开发工具验证。发布沿用现有目标和可回退版本。

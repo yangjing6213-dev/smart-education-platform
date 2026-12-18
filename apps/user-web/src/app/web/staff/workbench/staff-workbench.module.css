@@ -51,12 +51,6 @@
 .toolbar { justify-content: space-between; }
 .toolbar .taskTitle { margin-block: 0; }
 .toolbar > button { gap: 8px; }
-.toolbar > :global(.website-inbox-trigger) {
-  position: static;
-  z-index: auto;
-  margin-inline-start: auto;
-  box-shadow: none;
-}
 @media (max-width: 540px) {
   .toolbar .taskTitle { flex-basis: 100%; }
   .toolbar > button { flex: 1 1 auto; justify-content: center; }

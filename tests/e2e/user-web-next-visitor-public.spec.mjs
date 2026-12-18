@@ -151,6 +151,19 @@ async function assertCompactHomepage(page) {
   })()`);
   assert.deepEqual(footer.links, ["常见问题与联系", "账号登录", "隐私与个人信息保护", "字体与版权"]);
   assert.ok(footer.height <= 72, "首页页尾高度 " + footer.height + "px 超过 72px");
+  const unobstructed = await evaluate(page, `(() => {
+    const trigger = document.querySelector('.website-inbox-trigger');
+    const start = scrollY;
+    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    const box = trigger.getBoundingClientRect();
+    const clear = [...document.querySelectorAll('#site-footer a')].every(a => {
+      const r = a.getBoundingClientRect();
+      return r.right <= box.left || r.bottom <= box.top;
+    });
+    scrollTo({ top: start, behavior: 'instant' });
+    return clear && getComputedStyle(trigger).position === 'fixed';
+  })()`);
+  assert.ok(unobstructed, "站内信息固定在右下角，页面滚到底时应能完整访问页脚链接。");
 }
 
 async function assertHomepagePhotoLayout(page, previous) {
@@ -361,6 +374,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.equal(anonymousRoot.status, 200, "根路由应直接展示学园短片。");
   const opening = await anonymousRoot.text();
   assert.match(opening, /id="welcome-title"/u);
+  assert.equal(opening.match(/class="website-inbox-trigger"/gu)?.length, 1, "短片页应只有一个站内信息入口。");
   assert.match(opening, /<video\b[^>]*poster="\/assets\/field-poster\.jpg"/u);
   assert.match(opening, /data-welcome-entry="" href="\/home">进入学园<\/a>/u);
   assert.doesNotMatch(opening, /id="school-day"/u);
@@ -468,6 +482,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     const body = await response.text();
     assert.equal(response.status, 200, path + "\n" + runtime.nextOutput);
     assert.match(body, /同芯学园/u, path);
+    assert.equal(body.match(/class="website-inbox-trigger"/gu)?.length, 1, path);
     assert.doesNotMatch(body, /A1\.300 private institution note|模拟草稿预览/u, path);
     if (["/home", "/visitor", "/web/visitor/home"].includes(path)) {
       assert.match(body, /合成访客动态/u, path);

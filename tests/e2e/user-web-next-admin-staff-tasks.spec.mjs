@@ -317,11 +317,16 @@ async function screenshots(view, name) {
         const nav = document.querySelector('#staff-task-links');
         const links = [...nav.querySelectorAll('a')];
         const bounds = nav.getBoundingClientRect();
+        const messages = document.querySelectorAll('.website-inbox-trigger');
+        const box = messages[0]?.getBoundingClientRect();
         return {
           header: [...document.querySelectorAll('.site-header #site-navigation a')].filter(a => a.offsetWidth > 0).map(a => a.textContent),
           beforeTitle: !document.querySelector('main [data-page-hero]') || bounds.bottom <= document.querySelector('main [data-page-hero]').getBoundingClientRect().top,
           toggle: !!document.querySelector('[aria-controls=staff-task-links],.site-header button'),
-          inbox: getComputedStyle(document.querySelector('main .website-inbox-trigger')).position === "static",
+          inbox: messages.length === 1 && !messages[0].closest('main, header')
+            && getComputedStyle(messages[0]).position === 'fixed'
+            && innerWidth - box.right >= 8 && innerWidth - box.right <= 32
+            && innerHeight - box.bottom >= 8 && innerHeight - box.bottom <= 32,
           visible: links.length > 2 && links.every(a => {
             const r = a.getBoundingClientRect();
             return r.width > 0 && r.height >= 44 && r.left >= bounds.left-1 && r.right <= bounds.right+1 && r.bottom <= bounds.bottom+1;

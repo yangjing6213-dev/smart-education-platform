@@ -1,17 +1,14 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import * as React from "react";
 import { teacherLeaveComponents } from "../../../../../packages/brand-assets/teacher-leaves";
-import { WebsiteInbox } from "../../../../../packages/brand-assets/website-navigation";
-import { InviteSessionClient } from "../../local-synthetic/invite-session";
+import { projectIdentity } from "../../local-synthetic/invite-session";
 import { InviteStaffTaskClient, type InviteStaffTaskSnapshot } from "../../local-synthetic/invite-staff-task-client";
 import { ParentNoticesPanel } from "./parent/home/parent-notices-panel";
 
 const { TeacherLeaveMessages } = teacherLeaveComponents(React);
-
-type Role = "parent" | "staff" | "account";
 
 function StaffMessages() {
   return <><TeacherLeaveMessages /><TaskMessages /></>;
@@ -52,31 +49,44 @@ function TaskMessages() {
   ) : <p>暂无新的任务通知。</p>;
 }
 
+type MessageRole = "parent" | "staff" | "admin" | "guest" | "error";
+
 function AccountMessages() {
-  const [role, setRole] = useState<"parent" | "staff" | "none">();
+  const [role, setRole] = useState<MessageRole>();
   useEffect(() => {
-    const session = new InviteSessionClient({ baseUrl: window.location.origin });
+    // Read only. Restoring a login session here could clear an unrelated visitor cookie.
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
     let active = true;
-    void session.restore().then(() => {
-      if (!active) return;
-      const services = session.snapshot.services;
-      setRole(services.some(({ href }) => href === "/web/staff/workbench")
-        ? "staff" : services.some(({ href }) => href === "/web/parent/home") ? "parent" : "none");
-    });
-    return () => { active = false; session.disconnect(); };
+    async function identify(): Promise<MessageRole> {
+      try {
+        const response = await fetch("/api-local/me", {
+          credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
+        });
+        if (response.status === 401 || response.status === 403) return "guest";
+        if (!response.ok) return "error";
+        return projectIdentity((await response.json()).data).role ?? "guest";
+      } catch {
+        return "error";
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+    void identify().then(value => { if (active) setRole(value); });
+    return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
   }, []);
   if (!role) return <p role="status">正在读取账号消息…</p>;
-  if (role === "none") return <p><a href="/web/login">请登录后查看站内信息。</a></p>;
+  if (role === "guest") return <p><a href="/web/login">请登录后查看站内信息。</a></p>;
+  if (role === "error") return <p role="alert">暂时无法读取站内信息，请稍后重新打开。</p>;
+  if (role === "admin") return <p><a href="/admin/workbench">进入机构管理工作台查看站内信息</a></p>;
   return role === "staff" ? <StaffMessages /> : <ParentNoticesPanel inInbox />;
 }
 
-export function SiteUserInbox({ role }: { readonly role: Role }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <WebsiteInbox id="website-inbox" open={open} onOpenChange={setOpen}
-      icon={<MessageSquare size={19} aria-hidden="true" />}>
-      {role === "parent" ? <ParentNoticesPanel inInbox /> :
-        role === "staff" ? <StaffMessages /> : <AccountMessages />}
-    </WebsiteInbox>
-  );
+export function UserInboxMessages() {
+  const pathname = usePathname();
+  if (!pathname) return <p role="status">正在打开站内信息…</p>;
+  if (pathname === "/web/login") return <p>请先在本页登录，再查看站内信息。</p>;
+  if (pathname.startsWith("/web/staff/")) return <StaffMessages />;
+  if (pathname.startsWith("/web/parent/")) return <ParentNoticesPanel inInbox />;
+  return <AccountMessages />;
 }

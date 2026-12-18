@@ -1,11 +1,10 @@
 "use client";
 
-import { MessageSquare } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CONTACT_STATES, type WebContactUpdate, parseWebContactInbox, WEB_CONTACT_TOPICS, type WebContactMessage } from "../../../../packages/contracts/src/web-contact";
 import * as React from "react";
 import { teacherLeaveComponents } from "../../../../packages/brand-assets/teacher-leaves";
-import { WebsiteInbox } from "../../../../packages/brand-assets/website-navigation";
 
 const { TeacherLeaveMessages } = teacherLeaveComponents(React);
 
@@ -105,13 +104,17 @@ function ContactMessages() {
   );
 }
 
-export function AdminSiteInbox() {
-  const [open, setOpen] = useState(false);
+export function AdminInboxMessages() {
+  const pathname = usePathname();
+  if (!pathname) return <p role="status">正在打开站内信息…</p>;
+  if (pathname === "/admin/login") return <p>请先在本页登录机构管理员账号，再查看站内信息。</p>;
+  if (pathname === "/admin/owner" || pathname.startsWith("/admin/owner/")) {
+    return <p>机构消息请前往<a href="/admin/login">机构管理端</a>查看。</p>;
+  }
   return (
-    <WebsiteInbox id="website-inbox" open={open} onOpenChange={setOpen}
-      icon={<MessageSquare size={19} aria-hidden="true" />}>
+    <>
       <TeacherLeaveMessages manager />
       <ContactMessages />
-    </WebsiteInbox>
+    </>
   );
 }

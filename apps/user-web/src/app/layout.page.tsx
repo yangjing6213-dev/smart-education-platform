@@ -1,9 +1,13 @@
+import dynamic from "next/dynamic";
+import { InboxButton } from "./inbox-button";
 import { SelectTools } from "./select-tools";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import "../styles/user-web.css";
 import "../../../../packages/brand-assets/web-interface.css";
 import "../../../../packages/brand-assets/workspace-standard.css";
+
+const UserInboxMessages = dynamic(() => import("./web/site-inbox").then(module => module.UserInboxMessages));
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.enhe-tongxin.com"),
@@ -24,6 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           跳到主要内容
         </a>
         {children}
+        <InboxButton><UserInboxMessages /></InboxButton>
         <SelectTools />
       </body>
     </html>
