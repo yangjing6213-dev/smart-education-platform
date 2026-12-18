@@ -141,17 +141,37 @@ async function createSyntheticApi() {
       ].includes(path)
     )
       return reply(response, 200, { data: [] });
-    if (path === "/parent/pickup" && method === "GET")
+    if (path === "/parent/pickup" && method === "GET") {
+      if (request.headers["x-pickup-contract"] !== "3")
+        return reply(response, 400, { error: { code: "INVALID_CONTRACT" } });
       return reply(response, 200, { data: { bindings: [binding], authorizations: rows, records } });
+    }
+    if (path === "/parent/pickup/self-credential" && method === "POST") {
+      if (body?.bindingId !== bindingId || Object.keys(body).length !== 1)
+        return reply(response, 400, { error: { code: "INVALID_INPUT" } });
+      return reply(response, 200, {
+        data: {
+          authorizationId: authorization.id,
+          authorizationVersion: authorization.version,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          credential: "s".repeat(43),
+        },
+      });
+    }
     if (path === "/parent/pickup/authorizations" && method === "POST") {
+      const { delegateName, delegateRelation, ...schedule } = body;
+      const delegate = schedule.recipient === "delegate";
+      if (delegate && (schedule.startDate !== schedule.endDate || schedule.type !== "TEMPORARY" ||
+        delegateName !== "模拟代接甲" || delegateRelation !== "亲属"))
+        return reply(response, 400, { error: { code: "INVALID_DELEGATE" } });
       const created = {
         ...authorization,
-        ...body,
-        id: "20000000-0000-4000-8000-000000000002",
+        ...schedule,
+        id: delegate ? "20000000-0000-4000-8000-000000000003" : "20000000-0000-4000-8000-000000000002",
         version: 1,
         status: "DRAFT",
         currentlyValid: false,
-        recipientLabel: "模拟监护人甲",
+        recipientLabel: delegate ? `临时代接 · ${delegateName}（${delegateRelation}）` : "模拟监护人甲",
         studentId,
         studentLabel: binding.studentLabel,
         classLabel: binding.classLabel,
@@ -195,6 +215,15 @@ async function createSyntheticApi() {
         server.close((error) => (error ? reject(error) : resolvePromise())),
       ),
   };
+}
+
+// Let the browser paint the new position after a QR card appears or a form expands.
+async function clickPickupControl(page, selector) {
+  await evaluate(page, `new Promise(resolve => {
+    document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center', behavior:'instant'});
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+  })`);
+  await clickParentControl(page, selector);
 }
 
 async function setField(page, selector, value) {
@@ -283,7 +312,23 @@ test("invited parent reads approved pickup data, creates an authorization and hi
       await capture(page, join(evidenceRoot, "pickup-direct-invite-return.png"), true);
   }
 
+  await clickPickupControl(page, "[data-parent-pickup-self]");
+  await waitForExpression(
+    page,
+    "document.querySelector('[data-parent-pickup-credential] svg path') && document.querySelector('[data-parent-pickup-credential] [role=timer]')",
+    "选择本人应直接给出本地二维码和倒计时。",
+  );
+  assert.deepEqual(api.requests.filter(({ method, path }) => method === "POST" && path.startsWith("/parent/pickup"))
+    .map(({ path }) => path), ["/parent/pickup/self-credential"]);
+  assert.equal(await evaluate(page, "document.querySelector('[data-parent-pickup-credential]').innerText.includes('请勿转发')"), true);
+  await waitForExpression(page, "document.activeElement === document.querySelector('[data-parent-pickup-credential]')", "签发后应定位到凭证。");
+  await clickPickupControl(page, "[data-parent-pickup-credential] summary");
+  assert.equal(await evaluate(page, "document.querySelector('[data-parent-pickup-credential] details').open && document.querySelector('[data-parent-pickup-credential] code').textContent === 's'.repeat(43)"), true);
+  await clickPickupControl(page, "[data-parent-pickup-hide-credential]");
+  await waitForExpression(page, "document.querySelector('[data-parent-pickup-state=READY]') && !document.querySelector('[data-parent-pickup-credential]')", "手动隐藏应清除二维码和手输码。");
+
   const today = shanghaiToday();
+  await clickPickupControl(page, "[data-parent-pickup-schedule]");
   for (const [name, value] of [
     ["startDate", today],
     ["endDate", today],
@@ -291,19 +336,19 @@ test("invited parent reads approved pickup data, creates an authorization and hi
     ["endTime", "18:00"],
   ])
     await setField(page, `[name="${name}"]`, value);
-  await clickParentControl(page, "[data-parent-pickup-form] button[type=submit]");
+  await clickPickupControl(page, "[data-parent-pickup-form] button[type=submit]");
   await waitForExpression(
     page,
     "document.querySelector('[data-pickup-status=DRAFT]')",
     "保存后应出现待确认接送授权。",
   );
-  await clickParentControl(page, "[data-parent-pickup-action=activate]");
+  await clickPickupControl(page, "[data-parent-pickup-action=activate]");
   await waitForExpression(
     page,
-    "document.querySelector('[data-pickup-status=ACTIVE]')",
+    "document.querySelectorAll('[data-pickup-status=ACTIVE]').length === 2",
     "确认后应显示已生效授权。",
   );
-  await clickParentControl(page, "[data-parent-pickup-action=credential]");
+  await clickPickupControl(page, "[data-parent-pickup-action=credential]");
   await waitForExpression(
     page,
     "document.querySelector('[data-parent-pickup-credential]')",
@@ -317,6 +362,21 @@ test("invited parent reads approved pickup data, creates an authorization and hi
     43,
   );
 
+  await clickPickupControl(page, "[data-parent-pickup-delegate]");
+  await waitForExpression(page, "document.querySelector('[name=delegateName]') && !document.querySelector('[data-parent-pickup-credential]')", "切换为临时代接应隐藏旧凭证。");
+  for (const [name, value] of [
+    ["delegateName", "模拟代接甲"], ["delegateRelation", "亲属"],
+    ["startDate", today], ["startTime", "00:00"], ["endTime", "23:59"],
+  ]) await setField(page, `[name="${name}"]`, value);
+  assert.equal(await evaluate(page, "document.querySelector('[name=endDate]') === null"), true);
+  await clickPickupControl(page, "[data-parent-pickup-form] button[type=submit]");
+  await waitForExpression(page, "document.querySelector('[data-pickup-recipient=delegate][data-pickup-status=DRAFT]')?.innerText.includes('模拟代接甲（亲属）')", "确认前必须能看到代接信息。");
+  await clickParentControl(page, "[data-pickup-recipient=delegate] [data-parent-pickup-action=activate]");
+  await waitForExpression(page, "document.querySelector('[data-pickup-recipient=delegate][data-pickup-status=ACTIVE]')", "确认临时代接后应显示可管理的授权。");
+  await clickParentControl(page, "[data-pickup-recipient=delegate] [data-parent-pickup-action=credential]");
+  await waitForExpression(page, "document.querySelector('[data-parent-pickup-credential] svg path') && document.querySelector('[data-parent-pickup-credential]')?.innerText.includes('私聊')", "临时代接凭证须注明仅限私聊发送。");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 900, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await evaluate(page, "document.documentElement.scrollWidth <= innerWidth && document.querySelector('[data-parent-pickup-credential] svg').getBoundingClientRect().width >= 150"), "窄屏二维码应清晰且不溢出。");
   const cookies = await page.send("Network.getAllCookies");
   const session = cookies.cookies.find((cookie) => cookie.name === "student_care_session");
   assert.ok(session?.httpOnly);

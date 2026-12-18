@@ -39,7 +39,7 @@ test("parent pickup page manages approved-child authorizations and displays an e
   assert.match(page, /Taro\.showModal/u);
   assert.doesNotMatch(
     page,
-    /setStorageSync|setStorage\s*\(|credential=.*url|console\.(?:log|error)/u,
+    /setStorageSync|setStorage\s*\(|setClipboardData|credential=.*url|console\.(?:log|error)/u,
   );
 });
 
@@ -145,6 +145,7 @@ function mountPickup({
     writes = [],
     modals = [],
     scans = [],
+    ticks = new Set(),
     timers = new Map();
   const tokenFor = (c) => ({
     accessToken: c.repeat(48),
@@ -194,6 +195,7 @@ function mountPickup({
         account,
         path,
         body: options.data,
+        contract: options.headers["x-pickup-contract"],
         reply: (value, statusCode = 200) => queued.resolve({ statusCode, data: { data: value } }),
       });
       return queued.promise;
@@ -287,6 +289,8 @@ function mountPickup({
       assert.ok(Object.hasOwn(modules, name), name);
       return modules[name];
     },
+    setInterval(fn) { ticks.add(fn); return fn; },
+    clearInterval(fn) { ticks.delete(fn); },
     setTimeout(fn) {
       const key = ++nextTimer;
       timers.set(key, fn);
@@ -324,7 +328,8 @@ function mountPickup({
     writes,
     modals,
     scans,
-    control: (type) => nodes(tree).find((n) => n.type === type),
+    ticks,
+    control: (type, index = 0) => nodes(tree).filter((n) => n.type === type)[index],
     async flush() {
       await settle();
       render();
@@ -455,8 +460,12 @@ test("hide clears an issued QR, reentry loads the new parent, and unload discard
   assert.ok(p.canvas());
   assert.equal(p.draws(), 1);
   assert.equal(p.timers.size, 1);
+  p.click("查看手输码");
+  p.render();
+  assert.ok(p.text().includes(credential().credential));
   p.events.hide?.();
   p.render();
+  assert.ok(!p.text().includes(credential().credential));
   assert.equal(p.canvas(), false);
   assert.equal(p.timers.size, 0);
   await p.switchAccount();
@@ -497,6 +506,161 @@ test("expiry clears the QR and a denied refresh cannot leave the previous code a
   assert.equal(p.canvas(), false);
   assert.equal(p.timers.size, 0);
   assert.doesNotMatch(p.text(), /合成接送孩子A/u);
+});
+
+test("本人一键生成动态码，切换孩子清除旧码，离开时忽略迟到的回执", async () => {
+  const p = mountPickup();
+  await settle();
+  const data = projection("A", "ACTIVE");
+  data.bindings.push(projection("B", "ACTIVE").bindings[0]);
+  assert.equal(p.reads[0].contract, "3");
+  p.reads[0].reply(data);
+  await p.flush();
+  const issue = "本人接送，生成二维码";
+  p.click(issue);
+  p.click(issue);
+  assert.equal(p.writes.length, 1);
+  assert.equal(p.writes[0].path, "/parent/pickup/self-credential");
+  assert.deepEqual({ ...p.writes[0].body }, { bindingId: uuid(100) });
+  p.writes[0].reply(credential());
+  await p.flush();
+  assert.ok(p.canvas());
+  assert.equal(p.draws(), 1);
+  assert.equal(p.ticks.size, 1);
+  assert.match(p.text(), /剩余\s*\d+\s*秒/u);
+  assert.ok(!p.text().includes(credential().credential));
+  p.click("查看手输码");
+  p.render();
+  assert.ok(p.text().includes(credential().credential));
+  const oldChildButton = p.button("重新生成本人二维码");
+  p.control("Picker").props.onChange({ detail: { value: 1 } });
+  p.render();
+  assert.equal(p.canvas(), false);
+  assert.equal(p.ticks.size, 0);
+  assert.equal(p.timers.size, 0);
+  assert.ok(!p.text().includes(credential().credential));
+  oldChildButton.props.onClick();
+  assert.equal(p.writes.length, 1);
+  p.click(issue);
+  assert.equal(p.writes[1].body.bindingId, uuid(200));
+  p.events.hide();
+  p.writes[1].reply(credential());
+  await p.flush();
+  assert.equal(p.canvas(), false);
+  assert.equal(p.draws(), 1);
+});
+
+test("手输码按需展示，收起不重画，重新签发后默认隐藏，过期同步清除", async () => {
+  const p = mountPickup();
+  await p.finishRead();
+  p.click("本人接送，生成二维码");
+  const first = credential();
+  p.writes[0].reply(first);
+  await p.flush();
+  assert.ok(!p.text().includes(first.credential));
+  const old = p.button("查看手输码");
+  p.click("查看手输码");
+  p.render();
+  assert.ok(p.text().includes(first.credential));
+  p.click("收起手输码");
+  p.render();
+  assert.ok(!p.text().includes(first.credential));
+  assert.equal(p.draws(), 1);
+  p.click("查看手输码");
+  p.render();
+  p.click("重新生成本人二维码");
+  p.render();
+  assert.ok(!p.text().includes(first.credential));
+  const next = { ...credential(), credential: "Y".repeat(43) };
+  p.writes[1].reply(next);
+  await p.flush();
+  assert.ok(p.canvas());
+  assert.ok(!p.text().includes(next.credential));
+  old.props.onClick();
+  p.render();
+  assert.ok(!p.text().includes(next.credential));
+  p.click("查看手输码");
+  p.render();
+  assert.ok(p.text().includes(next.credential));
+  assert.equal(p.draws(), 2);
+  [...p.timers.values()][0]();
+  p.render();
+  assert.equal(p.canvas(), false);
+  assert.ok(!p.text().includes(next.credential));
+  assert.ok(!p.button("查看手输码"));
+});
+
+test("重新出码时立即移除旧码，过期回执不能重新显示二维码", async () => {
+  const p = mountPickup();
+  await p.finishRead();
+  p.click("本人接送，生成二维码");
+  p.writes[0].reply(credential());
+  await p.flush();
+  assert.ok(p.canvas());
+  p.click("重新生成本人二维码");
+  p.render();
+  assert.equal(p.canvas(), false);
+  assert.equal(p.ticks.size, 0);
+  p.writes[1].reply({ ...credential(), expiresAt: "2001-01-01T00:00:00Z" });
+  await p.flush();
+  assert.equal(p.canvas(), false);
+  assert.match(p.text(), /已过期/u);
+});
+
+test("临时代接核对姓名、关系后保存，当日授权启用才出码，撤销清除", async () => {
+  const p = mountPickup();
+  await p.finishRead();
+  p.click("委托他人接送");
+  p.render();
+  assert.ok(!p.button("保存接送安排"));
+  assert.equal(p.control("Picker", 1).props.mode, "date");
+  p.click("保存临时授权");
+  await p.flush();
+  assert.equal(p.writes.length, 0);
+  assert.match(p.text(), /请填写代接人姓名/u);
+  p.control("Input").props.onInput({ detail: { value: "合成代接人" } });
+  p.control("Input", 1).props.onInput({ detail: { value: "亲属" } });
+  p.control("Picker", 1).props.onChange({ detail: { value: new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10) } });
+  p.render();
+  p.click("保存临时授权");
+  const input = p.writes[0].body;
+  assert.equal(input.recipient, "delegate");
+  assert.equal(input.delegateName, "合成代接人");
+  assert.equal(input.delegateRelation, "亲属");
+  assert.equal(input.type, "TEMPORARY");
+  assert.equal(input.startDate, input.endDate);
+  assert.equal(input.bindingId, uuid(100));
+  async function finish(status) {
+    const data = projection("A", status);
+    Object.assign(data.authorizations[0], {recipient: "delegate", recipientLabel: "临时代接 · 合成代接人（亲属）"});
+    p.writes.at(-1).reply(data.authorizations[0]);
+    await settle();
+    p.reads.at(-1).reply(data);
+    await p.flush();
+  }
+  await finish("DRAFT");
+  assert.ok(!p.button("生成接送二维码"));
+  p.click("启用授权");
+  p.modals.at(-1).resolve({confirm: true});
+  await settle();
+  await finish("ACTIVE");
+  p.click("生成接送二维码");
+  assert.equal(p.writes.at(-1).path, "/parent/pickup/authorizations/" + uuid(102) + "/credential");
+  p.writes.at(-1).reply(credential());
+  await p.flush();
+  assert.ok(p.canvas());
+  assert.match(p.text(), /私聊.*指定代接人/u);
+  assert.ok(!p.text().includes(credential().credential));
+  p.click("查看手输码");
+  p.render();
+  assert.ok(p.text().includes(credential().credential));
+  p.click("撤销授权");
+  p.modals.at(-1).resolve({confirm: true});
+  await settle();
+  await finish("REVOKED");
+  assert.ok(!p.text().includes(credential().credential));
+  assert.equal(p.canvas(), false);
+  assert.ok(!p.button("生成接送二维码"));
 });
 
 test("current parent creates, enables and revokes a draft through the page, with one write per confirmation", async () => {
@@ -561,6 +725,17 @@ function enterCode(p, code) {
   p.control("Input").props.onInput({ detail: { value: code } });
   p.render();
 }
+test("老师核验临时代接时可见姓名、关系，必须逐项核对", async () => {
+  const p = await staffReady();
+  enterCode(p, syntheticCode("D"));
+  p.click("查询接送信息");
+  assert.equal(p.writes[0].contract, "2");
+  p.writes[0].reply({ ...staffLabels("甲"), recipientLabel: "临时代接 · 合成代接人（亲属）" });
+  await p.flush();
+  assert.match(p.text(), /合成代接人（亲属）/u);
+  assert.match(p.text(), /姓名和关系/u);
+  for (const key of allChecked) checkRow(p, key, false);
+});
 function checkRow(p, key, checked) {
   const label = checkLabels[key];
   const state = checked ? "已核对" : "待核对";
@@ -930,7 +1105,7 @@ test("missing recipient and legacy records never permit creating, activating or 
     p.reads.at(-1).reply(source);
     await p.flush();
     assert.match(p.text(), /联系校区/u);
-    for (const label of ["保存接送安排", "启用授权", "生成接送二维码"]) {
+    for (const label of ["本人接送，生成二维码", "委托他人接送", "保存接送安排", "启用授权", "生成接送二维码"]) {
       const btn = p.button(label);
       assert.ok(!btn || btn.props.disabled);
     }

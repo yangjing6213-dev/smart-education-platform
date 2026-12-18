@@ -40,7 +40,7 @@ async function request(path: string, credential: string, checks?: Checks): Promi
     if (response.status === 401 || response.status === 403)
       throw new Error("当前账号没有接送核验权限，请重新登录或联系机构管理员。");
     if (response.status === 409 || code === "STATE_CONFLICT")
-      throw new Error("核验未完成。请确认凭证未过期、未使用且现场信息一致，再让家长重新出示凭证。");
+      throw new Error("核验未完成。请确认凭证未过期、未使用且现场信息一致，再让接送人出示有效凭证。");
     throw new Error("接送核验暂时不可用，请稍后重试。");
   }
   if (!record(payload) || !record(payload.data))
@@ -75,7 +75,7 @@ export function StaffPickupPanel() {
   const [credential, setCredential] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [checks, setChecks] = useState<Checks>(noChecks);
-  const [message, setMessage] = useState("请输入家长当前展示的一次性接送凭证。");
+  const [message, setMessage] = useState("请输入接送人当前展示的一次性接送凭证。");
   const requestActive = useRef(false);
   const busy = state === "PREVIEWING" || state === "CONFIRMING";
   const allChecked = checks.student && checks.recipient && checks.authorization;
@@ -90,14 +90,14 @@ export function StaffPickupPanel() {
 
   function updateCredential(value: string) {
     if (requestActive.current) return;
-    reset("IDLE", "请核对家长当前展示的凭证。", value.replace(/\s/gu, ""));
+    reset("IDLE", "请核对接送人当前展示的凭证。", value.replace(/\s/gu, ""));
   }
 
   useEffect(() => {
     if (state !== "READY" || !preview) return;
     const expire = () => {
       if (!requestActive.current && preview.expiresAt <= Date.now())
-        reset("ERROR", "凭证已过期，请让家长重新出示后核对。");
+        reset("ERROR", "凭证已过期，请让家长重新生成后核对。");
     };
     const timer = window.setTimeout(expire, Math.max(0, preview.expiresAt - Date.now()) + 1);
     document.addEventListener("visibilitychange", expire);
@@ -167,14 +167,14 @@ export function StaffPickupPanel() {
       <div className={styles.heading}>
         <div>
           <h2 id="staff-pickup-title">核对后确认离校</h2>
-          <p>只接受家长当前有效的凭证。核验成功后，同一凭证不能重复使用。</p>
+          <p>请输入家长本人或临时代接人出示的手输码。核验成功后此码失效。</p>
         </div>
       </div>
 
       {state !== "DONE" ? (
         <form className={styles.form} onSubmit={previewCredential}>
           <label className={styles.field} htmlFor="staff-pickup-credential">
-            家长展示的接送凭证
+            接送人展示的手输码
             <input
               autoComplete="off"
               data-staff-pickup-credential
@@ -220,6 +220,11 @@ export function StaffPickupPanel() {
               <dd>{preview.recipientLabel}</dd>
             </div>
           </dl>
+          {preview.recipientLabel.startsWith("临时代接") && (
+            <p className={styles.note} data-staff-pickup-delegate>
+              请当面核对代接人姓名和与孩子的关系。如有不符，暂停交接并联系家长核实。
+            </p>
+          )}
           {state === "READY" ? (
             <fieldset className={styles.checks}>
               <legend>逐项确认后才能完成核验</legend>
@@ -285,7 +290,7 @@ export function StaffPickupPanel() {
             onClick={() => {
               setState("IDLE");
               setPreview(null);
-              setMessage("请输入家长当前展示的一次性接送凭证。");
+              setMessage("请输入接送人当前展示的一次性接送凭证。");
             }}
             type="button"
           >

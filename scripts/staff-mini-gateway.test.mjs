@@ -52,3 +52,14 @@ test("teacher routes require sessions and exact method and path", () => {
   assert.equal(policy("POST","/parent/care-records/"+uuid+"/photo"),"");
   assert.equal(policy("GET","/staff/supply-requests/"+uuid+"/edit?format=supply-v2"),"");
 });
+
+test("pickup self issuance is session-only and list v3 leaves staff preview unchanged", () => {
+  const issue = "/parent/pickup/self-credential";
+  assert.equal(policy("POST",issue),"session");
+  for (const verb of ["GET","PATCH","PUT","DELETE"]) assert.equal(policy(verb,issue),"");
+  for (const suffix of ["?bindingId=other","/","/extra"]) assert.equal(policy("POST",issue+suffix),"");
+  for (const version of ["2","3"]) assert.equal(lookup("$trial_mini_pickup_contract","GET:/parent/pickup:"+version),version);
+  assert.equal(lookup("$trial_mini_pickup_contract","GET:/parent/pickup:4"),"");
+  assert.equal(lookup("$trial_mini_pickup_contract","POST:/staff/pickup/credentials/preview:2"),"2");
+  assert.equal(lookup("$trial_mini_pickup_contract","POST:/staff/pickup/credentials/preview:3"),"");
+});

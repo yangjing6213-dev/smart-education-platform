@@ -265,22 +265,58 @@ test("pickup credential endpoints use trusted parent and staff scopes", async ()
   assert.equal(calls.length, 3);
 });
 
-test("pickup projects compatible data for older clients and keeps v2 fields for opted-in clients", async () => {
+test("self credentials accept only a trusted parent scope and no query", async () => {
+  const calls: unknown[] = [];
+  const service = {
+    issueSelfCredential: async (context: unknown, value: unknown) => {
+      calls.push({ context, value });
+      return { credential: "synthetic-only", expiresAt: "2026-12-18T03:05:00.000Z" };
+    },
+  } as unknown as ParentPickupOperations;
+  const body = { bindingId: "00000000-0000-4000-8000-000000000005" };
+  for (const [auth, req, status] of [
+    [undefined, request(), 401],
+    [trustedAuth([CAMPUS_ID], ["attendance:write"]), request(), 403],
+    [trustedAuth(), request({ version: 1 }), 400],
+    [trustedAuth(), request({}, { "x-campus-id": CAMPUS_ID }), 400],
+    [trustedAuth(), request(), 200],
+  ] as const) {
+    const reply = response();
+    await controller(auth, service).issueSelfCredential(body, req, reply);
+    assert.equal(reply.statusCode, status);
+  }
+  assert.deepEqual(calls, [{
+    context: {
+      actorId: ACTOR_ID, tenantId: TENANT_ID, campusId: CAMPUS_ID,
+      capabilities: ["binding:read", "binding:apply"],
+    },
+    value: body,
+  }]);
+});
+
+test("pickup projects compatible data and opts into temporary delegates only for v3", async () => {
   const legacyBinding = { id: ACTOR_ID, version: 1, studentId: ACTOR_ID, studentLabel: "合成学生", classLabel: "合成班级", status: "APPROVED" };
   const binding = { ...legacyBinding, recipientLabel: "合成监护人" };
   const legacy = { recipient: "pickup-alpha", currentlyValid: false };
   const current = { recipient: "guardian-self", currentlyValid: true };
+  const delegate = { recipient: "delegate", currentlyValid: true };
   const records = [{ recipient: "已核准监护人本人" }];
+  const delegatedRecords = [...records, { recipient: "临时代接 · 模拟乙（亲属）" }];
   const preview = { studentLabel: "合成学生", classLabel: "合成班级", recipientLabel: binding.recipientLabel };
   const expiresAt = "2026-12-13T01:05:00.000Z";
   const service = {
-    list: async () => ({ bindings: [binding], authorizations: [legacy, current], records }),
+    list: async (_context: unknown, includeDelegates: boolean) => ({
+      bindings: [binding],
+      authorizations: includeDelegates ? [legacy, current, delegate] : [legacy, current],
+      records: includeDelegates ? delegatedRecords : records,
+    }),
     previewCredential: async () => ({ ...preview, expiresAt }),
   } as unknown as ParentPickupOperations;
   const parent = controller(trustedAuth(), service);
   const staff = controller(trustedAuth([CAMPUS_ID], ["attendance:write"]), service);
-  for (const optIn of [false, true]) {
-    const req = request({}, optIn ? { "x-pickup-contract": "2" } : {});
+  for (const version of ["", "2", "3", "unknown"]) {
+    const optIn = version === "2" || version === "3";
+    const req = request({}, version ? { "x-pickup-contract": version } : {});
     const list = response(), check = response();
     await parent.parentPickup(req, list);
     await staff.previewCredential({}, req, check);
@@ -288,8 +324,8 @@ test("pickup projects compatible data for older clients and keeps v2 fields for 
     assert.equal(check.statusCode, 200);
     assert.deepEqual((list.body as { data: unknown }).data, {
       bindings: [optIn ? binding : legacyBinding],
-      authorizations: optIn ? [legacy, current] : [legacy],
-      records,
+      authorizations: version === "3" ? [legacy, current, delegate] : optIn ? [legacy, current] : [legacy],
+      records: version === "3" ? delegatedRecords : records,
     });
     assert.deepEqual((check.body as { data: unknown }).data, optIn ? { ...preview, expiresAt } : preview);
   }

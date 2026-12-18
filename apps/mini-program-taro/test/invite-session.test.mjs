@@ -1177,7 +1177,7 @@ test("only pickup reads request the guardian and credential expiry fields", asyn
   await session.restore();
   await session.getAuthenticated("/parent/pickup");
   await session.getAuthenticated("/parent/notices");
-  assert.deepEqual(versions, [undefined, "2", undefined]);
+  assert.deepEqual(versions, [undefined, "3", undefined]);
 });
 
 test("成长记录与物资请求只能使用对应版本的精确路径", async()=>{

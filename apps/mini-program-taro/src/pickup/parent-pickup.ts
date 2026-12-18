@@ -20,7 +20,7 @@ export type PickupAuthorization = {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly classLabel: string;
-  readonly recipient: "guardian-self" | "pickup-alpha" | "pickup-beta";
+  readonly recipient: "guardian-self" | "delegate" | "pickup-alpha" | "pickup-beta";
   readonly recipientLabel: string;
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
@@ -47,13 +47,16 @@ export type ParentPickupProjection = {
 
 export type ParentPickupInput = {
   readonly bindingId: string;
-  readonly recipient: "guardian-self";
-  readonly type: PickupAuthorization["type"];
   readonly startDate: string;
   readonly endDate: string;
   readonly startTime: string;
   readonly endTime: string;
-};
+} & (
+  | { readonly recipient: "guardian-self"; readonly type: PickupAuthorization["type"] }
+  | { readonly recipient: "delegate"; readonly type: "TEMPORARY"; readonly delegateName: string; readonly delegateRelation: string }
+);
+
+export class PickupInputError extends Error {}
 
 export type PickupCredential = { readonly credential: string; readonly expiresAt: string };
 export type StaffPickupPreview = {
@@ -181,7 +184,11 @@ function parseAuthorization(value: unknown): PickupAuthorization {
     !validId(item.studentId) ||
     !validLabel(item.studentLabel) ||
     !validLabel(item.classLabel) ||
-    !(item.recipient === "guardian-self" || item.recipient === "pickup-alpha" || item.recipient === "pickup-beta") ||
+    !(item.recipient === "guardian-self" || item.recipient === "delegate" || item.recipient === "pickup-alpha" || item.recipient === "pickup-beta") ||
+    (item.recipient === "delegate" && (
+      item.type !== "TEMPORARY" || item.startTime === item.endTime ||
+      !validLabel(item.recipientLabel) || !item.recipientLabel.startsWith("临时代接")
+    )) ||
     !validLabel(item.recipientLabel) ||
     !["REGULAR", "TEMPORARY"].includes(String(item.type)) ||
     !validDate(item.startDate) ||
@@ -262,14 +269,18 @@ function parseCredential(value: unknown): string {
   return value;
 }
 
-function parseCredentialResponse(value: unknown, id: string, version: number): PickupCredential {
+function parseCredentialResponse(value: unknown, expected?: { id: string; version: number }): PickupCredential {
   const item = requireObject(value, ["authorizationId", "authorizationVersion", "credential", "expiresAt"], "接送凭证信息格式不正确。");
-  if (!validId(item.authorizationId) || item.authorizationId !== id ||
-    !validVersion(item.authorizationVersion) || item.authorizationVersion !== version ||
-    !CREDENTIAL.test(String(item.credential)) || !validTimestamp(item.expiresAt)) {
+  if (!validId(item.authorizationId) || !validVersion(item.authorizationVersion) ||
+    (expected && (item.authorizationId !== expected.id || item.authorizationVersion !== expected.version)) ||
+    typeof item.credential !== "string" || !CREDENTIAL.test(item.credential) || !validTimestamp(item.expiresAt)) {
     throw new Error("接送凭证信息格式不正确。");
   }
-  return { credential: item.credential as string, expiresAt: item.expiresAt };
+  return { credential: item.credential, expiresAt: item.expiresAt };
+}
+
+export function isDelegateLabel(label: string): boolean {
+  return /^临时代接 · .+（.+）$/u.test(label);
 }
 
 function parseStaffPreview(value: unknown): StaffPickupPreview {
@@ -282,6 +293,7 @@ function parseStaffPreview(value: unknown): StaffPickupPreview {
     !validLabel(item.studentLabel) ||
     !validLabel(item.classLabel) ||
     !validLabel(item.recipientLabel) ||
+    (item.recipientLabel.startsWith("临时代接") && !isDelegateLabel(item.recipientLabel)) ||
     !validTimestamp(item.expiresAt)
   ) {
     throw new Error("接送核验信息格式不正确。");
@@ -311,6 +323,7 @@ function validateInput(input: ParentPickupInput): ParentPickupInput {
       "endDate",
       "startTime",
       "endTime",
+      ...(input.recipient === "delegate" ? ["delegateName", "delegateRelation"] : []),
     ])
   ) {
     throw new Error("请完善接送授权信息。");
@@ -319,7 +332,7 @@ function validateInput(input: ParentPickupInput): ParentPickupInput {
   const end = Date.parse(`${input.endDate}T00:00:00.000Z`);
   if (
     !validId(input.bindingId) ||
-    input.recipient !== "guardian-self" ||
+    (input.recipient !== "guardian-self" && input.recipient !== "delegate") ||
     !["REGULAR", "TEMPORARY"].includes(input.type) ||
     !validDate(input.startDate) ||
     !validDate(input.endDate) ||
@@ -330,7 +343,22 @@ function validateInput(input: ParentPickupInput): ParentPickupInput {
     input.startTime > input.endTime ||
     (input.type === "TEMPORARY" && input.startDate !== input.endDate)
   )
-    throw new Error("接送授权时间范围不正确。");
+    throw new PickupInputError("请检查接送日期和起止时间。");
+  if (input.recipient === "delegate") {
+    const name = typeof input.delegateName === "string" ? input.delegateName.trim() : "";
+    const relation = typeof input.delegateRelation === "string" ? input.delegateRelation.trim() : "";
+    if (!/^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z· ]{0,18}[\p{Script=Han}A-Za-z]$/u.test(name))
+      throw new PickupInputError("请填写代接人姓名，限 2 至 20 个汉字或字母，中间可用空格或间隔点。");
+    if (!/^[\p{Script=Han}A-Za-z]{2,10}$/u.test(relation))
+      throw new PickupInputError("请填写代接人与孩子的关系，限 2 至 10 个汉字或字母。");
+    const now = new Date(Date.now() + 8 * 3600000).toISOString();
+    const today = now.slice(0, 10);
+    if (input.type !== "TEMPORARY" || input.startTime >= input.endTime ||
+        input.startDate < today || start - Date.parse(today) > 90 * 86400000 ||
+        (input.startDate === today && input.endTime < now.slice(11, 16)))
+      throw new PickupInputError("请选择今天或未来 90 天内尚未结束的同日时段，结束时间需晚于开始时间。");
+    return { ...input, delegateName: name, delegateRelation: relation };
+  }
   return { ...input };
 }
 
@@ -370,6 +398,11 @@ export async function revokeParentPickupAuthorization(
   return parseAuthorization(await post(`/parent/pickup/authorizations/${id}/revoke`, { version }));
 }
 
+export async function issueSelfPickupCredential(post: AuthenticatedPost, bindingId: string): Promise<PickupCredential> {
+  if (!validId(bindingId)) throw new PickupInputError("请先选择已关联的孩子。");
+  return parseCredentialResponse(await post("/parent/pickup/self-credential", { bindingId }));
+}
+
 export async function issueParentPickupCredential(
   post: AuthenticatedPost,
   id: string,
@@ -378,8 +411,7 @@ export async function issueParentPickupCredential(
   validateActionTarget(id, version);
   return parseCredentialResponse(
     await post(`/parent/pickup/authorizations/${id}/credential`, { version }),
-    id,
-    version,
+    { id, version },
   );
 }
 

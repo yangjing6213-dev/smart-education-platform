@@ -42,6 +42,8 @@ export type PickupAuthorizationMinAggregateOutputType = {
   guardianRelationshipId: string | null
   guardianUserId: string | null
   authorizedPartyRef: $Enums.PickupRecipient | null
+  delegateName: string | null
+  delegateRelation: string | null
   type: $Enums.PickupAuthorizationType | null
   startDate: Date | null
   endDate: Date | null
@@ -63,6 +65,8 @@ export type PickupAuthorizationMaxAggregateOutputType = {
   guardianRelationshipId: string | null
   guardianUserId: string | null
   authorizedPartyRef: $Enums.PickupRecipient | null
+  delegateName: string | null
+  delegateRelation: string | null
   type: $Enums.PickupAuthorizationType | null
   startDate: Date | null
   endDate: Date | null
@@ -84,6 +88,8 @@ export type PickupAuthorizationCountAggregateOutputType = {
   guardianRelationshipId: number
   guardianUserId: number
   authorizedPartyRef: number
+  delegateName: number
+  delegateRelation: number
   type: number
   startDate: number
   endDate: number
@@ -115,6 +121,8 @@ export type PickupAuthorizationMinAggregateInputType = {
   guardianRelationshipId?: true
   guardianUserId?: true
   authorizedPartyRef?: true
+  delegateName?: true
+  delegateRelation?: true
   type?: true
   startDate?: true
   endDate?: true
@@ -136,6 +144,8 @@ export type PickupAuthorizationMaxAggregateInputType = {
   guardianRelationshipId?: true
   guardianUserId?: true
   authorizedPartyRef?: true
+  delegateName?: true
+  delegateRelation?: true
   type?: true
   startDate?: true
   endDate?: true
@@ -157,6 +167,8 @@ export type PickupAuthorizationCountAggregateInputType = {
   guardianRelationshipId?: true
   guardianUserId?: true
   authorizedPartyRef?: true
+  delegateName?: true
+  delegateRelation?: true
   type?: true
   startDate?: true
   endDate?: true
@@ -265,6 +277,8 @@ export type PickupAuthorizationGroupByOutputType = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName: string | null
+  delegateRelation: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date
   endDate: Date
@@ -309,6 +323,8 @@ export type PickupAuthorizationWhereInput = {
   guardianRelationshipId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   guardianUserId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFilter<"PickupAuthorization"> | $Enums.PickupRecipient
+  delegateName?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
+  delegateRelation?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFilter<"PickupAuthorization"> | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
   endDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
@@ -336,6 +352,8 @@ export type PickupAuthorizationOrderByWithRelationInput = {
   guardianRelationshipId?: Prisma.SortOrder
   guardianUserId?: Prisma.SortOrder
   authorizedPartyRef?: Prisma.SortOrder
+  delegateName?: Prisma.SortOrderInput | Prisma.SortOrder
+  delegateRelation?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
@@ -368,6 +386,8 @@ export type PickupAuthorizationWhereUniqueInput = Prisma.AtLeast<{
   guardianRelationshipId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   guardianUserId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFilter<"PickupAuthorization"> | $Enums.PickupRecipient
+  delegateName?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
+  delegateRelation?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFilter<"PickupAuthorization"> | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
   endDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
@@ -395,6 +415,8 @@ export type PickupAuthorizationOrderByWithAggregationInput = {
   guardianRelationshipId?: Prisma.SortOrder
   guardianUserId?: Prisma.SortOrder
   authorizedPartyRef?: Prisma.SortOrder
+  delegateName?: Prisma.SortOrderInput | Prisma.SortOrder
+  delegateRelation?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
@@ -424,6 +446,8 @@ export type PickupAuthorizationScalarWhereWithAggregatesInput = {
   guardianRelationshipId?: Prisma.UuidWithAggregatesFilter<"PickupAuthorization"> | string
   guardianUserId?: Prisma.UuidWithAggregatesFilter<"PickupAuthorization"> | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientWithAggregatesFilter<"PickupAuthorization"> | $Enums.PickupRecipient
+  delegateName?: Prisma.StringNullableWithAggregatesFilter<"PickupAuthorization"> | string | null
+  delegateRelation?: Prisma.StringNullableWithAggregatesFilter<"PickupAuthorization"> | string | null
   type?: Prisma.EnumPickupAuthorizationTypeWithAggregatesFilter<"PickupAuthorization"> | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeWithAggregatesFilter<"PickupAuthorization"> | Date | string
   endDate?: Prisma.DateTimeWithAggregatesFilter<"PickupAuthorization"> | Date | string
@@ -440,6 +464,8 @@ export type PickupAuthorizationScalarWhereWithAggregatesInput = {
 export type PickupAuthorizationCreateInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -465,6 +491,8 @@ export type PickupAuthorizationUncheckedCreateInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -483,6 +511,8 @@ export type PickupAuthorizationUncheckedCreateInput = {
 export type PickupAuthorizationUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -508,6 +538,8 @@ export type PickupAuthorizationUncheckedUpdateInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -531,6 +563,8 @@ export type PickupAuthorizationCreateManyInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -547,6 +581,8 @@ export type PickupAuthorizationCreateManyInput = {
 export type PickupAuthorizationUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -566,6 +602,8 @@ export type PickupAuthorizationUncheckedUpdateManyInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -612,6 +650,8 @@ export type PickupAuthorizationCountOrderByAggregateInput = {
   guardianRelationshipId?: Prisma.SortOrder
   guardianUserId?: Prisma.SortOrder
   authorizedPartyRef?: Prisma.SortOrder
+  delegateName?: Prisma.SortOrder
+  delegateRelation?: Prisma.SortOrder
   type?: Prisma.SortOrder
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
@@ -637,6 +677,8 @@ export type PickupAuthorizationMaxOrderByAggregateInput = {
   guardianRelationshipId?: Prisma.SortOrder
   guardianUserId?: Prisma.SortOrder
   authorizedPartyRef?: Prisma.SortOrder
+  delegateName?: Prisma.SortOrder
+  delegateRelation?: Prisma.SortOrder
   type?: Prisma.SortOrder
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
@@ -658,6 +700,8 @@ export type PickupAuthorizationMinOrderByAggregateInput = {
   guardianRelationshipId?: Prisma.SortOrder
   guardianUserId?: Prisma.SortOrder
   authorizedPartyRef?: Prisma.SortOrder
+  delegateName?: Prisma.SortOrder
+  delegateRelation?: Prisma.SortOrder
   type?: Prisma.SortOrder
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
@@ -891,6 +935,8 @@ export type PickupAuthorizationUpdateOneRequiredWithoutRecordsNestedInput = {
 export type PickupAuthorizationCreateWithoutCreatedByInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -913,6 +959,8 @@ export type PickupAuthorizationUncheckedCreateWithoutCreatedByInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -940,6 +988,8 @@ export type PickupAuthorizationCreateManyCreatedByInputEnvelope = {
 export type PickupAuthorizationCreateWithoutUpdatedByInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -962,6 +1012,8 @@ export type PickupAuthorizationUncheckedCreateWithoutUpdatedByInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1013,6 +1065,8 @@ export type PickupAuthorizationScalarWhereInput = {
   guardianRelationshipId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   guardianUserId?: Prisma.UuidFilter<"PickupAuthorization"> | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFilter<"PickupAuthorization"> | $Enums.PickupRecipient
+  delegateName?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
+  delegateRelation?: Prisma.StringNullableFilter<"PickupAuthorization"> | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFilter<"PickupAuthorization"> | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
   endDate?: Prisma.DateTimeFilter<"PickupAuthorization"> | Date | string
@@ -1045,6 +1099,8 @@ export type PickupAuthorizationUpdateManyWithWhereWithoutUpdatedByInput = {
 export type PickupAuthorizationCreateWithoutStudentInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1066,6 +1122,8 @@ export type PickupAuthorizationUncheckedCreateWithoutStudentInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1110,6 +1168,8 @@ export type PickupAuthorizationUpdateManyWithWhereWithoutStudentInput = {
 export type PickupAuthorizationCreateWithoutGuardianRelationshipInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1129,6 +1189,8 @@ export type PickupAuthorizationCreateWithoutGuardianRelationshipInput = {
 export type PickupAuthorizationUncheckedCreateWithoutGuardianRelationshipInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1173,6 +1235,8 @@ export type PickupAuthorizationUpdateManyWithWhereWithoutGuardianRelationshipInp
 export type PickupAuthorizationCreateWithoutCredentialsInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1197,6 +1261,8 @@ export type PickupAuthorizationUncheckedCreateWithoutCredentialsInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1230,6 +1296,8 @@ export type PickupAuthorizationUpdateToOneWithWhereWithoutCredentialsInput = {
 export type PickupAuthorizationUpdateWithoutCredentialsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1254,6 +1322,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutCredentialsInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1271,6 +1341,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutCredentialsInput = {
 export type PickupAuthorizationCreateWithoutRecordsInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1295,6 +1367,8 @@ export type PickupAuthorizationUncheckedCreateWithoutRecordsInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1328,6 +1402,8 @@ export type PickupAuthorizationUpdateToOneWithWhereWithoutRecordsInput = {
 export type PickupAuthorizationUpdateWithoutRecordsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1352,6 +1428,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutRecordsInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1372,6 +1450,8 @@ export type PickupAuthorizationCreateManyCreatedByInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1390,6 +1470,8 @@ export type PickupAuthorizationCreateManyUpdatedByInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1405,6 +1487,8 @@ export type PickupAuthorizationCreateManyUpdatedByInput = {
 export type PickupAuthorizationUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1427,6 +1511,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutCreatedByInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1447,6 +1533,8 @@ export type PickupAuthorizationUncheckedUpdateManyWithoutCreatedByInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1462,6 +1550,8 @@ export type PickupAuthorizationUncheckedUpdateManyWithoutCreatedByInput = {
 export type PickupAuthorizationUpdateWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1484,6 +1574,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutUpdatedByInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1504,6 +1596,8 @@ export type PickupAuthorizationUncheckedUpdateManyWithoutUpdatedByInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1521,6 +1615,8 @@ export type PickupAuthorizationCreateManyStudentInput = {
   guardianRelationshipId: string
   guardianUserId: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1537,6 +1633,8 @@ export type PickupAuthorizationCreateManyStudentInput = {
 export type PickupAuthorizationUpdateWithoutStudentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1558,6 +1656,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutStudentInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1578,6 +1678,8 @@ export type PickupAuthorizationUncheckedUpdateManyWithoutStudentInput = {
   guardianRelationshipId?: Prisma.StringFieldUpdateOperationsInput | string
   guardianUserId?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1594,6 +1696,8 @@ export type PickupAuthorizationUncheckedUpdateManyWithoutStudentInput = {
 export type PickupAuthorizationCreateManyGuardianRelationshipInput = {
   id?: string
   authorizedPartyRef: $Enums.PickupRecipient
+  delegateName?: string | null
+  delegateRelation?: string | null
   type: $Enums.PickupAuthorizationType
   startDate: Date | string
   endDate: Date | string
@@ -1610,6 +1714,8 @@ export type PickupAuthorizationCreateManyGuardianRelationshipInput = {
 export type PickupAuthorizationUpdateWithoutGuardianRelationshipInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1629,6 +1735,8 @@ export type PickupAuthorizationUpdateWithoutGuardianRelationshipInput = {
 export type PickupAuthorizationUncheckedUpdateWithoutGuardianRelationshipInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1647,6 +1755,8 @@ export type PickupAuthorizationUncheckedUpdateWithoutGuardianRelationshipInput =
 export type PickupAuthorizationUncheckedUpdateManyWithoutGuardianRelationshipInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   authorizedPartyRef?: Prisma.EnumPickupRecipientFieldUpdateOperationsInput | $Enums.PickupRecipient
+  delegateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  delegateRelation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumPickupAuthorizationTypeFieldUpdateOperationsInput | $Enums.PickupAuthorizationType
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1708,6 +1818,8 @@ export type PickupAuthorizationSelect<ExtArgs extends runtime.Types.Extensions.I
   guardianRelationshipId?: boolean
   guardianUserId?: boolean
   authorizedPartyRef?: boolean
+  delegateName?: boolean
+  delegateRelation?: boolean
   type?: boolean
   startDate?: boolean
   endDate?: boolean
@@ -1736,6 +1848,8 @@ export type PickupAuthorizationSelectCreateManyAndReturn<ExtArgs extends runtime
   guardianRelationshipId?: boolean
   guardianUserId?: boolean
   authorizedPartyRef?: boolean
+  delegateName?: boolean
+  delegateRelation?: boolean
   type?: boolean
   startDate?: boolean
   endDate?: boolean
@@ -1761,6 +1875,8 @@ export type PickupAuthorizationSelectUpdateManyAndReturn<ExtArgs extends runtime
   guardianRelationshipId?: boolean
   guardianUserId?: boolean
   authorizedPartyRef?: boolean
+  delegateName?: boolean
+  delegateRelation?: boolean
   type?: boolean
   startDate?: boolean
   endDate?: boolean
@@ -1786,6 +1902,8 @@ export type PickupAuthorizationSelectScalar = {
   guardianRelationshipId?: boolean
   guardianUserId?: boolean
   authorizedPartyRef?: boolean
+  delegateName?: boolean
+  delegateRelation?: boolean
   type?: boolean
   startDate?: boolean
   endDate?: boolean
@@ -1799,7 +1917,7 @@ export type PickupAuthorizationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PickupAuthorizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "studentId" | "guardianRelationshipId" | "guardianUserId" | "authorizedPartyRef" | "type" | "startDate" | "endDate" | "startTime" | "endTime" | "status" | "version" | "createdByMembershipId" | "createdAt" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["pickupAuthorization"]>
+export type PickupAuthorizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "studentId" | "guardianRelationshipId" | "guardianUserId" | "authorizedPartyRef" | "delegateName" | "delegateRelation" | "type" | "startDate" | "endDate" | "startTime" | "endTime" | "status" | "version" | "createdByMembershipId" | "createdAt" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["pickupAuthorization"]>
 export type PickupAuthorizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
   guardianRelationship?: boolean | Prisma.GuardianRelationshipDefaultArgs<ExtArgs>
@@ -1840,6 +1958,8 @@ export type $PickupAuthorizationPayload<ExtArgs extends runtime.Types.Extensions
     guardianRelationshipId: string
     guardianUserId: string
     authorizedPartyRef: $Enums.PickupRecipient
+    delegateName: string | null
+    delegateRelation: string | null
     type: $Enums.PickupAuthorizationType
     startDate: Date
     endDate: Date
@@ -2287,6 +2407,8 @@ export interface PickupAuthorizationFieldRefs {
   readonly guardianRelationshipId: Prisma.FieldRef<"PickupAuthorization", 'String'>
   readonly guardianUserId: Prisma.FieldRef<"PickupAuthorization", 'String'>
   readonly authorizedPartyRef: Prisma.FieldRef<"PickupAuthorization", 'PickupRecipient'>
+  readonly delegateName: Prisma.FieldRef<"PickupAuthorization", 'String'>
+  readonly delegateRelation: Prisma.FieldRef<"PickupAuthorization", 'String'>
   readonly type: Prisma.FieldRef<"PickupAuthorization", 'PickupAuthorizationType'>
   readonly startDate: Prisma.FieldRef<"PickupAuthorization", 'DateTime'>
   readonly endDate: Prisma.FieldRef<"PickupAuthorization", 'DateTime'>

@@ -161,8 +161,9 @@ export class ParentPickupController {
     if (!hasNoQuery(request))
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
     return this.sendOperation(response, requestId, async () => {
-      const list = await this.service.list(access.context);
-      if (request.headers["x-pickup-contract"] === "2") return list;
+      const version = request.headers["x-pickup-contract"];
+      const list = await this.service.list(access.context, version === "3");
+      if (version === "2" || version === "3") return list;
       // Older clients reject unknown binding fields and recipient types.
       return {
         bindings: list.bindings.map(({ id, version, studentId, studentLabel, classLabel, status }) => ({
@@ -172,6 +173,22 @@ export class ParentPickupController {
         records: list.records,
       };
     });
+  }
+
+  @Post("parent/pickup/self-credential")
+  public async issueSelfCredential(
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ) {
+    const requestId = randomUUID();
+    const access = await this.authorize(request);
+    if (!access.ok) return this.sendAccessError(response, requestId, access);
+    if (!hasNoQuery(request))
+      return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
+    return this.sendOperation(response, requestId, () =>
+      this.service.issueSelfCredential(access.context, body),
+    );
   }
 
   @Post("parent/pickup/authorizations")
@@ -257,7 +274,8 @@ export class ParentPickupController {
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
     return this.sendOperation(response, requestId, async () => {
       const preview = await this.service.previewCredential(access.context, body);
-      if (request.headers["x-pickup-contract"] === "2") return preview;
+      const version = request.headers["x-pickup-contract"];
+      if (version === "2" || version === "3") return preview;
       const { studentLabel, classLabel, recipientLabel } = preview;
       return { studentLabel, classLabel, recipientLabel };
     });

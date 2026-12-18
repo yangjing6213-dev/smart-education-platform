@@ -176,7 +176,7 @@ export default function StaffPickupPage() {
       else if (!hasRoleAccess(session, "STAFF")) clear("ERROR", "当前账号没有老师接送核验权限。");
       else {
         display(emptyForm(session));
-        setMessage("扫码读取家长出示的接送凭证；相机不可用时可手动输入。仅显示现场核验所需信息。");
+        setMessage("扫描接送人出示的二维码，相机不可用时可手动输入。仅显示现场核验所需信息。");
         setStatus("READY");
       }
     } catch (error) {
@@ -373,7 +373,7 @@ export default function StaffPickupPage() {
       </View>
 
       <View className="staff-pickup-card">
-        <Text className="staff-pickup-card-title">读取家长凭证</Text>
+        <Text className="staff-pickup-card-title">读取接送凭证</Text>
         <Text className="staff-pickup-message">
           {accountChanged ? "账号信息已变化，请重新确认老师账号。" : message}
         </Text>
@@ -428,6 +428,11 @@ export default function StaffPickupPage() {
           <View className="staff-pickup-preview-row">
             <Text className="staff-pickup-field-label">授权接送人</Text>
             <Text className="staff-pickup-preview-value">{preview.recipientLabel}</Text>
+            <Text className="staff-pickup-muted">
+              {preview.recipientLabel.startsWith("临时代接")
+                ? "请核实代接人的姓名和关系。如有不符，暂停交接并联系监护人。"
+                : "请核实到场人是已授权的监护人本人。"}
+            </Text>
           </View>
           <View className="staff-pickup-checks">
             {checkItems.map(({ key, label }) => {

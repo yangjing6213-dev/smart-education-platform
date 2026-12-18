@@ -1,3 +1,21 @@
+### TX-PICKUP-1218 · 2026-12-18 本人动态接送码与临时委托
+
+基线 4dbf57f98。负责人要求网站及小程序同步，合并 TX-GUIDE-1218。本人一键出码，临时委托仅限指定学生、被委托人和同日时段，核对、作废、重发、离校和跨校区边界保留。旧客户端按旧契约兼容。只用隔离模拟数据，发布前复查迁移、网关、同一候选包的 15 项与开发工具验证。发布沿用现有目标和可回退版本。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/api/src/modules/pickup/prisma-parent-pickup.service.ts、apps/api/src/nest/parent-pickup.controller.ts、apps/api/src/nest/api-tokens.ts、apps/api/test/parent-pickup-controller.test.ts、apps/api/test/prisma-parent-pickup.integration.test.ts、apps/api/prisma/schema.prisma、apps/api/src/generated/prisma/{enums,internal/class,internal/prismaNamespace,internal/prismaNamespaceBrowser,models/PickupAuthorization}.ts、docs/operations/trial-mini-api.nginx.conf。
+- MODIFY apps/user-web/src/app/api-local/[...path]/handler.ts、apps/user-web/src/app/web/parent/pickup/{parent-pickup-panel.tsx,parent-pickup.module.css}、apps/user-web/src/app/web/staff/pickup/{staff-pickup-panel.tsx,staff-pickup.module.css}、apps/user-web/src/local-synthetic/parent-pickup{,.test}.ts、apps/user-web/test/parent-pickup-browser.mjs、tests/e2e/user-web-next-{parent,staff}-pickup.spec.mjs。网页隔离于 tx-pickup-1218-web/student-care。
+- MODIFY apps/mini-program-taro/src/pages/{parent,staff}/pickup/index.{tsx,css}、apps/mini-program-taro/src/pickup/parent-pickup.ts、apps/mini-program-taro/test/pickup-{client,pages}.test.mjs。小程序隔离于 tx-pickup-1218-mini/student-care。
+- MODIFY packages/contracts/src/{website,mini}-usage-guide.ts、docs/user-guides/{website,mini-program}.md。CREATE apps/api/prisma/migrations/202612180004_temporary_pickup/migration.sql、artifacts/tx-pickup-1218/ 下核验脚本、清单及回执、artifacts/txp18*/ 及对应命名构建产物。其他文件实施前追加到本节。
+- CREATE packages/contracts/src/credential-qr.ts，MODIFY apps/mini-program-taro/src/pickup/credential-qr.ts、scripts/staff-mini-gateway.test.mjs。复用既有离线编码器，GET 接送列表启用第 3 版响应，限定新增出码接口。
+- MODIFY docs/operations/trial-web-backend.nginx.conf、packages/contracts/openapi/v1.json、apps/user-web/test/api-local-proxy.test.mjs，必要时 CREATE docs/operations/temporary-pickup-privileges.sql。
+- MODIFY packages/contracts/test/schema.test.ts、apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/test/invite-session.test.mjs，补充接口契约和版本路由回归。
+- CREATE packages/contracts/dist-txp18/ 下的隔离类型及契约单测产物，验证结束后不纳入提交。
+
+### TX-GUIDE-1218 · 网页使用指导
+
+基线 4dbf57f98。按本轮要求移除网页使用指导标题区的「返回工作台」按钮，保留角色导航与指导章节。接送核验仅核对现有操作，不改业务逻辑。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/usage-guide/page.page.tsx、packages/brand-assets/website-usage-guide.tsx、packages/brand-assets/website-usage-guide.css、packages/brand-assets/web-interface.css。
+- CREATE artifacts/tx-guide-return-1218/check.cjs、artifacts/tx-guide-return-1218/result.json。用本地模拟身份检查指导区、章节展开和导航，运行现有指导测试及网页类型检查。无远端变更。
+
 ### TX-STAFF-1218 · 2026-12-18 网站及小程序教师工作、请假与成长记录
 
 负责人本轮八项及小程序同步，网站合并 TX-WEB-1218 及 TX-TEACHER-1218 推送部署。基线 380841593。先按模块列写集，再用隔离模拟数据检查名单自动刷新与在编内容、导航、照片授权隔离、申请审批和消息、双端构建与发布门禁。仅向既有核准目标发布通过验证的内容，正式迁移需单独批准。禁止真实儿童信息、密钥及无关工作树变更。回退至已核对的上一版本，保留数据和其他变更。小程序在隔离工作树 tx-staff-1218/student-care 实施，再按清单整合。

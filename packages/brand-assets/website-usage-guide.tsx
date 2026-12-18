@@ -6,11 +6,9 @@ import "./website-usage-guide.css";
 export async function WebsiteUsageGuide({
   role,
   sections,
-  workbenchHref,
 }: {
   readonly role: UsageGuideRole;
   readonly sections: readonly UsageGuideSection[];
-  readonly workbenchHref?: string;
 }) {
   const screenshotSources = await Promise.all(sections.map(async ({ screenshot }) => {
     if (!screenshot) return null;
@@ -23,7 +21,6 @@ export async function WebsiteUsageGuide({
       <header data-page-hero>
         <h1>使用指导</h1>
         <p>{USAGE_GUIDE_ROLES[role]}的网页操作步骤。展开要办理的事项即可查阅。</p>
-        {workbenchHref ? <a className="usage-guide-return" href={workbenchHref}>返回工作台</a> : null}
       </header>
       <div className="usage-guide-sections">
         {sections.map((section, index) => (

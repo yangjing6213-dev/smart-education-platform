@@ -5156,8 +5156,8 @@
             "name": "x-pickup-contract",
             "in": "header",
             "required": false,
-            "description": "Set to 2 for verified guardian authorizations and preview expiry. Omit for legacy display fields. Authorization checks are unchanged.",
-            "schema": { "type": "string", "enum": ["2"] }
+            "description": "Use 3 to include temporary delegates, 2 for verified guardian pickup, or omit for legacy fields. Authorization checks are unchanged.",
+            "schema": { "type": "string", "enum": ["2", "3"] }
           }
         ],
         "summary": "Read pickup authorizations and completed pickup records",
@@ -5195,7 +5195,7 @@
       "post": {
         "operationId": "createParentPickupAuthorization",
         "summary": "Create a pickup authorization draft",
-        "description": "Requires both binding:read and binding:apply. Identity, membership, tenant, campus, status, and version are server-owned. Only active approved guardian relationships may be used.",
+        "description": "Requires both binding:read and binding:apply. Identity, membership, tenant, campus, status, and version are server-owned. Only active approved guardian relationships may be used. Delegated pickup is temporary, for one child and one time window on the same Beijing calendar day.",
         "x-auth-required": true,
         "x-scope-required": true,
         "x-required-capability": "binding:apply",
@@ -5228,50 +5228,167 @@
           "content": {
             "application/json": {
               "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "bindingId",
+                      "recipient",
+                      "type",
+                      "startDate",
+                      "endDate",
+                      "startTime",
+                      "endTime"
+                    ],
+                    "properties": {
+                      "bindingId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "recipient": {
+                        "type": "string",
+                        "enum": [
+                          "guardian-self"
+                        ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "REGULAR",
+                          "TEMPORARY"
+                        ]
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "endDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "bindingId",
+                      "recipient",
+                      "type",
+                      "startDate",
+                      "endDate",
+                      "startTime",
+                      "endTime",
+                      "delegateName",
+                      "delegateRelation"
+                    ],
+                    "properties": {
+                      "bindingId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "recipient": {
+                        "type": "string",
+                        "enum": [
+                          "delegate"
+                        ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "TEMPORARY"
+                        ]
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "endDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "delegateName": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 20
+                      },
+                      "delegateRelation": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 10
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parent/pickup/self-credential": {
+      "post": {
+        "operationId": "issueGuardianSelfPickupCredential",
+        "summary": "Issue a one-time pickup credential for the bound guardian",
+        "description": "Requires both binding:read and binding:apply for the current guardian and its active campus. Returns the raw one-time value only in this response; the server stores only its SHA-256 digest and expires it within five minutes. Reissuing invalidates the previous unused credential. The server resolves the approved guardian and creates or reuses the daily self authorization in the same transaction.",
+        "x-auth-required": true,
+        "x-scope-required": true,
+        "x-required-capability": "binding:apply",
+        "x-required-capabilities": [
+          "binding:read",
+          "binding:apply"
+        ],
+        "responses": {
+          "200": {
+            "description": "A single-use pickup credential and its expiry."
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenScope"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundScoped"
+          },
+          "409": {
+            "$ref": "#/components/responses/ContentConflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "bindingId",
-                  "recipient",
-                  "type",
-                  "startDate",
-                  "endDate",
-                  "startTime",
-                  "endTime"
+                  "bindingId"
                 ],
                 "properties": {
                   "bindingId": {
                     "type": "string",
                     "format": "uuid"
-                  },
-                  "recipient": {
-                    "type": "string",
-                    "enum": [
-                      "guardian-self"
-                    ]
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "REGULAR",
-                      "TEMPORARY"
-                    ]
-                  },
-                  "startDate": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "endDate": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "startTime": {
-                    "type": "string",
-                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
-                  },
-                  "endTime": {
-                    "type": "string",
-                    "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
                   }
                 }
               }

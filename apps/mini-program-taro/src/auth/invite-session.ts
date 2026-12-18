@@ -298,8 +298,8 @@ export class InviteSession {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (options.data !== undefined) headers["Content-Type"] = options.upload?.contentType ?? "application/json";
     if (options.upload?.headers) Object.assign(headers, options.upload.headers);
-    if ((options.method === "GET" && path === "/parent/pickup") ||
-        (options.method === "POST" && path === "/staff/pickup/credentials/preview")) {
+    if (options.method === "GET" && path === "/parent/pickup") headers["x-pickup-contract"] = "3";
+    if (options.method === "POST" && path === "/staff/pickup/credentials/preview") {
       headers["x-pickup-contract"] = "2";
     }
     if (options.method === "GET" && path === "/parent/learning") headers["x-contact-receipts"] = "1";

@@ -413,7 +413,7 @@
 [data-tongxin-web] :is(
   button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"],
   a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
-  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a[download],
   :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
   [data-welcome-entry], .text-link, .site-navigation a, .admin-nav-link, :where(nav[aria-label="老师任务"]) > a, summary
 ) {
@@ -428,7 +428,7 @@
   button:not(:where([data-status], .menu-toggle, .nav-toggle, .drawer-backdrop, main:has(> video) > button, .website-breadcrumb button, .admin-nav-group h2 button,
     .website-inbox-trigger, .choice-tools-trigger, .choice-tools-row button, [class*="_control__"], [class*="cardHeader"], [class*="__result"])),
   a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
-  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a[download],
   :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
   input[type="submit"], input[type="button"], input[type="reset"]
 ) {
@@ -450,7 +450,7 @@
 }
 
 [data-tongxin-web] :is(a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
-  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a.usage-guide-return, a[download],
+  a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a[download],
   :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a):not([hidden]) {
   display: inline-flex;
   align-items: center;

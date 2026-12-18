@@ -9,14 +9,6 @@
   color: #173b2d;
 }
 
-.usage-guide-reader .usage-guide-return {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  color: #285939;
-  text-underline-offset: 0.2em;
-}
-
 .usage-guide-sections {
   border-radius: var(--tongxin-card-radius);
   background: #fff;

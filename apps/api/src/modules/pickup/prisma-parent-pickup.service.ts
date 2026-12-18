@@ -12,13 +12,15 @@ import type {
 type Database = PrismaClient | Prisma.TransactionClient;
 type PickupInput = {
   readonly bindingId: string;
-  readonly recipient: "guardian-self";
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
   readonly endDate: string;
   readonly startTime: string;
   readonly endTime: string;
-};
+} & (
+  | { readonly recipient: "guardian-self" }
+  | { readonly recipient: "delegate"; readonly delegateName: string; readonly delegateRelation: string }
+);
 const guardian = { select: { inviteAuthAccount: { select: { displayName: true } } } } as const;
 const relationshipInclude = {
   guardian,
@@ -46,8 +48,18 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 function verifiedName(row: Pick<RelationshipRow, "guardian">) {
   return row.guardian.inviteAuthAccount?.displayName.trim() || undefined;
 }
+const DELEGATE_NAME = /^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z· ]{0,18}[\p{Script=Han}A-Za-z]$/u;
+const DELEGATE_RELATION = /^[\p{Script=Han}A-Za-z]{2,10}$/u;
+
 function recipientName(row: AuthorizationRow) {
-  return row.authorizedPartyRef === "GUARDIAN_SELF" ? verifiedName(row.guardianRelationship) : undefined;
+  if (row.authorizedPartyRef === "GUARDIAN_SELF") return verifiedName(row.guardianRelationship);
+  if (
+    row.authorizedPartyRef !== "DELEGATE" || row.type !== "TEMPORARY" ||
+    !verifiedName(row.guardianRelationship) || dateOnly(row.startDate) !== dateOnly(row.endDate) ||
+    row.startTime >= row.endTime || !row.delegateName || !DELEGATE_NAME.test(row.delegateName) ||
+    !row.delegateRelation || !DELEGATE_RELATION.test(row.delegateRelation)
+  ) return undefined;
+  return `临时代接 · ${row.delegateName}（${row.delegateRelation}）`;
 }
 const CREDENTIAL_TTL_MS = 5 * 60 * 1000;
 const CREDENTIAL_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
@@ -166,6 +178,7 @@ function validNow(
 
 function authorizationView(row: AuthorizationRow, now: Date): ParentPickupAuthorizationView {
   const recipientKey = row.authorizedPartyRef === "GUARDIAN_SELF" ? "guardian-self"
+    : row.authorizedPartyRef === "DELEGATE" ? "delegate"
     : row.authorizedPartyRef === "PICKUP_ALPHA" ? "pickup-alpha" : "pickup-beta";
   return {
     id: row.id,
@@ -177,7 +190,8 @@ function authorizationView(row: AuthorizationRow, now: Date): ParentPickupAuthor
     studentLabel: row.student.displayRef,
     classLabel: row.student.classRef,
     recipient: recipientKey,
-    recipientLabel: recipientName(row) ?? (recipientKey === "guardian-self" ? "需重新核实监护人" : "历史示例（不可使用）"),
+    recipientLabel: recipientName(row) ?? (recipientKey === "guardian-self" ? "需重新核实监护人"
+      : recipientKey === "delegate" ? "临时代接（需重新核实）" : "历史示例（不可使用）"),
     type: row.type,
     startDate: dateOnly(row.startDate),
     endDate: dateOnly(row.endDate),
@@ -186,7 +200,7 @@ function authorizationView(row: AuthorizationRow, now: Date): ParentPickupAuthor
   };
 }
 
-function operationInput(value: unknown): PickupInput {
+function operationInput(value: unknown, now: Date): PickupInput {
   const data = exactBody(value, [
     "bindingId",
     "recipient",
@@ -195,6 +209,7 @@ function operationInput(value: unknown): PickupInput {
     "endDate",
     "startTime",
     "endTime",
+    ...(isRecord(value) && value.recipient === "delegate" ? ["delegateName", "delegateRelation"] : []),
   ]);
   const bindingId = data.bindingId;
   const type = data.type;
@@ -204,7 +219,7 @@ function operationInput(value: unknown): PickupInput {
   const endTime = data.endTime;
   if (
     !validUuid(bindingId) ||
-    data.recipient !== "guardian-self" ||
+    (data.recipient !== "guardian-self" && data.recipient !== "delegate") ||
     (type !== "REGULAR" && type !== "TEMPORARY") ||
     !validDate(startDate) ||
     !validDate(endDate) ||
@@ -218,14 +233,20 @@ function operationInput(value: unknown): PickupInput {
     (type === "TEMPORARY" && startDate !== endDate)
   )
     throw invalid();
+  if (data.recipient === "guardian-self")
+    return { bindingId, recipient: data.recipient, type, startDate, endDate, startTime, endTime };
+  const current = shanghaiParts(now);
+  const delegateName = typeof data.delegateName === "string" ? data.delegateName.trim() : "";
+  const delegateRelation = typeof data.delegateRelation === "string" ? data.delegateRelation.trim() : "";
+  if (
+    type !== "TEMPORARY" || startTime >= endTime || startDate < current.date ||
+    (startDate === current.date && endTime < current.time) ||
+    dateOrdinal(startDate) - dateOrdinal(current.date) > 90 * 86_400_000 ||
+    !DELEGATE_NAME.test(delegateName) || !DELEGATE_RELATION.test(delegateRelation)
+  ) throw invalid();
   return {
-    bindingId: bindingId as string,
-    recipient: data.recipient,
-    type: type as "REGULAR" | "TEMPORARY",
-    startDate: startDate as string,
-    endDate: endDate as string,
-    startTime: startTime as string,
-    endTime: endTime as string,
+    bindingId, recipient: data.recipient, type, startDate, endDate, startTime, endTime,
+    delegateName, delegateRelation,
   };
 }
 
@@ -235,14 +256,16 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  public async list(context: ParentPickupContext): Promise<ParentPickupProjection> {
+  public async list(context: ParentPickupContext, includeDelegates = true): Promise<ParentPickupProjection> {
     await this.#membershipId(this.prisma, context);
     const relationships = await this.#activeRelationships(this.prisma, context);
     if (relationships.length === 0) return { bindings: [], authorizations: [], records: [] };
     const relationshipIds = relationships.map(({ id }) => id);
+    const recipients = includeDelegates ? {} : { authorizedPartyRef: { not: "DELEGATE" as const } };
     const authorizations = await this.prisma.pickupAuthorization.findMany({
       where: {
         ...authorizationWhere(context),
+        ...recipients,
         guardianRelationshipId: { in: relationshipIds },
       },
       include: authorizationInclude,
@@ -253,6 +276,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         tenantId: context.tenantId,
         campusId: context.campusId,
         guardianUserId: context.actorId,
+        ...recipients,
         guardianRelationshipId: { in: relationshipIds },
         status: "COMPLETED",
       },
@@ -261,6 +285,9 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       take: 100,
     });
     const now = this.now();
+    const views = authorizations.map((row) => authorizationView(row, now));
+    const delegates = new Map(views.filter((row) => row.recipient === "delegate")
+      .map((row) => [row.id, row.recipientLabel]));
     return {
       bindings: relationships.map((row) => ({
         id: row.id,
@@ -271,14 +298,16 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         status: "APPROVED",
         ...(verifiedName(row) ? { recipientLabel: verifiedName(row)! } : {}),
       })),
-      authorizations: authorizations.map((row) => authorizationView(row, now)),
+      authorizations: views,
       records: records.map((row) => ({
         id: row.id,
         date: dateOnly(row.serviceDate),
         time: shanghaiParts(row.occurredAt).time,
         studentId: row.studentId,
         studentLabel: row.student.displayRef,
-        recipient: row.authorizedPartyRef === "GUARDIAN_SELF" ? "已核准监护人本人" : "历史示例",
+        recipient: row.authorizedPartyRef === "GUARDIAN_SELF" ? "已核准监护人本人"
+          : row.authorizedPartyRef === "DELEGATE" ? delegates.get(row.authorizationId) ?? "临时代接（需重新核实）"
+          : "历史示例",
         status: row.status,
       })),
     };
@@ -288,7 +317,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     context: ParentPickupContext,
     value: unknown,
   ): Promise<ParentPickupAuthorizationView> {
-    const input = operationInput(value);
+    const input = operationInput(value, this.now());
     return this.#transaction(async (database) => {
       const membershipId = await this.#membershipId(database, context);
       const relationship = (await this.#activeRelationships(database, context)).find(
@@ -303,7 +332,10 @@ export class PrismaParentPickupService implements ParentPickupOperations {
           studentId: relationship.student.id,
           guardianRelationshipId: relationship.id,
           guardianUserId: context.actorId,
-          authorizedPartyRef: "GUARDIAN_SELF",
+          authorizedPartyRef: input.recipient === "delegate" ? "DELEGATE" : "GUARDIAN_SELF",
+          ...(input.recipient === "delegate"
+            ? { delegateName: input.delegateName, delegateRelation: input.delegateRelation }
+            : {}),
           type: input.type,
           startDate: new Date(`${input.startDate}T00:00:00.000Z`),
           endDate: new Date(`${input.endDate}T00:00:00.000Z`),
@@ -325,7 +357,11 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       const membershipId = await this.#membershipId(database, context);
       const current = await this.#ownedAuthorization(database, context, authorizationId);
       if (current.version !== expected || current.status !== "DRAFT" || !recipientName(current)) throw conflict();
-      if (dateOnly(current.endDate) < shanghaiParts(this.now()).date) throw conflict();
+      const clock = shanghaiParts(this.now());
+      if (
+        dateOnly(current.endDate) < clock.date ||
+        (current.authorizedPartyRef === "DELEGATE" && dateOnly(current.endDate) === clock.date && current.endTime < clock.time)
+      ) throw conflict();
       const updated = await database.pickupAuthorization.updateMany({
         where: {
           id: authorizationId,
@@ -386,6 +422,52 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     });
   }
 
+  public async issueSelfCredential(context: ParentPickupContext, value: unknown) {
+    const { bindingId } = exactBody(value, ["bindingId"]);
+    if (!validUuid(bindingId)) throw invalid();
+    return this.#transaction(async (database) => {
+      const membershipId = await this.#membershipId(database, context);
+      const relationship = await database.guardianRelationship.findFirst({
+        where: { ...relationshipWhere(context), id: bindingId },
+        include: relationshipInclude,
+      });
+      if (!relationship) throw notFound();
+      if (!verifiedName(relationship)) throw conflict();
+
+      const now = this.now();
+      const current = shanghaiParts(now);
+      const day = new Date(`${current.date}T00:00:00.000Z`);
+      const scope = {
+        tenantId: context.tenantId,
+        campusId: context.campusId,
+        guardianUserId: context.actorId,
+        guardianRelationshipId: bindingId,
+        studentId: relationship.student.id,
+        authorizedPartyRef: "GUARDIAN_SELF",
+        type: "TEMPORARY",
+        startDate: day,
+        endDate: day,
+        endTime: "23:59",
+        status: "ACTIVE",
+      } as const;
+      // A refresh rotates only the secret, reusing the approved binding's same-day authorization.
+      const authorization = await database.pickupAuthorization.findFirst({
+        where: { ...scope, startTime: { lte: current.time } },
+        include: authorizationInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }) ?? await database.pickupAuthorization.create({
+        data: {
+          ...scope,
+          startTime: current.time,
+          createdByMembershipId: membershipId,
+          updatedByMembershipId: membershipId,
+        },
+        include: authorizationInclude,
+      });
+      return this.#issue(database, context, membershipId, authorization, now);
+    });
+  }
+
   public async issueCredential(
     context: ParentPickupContext,
     authorizationId: string,
@@ -395,41 +477,58 @@ export class PrismaParentPickupService implements ParentPickupOperations {
     return this.#transaction(async (database) => {
       const membershipId = await this.#membershipId(database, context);
       const authorization = await this.#ownedAuthorization(database, context, authorizationId);
-      const now = this.now();
-      if (authorization.version !== version || !validNow(authorization, now)) throw conflict();
+      if (authorization.version !== version) throw conflict();
+      return this.#issue(database, context, membershipId, authorization, this.now());
+    });
+  }
 
-      await database.pickupCredential.updateMany({
-        where: {
-          tenantId: context.tenantId,
-          campusId: context.campusId,
-          authorizationId,
-          consumedAt: null,
-          invalidatedAt: null,
-        },
-        data: { invalidatedAt: now },
-      });
+  async #issue(
+    database: Prisma.TransactionClient,
+    context: ParentPickupContext,
+    membershipId: string,
+    authorization: AuthorizationRow,
+    now: Date,
+  ) {
+    if (!validNow(authorization, now)) throw conflict();
+    const { tenantId, campusId } = context;
+    // Rotate legacy parent credentials too. Each named delegate remains independent.
+    const scope = authorization.authorizedPartyRef === "GUARDIAN_SELF"
+      ? {
+          authorization: { is: {
+            tenantId,
+            campusId,
+            guardianUserId: context.actorId,
+            guardianRelationshipId: authorization.guardianRelationshipId,
+            studentId: authorization.studentId,
+            authorizedPartyRef: "GUARDIAN_SELF" as const,
+          } },
+        }
+      : { authorizationId: authorization.id };
+    await database.pickupCredential.updateMany({
+      where: { tenantId, campusId, ...scope, consumedAt: null, invalidatedAt: null },
+      data: { invalidatedAt: now },
+    });
 
-      const credential = randomBytes(32).toString("base64url");
-      const end = Date.parse(dateOnly(authorization.endDate) + "T" + authorization.endTime + ":00+08:00");
-      const expiresAt = new Date(Math.min(now.getTime() + CREDENTIAL_TTL_MS, end + 60_000));
-      await database.pickupCredential.create({
-        data: {
-          tenantId: context.tenantId,
-          campusId: context.campusId,
-          authorizationId,
-          authorizationVersion: authorization.version,
-          credentialHash: credentialDigest(credential),
-          issuedByMembershipId: membershipId,
-          expiresAt,
-        },
-      });
-      return {
+    const credential = randomBytes(32).toString("base64url");
+    const end = Date.parse(dateOnly(authorization.endDate) + "T" + authorization.endTime + ":00+08:00");
+    const expiresAt = new Date(Math.min(now.getTime() + CREDENTIAL_TTL_MS, end + 60_000));
+    await database.pickupCredential.create({
+      data: {
+        tenantId,
+        campusId,
         authorizationId: authorization.id,
         authorizationVersion: authorization.version,
-        credential,
-        expiresAt: expiresAt.toISOString(),
-      };
+        credentialHash: credentialDigest(credential),
+        issuedByMembershipId: membershipId,
+        expiresAt,
+      },
     });
+    return {
+      authorizationId: authorization.id,
+      authorizationVersion: authorization.version,
+      credential,
+      expiresAt: expiresAt.toISOString(),
+    };
   }
 
   public async previewCredential(context: ParentPickupContext, value: unknown) {

@@ -125,6 +125,22 @@
   line-height: 1.55;
 }
 
+.pickup-input {
+  height: 86rpx;
+}
+
+.pickup-form-title,
+.pickup-form-error {
+  display: block;
+  margin-top: 32rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.pickup-form-error {
+  color: #9b371b;
+}
+
 .pickup-time-row,
 .pickup-action-row {
   display: flex;
@@ -191,9 +207,20 @@
 
 .pickup-qr-canvas {
   display: block;
-  width: 444rpx;
-  height: 444rpx;
+  width: 222PX;
+  height: 222PX;
   background: #fff;
+}
+
+.pickup-manual-code {
+  display: block;
+  width: 100%;
+  margin-top: 12rpx;
+  color: #203a2a;
+  font: 30rpx/1.6 monospace;
+  letter-spacing: 2rpx;
+  text-align: center;
+  word-break: break-all;
 }
 
 .pickup-qr-caption {

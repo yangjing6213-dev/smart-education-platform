@@ -45,6 +45,9 @@
 
 .credential {
   display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  align-items: center;
+  scroll-margin-top: 96px;
   min-width: 0;
   gap: 14px;
   padding: clamp(20px, 3vw, 28px);
@@ -60,7 +63,32 @@
   margin: 0;
 }
 
+.qr {
+  width: min(100%, 222px);
+  height: auto;
+  justify-self: center;
+}
+
+.instructions {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.instructions strong {
+  color: #106149;
+  font-variant-numeric: tabular-nums;
+}
+
+.instructions summary {
+  cursor: pointer;
+  padding-block: 8px;
+  font-weight: 600;
+}
+
 .credential code {
+  display: block;
   min-width: 0;
   padding: 14px 16px;
   border-radius: 0;
@@ -72,7 +100,8 @@
 }
 
 @media (max-width: 640px) {
-  .fields {
+  .fields,
+  .credential {
     grid-template-columns: minmax(0, 1fr);
   }
 }

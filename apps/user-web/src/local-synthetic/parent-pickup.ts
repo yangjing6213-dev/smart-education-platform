@@ -1,5 +1,5 @@
 export type ParentPickupStatus = "IDLE" | "CONNECTING" | "READY" | "BUSY" | "ERROR";
-export type ParentPickupRecipient = "guardian-self" | "pickup-alpha" | "pickup-beta";
+export type ParentPickupRecipient = "guardian-self" | "delegate" | "pickup-alpha" | "pickup-beta";
 export type ParentPickupAuthorizationType = "REGULAR" | "TEMPORARY";
 
 export interface ParentPickupBinding {
@@ -55,6 +55,8 @@ export interface ParentPickupSnapshot {
 }
 
 export interface ParentPickupInput {
+  readonly delegateName?: string;
+  readonly delegateRelation?: string;
   readonly bindingId: string;
   readonly recipient: ParentPickupRecipient;
   readonly type: ParentPickupAuthorizationType;
@@ -180,7 +182,8 @@ function parseAuthorizations(
       typeof row.currentlyValid !== "boolean" ||
       typeof row.studentId !== "string" ||
       !UUID.test(row.studentId) ||
-      !["guardian-self", "pickup-alpha", "pickup-beta"].includes(String(row.recipient)) ||
+      !["guardian-self", "delegate", "pickup-alpha", "pickup-beta"].includes(String(row.recipient)) ||
+      (row.recipient === "delegate" && (row.type !== "TEMPORARY" || row.startDate !== row.endDate)) ||
       !text(row.recipientLabel) ||
       !["REGULAR", "TEMPORARY"].includes(String(row.type)) ||
       !date(row.startDate) ||
@@ -326,10 +329,22 @@ export class ParentPickupClient {
     const binding = this.value.bindings.find((row) => row.id === input.bindingId);
     if (
       !binding ||
-      !binding.recipientLabel || input.recipient !== "guardian-self" ||
+      !binding.recipientLabel ||
+      (input.recipient !== "guardian-self" && input.recipient !== "delegate") ||
       !["REGULAR", "TEMPORARY"].includes(input.type)
     ) {
       this.value = { ...this.value, message: "请选择已审核的孩子、接送人和授权类型。" };
+      return;
+    }
+    const delegate = input.recipient === "delegate";
+    const delegateName = input.delegateName?.trim() ?? "";
+    const delegateRelation = input.delegateRelation?.trim() ?? "";
+    if (delegate && (
+      input.type !== "TEMPORARY" ||
+      !/^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z· ]{0,18}[\p{Script=Han}A-Za-z]$/u.test(delegateName) ||
+      !/^[\p{Script=Han}A-Za-z]{2,10}$/u.test(delegateRelation)
+    )) {
+      this.value = { ...this.value, message: "临时代接请填写姓名（2 至 20 字）和与孩子的关系（2 至 10 字）。" };
       return;
     }
     if (
@@ -351,15 +366,29 @@ export class ParentPickupClient {
       this.value = { ...this.value, message: "请检查接送时间，结束时间不能早于开始时间。" };
       return;
     }
+    if (delegate && dateOrdinal(input.startDate) - dateOrdinal(shanghaiToday()) >
+        MAX_PICKUP_WINDOW_DAYS * 86400000) {
+      this.value = { ...this.value, message: "代接日期请选择今天或未来 90 天内的一天。" };
+      return;
+    }
+    if (delegate && (input.startTime === input.endTime ||
+      Date.parse(`${input.endDate}T${input.endTime}:00+08:00`) + 60_000 <= Date.now())) {
+      this.value = { ...this.value, message: "临时代接结束时间须晚于开始时间，且不能选已结束的时段。" };
+      return;
+    }
+    const { bindingId, recipient, type, startDate, endDate, startTime, endTime } = input;
     await this.mutate("/api-local/parent/pickup/authorizations", {
       method: "POST",
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        bindingId, recipient, type, startDate, endDate, startTime, endTime,
+        ...(delegate ? { delegateName, delegateRelation } : {}),
+      }),
     });
   }
 
   async activate(id: string, expectedVersion: number): Promise<void> {
     const row = this.findAuthorization(id, expectedVersion);
-    if (!row || row.recipient !== "guardian-self" || row.status !== "DRAFT") return;
+    if (!row || !["guardian-self", "delegate"].includes(row.recipient) || row.status !== "DRAFT") return;
     await this.mutate(
       `/api-local/parent/pickup/authorizations/${encodeURIComponent(id)}/activate`,
       {
@@ -378,9 +407,21 @@ export class ParentPickupClient {
     });
   }
 
+  async issueSelfCredential(bindingId: string): Promise<void> {
+    if (this.value.status !== "READY") return;
+    const binding = this.value.bindings.find((entry) => entry.id === bindingId);
+    if (!binding?.recipientLabel) return;
+    await this.issue(bindingId);
+  }
+
   async issueCredential(id: string, expectedVersion: number): Promise<void> {
     const row = this.findAuthorization(id, expectedVersion);
-    if (!row || row.recipient !== "guardian-self" || row.status !== "ACTIVE" || !row.currentlyValid) return;
+    if (!row || !["guardian-self", "delegate"].includes(row.recipient) ||
+        row.status !== "ACTIVE" || !row.currentlyValid) return;
+    await this.issue(row.bindingId, row);
+  }
+
+  private async issue(bindingId: string, row?: ParentPickupAuthorization): Promise<void> {
     this.clearCredentialExpiryTimer();
     const generation = this.generation;
     this.value = {
@@ -391,8 +432,10 @@ export class ParentPickupClient {
     };
     try {
       const result = await this.request(
-        `/api-local/parent/pickup/authorizations/${encodeURIComponent(id)}/credential`,
-        { method: "POST", body: JSON.stringify({ version: row.version }) },
+        row
+          ? `/api-local/parent/pickup/authorizations/${encodeURIComponent(row.id)}/credential`
+          : "/api-local/parent/pickup/self-credential",
+        { method: "POST", body: JSON.stringify(row ? { version: row.version } : { bindingId }) },
       );
       const expiresAt =
         object(result) && typeof result.expiresAt === "string"
@@ -400,7 +443,11 @@ export class ParentPickupClient {
           : Number.NaN;
       if (
         !object(result) ||
-        result.authorizationId !== id ||
+        typeof result.authorizationId !== "string" ||
+        !UUID.test(result.authorizationId) ||
+        (row && result.authorizationId !== row.id) ||
+        (!row && !version(result.authorizationVersion)) ||
+        (row && result.authorizationVersion !== undefined && result.authorizationVersion !== row.version) ||
         typeof result.expiresAt !== "string" ||
         !Number.isFinite(expiresAt) ||
         expiresAt <= Date.now() ||
@@ -409,11 +456,16 @@ export class ParentPickupClient {
         !/^[A-Za-z0-9_-]{43}$/u.test(result.credential)
       )
         throw new Error("INVALID_CREDENTIAL");
+      const id = result.authorizationId;
       await this.load(generation);
       if (generation !== this.generation) return;
-      const currentAuthorization = this.value.authorizations.find((row) => row.id === id);
+      const currentAuthorization = this.value.authorizations.find((entry) => entry.id === id);
       if (
-        currentAuthorization?.version !== expectedVersion ||
+        !currentAuthorization ||
+        currentAuthorization.version !== (row?.version ?? result.authorizationVersion) ||
+        currentAuthorization.bindingId !== bindingId ||
+        currentAuthorization.recipient !== (row?.recipient ?? "guardian-self") ||
+        (row && currentAuthorization.recipientLabel !== row.recipientLabel) ||
         currentAuthorization.status !== "ACTIVE" ||
         !currentAuthorization.currentlyValid
       ) {
@@ -486,7 +538,7 @@ export class ParentPickupClient {
 
   private async load(generation: number): Promise<void> {
     const projection = await this.request("/api-local/parent/pickup", {
-      method: "GET", headers: { "x-pickup-contract": "2" },
+      method: "GET", headers: { "x-pickup-contract": "3" },
     });
     if (!object(projection)) throw new Error("INVALID_PICKUP_PROJECTION");
     const bindings = parseBindings(projection.bindings);

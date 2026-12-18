@@ -6525,6 +6525,8 @@ export const PickupAuthorizationScalarFieldEnum = {
   guardianRelationshipId: 'guardianRelationshipId',
   guardianUserId: 'guardianUserId',
   authorizedPartyRef: 'authorizedPartyRef',
+  delegateName: 'delegateName',
+  delegateRelation: 'delegateRelation',
   type: 'type',
   startDate: 'startDate',
   endDate: 'endDate',

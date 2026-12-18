@@ -652,6 +652,35 @@ test("parent notice proxy permits only same-origin notice read and receipt route
   }
 });
 
+test("staff pickup preview forwards only the supported staff contract", async (t) => {
+  const origin = "http://127.0.0.1:3000";
+  const path = ["staff", "pickup", "credentials", "preview"];
+  const previous = process.env.USER_WEB_NEST_API_BASE_URL;
+  process.env.USER_WEB_NEST_API_BASE_URL = "http://127.0.0.1:4567";
+  const contracts = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (isIdentityRead(url)) return fixtureRoleResponse("staff");
+    assert.equal(new URL(url).pathname, "/staff/pickup/credentials/preview");
+    contracts.push(new Headers(options.headers).get("x-pickup-contract"));
+    return Response.json({ data: {} });
+  });
+  try {
+    for (const version of ["2", "3"]) {
+      const result = await POST(new Request(origin + "/api-local/" + path.join("/"), {
+        method: "POST",
+        headers: { cookie: "student_care_local_session=" + "s".repeat(43), origin,
+          "content-type": "application/json", "x-pickup-contract": version },
+        body: JSON.stringify({ credential: "x".repeat(43) }),
+      }), { params: Promise.resolve({ path }) });
+      assert.equal(result.status, 200);
+    }
+    assert.deepEqual(contracts, ["2", null]);
+  } finally {
+    if (previous === undefined) delete process.env.USER_WEB_NEST_API_BASE_URL;
+    else process.env.USER_WEB_NEST_API_BASE_URL = previous;
+  }
+});
+
 test("parent pickup proxy permits only the invite-bound pickup workflow routes", async () => {
   const previousApi = process.env.USER_WEB_NEST_API_BASE_URL;
   const previousPreview = process.env.USER_WEB_LOCAL_PREVIEW;
@@ -690,6 +719,28 @@ test("parent pickup proxy permits only the invite-bound pickup workflow routes",
     assert.equal(snapshot.status, 200);
     assert.equal(forwarded[0].pickupContract, "2");
     assert.equal(snapshot.headers.get("cache-control"), "no-store");
+
+    const list = await GET(
+      new Request("http://127.0.0.1:3000/api-local/parent/pickup", { headers: { ...cookie, "x-pickup-contract": "3" } }),
+      context(["parent", "pickup"]),
+    );
+    assert.equal(list.status, 200);
+    assert.equal(forwarded[1].pickupContract, "3");
+
+    const selfPath = ["parent", "pickup", "self-credential"];
+    const selfUrl = "http://127.0.0.1:3000/api-local/parent/pickup/self-credential";
+    const self = await POST(
+      new Request(selfUrl, {
+        method: "POST",
+        headers: { origin: "http://127.0.0.1:3000", ...cookie, "content-type": "application/json", "x-pickup-contract": "3" },
+        body: JSON.stringify({ bindingId: id }),
+      }),
+      context(selfPath),
+    );
+    assert.equal(self.status, 200);
+    assert.equal(self.headers.get("cache-control"), "no-store");
+    assert.equal(forwarded[2].pickupContract, undefined);
+    assert.equal((await GET(new Request(selfUrl, { headers: cookie }), context(selfPath))).status, 404);
 
     const create = await POST(
       new Request("http://127.0.0.1:3000/api-local/parent/pickup/authorizations", {
@@ -749,6 +800,8 @@ test("parent pickup proxy permits only the invite-bound pickup workflow routes",
       forwarded.map(({ path, method }) => ({ path, method })),
       [
         { path: "/parent/pickup", method: "GET" },
+        { path: "/parent/pickup", method: "GET" },
+        { path: "/parent/pickup/self-credential", method: "POST" },
         { path: "/parent/pickup/authorizations", method: "POST" },
         ...actions.map((action) => ({
           path: `/parent/pickup/authorizations/${id}/${action}`,

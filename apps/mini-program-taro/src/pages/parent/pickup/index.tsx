@@ -1,4 +1,4 @@
-import { Button, Canvas, Picker, Text, View } from "@tarojs/components";
+import { Button, Canvas, Input, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
@@ -7,7 +7,10 @@ import { navigateBackOrRedirect } from "../../../navigation";
 import {
   activateParentPickupAuthorization,
   createParentPickupAuthorization,
+  isDelegateLabel,
   issueParentPickupCredential,
+  issueSelfPickupCredential,
+  PickupInputError,
   loadParentPickup,
   pickupExpiryTime,
   revokeParentPickupAuthorization,
@@ -23,61 +26,28 @@ type Visit = { session: typeof inviteSession.snapshot | null; busy: boolean };
 type AuthorizationType = "TEMPORARY" | "REGULAR";
 type IssuedCredential = {
   readonly authorizationId: string;
+  readonly delegate: boolean;
+  readonly showManual?: boolean;
   readonly credential: string;
   readonly expiresAt: string;
 };
 
 const typeLabels = ["临时接送", "常规接送"] as const;
 
-function shanghaiParts(value: Date): {
-  readonly year: string;
-  readonly month: string;
-  readonly day: string;
-  readonly hour: string;
-  readonly minute: string;
-} {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(value);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "00";
+function beijingTime(minutes = 0): string {
+  return new Date(Date.now() + (480 + minutes) * 60_000).toISOString();
+}
+
+function defaultSchedule(delegate = false) {
+  const now = beijingTime();
+  const time = now.slice(11, 16);
+  if (time >= (delegate ? "23:59" : "19:00"))
+    return { date: beijingTime(1440).slice(0, 10), startTime: "15:00", endTime: "19:00" };
   return {
-    year: part("year"),
-    month: part("month"),
-    day: part("day"),
-    hour: part("hour"),
-    minute: part("minute"),
+    date: now.slice(0, 10),
+    startTime: delegate ? time : beijingTime(10).slice(11, 16),
+    endTime: delegate && time >= "22:00" ? "23:59" : beijingTime(delegate ? 120 : 240).slice(11, 16),
   };
-}
-
-function today(): string {
-  const parts = shanghaiParts(new Date());
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function dateAfter(days: number): string {
-  const parts = shanghaiParts(new Date(Date.now() + days * 86_400_000));
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function timeAfter(minutes: number): string {
-  const parts = shanghaiParts(new Date(Date.now() + minutes * 60_000));
-  return `${parts.hour}:${parts.minute}`;
-}
-
-function defaultSchedule(): {
-  readonly date: string;
-  readonly startTime: string;
-  readonly endTime: string;
-} {
-  const parts = shanghaiParts(new Date());
-  if (parts.hour >= "19") return { date: dateAfter(1), startTime: "15:00", endTime: "19:00" };
-  return { date: today(), startTime: timeAfter(10), endTime: timeAfter(4 * 60) };
 }
 
 function errorMessage(error: unknown): string {
@@ -103,6 +73,11 @@ export default function ParentPickupPage() {
   const [message, setMessage] = useState("正在读取已审核的学生关系…");
   const [projection, setProjection] = useState<ParentPickupProjection | null>(null);
   const [bindingId, setBindingId] = useState("");
+  const [delegating, setDelegating] = useState(false);
+  const [delegateName, setDelegateName] = useState("");
+  const [delegateRelation, setDelegateRelation] = useState("");
+  const [formError, setFormError] = useState("");
+  const [remaining, setRemaining] = useState(0);
   const [authorizationType, setAuthorizationType] = useState<AuthorizationType>("TEMPORARY");
   const [startDate, setStartDate] = useState(() => defaultSchedule().date);
   const [endDate, setEndDate] = useState(() => defaultSchedule().date);
@@ -117,10 +92,24 @@ export default function ParentPickupPage() {
   const displayed = visit.current;
   const signedIn = displayed?.session != null && displayed.session === inviteSession.snapshot;
 
+  function resetForm(delegate: boolean) {
+    const schedule = defaultSchedule(delegate);
+    setDelegating(delegate);
+    setDelegateName("");
+    setDelegateRelation("");
+    setFormError("");
+    setAuthorizationType("TEMPORARY");
+    setStartDate(schedule.date);
+    setEndDate(schedule.date);
+    setStartTime(schedule.startTime);
+    setEndTime(schedule.endTime);
+    setIssuedCredential(null);
+  }
+
   function clearDetails() {
     setProjection(null);
     setBindingId("");
-    setIssuedCredential(null);
+    resetForm(false);
     setBusyId("");
     setCreating(false);
   }
@@ -178,6 +167,10 @@ export default function ParentPickupPage() {
       return undefined;
     }
     let active = true;
+    const tick = setInterval(() => {
+      if (active && displayed && current(displayed))
+        setRemaining(Math.max(0, Math.ceil((Date.parse(issuedCredential.expiresAt) - Date.now()) / 1000)));
+    }, 1000);
     const timer = setTimeout(() => {
       if (!active || !displayed || visit.current !== displayed) return;
       setIssuedCredential(null);
@@ -186,8 +179,9 @@ export default function ParentPickupPage() {
     return () => {
       active = false;
       clearTimeout(timer);
+      clearInterval(tick);
     };
-  }, [issuedCredential]);
+  }, [issuedCredential?.credential, issuedCredential?.expiresAt]);
 
   useEffect(() => {
     if (
@@ -215,21 +209,13 @@ export default function ParentPickupPage() {
       setIssuedCredential(null);
       setMessage("二维码暂时无法显示，请重新生成。");
     }
-  }, [issuedCredential]);
+  }, [issuedCredential?.credential, issuedCredential?.expiresAt]);
 
   async function refreshProjection(resultMessage?: string) {
     if (!active.current) return;
     const previous = visit.current;
     const sessionToReuse = previous?.session === inviteSession.snapshot ? previous.session : null;
     const preferredBinding = sessionToReuse ? bindingId : "";
-    if (!sessionToReuse) {
-      const schedule = defaultSchedule();
-      setAuthorizationType("TEMPORARY");
-      setStartDate(schedule.date);
-      setEndDate(schedule.date);
-      setStartTime(schedule.startTime);
-      setEndTime(schedule.endTime);
-    }
     const owner: Visit = { session: sessionToReuse, busy: true };
     visit.current = owner;
     clearDetails();
@@ -293,7 +279,8 @@ export default function ParentPickupPage() {
     try {
       await operation(owner);
     } catch (error) {
-      fail(owner, error);
+      if (error instanceof PickupInputError && current(owner)) setFormError(error.message);
+      else fail(owner, error);
     } finally {
       if (visit.current === owner) {
         owner.busy = false;
@@ -304,15 +291,16 @@ export default function ParentPickupPage() {
   }
 
   function createAuthorization() {
-    const selectedBinding = projection?.bindings.find((item) => item.id === bindingId);
     if (!selectedBinding?.recipientLabel) return;
     return perform("", async (owner) => {
+      setFormError("");
       await createParentPickupAuthorization(
         (path, body) => inviteSession.postAuthenticated(path, body),
         {
           bindingId: selectedBinding.id,
-          recipient: "guardian-self",
-          type: authorizationType,
+          ...(delegating
+            ? { recipient: "delegate" as const, type: "TEMPORARY" as const, delegateName, delegateRelation }
+            : { recipient: "guardian-self" as const, type: authorizationType }),
           startDate,
           endDate: authorizationType === "TEMPORARY" ? startDate : endDate,
           startTime,
@@ -324,9 +312,11 @@ export default function ParentPickupPage() {
   }
 
   function isCurrentRecipient(item: PickupAuthorization) {
-    return item.recipient === "guardian-self" && projection?.bindings.some(binding =>
-      binding.id === item.bindingId && binding.studentId === item.studentId &&
-      binding.recipientLabel === item.recipientLabel);
+    return selectedBinding?.id === item.bindingId && selectedBinding.studentId === item.studentId &&
+      !!selectedBinding.recipientLabel &&
+      (item.recipient === "delegate"
+        ? isDelegateLabel(item.recipientLabel)
+        : item.recipient === "guardian-self" && selectedBinding.recipientLabel === item.recipientLabel);
   }
 
   function confirmAuthorization(item: PickupAuthorization, revoke: boolean) {
@@ -336,7 +326,7 @@ export default function ParentPickupPage() {
         title: revoke ? "撤销接送授权" : "启用接送授权",
         content: revoke
           ? `撤销${item.studentLabel}的${item.recipientLabel}接送授权？未使用的二维码也会失效。`
-          : `确认启用${item.studentLabel}的${item.recipientLabel}接送安排？`,
+          : `确认启用${item.studentLabel}的${item.recipientLabel}接送安排？${showDate(item.startDate)} ${item.startTime} 至 ${showDate(item.endDate)} ${item.endTime}（北京时间）`,
         confirmText: revoke ? "撤销授权" : "启用",
         cancelText: "再看看",
       });
@@ -352,22 +342,24 @@ export default function ParentPickupPage() {
     });
   }
 
-  function issueCredential(item: PickupAuthorization) {
-    if (!item.currentlyValid || !isCurrentRecipient(item)) return;
-    return perform(item.id, async (owner) => {
+  function issueCredential(item?: PickupAuthorization) {
+    if (!selectedBinding?.recipientLabel || (item && (!item.currentlyValid || !isCurrentRecipient(item)))) return;
+    const authorizationId = item?.id ?? "self";
+    return perform(authorizationId, async (owner) => {
       setIssuedCredential(null);
-      const issued = await issueParentPickupCredential(
-        (path, body) => inviteSession.postAuthenticated(path, body),
-        item.id,
-        item.version,
-      );
+      const post = (path: string, body: unknown) => inviteSession.postAuthenticated(path, body);
+      const issued = item
+        ? await issueParentPickupCredential(post, item.id, item.version)
+        : await issueSelfPickupCredential(post, selectedBinding.id);
       if (!current(owner)) return;
-      if (Date.parse(issued.expiresAt) <= Date.now()) {
+      const seconds = Math.ceil((Date.parse(issued.expiresAt) - Date.now()) / 1000);
+      if (seconds <= 0) {
         setMessage("接送二维码已过期，请重新生成。");
         return;
       }
-      setIssuedCredential({ ...issued, authorizationId: item.id });
-      setMessage("二维码仅限本次使用，最长有效五分钟，以显示的到期时间为准。");
+      setRemaining(seconds);
+      setIssuedCredential({ ...issued, authorizationId, delegate: item?.recipient === "delegate" });
+      setMessage(item ? "重新生成同一授权的二维码后，原码失效。" : "本人旧码已失效。如需撤销，请刷新查看接送授权记录。");
     });
   }
 
@@ -378,6 +370,41 @@ export default function ParentPickupPage() {
   }
   const bindings = projection?.bindings ?? [];
   const selectedBinding: PickupBinding | undefined = bindings.find((item) => item.id === bindingId);
+  const authorizations = projection?.authorizations.filter((item) => item.bindingId === bindingId) ?? [];
+  const records = projection?.records.filter((item) => item.studentId === selectedBinding?.studentId) ?? [];
+  const qrPanel = issuedCredential && signedIn ? (
+    <View className="pickup-qr-panel">
+      <Canvas
+        canvasId="parent-pickup-credential-qr"
+        width="222"
+        height="222"
+        className="pickup-qr-canvas"
+      />
+      <Text className="pickup-record-title">剩余 {remaining} 秒</Text>
+      <Text className="pickup-qr-caption">北京时间 {pickupExpiryTime(issuedCredential.expiresAt)} 前有效</Text>
+      <Text className="pickup-qr-caption">
+        {issuedCredential.delegate
+          ? "仅通过私聊把本次二维码发给指定代接人，请勿发到群里。撤销授权后立即失效。"
+          : "请本人向老师出示，请勿转发或截图留存。"}
+      </Text>
+      <Button
+        className="pickup-secondary-button"
+        disabled={creating || !!busyId}
+        onClick={() => {
+          if (!displayed || displayed.busy || !current(displayed) || Date.parse(issuedCredential.expiresAt) <= Date.now()) return;
+          setIssuedCredential((value) => value === issuedCredential ? { ...value, showManual: !value.showManual } : value);
+        }}
+      >
+        {issuedCredential.showManual ? "收起手输码" : "查看手输码"}
+      </Button>
+      {issuedCredential.showManual ? (
+        <>
+          <Text className="pickup-qr-caption">供老师手动输入，请区分大小写。</Text>
+          <Text className="pickup-manual-code">{issuedCredential.credential}</Text>
+        </>
+      ) : null}
+    </View>
+  ) : null;
 
   return (
     <View className="pickup-page">
@@ -396,7 +423,7 @@ export default function ParentPickupPage() {
         <Text className="pickup-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="pickup-title">接送授权</Text>
         <Text className="pickup-copy">
-          为已审核关联的孩子安排接送人。到校交接时，由老师核对二维码和现场信息。
+          本人接送可直接出码，委托他人请先办理临时授权。
         </Text>
       </View>
 
@@ -443,51 +470,102 @@ export default function ParentPickupPage() {
       {viewStatus === "READY" ? (
         <>
           <View className="pickup-card">
-            <Text className="pickup-card-title">新增接送安排</Text>
+            <Text className="pickup-card-title">选择孩子</Text>
             {bindings.length ? (
               <>
-                <Text className="pickup-field-label">学生</Text>
                 <Picker
                   mode="selector"
                   disabled={creating || !!busyId}
-                  range={bindings.map((item) => item.studentLabel)}
+                  range={bindings.map((item) => `${item.studentLabel} · ${item.classLabel}`)}
                   value={Math.max(
                     0,
                     bindings.findIndex((item) => item.id === bindingId),
                   )}
-                  onChange={(event) => setBindingId(bindings[Number(event.detail.value)]?.id ?? "")}
+                  onChange={(event) => {
+                    if (!displayed || displayed.busy || !current(displayed)) return;
+                    // Invalidate events queued on the previous child's buttons.
+                    visit.current = { ...displayed };
+                    resetForm(false);
+                    setBindingId(bindings[Number(event.detail.value)]?.id ?? "");
+                    setMessage("仅显示当前孩子的接送授权。");
+                  }}
                 >
                   <View className="pickup-picker-value">
-                    {selectedBinding?.studentLabel ?? "选择已审核关联的学生"} ⌄
+                    {selectedBinding ? `${selectedBinding.studentLabel} · ${selectedBinding.classLabel}` : "选择已审核关联的学生"} ⌄
                   </View>
                 </Picker>
-                <Text className="pickup-field-label">接送人</Text>
                 <Text className="pickup-muted">
                   {selectedBinding?.recipientLabel
                     ? selectedBinding.recipientLabel + "（已审核监护人本人）"
                     : "暂未核实接送人，请联系校区。"}
                 </Text>
-                <Text className="pickup-field-label">授权类型</Text>
-                <Picker
-                  mode="selector"
-                  range={[...typeLabels]}
-                  value={authorizationType === "TEMPORARY" ? 0 : 1}
-                  onChange={(event) => {
-                    const selected = Number(event.detail.value) === 0 ? "TEMPORARY" : "REGULAR";
-                    setAuthorizationType(selected);
-                    if (selected === "TEMPORARY") setEndDate(startDate);
-                  }}
+                <Button
+                  className="pickup-primary-button"
+                  disabled={creating || !!busyId || !selectedBinding?.recipientLabel}
+                  loading={busyId === "self"}
+                  onClick={() => void issueCredential()}
                 >
-                  <View className="pickup-picker-value">
-                    {authorizationType === "TEMPORARY" ? typeLabels[0] : typeLabels[1]} ⌄
-                  </View>
-                </Picker>
+                  {issuedCredential?.authorizationId === "self" ? "重新生成本人二维码" : "本人接送，生成二维码"}
+                </Button>
+                {issuedCredential?.authorizationId === "self" ? qrPanel : null}
+                <Button
+                  className="pickup-secondary-button"
+                  disabled={creating || !!busyId || !selectedBinding?.recipientLabel}
+                  onClick={() => resetForm(!delegating)}
+                >
+                  {delegating ? "取消填写" : "委托他人接送"}
+                </Button>
+                {delegating ? (
+                  <>
+                    <Text className="pickup-form-title">临时代接</Text>
+                    <Text className="pickup-muted">只限所选日期和时段。保存后，请在下方启用授权。</Text>
+                    <Text className="pickup-field-label">代接人姓名</Text>
+                    <Input
+                      className="pickup-picker-value pickup-input"
+                      placeholder="请填写代接人姓名"
+                      value={delegateName}
+                      maxlength={20}
+                      disabled={creating || !!busyId}
+                      onInput={(event) => setDelegateName(event.detail.value)}
+                    />
+                    <Text className="pickup-field-label">与孩子的关系</Text>
+                    <Input
+                      className="pickup-picker-value pickup-input"
+                      placeholder="例如外婆、叔叔"
+                      value={delegateRelation}
+                      maxlength={10}
+                      disabled={creating || !!busyId}
+                      onInput={(event) => setDelegateRelation(event.detail.value)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Text className="pickup-form-title">预约本人接送</Text>
+                    <Text className="pickup-field-label">授权类型</Text>
+                    <Picker
+                      mode="selector"
+                      range={[...typeLabels]}
+                      value={authorizationType === "TEMPORARY" ? 0 : 1}
+                      onChange={(event) => {
+                        const selected = Number(event.detail.value) === 0 ? "TEMPORARY" : "REGULAR";
+                        setAuthorizationType(selected);
+                        if (selected === "TEMPORARY") setEndDate(startDate);
+                      }}
+                    >
+                      <View className="pickup-picker-value">
+                        {authorizationType === "TEMPORARY" ? typeLabels[0] : typeLabels[1]} ⌄
+                      </View>
+                    </Picker>
+                  </>
+                )}
                 <Text className="pickup-muted">
                   {authorizationType === "TEMPORARY" ? "当天有效，使用北京时间。" : "起止时间之间连续有效，使用北京时间。"}
                 </Text>
-                <Text className="pickup-field-label">开始日期</Text>
+                <Text className="pickup-field-label">{delegating ? "代接日期" : "开始日期"}</Text>
                 <Picker
                   mode="date"
+                  start={delegating ? beijingTime().slice(0, 10) : undefined}
+                  end={delegating ? beijingTime(90 * 1440).slice(0, 10) : undefined}
                   value={startDate}
                   onChange={(event) => {
                     const value = String(event.detail.value);
@@ -532,13 +610,14 @@ export default function ParentPickupPage() {
                     </Picker>
                   </View>
                 </View>
+                {formError ? <Text className="pickup-form-error">{formError}</Text> : null}
                 <Button
                   className="pickup-primary-button"
                   disabled={creating || !!busyId || !selectedBinding?.recipientLabel}
                   loading={creating}
                   onClick={() => void createAuthorization()}
                 >
-                  保存接送安排
+                  {delegating ? "保存临时授权" : "保存接送安排"}
                 </Button>
               </>
             ) : (
@@ -556,11 +635,11 @@ export default function ParentPickupPage() {
 
           <View className="pickup-section-heading">
             <Text className="pickup-card-title">接送授权记录</Text>
-            <Text className="pickup-muted">{projection?.authorizations.length ?? 0} 条</Text>
+            <Text className="pickup-muted">{authorizations.length} 条</Text>
           </View>
 
-          {projection?.authorizations.length ? (
-            projection.authorizations.map((item) => (
+          {authorizations.length ? (
+            authorizations.map((item) => (
               <View className="pickup-card" key={item.id}>
                 <Text className="pickup-record-title">
                   {item.studentLabel} · {item.recipientLabel}
@@ -577,7 +656,7 @@ export default function ParentPickupPage() {
                     : item.status === "ACTIVE"
                       ? item.currentlyValid
                         ? "有效"
-                        : "已启用，当前时段外"
+                        : "已启用，进入授权时段后请刷新出码"
                       : "已撤销"}
                 </Text>
                 <View className="pickup-action-row">
@@ -611,35 +690,20 @@ export default function ParentPickupPage() {
                     </>
                   ) : null}
                 </View>
-                {issuedCredential?.authorizationId === item.id && item.currentlyValid && isCurrentRecipient(item) ? (
-                  <View className="pickup-qr-panel">
-                    <Canvas
-                      canvasId="parent-pickup-credential-qr"
-                      width="222"
-                      height="222"
-                      className="pickup-qr-canvas"
-                    />
-                    <Text className="pickup-qr-caption">
-                      请由老师在现场扫描 · 北京时间 {pickupExpiryTime(issuedCredential.expiresAt)} 前有效
-                    </Text>
-                    <Text className="pickup-qr-caption">
-                      请勿转发或截图留存；撤销授权后二维码立即失效。
-                    </Text>
-                  </View>
-                ) : null}
+                {issuedCredential?.authorizationId === item.id && item.currentlyValid && isCurrentRecipient(item) ? qrPanel : null}
               </View>
             ))
           ) : (
             <View className="pickup-card pickup-empty-card">
-              <Text className="pickup-muted">还没有接送安排，提交上方表单即可创建。</Text>
+              <Text className="pickup-muted">暂无接送安排。本人可直接出码，代接请先填写临时授权。</Text>
             </View>
           )}
 
           <View className="pickup-section-heading">
             <Text className="pickup-card-title">接送记录</Text>
           </View>
-          {projection?.records.length ? (
-            projection.records.slice(0, 10).map((record) => (
+          {records.length ? (
+            records.slice(0, 10).map((record) => (
               <View className="pickup-record-row" key={record.id}>
                 <Text className="pickup-record-title">
                   {record.studentLabel} · {record.recipient}
@@ -656,7 +720,7 @@ export default function ParentPickupPage() {
       ) : null}
 
       <Text className="pickup-footnote">
-        接送凭证仅在本机临时显示；实际离校由老师现场核验后确认。
+        请由老师现场核对孩子、接送人和有效授权后确认离校。
       </Text>
     </View>
   );

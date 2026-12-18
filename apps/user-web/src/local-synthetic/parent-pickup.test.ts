@@ -128,12 +128,15 @@ function pickupClient() {
       /^\/api-local\/parent\/pickup\/authorizations\/([^/]+)\/(activate|revoke|credential)$/u.exec(
         url.pathname,
       );
-    if (action?.[1] === authorizationId && action[2] === "credential") {
+    if ((action?.[1] === authorizationId && action[2] === "credential") ||
+      (url.pathname === "/api-local/parent/pickup/self-credential" && method === "POST")) {
+      const authorizationVersion = rows[0]?.version;
       if (revokeAfterCredentialIssue)
         rows = [{ ...authorization, status: "REVOKED", currentlyValid: false, version: 2 }];
       return Response.json({
         data: {
           authorizationId,
+          authorizationVersion,
           expiresAt: new Date(Date.now() + credentialLifetime).toISOString(),
           credential: "b".repeat(43),
         },
@@ -169,6 +172,71 @@ function pickupClient() {
     },
   };
 }
+
+test("self pickup posts only the approved binding, rechecks the guardian and clears the code", async () => {
+  const { client, calls, setRows } = pickupClient();
+  await client.connect();
+  await client.issueSelfCredential(pendingBindingId);
+  assert.equal(calls.length, 1);
+  await client.issueSelfCredential(bindingId);
+  assert.equal(calls[1]?.path, "/api-local/parent/pickup/self-credential");
+  assert.equal(calls[1]?.method, "POST");
+  assert.deepEqual(calls[1]?.body, { bindingId });
+  assert.equal(client.snapshot.credential?.authorizationId, authorizationId);
+  setRows([{ ...authorization, recipient: "delegate", recipientLabel: "临时代接 · 模拟甲（亲属）" }]);
+  await client.issueSelfCredential(bindingId);
+  assert.equal(client.snapshot.credential, null);
+  client.disconnect();
+});
+
+test("delegate pickup requires same-day valid details, then supports activation, code and revocation", async () => {
+  const { client, calls, setRows } = pickupClient();
+  const day = addDays(shanghaiToday(), 1);
+  const delegate = {
+    bindingId, recipient: "delegate", type: "TEMPORARY",
+    delegateName: "模拟甲", delegateRelation: "亲属",
+    startDate: day, endDate: day, startTime: "15:00", endTime: "17:00",
+  } as const;
+  await client.connect();
+  for (const invalid of [
+    { ...delegate, delegateName: "1" }, { ...delegate, delegateRelation: " " },
+    { ...delegate, endDate: addDays(day, 1) }, { ...delegate, type: "REGULAR" as const },
+    { ...delegate, startTime: "17:00" },
+    { ...delegate, startDate: addDays(day, 90), endDate: addDays(day, 90) },
+  ]) await client.create(invalid);
+  assert.equal(calls.length, 1);
+  await client.create({ ...delegate, delegateName: " 模拟甲 " });
+  assert.deepEqual(calls[1]?.body, delegate);
+  setRows([{ ...authorization, recipient: "delegate", recipientLabel: "临时代接 · 模拟甲（亲属）",
+    status: "DRAFT", currentlyValid: false }]);
+  await client.refresh();
+  await client.activate(authorizationId, 1);
+  assert.equal(client.snapshot.authorizations[0]?.status, "ACTIVE");
+  await client.issueCredential(authorizationId, 2);
+  assert.equal(client.snapshot.credential?.authorizationId, authorizationId);
+  await client.revoke(authorizationId, 2);
+  assert.equal(client.snapshot.authorizations[0]?.status, "REVOKED");
+  assert.equal(client.snapshot.credential, null);
+  client.disconnect();
+});
+
+test("delegate cutoff includes all seconds of the last Beijing minute", async (t) => {
+  const { client, calls } = pickupClient();
+  const day = "2030-03-14";
+  const request = {
+    bindingId, recipient: "delegate", type: "TEMPORARY",
+    delegateName: "模拟甲", delegateRelation: "亲属",
+    startDate: day, endDate: day, startTime: "15:00", endTime: "17:00",
+  } as const;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(day + "T17:00:59.999+08:00") });
+  await client.connect();
+  await client.create(request);
+  assert.equal(calls.filter((call) => call.method === "POST").length, 1);
+  t.mock.timers.tick(1);
+  await client.create(request);
+  assert.equal(calls.filter((call) => call.method === "POST").length, 1);
+  client.disconnect();
+});
 
 test("parent panel hides authorization actions until an approved relationship exists", () => {
   const html = renderParentPickupPanel(emptySnapshot());
@@ -386,6 +454,7 @@ test("parent pickup client uses the invitation cookie proxy instead of creating 
   }[] = [];
   const fetcher: typeof fetch = async (input, init = {}) => {
     const url = new URL(String(input));
+    assert.equal(new Headers(init.headers).get("x-pickup-contract"), "3");
     calls.push({
       path: url.pathname,
       method: init.method ?? "GET",

@@ -538,6 +538,7 @@ enum PickupRecipient {
   PICKUP_ALPHA @map("pickup-alpha")
   PICKUP_BETA  @map("pickup-beta")
   GUARDIAN_SELF @map("guardian-self")
+  DELEGATE     @map("delegate")
 
   @@map("pickup_recipient")
 }
@@ -1486,6 +1487,8 @@ model PickupAuthorization {
   guardianRelationshipId String                    @map("guardian_relationship_id") @db.Uuid
   guardianUserId         String                    @map("guardian_user_id") @db.Uuid
   authorizedPartyRef     PickupRecipient           @map("authorized_party_ref")
+  delegateName           String?                   @map("delegate_name") @db.VarChar(20)
+  delegateRelation       String?                   @map("delegate_relation") @db.VarChar(10)
   type                   PickupAuthorizationType
   startDate              DateTime                  @map("start_date") @db.Date
   endDate                DateTime                  @map("end_date") @db.Date

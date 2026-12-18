@@ -374,7 +374,7 @@ export interface ParentPickupAuthorizationView {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly classLabel: string;
-  readonly recipient: "guardian-self" | "pickup-alpha" | "pickup-beta";
+  readonly recipient: "guardian-self" | "delegate" | "pickup-alpha" | "pickup-beta";
   readonly recipientLabel: string;
   readonly type: "REGULAR" | "TEMPORARY";
   readonly startDate: string;
@@ -400,6 +400,8 @@ export interface ParentPickupProjection {
 }
 
 export interface ParentPickupCredentialView {
+  readonly authorizationId: string;
+  readonly authorizationVersion: number;
   readonly credential: string;
   readonly expiresAt: string;
 }
@@ -417,7 +419,8 @@ export interface StaffPickupCredentialResult {
 }
 
 export interface ParentPickupOperations {
-  list(context: ParentPickupContext): Promise<ParentPickupProjection>;
+  list(context: ParentPickupContext, includeDelegates: boolean): Promise<ParentPickupProjection>;
+  issueSelfCredential(context: ParentPickupContext, value: unknown): Promise<ParentPickupCredentialView>;
   create(context: ParentPickupContext, value: unknown): Promise<ParentPickupAuthorizationView>;
   activate(
     context: ParentPickupContext,

@@ -41,6 +41,55 @@ test("凭证回执必须匹配所选授权和版本，拒绝旧版及额外私�
   ]) await assert.rejects(pickup.issueParentPickupCredential(async () => wrong, id, 2), /凭证/u);
 });
 
+test("本人直接出码仅提交所选绑定，仍校验签发的授权、版本和凭证格式", async () => {
+  const response = { authorizationId: id, authorizationVersion: 1, credential, expiresAt: "2099-10-25T06:05:00.000Z" };
+  const post = async (path, body) => {
+    assert.equal(path, "/parent/pickup/self-credential");
+    assert.deepEqual(body, { bindingId });
+    return response;
+  };
+  assert.deepEqual(await pickup.issueSelfPickupCredential(post, bindingId), { credential, expiresAt: response.expiresAt });
+  await assert.rejects(pickup.issueSelfPickupCredential(post, ""), /关联/u);
+  for (const invalid of [
+    { authorizationId: "wrong" }, { authorizationVersion: 0 }, { extra: true },
+    { credential: [credential] }, { expiresAt: "wrong" },
+  ]) await assert.rejects(pickup.issueSelfPickupCredential(async () => ({ ...response, ...invalid }), bindingId), /凭证/u);
+});
+
+test("临时代接只允许同日有效时段和姓名关系，不允许额外个人信息", async () => {
+  const tomorrow = new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10);
+  const delegate = { ...authorization, recipient: "delegate", recipientLabel: "临时代接 · 合成代接人（亲属）" };
+  const input = {
+    bindingId, recipient: "delegate", type: "TEMPORARY",
+    delegateName: " 合成代接人 ", delegateRelation: " 亲属 ",
+    startDate: tomorrow, endDate: tomorrow, startTime: "14:20", endTime: "15:10",
+  };
+  let writes = 0;
+  const post = async (path, body) => {
+    writes++;
+    assert.equal(path, "/parent/pickup/authorizations");
+    assert.deepEqual(body, { ...input, delegateName: "合成代接人", delegateRelation: "亲属" });
+    return delegate;
+  };
+  assert.deepEqual(await pickup.createParentPickupAuthorization(post, input), delegate);
+  for (const bad of [
+    { type: "REGULAR" }, { endDate: "2099-12-24" }, { startTime: "15:10" },
+    { delegateName: " " }, { delegateName: "Ab123" }, { delegateRelation: "X" },
+    { delegateRelation: "合成1" }, { phone: "extra" },
+    { startDate: "2099-12-23", endDate: "2099-12-23" },
+    { startDate: "2001-01-01", endDate: "2001-01-01" },
+  ]) await assert.rejects(pickup.createParentPickupAuthorization(post, { ...input, ...bad }));
+  assert.equal(writes, 1);
+  await assert.rejects(pickup.previewStaffPickupCredential(async () => ({
+    studentLabel: "模拟学生", classLabel: "模拟班级", recipientLabel: "临时代接（需重新核实）", expiresAt: "2099-01-01T00:00:00Z",
+  }), credential), /核验/u);
+  for (const invalid of [{type: "REGULAR"}, {delegateName: "extra"}, {recipientLabel: "合成监护人"}]) {
+    await assert.rejects(pickup.loadParentPickup(async () => ({
+      bindings: [], records: [], authorizations: [{ ...delegate, ...invalid }],
+    })), /授权/u);
+  }
+});
+
 test("parent pickup reader accepts only the scoped API projection", async () => {
   assert.ok(pickup?.loadParentPickup, "parent pickup reader must exist");
   const projection = {

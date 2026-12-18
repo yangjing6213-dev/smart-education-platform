@@ -1010,6 +1010,7 @@ test("OpenAPI document matches the shared identity and error enums", () => {
     "/parent/pickup/authorizations/{authorizationId}/activate",
     "/parent/pickup/authorizations/{authorizationId}/credential",
     "/parent/pickup/authorizations/{authorizationId}/revoke",
+    "/parent/pickup/self-credential",
     "/parent/relationships/{relationshipId}/monthly-reports",
     "/parent/relationships/{relationshipId}/monthly-reports/{id}/ack",
     "/parent/student-options",
@@ -2689,6 +2690,7 @@ test("OpenAPI describes parent pickup authorization persistence under trusted sc
   const document = JSON.parse(readFileSync(openApiDocumentUrl, "utf8"));
   const expected = [
     ["/parent/pickup", "get", "listParentPickup", "binding:read"],
+    ["/parent/pickup/self-credential", "post", "issueGuardianSelfPickupCredential", "binding:apply"],
     ["/parent/pickup/authorizations", "post", "createParentPickupAuthorization", "binding:apply"],
     [
       "/parent/pickup/authorizations/{authorizationId}/activate",

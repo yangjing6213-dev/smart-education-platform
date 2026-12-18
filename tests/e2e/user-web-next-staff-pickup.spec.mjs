@@ -87,7 +87,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
       return {
         studentLabel: "A1.609 模拟学生甲",
         classLabel: "模拟三年级甲班",
-        recipientLabel: "模拟监护人甲",
+        recipientLabel: "临时代接 · 模拟监护人甲（亲属）",
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       };
     },
@@ -248,6 +248,7 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
       t.diagnostic("凭证输入控件诊断（不含凭证）：" + JSON.stringify(input));
       assert.equal(input.length, 43, "真实键入必须进入当前凭证输入框。");
     })();
+  assert.ok(await evaluate(page, "document.body.innerText.includes('接送人展示的手输码')"));
   await setCredential(invalidCredential);
   await waitForExpression(
     page,
@@ -273,6 +274,8 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   );
   assert.ok(await evaluate(page, "document.body.innerText.includes('A1.609 模拟学生甲')"));
   assert.ok(await evaluate(page, "document.body.innerText.includes('模拟监护人甲')"));
+  assert.ok(await evaluate(page, "document.body.innerText.includes('临时代接 · 模拟监护人甲（亲属）')"));
+  assert.ok(await evaluate(page, "document.querySelector('[data-staff-pickup-delegate]')?.innerText.includes('核对代接人姓名')"));
   assert.equal(
     await evaluate(page, "document.querySelector('[data-staff-pickup-confirm]').disabled"),
     true,

@@ -73,6 +73,34 @@ test("active pickup authorization is valid throughout interior dates of its date
   assert.equal((await service.list(context)).authorizations[0]?.currentlyValid, false);
 });
 
+test("only single-day temporary delegation accepts minimally necessary identity details", async () => {
+  const context = {
+    tenantId: randomUUID(), campusId: randomUUID(), actorId: randomUUID(),
+    capabilities: ["binding:read", "binding:apply"],
+  };
+  const service = new PrismaParentPickupService({} as PrismaClient, () => new Date("2026-10-25T01:00:00Z"));
+  const bindingId = randomUUID();
+  const delegate = {
+    bindingId, recipient: "delegate", type: "TEMPORARY",
+    startDate: "2026-10-25", endDate: "2026-10-25", startTime: "08:30", endTime: "09:10",
+    delegateName: "模拟乙", delegateRelation: "亲属",
+  };
+  for (const changes of [
+    { recipient: "guardian-self" }, { type: "REGULAR" }, { startTime: "09:10" },
+    { startDate: "2026-10-24" }, { endDate: "2026-10-26" }, { endTime: "08:59" },
+    { startDate: "2027-01-24", endDate: "2027-01-24" },
+    { delegateName: undefined }, { delegateName: "   " }, { delegateName: "乙" },
+    { delegateName: "模拟1" }, { delegateName: "甲".repeat(21) },
+    { delegateRelation: null }, { delegateRelation: "亲属·" }, { delegateRelation: "乙".repeat(11) },
+    { phone: "not-collected" }, { guardianUserId: randomUUID() },
+  ]) {
+    await assert.rejects(service.create(context, { ...delegate, ...changes }), { statusCode: 400 });
+  }
+  for (const body of [{}, { bindingId: "malformed" }, delegate, { bindingId, campusId: context.campusId }]) {
+    await assert.rejects(service.issueSelfCredential(context, body), { statusCode: 400 });
+  }
+});
+
 test(
   "parent pickup persists scoped drafts and versioned activation and revocation using approved relationships",
   { skip: adminDatabaseUrl === undefined },
@@ -224,6 +252,8 @@ test(
       };
       await assert.rejects(service.create(context, { ...input, recipient: "pickup-alpha" }), { statusCode: 400 });
       await assert.rejects(service.create(context, input), { statusCode: 409 });
+      const self = { bindingId: relationshipId };
+      await assert.rejects(service.issueSelfCredential(context, self), { statusCode: 409 });
       await prisma.inviteAuthAccount.create({
         data: {
           userId: guardianUserId,
@@ -468,6 +498,7 @@ test(
       });
       await assert.rejects(previewSecond(), { statusCode: 409 });
       await assert.rejects(confirmSecond(), { statusCode: 409 });
+      await assert.rejects(restarted.issueSelfCredential(context, self), { statusCode: 404 });
       await prisma.guardianRelationship.updateMany({
         where: { tenantId, campusId, id: relationshipId },
         data: { status: "ACTIVE", releasedAt: null },
@@ -557,6 +588,75 @@ test(
       assert.equal(await prisma.pickupCredential.count({
         where: { tenantId, campusId, authorizationId: overnight.id, consumedAt: null },
       }), 1);
+
+      // On the new service day, self pickup rotates all older self codes for this binding.
+      await prisma.attendanceRecord.create({ data: {
+        tenantId, campusId, studentId, classRef: "模拟三年级一班", serviceDate: new Date("2026-10-27"),
+        status: "ARRIVED", arrivalTime: "00:00", recordedByMembershipId: staffMembershipId,
+        updatedByMembershipId: staffMembershipId,
+      } });
+      await assert.rejects(restarted.issueSelfCredential(otherContext, self), { statusCode: 404 });
+      await assert.rejects(restarted.issueSelfCredential({ ...context, campusId: otherCampusId }, self), { statusCode: 403 });
+      await assert.rejects(restarted.issueSelfCredential({ ...context, tenantId: randomUUID() }, self), { statusCode: 403 });
+      const direct = await restarted.issueSelfCredential(context, self);
+      assert.equal(direct.expiresAt, "2026-10-26T16:06:00.000Z");
+      assert.equal(direct.credential.length, 43);
+      assert.equal((await restarted.previewCredential(staffContext, { credential: direct.credential })).recipientLabel,
+        "模拟监护人甲");
+      await assert.rejects(restarted.previewCredential(staffContext, token), { statusCode: 409 });
+      const refreshed = await restarted.issueSelfCredential(context, self);
+      assert.equal(refreshed.authorizationId, direct.authorizationId);
+      assert.notEqual(refreshed.credential, direct.credential);
+      await assert.rejects(restarted.previewCredential(staffContext, { credential: direct.credential }), { statusCode: 409 });
+
+      const delegateInput = {
+        ...input, recipient: "delegate", delegateName: " 模拟乙 ", delegateRelation: "亲属",
+        startDate: "2026-10-27", endDate: "2026-10-27", startTime: "00:01", endTime: "00:02",
+      };
+      await assert.rejects(restarted.create(otherContext, delegateInput), { statusCode: 404 });
+      const delegate = await restarted.create(context, delegateInput);
+      assert.equal(delegate.status, "DRAFT");
+      assert.equal(delegate.recipient, "delegate");
+      assert.equal(delegate.recipientLabel, "临时代接 · 模拟乙（亲属）");
+      assert.equal("delegateName" in delegate || "delegateRelation" in delegate, false);
+      await assert.rejects(restarted.issueCredential(context, delegate.id, { version: 1 }), { statusCode: 409 });
+      await assert.rejects(restarted.activate(otherContext, delegate.id, { version: 1 }), { statusCode: 404 });
+      await restarted.activate(context, delegate.id, { version: 1 });
+      const delegated = await restarted.issueCredential(context, delegate.id, { version: 2 });
+      assert.equal(delegated.expiresAt, "2026-10-26T16:03:00.000Z");
+      const byDelegate = { credential: delegated.credential };
+      const byParent = { credential: refreshed.credential };
+      assert.equal((await restarted.previewCredential(staffContext, byParent)).recipientLabel, "模拟监护人甲");
+      assert.equal((await restarted.previewCredential(staffContext, byDelegate)).recipientLabel, delegate.recipientLabel);
+      await assert.rejects(restarted.previewCredential({ ...staffContext, campusId: otherCampusId }, byDelegate),
+        { statusCode: 403 });
+      await restarted.revoke(context, delegate.id, { version: 2 });
+      await assert.rejects(restarted.previewCredential(staffContext, byDelegate), { statusCode: 409 });
+
+      const replacement = await restarted.create(context, delegateInput);
+      await restarted.activate(context, replacement.id, { version: 1 });
+      const { credential } = await restarted.issueCredential(context, replacement.id, { version: 2 });
+      const latestSelf = await restarted.issueSelfCredential(context, self);
+      assert.equal(latestSelf.authorizationId, direct.authorizationId);
+      await assert.rejects(restarted.confirmCredential(staffContext, {
+        credential, checks: { ...checks, recipient: false },
+      }), { statusCode: 400 });
+      const pending = await restarted.create(context, delegateInput);
+      const result = await restarted.confirmCredential(staffContext, { credential, checks });
+      assert.equal(result.status, "COMPLETED");
+      await assert.rejects(restarted.confirmCredential(staffContext, { credential, checks }), { statusCode: 409 });
+      await assert.rejects(restarted.confirmCredential(staffContext, { credential: latestSelf.credential, checks }),
+        { statusCode: 409 });
+      const modern = await restarted.list(context, true);
+      assert.equal(modern.records[0]?.recipient, delegate.recipientLabel);
+      assert.equal(modern.authorizations.some((row) => row.id === replacement.id), true);
+      const previous = await restarted.list(context, false);
+      assert.equal(previous.records.length, 1);
+      assert.equal(previous.authorizations.some((row) => row.recipient === "delegate"), false);
+      assert.equal((await restarted.list(otherContext, true)).records.length, 0);
+      now.setTime(Date.parse("2026-10-26T16:03:00Z"));
+      await assert.rejects(restarted.activate(context, pending.id, { version: 1 }), { statusCode: 409 });
+      await assert.rejects(restarted.issueCredential(context, replacement.id, { version: 2 }), { statusCode: 409 });
     } finally {
       await prisma?.$disconnect();
       if (databaseCreated)

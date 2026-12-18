@@ -116,6 +116,7 @@ function allowed(method: string, segments: readonly string[]): boolean {
   if (path === "/parent/student-options") return method === "GET";
   if (path === "/parent/fees") return method === "GET";
   if (path === "/parent/pickup") return method === "GET";
+  if (path === "/parent/pickup/self-credential") return method === "POST";
   if (path === "/parent/pickup/authorizations") return method === "POST";
   if (
     segments.length === 5 &&
@@ -826,11 +827,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const receipts = target.pathname === "/parent/learning" && method === "GET" &&
     request.headers.get("x-contact-receipts") === "1";
   if (receipts) headers.set("x-contact-receipts", "1");
+  const pickupContract = request.headers.get("x-pickup-contract");
   if (
-    request.headers.get("x-pickup-contract") === "2" &&
-    (target.pathname === "/parent/pickup" || target.pathname === "/staff/pickup/credentials/preview")
+    (method === "GET" && target.pathname === "/parent/pickup" &&
+      (pickupContract === "2" || pickupContract === "3")) ||
+    (method === "POST" && target.pathname === "/staff/pickup/credentials/preview" &&
+      pickupContract === "2")
   ) {
-    headers.set("x-pickup-contract", "2");
+    headers.set("x-pickup-contract", pickupContract);
   }
   if (isArrival) target.search = requestUrl.search;
   if (method === "GET" && path.length === 2 && path[1] === "care-records") target.search = "?format=care-v2";

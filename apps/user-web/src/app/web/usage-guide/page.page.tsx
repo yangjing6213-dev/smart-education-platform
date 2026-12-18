@@ -21,11 +21,7 @@ export default async function UsageGuidePage() {
   );
   if (status.status !== "ACTIVE") return <OrganizationUnavailable org={org} status={status} />;
   const guide = (
-    <WebsiteUsageGuide
-      role={identity.role}
-      sections={WEBSITE_USAGE_GUIDES[identity.role]}
-      workbenchHref={identity.workbenchHref}
-    />
+    <WebsiteUsageGuide role={identity.role} sections={WEBSITE_USAGE_GUIDES[identity.role]} />
   );
   return (
     <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, status.brand)}>
