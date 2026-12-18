@@ -184,15 +184,16 @@
   margin: 2.25% 2.25% 0;
   border-radius: 13rpx;
   overflow: hidden;
-  background: #194936;
 }
 .day-album-header {
+  color: #123e31;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 24rpx;
 }
 .day-album-logo {
+  filter: brightness(0.32) hue-rotate(58deg);
   display: block;
   width: 42%;
   height: 68rpx;

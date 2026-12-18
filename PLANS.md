@@ -1,3 +1,7 @@
+### TX-STAFF-126 追加 · 相框同色
+
+修改 apps/mini-program-taro/src/pages/visitor/home/index.css 和 apps/mini-program-taro/test/visitor-day-flow.test.mjs。顶部与绿色底边共用底色，提升标志和标语对比度。CREATE 本地 artifacts/tx-staff-126r3/、apps/mini-program-taro/dist-tx-staff-126{r3,v3}-mini/。复用无变更的网站、接口验证，重新执行 Mini 三项、开发者工具与真机核验后提审。
+
 ### TX-STAFF-126 · 老师小程序与家长网页
 
 基线 5a6ef7846。按负责人 13 项及补充选项，家长只读当前有效绑定，老师小程序简化导航、统一按钮、调整搜索和相框，接送现场核对两项，系统复核有效授权。新增仅当前老师和校区最近 20 条已核验记录的只读接口及网关，兼容旧版。仅用隔离模拟数据，无数据库迁移、权限扩大或真实业务写入。复查发布矩阵、产物哈希、开发者工具和 iPhone 后使用 1.0.26 上传提审，不撤回在审版本。
