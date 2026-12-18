@@ -73,6 +73,7 @@ export type CareRecordStudent = {
 };
 
 export type StaffCareRecord = {
+  readonly has_photo?: true;
   readonly id: string;
   readonly student_id: string;
   readonly student_display_ref: string;
@@ -91,6 +92,7 @@ export type StaffCareRecord = {
 };
 
 export type ParentCareRecord = {
+  readonly has_photo?: true;
   readonly id: string;
   readonly studentLabel: string;
   readonly date: string;
@@ -208,6 +210,7 @@ function parseStaffRecord(value: unknown): StaffCareRecord | null {
       "publication_version",
       "updated_at",
       "actions",
+      ...(value.has_photo === true ? ["has_photo"] : []),
     ]) ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
@@ -233,6 +236,7 @@ function parseStaffRecord(value: unknown): StaffCareRecord | null {
   if (!values) return null;
   return {
     id: value.id,
+    ...(value.has_photo === true ? { has_photo:true as const } : {}),
     student_id: value.student_id,
     student_display_ref: value.student_display_ref.trim(),
     class_ref: value.class_ref.trim(),
@@ -258,6 +262,7 @@ function parseParentRecord(value: unknown): ParentCareRecord | null {
       "version",
       "publication_version",
       "receipt_status",
+      ...(value.has_photo === true ? ["has_photo"] : []),
     ]) ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
@@ -274,6 +279,7 @@ function parseParentRecord(value: unknown): ParentCareRecord | null {
   if (!values) return null;
   return {
     id: value.id,
+    ...(value.has_photo === true ? { has_photo:true as const } : {}),
     studentLabel: value.student_display_ref.trim(),
     date: value.service_date,
     values,
@@ -299,7 +305,7 @@ export async function loadStaffCareRecords(
   get: AuthenticatedGet,
   canWriteCareRecords = false,
 ): Promise<{ readonly records: StaffCareRecord[]; readonly students: CareRecordStudent[] }> {
-  const rawRecords = await get("/staff/care-records");
+  const rawRecords = await get("/staff/care-records?format=care-v2");
   if (!Array.isArray(rawRecords) || rawRecords.length > 100) throw careRecordError();
   const records = rawRecords.map(parseStaffRecord);
   if (records.some((record) => record === null)) throw careRecordError();
@@ -324,12 +330,35 @@ export async function loadStaffCareRecords(
   return { records: validatedRecords, students: validatedStudents };
 }
 
+export type CarePhotoInput = { base64: string; authorized: boolean };
+export function validCareImage(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 61440 && value.length % 4 === 0 &&
+    /^\/9j\/[A-Za-z0-9+/]+={0,2}$/u.test(value);
+}
+function photoFields(photo?: CarePhotoInput | null) {
+  if (photo === undefined) return {};
+  if (photo === null) return {photo_base64: null};
+  if (photo.authorized !== true || !validCareImage(photo.base64)) throw careRecordError();
+  return { photo_base64:photo.base64, photo_authorized:true };
+}
+export async function readCarePhoto(
+  get: AuthenticatedGet, role: "staff" | "parent", record: StaffCareRecord | ParentCareRecord,
+) {
+  if (!record.has_photo || !UUID.test(record.id) || !isPositiveInteger(record.version) ||
+      (role !== "staff" && role !== "parent")) throw careRecordError();
+  const result = await get("/" + role + "/care-records/" + record.id + "/photo");
+  if (!isObject(result) || !hasExactKeys(result, ["photo_base64", "version"]) ||
+      result.version !== record.version || !validCareImage(result.photo_base64)) throw careRecordError();
+  return result.photo_base64;
+}
+
 export async function createStaffCareRecord(
   post: AuthenticatedPost,
   students: readonly CareRecordStudent[],
   studentId: string,
   serviceDate: string,
   values: CareRecordValues,
+  photo?: CarePhotoInput,
 ): Promise<StaffCareRecord> {
   if (!students.some((student) => student.id === studentId))
     throw new Error("只能为当前负责范围内的学生建立记录。");
@@ -341,6 +370,7 @@ export async function createStaffCareRecord(
       student_id: studentId,
       service_date: serviceDate,
       values: validatedValues,
+      ...photoFields(photo),
     }),
   );
   if (
@@ -353,7 +383,7 @@ export async function createStaffCareRecord(
     result.actions.includes("submit") === false
   )
     throw careRecordError();
-  return result;
+  return photo ? { ...result, has_photo:true } : result;
 }
 
 export async function runStaffCareAction(
@@ -362,6 +392,8 @@ export async function runStaffCareAction(
   action: CareStaffAction,
   decision?: CareReviewDecision,
   valuesInput?: CareRecordValues,
+  photo?: CarePhotoInput | null,
+  reviewed?: Pick<StaffCareRecord, "id" | "version">,
 ): Promise<StaffCareRecord> {
   const target = parseStaffRecord(targetInput);
   if (!target || !target.actions.includes(action))
@@ -376,10 +408,13 @@ export async function runStaffCareAction(
   } else if (action === "resubmit") {
     const values = parseValues(valuesInput ?? target.values);
     if (!values) throw new Error("请检查成长记录选项。");
-    result = parseStaffRecord(await post(`${path}/resubmit`, { version: target.version, values }));
+    result = parseStaffRecord(await post(`${path}/resubmit`, { version: target.version, values, ...photoFields(photo) }));
   } else if (action === "review") {
+    const verify = target.has_photo && decision === "confirm";
+    if (verify && (reviewed?.id !== target.id || reviewed.version !== target.version))
+      throw new Error("请先打开并核对当前版本的成长照片。");
     result = parseStaffRecord(
-      await post(`${path}/review`, { version: target.version, action: decision }),
+      await post(`${path}/review`, { version: target.version, action: decision, ...(verify ? { photo_reviewed: true } : {}) }),
     );
   } else if (action === "publish") {
     result = parseStaffRecord(await post(`${path}/publish`, { version: target.version }));
@@ -416,11 +451,12 @@ export async function runStaffCareAction(
       !sameValues(result.values, target.values))
   )
     throw careRecordError();
-  return result;
+  const hasPhoto = action === "resubmit" && photo !== undefined ? photo !== null : target.has_photo;
+  return hasPhoto ? { ...result, has_photo:true } : result;
 }
 
 export async function loadParentCareRecords(get: AuthenticatedGet): Promise<ParentCareRecord[]> {
-  const rawRecords = await get("/parent/care-records");
+  const rawRecords = await get("/parent/care-records?format=care-v2");
   if (!Array.isArray(rawRecords) || rawRecords.length > 100) throw careRecordError();
   const records = rawRecords.map(parseParentRecord);
   if (records.some((record) => record === null)) throw careRecordError();
@@ -462,7 +498,7 @@ export async function recordParentCareReceipt(
     result.receipt !== expectedReceipt
   )
     throw careRecordError();
-  return result;
+  return target.has_photo ? { ...result, has_photo:true } : result;
 }
 
 export function careRecordValueLabel(fieldKey: keyof CareRecordValues, value: string): string {

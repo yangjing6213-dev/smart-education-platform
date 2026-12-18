@@ -3,7 +3,11 @@
 import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CONTACT_STATES, type WebContactUpdate, parseWebContactInbox, WEB_CONTACT_TOPICS, type WebContactMessage } from "../../../../packages/contracts/src/web-contact";
+import * as React from "react";
+import { teacherLeaveComponents } from "../../../../packages/brand-assets/teacher-leaves";
 import { WebsiteInbox } from "../../../../packages/brand-assets/website-navigation";
+
+const { TeacherLeaveMessages } = teacherLeaveComponents(React);
 
 const formatTime = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "short", timeStyle: "short", timeZone: "Asia/Shanghai",
@@ -106,6 +110,7 @@ export function AdminSiteInbox() {
   return (
     <WebsiteInbox id="website-inbox" open={open} onOpenChange={setOpen}
       icon={<MessageSquare size={19} aria-hidden="true" />}>
+      <TeacherLeaveMessages manager />
       <ContactMessages />
     </WebsiteInbox>
   );

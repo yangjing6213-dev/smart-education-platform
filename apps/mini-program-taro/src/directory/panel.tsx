@@ -1,4 +1,4 @@
-import Taro from "@tarojs/taro";
+import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import {
   Button,
   Input,
@@ -76,10 +76,54 @@ export function DirectoryPanel({
   const savedDraft = useRef<{ key: string; id: string }>();
   const mounted = useRef(false),
     base = "/" + role + "/directory";
-  async function load() {
+  const visible = useRef(true);
+  const reading = useRef(false);
+  const epoch = useRef(0);
+  const saving = useRef(false);
+  saving.current = busy;
+  const ready = useRef(false);
+  async function poll() {
+    if (role !== "staff" || !mounted.current || !visible.current || saving.current || creating.current || reading.current) return;
+    reading.current = true;
+    const run = epoch.current;
+    try {
+      if (!ready.current) {
+        const snapshot = await inviteSession.restore();
+        if (!hasRoleAccess(snapshot, "STAFF") || !visible.current || epoch.current !== run) return;
+        ready.current = true;
+      }
+      const saved = !!savedDraft.current;
+      await load(run);
+      if (visible.current && mounted.current && run === epoch.current && !savedDraft.current)
+        setMessage(previous => saved ? "学生资料已保存。" : previous.includes("自动重试") || previous === "正在读取名单…" ? "" : previous);
+    } catch (error) {
+      if (!visible.current || !mounted.current || run !== epoch.current) return;
+      if (directoryObject(error) && [401, 403].includes(Number(error.statusCode))) {
+        ready.current = false;
+        setData(undefined);
+        setEditing(undefined);
+        setMessage("请核对账号与校区权限。");
+      } else setMessage("暂时无法读取名单，稍后自动重试。");
+    } finally {
+      reading.current = false;
+    }
+  }
+  useDidHide(() => { visible.current = false; epoch.current++; });
+  useDidShow(() => {
+    if (!visible.current) {
+      visible.current = true;
+      void poll();
+    }
+  });
+  useEffect(() => {
+    if (role !== "staff") return;
+    const timer = setInterval(poll, 10000);
+    return () => clearInterval(timer);
+  }, [role]);
+  async function load(run?: number) {
     const next = parseDirectoryPayload(await inviteSession.getAuthenticated(base));
     if (!next) throw new Error("名单返回内容不正确。");
-    if (mounted.current) {
+    if (mounted.current && (run === undefined || (run === epoch.current && visible.current && !saving.current))) {
       const saved = savedDraft.current;
       if (saved && next.students.some(student => student.id === saved.id)) {
         if (Taro.getStorageSync(saved.key) === saved.id) Taro.removeStorageSync(saved.key);
@@ -105,12 +149,13 @@ export function DirectoryPanel({
           void Taro.redirectTo({ url: "/pages/auth/login/index" });
           return;
         }
+        ready.current = true;
         await load();
         if (mounted.current) setMessage("");
       } catch {
         if (mounted.current) {
           setData(undefined);
-          setMessage("名单暂时无法读取，请重试。");
+          setMessage(role === "staff" ? "暂时无法读取名单，稍后自动重试。" : "名单暂时无法读取，请重试。");
         }
       }
     })();
@@ -120,6 +165,7 @@ export function DirectoryPanel({
   }, [base]);
   async function createStudent(value: DirectoryStudentInput) {
     if (!data || role === "parent" || busy || creating.current || savedDraft.current) return false;
+    epoch.current++;
     creating.current = true;
     setBusy(true);
     setMessage("");
@@ -154,17 +200,17 @@ export function DirectoryPanel({
       setAwaitingRoster(true);
       await load();
       if (mounted.current) setMessage(savedDraft.current
-        ? "资料已保存，名单尚未刷新，请刷新名单核对。"
-        : "学生资料已保存，名单已更新。");
+        ? (role === "staff" ? "资料已保存，名单尚未刷新，稍后自动重试。" : "资料已保存，名单尚未刷新，请刷新名单核对。")
+        : "学生资料已保存。");
       return true;
     } catch (error) {
       if (!mounted.current) return saved;
       const code = directoryObject(error) ? Number(error.statusCode) : 0;
       if (code === 401 || code === 403) setData(undefined);
-      setMessage(saved ? "资料已保存，名单尚未刷新，请刷新名单核对。"
+      setMessage(saved ? (role === "staff" ? "资料已保存，名单尚未刷新，稍后自动重试。" : "资料已保存，名单尚未刷新，请刷新名单核对。")
         : code === 401 || code === 403 ? "请核对当前账号及校区权限。"
-        : code === 409 ? "资料与现有记录冲突，请刷新名单核对。"
-        : submitted ? "新增结果尚未确认，请先刷新名单。重试将沿用本次提交编号。"
+        : code === 409 ? "资料与现有记录冲突，请核对最新名单。"
+        : submitted ? "新增结果尚未确认，请先核对最新名单。重试将沿用本次提交编号。"
         : "暂时无法确认本次新增，请检查账号或设备存储后再试。");
       return saved;
     } finally {
@@ -174,6 +220,7 @@ export function DirectoryPanel({
   }
   async function save(path: string, value: unknown, successMessage = "已保存，相关名单已同步。") {
     if (busy) return false;
+    epoch.current++;
     setBusy(true);
     setMessage("");
     try {
@@ -261,7 +308,7 @@ export function DirectoryPanel({
       ) : null}
       {role !== "parent" ? (
         <View className="mini-page-hero">
-          <Text className="mini-title">{role === "admin" ? "校区名单" : "班级学生名单"}</Text>
+          <Text className="mini-title">{role === "admin" ? "校区名单" : "班级名单"}</Text>
           <Text>
             {role === "admin" ? "管理当前校区的学生、老师和班级。" : "仅显示你负责班级的学生。"}
           </Text>
@@ -270,7 +317,7 @@ export function DirectoryPanel({
         <Text className="mini-section-title">孩子资料</Text>
       )}
       <Text className="mini-status">{message}</Text>
-      {role !== "admin" || !data ? (
+      {role !== "staff" && (role !== "admin" || !data) ? (
         <>
           <Button className="mini-refresh-button"
             disabled={busy}
@@ -332,7 +379,7 @@ export function DirectoryPanel({
                 setClassFilter(i === 0 ? "" : (data.classes[i - 1]?.name ?? "__unassigned"));
               }}
             >
-              <View className="mini-field">
+              <View className="mini-field mini-roster-control">
                 按班级筛选：
                 {classFilter === "__unassigned"
                   ? "未分班老师"
@@ -346,7 +393,7 @@ export function DirectoryPanel({
               {role !== "parent" ? (
                 <>
                   <Input
-                    className="mini-field"
+                    className="mini-field mini-roster-control"
                     ariaLabel="查找学生"
                     value={query}
                     onInput={(e) => setQuery(e.detail.value)}
@@ -456,7 +503,7 @@ export function DirectoryPanel({
                         "-" +
                         (editing?.version ?? 0) +
                         "-" +
-                        data.classes.length
+                        (role === "staff" ? data.campus.id : data.classes.length)
                       }
                       initial={editing ? studentInput(editing) : fresh(data.classes[0]!.name)}
                       existing={!!editing}
@@ -745,7 +792,7 @@ function StudentForm({
         onInput={(e) => set("emergency_contact", { ...v.emergency_contact, phone: e.detail.value })}
       />
       <Button className="mini-primary" disabled={busy} onClick={() => void submit()}>
-        {existing ? "保存学生资料" : "增加学生"}
+        {existing ? "保存学生资料" : "新增学生"}
       </Button>
     </View>
   );

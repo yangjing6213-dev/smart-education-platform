@@ -104,6 +104,27 @@ test(
       for (const classRef of ["虚构一班", "虚构二班"])
         await db.$executeRaw`INSERT INTO campus_classes(tenant_id,campus_id,class_ref) VALUES(${tenantId}::uuid,${campusId}::uuid,${classRef})`;
       const service = new PrismaSupplyRequestService(db);
+      const common = { ...input, classRef: "校区共用", campusShared: true, customPurpose: "模拟迎新" };
+      const shared = await service.create(staff, common);
+      assert.equal(shared.campusShared, true);
+      assert.equal(shared.customPurpose, common.customPurpose);
+      await assert.rejects(service.create(staff, common), { statusCode: 409 });
+      await assert.rejects(service.create(staff, { ...common, classRef: "虚构二班" }), { statusCode: 400 });
+      const other = await service.create(staff, { ...common, customPurpose: "模拟读书角" });
+      assert.notEqual(shared.id, other.id);
+      assert.equal((await service.list(staff)).records.length, 2);
+      assert.equal((await service.list({ ...staff, actorId: peer })).records.length, 0);
+      await assert.rejects(service.command({ ...staff, actorId: peer }, shared.id, { version: 1, action: "SUBMIT" }), { statusCode: 404 });
+      const legacy = await service.edit({ ...staff, detailed: false }, shared.id, {
+        version: 1, catalog: input.catalog, quantity: 3, purpose: input.purpose,
+      });
+      assert.equal(legacy.classRef, "校区共用");
+      assert.equal("customPurpose" in legacy, false);
+      assert.equal("campusShared" in legacy, false);
+      assert.equal((await service.command(staff, shared.id, { action: "SUBMIT", version: 2 })).customPurpose, common.customPurpose);
+      await assert.rejects(service.command({ ...manager, campusId: west }, shared.id, { action: "CONFIRM", version: 3 }), { statusCode: 404 });
+      assert.equal((await service.command(manager, shared.id, { action: "CONFIRM", version: 3 })).customPurpose, common.customPurpose);
+      assert.equal((await service.command(staff, shared.id, { action: "CLAIM", version: 4 })).status, "CLAIMED");
       const customInput = { ...input, catalog: "CUSTOM", customName: "合成拼图" };
       let custom = await service.create(staff, customInput);
       assert.equal(custom.catalog, "CUSTOM");

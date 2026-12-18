@@ -1,5 +1,7 @@
 "use client";
 
+import { CarePhoto } from "../../../../../../../packages/brand-assets/care-photo";
+
 import { useEffect, useRef, useState } from "react";
 import {
   InviteStaffCareClient,
@@ -57,6 +59,7 @@ function reviewRows(records: readonly InviteStaffCareRecord[]): InviteStaffCareR
 
 export function StaffCareReviewPanel() {
   const clientRef = useRef<Connection | null>(null);
+  const [viewed, setViewed] = useState<object>();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
 
   useEffect(() => {
@@ -198,13 +201,15 @@ export function StaffCareReviewPanel() {
                     </div>
                   ))}
                 </dl>
+                <CarePhoto record={record} scope="staff" onViewed={()=>setViewed(record)}/>
+                {record.hasPhoto && record.actions.includes("review") && viewed !== record && <p>请先查看照片，确认与本条记录相符后再通过。</p>}
                 {canReview ? (
                   <div className={formStyles.actions}>
                     <button data-action-kind="confirm"
                       className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
                       data-care-review-action="confirm"
-                      disabled={busy}
-                      onClick={() => void perform((client) => client.review(record.id, record.version, "confirm"))}
+                      disabled={busy || (!!record.hasPhoto && viewed !== record)}
+                      onClick={() => void perform((client) => client.review(record.id, record.version, "confirm", !!record.hasPhoto && viewed === record))}
                       type="button"
                     >
                       审核通过

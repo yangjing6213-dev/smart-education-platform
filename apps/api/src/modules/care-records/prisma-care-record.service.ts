@@ -1,4 +1,6 @@
 import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "../access/campus-class-access.js";
+import { decodeCarePhoto, savePhoto, photoFlags, readPhoto } from "./care-photo.js";
+import type { PrivateCampusMedia } from "../campus-content/private-media.js";
 import type { IdentityCapability } from "@student-care/contracts";
 import {
   CARE_ACTIVITIES,
@@ -53,9 +55,11 @@ export type CareRecordResult<T> =
       readonly error: { readonly code: CareRecordErrorCode; readonly message: string };
     };
 
+type PhotoResult = CareRecordResult<{version: number; photo_base64: string | null}>;
 export interface CareRecordOperations {
+  photo?(context: CareRecordContext, id: string, parent: boolean): Promise<PhotoResult>;
   listStaffStudents(context: CareRecordContext): Promise<readonly CareRecordStudentProjection[]>;
-  listStaff(context: CareRecordContext): Promise<readonly CareRecordStaffProjection[]>;
+  listStaff(context: CareRecordContext, photos?: boolean): Promise<readonly CareRecordStaffProjection[]>;
   create(
     context: CareRecordContext,
     input: CareRecordCreateInput,
@@ -99,7 +103,7 @@ export interface CareRecordOperations {
     recordId: string,
     input: { readonly version: number },
   ): Promise<CareRecordResult<CareRecordStaffProjection>>;
-  listParent(context: CareRecordContext): Promise<readonly CareRecordParentProjection[]>;
+  listParent(context: CareRecordContext, photos?: boolean): Promise<readonly CareRecordParentProjection[]>;
   getParent(
     context: CareRecordContext,
     recordId: string,
@@ -589,7 +593,17 @@ export class PrismaCareRecordService implements CareRecordOperations {
   public constructor(
     private readonly prisma: PrismaClient,
     private readonly now: () => Date = () => new Date(),
+    private readonly photos?: PrivateCampusMedia,
   ) {}
+
+  public async photo(context: CareRecordContext, id: string, parent: boolean): Promise<PhotoResult> {
+    // Membership, publication and the encrypted bytes must come from the same snapshot.
+    return this.prisma.$transaction(async db => {
+      const row = parent ? await this.parentRecord(db, context, id) : (await staffRecord(db, context, id))?.row;
+      if (!row || row.status === "CANCELLED") return errorResult(notFound());
+      return result({version: row.version, photo_base64: await readPhoto(db, row, this.photos)});
+    }, { isolationLevel: "RepeatableRead" });
+  }
 
   public async listStaffStudents(
     context: CareRecordContext,
@@ -621,6 +635,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
 
   public async listStaff(
     context: CareRecordContext,
+    photos = false,
   ): Promise<readonly CareRecordStaffProjection[]> {
     const scopes = await staffScopes(this.prisma, context);
     const where = staffWhere(scopes);
@@ -649,7 +664,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
       }
       if (historicalReadAccess(row, scopes) !== undefined) records.push(staffProjection(row, []));
     }
-    return records;
+    return photos ? photoFlags(this.prisma, rows, records) : records;
   }
 
   public async create(
@@ -658,13 +673,15 @@ export class PrismaCareRecordService implements CareRecordOperations {
   ): Promise<CareRecordResult<CareRecordStaffProjection>> {
     if (
       !isRecord(input) ||
-      !exactKeys(input, ["student_id", "service_date", "values"]) ||
+      !exactKeys(input, ["student_id", "service_date", "values", ...("photo_base64" in input ? ["photo_base64"] : []), ...("photo_authorized" in input ? ["photo_authorized"] : [])]) ||
       !validValues(input.values) ||
       !validDate(input.service_date) ||
       typeof input.student_id !== "string"
     ) {
       return errorResult(invalid());
     }
+    const photo = decodeCarePhoto(input);
+    if (photo === false || (photo && !this.photos)) return errorResult(invalid());
     try {
       return result(
         await this.prisma.$transaction(async (transaction) => {
@@ -708,6 +725,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
             include: { student: { select: { displayRef: true } } },
           });
           const sources = await currentCareSources(transaction, row);
+          await savePhoto(transaction, row, this.photos, photo);
           await createRevision(transaction, row, true);
           await saveCareSources(transaction, row, sources);
           await createAudit(transaction, row, creator.membershipId, "CREATED", now);
@@ -741,12 +759,14 @@ export class PrismaCareRecordService implements CareRecordOperations {
   ): Promise<CareRecordResult<CareRecordStaffProjection>> {
     if (
       !isRecord(input) ||
-      !exactKeys(input, ["version", "values"]) ||
+      !exactKeys(input, ["version", "values", ...("photo_base64" in input ? ["photo_base64"] : []), ...("photo_authorized" in input ? ["photo_authorized"] : [])]) ||
       !validVersion(input.version) ||
       !validValues(input.values)
     ) {
       return errorResult(invalid());
     }
+    const photo = decodeCarePhoto(input);
+    if (photo === false || (photo && !this.photos)) return errorResult(invalid());
     try {
       return result(
         await this.prisma.$transaction(async (transaction) => {
@@ -756,6 +776,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
           if (found.row.version !== input.version) throw stale();
           if (found.row.published || !["DRAFT", "RETURNED", "CONFIRMED"].includes(found.row.status))
             throw conflict();
+          await savePhoto(transaction, found.row, this.photos, photo);
           return this.change(transaction, found.row, found.access, "EDITED", {
             ...input.values,
             status: "DRAFT",
@@ -802,12 +823,14 @@ export class PrismaCareRecordService implements CareRecordOperations {
   ): Promise<CareRecordResult<CareRecordStaffProjection>> {
     if (
       !isRecord(input) ||
-      !exactKeys(input, ["version", "values"]) ||
+      !exactKeys(input, ["version", "values", ...("photo_base64" in input ? ["photo_base64"] : []), ...("photo_authorized" in input ? ["photo_authorized"] : [])]) ||
       !validVersion(input.version) ||
       !validValues(input.values)
     ) {
       return errorResult(invalid());
     }
+    const photo = decodeCarePhoto(input);
+    if (photo === false || (photo && !this.photos)) return errorResult(invalid());
     try {
       return result(
         await this.prisma.$transaction(async (transaction) => {
@@ -824,6 +847,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
             )
           )
             throw conflict();
+          await savePhoto(transaction, found.row, this.photos, photo);
           return this.change(transaction, found.row, found.access, "RESUBMITTED", {
             ...input.values,
             status: "SUBMITTED",
@@ -843,7 +867,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
   ): Promise<CareRecordResult<CareRecordStaffProjection>> {
     if (
       !isRecord(input) ||
-      !exactKeys(input, ["version", "action"]) ||
+      !exactKeys(input, ["version", "action", ...(input.photo_reviewed === true && input.action === "confirm" ? ["photo_reviewed"] : [])]) ||
       !validVersion(input.version) ||
       (input.action !== "confirm" && input.action !== "return")
     ) {
@@ -859,6 +883,10 @@ export class PrismaCareRecordService implements CareRecordOperations {
           if (found.row.status !== "SUBMITTED") throw conflict();
           if (input.action === "confirm" && !(await this.checkSources(transaction, found)))
             return conflict();
+          if (input.action === "confirm") {
+            const photo = await readPhoto(transaction, found.row, this.photos);
+            if (Boolean(photo) !== (input.photo_reviewed === true)) throw invalid();
+          }
           const action = input.action === "confirm" ? "REVIEW_CONFIRMED" : "REVIEW_RETURNED";
           return this.change(transaction, found.row, found.access, action, {
             status: input.action === "confirm" ? "CONFIRMED" : "RETURNED",
@@ -991,6 +1019,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
 
   public async listParent(
     context: CareRecordContext,
+    photos = false,
   ): Promise<readonly CareRecordParentProjection[]> {
     const scopes = requiredScopes(context, "care:read");
     if (scopes.length === 0) return [];
@@ -1032,7 +1061,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
       )
         visible.push(parentProjection(row));
     }
-    return visible;
+    return photos ? photoFlags(this.prisma, rows, visible) : visible;
   }
 
   public async getParent(
@@ -1243,6 +1272,7 @@ export class PrismaCareRecordService implements CareRecordOperations {
       },
     });
     if (changed.count !== 1) throw stale();
+    if (action === "WITHDRAWN") await savePhoto(transaction, current, this.photos, null);
     const row = await transaction.careRecord.findFirst({
       where: { tenantId: current.tenantId, campusId: current.campusId, id: current.id },
       include: { student: { select: { displayRef: true } } },

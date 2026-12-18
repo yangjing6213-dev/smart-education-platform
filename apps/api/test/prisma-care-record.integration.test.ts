@@ -37,12 +37,14 @@ function trustedAuth(
   };
 }
 
+import {PrivateCampusMedia} from "../src/modules/campus-content/private-media.js";
+const photos = new PrivateCampusMedia(Buffer.alloc(32, 17), "care-photo-v1");
 async function startApi(
   prisma: PrismaClient,
   sessions: Readonly<Record<string, TrustedAuthResult>>,
 ): Promise<{ readonly baseUrl: string; close(): Promise<void> }> {
   const app = await createApiApp({
-    careRecordOperations: new PrismaCareRecordService(prisma),
+    careRecordOperations: new PrismaCareRecordService(prisma, undefined, photos),
     getTrustedAuthResult: (request: ApiHttpRequest) => {
       const authorization = request.headers.authorization;
       if (typeof authorization !== "string") return undefined;
@@ -305,7 +307,18 @@ test(
       });
       assert.equal(invalidDraft.status, 400);
 
+      // A synthetic, solid green 8x6 JPEG. No personal data.
+      const jpeg = "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAGAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCoAQox/9k=";
+      const withExif = Buffer.concat([Buffer.from([255,216,255,225,0,6,69,120,105,102]), Buffer.from(jpeg,"base64").subarray(2)]).toString("base64");
+      for (const extras of [{ photo_base64: jpeg }, { photo_base64: "not-a-photo", photo_authorized: true },
+        { photo_base64: "A".repeat(61444), photo_authorized: true }]) {
+        const bad = await requestJson(api.baseUrl, "/staff/care-records", "writer", "POST", {
+          student_id: studentId, service_date: "2026-10-18", values, ...extras,
+        });
+        assert.equal(bad.status, 400);
+      }
       const created = await requestJson(api.baseUrl, "/staff/care-records", "writer", "POST", {
+        photo_base64: withExif, photo_authorized: true,
         student_id: studentId,
         service_date: "2026-10-18",
         values,
@@ -315,8 +328,17 @@ test(
       assert.equal(createdRecord.status, "DRAFT");
       assert.equal(createdRecord.version, 1);
       const recordId = String(createdRecord.id);
+      const photoPath = "/staff/care-records/" + recordId + "/photo";
+      const parentPhoto = "/parent/care-records/" + recordId + "/photo";
+      assert.deepEqual((await requestJson(api.baseUrl, photoPath, "writer")).body.data, {version:1,photo_base64:jpeg});
+      assert.equal((await requestJson(api.baseUrl, photoPath, "otherclass")).status,404);
+      assert.equal((await requestJson(api.baseUrl, parentPhoto, "guardian")).status,404);
+      const v2 = await requestJson(api.baseUrl, "/staff/care-records?format=care-v2", "writer");
+      assert.equal((v2.body.data as {has_photo?: boolean}[])[0]?.has_photo,true);
+      assert.ok(!JSON.stringify(v2.body).includes(jpeg));
       const writerRecords = await requestJson(api.baseUrl, "/staff/care-records", "writer");
       const writerRecord = (writerRecords.body.data as Record<string, unknown>[])[0];
+      assert.equal(writerRecord?.has_photo,undefined);
       assert.deepEqual(writerRecord?.actions, ["edit", "submit", "withdraw"]);
 
       const duplicateDate = await requestJson(
@@ -333,7 +355,7 @@ test(
         `/staff/care-records/${recordId}`,
         "writer",
         "PATCH",
-        { version: 1, values: editedValues },
+        { version: 1, values: editedValues, photo_base64: null },
       );
       assert.equal(edited.status, 200);
       assert.equal((edited.body.data as Record<string, unknown>).version, 2);
@@ -348,6 +370,7 @@ test(
       assert.equal(submitted.status, 200);
       assert.equal((submitted.body.data as Record<string, unknown>).status, "SUBMITTED");
 
+      assert.deepEqual((await requestJson(api.baseUrl, photoPath, "reviewer")).body.data,{version:3,photo_base64:null});
       const reviewerPending = await requestJson(api.baseUrl, "/staff/care-records", "reviewer");
       assert.equal(reviewerPending.status, 200);
       assert.equal((reviewerPending.body.data as Record<string, unknown>[]).length, 1);
@@ -407,17 +430,20 @@ test(
         `/staff/care-records/${recordId}/resubmit`,
         "writer",
         "POST",
-        { version: 4, values },
+        { version: 4, values, photo_base64: jpeg, photo_authorized: true },
       );
       assert.equal(resubmitted.status, 200);
       assert.equal((resubmitted.body.data as Record<string, unknown>).status, "SUBMITTED");
 
+      const blind = await requestJson(api.baseUrl, "/staff/care-records/" + recordId + "/review",
+        "reviewer","POST",{version:5, action:"confirm"});
+      assert.equal(blind.status,400);
       const confirmed = await requestJson(
         api.baseUrl,
         `/staff/care-records/${recordId}/review`,
         "reviewer",
         "POST",
-        { version: 5, action: "confirm" },
+        { version: 5, action: "confirm", photo_reviewed: true },
       );
       assert.equal(confirmed.status, 200);
       assert.equal((confirmed.body.data as Record<string, unknown>).status, "CONFIRMED");
@@ -454,6 +480,9 @@ test(
       assert.equal(publishedRecord.published, true);
       assert.equal(publishedRecord.publication_version, 1);
 
+      assert.deepEqual((await requestJson(api.baseUrl, parentPhoto, "guardian")).body.data,{version:7,photo_base64:jpeg});
+      const photoList = await requestJson(api.baseUrl,"/parent/care-records?format=care-v2","guardian");
+      assert.equal((photoList.body.data as {has_photo?:boolean}[])[0]?.has_photo,true);
       const parentList = await requestJson(api.baseUrl, "/parent/care-records", "guardian");
       assert.equal(parentList.status, 200);
       const parentRecord = (parentList.body.data as Record<string, unknown>[])[0];
@@ -539,6 +568,7 @@ test(
         { version: 7 },
       );
       assert.equal(revoked.status, 200);
+      assert.equal((await requestJson(restartedApi.baseUrl,parentPhoto,"guardian")).status,404);
       assert.equal((revoked.body.data as Record<string, unknown>).status, "CONFIRMED");
       assert.equal((revoked.body.data as Record<string, unknown>).version, 8);
       assert.equal((revoked.body.data as Record<string, unknown>).published, false);

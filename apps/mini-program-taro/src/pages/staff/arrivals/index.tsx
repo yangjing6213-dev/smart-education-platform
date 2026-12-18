@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Checkbox, Input, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -164,6 +165,7 @@ export default function StaffArrivals() {
 
   return (
     <View className="community-mini mini-workspace arrivals-page">
+      <StaffJobs />
       <View className="arrivals-header">
         <Text className="mini-title">登记到校</Text>
         <Button className="mini-home-return" disabled={busy} onClick={() => void Taro.redirectTo({ url: session.publicHome })}>返回首页</Button>

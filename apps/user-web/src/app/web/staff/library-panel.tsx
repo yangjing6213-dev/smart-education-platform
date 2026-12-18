@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../visitor/site-header";
+import { StaffPage } from "./staff-page";
 import shared from "../parent/binding/parent-binding-panel.module.css";
 import layout from "../parent/leave/leave-panel.module.css";
-import { StaffNavigation } from "./staff-navigation";
 import {parseCampusLibraryAttachments,type CampusLibraryAttachment} from "../../../../../../packages/contracts/src/campus-content";
 
 type Collection = "resources" | "guides";
@@ -166,196 +165,184 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
   if (view === "最近使用")
     visible.sort((a, b) => (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? ""));
   return (
-    <>
-      <SiteHeader active="staff-workbench" />
-      <main id="main-content" className={shared.main}>
-        <div className={shared.container + " " + layout.staffContainer}>
-          <SiteBreadcrumb current={title} />
-          <header data-page-hero><h1>{title}</h1><p>查看、搜索和收藏当前授权范围内的{title}。</p></header>
-          <div className={layout.staffLayout}>
-            <aside aria-label="老师资料导航">
-              <StaffNavigation active={collection} />
-            </aside>
-            <section
-              className={shared.panel}
-              aria-label={title + "目录"}
-              aria-busy={busy}
-              style={{ minWidth: 0, overflowWrap: "anywhere" }}
+    <StaffPage active={collection} title={title}>
+      <header data-page-hero><h1>{title}</h1><p>查看、搜索和收藏当前授权范围内的{title}。</p></header>
+      <section
+        className={shared.panel}
+        aria-label={title + "目录"}
+        aria-busy={busy}
+        style={{ minWidth: 0, overflowWrap: "anywhere" }}
+      >
+        {error ? (
+          <div role="alert" className={shared.stateCard}>
+            <p>{error}</p>
+            {loginNeeded && (
+              <a
+                href={"/web/login?next=/web/staff/" + collection}
+                className={shared.primaryButton}
+              >
+                登录老师账号
+              </a>
+            )}
+            <button
+              type="button"
+              className={shared.secondaryButton}
+              onClick={() => void run(readList)}
             >
-              {error ? (
-                <div role="alert" className={shared.stateCard}>
-                  <p>{error}</p>
-                  {loginNeeded && (
-                    <a
-                      href={"/web/login?next=/web/staff/" + collection}
-                      className={shared.primaryButton}
-                    >
-                      登录老师账号
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    className={shared.secondaryButton}
-                    onClick={() => void run(readList)}
-                  >
-                    刷新重试
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className={layout.fields}>
-                    <label>
-                      搜索
-                      <input
-                        type="search"
-                        disabled={busy}
-                        value={search}
-                        onChange={(e) => {
-                          setSearch(e.target.value);
-                          setDetail(null);
-                        }}
-                        placeholder={resources ? "输入资源名称或关键词" : "输入指南名称或关键词"}
-                      />
-                    </label>
-                    {availableFilters.map(([field, label]) => {
-                      const options = Array.from(
-                        new Set(
-                          items
-                            .flatMap((item) => (field === "tag" ? item.tags : [item[field]]))
-                            .filter(Boolean),
-                        ),
-                      ).sort();
-                      return (
-                        <label key={field}>
-                          {label}
-                          <select
-                            disabled={busy}
-                            value={selected[field]}
-                            onChange={(e) => {
-                              setSelected({ ...selected, [field]: e.target.value });
-                              setDetail(null);
-                            }}
-                          >
-                            <option value="">全部{label}</option>
-                            {options.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {(search || Object.values(selected).some(Boolean)) && (
-                    <button
-                      type="button"
+              刷新重试
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={layout.fields}>
+              <label>
+                搜索
+                <input
+                  type="search"
+                  disabled={busy}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setDetail(null);
+                  }}
+                  placeholder={resources ? "输入资源名称或关键词" : "输入指南名称或关键词"}
+                />
+              </label>
+              {availableFilters.map(([field, label]) => {
+                const options = Array.from(
+                  new Set(
+                    items
+                      .flatMap((item) => (field === "tag" ? item.tags : [item[field]]))
+                      .filter(Boolean),
+                  ),
+                ).sort();
+                return (
+                  <label key={field}>
+                    {label}
+                    <select
                       disabled={busy}
-                      className={shared.secondaryButton}
-                      onClick={() => {
-                        setSearch("");
-                        setSelected(emptyFilters);
+                      value={selected[field]}
+                      onChange={(e) => {
+                        setSelected({ ...selected, [field]: e.target.value });
                         setDetail(null);
                       }}
                     >
-                      清除筛选
-                    </button>
-                  )}
-                  {resources && (
-                    <div className={layout.actions} aria-label="资源列表">
-                      {(["全部", "我的收藏", "最近使用"] as const).map((option) => (
-                        <button
-                          type="button"
-                          key={option}
-                          disabled={busy}
-                          aria-pressed={view === option}
-                          className={
-                            view === option ? shared.primaryButton : shared.secondaryButton
-                          }
-                          onClick={() => {
-                            setView(option);
-                            setDetail(null);
-                          }}
-                        >
+                      <option value="">全部{label}</option>
+                      {options.map((option) => (
+                        <option key={option} value={option}>
                           {option}
-                        </button>
+                        </option>
                       ))}
-                    </div>
-                  )}
-                  <p role="status" className={shared.status}>
-                    {busy ? "正在读取…" : notice}
-                  </p>
-                  {detail ? (
-                    <article className={shared.itemCard}>
-                      <h2>{detail.title}</h2>
-                      <p style={{ whiteSpace: "pre-wrap" }}>{detail.body}</p>
-                      {detail.attachmentError?<p role="status">{detail.attachmentError}</p>:null}
-                      {detail.attachments?.length?<section aria-label="资料附件"><h3>附件</h3><ul>{detail.attachments.map(file=><li key={file.id}><a download href={"/api-local/staff/content/library/"+detail.id+"/media/"+file.id}>{file.title}（{(file.sizeBytes/1024).toFixed(1)}KB）</a></li>)}</ul></section>:null}
-                      <nav className="website-breadcrumb" aria-label="资料位置">
-                        <ol><li><button type="button" onClick={() => setDetail(null)}>{title}</button></li>
-                          <li aria-current="page"><span className="website-breadcrumb-separator" aria-hidden="true" />资料详情</li></ol>
-                      </nav>
-                    </article>
-                  ) : (
-                    <div className={shared.section}>
-                      {visible.map((item) => (
-                        <article key={item.id} className={shared.itemCard}>
-                          <h2>{item.title}</h2>
-                          <p>{item.summary}</p>
-                          <p className={shared.muted}>
-                            {[item.category, item.grade, item.subject, ...item.tags]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                          <div className={layout.actions}>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              className={shared.primaryButton}
-                              onClick={() => openItem(item)}
-                            >
-                              查看正文
-                            </button>
-                            {resources && (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  aria-pressed={item.favorite}
-                                  className={shared.secondaryButton}
-                                  onClick={() => save(item, "favorite")}
-                                >
-                                  {item.favorite ? "取消收藏" : "收藏"}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  className={shared.secondaryButton}
-                                  onClick={() => save(item, "use")}
-                                >
-                                  记为最近使用
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </article>
-                      ))}
-                      {!busy && !visible.length && (
-                        <p role="status" className={shared.stateCard}>
-                          {!items.length
-                            ? "暂无可查看的" + title + "。"
-                            : "当前条件下没有匹配内容。"}
-                        </p>
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+            {(search || Object.values(selected).some(Boolean)) && (
+              <button
+                type="button"
+                disabled={busy}
+                className={shared.secondaryButton}
+                onClick={() => {
+                  setSearch("");
+                  setSelected(emptyFilters);
+                  setDetail(null);
+                }}
+              >
+                清除筛选
+              </button>
+            )}
+            {resources && (
+              <div className={layout.actions} aria-label="资源列表">
+                {(["全部", "我的收藏", "最近使用"] as const).map((option) => (
+                  <button
+                    type="button"
+                    key={option}
+                    disabled={busy}
+                    aria-pressed={view === option}
+                    className={
+                      view === option ? shared.primaryButton : shared.secondaryButton
+                    }
+                    onClick={() => {
+                      setView(option);
+                      setDetail(null);
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p role="status" className={shared.status}>
+              {busy ? "正在读取…" : notice}
+            </p>
+            {detail ? (
+              <article className={shared.itemCard}>
+                <h2>{detail.title}</h2>
+                <p style={{ whiteSpace: "pre-wrap" }}>{detail.body}</p>
+                {detail.attachmentError?<p role="status">{detail.attachmentError}</p>:null}
+                {detail.attachments?.length?<section aria-label="资料附件"><h3>附件</h3><ul>{detail.attachments.map(file=><li key={file.id}><a download href={"/api-local/staff/content/library/"+detail.id+"/media/"+file.id}>{file.title}（{(file.sizeBytes/1024).toFixed(1)}KB）</a></li>)}</ul></section>:null}
+                <nav className="website-breadcrumb" aria-label="资料位置">
+                  <ol><li><button type="button" onClick={() => setDetail(null)}>{title}</button></li>
+                    <li aria-current="page"><span className="website-breadcrumb-separator" aria-hidden="true" />资料详情</li></ol>
+                </nav>
+              </article>
+            ) : (
+              <div className={shared.section}>
+                {visible.map((item) => (
+                  <article key={item.id} className={shared.itemCard}>
+                    <h2>{item.title}</h2>
+                    <p>{item.summary}</p>
+                    <p className={shared.muted}>
+                      {[item.category, item.grade, item.subject, ...item.tags]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <div className={layout.actions}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className={shared.primaryButton}
+                        onClick={() => openItem(item)}
+                      >
+                        查看正文
+                      </button>
+                      {resources && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            aria-pressed={item.favorite}
+                            className={shared.secondaryButton}
+                            onClick={() => save(item, "favorite")}
+                          >
+                            {item.favorite ? "取消收藏" : "收藏"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className={shared.secondaryButton}
+                            onClick={() => save(item, "use")}
+                          >
+                            记为最近使用
+                          </button>
+                        </>
                       )}
                     </div>
-                  )}
-                </>
-              )}
-            </section>
-          </div>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+                  </article>
+                ))}
+                {!busy && !visible.length && (
+                  <p role="status" className={shared.stateCard}>
+                    {!items.length
+                      ? "暂无可查看的" + title + "。"
+                      : "当前条件下没有匹配内容。"}
+                  </p>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </StaffPage>
   );
 }

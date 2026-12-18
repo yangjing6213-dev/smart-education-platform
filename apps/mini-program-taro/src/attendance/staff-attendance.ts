@@ -35,6 +35,15 @@ const validSlot = (value: unknown) =>
 const datePattern = /^\d{4}-\d{2}-\d{2}$/u;
 const monthPattern = /^20\d\d-(?:0[1-9]|1[0-2])$/u;
 
+export function canOfferCorrection(row: AttendanceSlotRecord, failedLocation: boolean) {
+  return row.can_correct && (row.status !== "PENDING" || failedLocation);
+}
+export function isLocationFailure(error: unknown) {
+  return locationPermissionDenied(error) || (object(error) && (
+    (typeof error.errMsg === "string" && error.errMsg.startsWith("getLocation:fail")) ||
+    ["LOCATION_STALE", "LOCATION_INVALID", "LOCATION_ACCURACY", "OUTSIDE_RADIUS"].includes(String(error.code))));
+}
+
 export function isAbnormal(record: AttendanceSlotRecord) {
   return record.status === "LATE" || record.status === "EARLY" || record.status === "MISSING";
 }
@@ -174,7 +183,7 @@ export function locationPermissionDenied(error: unknown) {
 
 export function describeAttendanceError(error: unknown): string {
   if (locationPermissionDenied(error))
-    return "定位权限未开启。请检查微信和系统定位设置，再重新打卡；也可在记录中申请补卡。";
+    return "定位权限未开启。请检查微信和系统定位设置，再重新打卡；也可申请补卡。";
   if (!object(error)) return "请求未完成，请刷新记录后重试。";
   if (
     typeof error.errMsg === "string" &&

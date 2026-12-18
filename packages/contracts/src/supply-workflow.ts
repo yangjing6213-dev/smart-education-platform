@@ -10,6 +10,8 @@ export const SUPPLY_PURPOSE_LABELS = {
   DAILY_OPERATION: "日常运营",
   EMERGENCY_STOCK: "应急储备",
 } as const;
+export const SHARED_SUPPLY_LABEL = "校区共用";
+export const SUPPLY_DETAIL_FORMAT = "supply-v2";
 export const SUPPLY_STATUS_LABELS = {
   DRAFT: "草稿",
   SUBMITTED: "待审核",
@@ -33,10 +35,12 @@ export type SupplyItem =
   | { catalog: "CUSTOM"; customName: string };
 export type SupplyDraft = SupplyItem & {
   classRef: string;
+  campusShared?: true;
+  customPurpose?: string;
   quantity: number;
   purpose: keyof typeof SUPPLY_PURPOSE_LABELS;
 };
-export type SupplyEdit = SupplyItem & Pick<SupplyDraft, "quantity" | "purpose"> & { version: number };
+export type SupplyEdit = SupplyItem & Pick<SupplyDraft, "quantity" | "purpose" | "customPurpose"> & { version: number };
 export type SupplyCommand = { version: number; action: SupplyAction };
 export type SupplyView = SupplyDraft & {
   id: string;
@@ -77,16 +81,30 @@ const time = (v: unknown): v is string =>
   /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u.test(v) &&
   Number.isFinite(Date.parse(v)) &&
   new Date(v).toISOString() === v;
+export function validSupplyOption(name: unknown, type: "catalog" | "purpose"): name is string {
+  const labels: readonly string[] = Object.values(type === "catalog" ? SUPPLY_CATALOG_LABELS : SUPPLY_PURPOSE_LABELS);
+  return text(name) && name.length <= (type === "catalog" ? 80 : 40) &&
+    !/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(name) && !labels.includes(name);
+}
+function optionKeys(v: Record<string, unknown>) {
+  return [...(v.catalog === "CUSTOM" ? ["customName"] : []), ...(own(v, "customPurpose") ? ["customPurpose"] : [])];
+}
+function validScope(v: Record<string, unknown>) {
+  return !own(v, "campusShared") || (v.campusShared === true && v.classRef === SHARED_SUPPLY_LABEL);
+}
 function fields(v: Record<string, unknown>) {
   return (
     own(SUPPLY_CATALOG_LABELS, v.catalog) &&
     (v.catalog === "CUSTOM" ? text(v.customName) && v.customName.length <= 80 && !/[\u007f-\u009f]/u.test(v.customName) : !own(v, "customName")) &&
     own(SUPPLY_PURPOSE_LABELS, v.purpose) &&
+    (!own(v, "customPurpose") || validSupplyOption(v.customPurpose, "purpose")) &&
     quantity(v.quantity)
   );
 }
 export function parseSupplyDraft(v: unknown): SupplyDraft | null {
-  return object(v) && exact(v, ["classRef", "catalog", "quantity", "purpose", ...(v.catalog === "CUSTOM" ? ["customName"] : [])]) &&
+  return object(v) && exact(v, ["classRef", "catalog", "quantity", "purpose", ...optionKeys(v), ...(own(v, "campusShared") ? ["campusShared"] : [])]) &&
+    validScope(v) &&
+    (v.catalog !== "CUSTOM" || validSupplyOption(v.customName, "catalog")) &&
     text(v.classRef) &&
     v.classRef.length <= 80 &&
     fields(v)
@@ -94,7 +112,8 @@ export function parseSupplyDraft(v: unknown): SupplyDraft | null {
     : null;
 }
 export function parseSupplyEdit(v: unknown): SupplyEdit | null {
-  return object(v) && exact(v, ["version", "catalog", "quantity", "purpose", ...(v.catalog === "CUSTOM" ? ["customName"] : [])]) && version(v.version) && fields(v)
+  return object(v) && exact(v, ["version", "catalog", "quantity", "purpose", ...optionKeys(v)]) && version(v.version) &&
+    (v.catalog !== "CUSTOM" || validSupplyOption(v.customName, "catalog")) && fields(v)
     ? (v as SupplyEdit)
     : null;
 }
@@ -136,12 +155,14 @@ export function parseSupplyProjection(v: unknown): SupplyProjection | null {
         "claimerLabel",
         "createdAt",
         "updatedAt",
-        ...(row.catalog === "CUSTOM" ? ["customName"] : []),
+        ...optionKeys(row),
+        ...(own(row, "campusShared") ? ["campusShared"] : []),
       ]) ||
       !uuid(row.id) ||
       seen.has(row.id) ||
       !version(row.version) ||
       !text(row.classRef) ||
+      !validScope(row) ||
       !fields(row) ||
       !own(SUPPLY_STATUS_LABELS, row.status) ||
       !text(row.authorLabel) ||

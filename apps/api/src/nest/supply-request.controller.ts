@@ -1,7 +1,7 @@
 import { resolveAuthContext } from "@student-care/auth";
-import { parseSupplyDraft, parseSupplyEdit, parseSupplyCommand } from "@student-care/contracts";
+import { SUPPLY_DETAIL_FORMAT, parseSupplyDraft, parseSupplyEdit, parseSupplyCommand } from "@student-care/contracts";
 import { Body, Controller, Get, Inject, Param, Post, Req, Res } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   SUPPLY_REQUEST_OPERATIONS,
   type SupplyContext,
@@ -28,8 +28,9 @@ export class SupplyRequestController {
     };
     if (containsForgedIdentityClaim(request.query, request.headers))
       return fail(401, "UNAUTHENTICATED");
+    const detailed = request.query.format === SUPPLY_DETAIL_FORMAT;
     if (
-      Object.keys(request.query).length ||
+      Object.keys(request.query).length !== (detailed ? 1 : 0) ||
       request.headers["x-tenant-id"] !== undefined ||
       request.headers["x-campus-id"] !== undefined
     )
@@ -52,7 +53,7 @@ export class SupplyRequestController {
         })),
       );
     if (scopes.length !== 1) return fail(403, "FORBIDDEN_SCOPE");
-    return scopes[0]!;
+    return { ...scopes[0]!, detailed };
   }
   private async execute(
     request: ApiHttpRequest,
@@ -64,9 +65,11 @@ export class SupplyRequestController {
     const requestId = randomUUID();
     try {
       const context = await this.context(request, manager);
-      return response
-        .status(status)
-        .json({ data: await operation(context), request_id: requestId });
+      const data = await operation(context);
+      const preferenceKey = context.detailed && !manager && data && typeof data === "object" && "records" in data
+        ? createHash("sha256").update(JSON.stringify([context.tenantId, context.campusId, context.actorId])).digest("hex")
+        : undefined;
+      return response.status(status).json({ data, request_id: requestId, preferenceKey });
     } catch (error) {
       const known = error as { statusCode?: number; code?: string } | null;
       const code =
@@ -106,7 +109,7 @@ export class SupplyRequestController {
       false,
       async (c) => {
         const input = parseSupplyDraft(body);
-        if (!input)
+        if (!input || (!c.detailed && (input.campusShared || input.customPurpose)))
           throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
         return this.service.create(c, input);
       },
@@ -122,7 +125,7 @@ export class SupplyRequestController {
   ) {
     return this.execute(r, s, false, async (c) => {
       const input = parseSupplyEdit(body);
-      if (!input) throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
+      if (!input || (!c.detailed && input.customPurpose)) throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
       return this.service.edit(c, id, input);
     });
   }

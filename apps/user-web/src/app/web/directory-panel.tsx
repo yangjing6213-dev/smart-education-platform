@@ -41,6 +41,7 @@ export async function callDirectory(base: string, path = "", body?: unknown, dra
 }
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
   const saving = useRef(false);
+  const version = useRef(0);
   const creation = useRef<StudentCreation | null>(null);
   const [data, setData] = useState<DirectoryPayload>(),
     [draftKey, setDraftKey] = useState(""),
@@ -51,7 +52,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     [archived, setArchived] = useState(false),
     [tab, setTab] = useState<"students" | "staff">("students");
   const base = role === "admin" ? "/api/admin/directory" : "/api-local/" + role + "/directory";
-  async function reload(active = () => true) {
+  async function reload(active = () => true, background = false) {
     let account = "";
     const next = parseDirectoryPayload(await callDirectory(base, "", undefined, {received: (value) => { account = value; }}));
     if (!next) throw new Error("名单返回内容不正确，请重新读取。");
@@ -64,34 +65,56 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       reconciled = creation.current.reconcile(next.students);
       setDraftKey(creation.current.id);
     }
-    setData(next);
+    setData(current => background && JSON.stringify(current) === JSON.stringify(next) ? current : next);
     return reconciled
       ? "已在名单中找到上次新增的学生，请核对资料，无需重复新增。"
-      : next.students.length ? "名单已更新。" : "当前范围暂无学生。";
+      : role === "staff" ? "" : next.students.length ? "名单已更新。" : "当前范围暂无学生。";
   }
   useEffect(() => {
     let alive = true;
-    setBusy(true);
-    void reload(() => alive)
-      .then((notice) => {
-        if (alive && notice) setMessage(notice);
-      })
-      .catch((e) => {
-        if (alive) {
-          setData(undefined);
-          setMessage(e instanceof Error ? e.message : "名单读取失败。");
-        }
-      })
-      .finally(() => {
-        if (alive) setBusy(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [base]);
+    let reading = false;
+    let failed = false;
+    async function refresh(background: boolean) {
+      if (reading || saving.current || (background && document.hidden)) return;
+      reading = true;
+      if (!background) setBusy(true);
+      // Ignore any older response that crossed a save, including the subsequent reload.
+      const expected = version.current;
+      const active = () => alive && version.current === expected;
+      try {
+        const notice = await reload(active, background);
+        if (active() && notice !== undefined && (!background || failed || notice)) setMessage(notice);
+        failed = false;
+      } catch (error) {
+        if (!active()) return;
+        failed = true;
+        const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
+        if (!background || status === 401 || status === 403) setData(undefined);
+        setMessage(role === "staff"
+          ? "名单暂时无法更新，将自动重试。"
+          : error instanceof Error ? error.message : "名单读取失败。");
+      } finally {
+        reading = false;
+        if (!background && alive) setBusy(false);
+      }
+    }
+    void refresh(false);
+    const update = () => void refresh(true);
+    if (role === "staff") {
+      const timer = window.setInterval(update, 10_000);
+      document.addEventListener("visibilitychange", update);
+      return () => {
+        alive = false;
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", update);
+      };
+    }
+    return () => { alive = false; };
+  }, [base, role]);
   async function save(path: string | StudentCreation, input: unknown, successMessage = "已保存，相关名单已同步。") {
     if (saving.current || busy) return false;
     saving.current = true;
+    version.current++;
     setBusy(true);
     setMessage("");
     try {
@@ -103,14 +126,14 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       });
       if (result === "STALE") {
         setData(undefined);
-        setMessage("已保存，名单未刷新。请刷新名单核对，无需重复提交。");
+        setMessage(role === "staff" ? "已保存，名单将自动更新，无需重复提交。" : "已保存，名单未刷新。请刷新名单核对，无需重复提交。");
       } else setMessage(successMessage);
       return true;
     } catch (e) {
       const status = e && typeof e === "object" && "status" in e ? Number(e.status) : 0;
       if (status === 401 || status === 403) setData(undefined);
       setMessage(!status || status >= 500
-        ? "暂时无法确认保存结果，请先刷新名单核对，再重试原操作。"
+        ? role === "staff" ? "暂时无法确认保存结果，请等名单自动更新后核对。" : "暂时无法确认保存结果，请先刷新名单核对，再重试原操作。"
         : e instanceof Error ? e.message : "保存失败，请重试。");
       return false;
     } finally {
@@ -177,10 +200,8 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
       data-directory-state={data ? "READY" : busy ? "LOADING" : "ERROR"}
       aria-busy={busy}
     >
-      {role !== "admin" || !data ? <div className="directory-toolbar">{refreshButton}</div> : null}
-      <p role="status" aria-live="polite">
-        {message}
-      </p>
+      {role === "parent" || (role === "admin" && !data) ? <div className="directory-toolbar">{refreshButton}</div> : null}
+      {message && <p role="status" aria-live="polite">{message}</p>}
       {!data ? null : (
         <>
           {role === "admin" ? (
@@ -216,7 +237,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
             <>
               {role !== "parent" ? (
                 <div className="directory-toolbar">
-                  <label>
+                  <label className="directory-student-search">
                     查找学生{" "}
                     <input
                       type="search"
@@ -311,7 +332,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                               <details>
                                 <summary>编辑资料</summary>
                                 <StudentForm
-                                  key={s.version}
+                                  key={role === "staff" ? "edit" : s.version}
                                   initial={s}
                                   classes={data.classes.map((c) => c.name)}
                                   labels={labels}
@@ -333,45 +354,47 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                                   />
                                 ) : null}
                               </details>
-                              <button data-action-kind={s.record_status === "ACTIVE" ? "danger" : "secondary"}
-                                type="button"
-                                className="directory-secondary"
-                                disabled={busy}
-                                onClick={() => {
-                                  if (
-                                    window.confirm(
-                                      s.record_status === "ACTIVE"
-                                        ? "将这名学生标为退园？已有记录和家长绑定会保留，当前班级在园人数将减少，可以恢复。"
-                                        : "恢复这名学生到当前班级？",
+                              <div className="directory-person-actions">
+                                <button data-action-kind={s.record_status === "ACTIVE" ? "danger" : "secondary"}
+                                  type="button"
+                                  className="directory-secondary"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        s.record_status === "ACTIVE"
+                                          ? "将这名学生标为退园？已有记录和家长绑定会保留，当前班级在园人数将减少，可以恢复。"
+                                          : "恢复这名学生到当前班级？",
+                                      )
                                     )
-                                  )
-                                    void save(
-                                      "/students/" + s.id,
-                                      studentInput(
-                                        s,
-                                        s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
-                                      ),
+                                      void save(
+                                        "/students/" + s.id,
+                                        studentInput(
+                                          s,
+                                          s.record_status === "ACTIVE" ? "ARCHIVED" : "ACTIVE",
+                                        ),
+                                      );
+                                  }}
+                                >
+                                  {s.record_status === "ACTIVE" ? "办理退园" : "恢复学生"}
+                                </button>
+                                <button data-action-kind="danger"
+                                  type="button"
+                                  className="directory-secondary"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (window.confirm(
+                                      "确认从名单中删除“" + s.name + "”的资料？历史记录会保留，删除后无法从退园名单恢复。如仍有有效绑定或待处理业务，请先核对并处理。",
+                                    )) void save(
+                                      "/students/" + s.id + "/remove",
+                                      { version: s.version },
+                                      "学生资料已从名单删除，历史记录已保留。",
                                     );
-                                }}
-                              >
-                                {s.record_status === "ACTIVE" ? "办理退园" : "恢复学生"}
-                              </button>
-                              <button data-action-kind="danger"
-                                type="button"
-                                className="directory-secondary"
-                                disabled={busy}
-                                onClick={() => {
-                                  if (window.confirm(
-                                    "确认从名单中删除“" + s.name + "”的资料？历史记录会保留，删除后无法从退园名单恢复。如仍有有效绑定或待处理业务，请先核对并处理。",
-                                  )) void save(
-                                    "/students/" + s.id + "/remove",
-                                    { version: s.version },
-                                    "学生资料已从名单删除，历史记录已保留。",
-                                  );
-                                }}
-                              >
-                                删除资料
-                              </button>
+                                  }}
+                                >
+                                  删除资料
+                                </button>
+                              </div>
                             </>
                           ) : null}
                         </article>
@@ -394,7 +417,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                   <h2>增加学生</h2>
                   {data.classes.length ? (
                     <StudentForm
-                      key={draftKey + data.classes.map((c) => c.name).join("|")}
+                      key={role === "staff" ? draftKey : draftKey + data.classes.map((c) => c.name).join("|")}
                       initial={fresh(data.classes[0]!.name)}
                       classes={data.classes.map((c) => c.name)}
                       labels={labels}
@@ -506,19 +529,20 @@ function StudentForm({
   busy: boolean;
   onSave: (v: DirectoryStudentInput) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState<DirectoryStudentInput>(
-    "id" in initial ? studentInput(initial as DirectoryStudent) : initial,
-  );
+  const [changes, setChanges] = useState<DirectoryStudentInput>();
+  const draft = changes ?? ("id" in initial ? studentInput(initial as DirectoryStudent) : initial);
+  const outdated = draft.version !== initial.version || !classes.includes(draft.class_ref);
   const [validation, setValidation] = useState("");
   const set = <K extends keyof DirectoryStudentInput>(key: K, value: DirectoryStudentInput[K]) =>
-    setDraft((v) => ({ ...v, [key]: value }));
+    setChanges((current) => ({ ...(current ?? draft), [key]: value }));
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (outdated) return;
     const error = validateStudent(draft);
     setValidation(error);
     if (error) return;
     if (await onSave(draft)) {
-      if (!("id" in initial)) setDraft(fresh(draft.class_ref));
+      setChanges("id" in initial ? undefined : fresh(draft.class_ref));
     }
   }
   return (
@@ -678,7 +702,13 @@ function StudentForm({
           />
         </label>
         {validation && <p role="alert">{validation}</p>}
-        <button type="submit">{"id" in initial ? "保存学生资料" : "增加学生"}</button>
+        {outdated && (
+          <p role="alert">
+            学生资料或可选班级已变更，请核对后再填写。
+            <button type="button" onClick={() => { setChanges(undefined); setValidation(""); }}>载入最新资料</button>
+          </p>
+        )}
+        <button type="submit" disabled={outdated}>{"id" in initial ? "保存学生资料" : "新增学生"}</button>
       </fieldset>
     </form>
   );

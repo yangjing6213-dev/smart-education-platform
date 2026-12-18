@@ -1,3 +1,4 @@
+import { CarePhoto } from "../../../components/care-photo";
 import { Button, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -205,6 +206,7 @@ export default function ParentCareRecordPage() {
             <Text className="parent-care-locked">打开记录后查看已发布内容。</Text>
           ) : (
             <View className="parent-care-values">
+              {record.has_photo && <CarePhoto key={record.id + record.version} record={record} role="parent" />}
               <Text className="parent-care-value">到离校　{careRecordValueLabel("arrival", record.values.arrival)}</Text>
               <Text className="parent-care-value">作业整理　{careRecordValueLabel("homework", record.values.homework)}</Text>
               <Text className="parent-care-value">餐食情况　{careRecordValueLabel("meal", record.values.meal)}</Text>

@@ -14,7 +14,7 @@ test("each authenticated workbench can reach its usage guide", () => {
     ["apps/user-web/src/app/web/staff/staff-navigation.tsx", "/web/usage-guide"],
     ["apps/admin-web/src/app/admin-routes.ts", "/admin/usage-guide"],
     ["apps/mini-program-taro/src/pages/parent/home/index.tsx", "/pages/usage-guide/index"],
-    ["apps/mini-program-taro/src/pages/staff/workbench/index.tsx", "/pages/usage-guide/index"],
+    ["apps/mini-program-taro/src/components/staff-menu.ts", "/pages/usage-guide/index"],
     ["apps/mini-program-taro/src/community/panel.tsx", "/pages/usage-guide/index"],
     ["apps/mini-program-taro/src/app.config.ts", "pages/usage-guide/index"],
   ];

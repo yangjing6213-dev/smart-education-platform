@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
-import layoutStyles from "../../parent/leave/leave-panel.module.css";
-import { StaffNavigation } from "../staff-navigation";
 import { StaffBindingPanel } from "./staff-binding-panel";
+import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "家长关系审核",
@@ -12,22 +10,11 @@ export const metadata: Metadata = {
 
 export default function StaffBindingPage() {
   return (
-    <>
-      <SiteHeader active="staff-workbench" />
-      <main className={sharedStyles.main} id="main-content">
-        <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
-          <SiteBreadcrumb current="家长关系审核" />
-          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务</p><h1>家长关系审核</h1><p className={sharedStyles.intro}>
-            查看当前授权校区的待审核申请，批准或退回后，家长可以在自己的页面查看结果。
-          </p></header>
-
-          <div className={layoutStyles.staffLayout}>
-            <StaffNavigation active="binding" />
-            <StaffBindingPanel />
-          </div>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+    <StaffPage active="binding" title="家长关系审核">
+      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务</p><h1>家长关系审核</h1><p className={sharedStyles.intro}>
+        查看当前授权校区的待审核申请，批准或退回后，家长可以在自己的页面查看结果。
+      </p></header>
+      <StaffBindingPanel />
+    </StaffPage>
   );
 }

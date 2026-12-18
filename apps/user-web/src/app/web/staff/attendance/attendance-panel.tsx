@@ -12,7 +12,11 @@ import {
   attendanceWeekdays,
   selectedAttendanceDay,
 } from "../../../../../../../packages/contracts/src/teacher-attendance-calendar";
+import * as React from "react";
+import { teacherLeaveComponents } from "../../../../../../../packages/brand-assets/teacher-leaves";
 import styles from "./attendance.module.css";
+
+const { TeacherLeaves } = teacherLeaveComponents(React);
 
 const names = {
   AM_IN: "上午上班",
@@ -33,11 +37,13 @@ const decisions = { PENDING: "待审核", APPROVED: "已通过", RETURNED: "已�
 const abnormal = (s: AttendanceSlotRecord) => ["LATE", "EARLY", "MISSING"].includes(s.status);
 type Selection = { date: string; slot: AttendanceSlot; campus: string };
 
+class LocationFailure extends Error {}
+
 function getPosition() {
   return new Promise<GeolocationPosition>((resolve, reject) => {
     if (!navigator.geolocation || !window.isSecureContext) {
       reject(
-        new Error("当前浏览器无法定位。请使用 HTTPS 打开网站，或改用手机浏览器、小程序打卡。"),
+        new LocationFailure("当前浏览器无法定位。请使用 HTTPS 打开网站，或改用手机浏览器、小程序打卡。"),
       );
       return;
     }
@@ -45,7 +51,7 @@ function getPosition() {
       resolve,
       (error) => {
         reject(
-          new Error(
+          new LocationFailure(
             error.code === 1
               ? "尚未获得位置权限，请在浏览器设置中允许定位后重试。"
               : error.code === 3
@@ -70,7 +76,9 @@ async function request(path: string, options: RequestInit = {}) {
   if (!response.ok) {
     const message = value?.error?.message;
     const distance = value?.error?.distance_m;
-    throw new Error(
+    const Failure = ["OUTSIDE_RADIUS", "LOCATION_ACCURACY", "LOCATION_STALE"].includes(value?.error?.code)
+      ? LocationFailure : Error;
+    throw new Failure(
       (typeof message === "string" ? message : "考勤服务暂时不可用。") +
         (Number.isFinite(distance) ? " 距校区约 " + distance + " 米。" : ""),
     );
@@ -80,13 +88,18 @@ async function request(path: string, options: RequestInit = {}) {
 
 export function AttendancePanel() {
   const [month, setMonth] = useState(""),
-    [tab, setTab] = useState<"today" | "records">("today");
+    [tab, setTab] = useState<"today" | "records" | "leave">("today");
+  const [leaveReload, setLeaveReload] = useState(0);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "leave") setTab("leave");
+  }, []);
   const [view, setView] = useState<StaffAttendanceView | null>(null),
     [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(""),
     [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false),
     [onlyExceptions, setOnlyExceptions] = useState(false);
+  const [locationFailed, setLocationFailed] = useState(false);
   const [recordDate, setRecordDate] = useState("");
   const [selection, setSelection] = useState<Selection | null>(null),
     [actualTime, setActualTime] = useState(""),
@@ -94,10 +107,11 @@ export function AttendancePanel() {
   const sequence = useRef(0),
     lock = useRef(false),
     mounted = useRef(false);
-  const requestedMonth = tab === "today" ? "" : month;
+  const requestedMonth = tab === "records" ? month : "";
   const load = useCallback(async () => {
     const id = ++sequence.current;
     setLoading(true);
+    setLocationFailed(false);
     try {
       const data: StaffAttendanceView = await request(
         requestedMonth ? "?month=" + requestedMonth : "",
@@ -117,9 +131,9 @@ export function AttendancePanel() {
   }, [requestedMonth]);
   useEffect(() => {
     mounted.current = true;
-    void load();
+    if (tab !== "leave") void load();
     function resume() {
-      if (!document.hidden && !lock.current) void load();
+      if (tab !== "leave" && !document.hidden && !lock.current) void load();
     }
     document.addEventListener("visibilitychange", resume);
     return () => {
@@ -127,7 +141,7 @@ export function AttendancePanel() {
       sequence.current++;
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [load]);
+  }, [load, tab]);
 
   async function submit(
     action: "punch" | "corrections",
@@ -137,6 +151,7 @@ export function AttendancePanel() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    setLocationFailed(false);
     setFailure("");
     setNotice(action === "punch" ? "正在获取本次打卡位置…" : "正在提交申请…");
     try {
@@ -155,6 +170,7 @@ export function AttendancePanel() {
       }
     } catch (err) {
       if (mounted.current) {
+        setLocationFailed(action === "punch" && err instanceof LocationFailure);
         setFailure(err instanceof Error ? err.message : "提交未确认，请刷新查看记录。");
         setNotice("");
       }
@@ -180,7 +196,7 @@ export function AttendancePanel() {
             Number.isFinite(location.coords.accuracy) && location.coords.accuracy > 0
               ? `设备报告精度约 ${Math.ceil(location.coords.accuracy)} 米。`
               : "";
-          throw new Error(`${measured}打卡需要 50 米以内的有效定位精度，请到开阔处重试。`);
+          throw new LocationFailure(`${measured}打卡需要 50 米以内的有效定位精度，请到开阔处重试。`);
         }
         return {
           date,
@@ -209,12 +225,21 @@ export function AttendancePanel() {
       "补卡申请已提交。",
     );
   }
-  function switchTo(next: "today" | "records") {
+  function switchTo(next: "today" | "records" | "leave") {
+    setLocationFailed(false);
     setTab(next);
     setSelection(null);
     setFailure("");
     setNotice("");
     if (next === "records" && !month && view) setMonth(view.month);
+  }
+  function beginCorrection(date: string, s: AttendanceSlotRecord) {
+    setSelection({ date, slot: s.slot, campus: s.campus_name });
+    setActualTime(s.actual_time ?? "");
+    setReason("");
+    setNotice("");
+    setFailure("");
+    setLocationFailed(false);
   }
   function rows(date: string, items: readonly AttendanceSlotRecord[]) {
     return (
@@ -233,16 +258,11 @@ export function AttendancePanel() {
               {s.source === "MANUAL" ? " · 人工补卡" : ""}
               {s.source === "MANUAL" && s.onsite_time && <small>原现场记录 {s.onsite_time}</small>}
             </span>
-            {s.can_correct && (
+            {s.can_correct && s.status !== "PENDING" && (
               <button
                 type="button"
                 disabled={busy || loading}
-                onClick={() => {
-                  setSelection({ date, slot: s.slot, campus: s.campus_name });
-                  setActualTime(s.actual_time ?? "");
-                  setReason("");
-                  setNotice("");
-                }}
+                onClick={() => beginCorrection(date, s)}
               >
                 {s.actual_time ? "申请纠错" : "申请补卡"}
               </button>
@@ -254,6 +274,8 @@ export function AttendancePanel() {
   }
 
   const today = view?.days.find((d) => d.date === view.today);
+  const failedSlot = locationFailed && today?.slots.find(s =>
+    s.status === "PENDING" && s.can_correct && s.campus_id === view?.campus_id && s.slot === view?.current_slot);
   const upcoming = today?.slots.find(
     (s) => s.status === "PENDING" && s.campus_id === view?.campus_id,
   );
@@ -265,16 +287,17 @@ export function AttendancePanel() {
     <section className={styles.shell} aria-label="我的考勤">
       <div className={styles.bar}>
         <div className={styles.actions}>
-          {(["today", "records"] as const).map((id) => (
+          {(["today", "records", "leave"] as const).map((id) => (
             <button key={id} disabled={busy} aria-pressed={tab === id} onClick={() => switchTo(id)}>
-              {id === "today" ? "今日打卡" : "我的记录"}
+              {id === "today" ? "今日打卡" : id === "records" ? "我的记录" : "我的请假"}
             </button>
           ))}
         </div>
         <button
-          disabled={loading || busy}
+          disabled={(loading && tab !== "leave") || busy}
           onClick={() => {
-            void load();
+            if (tab === "leave") setLeaveReload(n => n + 1);
+            else void load();
           }}
         >
           刷新
@@ -286,7 +309,7 @@ export function AttendancePanel() {
         </p>
       )}
       <div role="status" aria-live="polite">
-        {notice || (loading ? "正在读取考勤…" : "")}
+        {notice || (loading && tab !== "leave" ? "正在读取考勤…" : "")}
       </div>
       {tab === "records" && (
         <label className={styles.filter}>
@@ -307,7 +330,8 @@ export function AttendancePanel() {
           />
         </label>
       )}
-      {view && !loading && (
+      {tab === "leave" && <TeacherLeaves reload={leaveReload} />}
+      {tab !== "leave" && view && !loading && (
         <>
           {tab === "today" ? (
             <section className={styles.card}>
@@ -325,11 +349,18 @@ export function AttendancePanel() {
               {view.current_slot ? (
                 <>
                   <p>
-                    点击后仅获取本次位置，核对是否在校区 {view.radius_m} 米内。定位不准确时可重试或申请补卡。
+                    点击后仅获取本次位置，核对是否在校区 {view.radius_m} 米内。
                   </p>
-                  <button className={styles.primary} disabled={busy} onClick={punch}>
-                    {busy ? "正在处理…" : names[view.current_slot] + "打卡"}
-                  </button>
+                  <div className={styles.actions}>
+                    <button className={styles.primary} disabled={busy} onClick={punch}>
+                      {busy ? "正在处理…" : names[view.current_slot] + "打卡"}
+                    </button>
+                    {failedSlot && (
+                      <button type="button" disabled={busy} onClick={() => beginCorrection(view.today, failedSlot)}>
+                        申请补卡
+                      </button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <p>

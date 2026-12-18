@@ -67,7 +67,7 @@ function VisitorActivities({organization}: {organization?:PublicOrganization} = 
       {activities.length > 0 ? (
         <View className="activities-list">
           {activities.map((activity) => {
-            const cover = activity.images.find(item => item.mime !== "video/mp4");
+            const cover = activity.images.find(item => item.mime.startsWith("image/"));
             return (
             <Button
               key={activity.id}

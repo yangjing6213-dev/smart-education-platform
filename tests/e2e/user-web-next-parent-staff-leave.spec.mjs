@@ -612,6 +612,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await setValue(page, "[data-leave-form] input[name='endTime']", "08:10");
   assert.equal(await evaluate(page, "document.querySelector('[data-leave-form] button[type=submit]').disabled"), true);
   await setValue(page, "[data-leave-form] input[name='endTime']", "11:35");
+  assert.ok(await evaluate(page, "document.querySelector('[data-leave-form]').checkValidity() && !document.querySelector('[data-leave-form] button[type=submit]').disabled"));
   await click(page, "[data-leave-form] button[type='submit']");
   await waitForExpression(
     page,

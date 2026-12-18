@@ -48,7 +48,7 @@ export function StaffAttendanceSummary() {
   return (
     <section className={styles.attendanceSummary} aria-labelledby="staff-attendance-summary">
       <h3 id="staff-attendance-summary">我的排班与打卡</h3>
-      {!summary ? <p role="status">{unavailable ? "考勤暂时无法读取，可进入「考勤打卡」重试。" : "正在读取考勤…"}</p> : <>
+      {!summary ? <p role="status">{unavailable ? "考勤暂时无法读取，可进入「考勤管理」重试。" : "正在读取考勤…"}</p> : <>
         <p>{summary.campus} · 本月排班 {summary.scheduledDays} 天 · 已打卡 {summary.punchedDays} 天</p>
         {summary.rows.length ? <ul>{summary.rows.map(slot => (
           <li key={slot.id}><span>{slot.name} · {slot.target}</span><strong>{slot.result}</strong></li>

@@ -4,6 +4,7 @@ import {
   type AdminAttendanceView,
   type AttendanceRadius,
   type StaffAttendanceView,
+  type TeacherLeave,
   type AttendanceSlot,
 } from "./teacher-attendance.ts";
 const slots = ["AM_IN", "AM_OUT", "PM_IN", "PM_OUT"] as const satisfies readonly AttendanceSlot[];
@@ -78,6 +79,18 @@ const slotRecord = object({
   onsite_source: (v) =>
     v === undefined ? null : optionalValue(enumeration(["WEB", "MINI"] as const))(v),
   can_correct: bool,
+});
+export const readTeacherLeaves: Reader<{ leaves: TeacherLeave[] }> = object({
+  leaves: list(object({
+    id: text,
+    teacher_name: text,
+    start_at: text,
+    end_at: text,
+    reason: text,
+    status: enumeration(["PENDING", "APPROVED", "RETURNED"] as const),
+    review_reason: nullableText,
+    can_review: bool,
+  })),
 });
 const correction = object({
   id: text,

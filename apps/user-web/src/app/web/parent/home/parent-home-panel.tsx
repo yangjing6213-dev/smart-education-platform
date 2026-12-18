@@ -1,5 +1,7 @@
 "use client";
 
+import { CarePhoto } from "../../../../../../../packages/brand-assets/care-photo";
+
 import { FamilyServices } from "./family-services";
 import { beijingDate, schoolDayLabel } from "../../staff/business-date";
 import { TongxinIcon } from "../../tongxin-icon";
@@ -373,6 +375,7 @@ export function ParentHomePanel() {
                           </div>
                         ))}
                       </dl>
+                      <CarePhoto record={record} scope="parent"/>
                       {record.receipt === "READ" ? (
                         <ParentHomeAction
                           data-parent-care-action="acknowledge"

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import type { PublicCampusIntroduction } from "../../../../../../packages/contracts/src/campus-content";
 import { ServiceFacts } from "./campus-choice";
 import { normalizeWebContactPhone, parseWebContactInput, WEB_CONTACT_TOPICS } from "@student-care/contracts";
@@ -12,6 +14,14 @@ export function ContactIntent({ campusNames, introductions = [] }: { campusNames
   const [campus, setCampus] = useState("");
   const busy = useRef(false);
   const attempt = useRef<{ id: string; fields: string }>(undefined);
+
+  // The form and FAQ can arrive after the router has already tried to follow the fragment.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash === "#faq" || hash === "#contact-intent") {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("campus");
@@ -175,7 +185,7 @@ export function ContactIntent({ campusNames, introductions = [] }: { campusNames
           同意将以上信息发送给同芯学园的授权管理员，用于本次咨询联系。
         </label>
         {errors.contactConsent && <small className="contact-intent-field-error" role="alert" id="contact-intent-consent-error">{errors.contactConsent}</small>}
-        <a href="/web/visitor/terms#privacy" className="text-link">隐私与个人信息保护</a>
+        <Link href="/web/visitor/terms#privacy" className="text-link">隐私与个人信息保护</Link>
       </div>
       <button className="button button-dark contact-intent-submit" id="contact-intent-submit" type="submit" disabled={pending}>
         {pending ? "提交中…" : "请老师回电"}

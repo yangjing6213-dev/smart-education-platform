@@ -1,3 +1,4 @@
+import { applyTeacherLeave, listTeacherLeaves, reviewTeacherLeave } from "./leaves.js";
 import { knownDbConflict } from "../transaction-conflict.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
@@ -50,7 +51,7 @@ export interface TeacherAttendanceContext {
   manager: boolean;
   allowedCampuses?: string[];
 }
-export type Operation = "read" | "punch" | "correct" | "review" | "rules" | "enroll" | "exception";
+export type Operation = "read" | "punch" | "correct" | "review" | "rules" | "enroll" | "exception" | "leave" | "leaveReview";
 
 async function authorized(tx: Tx, c: TeacherAttendanceContext) {
   const members = await tx.membership.findMany({
@@ -141,7 +142,13 @@ async function snapshot(
       >`SELECT subject_user_id AS teacher_id,action,created_at AS at FROM managed_account_audit_events
     WHERE tenant_id=${c.tenant}::uuid AND subject_user_id::text IN (${Prisma.join(teacherIds)}) AND action IN ('SUSPENDED','RESTORED') ORDER BY created_at DESC,id DESC`
     : [];
-  return { assignments, rules, exceptions, facts, corrections, events };
+  const leaves = await tx.$queryRaw<NonNullable<Snapshot["leaves"]>>`
+    SELECT teacher_id,campus_id,to_char(start_at,'YYYY-MM-DD"T"HH24:MI') AS start_at,
+        to_char(end_at,'YYYY-MM-DD"T"HH24:MI') AS end_at
+      FROM teacher_leave_requests WHERE tenant_id=${c.tenant}::uuid AND status='APPROVED'
+        AND start_at<${next}::date AND end_at>=${first}::date
+        AND campus_id::text IN (${campusesToCompute}) AND teacher_id::text IN (${teacherList})`;
+  return { assignments, rules, exceptions, facts, corrections, events, leaves };
 }
 function exposedExceptions(rows: Exception[], campus: string): AttendanceExceptionView[] {
   const seen = new Set<string>();
@@ -256,19 +263,29 @@ export class TeacherAttendanceService {
       { isolationLevel: "RepeatableRead", maxWait: 5000, timeout: 20000 },
     );
   }
+  async listLeaves(c: TeacherAttendanceContext) {
+    return this.db.$transaction(async (tx) => {
+      await authorized(tx, c);
+      return listTeacherLeaves(tx, c);
+    }, { isolationLevel: "RepeatableRead" });
+  }
   async write(
     c: TeacherAttendanceContext,
     op: Exclude<Operation, "read">,
     b: unknown,
     id?: string,
   ) {
-    if (c.manager !== ["review", "rules", "exception", "enroll"].includes(op))
+    if (c.manager !== ["review", "rules", "exception", "enroll", "leaveReview"].includes(op))
       reject("FORBIDDEN_SCOPE", 403);
     return this.transaction(async (tx) => {
       await authorized(tx, c);
       const now = this.now(),
         today = businessDate(now);
-      if (op === "rules") {
+      if (op === "leave") {
+        await applyTeacherLeave(tx, c, b);
+      } else if (op === "leaveReview") {
+        await reviewTeacherLeave(tx, c, id, b);
+      } else if (op === "rules") {
         await this.saveRule(tx, c, b, today);
       } else if (op === "exception" && record(b, ["action", "campus_id", "teacher_id", "month", "changes"]) && b.action === "SAVE_SCHEDULE") {
         await this.saveSchedule(tx, c, b, today);

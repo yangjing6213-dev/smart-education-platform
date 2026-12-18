@@ -2,6 +2,7 @@ import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
 import { isAttendanceRadius } from "../contracts/src/teacher-attendance.ts";
 import {
   readStaffAttendance,
+  readTeacherLeaves,
   readAdminAttendance,
 } from "../contracts/src/teacher-attendance-view.ts";
 import {
@@ -23,6 +24,7 @@ const trustedErrors = new Set([
   "WINDOW_CLOSED",
   "ALREADY_PENDING",
   "CONFLICT",
+  "LEAVE_CONFLICT",
   "REVIEW_REQUIRED",
   "TOO_OLD",
   "UNAVAILABLE",
@@ -68,15 +70,16 @@ export async function forwardWebsiteTeacherAttendance(
     method = request.method;
   const url = new URL(request.url);
   const list = method === "GET" && tail.length === 0;
+  const leaves = method === "GET" && tail.length === 1 && tail[0] === "leaves";
   const review =
     admin &&
     tail.length === 3 &&
-    tail[0] === "corrections" &&
+    (tail[0] === "corrections" || tail[0] === "leaves") &&
     uuid.test(tail[1] ?? "") &&
     tail[2] === "review";
-  const commands = admin ? ["rules", "exceptions", "enrollments"] : ["punch", "corrections"];
+  const commands = admin ? ["rules", "exceptions", "enrollments"] : ["punch", "corrections", "leaves"];
   if (
-    !list &&
+    !list && !leaves &&
     !(method === "POST" && (review || (tail.length === 1 && commands.includes(tail[0]!))))
   )
     return fail(404, "没有这项考勤操作。");
@@ -114,7 +117,7 @@ export async function forwardWebsiteTeacherAttendance(
     ...websiteCampusHeaders(request.headers.get("cookie")),
   });
   let body: string | undefined;
-  if (!list) {
+  if (!list && !leaves) {
     if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json")
       return fail(400, "请提交有效的考勤数据。");
     try {
@@ -158,7 +161,7 @@ export async function forwardWebsiteTeacherAttendance(
     }
     if (!upstream.ok && upstream.status >= 500)
       return fail(503, "考勤服务暂时无法处理，请刷新后重试。");
-    const value = await readJson(upstream, list ? 16 * 1024 * 1024 : 16384);
+    const value = await readJson(upstream, list || leaves ? 16 * 1024 * 1024 : 16384);
     if (!record(value)) return fail(502, "考勤服务返回的数据无效。");
     if (!upstream.ok) {
       const e = value.error;
@@ -189,15 +192,15 @@ export async function forwardWebsiteTeacherAttendance(
     }
     if (
       !record(value.data) ||
-      (list
+      (!leaves && (list
         ? !Array.isArray(value.data.days) ||
           !Array.isArray(value.data.corrections) ||
           !record(value.data.summary)
-        : value.data.saved !== true)
+        : value.data.saved !== true))
     )
       return fail(502, "无法核对考勤结果，请刷新。");
     try {
-      const data = list
+      const data = leaves ? readTeacherLeaves(value.data) : list
         ? admin
           ? readAdminAttendance(value.data)
           : readStaffAttendance(value.data)

@@ -39,7 +39,7 @@ class TeacherAttendanceController {
   private async run(
     r: ApiHttpRequest,
     manager: boolean,
-    operation: Operation,
+    operation: Operation | "listLeaves",
     payload?: unknown,
     id?: string,
   ) {
@@ -69,6 +69,7 @@ class TeacherAttendanceController {
         actor: auth.identity.actor_id,
         manager,
       };
+      if (operation === "listLeaves") return { data: await this.service.listLeaves(scope) };
       const month = r.query.month ?? businessDate(new Date()).slice(0, 7);
       if (manager && r.query.scope === "all") {
         const raw = resolveAuthContext(await this.rawAuth(r));
@@ -109,6 +110,24 @@ class TeacherAttendanceController {
   @Header("Cache-Control", "private, no-store")
   admin(@Req() r: ApiHttpRequest) {
     return this.run(r, true, "read");
+  }
+  @Get("staff/teacher-attendance/leaves")
+  @Header("Cache-Control", "private, no-store")
+  leaves(@Req() r: ApiHttpRequest) {
+    return this.run(r, false, "listLeaves");
+  }
+  @Post("staff/teacher-attendance/leaves")
+  leave(@Req() r: ApiHttpRequest, @Body() b: unknown) {
+    return this.run(r, false, "leave", b);
+  }
+  @Get("admin/teacher-attendance/leaves")
+  @Header("Cache-Control", "private, no-store")
+  pendingLeaves(@Req() r: ApiHttpRequest) {
+    return this.run(r, true, "listLeaves");
+  }
+  @Post("admin/teacher-attendance/leaves/:id/review")
+  leaveReview(@Req() r: ApiHttpRequest, @Body() b: unknown, @Param("id") id: string) {
+    return this.run(r, true, "leaveReview", b, id);
   }
   @Post("staff/teacher-attendance/punch")
   punch(@Req() r: ApiHttpRequest, @Body() b: unknown) {

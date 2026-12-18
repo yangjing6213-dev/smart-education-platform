@@ -19,6 +19,7 @@ export type InviteStaffCareRecord = {
     "DRAFT" | "SUBMITTED" | "CONFIRMED" | "RETURNED" | "CANCELLED" | "EXCEPTION_PENDING";
   readonly version: number;
   readonly published: boolean;
+  readonly hasPhoto?: true;
   readonly actions: readonly InviteStaffCareAction[];
 };
 export type InviteStaffCareSnapshot = {
@@ -134,7 +135,7 @@ function parseRecords(value: unknown): InviteStaffCareRecord[] {
   const records = value.map((row) => {
     if (
       !object(row) ||
-      !exactKeys(row, RECORD_KEYS) ||
+      !exactKeys(row, row.has_photo === true ? [...RECORD_KEYS, "has_photo"] : RECORD_KEYS) ||
       typeof row.id !== "string" ||
       !UUID.test(row.id) ||
       typeof row.student_id !== "string" ||
@@ -170,6 +171,7 @@ function parseRecords(value: unknown): InviteStaffCareRecord[] {
       studentLabel: row.student_display_ref,
       classLabel: row.class_ref,
       date: row.service_date,
+      ...(row.has_photo === true && {hasPhoto:true as const}),
       values: row.values,
       status: row.status as InviteStaffCareRecord["status"],
       version: row.version as number,
@@ -189,6 +191,11 @@ function responseData(value: unknown): unknown {
 
 function errorStatus(value: unknown): number {
   return object(value) && Number.isSafeInteger(value.status) ? (value.status as number) : 0;
+}
+
+function photoFields(photo?: string | null) {
+  if (photo === undefined) return {};
+  return photo === null ? {photo_base64:null} : {photo_base64:photo,photo_authorized:true as const};
 }
 
 export class InviteStaffCareClient {
@@ -237,7 +244,7 @@ export class InviteStaffCareClient {
     if (generation === this.generation) this.busy = false;
   }
 
-  public async create(studentId: string, date: string, values: CareRecordValues): Promise<void> {
+  public async create(studentId: string, date: string, values: CareRecordValues, photo?: string | null): Promise<void> {
     if (this.value.status !== "READY" || this.busy) return;
     if (!UUID.test(studentId) || !this.value.students.some((student) => student.id === studentId)) {
       this.value = { ...this.value, message: "请选择当前负责范围内的学生。" };
@@ -250,18 +257,18 @@ export class InviteStaffCareClient {
     await this.mutate(
       "/api-local/staff/care-records",
       "POST",
-      { student_id: studentId, service_date: date, values },
+      { student_id: studentId, service_date: date, values, ...photoFields(photo) },
       "成长记录草稿已保存。",
     );
   }
 
-  public async edit(recordId: string, version: number, values: CareRecordValues): Promise<void> {
+  public async edit(recordId: string, version: number, values: CareRecordValues, photo?: string | null): Promise<void> {
     const record = this.recordForAction(recordId, version, "edit");
     if (!record || !validValues(values)) return;
     await this.mutate(
       `/api-local/staff/care-records/${recordId}`,
       "PATCH",
-      { version, values },
+      { version, values, ...photoFields(photo) },
       "草稿已更新，请提交审核。",
     );
   }
@@ -271,13 +278,14 @@ export class InviteStaffCareClient {
     version: number,
     action: "submit" | "resubmit",
     values?: CareRecordValues,
+    photo?: string | null,
   ): Promise<void> {
     const record = this.recordForAction(recordId, version, action);
     if (!record || (action === "resubmit" && !validValues(values))) return;
     await this.mutate(
       `/api-local/staff/care-records/${recordId}/${action}`,
       "POST",
-      action === "resubmit" ? { version, values } : { version },
+      action === "resubmit" ? { version, values, ...photoFields(photo) } : { version },
       action === "submit" ? "成长记录已提交审核。" : "成长记录已重新提交审核。",
     );
   }
@@ -286,13 +294,14 @@ export class InviteStaffCareClient {
     recordId: string,
     version: number,
     action: "confirm" | "return",
+    photoReviewed = false,
   ): Promise<void> {
     const record = this.recordForAction(recordId, version, "review");
     if (!record || record.status !== "SUBMITTED") return;
     await this.mutate(
       `/api-local/staff/care-records/${recordId}/review`,
       "POST",
-      { version, action },
+      { version, action, ...(action === "confirm" && photoReviewed && {photo_reviewed:true}) },
       action === "confirm" ? "审核已通过；请单独发布给家长。" : "记录已退回老师修改。",
     );
   }

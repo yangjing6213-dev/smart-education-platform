@@ -1,4 +1,5 @@
 import {
+  SUPPLY_DETAIL_FORMAT,
   parseSupplyDraft,
   parseSupplyEdit,
   parseSupplyCommand,
@@ -185,7 +186,7 @@ export async function forwardWebsiteSupply(
       "/" +
         (admin ? "admin" : "staff") +
         "/supply-requests" +
-        (tail.length ? "/" + tail.join("/") : ""),
+        (tail.length ? "/" + tail.join("/") : "") + "?format=" + SUPPLY_DETAIL_FORMAT,
       { method, ...(input ? { body: JSON.stringify(input) } : {}) },
     );
     if (!upstream.ok) {
@@ -212,6 +213,8 @@ export async function forwardWebsiteSupply(
           (row.catalog === "CUSTOM" && (draft.catalog !== "CUSTOM" || row.customName !== draft.customName)) ||
           row.quantity !== draft.quantity ||
           row.purpose !== draft.purpose ||
+          row.customPurpose !== draft.customPurpose ||
+          (create && row.campusShared !== parseSupplyDraft(input)!.campusShared) ||
           row.status !== "DRAFT" ||
           row.version !== (create ? 1 : parseSupplyEdit(input)!.version + 1) ||
           (create ? row.classRef !== parseSupplyDraft(input)!.classRef : row.id !== tail[0])
@@ -235,6 +238,8 @@ export async function forwardWebsiteSupply(
           return failure(502);
       }
     }
+    if (list && !admin && typeof body.preferenceKey === "string" && /^[0-9a-f]{64}$/.test(body.preferenceKey))
+      responseHeaders.set("x-supply-preferences", body.preferenceKey);
     return json({ data: list ? parsed : parsed.records[0] }, upstream.status, responseHeaders);
   } catch {
     return failure(503);

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useRef, useState } from "react";
 import styles from "./welcome-film.module.css";
 import { DirectionIcon } from "../direction-icon";
@@ -94,16 +96,16 @@ export function WelcomeFilm() {
         aria-hidden="true" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onError={() => { setFailed(true); setPlaying(false); }} />
       <div className={styles.brand}>
-        <a href="/home" aria-label="同芯学园首页">
+        <Link href="/home" aria-label="同芯学园首页">
           <img src="/assets/welcome-logo.png" width={766} height={226} alt="同芯学园" />
-        </a>
+        </Link>
       </div>
       <div className={styles.copy}>
         <h1 id="welcome-title"><span>做有温度的教育</span>{" "}<span>温暖孩子成长路</span></h1>
         <p lang="en">Education with heart. Warmth at every step as children grow.</p>
         <div className={styles.actions}>
-          <a className={styles.enter} data-welcome-entry="" href="/home">进入学园</a>
-          <a className={styles.consult} href="/web/visitor/contact">预约咨询<DirectionIcon /></a>
+          <Link className={styles.enter} data-welcome-entry="" href="/home">进入学园</Link>
+          <Link className={styles.consult} href="/web/visitor/contact">预约咨询<DirectionIcon /></Link>
         </div>
       </div>
       {!failed && (

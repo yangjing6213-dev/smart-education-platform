@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -210,6 +211,7 @@ export default function StaffHealthReportPage() {
 
   return (
     <View className="health-report-page">
+      <StaffJobs />
       <View className="health-report-brand">
         {inviteSession.brand.logo ? <Image className="health-report-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>

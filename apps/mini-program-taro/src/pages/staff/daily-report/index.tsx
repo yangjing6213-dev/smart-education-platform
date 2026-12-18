@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -269,6 +270,7 @@ export default function StaffDailyReportPage() {
 
   return (
     <View className="staff-daily-page">
+      <StaffJobs />
       <View className="daily-intro">
         <Text className="daily-eyebrow">老师端 · 日常工作</Text>
         <Text className="daily-title">工作日报</Text>

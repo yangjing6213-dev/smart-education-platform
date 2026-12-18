@@ -19,10 +19,14 @@ import {
   type AttendanceDay,
   type AttendanceSlotRow,
 } from "./attendance-client";
+import * as React from "react";
+import { teacherLeaveComponents } from "../../../../../../packages/brand-assets/teacher-leaves";
 import styles from "./attendance.module.css";
 
+const { TeacherLeaves } = teacherLeaveComponents(React);
+
 type Summary = AdminAttendanceView["summary"];
-const tabs = ["今日概况", "校区月报", "异常复核", "考勤规则"] as const;
+const tabs = ["今日概况", "校区月报", "异常复核", "请假审批", "考勤规则"] as const;
 const numbers: [keyof Summary, string][] = [
   ["scheduled_days", "全月应勤人日"],
   ["due_days", "截至今日应勤人日"],
@@ -405,11 +409,16 @@ export function AttendancePanel() {
   }>();
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
-  const withMonth = tab !== "今日概况";
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "leave") setTab("请假审批");
+  }, []);
+  const leaveTab = tab === "请假审批";
+  const withMonth = tab !== "今日概况" && !leaveTab;
   const selectedMonth = withMonth ? month : beijingMonth();
   const all = tab === "校区月报";
   const key = selectedMonth + ":" + all + ":" + reload;
   useEffect(() => {
+    if (leaveTab) return;
     const controller = new AbortController();
     void loadAttendance(selectedMonth, all, controller.signal)
       .then((view) => {
@@ -420,7 +429,7 @@ export function AttendancePanel() {
           setResponse({ key, error: e instanceof Error ? e.message : "读取失败，请重试。" });
       });
     return () => controller.abort();
-  }, [selectedMonth, all, key]);
+  }, [selectedMonth, all, key, leaveTab]);
 
   const save: SaveAction = async (path, body, message, calendarMonth) => {
     if (submitting.current) return;
@@ -455,6 +464,7 @@ export function AttendancePanel() {
                 key={name}
                 disabled={saving}
                 onClick={() => {
+                  if (leaveTab && name !== tab) setReload(n => n + 1);
                   setTab(name);
                   setNotice("");
                 }}
@@ -492,7 +502,7 @@ export function AttendancePanel() {
         </div>
         {notice && <p role="status">{notice}</p>}
       </section>
-      {!loaded?.view ? (
+      {leaveTab ? <TeacherLeaves manager reload={reload} /> : !loaded?.view ? (
         <section className="workspace-card" role={loaded?.error ? "alert" : "status"}>
           {loaded?.error || "正在读取考勤…"}
         </section>

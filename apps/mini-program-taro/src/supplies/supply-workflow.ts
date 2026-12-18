@@ -10,7 +10,7 @@ const uuid = (v: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(v);
 export async function loadSupplies(get: Get, admin = false) {
   const data = parseSupplyProjection(
-    await get("/" + (admin ? "admin" : "staff") + "/supply-requests"),
+    await get("/" + (admin ? "admin" : "staff") + "/supply-requests?format=supply-v2"),
   );
   if (!data || data.canCreate === admin || data.canReview !== admin)
     throw new Error("物资记录无法核对。");
@@ -45,16 +45,18 @@ export async function saveSupply(
           ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
           quantity: input.quantity,
           purpose: input.purpose,
+          ...(input.customPurpose && { customPurpose: input.customPurpose }),
           version: editing.version,
         }
       : input;
-  const result = row(await post(path, body));
+  const result = row(await post(path + "?format=supply-v2", body));
   if (
     result.catalog !== input.catalog ||
     (result.catalog === "CUSTOM" && (input.catalog !== "CUSTOM" || result.customName !== input.customName)) ||
     result.quantity !== input.quantity ||
     result.purpose !== input.purpose ||
     result.classRef !== input.classRef ||
+    result.campusShared !== input.campusShared || result.customPurpose !== input.customPurpose ||
     result.status !== "DRAFT" ||
     result.version !== (editing ? editing.version + 1 : 1) ||
     (editing && result.id !== editing.id)
@@ -78,7 +80,7 @@ export async function actSupply(post: Post, id: string, value: unknown, admin = 
         (admin ? "admin" : "staff") +
         "/supply-requests/" +
         id +
-        (admin ? "/review" : "/command"),
+        (admin ? "/review" : "/command") + "?format=supply-v2",
       input,
     ),
     admin,

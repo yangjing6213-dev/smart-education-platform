@@ -49,13 +49,18 @@ export interface CareRecordValues {
   readonly wellbeing: CareWellbeing;
 }
 
-export interface CareRecordCreateInput {
+interface CarePhotoInput {
+  readonly photo_base64?: string | null;
+  readonly photo_authorized?: true;
+}
+
+export interface CareRecordCreateInput extends CarePhotoInput {
   readonly student_id: string;
   readonly service_date: string;
   readonly values: CareRecordValues;
 }
 
-export interface CareRecordUpdateInput {
+export interface CareRecordUpdateInput extends CarePhotoInput {
   readonly version: number;
   readonly values: CareRecordValues;
 }
@@ -66,6 +71,7 @@ export interface CareRecordTransitionInput {
 
 export interface CareRecordReviewInput extends CareRecordTransitionInput {
   readonly action: "confirm" | "return";
+  readonly photo_reviewed?: true;
 }
 
 export interface CareRecordReceiptInput extends CareRecordTransitionInput {
@@ -74,6 +80,7 @@ export interface CareRecordReceiptInput extends CareRecordTransitionInput {
 }
 
 export interface CareRecordStaffProjection {
+  readonly has_photo?: true;
   readonly id: string;
   readonly student_id: string;
   readonly student_display_ref: string;
@@ -95,6 +102,7 @@ export interface CareRecordStudentProjection {
 }
 
 export interface CareRecordParentProjection {
+  readonly has_photo?: true;
   readonly id: string;
   readonly student_display_ref: string;
   readonly service_date: string;

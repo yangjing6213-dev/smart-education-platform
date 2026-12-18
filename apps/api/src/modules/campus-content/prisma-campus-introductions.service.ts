@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
-import { parseCampusServiceInfo } from "@student-care/contracts";
+import { CAMPUS_NAMES, parseCampusServiceInfo } from "@student-care/contracts";
 import type { CampusIntroductionCommand, CampusIntroductionState, PublicCampusIntroduction } from "@student-care/contracts";
 import type { CampusMediaContext, CampusMediaScope } from "./prisma-campus-media.service.js";
 
@@ -28,8 +28,24 @@ export function publishedCampusIntroductions(tx: Tx, tenantId: string, campusId?
     ORDER BY c.name,c.id`;
 }
 
+// Only configured Tongxin names may be offered without a published introduction.
+// Never expose the internal directory, identifiers, drafts or other tenants' names.
+export async function contactCampusNames(tx: Tx, tenantId: string, ownerTenantId?: string) {
+  if (tenantId !== ownerTenantId) return [];
+  const rows = await tx.campus.findMany({
+    where: { tenantId, status: "ACTIVE", tenant: { status: "ACTIVE" }, name: { in: [...CAMPUS_NAMES] } },
+    select: { name: true },
+  });
+  const active = new Set(rows.map(row => row.name));
+  return CAMPUS_NAMES.filter(name => active.has(name));
+}
+
 export class PrismaCampusIntroductionsService {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: PrismaClient, private readonly ownerTenantId?: string) {}
+
+  contactNames(scope: CampusMediaScope) {
+    return contactCampusNames(this.db, scope.tenantId, this.ownerTenantId);
+  }
 
   private async access(tx: Tx, c: CampusMediaContext, capability: string) {
     if (!c.capabilities.includes(capability)) reject(403, "FORBIDDEN_SCOPE");

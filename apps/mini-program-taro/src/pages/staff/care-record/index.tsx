@@ -1,5 +1,7 @@
-import { Button, Picker, Text, View } from "@tarojs/components";
-import Taro from "@tarojs/taro";
+import { StaffJobs } from "../../../components/staff-jobs";
+import { CarePhoto, chooseCarePhoto } from "../../../components/care-photo";
+import { Button, Canvas, Checkbox, CheckboxGroup, Image, Picker, Text, View } from "@tarojs/components";
+import Taro, { useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -72,6 +74,59 @@ export default function StaffCareRecordPage() {
   const [resubmitId, setResubmitId] = useState("");
   const [busyId, setBusyId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<string | null>();
+  const [authorized, setAuthorized] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [photoIncomplete, setPhotoIncomplete] = useState(false);
+  const decoded = useRef<Record<string, number>>({});
+  const [decodedList, setDecodedList] = useState(decoded.current);
+  function markDecoded(record: StaffCareRecord, ready: boolean) {
+    if (!ready && decoded.current[record.id] !== record.version) return;
+    const next = { ...decoded.current };
+    if (ready) next[record.id] = record.version;
+    else delete next[record.id];
+    decoded.current = next;
+    if (mounted.current) setDecodedList(next);
+  }
+  function clearDecoded() {
+    decoded.current = {};
+    setDecodedList(decoded.current);
+  }
+  const picking = useRef(false);
+  const sequence = useRef(0);
+  const selectionRun = sequence.current;
+  const resetPhoto = (remove = false, incomplete = false) => {
+    setPhotoIncomplete(incomplete);
+    sequence.current++;
+    setPhoto(remove ? null : undefined);
+    setAuthorized(false);
+  };
+  useDidHide(() => {
+    clearDecoded();
+    if (!picking.current) resetPhoto(photo === null, photoIncomplete || !!photo);
+  });
+  async function choose(source: "album" | "camera") {
+    if (picking.current || inFlight.current) return;
+    resetPhoto(false, true);
+    const run = sequence.current;
+    const session = inviteSession.snapshot;
+    picking.current = true;
+    setChoosing(true);
+    try {
+      const selected = await chooseCarePhoto(source);
+      if (mounted.current && run === sequence.current && inviteSession.snapshot === session) {
+        setPhoto(selected);
+        setPhotoIncomplete(false);
+        setAuthorized(false);
+      }
+    } catch (error) {
+      if (mounted.current && run === sequence.current && !String((error as {errMsg?:string})?.errMsg).includes("cancel"))
+        setMessage("照片处理失败，请检查相机或相册权限，或选择较小的照片。");
+    } finally {
+      picking.current = false;
+      if (mounted.current) setChoosing(false);
+    }
+  }
   const mounted = useRef(false);
   const inFlight = useRef(false);
 
@@ -98,6 +153,9 @@ export default function StaffCareRecordPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    resetPhoto();
+    clearDecoded();
+    setResubmitId("");
     setStatus("LOADING");
     try {
       const result = await loadStaffCareRecords(
@@ -107,7 +165,7 @@ export default function StaffCareRecordPage() {
       if (!mounted.current) return;
       setRecords(result.records);
       setStudents(result.students);
-      setStudentId((current) => current || result.students[0]?.id || "");
+      setStudentId(current => result.students.some(student => student.id === current) ? current : result.students[0]?.id ?? "");
       setMessage(
         resultMessage ??
           (result.records.length ? "仅显示当前老师有权处理的记录。" : "当前范围内暂无成长记录。"),
@@ -125,7 +183,7 @@ export default function StaffCareRecordPage() {
   }
 
   async function createDraft() {
-    if (inFlight.current || !studentId) return;
+    if (inFlight.current || !studentId || picking.current || photoIncomplete || (photo && !authorized)) return;
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -139,10 +197,12 @@ export default function StaffCareRecordPage() {
         studentId,
         serviceDate,
         values,
+        photo ? {base64:photo, authorized} : undefined,
       );
       if (!mounted.current) return;
       setRecords((current) => [record, ...current.filter((item) => item.id !== record.id)]);
       setMessage("成长记录草稿已保存。请核对后提交审核。");
+      resetPhoto();
       setValues(INITIAL_VALUES);
       setServiceDate(today());
     } catch (error) {
@@ -163,6 +223,7 @@ export default function StaffCareRecordPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    if (action === "resubmit" && (picking.current || photoIncomplete || (photo && !authorized) || record.student_id !== studentId)) return;
     const title =
       action === "submit"
         ? "提交审核"
@@ -199,6 +260,7 @@ export default function StaffCareRecordPage() {
         action,
         decision,
         action === "resubmit" ? values : undefined,
+        action === "resubmit" ? (typeof photo === "string" ? {base64:photo, authorized} : photo) : undefined,
       );
       if (!mounted.current) return;
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)));
@@ -213,7 +275,7 @@ export default function StaffCareRecordPage() {
                 ? "成长记录已提交审核。"
                 : "审核结果已保存。请由授权老师单独发布。",
       );
-      if (action === "resubmit") setResubmitId("");
+      if (action === "resubmit") { resetPhoto(); setResubmitId(""); }
     } catch (error) {
       if (mounted.current) setMessage(errorMessage(error));
     } finally {
@@ -228,22 +290,30 @@ export default function StaffCareRecordPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const verify = decision === "confirm" && record.has_photo;
+    if (verify && decoded.current[record.id] !== record.version) return;
     const label = decision === "confirm" ? "审核通过" : "退回修改";
     inFlight.current = true;
     setBusyId(record.id);
     try {
       const confirmation = await Taro.showModal({
         title: `确认${label}`,
-        content: `确认${record.student_display_ref}的成长记录并${label}？`,
+        content: verify
+          ? `请确认照片仅含${record.student_display_ref}，与本次记录相符且已获监护人授权。`
+          : `确认${record.student_display_ref}的成长记录并${label}？`,
         confirmText: label,
         cancelText: "再检查",
       });
-      if (!confirmation.confirm) return;
+      if (!confirmation.confirm || !mounted.current) return;
+      if (verify && decoded.current[record.id] !== record.version) return;
       const updated = await runStaffCareAction(
         (path, body) => inviteSession.postAuthenticated(path, body),
         record,
         "review",
         decision,
+        undefined,
+        undefined,
+        verify ? record : undefined,
       );
       if (!mounted.current) return;
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)));
@@ -261,6 +331,8 @@ export default function StaffCareRecordPage() {
   }
 
   function prepareResubmit(record: StaffCareRecord) {
+    resetPhoto();
+    setStudentId(record.student_id);
     setResubmitId(record.id);
     setServiceDate(record.service_date);
     setValues(record.values);
@@ -269,6 +341,7 @@ export default function StaffCareRecordPage() {
 
   return (
     <View className="staff-care-page">
+      <StaffJobs />
       <View className="staff-care-intro">
         <Text className="staff-care-eyebrow">老师端 · 成长记录</Text>
         <Text className="staff-care-title">填写与审核</Text>
@@ -318,6 +391,7 @@ export default function StaffCareRecordPage() {
               <Text className="staff-care-field-label">学生</Text>
               <Picker
                 mode="selector"
+                disabled={!!resubmitId || busy || choosing}
                 range={students.map(
                   (student) => `${student.student_display_ref} · ${student.class_ref}`,
                 )}
@@ -327,7 +401,7 @@ export default function StaffCareRecordPage() {
                 )}
                 onChange={(event) => {
                   const selected = students[Number(event.detail.value)];
-                  if (selected) setStudentId(selected.id);
+                  if (selected && studentId !== selected.id) { resetPhoto(); setStudentId(selected.id); }
                 }}
               >
                 <View className="staff-care-picker">
@@ -342,8 +416,9 @@ export default function StaffCareRecordPage() {
               <Text className="staff-care-field-label">记录日期</Text>
               <Picker
                 mode="date"
+                disabled={!!resubmitId || busy || choosing}
                 value={serviceDate}
-                onChange={(event) => setServiceDate(event.detail.value)}
+                onChange={(event) => { resetPhoto(); setServiceDate(event.detail.value); }}
               >
                 <View className="staff-care-picker">
                   <Text>{serviceDate}</Text>
@@ -380,11 +455,32 @@ export default function StaffCareRecordPage() {
                 );
               })}
 
+              <Text className="staff-care-field-label">成长照片（选填一张）</Text>
+              <Canvas type="2d" id="care-photo-canvas" style={{position:"fixed",left:"-3000px",width:"1px",height:"1px"}} />
+              <View className="mini-leave-pair">
+                <Button disabled={busy || !!busyId || choosing} onClick={() => void choose("album")}>从相册选择</Button>
+                <Button disabled={busy || !!busyId || choosing} onClick={() => void choose("camera")}>拍照</Button>
+              </View>
+              {photoIncomplete && !choosing && <>
+                <Text>未能选取新照片，请重新选择或不附照片。</Text>
+                <Button onClick={() => resetPhoto(true)}>不附照片</Button>
+              </>}
+              {photo && <>
+                <Image key={selectionRun} mode="widthFix" style={{width:"100%"}} src={"data:image/jpeg;base64," + photo} ariaLabel="待上传照片"
+                  onError={() => { if (selectionRun === sequence.current) resetPhoto(false, true); }} />
+                <CheckboxGroup onChange={e => setAuthorized(e.detail.value.includes("authorized"))}>
+                  <Checkbox value="authorized" checked={authorized} disabled={busy || choosing || !!busyId} />
+                  <Text>我已取得监护人授权，照片中仅有当前孩子。</Text>
+                </CheckboxGroup>
+              </>}
+              {!photoIncomplete && (photo || (photo === undefined && records.some(item => item.id === resubmitId && item.has_photo))) &&
+                <Button disabled={busy || choosing || !!busyId} onClick={() => resetPhoto(true)}>移除照片</Button>}
+              {photo === null && resubmitId && <Text>重新提交时将移除照片。</Text>}
               {resubmitId ? (
                 <View className="staff-care-form-actions">
                   <Button
                     className="staff-care-button"
-                    disabled={busy}
+                    disabled={busy || !!busyId || choosing || photoIncomplete || (!!photo && !authorized)}
                     loading={busy}
                     onClick={() => {
                       const target = records.find((record) => record.id === resubmitId);
@@ -396,7 +492,7 @@ export default function StaffCareRecordPage() {
                   <Button
                     className="staff-care-button staff-care-button-secondary"
                     disabled={busy}
-                    onClick={() => setResubmitId("")}
+                    onClick={() => { resetPhoto(); setResubmitId(""); }}
                   >
                     取消修改
                   </Button>
@@ -404,7 +500,7 @@ export default function StaffCareRecordPage() {
               ) : (
                 <Button
                   className="staff-care-button"
-                  disabled={busy || !studentId}
+                  disabled={busy || choosing || photoIncomplete || (!!photo && !authorized) || !studentId}
                   loading={busy}
                   onClick={() => void createDraft()}
                 >
@@ -451,6 +547,10 @@ export default function StaffCareRecordPage() {
                   </Text>
                 ))}
               </View>
+              {record.has_photo && <CarePhoto key={record.id + record.version} record={record} role="staff"
+                onDecoded={record.actions.includes("review") ? ready => markDecoded(record, ready) : undefined} />}
+              {record.has_photo && record.actions.includes("review") && decodedList[record.id] !== record.version &&
+                <Text className="staff-care-copy">请先打开并核对当前照片，再确认通过。</Text>}
               <View className="staff-care-actions">
                 {record.actions.includes("submit") ? (
                   <Button
@@ -466,7 +566,7 @@ export default function StaffCareRecordPage() {
                   <>
                     <Button
                       className="staff-care-button"
-                      disabled={!!busyId}
+                      disabled={!!busyId || (!!record.has_photo && decodedList[record.id] !== record.version)}
                       loading={busyId === record.id}
                       onClick={() => void review(record, "confirm")}
                     >

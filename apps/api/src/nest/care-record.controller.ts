@@ -94,9 +94,26 @@ function isCareValues(value: unknown): boolean {
   );
 }
 
+function photoFields(value: unknown): string[] {
+  return isRecord(value) ? ["photo_base64", "photo_authorized"].filter(key => key in value) : [];
+}
+
+function validPhoto(value: Record<string, unknown>): boolean {
+  return typeof value.photo_base64 === "string"
+    ? value.photo_base64.length > 0 && value.photo_base64.length <= 61440 && value.photo_authorized === true
+    : (value.photo_base64 === undefined || value.photo_base64 === null) && !("photo_authorized" in value);
+}
+
+function photoInput(value: Record<string, unknown>) {
+  return typeof value.photo_base64 === "string"
+    ? {photo_base64:value.photo_base64, photo_authorized:true as const}
+    : value.photo_base64 === null ? {photo_base64:null} : {};
+}
+
 function createInput(value: unknown): CareRecordCreateInput | undefined {
   if (
-    !exactBody(value, ["student_id", "service_date", "values"]) ||
+    !exactBody(value, ["student_id", "service_date", "values", ...photoFields(value)]) ||
+    !validPhoto(value) ||
     !isUuid(value.student_id) ||
     !isDate(value.service_date) ||
     !isCareValues(value.values)
@@ -104,6 +121,7 @@ function createInput(value: unknown): CareRecordCreateInput | undefined {
     return undefined;
   }
   return {
+    ...photoInput(value),
     student_id: value.student_id,
     service_date: value.service_date,
     values: value.values as CareRecordCreateInput["values"],
@@ -112,13 +130,14 @@ function createInput(value: unknown): CareRecordCreateInput | undefined {
 
 function updateInput(value: unknown): CareRecordUpdateInput | undefined {
   if (
-    !exactBody(value, ["version", "values"]) ||
+    !exactBody(value, ["version", "values", ...photoFields(value)]) ||
+    !validPhoto(value) ||
     !isVersion(value.version) ||
     !isCareValues(value.values)
   ) {
     return undefined;
   }
-  return { version: value.version, values: value.values as CareRecordUpdateInput["values"] };
+  return { ...photoInput(value), version: value.version, values: value.values as CareRecordUpdateInput["values"] };
 }
 
 function versionInput(value: unknown): { readonly version: number } | undefined {
@@ -128,13 +147,13 @@ function versionInput(value: unknown): { readonly version: number } | undefined 
 
 function reviewInput(value: unknown): CareRecordReviewInput | undefined {
   if (
-    !exactBody(value, ["version", "action"]) ||
+    !exactBody(value, ["version", "action", ...(isRecord(value) && value.photo_reviewed === true && value.action === "confirm" ? ["photo_reviewed"] : [])]) ||
     !isVersion(value.version) ||
     (value.action !== "confirm" && value.action !== "return")
   ) {
     return undefined;
   }
-  return { version: value.version, action: value.action };
+  return { version: value.version, action: value.action, ...(value.photo_reviewed === true && {photo_reviewed:true as const}) };
 }
 
 function receiptInput(value: unknown): CareRecordReceiptInput | undefined {
@@ -278,13 +297,14 @@ export class CareRecordController {
     const requestId = randomUUID();
     const access = await this.authorize(request, ["care:write", "care:review", "care:publish"]);
     if (!access.ok) return this.sendAccessError(response, requestId, access);
-    if (this.rejectQuery(request))
+    const photos = Object.keys(request.query).length === 1 && request.query.format === "care-v2";
+    if (!photos && this.rejectQuery(request))
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     return response
       .status(200)
-      .json({ data: await this.service.listStaff(access.context), request_id: requestId });
+      .json({ data: await this.service.listStaff(access.context, photos), request_id: requestId });
   }
 
   @Get("staff/care-record-students")
@@ -324,6 +344,40 @@ export class CareRecordController {
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     return sendResult(await this.service.create(access.context, input), response, requestId, 201);
+  }
+
+  @Get("staff/care-records/:recordId/photo")
+  public async getStaffPhoto(
+    @Param("recordId") recordId: string,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await this.authorize(request, ["care:write", "care:review", "care:publish"]);
+    if (!access.ok) return this.sendAccessError(response, requestId, access);
+    if (this.rejectQuery(request) || !this.validRecordId(recordId))
+      return response
+        .status(400)
+        .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    if (!this.service.photo) return response.status(404).json(errorBody("NOT_FOUND_SCOPED","Photo unavailable.",requestId));
+    return sendResult(await this.service.photo(access.context, recordId, false), response, requestId);
+  }
+
+  @Get("parent/care-records/:recordId/photo")
+  public async getParentPhoto(
+    @Param("recordId") recordId: string,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await this.authorize(request, "care:read");
+    if (!access.ok) return this.sendAccessError(response, requestId, access);
+    if (this.rejectQuery(request) || !this.validRecordId(recordId))
+      return response
+        .status(400)
+        .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    if (!this.service.photo) return response.status(404).json(errorBody("NOT_FOUND_SCOPED","Photo unavailable.",requestId));
+    return sendResult(await this.service.photo(access.context, recordId, true), response, requestId);
   }
 
   @Get("staff/care-records/:recordId")
@@ -532,13 +586,14 @@ export class CareRecordController {
     const requestId = randomUUID();
     const access = await this.authorize(request, "care:read");
     if (!access.ok) return this.sendAccessError(response, requestId, access);
-    if (this.rejectQuery(request))
+    const photos = Object.keys(request.query).length === 1 && request.query.format === "care-v2";
+    if (!photos && this.rejectQuery(request))
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
     return response
       .status(200)
-      .json({ data: await this.service.listParent(access.context), request_id: requestId });
+      .json({ data: await this.service.listParent(access.context, photos), request_id: requestId });
   }
 
   @Get("parent/care-records/:recordId")

@@ -49,6 +49,17 @@ export interface TeacherCorrectionInput {
   actual_time: string;
   reason: string;
 }
+/** Minute-precise local timestamps in the Beijing business calendar. */
+export interface TeacherLeave {
+  id: string;
+  teacher_name: string;
+  start_at: string;
+  end_at: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "RETURNED";
+  review_reason: string | null;
+  can_review: boolean;
+}
 export interface AttendanceCorrection extends TeacherCorrectionInput {
   id: string;
   campus_id: string;

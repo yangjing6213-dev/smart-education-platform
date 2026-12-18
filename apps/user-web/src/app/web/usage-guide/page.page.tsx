@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { StaffPage } from "../staff/staff-page";
 import { WebsiteUsageGuide } from "../../../../../../packages/brand-assets/website-usage-guide";
 import { WEBSITE_USAGE_GUIDES } from "../../../../../../packages/contracts/src/website-usage-guide";
 import { apiOrigin } from "../../api-local/[...path]/handler";
@@ -19,19 +20,26 @@ export default async function UsageGuidePage() {
     apiOrigin(), false, identity.role === "parent" ? "GUARDIAN" : "STAFF",
   );
   if (status.status !== "ACTIVE") return <OrganizationUnavailable org={org} status={status} />;
+  const guide = (
+    <WebsiteUsageGuide
+      role={identity.role}
+      sections={WEBSITE_USAGE_GUIDES[identity.role]}
+      workbenchHref={identity.workbenchHref}
+    />
+  );
   return (
     <OrganizationDocument organizationId={org.id} brand={organizationWebsiteBrand(org, status.brand)}>
       <WebsiteIdentityProvider value={identity}>
         <div className="workspace-standard" data-workspace-role={identity.role}>
-          <SiteHeader active={identity.role === "parent" ? "parent-home" : "staff-workbench"} />
-          <main className="website-usage-guide-page" id="main-content">
-            <WebsiteUsageGuide
-              role={identity.role}
-              sections={WEBSITE_USAGE_GUIDES[identity.role]}
-              workbenchHref={identity.workbenchHref}
-            />
-          </main>
-          <SiteFooter />
+          {identity.role === "staff" ? (
+            <StaffPage active="help" title="使用指导">{guide}</StaffPage>
+          ) : (
+            <>
+              <SiteHeader active="parent-home" />
+              <main className="website-usage-guide-page" id="main-content">{guide}</main>
+              <SiteFooter />
+            </>
+          )}
         </div>
       </WebsiteIdentityProvider>
     </OrganizationDocument>

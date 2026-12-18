@@ -262,7 +262,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     },
     activities: { list: unexpectedContentOperation, save: unexpectedContentOperation, command: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("activities"); return []; } },
     gallery: { list: unexpectedContentOperation, save: unexpectedContentOperation, command: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("gallery"); return structuredClone(publishedGallery); } },
-    introductions: { get: unexpectedContentOperation, write: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("introductions"); return structuredClone(campusIntroductions); } },
+    introductions: { async contactNames(scope) { assert.deepEqual(scope, { tenantId, campusId }); return ["四小校区"]; }, get: unexpectedContentOperation, write: unexpectedContentOperation, async publicList(scope) { assert.deepEqual(scope, { tenantId, campusId }); publicContentReads.push("introductions"); return structuredClone(campusIntroductions); } },
     async introductionPhoto(scope, id) { assert.deepEqual(scope, { tenantId, campusId }); assert(campusIntroductions.some(campus => campus.id === id)); return { mime: "image/png", bytes: introductionPhoto }; },
   };
   assert.deepEqual(parsePublicCampusActivities({ activities: [] }), []);
@@ -395,11 +395,13 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "fetch('/api-local/identity/logout',{method:'POST',credentials:'same-origin'})",
   );
   const loginHtml = await (await fetch(baseUrl + "/web/login")).text();
+  // Server-rendered next/link and native anchors serialize attributes in different orders.
+  const homeBrand = /<a\b(?=[^>]* class="brand")(?=[^>]* href="\/home")(?=[^>]* aria-label="同芯学园首页")[^>]*>/u;
   const loginNavigation = loginHtml.match(/<nav id="site-navigation"[\s\S]*?<\/nav>/u)?.[0] ?? "";
   const loginMenu = loginHtml.match(/<button[^>]+class="menu-toggle"[\s\S]+?<\/button>/u)?.[0] ?? "";
   assert.match(loginMenu, /lucide-menu/u, "手机导航使用有明确菜单含义的图标。");
   assert.ok(
-    loginHtml.includes('class="brand" href="/home" aria-label="同芯学园首页"'),
+    homeBrand.test(loginHtml),
     "登录页的品牌入口应返回访客首页。",
   );
   assert.doesNotMatch(loginHtml, /class="header-action"|返回访客首页|当前仅使用本机合成资料体验/u);
@@ -408,11 +410,11 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.match(loginNavigation, /专业服务/u);
   assert.match(loginNavigation, /联系我们/u);
   assert.ok(
-    loginHtml.includes('class="brand brand-footer" href="/home"'),
+    /<a\b(?=[^>]* class="brand brand-footer")(?=[^>]* href="\/home")[^>]*>/u.test(loginHtml),
     "登录页页脚的品牌入口应返回访客首页。",
   );
   assert.match(loginNavigation, /href="\/home"/u, "登录页导航应提供访客首页。");
-  assert.match(loginNavigation, /href="\/web\/login"[^>]*aria-current="page"/u, "导航应标注当前登录页。");
+  assert.match(loginNavigation, /<a\b(?=[^>]* href="\/web\/login")(?=[^>]* aria-current="page")[^>]*>/u, "导航应标注当前登录页。");
   const roleRoutes = [
     ...["home", "learning", "binding", "fees", "monthly", "pickup", "leave"].map((page) => ({
       path: `/web/parent/${page}`,
@@ -448,7 +450,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.match(homePlayers[0], /\bmuted\b/iu);
   assert.match(homePlayers[0], /\bautoplay\b/iu);
   assert.match(guestHome, /href="\/icon.png"/u);
-  assert.match(guestHome, /class="brand" href="\/home" aria-label="同芯学园首页"/u);
+  assert.match(guestHome, homeBrand);
   for (const alias of ["/visitor", "/web/visitor/home"]) {
     const response = await fetch(baseUrl + alias, { redirect: "manual" });
     assert.equal(response.status, 308, alias);
@@ -666,7 +668,12 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.equal(await evaluate(page, "document.querySelectorAll('.campus-introduction-section :is(select, a, button)').length"), 0);
   assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-introduction-card h3'), h=>h.textContent)"),
     campusIntroductions.map(campus=>campus.name));
-  await navigate(page, baseUrl + "/web/visitor/day-flow", "document.querySelector('.campus-choice select')");
+  const homeOrigin = await evaluate(page, "performance.timeOrigin");
+  await evaluate(page, "document.querySelector('#site-navigation a[href=\"/web/visitor/day-flow\"]').click()");
+  await waitForExpression(page, "document.querySelector('.campus-choice select')", "专业服务须显示意向校区。");
+  assert.equal(await evaluate(page, "performance.timeOrigin"), homeOrigin, "主导航切页不应重载整个文档。");
+  const expectedNames = ["还不确定", "四小校区", ...campusIntroductions.map(item => item.name)];
+  assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-choice option'), o => o.textContent)"), expectedNames);
   await waitForExpression(page, "document.querySelector('#day .day-tabs button[aria-pressed=true]')", "服务页应保留可切换的日程和校区。");
   assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.website-breadcrumb [aria-current]')).fontWeight"), "400");
   const requestedCampus = campusIntroductions[0].name;
@@ -686,6 +693,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "预约表单应带入首次选择的校区。");
   await evaluate(page, "history.back()");
   await waitForExpression(page, campusMatches, "返回后应恢复原校区、卡片和再次预约的链接。");
+  const servicesOrigin = await evaluate(page, "performance.timeOrigin");
   await evaluate(page, "document.querySelector('.campus-choice a').click()");
   await waitForExpression(page, "location.pathname === '/web/visitor/contact' && document.querySelector('#contact-page-heading')",
     "返回后再次点击，应进入该校区的预约页。");
@@ -700,6 +708,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "document.querySelector('[data-contact-intent-form] #contact-intent-phone')",
     "联系表单未显示手机号码字段。",
   );
+  assert.equal(await evaluate(page, "performance.timeOrigin"), servicesOrigin, "带入校区时应保留当前文档。");
+  assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('#contact-intent-campus option'), o => o.textContent)"), expectedNames);
   assert.equal(await evaluate(page, "[...document.querySelectorAll('.contact-faq-item')].every(e=>getComputedStyle(e).borderBottomWidth==='0px')"),true);
   const formText = await evaluate(page, "document.querySelector('main')?.innerText ?? ''");
   assert.match(await evaluate(page, "document.querySelector('.banner-contact')?.textContent ?? ''"), /想进一步了解同芯？留下联系方式，请老师回电。来访时间由校区另行确认。/u);
@@ -854,6 +864,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   await navigate(page, baseUrl + "/web/workspace", "location.pathname === '/web/login' && document.querySelector('input[name=username]')");
   assert.notEqual(await evaluate(page, "document.querySelector('[data-invite-state]')?.dataset.inviteState"), "READY");
   assert.equal(await evaluate(page, "document.querySelectorAll('a[data-enter-workspace]').length"), 0);
+  assert.equal(await evaluate(page, "(() => {const style=getComputedStyle(document.querySelector('[aria-labelledby=invite-login-title]'));return style.borderTop===style.borderBottom;})()"), true);
   assert.equal(
     await evaluate(page, "location.pathname"),
     "/web/login",

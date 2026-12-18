@@ -63,9 +63,40 @@
   padding: 0;
   margin: 22px 0;
 }
-.legend {
-  margin-bottom: 16px;
+.fields > label, .fields .choice {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: end;
 }
+.fields > label > span, .choiceTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 44px;
+  gap: 6px;
+}
+.panel .choiceTitle button {
+  padding: 6px 14px;
+  font-size: .9rem;
+  font-weight: 500;
+  background: #eff7e9;
+  color: #215932;
+  border-color: #acc99a;
+}
+.fields { min-inline-size: 0; }
+.fields select { min-width: 0; }
+.panel .choice :global(.choice-tools-row) button {
+  padding: 6px 9px;
+  font-weight: 500;
+  font-size: .95rem;
+}
+.panel .choice :global(.choice-tools-row) button[aria-pressed="true"] {
+  background: #e5f0d8;
+}
+.panel .choice :global(.choice-tools-row) button[aria-label^="删除"] { color: #aa231a; }
+.panel .choice :global(.choice-tools-editor) button { padding: 6px 12px; }
 .fields label {
   display: grid;
   gap: 10px;

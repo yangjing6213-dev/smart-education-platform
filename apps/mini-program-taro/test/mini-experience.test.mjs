@@ -29,7 +29,7 @@ test("物资接口缓慢或失败时先显示已返回的老师任务，单独�
   const pending = new Promise((_, no) => { reject = no; });
   const get = async path => {
     paths.push(path);
-    if (path === "/staff/supply-requests") return pending;
+    if (path === "/staff/supply-requests?format=supply-v2") return pending;
     if (path === "/staff/tasks") return { tasks:[{ title:"模拟任务", targetLabel:"模拟班级", status:"ASSIGNED", dueDate:day }] };
     assert.fail(path);
   };
@@ -42,7 +42,7 @@ test("物资接口缓慢或失败时先显示已返回的老师任务，单独�
   const item = sections.get("supplies")[0];
   assert.equal(item.retry,"supplies");
   await loadStaffProgress(get, ["/web/staff/"+item.retry]);
-  assert.deepEqual(paths, ["/staff/tasks", "/staff/supply-requests", "/staff/supply-requests"]);
+  assert.deepEqual(paths, ["/staff/tasks", "/staff/supply-requests?format=supply-v2", "/staff/supply-requests?format=supply-v2"]);
 });
 
 test("首页视觉遵循用户选择，所有私有首页的插图均按机构品牌开关显示", () => {

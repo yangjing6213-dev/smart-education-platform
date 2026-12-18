@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { readActivities, readGallery, readCampuses } from "./public-campus-content";
 import { readPublicCommunity } from "./public-community";
 import { CampusCarousel } from "./campus-carousel";
@@ -293,7 +294,7 @@ async function HomeCampuses() {
 }
 
 async function CampusDirectory() {
-  const { names, introductions, state } = await readCampuses();
+  const { names, introductions, state } = await readCampuses(true);
   return (
     <>
       <CampusChoice names={names} introductions={introductions} />
@@ -367,8 +368,7 @@ export async function VisitorRouteView({
   } else if (section === "home") {
     content = publicHomePage(institutionClient);
   } else if (section === "contact") {
-    const { names, introductions } = await readCampuses();
-    content = <ContactInformationPage campusNames={names} introductions={introductions} />;
+    content = <ContactInformationPage />;
   } else if (section === "terms") {
     content = <TermsInformationPage />;
   } else if (section === "institution") {
@@ -397,7 +397,7 @@ export async function VisitorRouteView({
             </article>
           ))}
           <h2>校区服务与费用</h2>
-          <Suspense fallback={<a href="/web/visitor/contact#contact-intent">预约咨询</a>}>
+          <Suspense fallback={<Link href="/web/visitor/contact#contact-intent">预约咨询</Link>}>
             <CampusDirectory />
           </Suspense>
         </section>

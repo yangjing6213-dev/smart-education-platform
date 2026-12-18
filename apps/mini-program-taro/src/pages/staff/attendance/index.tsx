@@ -1,3 +1,5 @@
+import { TeacherLeaves } from "../../../components/teacher-leaves";
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Image, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
@@ -16,6 +18,8 @@ import {
   ATTENDANCE_PATH,
   describeAttendanceError,
   isAbnormal,
+  canOfferCorrection,
+  isLocationFailure,
   locationPermissionDenied,
   postAttendancePunch,
   readAttendance,
@@ -27,11 +31,12 @@ import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import "./index.css";
 
 const reviewLabels = { PENDING: "待审核", APPROVED: "已通过", RETURNED: "已退回" };
-type Tab = "today" | "history";
+type Tab = "today" | "history" | "leave";
 
 export default function StaffAttendancePage() {
   const inviteSession = useOrganizationPageSession();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>(Taro.getCurrentInstance?.().router?.params.leave === "1" ? "leave" : "today");
+  const [locationFailed, setLocationFailed] = useState(false);
   const [report, setReport] = useState<StaffAttendanceView | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("正在读取考勤…");
@@ -46,6 +51,7 @@ export default function StaffAttendancePage() {
     const state = lifecycle.current;
     if (!state.active || state.busy) return null;
     state.busy = true;
+    setLocationFailed(false);
     setBusy(true);
     setOfferSettings(false);
     return ++state.generation;
@@ -176,6 +182,7 @@ export default function StaffAttendancePage() {
     } catch (error) {
       if (!alive(id)) return;
       fail(error);
+      setLocationFailed(!saved && mode === "punch" && isLocationFailure(error));
       if (saved && verified.current) setMessage("已提交，最新记录暂未读回，请点「刷新」。");
     } finally {
       finish(id);
@@ -184,13 +191,49 @@ export default function StaffAttendancePage() {
 
   const today = report?.days.find((day) => day.date === report.today);
   const openSlot = today?.slots.find(
-    (row) => row.slot === report?.current_slot && row.status === "PENDING",
+    (row) => row.campus_id === report?.campus_id && row.slot === report?.current_slot && row.status === "PENDING",
   );
   const upcoming = today?.slots.find((row) => row.status === "PENDING");
   const calendar = report && tab === "history" ? attendanceCalendar(report) : null;
   const day = calendar && report
     ? selectedAttendanceDay(calendar.days, report.today, expandedDate, onlyIssues)
     : undefined;
+
+  const editor = draft && (
+    <View className="att-editor">
+      <Text className="att-label">{slotNames[draft.slot]} · 补卡或纠错</Text>
+      <Text className="att-note">实际打卡时间（北京时间）</Text>
+      <Picker
+        mode="time"
+        value={draft.actual_time}
+        disabled={busy}
+        onChange={(e) => setDraft({ ...draft, actual_time: String(e.detail.value) })}
+      >
+        <View className="att-picker">{draft.actual_time}</View>
+      </Picker>
+      <Text className="att-note">申请原因</Text>
+      <Textarea
+        className="att-reason"
+        maxlength={200}
+        value={draft.reason}
+        disabled={busy}
+        placeholder="请说明需要补卡或纠错的原因"
+        onInput={(e) => setDraft({ ...draft, reason: e.detail.value })}
+      />
+      <View className="att-tabs">
+        <Button disabled={busy} onClick={() => setDraft(null)}>
+          取消
+        </Button>
+        <Button
+          className="att-selected"
+          disabled={busy || !draft.reason.trim() || !draft.actual_time}
+          onClick={() => void mutate("correct")}
+        >
+          提交申请
+        </Button>
+      </View>
+    </View>
+  );
 
   function slotRow(date: string, row: AttendanceSlotRecord, history: boolean) {
     return (
@@ -212,7 +255,8 @@ export default function StaffAttendancePage() {
         {row.source === "MANUAL" && typeof row.onsite_time === "string" && (
           <Text className="att-note">原现场打卡 {row.onsite_time}</Text>
         )}
-        {history && row.can_correct && (
+        {(history || row.status === "MISSING" || (locationFailed && row === openSlot)) &&
+          canOfferCorrection(row, locationFailed && row === openSlot) && (
           <Button
             className="att-action"
             disabled={busy}
@@ -225,7 +269,7 @@ export default function StaffAttendancePage() {
               })
             }
           >
-            申请补卡或纠错
+            {row.status === "PENDING" ? "申请补卡" : "申请补卡或纠错"}
           </Button>
         )}
       </View>
@@ -234,6 +278,7 @@ export default function StaffAttendancePage() {
 
   return (
     <View className="att-page">
+      <StaffJobs />
       <View className="att-line att-header">
         {inviteSession.brand.logo ? <Image className="att-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
         <Button
@@ -245,7 +290,7 @@ export default function StaffAttendancePage() {
       </View>
       <View className="att-panel">
         <View className="att-line">
-          <Text className="att-title">我的考勤</Text>
+          <Text className="att-title">考勤管理</Text>
           <Button
             className="att-action mini-refresh-button"
             disabled={busy}
@@ -259,7 +304,7 @@ export default function StaffAttendancePage() {
             {report.campus_name} · {report.today} · 北京时间
           </Text>
         )}
-        <View className="att-tabs">
+        <View className="att-tabs att-sections">
           <Button
             className={tab === "today" ? "att-selected" : ""}
             disabled={busy}
@@ -274,6 +319,8 @@ export default function StaffAttendancePage() {
           >
             我的记录
           </Button>
+          <Button className={tab === "leave" ? "att-selected" : ""} disabled={busy}
+            onClick={() => void load(undefined, "leave")}>我的请假</Button>
         </View>
         {message && <Text className="att-note">{message}</Text>}
         {offerSettings && (
@@ -289,6 +336,7 @@ export default function StaffAttendancePage() {
           </Button>
         )}
       </View>
+      {report && tab === "leave" && <TeacherLeaves mode="teacher" />}
       {report && tab === "today" && (
         <>
           <View className="att-panel">
@@ -325,6 +373,7 @@ export default function StaffAttendancePage() {
             <View className="att-panel">
               <Text className="att-heading">今日打卡记录</Text>
               {today.slots.map((row) => slotRow(today.date, row, false))}
+              {draft?.date === today.date && editor}
             </View>
           )}
         </>
@@ -421,41 +470,7 @@ export default function StaffAttendancePage() {
                 {slotNames[item.slot]} · 补卡申请{reviewLabels[item.status]}
               </Text>
             ))}
-            {draft && draft.date === day?.date && (
-              <View className="att-editor">
-                <Text className="att-label">{slotNames[draft.slot]} · 补卡或纠错</Text>
-                <Text className="att-note">实际打卡时间（北京时间）</Text>
-                <Picker
-                  mode="time"
-                  value={draft.actual_time}
-                  disabled={busy}
-                  onChange={(e) => setDraft({ ...draft, actual_time: String(e.detail.value) })}
-                >
-                  <View className="att-picker">{draft.actual_time}</View>
-                </Picker>
-                <Text className="att-note">申请原因</Text>
-                <Textarea
-                  className="att-reason"
-                  maxlength={200}
-                  value={draft.reason}
-                  disabled={busy}
-                  placeholder="请说明需要补卡或纠错的原因"
-                  onInput={(e) => setDraft({ ...draft, reason: e.detail.value })}
-                />
-                <View className="att-tabs">
-                  <Button disabled={busy} onClick={() => setDraft(null)}>
-                    取消
-                  </Button>
-                  <Button
-                    className="att-selected"
-                    disabled={busy || !draft.reason.trim() || !draft.actual_time}
-                    onClick={() => void mutate("correct")}
-                  >
-                    提交申请
-                  </Button>
-                </View>
-              </View>
-            )}
+            {draft?.date === day?.date && editor}
           </View>
           <View className="att-panel">
             <Text className="att-heading">本月补卡申请</Text>

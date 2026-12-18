@@ -595,9 +595,9 @@
   position: fixed;
   z-index: 100;
   inset: auto;
+  box-sizing: border-box;
   width: 128px;
-  height: 40px;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 0.875rem;
   background: #eff7e9;
   color: #215932;
@@ -614,6 +614,20 @@
   max-height: 78dvh;
   color: #223c2b;
   background: white;
+}
+.choice-tools { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+.choice-tools-editor { display: grid; gap: 12px; margin-bottom: 16px; }
+.choice-tools-entry { display: flex; gap: 10px; align-items: center; }
+.choice-tools .choice-tools-entry input { min-width: 0; flex: 1; margin: 0; }
+.choice-tools .choice-tools-entry button { flex: none; background: #12644c; color: white; }
+.choice-tools .choice-tools-entry button:hover { background: #0b4b38; }
+.choice-tools .choice-tools-editor p[role="alert"] { color: #a52118; margin: 0; }
+.choice-tools-row button { min-width: 0; }
+.choice-tools-row button:not(:first-child) { flex: none; }
+@media (max-width: 440px) {
+  .choice-tools { padding: 14px; }
+  .choice-tools .choice-tools-row { gap: 6px; }
+  .choice-tools .choice-tools-row button { padding-inline: 6px; }
 }
 .choice-tools::backdrop { background: rgb(18 40 30 / 38%); }
 .choice-tools header, .choice-tools-row { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }

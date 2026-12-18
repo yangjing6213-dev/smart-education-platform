@@ -256,7 +256,22 @@ test(
     await contact.getByRole("button", { name: "保存联系电话", exact: true }).click();
     await parent.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
     await login(teacher, "directory.teacher");
-    await teacher.goto(origin + "/web/staff/students");
+    await teacher.setViewportSize({ width: 1365, height: 850 });
+    await teacher.goto(origin + "/web/staff/workbench");
+    const menu = teacher.locator("#staff-task-links");
+    await menu.getByRole("link", { name: "班级名单", exact: true }).waitFor();
+    const documentStart = await teacher.evaluate(() => performance.timeOrigin);
+    await teacher.evaluate(() => document.fonts.ready.then(() => true));
+    const rows = await menu.locator("a").evaluateAll(links => new Set(links.map(link => link.offsetTop)).size);
+    assert.ok(rows >= 1 && rows <= 2, "Desktop staff menu should fit within two rows");
+    await teacher.screenshot({path:resolve(out, "workbench.png")});
+    await teacher.locator("#site-navigation").getByRole("link", {name:"我的账号"}).click();
+    await teacher.locator("#account-title").waitFor();
+    assert.deepEqual(await teacher.locator("#site-navigation a").allTextContents(), ["老师工作台", "我的账号"]);
+    await teacher.locator("#site-navigation").getByRole("link", {name:"老师工作台"}).click();
+    await menu.getByRole("link", {name:"班级名单", exact:true}).click();
+    await teacher.waitForURL(origin + "/web/staff/students");
+    assert.equal(await teacher.evaluate(() => performance.timeOrigin), documentStart);
     await teacher.locator("[data-directory-state=READY]").waitFor();
     assert.equal(
       await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
@@ -265,6 +280,28 @@ test(
     const card = teacher.locator("[data-student-id='" + student + "']");
     await card.getByText(/00000000001/u).waitFor();
     assert.equal(await card.getByRole("button", { name: "登记到校", exact: true }).count(), 0);
+    assert.equal(await teacher.getByRole("button", {name:"刷新名单"}).count(), 0);
+    assert.equal(await teacher.getByText("名单已更新。", {exact:true}).count(), 0);
+    await teacher.getByRole("heading", {name:"班级名单", exact:true}).waitFor();
+    await teacher.getByRole("button", {name:"新增学生", exact:true}).waitFor();
+    const previousSize = teacher.viewportSize();
+    await teacher.evaluate(() => document.fonts.ready.then(() => true));
+    for (const width of [320, 390, 1365]) {
+      await teacher.setViewportSize({width, height: 850});
+      await card.screenshot({path:resolve(out, "student-card-" + width + ".png")});
+      await teacher.locator("#staff-task-links").screenshot({path:resolve(out, "staff-menu-" + width + ".png")});
+      const searchRect = await teacher.getByRole("searchbox", {name:"查找学生"}).boundingBox();
+      const filterRect = await teacher.getByRole("combobox", {name:"按班级筛选"}).boundingBox();
+      assert.ok(searchRect && filterRect && Math.abs(searchRect.width - filterRect.width) <= 1);
+      assert.ok(Math.abs(searchRect.x - filterRect.x) <= 1);
+      const rect = await card.boundingBox();
+      const leave = await card.getByRole("button", {name:"办理退园"}).boundingBox();
+      const remove = await card.getByRole("button", {name:"删除资料"}).boundingBox();
+      assert.ok(leave && remove && rect);
+      assert.ok(remove.x >= leave.x + leave.width + 10 || remove.y >= leave.y + leave.height + 10);
+      assert.ok([leave, remove].every(b => b.x >= rect.x - 1 && b.x + b.width <= rect.x + rect.width + 1));
+    }
+    await teacher.setViewportSize(previousSize);
     const duplicate = teacher.locator("[data-student-id='" + removable + "']");
     teacher.once("dialog", (dialog) => dialog.accept());
     await duplicate.getByRole("button", { name: "删除资料" }).click();
@@ -278,7 +315,9 @@ test(
       ).status,
       "REMOVED",
     );
-    await teacher.goto(origin + "/web/staff/arrivals");
+    await menu.getByRole("link", {name:"登记到校", exact:true}).click();
+    await teacher.waitForURL(origin + "/web/staff/arrivals");
+    assert.equal(await teacher.evaluate(() => performance.timeOrigin), documentStart);
     const arrivals = teacher.getByRole("region", { name: "今日到校名单" });
     await arrivals.locator("[data-student-id='" + student + "']").waitFor();
     assert.equal(await arrivals.locator("[data-student-id]").count(), 2);
@@ -374,6 +413,31 @@ test(
       0,
     );
     assert.equal(await extra.count(), 0);
+    const draft = teacher.locator("[data-student-create]").getByLabel("姓名", { exact: true });
+    await draft.fill("虚构未提交草稿");
+    const search = teacher.getByRole("searchbox", {name:"查找学生"});
+    await search.fill("虚构新增");
+    await ops.student(ctx, randomUUID(), { ...input, name: "虚构新增学生" });
+    await teacher.getByRole("heading", { name: "虚构新增学生", exact: true }).waitFor({timeout: 22000});
+    assert.equal(await draft.inputValue(), "虚构未提交草稿");
+    assert.equal(await search.inputValue(), "虚构新增");
+    await search.fill("");
+    assert.equal(await teacher.getByText("名单已更新。", {exact:true}).count(), 0);
+    const expected = await menu.locator("a").evaluateAll(links => links.map(link => link.pathname));
+    assert.ok(expected.includes("/web/staff/learning"));
+    for (const href of expected.filter(url => url !== "/web/staff/workbench")) {
+      await menu.locator('a[href="' + href + '"]').click();
+      await teacher.waitForURL(origin + href);
+      await menu.locator('a[aria-current="page"][href="' + href + '"]').waitFor();
+      assert.deepEqual(await menu.locator("a").evaluateAll(links => links.map(link => link.pathname)), expected, href);
+      assert.equal(await teacher.locator("main").evaluate(main => {
+        const crumb = main.querySelector(".site-page-breadcrumb");
+        const nav = main.querySelector("#staff-task-links");
+        const heading = main.querySelector("h1");
+        return !!(crumb && nav && heading && crumb.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top &&
+          nav.getBoundingClientRect().bottom <= heading.getBoundingClientRect().top);
+      }), true, href);
+    }
     const before = await contexts[0].cookies();
     const selectedCampus = before.find((c) => c.name === WEBSITE_CAMPUS_COOKIE);
     assert.ok(selectedCampus);
@@ -408,6 +472,8 @@ test(
           withdrawalAndReregistration: true,
           reassignmentCheckedInBothGroups: true,
           campusSwitchClearsPage: true,
+          automaticRosterRefresh: true,
+          staffMenuPaths: expected,
           mobileWidths: [390, 1280],
           runtimeErrors: errors,
         },

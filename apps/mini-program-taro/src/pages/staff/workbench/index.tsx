@@ -1,4 +1,5 @@
-import { menuKey, moveMenu, orderMenu, type StaffEntry } from "../../../components/staff-menu";
+import { TeacherLeaves } from "../../../components/teacher-leaves";
+import { menuKey, moveMenu, orderMenu, staffEntries } from "../../../components/staff-menu";
 import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
 import welcome from "../../../assets/tongxin-welcome.png";
 import { attendanceClock, canArrive } from "../../../directory/arrivals";
@@ -47,7 +48,6 @@ export default function StaffWorkbenchPage() {
   const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
   const [attendanceError, setAttendanceError] = useState(false);
   const [sections, setSections] = useState<Record<string,StaffProgress[]>>({});
-  const [expanded, setExpanded] = useState(false);
   const [arrivals, setArrivals] = useState<{ day:string; count:number | null; overlap:number }>();
   const [drafts, setDrafts] = useState(false);
   const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? []), ...(sections.care ?? [])];
@@ -246,33 +246,7 @@ export default function StaffWorkbenchPage() {
     void Taro.redirectTo({ url: "/pages/auth/login/index" });
   }
 
-  const entries: StaffEntry[] = [];
-  const shortcuts: [string, string, string][] = [
-    ["/web/staff/attendance","/pages/staff/attendance/index","考勤打卡"],
-    ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
-    ["/web/staff/students","/pages/staff/students/index","班级学生名单"],
-    ["/web/staff/arrivals","/pages/staff/arrivals/index","登记到校"],
-    ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
-    ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
-    ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
-    ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
-    ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
-    ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
-  ];
-  for (const [service, url, label] of shortcuts) {
-    if (!services.includes(service)) continue;
-    if (service === "/web/staff/attendance" && !attendanceEnabled()) continue;
-    entries.push([url, label]);
-  }
-  if (canAuthorNotice) entries.push(["/pages/staff/notices/index", "通知起草"]);
-  if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
-  if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
-  entries.push(["/pages/usage-guide/index", "使用指导"]);
-  // Keep the two on-site actions together on first use. An explicit saved order always wins.
-  if (services.includes("/web/staff/pickup") && services.includes("/web/staff/arrivals")) {
-    const rank = ([url]: StaffEntry) => url.includes("/arrivals/") ? 0 : url.includes("/pickup/") ? 1 : 2;
-    entries.sort((a,b) => rank(a) - rank(b));
-  }
+  const entries = staffEntries(services, canAuthorNotice, canReportHealth, attendanceEnabled());
   const menu = orderMenu(entries, savedOrder);
   function storeOrder(order: string[]) {
     setSavedOrder(order);
@@ -299,23 +273,9 @@ export default function StaffWorkbenchPage() {
       </View>
 
       {services.length > 0 ? <View className="staff-menu">
-        <View className="staff-intro">
-          <View>
-            <Text className="staff-date">{today} · 老师工作台</Text>
-            <Text className="staff-title">{!services.includes("/web/staff/arrivals") ? "今日工作"
-              : arrivals?.day !== today ? "正在读取到校进度…"
-              : arrivals.count === null ? "到校进度暂不可用"
-              : arrivals.count + " 人待登记"}</Text>
-            {arrivals?.day === today && arrivals.overlap > 0 &&
-              <Text className="mini-status">请假与离校时间重叠 {arrivals.overlap} 人，请在登记到校中核对。</Text>}
-          </View>
-          {inviteSession.brand.original && <Image className="staff-scene" src={welcome} mode="aspectFit" aria-hidden/>}
-        </View>
         <View className="staff-menu-grid">
           {menu.map(([url, title], index) => (
             <Button key={url}
-              hidden={index > 1 && !moving && !expanded}
-              style={index > 1 && !moving && !expanded ? {display:"none"} : undefined}
               className={moving === url ? "staff-menu-active" : index === 0 ? "mini-primary" : ""}
               onLongPress={() => { pressed.current = url; setMoving(url); }}
               onClick={() => openEntry(url)}
@@ -328,13 +288,25 @@ export default function StaffWorkbenchPage() {
           <Button size="mini" onClick={() => { pressed.current = ""; setMoving(""); }}>取消</Button>
         </View> : menu.length > 2 ? <View className="staff-tools">
           <Text className="staff-menu-tip">长按可调整顺序</Text>
-          <Button size="mini" onClick={()=>setExpanded(!expanded)}>{expanded ? "收起" : "全部功能"}</Button>
         </View> : null}
+        <View className="staff-intro">
+          <View>
+            <Text className="staff-date">{today} · 老师工作台</Text>
+            <Text className="staff-title">{!services.includes("/web/staff/arrivals") ? "今日工作"
+              : arrivals?.day !== today ? "正在读取到校进度…"
+              : arrivals.count === null ? "到校进度暂不可用"
+              : arrivals.count + " 人待登记"}</Text>
+            {arrivals?.day === today && arrivals.overlap > 0 &&
+              <Text className="mini-status">请假与离校时间重叠 {arrivals.overlap} 人，请在登记到校中核对。</Text>}
+          </View>
+          {inviteSession.brand.original && <Image className="staff-scene" src={welcome} mode="aspectFit" aria-hidden/>}
+        </View>
       </View> : null}
 
+      {attendanceEnabled() && services.includes("/web/staff/attendance") && <TeacherLeaves mode="messages" />}
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">
         <Text className="staff-section-title">我的排班与打卡</Text>
-        {!attendance ? <Text className="staff-copy">{attendanceError ? "考勤暂时无法读取，可进入「考勤打卡」重试。" : "正在读取考勤…"}</Text> : <>
+        {!attendance ? <Text className="staff-copy">{attendanceError ? "考勤暂时无法读取，可进入「考勤管理」重试。" : "正在读取考勤…"}</Text> : <>
           <Text className="staff-copy">{attendance.campus} · 本月排班 {attendance.scheduledDays} 天 · 已打卡 {attendance.punchedDays} 天</Text>
           {attendance.rows.length ? attendance.rows.map(slot => <View className="staff-attendance-row" key={slot.id}>
             <Text>{slot.name} · {slot.target}</Text><Text>{slot.result}</Text>
@@ -434,7 +406,7 @@ export default function StaffWorkbenchPage() {
         {services.includes("/web/staff/students") && <Button onClick={()=>void Taro.navigateTo({url:"/pages/staff/students/index"})}>
           <View aria-hidden className="mini-glyph glyph-people"/>班级
         </Button>}
-        <Button onClick={()=>{setExpanded(true); void Taro.pageScrollTo({scrollTop:0,duration:0});}}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
+        <Button onClick={()=>{void Taro.pageScrollTo({scrollTop:0,duration:0});}}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
         <Button ariaLabel="我的账号" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}><View aria-hidden className="mini-glyph glyph-user"/>我的</Button>
       </View>
     </View>

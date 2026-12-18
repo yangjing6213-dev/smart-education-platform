@@ -2,14 +2,22 @@
 
 import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
+import * as React from "react";
+import { teacherLeaveComponents } from "../../../../../packages/brand-assets/teacher-leaves";
 import { WebsiteInbox } from "../../../../../packages/brand-assets/website-navigation";
 import { InviteSessionClient } from "../../local-synthetic/invite-session";
 import { InviteStaffTaskClient, type InviteStaffTaskSnapshot } from "../../local-synthetic/invite-staff-task-client";
 import { ParentNoticesPanel } from "./parent/home/parent-notices-panel";
 
+const { TeacherLeaveMessages } = teacherLeaveComponents(React);
+
 type Role = "parent" | "staff" | "account";
 
 function StaffMessages() {
+  return <><TeacherLeaveMessages /><TaskMessages /></>;
+}
+
+function TaskMessages() {
   const [snapshot, setSnapshot] = useState<InviteStaffTaskSnapshot>();
   const [reload, setReload] = useState(0);
   useEffect(() => {

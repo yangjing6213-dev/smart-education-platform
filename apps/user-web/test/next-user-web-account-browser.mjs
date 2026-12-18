@@ -244,15 +244,22 @@ test("account updates persist and desktop and mobile navigation return each user
   await navigate(page, browser.baseUrl + "/web/account", "document.querySelector('#account-display-name')?.value === '模拟老师'");
   returnLink = "#site-navigation a[href='/web/staff/workbench']";
   await assertWorkspaceLayout("staff");
-  await clickParentControl(page, ".menu-toggle");
-  await waitForExpression(page, "document.querySelector('.menu-toggle').getAttribute('aria-expanded') === 'true'", "手机菜单可展开");
+  assert.equal(await evaluate(page, "document.querySelector('.site-header .menu-toggle') === null"), true);
+  assert.deepEqual(
+    await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.getBoundingClientRect().width > 0 && a.textContent)"),
+    ["老师工作台", "我的账号"],
+  );
+  assert.deepEqual(await evaluate(page, currentLinks), ["/web/account"]);
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "老师从账号直链返回工作台");
   await assertWorkspaceLayout("staff");
-  for (const path of ["/web/staff/care-review", "/web/visitor/day-flow"]) {
-    await navigate(page, browser.baseUrl + path, "document.querySelector('#site-navigation')");
-    assert.deepEqual(await evaluate(page, currentLinks), [path]);
-  }
+  assert.deepEqual(await evaluate(page, currentLinks), ["/web/staff/workbench"]);
+  await clickParentControl(page, "#staff-task-links a[href='/web/staff/care-review']");
+  await waitForExpression(page, "location.pathname === '/web/staff/care-review'", "老师可直接进入成长记录审核");
+  assert.deepEqual(await evaluate(page, currentLinks), []);
+  assert.deepEqual(await evaluate(page, currentLinks.replace("#site-navigation", "#staff-task-links")), ["/web/staff/care-review"]);
+  await navigate(page, browser.baseUrl + "/web/visitor/day-flow", "document.querySelector('#site-navigation')");
+  assert.deepEqual(await evaluate(page, currentLinks), ["/web/visitor/day-flow"]);
   assert.deepEqual(errors, []);
 });

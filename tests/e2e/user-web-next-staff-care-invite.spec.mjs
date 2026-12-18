@@ -18,7 +18,7 @@ import {
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const evidenceRoot = resolve(
   repositoryRoot,
-  "artifacts/task20-a1-140-staff-care-invite-identity-20261019/browser",
+  process.env.USER_WEB_E2E_ARTIFACT_ROOT ?? "artifacts/staff-care-invite/browser",
 );
 const actorId = "00000000-0000-4000-8000-000000000142";
 const studentId = "00000000-0000-4000-8000-000000000143";
@@ -49,6 +49,7 @@ async function createSyntheticApi() {
     wellbeing: "ROUTINE",
   };
   let careRecord;
+  let attachment;
   const server = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -80,21 +81,28 @@ async function createSyntheticApi() {
           memberships: [{ status: "ACTIVE", capabilities: ["task:read", "care:write"] }],
         },
       });
+    if (/^\/staff\/learning-review\?date=\d{4}-\d{2}-\d{2}$/u.test(path) && method === "GET")
+      return reply(response, 200, { data: { date: path.slice(-10), assigned: true, students: [] } });
     if (path === "/staff/tasks" && method === "GET")
       return reply(response, 200, {
         data: { actor_id: actorId, capabilities: ["task:read"], tasks: [] },
       });
     if (path === "/staff/care-record-students" && method === "GET")
       return reply(response, 200, { data: [student] });
-    if (path === "/staff/care-records" && method === "GET")
+    if (path === "/staff/care-records/" + recordId + "/photo" && method === "GET" && careRecord && attachment)
+      return reply(response, 200, {data: {photo_base64: attachment, version:careRecord.version}});
+    if (path === "/staff/care-records?format=care-v2" && method === "GET")
       return reply(response, 200, { data: careRecord ? [careRecord] : [] });
     if (path === "/staff/care-records" && method === "POST") {
       if (
-        Object.keys(body ?? {}).sort().join(",") !== "service_date,student_id,values" ||
+        Object.keys(body ?? {}).sort().join(",") !== "photo_authorized,photo_base64,service_date,student_id,values" ||
+        body.photo_authorized !== true || !body.photo_base64?.startsWith("/9j/") || body.photo_base64.length > 61440 ||
         body.student_id !== studentId
       )
         return reply(response, 400, { error: { code: "VALIDATION_FAILED" } });
+      attachment = body.photo_base64;
       careRecord = {
+        has_photo: true,
         id: recordId,
         student_id: studentId,
         student_display_ref: student.student_display_ref,
@@ -145,7 +153,7 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   const previousApi = process.env.USER_WEB_LOCAL_NEST_API;
   const previousDist = process.env.TASK20_NEXT_DIST_DIR;
   process.env.USER_WEB_LOCAL_NEST_API = api.url;
-  process.env.TASK20_NEXT_DIST_DIR = ".next-task20-a1-140";
+  process.env.TASK20_NEXT_DIST_DIR ??= ".next-task20-a1-140";
   t.after(async () => {
     if (previousApi === undefined) delete process.env.USER_WEB_LOCAL_NEST_API;
     else process.env.USER_WEB_LOCAL_NEST_API = previousApi;
@@ -174,8 +182,8 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   );
   assert.deepEqual(
     failedResponses.map(({ url, status }) => ({ url, status })),
-    [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }],
-    "登录前只允许一次读取当前会话的预期 401。",
+    [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }, { url: `${runtime.baseUrl}/api/admin/me`, status: 404 }],
+    "登录前仅探测两端会话，隔离环境未挂载管理端。",
   );
   failedResponses.length = 0;
   await evaluate(
@@ -183,6 +191,8 @@ test("invited employee opens growth records, saves a draft, and submits it for r
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','staff-care-demo');set('[name=password]','synthetic-only');})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY] [data-invite-service]')", "登录后显示工作台入口。");
+  await navigate(page, runtime.baseUrl + "/web/staff/workbench", "document.querySelector('main h1')");
   await waitForExpression(
     page,
     "location.pathname === '/web/staff/workbench' && document.querySelector('[data-staff-workbench-state=READY]') && document.querySelector('[data-staff-care-entry]')",
@@ -198,12 +208,32 @@ test("invited employee opens growth records, saves a draft, and submits it for r
   assert.ok(await evaluate(page, "document.body.innerText.includes('A1.140 模拟学生甲')"));
   assert.equal(await evaluate(page, "document.body.innerText.includes('teacher-east')"), false);
 
+  assert.ok(await evaluate(page, "document.querySelector('input[capture=environment]')?.accept === 'image/*'"));
+  await evaluate(page, `(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600; canvas.height = 900;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#7cab57"; ctx.fillRect(0,0,1600,900);
+    canvas.toBlob(blob => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], "simulated.png", {type:blob.type}));
+      const picker = document.querySelector("input[type=file]:not([capture])");
+      picker.files = transfer.files;
+      picker.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+  })()`);
+  await waitForExpression(page, "document.querySelector('[name=photoPermission]')", "照片经重新编码后必须确认授权。");
+  assert.ok(await evaluate(page, "!document.querySelector('[data-staff-care-form]').checkValidity()"));
+  await clickParentControl(page, "[name=photoPermission]");
   await clickParentControl(page, '[data-staff-care-action="save-draft"]');
   await waitForExpression(
     page,
     "document.querySelector('[data-staff-care-record][data-care-status=DRAFT]')",
     "老师应能保存一条合成成长记录草稿。",
   );
+  await clickParentControl(page, '[data-staff-care-record] button[aria-haspopup="dialog"]');
+  await waitForExpression(page, "document.querySelector('dialog[open] img:not([hidden])')?.naturalWidth > 0", "已保存的照片必须能按需回读。");
+  await clickParentControl(page, 'dialog[open] button');
   await clickParentControl(page, '[data-staff-care-action="submit"]');
   await waitForExpression(
     page,
@@ -263,7 +293,7 @@ test("invited employee opens growth records, saves a draft, and submits it for r
     api.requests
       .filter((request) => request.path === "/staff/care-records" && request.method === "POST")
       .map((request) => Object.keys(request.body ?? {}).sort()),
-    [["service_date", "student_id", "values"]],
+    [["photo_authorized","photo_base64","service_date", "student_id", "values"]],
     "写入数据不能包含前端指定的校区或租户。",
   );
   assert.ok(api.requests.some((request) => request.path === "/staff/care-records/" + recordId + "/submit"));

@@ -427,9 +427,9 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                             ...(row.startTime && row.endTime ? {startTime:row.startTime, endTime:row.endTime} : {}),
                             reason: row.reason,
                           });
-                          formRef.current
-                            ?.querySelector<HTMLInputElement>('input[name="startDate"]')
-                            ?.focus();
+                          const dateField = formRef.current?.querySelector<HTMLInputElement>('input[name="startDate"]');
+                          dateField?.focus({ preventScroll: true });
+                          dateField?.scrollIntoView({ block: "center", behavior: "instant" });
                         }}
                         type="button"
                       >

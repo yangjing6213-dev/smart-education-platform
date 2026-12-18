@@ -1,5 +1,7 @@
 "use client";
 
+import { CarePhoto } from "../../../../../../packages/brand-assets/care-photo";
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CareRecordReviewClient, type CareRecordReviewSnapshot } from "./care-record-client";
@@ -31,6 +33,7 @@ const INITIAL: CareRecordReviewSnapshot = {
 
 export function CareRecordReviewPanel() {
   const client = useMemo(() => new CareRecordReviewClient(), []);
+  const [viewed, setViewed] = useState<object>();
   const [snapshot, setSnapshot] = useState(INITIAL);
   const [confirmed, setConfirmed] = useState<CareRecordReviewSnapshot["records"][number]>();
   const busyRef = useRef(true);
@@ -172,6 +175,8 @@ export function CareRecordReviewPanel() {
                     .map(([field, value]) => VALUE_LABEL[field]?.[value] ?? "待核对")
                     .join(" · ")}
                 </p>
+                <CarePhoto record={record} scope="admin" onViewed={()=>setViewed(record)}/>
+                {record.hasPhoto && record.actions.includes("review") && viewed !== record && <p>请先查看照片，确认与本条记录相符后再通过。</p>}
                 {record.actions.some(action => ["review", "publish", "revoke-publication"].includes(action)) && (
                   <label className="care-record-review-confirm">
                     <input
@@ -188,9 +193,9 @@ export function CareRecordReviewPanel() {
                   <div className="care-record-review-actions">
                     <button data-action-kind="confirm"
                       className="care-record-review-primary"
-                      disabled={busy || confirmed !== record}
+                      disabled={busy || confirmed !== record || (!!record.hasPhoto && viewed !== record)}
                       onClick={() => {
-                        void perform(() => client.review(record.id, record.version, "confirm"));
+                        void perform(() => client.review(record.id, record.version, "confirm", !!record.hasPhoto && viewed === record));
                       }}
                       type="button"
                     >

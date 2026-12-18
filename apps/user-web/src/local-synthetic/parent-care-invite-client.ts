@@ -6,6 +6,7 @@ export type ParentCareInviteRecord = {
   readonly id: string;
   readonly version: number;
   readonly publicationVersion: number;
+  readonly hasPhoto?: true;
   readonly date: string;
   readonly studentLabel: string;
   readonly values: Readonly<Record<keyof CareRecordValues, string>>;
@@ -55,7 +56,7 @@ function parseValues(value: unknown): Readonly<Record<keyof CareRecordValues, st
 function parseRecord(value: unknown): ParentCareInviteRecord {
   if (
     !object(value) ||
-    !exactKeys(value, recordKeys) ||
+    !exactKeys(value, value.has_photo === true ? [...recordKeys, "has_photo"] : recordKeys) ||
     typeof value.id !== "string" ||
     !uuid.test(value.id) ||
     typeof value.student_display_ref !== "string" ||
@@ -78,6 +79,7 @@ function parseRecord(value: unknown): ParentCareInviteRecord {
     version: value.version as number,
     publicationVersion: value.publication_version as number,
     date: value.service_date,
+    ...(value.has_photo === true && {hasPhoto:true as const}),
     studentLabel: value.student_display_ref,
     values: parseValues(value.values),
     receipt: value.receipt_status as ParentCareInviteReceipt,

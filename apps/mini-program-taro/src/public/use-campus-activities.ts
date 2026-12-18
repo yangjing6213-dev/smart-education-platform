@@ -2,7 +2,8 @@ import {useDidHide,useDidShow} from "@tarojs/taro";
 import {useEffect,useRef,useState} from "react";
 import { publicEntry } from "../auth/runtime-session";
 import type { PublicCampusActivity, PublicCampusIntroduction } from "../../../../packages/contracts/src/campus-content";
-import { loadPublicCampusActivities, loadPublicCampusGallery, loadPublicCampusIntroductions } from "./campus-content-client";
+import { CAMPUS_NAMES } from "../../../../packages/contracts/src/campus-directory";
+import { loadContactCampuses, loadPublicCampusActivities, loadPublicCampusGallery, loadPublicCampusIntroductions } from "./campus-content-client";
 import type {PublicCampusGallery} from "../../../../packages/contracts/src/campus-gallery";
 export function usePublicCampusActivities(){
   const [activities,setActivities]=useState<PublicCampusActivity[]|null>(null),
@@ -41,8 +42,8 @@ export function usePublicCampusGallery(){
   return {gallery,error,loading,reload};
 }
 
-export function usePublicCampusIntroductions(visible = true) {
-  const [introductions, setIntroductions] = useState<PublicCampusIntroduction[]>();
+export function usePublicCampusIntroductions(visible = true, purpose: "public" | "contact" = "public") {
+  const [result, setResult] = useState<PublicCampusIntroduction[] | Awaited<ReturnType<typeof loadContactCampuses>>>();
   const [error, setError] = useState("");
 
   const [shown, setShown] = useState(true);
@@ -52,7 +53,7 @@ export function usePublicCampusIntroductions(visible = true) {
 
   useEffect(() => {
     if (!enabled) {
-      setIntroductions(undefined);
+      setResult(undefined);
       setError("");
       return;
     }
@@ -64,13 +65,13 @@ export function usePublicCampusIntroductions(visible = true) {
       if (loading || !active || publicEntry.state.loading) return;
       loading = true;
       try {
-        const rows = await loadPublicCampusIntroductions();
+        const rows = purpose === "contact" ? await loadContactCampuses() : await loadPublicCampusIntroductions();
         if (!active) return;
-        setIntroductions(rows);
+        setResult(rows);
         setError("");
       } catch {
         if (active) {
-          setIntroductions(undefined);
+          setResult(undefined);
           setError("校区介绍暂时无法读取，正在自动重试。");
         }
       } finally {
@@ -84,9 +85,12 @@ export function usePublicCampusIntroductions(visible = true) {
       active = false;
       clearInterval(timer);
     };
-  }, [enabled]);
+  }, [enabled, purpose]);
 
   if (!enabled) return { introductions: undefined, error: "", campusNames: [] };
-  const campusNames = [...new Set(introductions?.map(campus => campus.name) ?? [])];
+  const introductions = Array.isArray(result) ? result : result?.introductions;
+  const choices = purpose === "contact" && result && !Array.isArray(result)
+    ? CAMPUS_NAMES.filter(name => result.contactNames.includes(name)) : [];
+  const campusNames = [...new Set([...choices, ...(introductions?.map(campus => campus.name) ?? [])])];
   return { introductions, error, campusNames };
 }

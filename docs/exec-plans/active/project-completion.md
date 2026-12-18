@@ -1,3 +1,56 @@
+### TX-STAFF-1218 · 2026-12-18 网站及小程序教师工作、请假与成长记录
+
+负责人本轮八项及小程序同步，网站合并 TX-WEB-1218 及 TX-TEACHER-1218 推送部署。基线 380841593。先按模块列写集，再用隔离模拟数据检查名单自动刷新与在编内容、导航、照片授权隔离、申请审批和消息、双端构建与发布门禁。仅向既有核准目标发布通过验证的内容，正式迁移需单独批准。禁止真实儿童信息、密钥及无关工作树变更。回退至已核对的上一版本，保留数据和其他变更。小程序在隔离工作树 tx-staff-1218/student-care 实施，再按清单整合。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。CREATE artifacts/tx-staff-1218/ 内验证脚本、结果和发布记录，artifacts/tx18s*/run/ 和现有构建工具对应 .next-tx18s*、.dist-tx18s*、dist-tx18s* 隔离产物。
+- 网页名单及导航 MODIFY apps/user-web/src/app/web/directory-panel.tsx、apps/user-web/src/app/web/staff/{arrivals,attendance,binding,care,care-review,child-monthly,daily,learning,leave,monthly,pickup,students,supplies,workbench}/page.page.tsx、apps/user-web/src/app/web/staff/{staff-navigation.tsx,library-panel.tsx,workbench/staff-attendance-summary.tsx}、apps/user-web/src/styles/user-web.css、apps/user-web/src/local-synthetic/invite-session.test.ts、packages/contracts/src/{website-role.ts,website-usage-guide.ts}、tests/e2e/{campus-directory.spec.mjs,user-web-next-admin-staff-tasks.spec.mjs}。CREATE apps/user-web/src/app/web/staff/staff-page.tsx。
+- 教师请假 MODIFY apps/api/src/modules/teacher-attendance/{service.ts,projection.ts}、apps/api/src/nest/teacher-attendance.module.ts、apps/api/test/teacher-attendance.test.ts、packages/contracts/src/teacher-attendance.ts、packages/brand-assets/website-teacher-attendance-proxy.ts、apps/user-web/src/app/web/{site-inbox.tsx,staff/attendance/attendance-panel.tsx}、apps/admin-web/src/app/{admin-site-inbox.tsx,admin/teacher-attendance/attendance-panel.tsx}、tests/e2e/teacher-attendance.spec.mjs。CREATE apps/api/prisma/migrations/202612180002_teacher_leave_requests/migration.sql、apps/api/src/modules/teacher-attendance/leaves.ts、packages/brand-assets/teacher-leaves.tsx。
+- 补充网站 MODIFY apps/user-web/src/app/web/{account/page.page.tsx,usage-guide/page.page.tsx,visitor/site-header.tsx,staff/roles.css,parent/leave/leave-panel.module.css}。
+- 小程序 apps/mini-program-taro/ 下 MODIFY src/app.css、src/components/staff-menu.ts、src/components/supply-panel.tsx、src/components/supply-panel.css、src/supplies/supply-workflow.ts、src/directory/panel.tsx、src/attendance/staff-attendance.ts、src/care-record/care-record.ts、src/pages/parent/care-record/index.tsx、src/pages/admin/operations/index.tsx、src/pages/staff/students/index.config.ts、src/pages/staff/attendance/index.config.ts、src/pages/staff/attendance/index.css、src/pages/staff/{workbench,arrivals,attendance,care-record,child-monthly,daily-report,health-report,learning,leave,monthly,notices,pickup,students,supplies}/index.tsx、test/{staff-workbench-pages,staff-attendance,supply-workflow,care-record,care-record-pages}.test.mjs。CREATE src/components/staff-jobs.tsx、src/components/teacher-leaves.tsx、src/attendance/teacher-leaves.ts、test/staff-sync.test.mjs。
+- 账号面包屑补充 MODIFY apps/user-web/src/app/web/account/account-panel.tsx。
+- 请假错误提示补充 MODIFY apps/api/src/modules/teacher-attendance/rules.ts。
+- 小程序请求参数补充 MODIFY apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/test/invite-session.test.mjs。
+- 小程序测试补充 MODIFY apps/mini-program-taro/test/staff-menu.test.mjs。
+- 成长记录及网关 MODIFY packages/contracts/src/care-record.ts、apps/api/src/{modules/care-records/prisma-care-record.service.ts,nest/care-record.controller.ts}、apps/api/test/prisma-care-record.integration.test.ts、apps/user-web/src/local-synthetic/{invite-staff-care-client.ts,parent-care-invite-client.ts}、apps/user-web/src/app/{api-local/[...path]/handler.ts,web/staff/care/staff-care-panel.tsx,web/staff/care-review/staff-care-review-panel.tsx,web/parent/home/parent-home-panel.tsx}、apps/admin-web/src/app/{api/admin/[...path]/handler.ts,admin/care-record-review/care-record-client.ts,admin/care-record-review/care-record-review-panel.tsx}、docs/operations/trial-mini-api.nginx.conf、tests/e2e/user-web-next-staff-care-invite.spec.mjs。CREATE apps/api/prisma/migrations/202612180003_care_photo/migration.sql、apps/api/src/modules/care-records/care-photo.ts、apps/user-web/src/app/web/staff/care/photo-input.tsx、packages/brand-assets/care-photo.tsx、scripts/staff-mini-gateway.test.mjs。
+- 补充 MODIFY packages/contracts/src/teacher-attendance-view.ts 限定站内消息字段。
+- 新表最小权限 CREATE docs/operations/teacher-leave-privileges.sql、docs/operations/care-photo-privileges.sql。
+- 复用校区私有介质加密和独立用途标识，补充 MODIFY apps/api/src/modules/campus-content/private-media.ts、apps/api/src/nest/production-api-options.ts。
+- 小程序菜单测试补充 MODIFY apps/mini-program-taro/test/{child-monthly-pages,health-incident-pages,home-header-navigation,leave-pages,mini-experience,pickup-pages,staff-monthly-page,staff-daily-pages,usage-guide}.test.mjs，仅适配共享来源，保留既有导航断言。
+- 小程序照片按需查看 CREATE apps/mini-program-taro/src/components/care-photo.tsx。
+- 小程序导航补充 MODIFY apps/mini-program-taro/test/helpers/{staff-monthly-page-harness,child-monthly-page-harness}.mjs，补充测试组件依赖。
+- 教师菜单对应使用指南 MODIFY docs/user-guides/website.md。
+- 补充 MODIFY apps/mini-program-taro/config/index.ts 减少中文转义体积，检查包体及全部资源哈希。API 生成步骤造成的 apps/api/src/generated/prisma/{client.ts,browser.ts,models/{LicensingPlatformOwner,LicensingRequestReceipt,OrganizationAdminInvitation,OrganizationAuthorizationEvent,OrganizationLicense,OrganizationLicenseCode}.ts} 仅还原本轮生成行尾空白后重编，不提交生成差异。
+- 补充 MODIFY tests/e2e/user-web-next-parent-staff-leave.spec.mjs，半天假修改后实际输入值、校验、提交与点击位置稳定再点击，保留全部回执断言。
+- 复现 320px 编辑日期聚焦时全局平滑滚动导致提交点击落空。MODIFY apps/user-web/src/app/web/parent/leave/leave-panel.tsx 使用无滚动聚焦并立即定位。保留时间和回执校验。
+- 随本轮整合前次小程序用户已确认的首页相册及绘本源码，保留原改动 MODIFY apps/mini-program-taro/src/organization/public-boundary.tsx、apps/mini-program-taro/src/pages/visitor/{activities/index.tsx,activity-detail/index.css,activity-detail/index.tsx,home/index.css,home/index.tsx,institution/index.config.ts,institution/index.css,institution/index.tsx}、apps/mini-program-taro/test/{home-header-navigation,organization-pages,visitor-activities,visitor-day-flow,visitor-public-info}.test.mjs。纳入已有 CREATE apps/mini-program-taro/src/assets/school-day/album-frame.jpg（项目所需，按制品核验）。其余既有文件不纳入。
+- CREATE docs/operations/supply-options-privileges.sql 限定对物资新列的读写权限。仅在本地模拟库验证，正式执行须有本轮授权。
+- 补齐小程序预约与网站同源校区选项，MODIFY apps/mini-program-taro/src/{pages/visitor/contact/index.tsx,public/campus-content-client.ts,public/use-campus-activities.ts}、apps/mini-program-taro/test/visitor-public-info.test.mjs、docs/operations/trial-mini-api.nginx.conf、scripts/staff-mini-gateway.test.mjs。只取网页同源已核准校名，旧接口兼容保留。
+- 本地复验 2026-12-18。API 类型与 schema 通过，清除生成行尾差异后重编和回归通过，14 组隔离库共 29 项。双站类型、Lint、构建、用户站 65 项及管理站 21 项通过。另测名单自动更新、物资、考勤审批及站内反馈、带图保存回看、窄屏修改请假。新权限 SQL 按受限角色 28 项通过。小程序类型、451 项测试及 2,002,735 字节构建通过，制品 SHA-256 b0b094bfa4ccef3a1b9018f9f63786e4a6aa1f121c9adf5809ed86bdf8792ba5。实机、正式迁移、网关及上线状态以 artifacts/tx-staff-1218/report.md 最终记录为准。
+
+### TX-TEACHER-1218 · 2026-12-18 网站打卡与自定义选项
+
+依据负责人补充的三项要求。仅网站与配套接口的本地修改。用模拟账号验证待打和异常定位入口、缺卡纠错、校区共用和自定义物资用途的填写、回读、审核与校区隔离、两端选择器增删和布局。受权限约束的选项只管理个人常用项。保留上一轮改动，不动真实数据、小程序或线上环境。仅创建本地数据库迁移脚本并在临时库验证，正式迁移和上线另行授权。权限或隔离不清时停止相关步骤。回退只还原本次写集的增量。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/staff/attendance/attendance-panel.tsx、apps/user-web/src/app/web/staff/supplies/supply-panel.tsx、apps/user-web/src/app/web/staff/supplies/supply-panel.module.css、apps/user-web/src/app/select-tools.tsx、packages/brand-assets/workspace-standard.css、packages/brand-assets/website-supply-proxy.ts、packages/contracts/src/supply-workflow.ts、apps/api/src/modules/supplies/prisma-supply-request.service.ts、apps/api/src/nest/supply-request.controller.ts、packages/contracts/test/supply-workflow.test.ts、apps/api/test/prisma-supply-request.integration.test.ts、tests/e2e/teacher-attendance.spec.mjs、tests/e2e/website-supply-workflow.spec.mjs
+- CREATE apps/api/prisma/migrations/202612180001_supply_shared_options/migration.sql、apps/user-web/src/app/web/staff/supplies/supply-choices.tsx、artifacts/tx-teacher-1218/ 本轮验证脚本和记录，artifacts/tx18teach*/run/、apps/{user-web,admin-web}/.next-tx18teach*-{user-web,admin-web}/、apps/api/.dist-tx18teach*-api/ 为隔离测试产物，使用已有构建与验证工具。
+
+- 补充 MODIFY apps/api/test/supply-request-http.test.ts、apps/admin-web/test/supply-proxy.test.mjs，验证部署模板会重写 Accept 时仍能传递物资用途，拒绝重复参数和伪造范围。
+- 本地复验 PASS。合成数据下，网站回归 65 项、考勤与物资浏览器流程 2 项、接口 10 项、契约与网页代理及既有小程序兼容测试 12 项均通过。API、网站、管理端构建和两端类型检查、网站 Lint 通过。320、390、1366 像素检查了物资表单。待打行隐藏补卡，定位异常时保留单独入口。自定义物资及用途限当前标签页，受权限约束的选择器只增删当前页面常用项。临时库已停止，未正式迁移或发布。详见 artifacts/tx-teacher-1218/report.md。
+
+### TX-WEB-1218 · 2026-12-18 网站导航、咨询与名单
+
+负责人本轮六项要求及四张布局示例。基线 380841593c8904f662bdb725668375e58bef316d。仅网站与相应接口本地整改。用隔离生产构建测切页、桌面和手机布局，模拟账号验证名称展示与提交一致、角色权限及交互。保留介绍发布审核和租户边界，无线上读写、真实业务资料、小程序或发布动作。若涉及新权限、未核准资料或既有环境冲突则停止相关步骤。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/api/src/modules/campus-content/prisma-campus-introductions.service.ts、apps/api/src/nest/campus-content.module.ts、apps/api/src/nest/web-contact.module.ts、apps/api/src/nest/production-api-options.ts、packages/brand-assets/website-campus-content-proxy.ts、packages/brand-assets/web-interface.css、packages/brand-assets/website-navigation.tsx、apps/user-web/src/styles/user-web.css、apps/user-web/src/app/web/visitor/site-header.tsx、apps/user-web/src/app/web/visitor/campus-choice.tsx、apps/user-web/src/app/web/visitor/welcome-film.tsx、apps/user-web/src/app/web/visitor/route-view.tsx、apps/user-web/src/app/web/visitor/public-campus-content.ts、apps/user-web/src/app/web/visitor/information-pages.tsx、apps/user-web/src/app/web/visitor/contact-intent.tsx、apps/user-web/src/app/web/directory-panel.tsx、apps/user-web/src/app/web/login/login-panel.module.css、apps/user-web/src/app/web/staff/staff-navigation.tsx、apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css、apps/user-web/src/app/web/staff/workbench/staff-workbench-panel.tsx、apps/user-web/src/app/web/staff/workbench/work-progress.tsx、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、tests/e2e/campus-directory.spec.mjs、tests/e2e/website-contact-inbox.spec.mjs。
+- 补充 MODIFY apps/user-web/test/next-user-web-account-browser.mjs。完整回归发现旧断言依赖老师折叠菜单和页头审核入口，改测移动端两项常显、工作台内部审核入口及其当前位置，保留访客菜单和家长端检查。
+- CREATE artifacts/tx-web-1218/ 下本次验证脚本与报告，artifacts/tx18{before,web,web2}/run/ 及 apps/{user-web,admin-web}/.next-tx18{before,web,web2}-{user-web,admin-web}/、apps/api/.dist-tx18{before,web,web2}-api/ 为隔离验证产物。临时回环测试库仅供合成数据，退出后清理本次创建的临时容器。验证失败按根因修正后重测。回退只撤销本轮精确写集中的相应改动，保留既有修改。
+- 2026-12-18 复查通过。用户网站回归 65/65，角色及校区代理 7/7，慢响应与旧接口 1/1，模拟数据库专项 2/2。用户网站代码检查、两端类型检查、两端网站与 API 构建通过。15 次访客切换中位数从 364 ms 降至 140 ms，整页重载从 15 次降至 0 次。已停止临时测试库，未推送或部署。详见 artifacts/tx-web-1218/report.md。
+
+### TX-READER-1024 · 2026-12-17 同芯学园 1.0.24 小程序复核与提审
+
+负责人已确认绘本稿，明确要求连接微信开发者工具、自动完成模拟器与 iPhone 真机复核、通过后查 1.0.23 状态，上传 1.0.24 并提审、回读审核中。此项更新上一轮小程序仅本地验证的范围。不得撤销审核、覆盖其他版本、发布线上版或改动网站与业务数据。
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。CREATE artifacts/tx-reader-1024-20261217/ 下的构建复核脚本、隔离工程、验证及发布记录，artifacts/txrd17r1/run/、apps/mini-program-taro/dist-txrd17r1-mini/ 为隔离构建输出，必要时使用同模式 r2。沿用已确认的绘本页与 1.0.23 本地修改，若发现产品问题先限定具体修改文件。
+- 基线 380841593c8904f662bdb725668375e58bef316d，核验该网站发布的 12 项非小程序门禁并重跑小程序三项，校验两次构建清单一致、原有应用与域名、60 张照片及 6 张绘本图。自动化仅限公开入口与素材，不登录业务账号、不采集真实儿童数据。回执、权限或审核状态不满足时停止对应发布步骤。
+- 复核补充：发现预留高度无法证明绘本原图加载，第二轮 MODIFY apps/mini-program-taro/src/pages/visitor/institution/index.tsx 与 apps/mini-program-taro/test/visitor-public-info.test.mjs。图片原生回调只有在返回有效宽高时才标记成功，无效尺寸走已有降级。使用独立 quality2 目录和 txrd17r2，复核其他内容不变。
+- 实机复测发现绘本底部读到的滚动位置在同机构 45 秒核验后从 1059 回到 0。限定 MODIFY apps/mini-program-taro/src/organization/public-boundary.tsx 与 apps/mini-program-taro/test/organization-pages.test.mjs，复用首页相同机构核验保护，切换、隐藏、入口无效时清空。CREATE 本轮 quality3 与 artifacts/txrd17r3/run/、apps/mini-program-taro/dist-txrd17r3-mini/，同包重跑门禁、设备与核验。
+
 ### TX-VISITOR-TITLE-17 · 2026-12-17 访客网站封面与小程序绘本样稿
 
 负责人要求按“学园的一天”字样优化两幅网站封面，恢复“同芯校区介绍”，学园介绍封面与站点纸色一致，推送部署网站。负责人已人工确认 AI 辅助处理的透明共读封面和小程序整页样稿，继续落地学园介绍；小程序源码在本地独立验证，保留 1.0.23 审核，不上传、不提审。以 dddc7c272f29ec6b4b857b445aa83386a91518e8 为基线。仅向既有 origin 的 feature/phase-1b-task-19-final-delivery-acceptance 推送本轮网站范围，既有腾讯云站点仅切换访客端，失败回退 tx-visitor-art-20261217。保留既有授权素材、服务、接口、数据和权限，既存小程序未提交修改不推送。
@@ -14379,6 +14432,33 @@ Web 构建在指定构建发行版的 /var/tmp/tongxin-20261204-home-carousel* �
 - MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/mini-program-taro/config/index.ts`、`apps/mini-program-taro/src/pages/visitor/day-flow/index.tsx`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`。
 - CREATE `apps/mini-program-taro/src/assets/school-day/{noon,supper,sunset}.jpg`。原尺寸转码，不改网站文件。复核脚本及证据保存在既有忽略目录 `artifacts/tx-home-service-20261217/`。
 - 先检查三时段图片及失败状态，再重跑小程序类型、全套测试和正式构建，核对 15 项检查、清单、应用及同包模拟器、iPhone 图片解码和加载回执、轮播、点播、作息与返回。未改动的非小程序检查沿用相同文件的已有证据。全部通过且核对后台版本后上传、提审、回读，不改线上版本、网站、权限、网关或数据库。失败保留旧包。
+
+## TX-MINI-ALBUMS-20261217 ｜ 学园的一天改用照片（本地）
+
+依据负责人 2026-12-17 最新要求，在 739414783 上仅更换小程序展示。原六段各提取 10 个不同画面，清理旧装饰与黑边，附件原框独立复用。默认培优、趣味、书写，四入口按送学、辅导、用餐、送学循环。访客活动详情只展示图文，网站播放器及其原片保留。
+
+- MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、.gitignore、apps/mini-program-taro/src/pages/visitor/{home,activity-detail}/index.{tsx,css}、apps/mini-program-taro/src/pages/visitor/activities/index.tsx（与详情统一只选图片）、apps/mini-program-taro/test/{home-header-navigation,visitor-activities,visitor-day-flow}.test.mjs。
+- CREATE apps/mini-program-taro/src/assets/school-day/album-frame.jpg、scripts/stage-mini-albums.mjs。照片、抽帧参数、离线预览、核验和构建在本地私有 artifacts/tx-home-albums-20261217/，其中静态资源为 assets/day-photos-v1/{enrich,fun,writing,escort,class,meal}-{01..10}.jpg。仅在明确准备发布时才从已核对的资源包单独安装到 apps/user-web/public/assets/day-photos-v1/；不提交照片到 Git。
+- 先跑失败用例，再验证自动循环、按钮、失败恢复、页面生命周期、无视频、60 张逐张解码与散列、原框、类型、全套小程序测试、构建和可用模拟器。只在本地用已提供的素材，不连接业务数据，不上传、不部署、不改审核。保留原片与已上传包。发布前仍需核准照片、静态路径上线核验、同包真机及原发布门禁。
+- 追加边界要求：相框保留上下的品牌内容，照片紧贴标识和标语区域，按 960 像素框的 y=156 到 716 等比铺满，清除额外白边。
+- 更正相框验收口径（2026-12-17）：绿框内不得有白色背景，替代上一条仅填至标识与标语的要求。相片覆盖整个内框，品牌和人物浮在照片上方。仅 MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/pages/visitor/home/index.{tsx,css}、apps/mini-program-taro/test/{visitor-day-flow,home-header-navigation}.test.mjs。更新既有本地预览、验证脚本与截图（artifacts/tx-home-albums-20261217/），核查上下区域真实叠放、四组切换、图片加载、完整测试与构建。不改原图、网站和发行状态。
+
+#### TX-ALBUM-RELEASE-17 · 2026-12-17 照片部署与首页自动重试
+
+负责人已确认 60 张照片、无白底相框和本次部署、实机复核、通过后上传提审及回读。沿用上项完整写集，追加 MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/pages/visitor/home/index.{tsx,css}、apps/mini-program-taro/test/home-header-navigation.test.mjs。CREATE apps/user-web/public/assets/day-photos-v1/{enrich,fun,writing,escort,class,meal}-{01..10}.jpg（仅本地暂存及既有腾讯云静态路径，绝不提交照片到 Git），验证及发布凭据摘要仅在忽略目录 artifacts/tx-home-albums-20261217/release23/ 和 artifacts/txal17r*/ 记录。
+- 三个首页重读入口改为失败每 10 秒自动重试，含照片组全失败时按原主题恢复。成功、离页、卸载时停止，防止并发。先复现，再测试，核对 15 项本地矩阵、同包开发者工具检查及身份。未改变模块可在文件一致时复用已通过的证据。
+- 仅在本地发布检查满足后部署新增 60 张静态照片，线上逐张比对后验证同包模拟器、iPhone 解码、轮播、主题和返回。遇到错误修复复测，已有审核不撤销不重复，核对后台版本后上传新包并核实审核中。保留旧包，不更改数据库、权限、网关、网站播放器或现有线上小程序。
+- 已部署后发现微信 wx.getImageInfo 对远程照片附加 downloadFile 域名要求。首页展示使用原生 Image，保留域名校验。原写集内增加 onLoad 逐张核对已核准照片的 800 × 450 尺寸和成功状态，异常时沿用跳过及重试。既有开发者工具诊断失败记录保留，额外核验页面全部 60 张真实加载回调，专业陪护包内 JPEG 仍双重验证。
+
+#### TX-ALBUM-QUALITY-17 · 2026-12-17 清晰度和整张显示复核
+
+负责人退回首批清晰度，要求照片全部显示并允许调整窗口。暂停旧候选上传提审。MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、.gitignore、apps/mini-program-taro/src/pages/visitor/home/index.tsx、apps/mini-program-taro/src/pages/visitor/home/index.css、apps/mini-program-taro/test/home-header-navigation.test.mjs、apps/mini-program-taro/test/visitor-day-flow.test.mjs、scripts/stage-mini-albums.mjs。CREATE 仅本地忽略路径 artifacts/tx-home-albums-20261217/quality/ 下检测与复核代码、日记、缩略预览页及 assets/day-photos-v2/{enrich,fun,writing,escort,class,meal}-{01..10}.jpg，沿用原 verification.md 记录。
+- 回到已指定的六段视频本地逐帧择优，保留真实内容，不生成五官，不记录人脸位置或身份。只去原片外围贴纸、文字边条，成片按其比例完整显示，品牌元素避开照片。对照同源帧与旧版、核验全部 60 张、轮播、错图、按比例布局、类型和构建。照片不得加入 Git。
+- 本轮仅制作待确认本地候选，不覆盖首批、不上传提审。保留原路径、原包及验证证据以供回退。
+
+#### TX-ALBUM-V2-RELEASE-17 · 2026-12-17 全幅照片部署和小程序 1.0.23 提审
+
+负责人确认新版 60 张并授权仅部署该批、真机自动复核与修复，全部通过后上传 1.0.23 并提交审核，读回后台。MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、artifacts/tx-home-albums-20261217/verification.md。CREATE apps/user-web/public/assets/day-photos-v2/{class,enrich,escort,fun,meal,writing}-{01..10}.jpg（仅本地暂存和既有腾讯云增量，原版保留）、忽略目录 artifacts/tx-home-albums-20261217/quality/release/ 下核验脚本、证据、独立开发者工具工程与 artifacts/txal17r4/ 矩阵产物。复核前序 SHA，复用未改的 12 项，重跑小程序 3 项、校验同包开发工具和目标身份。仅增量部署核准照片，必要时刷新访客站服务，核验原路由和公网逐张 SHA。真机以 iOS 设备身份及页面回传为准。失败先定位修复，禁止凭据或照片入库，禁止重复提审或撤回其他版本。不动数据库、网关、既有网站播放器和小程序线上版。
 
 #### TX-VISITOR-ART-17 · 2026-12-17 访客网站首页与学园介绍
 

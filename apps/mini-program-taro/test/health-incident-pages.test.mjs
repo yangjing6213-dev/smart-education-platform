@@ -20,7 +20,7 @@ const read = async (path) => {
 test("Taro registers health report and parent notices from their role homes", async () => {
   const [appConfig, workbench, parentHome] = await Promise.all([
     read("../src/app.config.ts"),
-    read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
     read("../src/pages/parent/home/index.tsx"),
   ]);
 
@@ -174,6 +174,7 @@ async function mountHealth({ role = "PARENT", pauseIdentity = false } = {}) {
       if (name === "@tarojs/components") return { Button: "Button", Image: "Image", View: "View", Text: "Text" };
       if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith("/runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
+      if (name.endsWith("/staff-jobs")) return { StaffJobs: "StaffJobs" };
       if (name.endsWith("/role-gate")) return roles;
       if (name.endsWith("/health-incidents")) return health;
       if (name.endsWith(".css")) return {};
@@ -316,6 +317,7 @@ async function mountStaffHealthReport() {
         return { Button: "Button", Image: "Image", Picker: "Picker", Text: "Text", View: "View" };
       if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith("/runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
+      if (name.endsWith("/staff-jobs")) return { StaffJobs: "StaffJobs" };
       if (name.endsWith("/role-gate")) return roles;
       if (name.endsWith("/health-incidents")) return health;
       if (name.endsWith(".css")) return {};

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseSupplyProjection, supplyItemLabel, SUPPLY_STATUS_LABELS } from "../../../../../../../packages/contracts/src/supply-workflow";
 import { useWebsiteIdentity } from "../../website-session-context";
@@ -104,12 +106,12 @@ function ProgressList({ available, revision }: { available: readonly Source[]; r
     <ul className={styles.progress} aria-label="待跟进事项" aria-live="polite">
       {visible.map(({ source, row }) => (
         <li key={source[0]} data-progress-state={row.state}>
-          <a href={"/web/staff/" + source[0]}>
+          <Link prefetch={false} href={"/web/staff/" + source[0]}>
             <TongxinIcon name={source[3]} size={20} />
             <strong>{source[1]}</strong>
             <span>{row.detail}</span>
             <DirectionIcon />
-          </a>
+          </Link>
           {row.state === "failed" && (
             <button type="button" aria-label={"重试读取" + source[1]} onClick={() => void read(source)}>重试</button>
           )}

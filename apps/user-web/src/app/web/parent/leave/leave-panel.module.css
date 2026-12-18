@@ -110,10 +110,6 @@
   background: #e8f1dc;
 }
 
-.sidebar[data-library-navigation] {
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-}
-
 @media (max-width: 760px) {
   .staffLayout {
     grid-template-columns: minmax(0, 1fr);

@@ -51,7 +51,7 @@ async function returnHome() {
 }
 
 function ContactPage({ organization }: { organization?: PublicOrganization }) {
-  const { campusNames, introductions, error } = usePublicCampusIntroductions();
+  const { campusNames, introductions, error } = usePublicCampusIntroductions(true, "contact");
   const [campus, setCampus] = useState(initialCampus);
   const [name, setName] = useState(""),
     [phone, setPhone] = useState(""),

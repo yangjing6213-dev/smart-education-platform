@@ -18,8 +18,6 @@ function mountHome(route, introError = "", props = {}) {
   taro.getCurrentInstance = () => ({ router: { params: props.query ?? {} } });
   taro.getCurrentPages = () => props.stack ?? [];
   taro.navigateBack = () => { routes.push({ method: "navigateBack" }); };
-  const playerCalls = [];
-  taro.createVideoContext = id => ({ seek: t => playerCalls.push([id,"seek",t]), play: () => playerCalls.push([id,"play"]) });
   const states = new Map();
   let cursor = 0;
   const hooks = {
@@ -28,8 +26,19 @@ function mountHome(route, introError = "", props = {}) {
       if (!states.has(index)) states.set(index, typeof initial === "function" ? initial() : initial);
       return [states.get(index), value => states.set(index, typeof value === "function" ? value(states.get(index)) : value)];
     },
-    useRef: initial => ({ current: initial }),
-    useEffect: () => {},
+    useMemo: fn => fn(),
+    useRef(initial) {
+      const i = cursor++;
+      if (!states.has(i)) states.set(i, { current: initial });
+      return states.get(i);
+    },
+    useEffect(fn, deps) {
+      if (!props.runEffects) return;
+      const i = cursor++, previous = states.get(i);
+      if (previous && deps && deps.every((v,k) => Object.is(previous.deps[k], v))) return;
+      previous?.cleanup?.();
+      states.set(i, { deps, cleanup: fn() });
+    },
   };
   const jsx = (type, props, key) => ({ type, props, key });
   const unused = () => { throw Error("Navigation rendering must not run a business request"); };
@@ -40,7 +49,7 @@ function mountHome(route, introError = "", props = {}) {
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
   } }).outputText;
   vm.runInNewContext(compiled, {
-    module, exports: module.exports, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
+    module, exports: module.exports, setInterval, clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
     require(name) {
       if (name.endsWith("brand-assets/school-day")) return require("../../packages/brand-assets/school-day.ts");
       if (name === "react") return hooks;
@@ -49,7 +58,8 @@ function mountHome(route, introError = "", props = {}) {
         ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem", "Video"].map(type => [type, type]),
       );
       if (name === "@tarojs/taro") return { __esModule: true, default: taro,
-        useDidShow: fn => { lifecycle.show = fn; }, useDidHide: fn => { lifecycle.hide = fn; }, useUnload: () => {} };
+        useRouter: () => ({params:props.query ?? {}}), useDidShow: fn => { lifecycle.show = fn; }, useDidHide: fn => { lifecycle.hide = fn; }, useUnload: () => {} };
+      if (name.endsWith("/navigation")) return { navigateBackOrRedirect: unused };
       if (name.endsWith("public-boundary")) return { withPublicOrganization: Page => Page };
       if (name.endsWith("runtime-session")) { const brand={name:"同芯学园",logo:"brand-logo.png"}; const fixture={ brand, publicHome:"/pages/visitor/home/index",
         snapshot: { status: "SIGNED_OUT", displayName: "", roles: [], message: "" }, logout: async () => { sessionCalls.push("logout"); },
@@ -67,6 +77,7 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("campus-directory")) return { directoryObject: unused };
       if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
       if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
+      if (name.endsWith("components/teacher-leaves")) return { TeacherLeaves: "TeacherLeaves" };
       if (name.endsWith("components/staff-menu")) return staffMenu;
       if (name.endsWith("components/staff-progress")) return { loadStaffProgress: unused };
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
@@ -80,15 +91,15 @@ function mountHome(route, introError = "", props = {}) {
       };
       if (name.endsWith("use-campus-activities")) return {
         usePublicCampusIntroductions: () => ({ campusNames: ["虚构东校区"], introductions: [{ id: "synthetic-east", name: "虚构东校区", description: "虚构校区简介。", hasPhoto: true }], error: introError }),
-        usePublicCampusActivities: () => ({ activities: [], error: "", loading: !!props.waiting, reload: unused }),
+        usePublicCampusActivities: () => ({ activities: props.activities ?? [], error: props.activityError ?? "", loading: !!props.waiting, reload: props.reloadActivity ?? unused }),
         usePublicCampusGallery: () => ({ gallery: "gallery" in props ? props.gallery : {
           configured: true, status: "PUBLISHED", version: 2,
           photos: [{ source: "media", id: "00000000-0000-4000-8000-000000000031", alt: "合成照片一" }, { source: "media", id: "00000000-0000-4000-8000-000000000032", alt: "合成照片二" }],
-        }, error: "", loading: false, reload: unused }),
+        }, error: props.galleryError ?? "", loading: false, reload: props.reloadGallery ?? unused }),
       };
-      if (name.endsWith("campus-content-client")) return { campusServiceText: campus => campus ? "模拟校区服务与费用" : "", publicCampusContentUrl: path => "/public/content/" + path };
+      if (name.endsWith("campus-content-client")) return { getPublishedCampusActivity: (rows,id) => rows.find(row => row.id === id), campusServiceText: campus => campus ? "模拟校区服务与费用" : "", publicCampusContentUrl: path => "/public/content/" + path };
       if (name.endsWith("institution-profile")) return { INSTITUTION_INTRODUCTION: "模拟机构介绍" };
-      if (name.endsWith("community/client")) return { loadPublicCommunity: unused };
+      if (name.endsWith("community/client")) return { loadPublicCommunity: props.loadReviews ?? unused };
       if (name.endsWith(".css")) return {};
       if (/\.(?:png|jpg)$/u.test(name)) return { __esModule: true, default: name.split("/").at(-1) };
       throw Error("Unexpected page dependency: " + name);
@@ -126,7 +137,7 @@ function mountHome(route, introError = "", props = {}) {
     }
     await setImmediate();
   }
-  return { renderAgain, lifecycle, playerCalls, get tree() { return tree; }, routes, sessionCalls, nodes, text, within, findClass, button, click };
+  return { renderAgain, unmount: () => { for (const item of states.values()) item?.cleanup?.(); }, lifecycle, get tree() { return tree; }, routes, sessionCalls, nodes, text, within, findClass, button, click };
 }
 
 test("家长联系回执默认仅展示最近一次，北京时间跨日准确，仍有待联系时不开重复入口", async () => {
@@ -250,7 +261,12 @@ test("the school sign sits inside the welcome scene and taps only relaunch home"
   const scene = p.findClass("welcome-scene");
   assert(scene);
   assert.deepEqual(p.within(scene, "Image"), [p.findClass("day-welcome"), p.findClass("brand-logo")]);
-  assert.equal(p.within(p.tree, "Image").filter(i => i.props.src === "brand-logo.png").length, 1);
+  const logos = p.within(p.tree, "Image").filter(i => i.props.src === "brand-logo.png");
+  assert.deepEqual(logos, [p.findClass("brand-logo"), p.findClass("day-album-logo")]);
+  assert.ok(p.findClass("day-album-header").props["aria-hidden"]);
+  assert.ok(p.findClass("day-album-footer").props["aria-hidden"]);
+  await p.click(p.findClass("day-album-logo"));
+  assert.deepEqual(p.routes, []);
   await p.click(p.findClass("brand-logo"));
   assert.deepEqual(p.routes, [{ method: "reLaunch", url: "/pages/visitor/home/index" }]);
 });
@@ -294,69 +310,270 @@ test("专业陪护保留校区和三个时段，作息页不再加载视频", as
   assert.match(journal(), /16:50–17:15晚餐/);
 });
 
-test("首页共用一个播放器，连续切换和重播不跳页，失败可重试，离开时卸载", async () => {
+test("首页相框随照片等比适配，默认三组照片轮播，四个主题各循环十张，重复点击从头看", async () => {
   const home = mountHome("visitor/home");
-  const videos = () => home.within(home.tree, "Video");
+  const album = () => home.findClass("day-album");
+  const items = () => home.within(album(), "SwiperItem");
+  const steps = () => home.within(home.findClass("day-steps"), "Button");
+  const frame = home.findClass("day-album-frame");
+  const screen = home.findClass("day-screen");
+  assert.ok(home.within(home.findClass("day-album-footer"),"Image").includes(frame));
+  assert.equal(home.findClass("day-album-shade"),undefined);
+  assert.ok(screen && home.within(screen,"Image").includes(frame));
+  assert.equal(home.findClass("day-album-logo").props.src, "brand-logo.png");
+  assert.match(home.text(screen), /让我们的孩子.*HAPPY GO ON.*享受好的环境优质的教育.*同芯聚爱.*伴你同行/);
+  assert.equal(home.within(home.findClass("day-screen"),"Button").length,0);
+  assert.equal(home.within(home.tree, "Video").length, 0);
   assert.equal(home.button("查看作息与动画"), undefined);
-  const first = videos()[0];
-  for (const key of ["enrich", "fun", "writing", "enrich"]) {
-    const item = videos()[0];
-    assert.equal(videos().length, 1);
-    assert.equal(item.props.src, "https://media.example.test/assets/campus-" + key + ".mp4");
-    assert.ok(item.props.autoplay && item.props.muted && item.props.controls);
-    assert.equal(home.within(home.findClass("day-steps"), "Button").some(b => b.props.ariaSelected), false);
-    item.props.onEnded();
-    home.renderAgain();
+  assert.equal(frame.props.src, "/assets/school-day/album-frame.jpg");
+  assert.equal(readFileSync(new URL("../src" + frame.props.src, import.meta.url)).subarray(0,3).toString("hex"), "ffd8ff");
+  assert.deepEqual(steps().map(home.text), ["放学接送","课堂辅导","营养用餐","护送上学"]);
+  assert.ok(steps().every(b => !b.props.ariaSelected));
+  function checkLoop(groups) {
+    assert.equal(items().length, groups.length * 10);
+    assert.ok(album().props.circular && album().props.autoplay);
+    assert.ok(album().props.interval >= 3000);
+    assert.equal(album().props.current, 0);
+    const seen = new Set();
+    for (let i = 0; i <= groups.length * 10; i++) {
+      const pos = i % (groups.length * 10);
+      album().props.onChange({detail:{current:pos}});
+      home.renderAgain();
+      assert.equal(album().props.current, pos);
+      const pic = home.within(items()[pos], "Image")[0];
+      assert.equal(pic.props.mode,"aspectFit");
+      const sizes = { enrich:[912,456], fun:[1216,608], writing:[896,448], escort:[960,448], class:[960,424], meal:[1008,432] };
+      const [width, height] = sizes[groups[pos % groups.length]];
+      assert.equal(home.findClass("day-window").props.style.paddingBottom, height / width * 100 + "%");
+      pic.props.onLoad({detail:{width,height}});
+      home.renderAgain();
+      assert.equal(home.within(items()[pos], "Image")[0].props.className, "day-album-photo is-loaded");
+      assert.equal(pic.props.src, "https://media.example.test/assets/day-photos-v2/" +
+        groups[pos % groups.length] + "-" + String(1 + Math.floor(pos / groups.length)).padStart(2,"0") + ".jpg");
+      assert.ok(home.within(album(), "Image").length <= 3);
+      seen.add(pic.props.src);
+    }
+    assert.equal(seen.size, groups.length * 10);
   }
-  for (let i = 0; i < 3; i++) {
-    videos()[0].props.onError();
+  checkLoop(["enrich","fun","writing"]);
+  for (const i of [0,1,2,3,0,0]) {
+    const previous = album(), late = home.within(previous,"Image")[0];
+    await home.click(steps()[i]);
     home.renderAgain();
+    previous.props.onChange({detail:{current:5}});
+    late.props.onError();
+    home.renderAgain();
+    assert.notEqual(album().key, previous.key);
+    assert.equal(home.findClass("day-album-frame").props.src, frame.props.src);
+    assert.ok(steps()[i].props.ariaSelected && steps()[i].props.className.includes("is-checked"));
+    checkLoop([["escort","class","meal","escort"][i]]);
   }
-  assert.equal(videos().length, 0);
-  await home.click(home.button("重新播放"));
-  home.renderAgain();
-  assert.equal(videos()[0].props.src, first.props.src);
-  const idle = videos()[0];
-  const tabs = home.within(home.findClass("day-steps"), "Button");
-  assert.deepEqual(tabs.map(home.text), ["放学接送", "课堂辅导", "营养用餐", "护送上学"]);
-  let previous;
-  for (const i of [0, 1, 2, 3, 0, 0]) {
-    await home.click(home.button(home.text(tabs[i])));
-    home.renderAgain();
-    idle.props.onEnded();
-    idle.props.onError();
-    previous?.props.onError();
-    home.renderAgain();
-    assert.equal(videos().length, 1);
-    const v = videos()[0];
-    assert.ok(v.key != null && v.key !== previous?.key);
-    assert.equal(v.props.src, "https://media.example.test/assets/campus-" + ["escort","class","meal","escort"][i] + ".mp4");
-    assert.ok(v.props.autoplay && v.props.controls);
-    assert.equal(v.props.objectFit, "cover");
-    assert.ok(home.within(home.findClass("day-steps"), "Button")[i].props.className.includes("is-checked"));
-    assert.equal(v.props.muted, false);
-    v.props.onEnded();
-    home.renderAgain();
-    assert.equal(videos()[0].key, v.key);
-    previous = v;
-  }
-  assert.deepEqual(home.playerCalls, [
-    ["school-day-player","seek",0], ["school-day-player","play"],
-    ["school-day-player","seek",0], ["school-day-player","play"],
-  ]);
-  previous.props.onError();
-  home.renderAgain();
-  assert.equal(videos().length, 0);
-  await home.click(home.button("重新播放"));
-  home.renderAgain();
-  assert.equal(videos()[0].props.src, previous.props.src);
   home.lifecycle.hide();
   home.renderAgain();
-  assert.equal(videos().length, 0);
+  assert.equal(album(), undefined);
   home.lifecycle.show();
   home.renderAgain();
-  assert.equal(videos()[0].props.src, first.props.src);
+  checkLoop(["enrich","fun","writing"]);
   assert.deepEqual(home.routes, []);
+});
+
+test("评价失败后重新进入首页，首次慢读取未结束时不再发第二次请求", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let calls = 0, finish;
+  const props = { runEffects: true, loadReviews: async () => {
+    if (++calls === 1) throw Error("模拟断网");
+    return new Promise(resolve => { finish = resolve; });
+  } };
+  const p = mountHome("visitor/home", "", props);
+  await setImmediate();
+  p.renderAgain();
+  p.lifecycle.hide();
+  p.renderAgain();
+  p.lifecycle.show();
+  p.renderAgain();
+  t.mock.timers.tick(20000);
+  assert.equal(calls, 2);
+  finish({reviews:[{id:"r",alias:"模拟家长",body:"模拟评价",rating:5}]});
+  await setImmediate();
+  p.renderAgain();
+  assert.match(p.text(p.tree),/模拟评价/);
+  p.unmount();
+});
+
+test("相册收到原图加载回调后才标记成功，尺寸不符和旧主题回调都不会冒充当前照片", async () => {
+  const p = mountHome("visitor/home");
+  const first = () => p.findClass("day-album-photo");
+  const original = first();
+  const valid = {detail:{width:912,height:456}};
+  assert.equal(p.findClass("is-loaded"),undefined);
+  original.props.onLoad(valid);
+  p.renderAgain();
+  assert.equal(first().props.className,"day-album-photo is-loaded");
+  await p.click(p.button("营养用餐"));
+  p.renderAgain();
+  original.props.onLoad(valid);
+  p.renderAgain();
+  assert.equal(first().props.className,"day-album-photo");
+  first().props.onLoad({detail:{width:1,height:1}});
+  p.renderAgain();
+  assert.match(first().props.src,/meal-02.jpg$/);
+  assert.equal(first().props.className,"day-album-photo");
+  first().props.onLoad({detail:{width:800,height:450}});
+  p.renderAgain();
+  assert.match(first().props.src,/meal-03.jpg$/);
+  first().props.onLoad({detail:{width:1008,height:432}});
+  p.renderAgain();
+  assert.equal(first().props.className,"day-album-photo is-loaded");
+});
+
+test("首页读取失败后按项自动重试，慢请求不重叠，成功、隐藏和卸载后停止", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const calls = [0,0,0];
+  let finishGallery;
+  const props = {
+    runEffects: true, galleryError: "照片失败", activityError: "活动失败",
+    reloadGallery: () => { calls[0]++; return new Promise(resolve => { finishGallery = resolve; }); },
+    reloadActivity: async () => { calls[1]++; props.activityError = ""; },
+    loadReviews: async () => { if (++calls[2] === 1) throw Error("模拟断网"); return {reviews:[]}; },
+  };
+  const p = mountHome("visitor/home","",props);
+  async function tick(ms) { t.mock.timers.tick(ms); await setImmediate(); p.renderAgain(); }
+  await tick(0);
+  for (const name of ["重新读取照片","重新读取活动","重新读取评价"]) assert.equal(p.button(name),undefined);
+  await tick(9999);
+  assert.deepEqual(calls,[0,0,1]);
+  await tick(1);
+  assert.deepEqual(calls,[1,1,2]);
+  await tick(10000);
+  assert.deepEqual(calls,[1,1,2]);
+  finishGallery();
+  await tick(0);
+  await tick(10000);
+  assert.deepEqual(calls,[2,1,2]);
+  props.galleryError = "";
+  finishGallery();
+  await tick(0);
+  await tick(10000);
+  assert.deepEqual(calls,[2,1,2]);
+  p.findClass("mini-campus-slide").props.onError();
+  p.renderAgain();
+  const count = () => p.within(p.findClass("mini-campus-swiper"), "Image").length;
+  assert.equal(count(),1);
+  await tick(10000);
+  assert.equal(count(),2);
+  props.activityError = "模拟断网";
+  p.renderAgain();
+  p.lifecycle.hide();
+  p.renderAgain();
+  await tick(20000);
+  assert.deepEqual(calls,[2,1,2]);
+  p.lifecycle.show();
+  p.renderAgain();
+  p.unmount();
+  await tick(20000);
+  assert.deepEqual(calls,[2,1,3]);
+});
+
+test("个别照片失败十秒后重新加入原位置，当前照片不变，旧回调不再生效", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const p = mountHome("visitor/home","",{runEffects:true,loadReviews:async()=>({reviews:[]})});
+  const album = () => p.findClass("day-album");
+  const items = () => p.within(album(), "SwiperItem");
+  const at = i => p.within(items()[i], "Image")[0];
+  await p.click(p.button("营养用餐"));
+  p.renderAgain();
+  album().props.onChange({detail:{ current: 3 }});
+  p.renderAgain();
+  const failed = at(2), current = at(3).props.src;
+  failed.props.onError();
+  p.renderAgain();
+  t.mock.timers.tick(9999);
+  p.renderAgain();
+  assert.equal(items().length,9);
+  assert.equal(at(album().props.current).props.src,current);
+  t.mock.timers.tick(1);
+  await setImmediate();
+  p.renderAgain();
+  assert.equal(items().length,10);
+  assert.equal(at(album().props.current).props.src,current);
+  assert.equal(at(2).props.src,failed.props.src);
+  failed.props.onError();
+  p.renderAgain();
+  assert.equal(items().length,10);
+  const key=album().key;
+  t.mock.timers.tick(15000);
+  p.renderAgain();
+  assert.equal(album().key,key);
+  p.unmount();
+});
+
+test("单张失败不留空白，整组失败自动恢复原主题，切换主题后忽略原组回调", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const p = mountHome("visitor/home","",{runEffects:true,loadReviews:async()=>({reviews:[]})});
+  const album = () => p.findClass("day-album");
+  const images = () => p.within(album(), "Image");
+  await p.click(p.button("课堂辅导"));
+  p.renderAgain();
+  const original = images()[0];
+  for (let remaining = 9; remaining >= 0; remaining--) {
+    images()[0].props.onError();
+    p.renderAgain();
+    assert.equal(p.within(album(), "SwiperItem").length, remaining);
+    if (remaining) {
+      assert.notEqual(images()[0].props.src, original.props.src);
+      assert.equal(album().props.autoplay,remaining > 1);
+    }
+  }
+  assert.equal(album(), undefined);
+  assert.equal(p.button("重新加载照片"),undefined);
+  t.mock.timers.tick(9999);
+  p.renderAgain();
+  assert.equal(album(),undefined);
+  t.mock.timers.tick(1);
+  await setImmediate();
+  p.renderAgain();
+  original.props.onError();
+  p.renderAgain();
+  assert.equal(images()[0].props.src, original.props.src);
+  assert.equal(p.within(album(), "SwiperItem").length, 10);
+  assert.equal(p.within(p.findClass("mini-campus-swiper"),"Image").length, 2);
+});
+
+test("末张显示时前图加载失败保持末张，末张失败回到首张，旧回调不能改动位置", async () => {
+  const p = mountHome("visitor/home");
+  await p.click(p.button("营养用餐"));
+  p.renderAgain();
+  const album = () => p.findClass("day-album");
+  const images = () => p.within(album(), "Image");
+  const stale = album();
+  stale.props.onChange({ detail: { current: 9 } });
+  p.renderAgain();
+  const [first, before, last] = images();
+  assert.match(before.props.src, /meal-09\.jpg$/);
+  assert.match(last.props.src, /meal-10\.jpg$/);
+  before.props.onError();
+  stale.props.onChange({ detail: { current: 3 } });
+  p.renderAgain();
+  assert.equal(album().props.current, 8);
+  assert.equal(images().at(-1).props.src, last.props.src);
+  last.props.onError();
+  p.renderAgain();
+  assert.equal(album().props.current, 0);
+  assert.equal(images()[0].props.src, first.props.src);
+});
+
+test("活动详情对混合媒体只显示照片，视频独有的活动仍保留正文", () => {
+  const movie = { id:"legacy-film", mime:"video/mp4", alt:"模拟短片" };
+  const picture = { id:"class-art", mime:"image/jpeg", alt:"模拟活动配图" };
+  for (const images of [[movie], [movie, picture]]) {
+    const page = mountHome("visitor/activity-detail", "", {
+      query: { id:"fixture" }, activities: [{id:"fixture", title:"绘画课", body:"模拟活动正文", images}],
+    });
+    assert.equal(page.within(page.tree, "Video").length, 0);
+    assert.match(page.text(page.tree), /绘画课.*模拟活动正文/);
+    assert.deepEqual(page.within(page.tree, "Image").map(i => i.props.src),
+      images.length === 1 ? [] : ["/public/content/media/class-art"]);
+  }
 });
 
 test("旧服务链接仍定位到原内容，保留点心食谱和返回", async () => {
@@ -380,7 +597,7 @@ test("首页不再展示校区选择和预约按钮，保留校区介绍和联�
   assert.equal(home.routes[0].url, "/pages/visitor/contact/index");
 });
 
-test("活动延迟 8 秒仍可播放并进入专业陪护，失效校区不透传", async t => {
+test("活动延迟 8 秒仍可切换相册并进入专业陪护，失效校区不透传", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const props = { waiting:true };
   const home = mountHome("visitor/home", "", props);
@@ -389,7 +606,7 @@ test("活动延迟 8 秒仍可播放并进入专业陪护，失效校区不透�
   assert.match(home.text(home.tree), /正在读取最新活动/);
   await home.click(home.button("营养用餐"));
   home.renderAgain();
-  assert.ok(home.within(home.tree, "Video").length);
+  assert.match(home.within(home.findClass("day-album"), "Image")[0].props.src, /meal-01\.jpg$/);
   assert.equal(home.routes.length, 0);
   t.mock.timers.tick(1);
   assert.doesNotMatch(home.text(home.tree), /正在读取最新活动/);
@@ -484,7 +701,8 @@ test("访客首页只展示管理员已发布的上传图片，未配置、旧�
 
 test("visitor home photos rotate and stay swipeable without visible navigation controls", async () => {
   const p = mountHome("visitor/home");
-  const swiper = p.within(p.tree, "Swiper")[0];
+  const swiper = p.findClass("mini-campus-swiper");
+  assert.equal(p.findClass("day-album").props.current, 0);
   assert.equal(swiper.props.autoplay, true);
   assert.notEqual(swiper.props.indicatorDots, true);
   assert.equal(p.findClass("mini-gallery-controls"), undefined);
@@ -494,6 +712,7 @@ test("visitor home photos rotate and stay swipeable without visible navigation c
   swiper.props.onChange({ detail: { current: 1, source: "touch" } });
   p.renderAgain();
   assert.equal(p.findClass("mini-campus-swiper").props.current, 1);
+  assert.equal(p.findClass("day-album").props.current, 0);
   assert.equal(p.text(p.findClass("mini-activity-caption")), "合成照片二");
   assert.equal(p.findClass("mini-campus-swiper").props.autoplay, true);
   p.lifecycle.hide();

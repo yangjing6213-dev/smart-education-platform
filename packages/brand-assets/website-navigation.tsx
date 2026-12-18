@@ -1,10 +1,14 @@
 "use client";
 
+type NavigationLink = "a" | React.ComponentType<{ href: string; children: React.ReactNode }>;
+
 export function WebsiteBreadcrumb({
+  linkComponent: Link = "a",
   homeHref,
   homeLabel,
   current,
 }: {
+  readonly linkComponent?: NavigationLink;
   readonly homeHref: string;
   readonly homeLabel: string;
   readonly current: string;
@@ -12,7 +16,7 @@ export function WebsiteBreadcrumb({
   return (
     <nav className="website-breadcrumb" aria-label="当前位置">
       <ol>
-        <li><a href={homeHref}>{homeLabel}</a></li>
+        <li><Link href={homeHref}>{homeLabel}</Link></li>
         <li aria-current="page">
           <span className="website-breadcrumb-separator" aria-hidden="true" />
           {current}
@@ -77,18 +81,23 @@ export function WebsiteInbox({
 }
 
 
-export function WebsiteFooterLinks({ organizationHref }: { readonly organizationHref?: string | undefined }) {
+export function WebsiteFooterLinks({ organizationHref, linkComponent: Link = "a" }: {
+  readonly organizationHref?: string | undefined;
+  readonly linkComponent?: NavigationLink;
+}) {
   return (
     <nav className="website-footer-links" aria-label="帮助与条款">
       <div className="website-footer-group">
         <h2 className="visually-hidden">帮助与服务</h2>
-        <a href={organizationHref ?? "/web/visitor/contact#faq"}>{organizationHref ? "机构公开资料" : "常见问题与联系"}</a>
-        <a href="/web/login">账号登录</a>
+        <Link href={organizationHref ?? "/web/visitor/contact#faq"}>{organizationHref ? "机构公开资料" : "常见问题与联系"}</Link>
+        <Link href="/web/login">账号登录</Link>
       </div>
       <div className="website-footer-group">
         <h2 className="visually-hidden">合规条款</h2>
-        {!organizationHref && <a href="/web/visitor/terms#privacy">隐私与个人信息保护</a>}
-        <a href={organizationHref ? "/fonts/OPPO%20Sans%204.0%20License%20Notice.txt" : "/web/visitor/terms"}>字体与版权</a>
+        {!organizationHref && <Link href="/web/visitor/terms#privacy">隐私与个人信息保护</Link>}
+        {organizationHref
+          ? <a href="/fonts/OPPO%20Sans%204.0%20License%20Notice.txt">字体与版权</a>
+          : <Link href="/web/visitor/terms">字体与版权</Link>}
       </div>
     </nav>
   );

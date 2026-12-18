@@ -221,7 +221,7 @@ export function AccountPanel() {
 
   return (
     <section className={styles.account} aria-labelledby="account-title" aria-busy={busy}>
-      <SiteBreadcrumb current="我的账号" />
+      {identity?.role !== "staff" && <SiteBreadcrumb current="我的账号" />}
       <header className={styles.header} data-page-hero>
         <p className={styles.eyebrow}>账号安全</p>
         <h1 id="account-title">我的账号</h1>

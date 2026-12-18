@@ -1,9 +1,27 @@
 import { SiteBreadcrumb } from "./site-header";
-import type { PublicCampusIntroduction } from "../../../../../../packages/contracts/src/campus-content";
+import Link from "next/link";
+import { Suspense } from "react";
+import { readCampuses } from "./public-campus-content";
 import { ServiceFacts } from "./campus-choice";
 import { ContactIntent } from "./contact-intent";
 
-export function ContactInformationPage({ campusNames = [], introductions = [] }: { campusNames?: readonly string[]; introductions?: readonly PublicCampusIntroduction[] }) {
+export function ContactInformationPage() {
+  return (
+    <main id="main-content" className="visitor-main public-vertical-main visitor-contact-main" aria-labelledby="contact-page-heading">
+      <SiteBreadcrumb current="联系我们" />
+      <section className="public-vertical-hero banner-hero banner-contact" aria-labelledby="contact-page-heading">
+        <div><h1 id="contact-page-heading">想进一步了解同芯？</h1><p>留下联系方式，请老师回电。来访时间由校区另行确认。</p></div>
+        <img src="/assets/tongxin/bye.webp" alt="" width={760} height={507} />
+      </section>
+      <Suspense fallback={<p role="status" id="contact-intent">正在读取校区和咨询表…</p>}>
+        <ContactDetails />
+      </Suspense>
+    </main>
+  );
+}
+
+async function ContactDetails() {
+  const { names: campusNames, introductions } = await readCampuses(true);
   const questions = [
     ["有哪些校区可以咨询？", campusNames.length
       ? `可选择${campusNames.join("、")}。不确定选哪所时，选择“还不确定”，回电时再和老师核对。`
@@ -15,12 +33,7 @@ export function ContactInformationPage({ campusNames = [], introductions = [] }:
     ["接送地点和交接方式怎么确认？", "回电时请老师确认接送范围、集合地点和交接方式。需要临时换人接孩子时，请提前联系校区核验。"],
   ] as const;
   return (
-    <main id="main-content" className="visitor-main public-vertical-main visitor-contact-main" aria-labelledby="contact-page-heading">
-      <SiteBreadcrumb current="联系我们" />
-      <section className="public-vertical-hero banner-hero banner-contact" aria-labelledby="contact-page-heading">
-        <div><h1 id="contact-page-heading">想进一步了解同芯？</h1><p>留下联系方式，请老师回电。来访时间由校区另行确认。</p></div>
-        <img src="/assets/tongxin/bye.webp" alt="" width={760} height={507} />
-      </section>
+    <>
       <section id="contact-intent" className="public-vertical-section" aria-labelledby="contact-intent-heading">
         <h2 id="contact-intent-heading">咨询托管服务</h2>
         <noscript>请启用浏览器的 JavaScript 后提交回电申请。</noscript>
@@ -39,7 +52,7 @@ export function ContactInformationPage({ campusNames = [], introductions = [] }:
           ))}
         </div>
       </section>
-    </main>
+    </>
   );
 }
 
@@ -57,7 +70,7 @@ export function TermsInformationPage() {
         <p>咨询记录会保存在学园的回访名单中。具体保存期限尚未公布，提交前可向校区核实。咨询结束后也可以申请删除记录。</p>
         <h3>如何查看、更正、删除资料或撤回同意？</h3>
         <p>可在回电时直接向老师提出申请，说明需要处理的咨询记录和要求。还未接到回电时，可在咨询表中选择“其他”，填写原咨询手机号，接听回电时说明申请。请通过校区指定渠道核实身份，无需在表单中填写证件号码。</p>
-        <a className="text-link" href="/web/visitor/contact#contact-intent">返回咨询表</a>
+        <Link className="text-link" href="/web/visitor/contact#contact-intent">返回咨询表</Link>
       </section>
       <section id="font-license" className="public-vertical-section" aria-labelledby="font-license-heading">
         <h2 id="font-license-heading">字体与版权</h2>

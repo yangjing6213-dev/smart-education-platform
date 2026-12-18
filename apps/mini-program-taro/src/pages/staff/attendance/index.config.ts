@@ -1,5 +1,5 @@
 export default definePageConfig({
-  navigationBarTitleText: "考勤打卡",
+  navigationBarTitleText: "考勤管理",
   navigationBarBackgroundColor: "#FBFAF3",
   navigationBarTextStyle: "black",
 });

@@ -98,7 +98,7 @@ function aad(s:MediaScope,checksum:string,domain:string){
 export class PrivateCampusMedia {
  #key:Buffer;
  private readonly maxBytes: number;
- constructor(master:Uint8Array,private readonly domain:"campus-media-v1"|"staff-credentials-v1"|"fee-collection-v1"|"campus-file-v1"="campus-media-v1"){
+ constructor(master:Uint8Array,private readonly domain:"campus-media-v1"|"staff-credentials-v1"|"fee-collection-v1"|"campus-file-v1"|"care-photo-v1"="campus-media-v1"){
   if(master.byteLength!==32)throw new Error("Media encryption configuration is unavailable.");
   this.maxBytes = domain === "staff-credentials-v1" ? STAFF_CREDENTIAL_IMAGE_BYTES : MAX_CAMPUS_MEDIA_BYTES;
   this.#key=Buffer.from(hkdfSync("sha256",master,Buffer.from("tongxin-media-key-v1"),Buffer.from(domain),32));

@@ -19,6 +19,7 @@ const messages = {
   LOCATION_STALE: "定位已过期，请重新定位。",
   WINDOW_CLOSED: "当前不在该时段的打卡窗口内。",
   ALREADY_PENDING: "该时段已有申请待审核。",
+  LEAVE_CONFLICT: "所选时间与待审批或已通过的请假重叠，请核对起止时间。",
   CONFLICT: "记录已变化，请刷新后重试。",
   REVIEW_REQUIRED: "校区归属发生变更，此时段请申请人工核对。",
   TOO_OLD: "已超过 7 天补卡期限。",

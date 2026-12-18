@@ -6,11 +6,12 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
-import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
+import { browserApiModuleUrl, resolveLocalTestDatabase, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 import { localProductionSite } from "./helpers/organization-licensing-site.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const config = resolveLocalTestDatabase();
+const builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined;
 const testBatches = new Map([["56446", "a1646"], ["56448", "a1648"], ["56449", "a1649"], ["56450", "a1650"], ["56451", "a1651"], ["56452", "a1652"]]);
 const batch = testBatches.get(config.port);
 assert.ok(batch, "A dedicated, loopback-only website acceptance database is required.");
@@ -41,6 +42,8 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await prisma.campus.createMany({
     data: [
       { id: campusId, tenantId, name: "四小校区", status: "ACTIVE", publicProfileRef: publicRef },
+      { id: randomUUID(), tenantId, name: "滨海校区", status: "ACTIVE" },
+      { id: randomUUID(), tenantId, name: "后港校区", status: "INACTIVE" },
       { id: otherCampus, tenantId, name: "合成第二校区", status: "ACTIVE" },
     ],
   });
@@ -48,11 +51,12 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const ownerToken = "synthetic-admin-a1646-" + randomUUID().replaceAll("-", "");
   const otherToken = "synthetic-other-a1646-" + randomUUID().replaceAll("-", "");
   const parentToken = "synthetic-parent-a1646-" + randomUUID().replaceAll("-", "");
-  const operations = new PrismaWebContactOperations(prisma);
-  const introductions = new PrismaCampusIntroductionsService(prisma);
+  const operations = new PrismaWebContactOperations(prisma, tenantId);
+  const introductions = new PrismaCampusIntroductionsService(prisma, tenantId);
   const scope = { tenantId, campusId };
   const api = await createApiApp({
     webContactOperations: operations,
+    campusContentOperations: { introductions },
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
     getTrustedAuthResult: (request) => {
       const token = request.headers.authorization?.substring(7);
@@ -71,15 +75,13 @@ test("a visitor submission reaches the authorized administrator and is isolated 
     },
   });
   t.after(() => api.close());
-  // The public directory and contact validation share the same published records.
+  // Exercise the real public campus list and matching submission rules.
   // Authenticated identity, contact submission, listing and changes use the Nest routes.
   const organization = { id: tenantId, slug: "synthetic-a1646-visitor", name: "合成网站机构", publicRef };
   api.use((request, response, next) => {
     if (request.method !== "GET") return next();
     if (request.url === "/licensing/public-entry")
       return response.json({ data: { ...organization, available: true, brand: {} } });
-    if (request.url === "/public/content/introductions?public_ref=" + publicRef)
-      return introductions.publicList(scope, true).then(data => response.json({ data }), next);
     if (!["/licensing/context", "/licensing/status"].includes(request.url)) return next();
     if (request.headers.authorization !== "Bearer " + ownerToken) return response.sendStatus(401);
     if (request.url === "/licensing/context")
@@ -90,8 +92,14 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   });
   await api.listen(0, "127.0.0.1");
   const apiOrigin = "http://127.0.0.1:" + api.getHttpServer().address().port;
+  const choiceUrl = apiOrigin + "/public/content/contact-campuses?public_ref=" + publicRef;
+  assert.equal((await fetch(choiceUrl + "-unknown")).status, 403);
+  assert.equal((await fetch(choiceUrl, { headers: { "x-tenant-id": tenantId } })).status, 400);
+  assert.deepEqual(await (await fetch(choiceUrl)).json(), { data: [], contactNames: ["四小校区", "滨海校区"] });
+  const original = await fetch(apiOrigin + "/public/content/introductions?public_ref=" + publicRef);
+  assert.deepEqual(await original.json(), { data: [] }, "The original endpoint must not disclose names or unpublished material.");
   const baseUrl = await localProductionSite(t, apiOrigin, publicRef, {
-    distDirs: { user: ".next-rc-" + batch + "-user-web", admin: ".next-rc-" + batch + "-admin-web" },
+    distDirs: builds ? { user: builds.userDistDirectory, admin: builds.adminDistDirectory } : { user: ".next-rc-" + batch + "-user-web", admin: ".next-rc-" + batch + "-admin-web" },
   });
   const adminBaseUrl = baseUrl;
   const browser = await chromium.launch({ headless: true, executablePath: process.env.USER_WEB_BROWSER });
@@ -135,10 +143,20 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const campus = services.locator(".campus-choice select");
   await campus.waitFor();
   assert.equal(await campus.getAttribute("disabled"), null);
-  assert.deepEqual(await campus.locator("option").allTextContents(), ["还不确定"]);
-  assert.equal(await operations.submit(scope, {
+  const choices = ["还不确定", "四小校区", "滨海校区"];
+  assert.deepEqual(await campus.locator("option").allTextContents(), choices);
+  assert.equal(await services.locator(".campus-introduction-card").count(), 0);
+  const unrelated = randomUUID();
+  assert.deepEqual(await new PrismaCampusIntroductionsService(prisma, unrelated).contactNames(scope), []);
+  assert.equal(await new PrismaWebContactOperations(prisma, unrelated).submit(scope, {
     ...submission, request_id: randomUUID(), phone: "19800000001", campus_preference: "四小校区",
   }), "CONFLICT");
+  for (const name of ["合成第二校区", "后港校区"]) assert.equal(await operations.submit(scope, {
+    ...submission, request_id: randomUUID(), phone: "19800000001", campus_preference: name,
+  }), "CONFLICT");
+  assert.equal(await operations.submit(scope, {
+    ...submission, request_id: randomUUID(), phone: "19800000001", campus_preference: "四小校区",
+  }), "ACCEPTED");
 
   const membershipId = randomUUID();
   const asset = randomUUID();
@@ -160,12 +178,16 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   await campus.waitFor();
   assert.ok((await campus.locator("option").allTextContents()).includes("四小校区"),
     "The newly published campus should be selectable.");
-  await campus.selectOption({ label: "四小校区" });
+  assert.deepEqual(await campus.locator("option").allTextContents(), choices);
+  assert.deepEqual(await services.locator(".campus-introduction-card p").allTextContents(), ["模拟校区介绍"]);
+  assert.equal(await services.locator(".campus-introduction-card img").count(), 0);
+  await campus.selectOption({ label: "滨海校区" });
   t.diagnostic("Visitor navigation, deduplication, rate limit and public campus selection verified.");
   await services.locator(".campus-choice").getByRole("link", { name: "预约咨询" }).click();
   await page.getByRole("heading", { name: "想进一步了解同芯？", exact: true }).waitFor();
   const form = page.locator("[data-contact-intent-form]");
-  await page.waitForFunction(() => document.querySelector("[name=contactCampus]")?.value === "四小校区");
+  await page.waitForFunction(() => document.querySelector("[name=contactCampus]")?.value === "滨海校区");
+  assert.deepEqual(await form.locator("[name=contactCampus] option").allTextContents(), choices);
   assert.deepEqual(await form.getByLabel("想了解的方向（选填）").locator("option").allTextContents(),
     ["请选择", "课后托管", "教师团队", "一日流程", "费用咨询", "管理形式", "教育形式", "其他"]);
 
@@ -206,7 +228,7 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   const inbox = page.getByRole("dialog", { name: "站内信息" });
   await inbox.getByText("合成移动端联系", { exact: true }).waitFor();
   const item = inbox.getByRole("listitem").filter({ hasText: "合成移动端联系" });
-  await item.getByText(/意向校区 四小校区/).waitFor();
+  await item.getByText(/意向校区 滨海校区/).waitFor();
   await item.getByRole("button", { name: "认领", exact: true }).click();
   await item.getByRole("button", { name: "标记已联系", exact: true }).click();
   await item.getByText(/已联系.*由我跟进/).waitFor();

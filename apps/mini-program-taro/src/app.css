@@ -400,3 +400,32 @@ page .mini-dock button.dock-active:not([size="mini"]) { font-weight:700; }
 .glyph-msg {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2016Q5%207%2014%207H50Q59%207%2059%2016V40Q59%2049%2050%2049H30L12%2059V49Q5%2047%205%2040ZM16%2019V24H48V19ZM16%2031V36H37V31Z%22%2F%3E%3C%2Fsvg%3E");}
 
 .glyph-box {background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22%23106149%22%3E%3Cpath%20d%3D%22M4%2018L31%203L58%2018L32%2032ZM4%2022L29%2036V61L4%2046ZM59%2022L34%2036V61L59%2046Z%22%2F%3E%3C%2Fsvg%3E");}
+
+.mini-staff-jobs {
+  width: 100%;
+  padding: 10rpx 12rpx;
+  margin-bottom: 18rpx;
+  background: #fff;
+  border-radius: 20rpx;
+}
+.mini-jobs-row, .mini-jobs-grid { display: grid; gap: 10rpx; grid-template-columns: 1.2fr 1fr 1fr; }
+.mini-jobs-grid { margin-top: 12rpx; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+page .mini-staff-jobs button {
+  min-width: 0;
+  min-height: 80rpx;
+  width: 100%;
+  height: auto;
+  padding: 10rpx 4rpx;
+  margin: 0;
+  font-size: 26rpx;
+  line-height: 1.4;
+  white-space: normal;
+}
+page .mini-directory .mini-roster-control { width: 100%; min-width: 0; box-sizing: border-box; }
+
+.mini-leave, .mini-leave-card { display: grid; gap: 16rpx; padding: 22rpx; margin: 16rpx 0; background: white; border-radius: 20rpx; overflow-wrap: anywhere; }
+.mini-leave-card { background: #f5f8ef; }
+.mini-leave-pair { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10rpx; }
+.mini-leave .mini-field { width: 100%; font-size: 27rpx; }
+.mini-leave textarea.mini-field { height: 156rpx; }
+.mini-leave button { width: 100%; }

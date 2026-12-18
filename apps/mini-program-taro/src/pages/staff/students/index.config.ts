@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: "班级学生名单" });
+export default definePageConfig({ navigationBarTitleText: "班级名单" });

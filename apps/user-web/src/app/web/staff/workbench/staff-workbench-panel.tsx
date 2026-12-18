@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteUserInbox } from "../../site-inbox";
 import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
 import { STAFF_TASK_RESULTS } from "../../../../local-synthetic/task-assignment";
@@ -128,6 +129,7 @@ export function StaffWorkbenchPanel() {
           <TongxinIcon name="list" size={22} />
           我的工作任务
         </h2>
+        <SiteUserInbox role="staff" />
         <button
           className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
           data-staff-workbench-refresh

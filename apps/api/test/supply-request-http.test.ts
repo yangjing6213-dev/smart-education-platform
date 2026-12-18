@@ -52,6 +52,10 @@ test("supply HTTP routes reject forged scopes and roles before invoking operatio
   const base = "http://127.0.0.1:" + (app.getHttpServer().address() as AddressInfo).port;
   for (const [path, token, status] of [
     ["/staff/supply-requests", "staff", 200],
+    ["/staff/supply-requests?format=supply-v2", "staff", 200],
+    ["/staff/supply-requests?format=supply-v2&campus_id=" + campus, "staff", 400],
+    ["/staff/supply-requests?format=supply-v2&format=supply-v2", "staff", 400],
+    ["/staff/supply-requests?format=unknown", "staff", 400],
     ["/admin/supply-requests", "admin", 200],
     ["/staff/supply-requests", "parent", 403],
     ["/admin/supply-requests", "staff", 403],

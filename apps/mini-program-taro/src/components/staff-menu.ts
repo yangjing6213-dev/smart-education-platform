@@ -33,3 +33,34 @@ export function moveMenu(entries: readonly StaffEntry[], from: string, to: strin
   }
   return order;
 }
+
+export function staffEntries(services: string[], canAuthorNotice: boolean, canReportHealth: boolean, attendanceEnabled: boolean) {
+  const entries: StaffEntry[] = [];
+  const shortcuts: [string, string, string][] = [
+    ["/web/staff/attendance","/pages/staff/attendance/index","考勤管理"],
+    ["/web/staff/supplies","/pages/staff/supplies/index","物资申请"],
+    ["/web/staff/students","/pages/staff/students/index","班级名单"],
+    ["/web/staff/arrivals","/pages/staff/arrivals/index","登记到校"],
+    ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
+    ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
+    ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
+    ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
+    ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
+    ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
+  ];
+  for (const [service, url, label] of shortcuts) {
+    if (!services.includes(service)) continue;
+    if (service === "/web/staff/attendance" && !attendanceEnabled) continue;
+    entries.push([url, label]);
+  }
+  if (canAuthorNotice) entries.push(["/pages/staff/notices/index", "通知起草"]);
+  if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
+  if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
+  entries.push(["/pages/usage-guide/index", "使用指导"]);
+  // Keep the two on-site actions together on first use. An explicit saved order always wins.
+  if (services.includes("/web/staff/pickup") && services.includes("/web/staff/arrivals")) {
+    const rank = ([url]: StaffEntry) => url.includes("/arrivals/") ? 0 : url.includes("/pickup/") ? 1 : 2;
+    entries.sort((a,b) => rank(a) - rank(b));
+  }
+  return entries;
+}

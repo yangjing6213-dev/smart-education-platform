@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -156,6 +157,7 @@ export default function Page() {
   }
   return (
     <View className="ops-page">
+      <StaffJobs />
       <View className="ops-card mini-page-hero">
         <Text className="ops-title">学习跟进与摘要复核</Text>
         <Text>查看负责班级的联系请求，核对后发布家长摘要。</Text>

@@ -16,7 +16,7 @@ test("Taro registers pickup pages and both role entry points link to the flow", 
   const [appConfig, parentHome, staffHome] = await Promise.all([
     read("../src/app.config.ts"),
     read("../src/pages/parent/home/index.tsx"),
-    read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
   ]);
   assert.match(appConfig, /pages\/parent\/pickup\/index/u);
   assert.match(appConfig, /pages\/staff\/pickup\/index/u);
@@ -270,6 +270,7 @@ function mountPickup({
     "@tarojs/taro": taro,
     "../../../auth/runtime-session": { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) },
     "../../../campus/current-campus": { selectedCampus: () => campus },
+    "../../../components/staff-jobs": { StaffJobs: "StaffJobs" },
     "../../../auth/role-gate": roles,
     "../../../navigation": navigation,
     "../../../pickup/parent-pickup": pickup,

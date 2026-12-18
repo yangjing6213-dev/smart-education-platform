@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -96,6 +97,7 @@ export default function StaffNotices() {
   }
 
   return <View className="community-mini mini-workspace notice-author">
+      <StaffJobs />
     <View className="notice-heading">
       <Text className="mini-title">通知起草</Text>
       <Button className="mini-refresh-button" size="mini" disabled={busy} onClick={() => void refresh()}>刷新</Button>

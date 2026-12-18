@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIRED_MESSAGE } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
@@ -319,6 +320,7 @@ export default function StaffMonthlyPage() {
 
   return (
     <View className="staff-monthly-page" data-monthly-state={view.status}>
+      <StaffJobs />
       <View className="staff-monthly-topbar">
         <Button className="staff-monthly-back" onClick={back}>
           返回工作台

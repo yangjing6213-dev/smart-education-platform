@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const config = readFileSync(new URL("../docs/operations/trial-mini-api.nginx.conf", import.meta.url), "utf8");
+const uuid = "ae73791e-0134-4c60-9663-7ae76b5a2300";
+function lookup(name, value) {
+  const block = config.split(name + " {")[1].split(/\r?\n}\r?\n/)[0];
+  for (const row of block.split(/\r?\n/)) {
+    const match = row.trim().match(/^"?~(\^.+\$)"?\s+"?([^";]+)"?;$/);
+    if (!match) continue;
+    const groups = new RegExp(match[1]).exec(value);
+    if (!groups) continue;
+    return match[2].replace("$request_uri",value)
+      .replace(/\$(mini_path_before|mini_path_after)/g, (_,key) => groups.groups?.[key] ?? "");
+  }
+  return "";
+}
+function policy(method, path) {
+  return lookup("$trial_mini_access", method + ":" + lookup("$trial_mini_shape", path));
+}
+
+test("only GET with one public reference can read the campus choices", () => {
+  const api = "/public/content/contact-campuses";
+  assert.equal(policy("GET", api + "?public_ref=local-demo"), "public");
+  assert.equal(policy("POST", api + "?public_ref=local-demo"), "");
+  assert.equal(policy("GET", api), "");
+  assert.equal(policy("GET", api + "?public_ref=local-demo&campus_id=x"), "");
+  assert.equal(policy("GET", api + "?public_ref=a&public_ref=b"), "");
+});
+
+test("teacher routes require sessions and exact method and path", () => {
+  const paths = [
+    ["GET","/staff/care-records?format=care-v2"], ["GET","/parent/care-records?format=care-v2"],
+    ["GET","/staff/care-records/"+uuid+"/photo"],["GET","/parent/care-records/"+uuid+"/photo"],
+    ["GET","/admin/teacher-attendance/leaves"], ["GET","/staff/teacher-attendance/leaves"],
+    ["POST","/staff/teacher-attendance/leaves"], ["POST","/admin/teacher-attendance/leaves/"+uuid+"/review"],
+    ["GET","/staff/supply-requests?format=supply-v2"], ["GET","/admin/supply-requests?format=supply-v2"],
+    ["POST","/staff/supply-requests?format=supply-v2"],
+    ["POST","/admin/supply-requests/"+uuid+"/review?format=supply-v2"],
+    ["POST","/staff/supply-requests/"+uuid+"/edit?format=supply-v2"],
+    ["POST","/staff/supply-requests/"+uuid+"/command?format=supply-v2"],
+    ["GET","/staff/care-records"],["GET","/parent/care-records"],
+  ];
+  for (const [method, path] of paths) {
+    assert.equal(policy(method,path),"session",path);
+    assert.equal(policy("DELETE",path),"");
+    assert.equal(policy(method,path+"&campus_id=other"),"");
+    assert.equal(policy(method,path.replace("/","/%2f")),"");
+  }
+  assert.equal(policy("POST","/admin/teacher-attendance/leaves"),"");
+  assert.equal(policy("POST","/parent/care-records/"+uuid+"/photo"),"");
+  assert.equal(policy("GET","/staff/supply-requests/"+uuid+"/edit?format=supply-v2"),"");
+});

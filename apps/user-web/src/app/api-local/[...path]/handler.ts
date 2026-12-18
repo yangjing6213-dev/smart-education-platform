@@ -295,6 +295,8 @@ function allowed(method: string, segments: readonly string[]): boolean {
     segments[3] === "review"
   )
     return method === "POST";
+  if (/^\/(?:staff|parent)\/care-records\/[0-9a-f-]{36}\/photo$/iu.test(path) && UUID.test(segments[2] ?? ""))
+    return method === "GET";
   if (path === "/staff/care-record-students") return method === "GET";
   if (path === "/staff/care-records") return method === "GET" || method === "POST";
   if (path === "/parent/care-records") return method === "GET";
@@ -587,16 +589,17 @@ function trustedRequestOrigin(request: Request, url: URL): boolean {
 
 async function readJsonBody(
   request: Request,
+  limit = MAX_BODY_BYTES,
 ): Promise<
   | { readonly ok: true; readonly value?: unknown }
   | { readonly ok: false; readonly response: Response }
 > {
   const length = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
+  if (Number.isFinite(length) && length > limit) {
     return { ok: false, response: error(413, "BODY_TOO_LARGE") };
   }
   const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > MAX_BODY_BYTES)
+  if (bytes.byteLength > limit)
     return { ok: false, response: error(413, "BODY_TOO_LARGE") };
   if (bytes.byteLength === 0) return { ok: true };
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
@@ -773,7 +776,9 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     }
   }
 
-  const body = method === "GET" ? { ok: true as const } : await readJsonBody(request);
+  const writesCare = path[0] === "staff" && path[1] === "care-records" &&
+    ((method === "POST" && (path.length === 2 || path[3] === "resubmit")) || method === "PATCH");
+  const body = method === "GET" ? { ok: true as const } : await readJsonBody(request, writesCare ? 65536 : MAX_BODY_BYTES);
   if (!body.ok) return body.response;
   if (isArrival && method === "POST") {
     const v = body.value;
@@ -828,6 +833,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     headers.set("x-pickup-contract", "2");
   }
   if (isArrival) target.search = requestUrl.search;
+  if (method === "GET" && path.length === 2 && path[1] === "care-records") target.search = "?format=care-v2";
   if (target.pathname === "/guardian-relationships" && method === "GET" && request.headers.get("x-guardian-display") === "1")
     target.searchParams.set("include", "display");
 

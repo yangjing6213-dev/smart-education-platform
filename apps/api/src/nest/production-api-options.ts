@@ -26,7 +26,7 @@ function configuredDirectory():PrivateDirectory|undefined {
     return new PrivateDirectory(key);
   } catch {throw new Error("Directory encryption configuration is unavailable.");}
 }
-function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" | "campus-file-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
+function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" | "campus-file-v1" | "care-photo-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
   const file=process.env.CAMPUS_CONTENT_PRIVATE_KEY_FILE;
   if(!file)return;
   try {
@@ -100,7 +100,7 @@ export function createProductionApiOptions(
       links: campusMediaService,
       activities: new PrismaCampusActivityService(prisma),
       gallery: new PrismaCampusGalleryService(prisma),
-      introductions: new PrismaCampusIntroductionsService(prisma),
+      introductions: new PrismaCampusIntroductionsService(prisma, owner?.tenant_id),
       introductionPhoto: campusMediaService.publicIntroductionPhoto.bind(campusMediaService),
     } } : {}),
     inviteAuthService: new InviteAuthService(
@@ -123,7 +123,7 @@ export function createProductionApiOptions(
         inviteAccounts.map((account) => [account.identity.actor_id, account.identity.display_name]),
       ),
     ),
-    careRecordOperations: new PrismaCareRecordService(prisma),
+    careRecordOperations: new PrismaCareRecordService(prisma, undefined, configuredCampusContent("care-photo-v1")),
     attendanceOperations: new PrismaAttendanceService(prisma),
     leaveOperations: new PrismaLeaveService(prisma),
     monthlyFeedbackOperations: new PrismaMonthlyFeedbackService(prisma),
@@ -159,7 +159,7 @@ export function createProductionApiOptions(
     staffCredentialsOperations: new PrismaStaffCredentialsService(prisma, Date.now, configuredCampusContent("staff-credentials-v1")),
     mealService: new PrismaMealService(prisma),
     getPublicMealScope: (request) => resolvePublicCampusScope(prisma, request),
-    webContactOperations: new PrismaWebContactOperations(prisma),
+    webContactOperations: new PrismaWebContactOperations(prisma, owner?.tenant_id),
     websiteCommunityOperations: new PrismaWebsiteCommunityOperations(prisma,campusMediaService),
     ...(directory ? { campusDirectoryOperations:new PrismaCampusDirectory(prisma,directory,owner,true) } : {}),
     getPublicInstitutionScope: (request) => resolvePublicCampusScope(prisma, request),

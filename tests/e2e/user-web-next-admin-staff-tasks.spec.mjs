@@ -303,7 +303,7 @@ async function screenshots(view, name) {
       "(() => {const panel=document.querySelector(" +
         JSON.stringify(view.panel) +
         ").getBoundingClientRect();const nav=document.querySelector(" +
-        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "div:has(> nav#staff-task-links[aria-label=老师任务]):has(> button[aria-controls=staff-task-links])") +
+        JSON.stringify(view.role === "admin" ? ".admin-sidebar" : "nav#staff-task-links[aria-label=老师任务]") +
         ").getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,navLeft:nav.left,navRight:nav.right,navBottom:nav.bottom,navWidth:nav.width,navHeight:nav.height,panelLeft:panel.left,panelRight:panel.right,panelTop:panel.top,panelWidth:panel.width,panelHeight:panel.height};})()",
     );
     assert.equal(layout.overflow, false, view.role + "在" + width + "px不能横向溢出。");
@@ -313,6 +313,22 @@ async function screenshots(view, name) {
         "管理员桌面必须左导航右内容。",
       );
     else if (view.role === "staff") {
+      const menu = await evaluate(view.page, `(() => {
+        const nav = document.querySelector('#staff-task-links');
+        const links = [...nav.querySelectorAll('a')];
+        const bounds = nav.getBoundingClientRect();
+        return {
+          header: [...document.querySelectorAll('.site-header #site-navigation a')].filter(a => a.offsetWidth > 0).map(a => a.textContent),
+          beforeTitle: !document.querySelector('main [data-page-hero]') || bounds.bottom <= document.querySelector('main [data-page-hero]').getBoundingClientRect().top,
+          toggle: !!document.querySelector('[aria-controls=staff-task-links],.site-header button'),
+          inbox: getComputedStyle(document.querySelector('main .website-inbox-trigger')).position === "static",
+          visible: links.length > 2 && links.every(a => {
+            const r = a.getBoundingClientRect();
+            return r.width > 0 && r.height >= 44 && r.left >= bounds.left-1 && r.right <= bounds.right+1 && r.bottom <= bounds.bottom+1;
+          }),
+        };
+      })()`);
+      assert.deepEqual(menu, { header: ["老师工作台", "我的账号"], beforeTitle: true, toggle: false, inbox: true, visible: true });
       assert.ok(layout.navWidth > 0 && layout.navHeight >= 44 && layout.panelWidth > 0 && layout.panelHeight > 0, "老师导航与任务内容必须实际可见。");
       assert.ok(layout.navBottom <= layout.panelTop + 1, "老师导航应在任务内容上方，不能重叠。");
       assert.ok(Math.abs(layout.navLeft - layout.panelLeft) <= 1 && Math.abs(layout.navRight - layout.panelRight) <= 1, "老师导航与内容应按已批准模板共享左右边线。");

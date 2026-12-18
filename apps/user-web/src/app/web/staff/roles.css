@@ -86,16 +86,6 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.workspace-standard[data-workspace-role] main[data-arrivals-page] > header[data-page-hero] {
-  margin-block: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.workspace-standard[data-workspace-role] main[data-arrivals-page] > header h1 {
-  margin: 0;
-  font-size: clamp(1.625rem, 3vw, 2rem);
-}
 .workspace-standard[data-workspace-role] main :is([data-parent-care-state], [data-staff-workbench-state]) {
   background-color: transparent;
   box-shadow: none;

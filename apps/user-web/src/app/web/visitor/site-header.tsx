@@ -1,5 +1,6 @@
 "use client";
 
+import Link, { useLinkStatus } from "next/link";
 import { DirectionIcon } from "../direction-icon";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -54,14 +55,13 @@ const parentLinks: typeof visitorLinks = [
 
 const staffLinks: typeof visitorLinks = [
   { href: "/web/staff/workbench", label: "老师工作台" },
-  { href: "/web/staff/students", label: "班级学生名单" },
-  { href: "/web/staff/binding", label: "关系审核" },
-  { href: "/web/staff/daily", label: "工作日报" },
-  { href: "/web/staff/care", label: "发布成长记录" },
-  { href: "/web/staff/care-review", label: "成长记录审核" },
-  { href: "/web/staff/leave", label: "请假审核" },
   { href: "/web/account", label: "我的账号" },
 ];
+
+export function NavigationPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" aria-label="正在打开页面" className="navigation-pending" /> : null;
+}
 
 export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const [open, setOpen] = useState(false);
@@ -81,9 +81,8 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
   const links = !isParent && !isStaff ? roleLinks : roleLinks.filter(link =>
     link.href === "/web/account" || link.href === identity?.workbenchHref ||
     identity?.services.some(service => service.href === link.href));
-  const inboxRole = isParent ? "parent" : isStaff ? "staff" :
-    active === "account" && identity?.role === "parent" ? "parent" :
-    active === "account" && identity?.role === "staff" ? "staff" : undefined;
+  const isMember = isParent || isStaff || active === "account";
+  const BrandLink = isMember ? "a" : Link;
 
   useEffect(() => {
     function followPreviousContactLink() {
@@ -109,29 +108,31 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
 
   return (
     <>
-      <header className="site-header" data-visitor={inboxRole || org ? undefined : active}>
+      <header className="site-header" data-staff={isStaff || undefined} data-visitor={isMember || org ? undefined : active}>
         <div className="site-header-inner">
-          <a
+          <BrandLink
             className="brand"
             href={org?.homeHref ?? "/home"}
             aria-label={(org?.name??"同芯学园")+"首页"}
           >
             {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.webp"} alt={org?.name??"同芯学园"} />}
-          </a>
-          {!org && !inboxRole && active !== "login" && active !== "account" && (
-            <a href="/web/login" className="mobile-signin">登录<DirectionIcon /></a>
+          </BrandLink>
+          {!org && !isMember && active !== "login" && (
+            <Link href="/web/login" className="mobile-signin">登录<DirectionIcon /></Link>
           )}
-          <button
-            className="menu-toggle"
-            type="button"
-            aria-label={open ? "关闭主导航" : "打开主导航"}
-            aria-expanded={open}
-            aria-controls="site-navigation"
-            onClick={() => setOpen((value) => !value)}
-            ref={menuToggleRef}
-          >
-            <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
-          </button>
+          {!isStaff && (
+            <button
+              className="menu-toggle"
+              type="button"
+              aria-label={open ? "关闭主导航" : "打开主导航"}
+              aria-expanded={open}
+              aria-controls="site-navigation"
+              onClick={() => setOpen((value) => !value)}
+              ref={menuToggleRef}
+            >
+              <MenuIcon aria-hidden="true" className="menu-toggle-icon" focusable="false" size={21} />
+            </button>
+          )}
           <nav
             id="site-navigation"
             className="site-navigation"
@@ -139,17 +140,19 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
             data-open={open ? "" : undefined}
           >
             {links.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
+                prefetch={isMember ? false : null}
                 aria-current={link.href === currentHref ? "page" : undefined}
                 onClick={() => setOpen(false)}
               >
+                <NavigationPending />
                 {link.label}{link.href === "/web/login" && <DirectionIcon />}
-              </a>
+              </Link>
             ))}
           </nav>
-          {inboxRole ? <SiteUserInbox role={inboxRole} /> : null}
+          {isParent && <SiteUserInbox role="parent" />}
         </div>
       </header>
     </>
@@ -158,19 +161,20 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
 
 export function SiteFooter() {
   const brand = useOrganizationBrand();
+  const PublicLink = useWebsiteIdentity() ? "a" : Link;
   const org = brand?.homeHref === "/home" ? undefined : brand;
   const logo = safePublicAsset(org?.logo);
   return (
     <footer id="site-footer" className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-brand">
-          <a className="brand brand-footer" href={org?.homeHref ?? "/home"} aria-label={(org?.name ?? "同芯学园") + "首页"}>
+          <PublicLink className="brand brand-footer" href={org?.homeHref ?? "/home"} aria-label={(org?.name ?? "同芯学园") + "首页"}>
             {!org ? <img className="footer-badge" src="/assets/footer-badge.webp" width={48} height={48} alt="同芯学园" />
               : logo ? <img className="brand-logo" src={logo} alt={org.name} />
               : <strong>{org.name}</strong>}
-          </a>
+          </PublicLink>
         </div>
-        <WebsiteFooterLinks organizationHref={org?.homeHref} />
+        <WebsiteFooterLinks linkComponent={PublicLink} organizationHref={org?.homeHref} />
       </div>
     </footer>
   );
@@ -179,9 +183,9 @@ export function SiteFooter() {
 export function SiteBreadcrumb({ current }: { readonly current: string }) {
   const identity = useWebsiteIdentity();
   const pathname = usePathname();
-  const rolePage = pathname?.startsWith("/web/parent/") || pathname?.startsWith("/web/staff/") || pathname === "/web/account";
+  const rolePage = pathname?.startsWith("/web/parent/") || pathname?.startsWith("/web/staff/") || pathname === "/web/account" || pathname === "/web/usage-guide";
   const homeHref = rolePage ? identity?.workbenchHref ?? "/web/workspace" : "/home";
   const homeLabel = rolePage ? identity?.role === "staff" ? "老师工作台" : identity?.role === "parent" ? "家长首页" : "机构管理工作台" : "首页";
   if (pathname === homeHref) return null;
-  return <div className="site-page-breadcrumb"><WebsiteBreadcrumb homeHref={homeHref} homeLabel={homeLabel} current={current} /></div>;
+  return <div className="site-page-breadcrumb"><WebsiteBreadcrumb linkComponent={Link} homeHref={homeHref} homeLabel={homeLabel} current={current} /></div>;
 }

@@ -56,7 +56,7 @@ export interface CampusContentOperations {
   files?: PrismaCampusFilesService;
   links?:Pick<PrismaCampusMediaService,"linkTargets"|"linkTeacher"|"linkLibrary"|"libraryAttachments"|"readLibraryAttachment">;
   gallery?: Pick<PrismaCampusGalleryService, "list" | "editor" | "save" | "command" | "publicList">;
-  introductions?: Pick<PrismaCampusIntroductionsService, "get" | "write" | "publicList">;
+  introductions?: Pick<PrismaCampusIntroductionsService, "get" | "write" | "publicList"> & Partial<Pick<PrismaCampusIntroductionsService, "contactNames">>;
   introductionPhoto?: PrismaCampusMediaService["publicIntroductionPhoto"];
   media: Pick<
     PrismaCampusMediaService,
@@ -588,6 +588,20 @@ class CampusContentController {
     if (!c) reject(403, "FORBIDDEN_SCOPE");
     if (!this.ops.introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
     return { data: await this.run(() => this.ops.introductions!.publicList(c, r.headers["x-campus-service"] === "1")) };
+  }
+  @Get("public/content/contact-campuses")
+  @Header("Cache-Control", "no-store")
+  async contactCampuses(@Req() r: ApiHttpRequest) {
+    this.clean(r, true);
+    const scope = await this.publicScope(r);
+    if (!scope) reject(403, "FORBIDDEN_SCOPE");
+    const introductions = this.ops.introductions;
+    if (!introductions) reject(404, "INTRODUCTIONS_NOT_CONFIGURED");
+    const [data, contactNames] = await Promise.all([
+      this.run(() => introductions.publicList(scope, true)),
+      this.run(() => introductions.contactNames?.(scope) ?? Promise.resolve([])),
+    ]);
+    return { data, contactNames };
   }
   @Get("public/content/introductions/:campusId/photo")
   async publicCampusIntroductionPhoto(@Req() r: ApiHttpRequest, @Param("campusId") campusId: string, @Res() res: BinaryResponse) {

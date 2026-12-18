@@ -70,7 +70,6 @@
   border: 1px solid #e1e9d8;
   border-radius: var(--tongxin-card-radius);
   background: white;
-  border-top: 4px solid var(--tx-action);
 }
 .card h2 {
   margin: 0 0 10px;

@@ -352,8 +352,14 @@ export class InviteSession {
     const accounts = /^\/identity\/managed-accounts(?:\/([a-z0-9-]+)\/status)?\?tenant_id=([a-z0-9-]+)$/iu.exec(path);
     const managedAccounts = Boolean(accounts && directoryUuid(accounts[2]) &&
       (accounts[1] ? method === "PATCH" && directoryUuid(accounts[1]) : method === "GET"));
+    const careDetails = method === "GET" && /^\/(staff|parent)\/care-records\?format=care-v2$/u.test(path);
+    const supplyDetails =
+      ((method === "GET" && /^\/(staff|admin)\/supply-requests\?format=supply-v2$/u.test(path)) ||
+       (method === "POST" && (path === "/staff/supply-requests?format=supply-v2" ||
+        (/^\/(?:staff\/supply-requests\/[0-9a-f-]+\/(?:command|edit)|admin\/supply-requests\/[0-9a-f-]+\/review)\?format=supply-v2$/iu.test(path)
+          && directoryUuid(path.split("/")[3])))));
     const guardianDisplay = method === "GET" && path === "/guardian-relationships?include=display";
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !careDetails && !supplyDetails && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const epoch = this.organizations?.generation;
     this.organizations?.guard(path);

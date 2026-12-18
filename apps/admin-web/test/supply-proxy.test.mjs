@@ -52,6 +52,7 @@ test("supply proxy derives server session and strictly validates write receipts"
     assert.equal(response.status, 201);
     assert.deepEqual((await response.json()).data, row);
     assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "https://api.example/staff/supply-requests?format=supply-v2");
     assert.equal(calls[0].init.headers.get("authorization"), "Bearer " + "a".repeat(64));
     globalThis.fetch = fixtureFetch("staff", async () =>
       Response.json({ data: { ...row, quantity: 19 } }, { status: 201 }),

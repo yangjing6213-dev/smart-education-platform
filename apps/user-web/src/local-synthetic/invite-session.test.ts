@@ -3,7 +3,7 @@ import test from "node:test";
 import { InviteSessionClient, inviteNextPath, projectIdentity } from "./invite-session.js";
 
 const actorId = "00000000-0000-4000-8000-000000000401";
-const teacherClock = { href: "/web/staff/attendance", label: "考勤打卡" } as const;
+const teacherClock = { href: "/web/staff/attendance", label: "考勤管理" } as const;
 const parentCapabilities = ["binding:read", "leave:apply", "leave:read"];
 const identity = (
   memberships: unknown = [{ status: "ACTIVE", capabilities: parentCapabilities }],
@@ -271,7 +271,7 @@ test("staff care destination requires an active care:write membership and an exa
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级学生名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
@@ -301,7 +301,7 @@ test("staff care review destination requires an active care:review membership", 
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级学生名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["care:review"] }],

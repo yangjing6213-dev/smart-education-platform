@@ -49,6 +49,7 @@ export interface Snapshot {
   exceptions: Exception[];
   facts: Fact[];
   corrections: AttendanceCorrection[];
+  leaves?: { teacher_id: string; campus_id: string; start_at: string; end_at: string }[];
   events: StatusEvent[];
 }
 export interface Planned {
@@ -123,6 +124,7 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
     groups = group(s.assignments, (x) => x.teacher_id),
     events = group(s.events, (x) => x.teacher_id),
     exceptions = group(s.exceptions, (x) => x.campus_id + "/" + x.date),
+    leaves = group(s.leaves ?? [], (x) => x.teacher_id + "/" + x.campus_id),
     corrections = group(s.corrections, (x) => slotKey(x.teacher_id, x.date, x.slot));
   const facts = new Map(s.facts.map((f) => [slotKey(f.teacher_id, f.date, f.definition.slot), f]));
   const bySlot = new Map<string, Planned>(),
@@ -228,11 +230,17 @@ export function project(s: Snapshot, month: string, now: Date): Projection {
           selected ??= incoming;
         }
         if (!selected) continue;
-        const { rule, def, review, exempt, campusName } = selected;
+        const { rule, def, review, campusName } = selected;
         const history = corrections.get(key) ?? [],
           approved = history.find((x) => x.status === "APPROVED");
         const actual =
           approved?.actual_time ?? (fact?.original_at ? businessTime(fact.original_at) : null);
+        // Apply only to an unpunched target at the approved campus. Preserve original
+        // punches, approved corrections and unresolved campus ownership reviews.
+        const target = date + "T" + def.target;
+        const exempt = selected.exempt || (!actual && !review &&
+          leaves.get(teacher + "/" + rule.campus_id)?.some(
+            period => period.start_at <= target && target <= period.end_at));
         const elapsed = date < today || (date === today && current > def.close);
         const started = date < today || (date === today && current >= def.open);
         const status = actual

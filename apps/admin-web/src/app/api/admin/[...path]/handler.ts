@@ -392,9 +392,9 @@ function allowed(method: string, path: readonly string[]): boolean {
     path[0] === "staff" &&
     path[1] === "care-records" &&
     UUID.test(path[2] ?? "") &&
-    (path[3] === "review" || path[3] === "publish" || path[3] === "revoke-publication")
+    (path[3] === "review" || path[3] === "publish" || path[3] === "revoke-publication" || path[3] === "photo")
   )
-    return method === "POST";
+    return method === (path[3] === "photo" ? "GET" : "POST");
   return (
     path.length === 5 &&
     path[0] === "staff" &&
@@ -731,7 +731,7 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
     path[3] === "review"
   )
     return (
-      keys.length === 2 &&
+      (keys.length === 2 || (keys.length === 3 && value.action === "confirm" && value.photo_reviewed === true)) &&
       keys.includes("version") &&
       keys.includes("action") &&
       Number.isSafeInteger(value.version) &&
@@ -1497,6 +1497,7 @@ function safeCareRecord(value: unknown): Record<string, unknown> | undefined {
     student_display_ref: value.student_display_ref,
     class_ref: value.class_ref,
     service_date: value.service_date,
+    ...(value.has_photo === true && {has_photo:true}),
     values: Object.fromEntries(expectedValueKeys.map((key) => [key, values[key]])),
     status: value.status,
     version: value.version,
@@ -1965,6 +1966,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     origin,
   );
   target.search = requestUrl.search;
+  if (method === "GET" && target.pathname === "/staff/care-records") target.search = "?format=care-v2";
   let upstream: Response;
   try {
     upstream = await fetch(target, {
@@ -2139,6 +2141,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return json({ data }, upstream.status, responseHeaders);
   }
 
+  if (method === "GET" && path[1] === "care-records" && path[3] === "photo") {
+    const photo = isRecord(payload) && isRecord(payload.data) ? payload.data : undefined;
+    const raw = photo?.photo_base64;
+    if (!photo || !Number.isSafeInteger(photo.version) ||
+        !(raw === null || (typeof raw === "string" && raw.length <= 61440 && /^\/9j\/[A-Za-z0-9+/]+=*$/u.test(raw))))
+      return error(502, "INVALID_API_RESPONSE", "照片暂时无法读取。");
+    return json({data:{photo_base64:raw,version:photo.version}},200,responseHeaders);
+  }
   const safePayload =
     path[0] === "identity" && path[1] === "managed-accounts"
       ? path.length === 3

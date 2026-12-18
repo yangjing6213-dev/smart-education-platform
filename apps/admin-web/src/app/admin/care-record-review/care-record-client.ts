@@ -1,6 +1,7 @@
 export type AdminCareRecord = Readonly<{
   id: string;
   version: number;
+  hasPhoto?: true;
   date: string;
   status: "DRAFT" | "SUBMITTED" | "CONFIRMED" | "RETURNED" | "CANCELLED" | "EXCEPTION_PENDING";
   values: Readonly<Record<string, string>>;
@@ -145,6 +146,7 @@ function parseCareRecord(value: unknown): AdminCareRecord {
     id: value.id,
     version: Number(value.version),
     date: value.service_date,
+    ...(value.has_photo === true && {hasPhoto:true as const}),
     status: value.status as AdminCareRecord["status"],
     values: Object.fromEntries(fields.map((field) => [field, values[field] as string])),
     studentLabel: value.student_display_ref,
@@ -214,8 +216,8 @@ export class CareRecordReviewClient {
     }
   }
 
-  public async review(id: string, version: number, action: "confirm" | "return"): Promise<void> {
-    await this.mutate(id, version, "review", { version, action }, "审核结果已保存。");
+  public async review(id: string, version: number, action: "confirm" | "return", photoReviewed = false): Promise<void> {
+    await this.mutate(id, version, "review", { version, action, ...(action === "confirm" && photoReviewed && {photo_reviewed:true}) }, "审核结果已保存。");
   }
 
   public async publish(id: string, version: number): Promise<void> {

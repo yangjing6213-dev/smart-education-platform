@@ -21,7 +21,7 @@ test("Taro registers parent and staff growth-record pages", async () => {
 test("parent home and staff workbench link directly to growth records", async () => {
   const [parentHome, staffWorkbench] = await Promise.all([
     read("../src/pages/parent/home/index.tsx"),
-    read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
   ]);
   assert.match(parentHome, /pages\/parent\/care-record\/index/u);
   assert.match(parentHome, /成长记录/u);

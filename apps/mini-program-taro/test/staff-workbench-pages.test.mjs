@@ -7,7 +7,7 @@ import { URL } from "node:url";
 const read = async (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("staff workbench reloads its scoped review queue when shown again", async () => {
-  const page = await read("../src/pages/staff/workbench/index.tsx");
+  const page = await read("../src/pages/staff/workbench/index.tsx") + await read("../src/components/staff-menu.ts");
 
   assert.match(page, /useDidShow/u);
   assert.match(page, /hasShown\.current && initialLoadDone\.current/u);
@@ -28,7 +28,7 @@ test("staff workbench reloads its scoped review queue when shown again", async (
 });
 
 test("老师菜单在标题前且只显示一次，登记到校独立于学生资料，菜单支持长按调整", async () => {
-  const page = await read("../src/pages/staff/workbench/index.tsx");
+  const page = await read("../src/pages/staff/workbench/index.tsx") + await read("../src/components/staff-menu.ts");
   const directory = await read("../src/directory/panel.tsx");
   const arrivals = await read("../src/pages/staff/arrivals/index.tsx");
   assert.ok(page.indexOf('className="staff-menu"') > 0 && page.indexOf('className="staff-menu"') < page.indexOf('className="staff-title"'));
@@ -70,6 +70,7 @@ const teacher = caps => ({
 });
 
 async function renderStaff(route, session, taro, role = "staff") {
+  let refresh;
   const slots = [];
   let cursor, tree;
   const effects = [];
@@ -93,7 +94,7 @@ async function renderStaff(route, session, taro, role = "staff") {
     "auth/role-gate": roles, "contracts/src/website-role": website,
     "contracts/src/campus-directory": directory, "contracts/src/attendance": attendance,
     "campus/current-campus": {selectedCampus: () => mockId(1)},
-    "notices/staff-notices": notices, "directory/arrivals": arrivals, "components/staff-menu": menu, "components/staff-progress": progress,
+    "notices/staff-notices": notices, "directory/arrivals": arrivals, "components/staff-menu": menu, "components/staff-jobs": {StaffJobs:"StaffJobs"}, "components/teacher-leaves": { TeacherLeaves:"TeacherLeaves" }, "components/staff-progress": progress,
     "teacher-attendance-calendar": {}, "attendance/staff-attendance": {}, "staff-binding-review": {},
     "directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" }, "./index.css": {},
   };
@@ -103,7 +104,7 @@ async function renderStaff(route, session, taro, role = "staff") {
   });
   const exports = {};
   vm.runInNewContext(script.outputText, {
-    exports, require(name) {
+    exports, setInterval(cb,ms){assert.equal(ms,10000);refresh=cb;return 1;}, clearInterval(){refresh=undefined;}, require(name) {
       const [, value] = Object.entries(modules).find(([suffix]) => name.endsWith(suffix)) ?? [];
       assert.ok(value, name);
       return value;
@@ -126,7 +127,7 @@ async function renderStaff(route, session, taro, role = "staff") {
   effects.slice().forEach(mount => mount());
   await flush();
   const studentForm = () => all(tree).find(node => node.type?.name === "StudentForm")?.props;
-  return { button, click, flush, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
+  return { button, click, flush, async poll(){assert.ok(refresh);await refresh();await flush();}, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
 }
 
 function mockSession(getAuthenticated) {
@@ -230,18 +231,17 @@ test("老师工作台实页长按后选择目标、重进保持顺序，权限�
   });
   const page = await renderStaff("workbench", session, taro);
   assert.match(page.text(), /1 人待登记/);
-  assert.equal(page.button("登记到校").props.hidden, false);
-  assert.equal(page.button("接送核验").props.hidden, false);
-  assert.equal(page.button("班级学生名单").props.hidden, true);
-  await page.click("全部功能");
-  assert.equal(page.button("班级学生名单").props.hidden, false);
-  assert.ok(page.text().indexOf("班级学生名单") > page.text().indexOf("登记到校"));
-  page.button("班级学生名单").props.onLongPress();
+  assert.equal(!!page.button("登记到校").props.hidden, false);
+  assert.equal(!!page.button("接送核验").props.hidden, false);
+  assert.equal(page.button("全部功能"), undefined);
+  assert.equal(!!page.button("班级名单").props.hidden, false);
+  assert.ok(page.text().indexOf("班级名单") > page.text().indexOf("登记到校"));
+  page.button("班级名单").props.onLongPress();
   await page.flush();
   await page.click("登记到校");
   assert.deepEqual(opened, []);
   const again = await renderStaff("workbench", session, taro);
-  assert.ok(again.text().indexOf("登记到校") > again.text().indexOf("班级学生名单"));
+  assert.ok(again.text().indexOf("登记到校") > again.text().indexOf("班级名单"));
   await again.click("登记到校");
   assert.deepEqual(opened, ["/pages/staff/arrivals/index"]);
   caps = ["care:write"];
@@ -326,7 +326,11 @@ for (const role of ["staff", "admin"]) {
     assert.match(page.text(), /已保存.*名单.*未刷新/);
     assert.ok(!page.studentForm() || page.studentForm().busy);
     readFailed = false;
-    await page.click("刷新名单");
+    if (role === "staff") {
+      assert.equal(page.button("刷新名单"), undefined);
+      await page.poll();
+      assert.doesNotMatch(page.text(), /名单已更新/);
+    } else await page.click("刷新名单");
     assert.equal(writes.length, 2);
     assert.match(page.text(), /模拟学生同名/);
     assert.equal(await page.studentForm().save(draft), true);
@@ -433,7 +437,7 @@ test("不同成员身份分别持有名单和到校权限时，菜单与直达�
   const calls = [];
   const session = mockSession(async path => { calls.push(path); return me; });
   const workbench = await renderStaff("workbench", session, { getStorageSync: () => [] });
-  assert.ok(workbench.button("班级学生名单"));
+  assert.ok(workbench.button("班级名单"));
   assert.ok(workbench.button("接送核验"));
   assert.equal(workbench.button("登记到校"), undefined);
   const page = await renderStaff("arrivals", session, {});

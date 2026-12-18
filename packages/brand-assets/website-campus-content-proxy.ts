@@ -20,6 +20,7 @@ import {
   parsePublicCampusIntroductions,
   type PublicCampusIntroduction,
 } from "../contracts/src/campus-content.ts";
+import { CAMPUS_NAMES } from "../contracts/src/campus-directory.ts";
 import { resolveWebsiteIdentity } from "../contracts/src/website-role.ts";
 import { parseCampusGalleryDraft, parseCampusGalleryRow, parsePublicCampusGallery, type PublicCampusGallery } from "../contracts/src/campus-gallery.ts";
 import {
@@ -401,6 +402,7 @@ export async function forwardWebsiteCampusContent(
 }
 
 type PublicOptions = {
+  contactChoices?: boolean;
   publicOrigin?: string | undefined;
   publicRef?: string | undefined;
 };
@@ -557,7 +559,7 @@ export async function forwardWebsitePublicCampusContent(
     return failure(400);
   try {
     if (gallery) return json({data:await publicGallery(options)});
-    if (introductions) return json({ data: await publicIntroductions(options) });
+    if (introductions) return json({ data: (await publicIntroductions(options)).introductions });
     if (list)
       return json({ data: { activities: await publicActivities(options, path[2] === "activities-with-media") } });
     const requested = image ? request.headers.get("range") : null;
@@ -614,16 +616,31 @@ export async function readPublishedCampusGallery(options: PublicOptions): Promis
   try {return {state:"READY",gallery:await publicGallery(options)};} catch {return {state:"ERROR",gallery:null};}
 }
 
-async function publicIntroductions(options: PublicOptions): Promise<PublicCampusIntroduction[]> {
-  const response = await publicRequest("/public/content/introductions", options);
+async function publicIntroductions(options: PublicOptions) {
+  // The website gateway forwards the path, but strips custom request headers.
+  const published = () => publicRequest("/public/content/introductions", options);
+  const response = options.contactChoices
+    ? await publicRequest("/public/content/contact-campuses", options).catch(error => {
+        if (error instanceof PublicContentFailure && error.status === 404) return published();
+        throw error;
+      })
+    : await published();
   const payload = await decoded(response, 1048576);
-  const result = record(payload) && Object.keys(payload).length === 1 ? parsePublicCampusIntroductions(payload.data) : undefined;
-  if (!result) throw new PublicContentFailure(502);
-  return result;
+  if (!record(payload) || Object.keys(payload).some(key => key !== "data" && !(options.contactChoices && key === "contactNames")))
+    throw new PublicContentFailure(502);
+  const introductions = parsePublicCampusIntroductions(payload.data);
+  if (!introductions) throw new PublicContentFailure(502);
+  const choices = payload.contactNames;
+  const contactNames = Array.isArray(choices) ? CAMPUS_NAMES.filter(name => choices.includes(name)) : [];
+  return { introductions, contactNames };
 }
 
-export async function readPublishedCampusIntroductions(options: PublicOptions): Promise<{ introductions: PublicCampusIntroduction[]; state: "READY" | "ERROR" | "NOT_CONFIGURED" }> {
-  if (!options.publicOrigin || !options.publicRef) return { introductions: [], state: "NOT_CONFIGURED" };
-  try { return { introductions: await publicIntroductions(options), state: "READY" }; }
-  catch { return { introductions: [], state: "ERROR" }; }
+export async function readPublishedCampusIntroductions(options: PublicOptions): Promise<{
+  introductions: PublicCampusIntroduction[];
+  contactNames: string[];
+  state: "READY" | "ERROR" | "NOT_CONFIGURED";
+}> {
+  if (!options.publicOrigin || !options.publicRef) return { introductions: [], contactNames: [], state: "NOT_CONFIGURED" };
+  try { return { ...await publicIntroductions(options), state: "READY" }; }
+  catch { return { introductions: [], contactNames: [], state: "ERROR" }; }
 }

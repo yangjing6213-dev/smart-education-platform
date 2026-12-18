@@ -52,6 +52,8 @@ const config = {
     enable: false,
   },
   mini: {
+    // Keep Chinese text in UTF-8 instead of six-byte escape sequences.
+    terser: { config: { output: { ascii_only: false } } },
     compile: { include: [resolve(__dirname,"../../../packages/contracts/src"),resolve(__dirname,"../../../packages/brand-assets/campus-dynamics.ts"),resolve(__dirname,"../../../packages/brand-assets/school-day.ts")] },
     postcss: {
       autoprefixer: {

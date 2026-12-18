@@ -1,4 +1,6 @@
 "use client";
+
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PublicCampusIntroduction } from "../../../../../../packages/contracts/src/campus-content";
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10);
@@ -57,7 +59,7 @@ export function CampusChoice({ names, introductions }: {
           {names.map(name=><option key={name}>{name}</option>)}
         </select>
       </label>
-      <a className="text-link" href={"/web/visitor/contact"+(campus?"?campus="+encodeURIComponent(campus):"")+"#contact-intent"}>预约咨询</a>
+      <Link className="text-link" href={"/web/visitor/contact"+(campus?"?campus="+encodeURIComponent(campus):"")+"#contact-intent"}>预约咨询</Link>
     </div>
     <CampusCards introductions={visible} />
   </>;

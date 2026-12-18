@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -174,6 +175,7 @@ export default function StaffLeavePage() {
 
   return (
     <View className="staff-leave-page">
+      <StaffJobs />
       <View className="staff-leave-brand">
         {inviteSession.brand.logo ? <Image className="staff-leave-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>

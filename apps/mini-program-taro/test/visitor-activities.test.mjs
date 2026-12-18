@@ -56,6 +56,8 @@ test("visitor home and activity pages register list, date filtering, detail, and
   assert.match(list, /清除筛选/u);
   assert.match(list, /pages\/visitor\/activity-detail\/index\?id=/u);
   assert.match(detail, /getPublishedCampusActivity/u);
+  assert.doesNotMatch(home + list + detail, /<Video\b|createVideoContext|\.mp4|school-day-player/u);
+  for (const page of [list, detail]) assert.ok(page.includes('.mime.startsWith("image/")'));
   assert.match(detail, /未找到这条活动/u);
   assert.match(detail, /Taro\.navigateBack/u);
   assert.match(list, /usePublicCampusActivities/u);

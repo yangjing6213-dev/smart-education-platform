@@ -1,3 +1,4 @@
+import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Input, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -347,6 +348,7 @@ export default function StaffPickupPage() {
 
   return (
     <View className="staff-pickup-page">
+      <StaffJobs />
       <Button
         className="staff-pickup-back-button"
         onClick={() => {

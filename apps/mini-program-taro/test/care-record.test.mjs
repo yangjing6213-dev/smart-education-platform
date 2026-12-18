@@ -57,12 +57,12 @@ test("staff list is server-scoped and a reviewer without write access gets no cr
   const calls = [];
   const result = await load(async (path) => {
     calls.push(path);
-    if (path === "/staff/care-records")
+    if (path === "/staff/care-records?format=care-v2")
       return [staffRecord({ status: "SUBMITTED", actions: ["review"] })];
     throw Object.assign(new Error("forbidden"), { statusCode: 403 });
   }, false);
 
-  assert.deepEqual(calls, ["/staff/care-records"]);
+  assert.deepEqual(calls, ["/staff/care-records?format=care-v2"]);
   assert.deepEqual(result.students, []);
   assert.equal(result.records[0].actions.includes("review"), true);
 });
@@ -73,7 +73,7 @@ test("missing write permission does not probe the student directory", async () =
     calls.push(path);
     return [];
   });
-  assert.deepEqual(calls, ["/staff/care-records"]);
+  assert.deepEqual(calls, ["/staff/care-records?format=care-v2"]);
   assert.deepEqual(result, { records: [], students: [] });
 });
 
@@ -82,13 +82,13 @@ test("a writer loads scoped students and still respects a later server permissio
   const calls = [];
   const result = await load(async (path) => {
     calls.push(path);
-    return path === "/staff/care-records" ? [staffRecord()] : [staffStudent];
+    return path === "/staff/care-records?format=care-v2" ? [staffRecord()] : [staffStudent];
   }, true);
-  assert.deepEqual(calls, ["/staff/care-records", "/staff/care-record-students"]);
+  assert.deepEqual(calls, ["/staff/care-records?format=care-v2", "/staff/care-record-students"]);
   assert.deepEqual(result.students, [staffStudent]);
 
   const revoked = await load(async (path) => {
-    if (path === "/staff/care-records") return [staffRecord({ actions: [] })];
+    if (path === "/staff/care-records?format=care-v2") return [staffRecord({ actions: [] })];
     throw Object.assign(new Error("forbidden"), { statusCode: 403 });
   }, true);
   assert.deepEqual(revoked.students, []);
@@ -99,7 +99,7 @@ test("staff projection rejects unknown fields instead of showing unreviewed cont
   const load = requireCareFunction("loadStaffCareRecords");
   await assert.rejects(
     load(async (path) =>
-      path === "/staff/care-records" ? [staffRecord({ private_note: "不应返回" })] : [staffStudent],
+      path === "/staff/care-records?format=care-v2" ? [staffRecord({ private_note: "不应返回" })] : [staffStudent],
     ),
     /成长记录/u,
   );
@@ -290,7 +290,7 @@ test("withdrawal and publication revocation use the current server action and re
 test("parent list accepts only the published summary projection", async () => {
   const load = requireCareFunction("loadParentCareRecords");
   const records = await load(async (path) => {
-    assert.equal(path, "/parent/care-records");
+    assert.equal(path, "/parent/care-records?format=care-v2");
     return [parentRecord()];
   });
 
@@ -408,4 +408,54 @@ test("the complete staff-to-parent workflow advances only on service receipts", 
       `/parent/care-records/${recordId}/receipt`,
     ],
   );
+});
+
+test("单张授权照片不允许外链、超长或不一致版本，读写仅限当前作用域", async()=>{
+ const image="/9j/2Q==";
+ const row=staffRecord({has_photo:true});
+ const record=await care.createStaffCareRecord(async(path,data)=>{
+   assert.equal(path,"/staff/care-records");
+   assert.equal(data.photo_base64,image);
+   assert.equal(data.photo_authorized,true);
+   return row;
+ },[staffStudent],studentId,row.service_date,values,{base64:image,authorized:true});
+ assert.equal(record.has_photo,true);
+ assert.equal(await care.readCarePhoto(async path=>{
+   assert.equal(path,"/staff/care-records/"+recordId+"/photo");
+   return {photo_base64:image,version:1};
+ },"staff",record),image);
+ let sent=false;
+ for (const photo of [{base64:image,authorized:false},{base64:"https://invalid/",authorized:true},{base64:image.repeat(10000),authorized:true}]) {
+   await assert.rejects(care.createStaffCareRecord(async()=>{sent=true;},[staffStudent],studentId,row.service_date,values,photo));
+ }
+ assert.equal(sent,false);
+ const [parent]=await care.loadParentCareRecords(async()=>[parentRecord({has_photo:true})]);
+ assert.equal(parent.has_photo,true);
+ await assert.rejects(care.readCarePhoto(async()=>({photo_base64:image,version:2}),"parent",parent));
+ await assert.rejects(care.readCarePhoto(async()=>({photo_base64:"https://invalid/",version:3}),"parent",parent));
+ assert.equal(await care.readCarePhoto(async path=>{
+   assert.equal(path,"/parent/care-records/"+recordId+"/photo");return {photo_base64:image,version:3};
+ },"parent",parent),image);
+ const revised=await care.runStaffCareAction(async(path,data)=>{
+   assert.equal(data.photo_base64,null);assert.equal("photo_authorized" in data,false);
+   return staffRecord({version:2,status:"SUBMITTED",actions:[]});
+ },staffRecord({status:"RETURNED",has_photo:true,actions:["resubmit"]}),"resubmit",undefined,values,null);
+ assert.equal(revised.has_photo,undefined);
+});
+
+test("只有当前带图的已核对版本才能确认通过，退回与无图审批不携带核对字段",async()=>{
+ const record=staffRecord({status:"SUBMITTED",actions:["review"],version:2,has_photo:true});
+ const sent=[];
+ const post=async(path,body)=>{
+  assert.equal(path,"/staff/care-records/"+record.id+"/review");
+  sent.push(body);
+  return staffRecord({status:body.action==="return"?"RETURNED":"CONFIRMED",version:3,actions:[]});
+ };
+ for(const invalid of [undefined,{id:studentId,version:2},{id:record.id,version:1}])
+   await assert.rejects(care.runStaffCareAction(post,record,"review","confirm",undefined,undefined,invalid));
+ assert.equal(sent.length,0);
+ await care.runStaffCareAction(post,record,"review","confirm",undefined,undefined,record);
+ await care.runStaffCareAction(post,record,"review","return",undefined,undefined,record);
+ await care.runStaffCareAction(post,staffRecord({status:"SUBMITTED",version:2,actions:["review"]}),"review","confirm",undefined,undefined,record);
+ assert.deepEqual(sent,[{version:2,action:"confirm",photo_reviewed:true},{version:2,action:"return"},{version:2,action:"confirm"}]);
 });

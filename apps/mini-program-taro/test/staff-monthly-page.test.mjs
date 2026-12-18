@@ -82,8 +82,10 @@ test("monthly route preserves every existing route and provides a permission-gat
     "utf8",
   );
   assert.match(workbench, /resolveWebsiteIdentity/u);
-  assert.match(workbench, /pages\/staff\/monthly\/index/u);
-  assert.match(workbench, /班级月度总结/u);
+  assert.match(workbench, /staffEntries\(services,/u);
+  const menu = fs.readFileSync(new URL("../src/components/staff-menu.ts", import.meta.url), "utf8");
+  assert.match(menu, /pages\/staff\/monthly\/index/u);
+  assert.match(menu, /班级月度总结/u);
 });
 
 test("real month and fixed-choice events create, edit and submit a staff-internal draft", async () => {

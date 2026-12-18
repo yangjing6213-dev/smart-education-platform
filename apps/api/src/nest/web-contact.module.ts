@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Header, HttpException, Inject, Module, Post, Req, type DynamicModule } from "@nestjs/common";
 import { resolveAuthContext } from "@student-care/auth";
-import { publishedCampusIntroductions } from "../modules/campus-content/prisma-campus-introductions.service.js";
+import { contactCampusNames, publishedCampusIntroductions } from "../modules/campus-content/prisma-campus-introductions.service.js";
 import { isContactKey, parseWebContactUpdate, type WebContactUpdate, parseWebContactInput, type WebContactInput, type WebContactMessage, type WebContactTopic } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import type { MealScope } from "../modules/meals/meal.service.js";
@@ -119,7 +119,7 @@ export class WebContactModule {
 }
 
 export class PrismaWebContactOperations implements WebContactOperations {
-  public constructor(private readonly prisma: PrismaClient) {}
+  public constructor(private readonly prisma: PrismaClient, private readonly ownerTenantId?: string) {}
 
   public submit({ tenantId, campusId }: MealScope, input: WebContactInput): Promise<Submission> {
     return this.prisma.$transaction(async (tx) => {
@@ -136,9 +136,12 @@ export class PrismaWebContactOperations implements WebContactOperations {
         return prior.phone === input.phone && prior.contact_name === input.contact_name && prior.topic === input.topic && prior.campus_preference === (input.campus_preference ?? null)
           ? "ACCEPTED" : "CONFLICT";
       }
-      if(input.campus_preference){
-        const published=await publishedCampusIntroductions(tx,tenantId);
-        if (!published.some((campus) => campus.name === input.campus_preference)) return "CONFLICT";
+      if (input.campus_preference) {
+        const names = await contactCampusNames(tx, tenantId, this.ownerTenantId);
+        if (!names.some(name => name === input.campus_preference)) {
+          const published = await publishedCampusIntroductions(tx, tenantId);
+          if (!published.some(campus => campus.name === input.campus_preference)) return "CONFLICT";
+        }
       }
       const [counts] = await tx.$queryRaw<{ campus: number; phone: number }[]>`
         SELECT count(*) FILTER (WHERE received_at > now() - interval '1 hour')::integer AS campus,

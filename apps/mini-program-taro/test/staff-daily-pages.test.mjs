@@ -15,7 +15,7 @@ const read = async (path) => {
 test("Taro registers the staff daily-report page and provides a direct workbench entry", async () => {
   const [appConfig, workbench] = await Promise.all([
     read("../src/app.config.ts"),
-    read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
   ]);
   assert.match(appConfig, /pages\/staff\/daily-report\/index/u);
   assert.match(workbench, /pages\/staff\/daily-report\/index/u);

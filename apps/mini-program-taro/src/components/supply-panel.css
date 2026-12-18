@@ -51,3 +51,7 @@
   gap: 16px;
   margin-top: 24px;
 }
+
+.mini-choice-editor { display: grid; gap: 14rpx; margin: 12rpx 0 24rpx; }
+.mini-choice-row { display: grid; grid-template-columns: minmax(0,1fr) 138rpx; gap: 12rpx; }
+.mini-choice-row button { overflow-wrap: anywhere; width: 100%; height: auto; white-space: normal; }

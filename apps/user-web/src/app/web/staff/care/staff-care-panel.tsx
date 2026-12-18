@@ -1,5 +1,8 @@
 "use client";
 
+import { CarePhoto } from "../../../../../../../packages/brand-assets/care-photo";
+
+import { PhotoInput } from "./photo-input";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   InviteStaffCareClient,
@@ -58,6 +61,7 @@ function visibleSnapshot(client: InviteStaffCareClient): InviteStaffCareSnapshot
 
 export function StaffCarePanel() {
   const clientRef = useRef<Connection | null>(null);
+  const [selection,setSelection] = useState(0);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [history, setHistory] = useState(false);
@@ -127,6 +131,12 @@ export function StaffCarePanel() {
     event.preventDefault();
     if (clientRef.current?.busy || snapshot.status !== "READY") return;
     const data = new FormData(event.currentTarget);
+    if (data.has("photoBusy")) {
+      setSnapshot({...snapshot,message:"照片正在处理，请稍后保存。"});
+      return;
+    }
+    const photo = data.has("photo") ? String(data.get("photo") || "") || null : undefined;
+    if (photo && !data.has("photoPermission")) return;
     if (
       !detailFields.every(([field]) =>
         CARE_RECORD_OPTIONS[field].some((option) => option.value === data.get(field)),
@@ -142,8 +152,8 @@ export function StaffCarePanel() {
       const { record, mode } = editing;
       void perform((client) =>
         mode === "resubmit"
-          ? client.command(record.id, record.version, "resubmit", values)
-          : client.edit(record.id, record.version, values),
+          ? client.command(record.id, record.version, "resubmit", values, photo)
+          : client.edit(record.id, record.version, values, photo),
       );
       return;
     }
@@ -154,7 +164,7 @@ export function StaffCarePanel() {
       setSnapshot({ ...snapshot, message: "请选择孩子并填写记录日期。" });
       return;
     }
-    void perform((client) => client.create(student.id, date, values));
+    void perform((client) => client.create(student.id, date, values, photo));
   };
 
   const beginEdit = (record: InviteStaffCareRecord, mode: Editing["mode"]) => {
@@ -247,6 +257,7 @@ export function StaffCarePanel() {
                     disabled={Boolean(editing)}
                     id="staff-care-student"
                     name="student"
+                    onChange={()=>setSelection(v=>v+1)}
                     required
                   >
                     {editing ? (
@@ -273,6 +284,7 @@ export function StaffCarePanel() {
                     max="2029-12-31"
                     min="2026-01-01"
                     name="date"
+                    onChange={()=>setSelection(v=>v+1)}
                     readOnly={Boolean(editing)}
                     required
                     type="date"
@@ -296,6 +308,7 @@ export function StaffCarePanel() {
                   </label>
                 ))}
               </div>
+              <PhotoInput key={selection} existing={!!editing?.record.hasPhoto} button={sharedStyles.secondaryButton!} />
               <div className={formStyles.actions}>
                 <button
                   className={`${sharedStyles.primaryButton} ${styles.actionButton}`}
@@ -367,6 +380,7 @@ export function StaffCarePanel() {
                         </div>
                       ))}
                     </dl>
+                    <CarePhoto record={record} scope="staff"/>
                     <div className={formStyles.actions}>
                       {canResubmit ? (
                         <button

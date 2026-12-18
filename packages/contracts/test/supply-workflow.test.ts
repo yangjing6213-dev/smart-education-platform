@@ -91,3 +91,23 @@ test("custom supply names are independent bounded fields and fixed choices keep 
   assert.equal(parseSupplyProjection({ ...data, records: [{ ...row, customName: "" }] }), null);
   assert.equal(parseSupplyProjection({ ...data, records: [{ ...row, catalog: "STATIONERY_SET" }] }), null);
 });
+
+test("shared supplies and custom purpose details must survive validation without relaxing the base category", () => {
+  const draft = { classRef: "校区共用", campusShared: true, catalog: "CUSTOM", customName: "模拟画纸",
+    quantity: 1, purpose: "DAILY_OPERATION", customPurpose: "模拟读书角布置" };
+  assert.deepEqual(parseSupplyDraft(draft), draft);
+  const { classRef, campusShared, ...fields } = draft;
+  assert.deepEqual(parseSupplyEdit({ ...fields, version: 1 }), { ...fields, version: 1 });
+  assert.equal(parseSupplyEdit({ ...fields, version: 1, campusShared }), null);
+  for (const change of [{ classRef: "模拟其他班" }, { campusShared: false }, { purpose: "ANY" },
+    { customPurpose: " " }, { customPurpose: "含\n换行" }, { customPurpose: "长".repeat(41) },
+    { customName: "日常文具包" }, { customName: "模拟\u202e" },
+    { customPurpose: "日常运营" }, { customPurpose: " 其他" }, { customPurpose: null }]) {
+    assert.equal(parseSupplyDraft({ ...draft, ...change }), null);
+  }
+  const row = { ...draft, id: "a1652000-0000-4000-8000-000000000012", version: 1, status: "DRAFT", authorLabel: "模拟老师",
+    reviewerLabel: null, claimerLabel: null, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z" };
+  const projection = { records: [row], classes: [], canCreate: false, canReview: true };
+  assert.deepEqual(parseSupplyProjection(projection), projection);
+  assert.equal(parseSupplyProjection({ ...projection, records: [{ ...row, classRef: "模拟其他班" }] }), null);
+});

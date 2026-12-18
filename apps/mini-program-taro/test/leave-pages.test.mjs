@@ -16,7 +16,7 @@ test("Taro registers both parent and staff leave pages and role homes link to th
   const [appConfig, parentHome, staffHome] = await Promise.all([
     read("../src/app.config.ts"),
     read("../src/pages/parent/home/index.tsx"),
-    read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
   ]);
 
   assert.match(appConfig, /pages\/parent\/leave\/index/u);
@@ -131,6 +131,7 @@ async function leavePage(role, data) {
     "@tarojs/taro": { __esModule: true, default: {
       redirectTo: ({url}) => routes.push(url), pageScrollTo() {}, showModal: async options => { data.modal = options.content; return {confirm:true}; },
     } },
+    "components/staff-jobs": { StaffJobs: "StaffJobs" },
     "auth/runtime-session": {useOrganizationPageSession: () => session},
     "auth/role-gate": roles, "binding/parent-binding": binding, "leave/leave-requests": leave,
     "campus/current-campus": {selectedCampus: () => data.campus},

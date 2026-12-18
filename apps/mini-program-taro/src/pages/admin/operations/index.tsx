@@ -1,3 +1,4 @@
+import { TeacherLeaves } from "../../../components/teacher-leaves";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -41,6 +42,7 @@ const labels = {
   consents: "数据授权",
   privacy: "隐私申请",
   staff: "老师工作管理",
+  leaves: "老师请假审批",
   platform: "平台支持",
 } as const;
 type Tab = keyof typeof labels;
@@ -138,7 +140,9 @@ export default function Page() {
     queued = useRef(false),
     intent = useRef(recordId()),
     selectedTab = useRef<Tab>("learning");
+  const [leaveReady, setLeaveReady] = useState(false);
   const clear = () => {
+    setLeaveReady(false);
     setLearning(null);
     setGovernance(null);
     setStaff(null);
@@ -179,7 +183,7 @@ export default function Page() {
             ? await loadGovernance((p) => inviteSession.getAuthenticated(p), true)
             : chosen === "staff"
               ? await loadStaffOperations((p) => inviteSession.getAuthenticated(p))
-              : await loadPlatformOperations((p) => inviteSession.getAuthenticated(p));
+              : chosen === "leaves" ? null : await loadPlatformOperations((p) => inviteSession.getAuthenticated(p));
       if (
         active.current &&
         run === generation.current &&
@@ -199,7 +203,8 @@ export default function Page() {
             staffId:
               prior.staffId || (result as CampusStaffCatalog).staff.find((s) => s.active)?.id || "",
           }));
-        } else setPlatform(result as PlatformCatalog);
+        } else if (chosen === "leaves") setLeaveReady(true);
+        else setPlatform(result as PlatformCatalog);
         setMessage("已读取当前权限范围内的资料。");
       }
     } catch (e) {
@@ -271,7 +276,7 @@ export default function Page() {
     if (active.current && (reload || queued.current)) await load();
   }
   const post = (p: string, b: unknown) => inviteSession.postAuthenticated(p, b);
-  const tabs = (Object.keys(labels) as Tab[]).filter((t) => t !== "platform" || platformEnabled);
+  const tabs = (Object.keys(labels) as Tab[]).filter(t => (t !== "platform" || platformEnabled) && (t !== "leaves" || inviteSession.organization?.license?.features?.includes("attendance")));
   const canEdit = (row: StaffOperationRecord) =>
     row.staffId === null || staff?.staff.some((s) => s.id === row.staffId && s.active);
   return (
@@ -299,9 +304,10 @@ export default function Page() {
       <Text className="ops-copy" aria-live="polite">
         {message}
       </Text>
-      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
-        刷新资料
-      </Button>
+      {tab === "leaves" && leaveReady ? <TeacherLeaves mode="admin" /> :
+        <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
+          刷新资料
+        </Button>}
       {tab === "learning" && (
         <View className="ops-card">
           <Picker

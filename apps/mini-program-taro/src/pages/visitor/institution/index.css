@@ -1,1 +1,75 @@
 @import "../public-info.css";
+
+page,
+.public-info-page.institution-story {
+  background: #fbfaf4;
+}
+
+.public-info-page.institution-story {
+  box-sizing: border-box;
+  padding: 0 38rpx calc(58rpx + env(safe-area-inset-bottom));
+  color: #143e34;
+  text-align: center;
+}
+
+.story-title, .story-subtitle, .story-cover, .story-scene {
+  display: block;
+  margin: 0 auto;
+}
+
+.story-title { width: 62%; height: 143rpx; margin-top: 33rpx; }
+.story-subtitle { width: 64%; height: 63rpx; margin: 25rpx auto 33rpx; }
+.story-cover { width: 93%; height: 472rpx; }
+.story-scene { width: 89%; height: 402rpx; }
+.story-fallback { width: auto; height: auto; font-weight: 600; font-size: 54rpx; }
+.story-subtitle.story-fallback { font-size: 36rpx; }
+
+.story-intro, .story-copy {
+  display: block;
+  margin: 0 10rpx;
+  color: #37574c;
+  font-size: 30rpx;
+  line-height: 1.93;
+  letter-spacing: .02em;
+  white-space: pre-line;
+}
+
+.story-intro, .story-mission { text-align: justify; }
+.story-intro { margin-top: 40rpx; font-size: 31rpx; letter-spacing: .035em; }
+.story-chapter { margin-top: 69rpx; }
+
+.story-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  margin: 15rpx 0 17rpx;
+  font-size: 42rpx;
+  line-height: 1.55;
+  letter-spacing: .04em;
+  font-weight: 700;
+}
+
+.story-leaves { display: flex; align-items: flex-end; }
+.story-leaves:last-child { transform: scaleX(-1); }
+.story-leaves::before, .story-leaves::after {
+  content: "";
+  width: 20rpx;
+  height: 15rpx;
+  border-radius: 0 100%;
+  background: #4e8549;
+}
+.story-leaves::after {
+  width: 23rpx;
+  height: 23rpx;
+  border-radius: 100% 0;
+  background: #99bf39;
+}
+
+.institution-story .public-info-actions { flex-wrap: nowrap; margin-top: 62rpx; }
+.institution-story .public-info-actions .public-info-action {
+  flex: 1 1 0;
+  padding: 18rpx 0;
+  min-height: 92rpx;
+  font-size: 26rpx;
+}

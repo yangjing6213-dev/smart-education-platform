@@ -7,6 +7,8 @@ import { loadSupplies, saveSupply, actSupply } from "../supplies/supply-workflow
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role";
 import {
   SUPPLY_ACTION_LABELS,
+  SHARED_SUPPLY_LABEL,
+  validSupplyOption,
   SUPPLY_CATALOG_LABELS,
   SUPPLY_PURPOSE_LABELS,
   SUPPLY_STATUS_LABELS,
@@ -20,12 +22,55 @@ import {
 import "./supply-panel.css";
 const catalogs = Object.keys(SUPPLY_CATALOG_LABELS) as SupplyDraft["catalog"][],
   purposes = Object.keys(SUPPLY_PURPOSE_LABELS) as SupplyDraft["purpose"][];
+function ChoiceEditor({ label, items, disabled, select, remove, add }: {
+  label: "物资" | "用途";
+  items: string[];
+  disabled: boolean;
+  select: (index: number) => void;
+  remove: (index: number) => void;
+  add: (name: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  function create() {
+    const key = name.trim();
+    if (!validSupplyOption(key, label === "用途" ? "purpose" : "catalog")) return setError("请填写有效名称，不能与内置选项重名。");
+    if (items.length >= 40) return setError("最多添加 40 个自定义项。");
+    if (items.some(x => x.toLowerCase() === key.toLowerCase())) return setError("名称已存在。");
+    add(key);
+    setOpen(false);
+    setError("");
+    setName("");
+  }
+  return <View className="mini-choice-editor">
+    <Button size="mini" disabled={disabled} onClick={() => setOpen(!open)}>{open ? "收起" : "自定义"}{label}选项</Button>
+    {open && <>
+      <Text>仅本页常用，删除不影响已保存的申请。{label === "用途" ? "新增时使用上方的用途分类。" : ""}请勿填写个人信息。</Text>
+      <Input className="mini-field" ariaLabel={"新增" + label} placeholder={"输入" + label + "名称"} value={name}
+        maxlength={label === "用途" ? 40 : 80} disabled={disabled} onInput={e => setName(e.detail.value)} />
+      {error && <Text>{error}</Text>}
+      <Button disabled={disabled} onClick={create}>添加</Button>
+      {items.map((item, i) => <View className="mini-choice-row" key={item}>
+        <Button disabled={disabled} onClick={() => { select(i); setOpen(false); }}>{item}</Button>
+        <Button disabled={disabled} className="mini-danger" onClick={() => remove(i)}>删除</Button>
+      </View>)}
+    </>}
+  </View>;
+}
+function className(ref: string, shared?: boolean) {
+  return ref === SHARED_SUPPLY_LABEL && !shared ? ref + "（班级）" : ref;
+}
 export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   const inviteSession = useOrganizationPageSession();
   const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在核对账号和物资记录…"),
     [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState(false);
+  const [savedItems, setSavedItems] = useState<string[]>([]);
+  const [savedPurposes, setSavedPurposes] = useState<{ label: string; group: number }[]>([]);
+  const [customPurpose, setCustomPurpose] = useState("");
   const [classRef, setClassRef] = useState(""),
     [catalog, setCatalog] = useState(0),
     [customName, setCustomName] = useState(""),
@@ -55,7 +100,9 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   }
   function reset(value: SupplyProjection) {
     setData(value);
-    setClassRef(value.classes[0] ?? "");
+    setClassRef(value.classes[0] ?? SHARED_SUPPLY_LABEL);
+    setShared(!value.classes.length);
+    setCustomPurpose("");
     setCatalog(0);
     setCustomName("");
     setPurpose(0);
@@ -70,6 +117,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return null;
     }
+    if (session.current !== inviteSession.snapshot) { setSavedItems([]); setSavedPurposes([]); }
     session.current = inviteSession.snapshot;
     const identity = resolveWebsiteIdentity(await inviteSession.getAuthenticated("/me"));
     if (identity?.role !== (admin ? "admin" : "staff"))
@@ -119,6 +167,8 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       return;
     const draft = parseSupplyDraft({
       classRef,
+      ...(shared && { campusShared: true }),
+      ...(customPurpose && { customPurpose }),
       catalog: catalogs[catalog]!,
       ...(catalogs[catalog] === "CUSTOM" ? { customName: customName.trim() } : {}),
       purpose: purposes[purpose]!,
@@ -131,7 +181,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       const answer = await Taro.showModal({
         title: editing ? "保存申请修改" : "保存物资草稿",
         content:
-          draft.classRef +
+          className(draft.classRef, draft.campusShared) +
           " · " +
           supplyItemLabel(draft) +
           " · " +
@@ -169,7 +219,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       const answer = await Taro.showModal({
         title: SUPPLY_ACTION_LABELS[action],
         content:
-          row.classRef +
+          className(row.classRef, row.campusShared) +
           " · " +
           supplyItemLabel(row) +
           " · " +
@@ -216,7 +266,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         <Text>
           {admin
             ? "核对当前校区申请，人工确认、退回或标记缺货。"
-            : "为负责班级申请物资，审核通过后由申请老师领取。"}
+            : "为负责班级或所在校区申请物资，审核通过后由申请老师领取。"}
         </Text>
       </View>
       <Text className="mini-supply-message">{message}</Text>
@@ -228,12 +278,18 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           <Text className="mini-supply-subtitle">{editing ? "修改物资申请" : "新增物资申请"}</Text>
           <Picker
             mode="selector"
-            range={data.classes}
-            value={Math.max(0, data.classes.indexOf(classRef))}
-            disabled={busy || !!editing || !data.classes.length}
-            onChange={(e) => setClassRef(data.classes[Number(e.detail.value)] ?? "")}
+            range={[...data.classes.map(name => className(name)), SHARED_SUPPLY_LABEL]}
+            value={shared ? data.classes.length : Math.max(0, data.classes.indexOf(classRef))}
+            disabled={busy || !!editing}
+            onChange={(e) => {
+              const next = Number(e.detail.value);
+              if (next === data.classes.length || data.classes[next]) {
+                setShared(next === data.classes.length);
+                setClassRef(data.classes[next] ?? SHARED_SUPPLY_LABEL);
+              }
+            }}
           >
-            <View className="mini-field">班级：{classRef || "暂未分派有效班级"}</View>
+            <View className="mini-field">班级：{className(classRef, shared)}</View>
           </Picker>
           <Picker
             mode="selector"
@@ -248,6 +304,13 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           >
             <View className="mini-field">物资：{SUPPLY_CATALOG_LABELS[catalogs[catalog]!]}</View>
           </Picker>
+          <ChoiceEditor label="物资" items={savedItems} disabled={busy}
+            add={name => { setSavedItems([...savedItems, name]); setCatalog(catalogs.indexOf("CUSTOM")); setCustomName(name); }}
+            select={i => { setCatalog(catalogs.indexOf("CUSTOM")); setCustomName(savedItems[i]!); }}
+            remove={i => {
+              if (customName === savedItems[i]) { setCatalog(0); setCustomName(""); }
+              setSavedItems(savedItems.filter((_, n) => n !== i));
+            }} />
           {catalogs[catalog] === "CUSTOM" ? (
             <>
               <Text>自定义物资名称（1至80字）</Text>
@@ -277,13 +340,20 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             range={purposes.map((k) => SUPPLY_PURPOSE_LABELS[k])}
             value={purpose}
             disabled={busy}
-            onChange={(e) => setPurpose(Number(e.detail.value))}
+            onChange={(e) => { setPurpose(Number(e.detail.value)); setCustomPurpose(""); }}
           >
-            <View className="mini-field">用途：{SUPPLY_PURPOSE_LABELS[purposes[purpose]!]}</View>
+            <View className="mini-field">用途：{customPurpose ? customPurpose + " · " : ""}{SUPPLY_PURPOSE_LABELS[purposes[purpose]!]}</View>
           </Picker>
+          <ChoiceEditor label="用途" disabled={busy} items={savedPurposes.map(item => item.label)}
+            add={label => { setSavedPurposes([...savedPurposes, { label, group: purpose }]); setCustomPurpose(label); }}
+            select={i => { setPurpose(savedPurposes[i]!.group); setCustomPurpose(savedPurposes[i]!.label); }}
+            remove={i => {
+              if (customPurpose === savedPurposes[i]?.label && savedPurposes[i]?.group === purpose) setCustomPurpose("");
+              setSavedPurposes(savedPurposes.filter((_, n) => n !== i));
+            }} />
           <Button
             className="mini-supply-primary"
-            disabled={busy || !classRef || !data.classes.length || !validQuantity || !validName}
+            disabled={busy || !classRef || !validQuantity || !validName}
             onClick={() => void save()}
           >
             {editing ? "保存修改" : "保存草稿"}
@@ -292,12 +362,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             <Button
               disabled={busy}
               onClick={() => {
-                setEditing(null);
-                setClassRef(data.classes[0] ?? "");
-                setQuantity("1");
-                setCatalog(0);
-                setCustomName("");
-                setPurpose(0);
+                reset(data);
               }}
             >
               取消修改
@@ -326,7 +391,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
               {supplyItemLabel(row)} · {SUPPLY_STATUS_LABELS[row.status]}
             </Text>
             <Text>
-              {row.classRef} · {row.quantity}份 · {SUPPLY_PURPOSE_LABELS[row.purpose]}
+              {className(row.classRef, row.campusShared)} · {row.quantity}份 · {row.customPurpose ? row.customPurpose + " · " : ""}{SUPPLY_PURPOSE_LABELS[row.purpose]}
             </Text>
             <Text>
               申请老师：{row.authorLabel} · 版本{row.version}
@@ -339,6 +404,8 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
                 onClick={() => {
                   setEditing(row);
                   setClassRef(row.classRef);
+                  setShared(!!row.campusShared);
+                  setCustomPurpose(row.customPurpose ?? "");
                   setCatalog(catalogs.indexOf(row.catalog));
                   setCustomName(row.catalog === "CUSTOM" ? row.customName : "");
                   setPurpose(purposes.indexOf(row.purpose));

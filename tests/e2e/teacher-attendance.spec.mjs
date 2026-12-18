@@ -25,7 +25,7 @@ test(
     const { TeacherAttendanceService } =
       await import("../../apps/api/dist/src/modules/teacher-attendance/service.js");
     const { createApiApp } = await import("../../apps/api/dist/src/nest/api-app.js");
-    const { InviteAuthService, createInvitePasswordHash } =
+    const { createInvitePasswordHash } =
       await import("../../apps/api/dist/src/nest/invite-auth.service.js");
     const { managedAccountCapabilities } =
       await import("../../apps/api/dist/src/nest/invite-account.store.js");
@@ -98,22 +98,25 @@ test(
       [staff, "teacher.qa", "STAFF"],
       [manager, "admin.qa", "INSTITUTION_ADMIN"],
     ];
-    const invite = new InviteAuthService(
-      actors.map(([id, username, role]) => ({
-        username,
-        password_hash: hash,
-        identity: { actor_id: id, display_name: "模拟" + role },
-        memberships: [
-          {
-            tenant_id: tenant,
-            campus_ids: [campus],
-            status: "ACTIVE",
-            capabilities: managedAccountCapabilities(role),
-          },
-        ],
-      })),
-    );
-    const app = await createApiApp({ inviteAuthService: invite, teacherAttendance: service });
+    await db.organizationLicense.create({
+      data: { tenantId: tenant, features: ["core", "fees", "attendance"],
+        startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 3_600_000) },
+    });
+    const { createProductionApiOptions } = await import("../../apps/api/dist/src/nest/production-api-options.js");
+    const accounts = actors.map(([id, username, role]) => ({
+      username,
+      password_hash: hash,
+      identity: { actor_id: id, display_name: "模拟" + role },
+      memberships: [
+        {
+          tenant_id: tenant,
+          campus_ids: [campus],
+          status: "ACTIVE",
+          capabilities: managedAccountCapabilities(role),
+        },
+      ],
+    }));
+    const app = await createApiApp({ ...createProductionApiOptions(db, accounts), teacherAttendance: service });
     await app.listen(0, "127.0.0.1");
     t.after(() => app.close());
     const api = "http://127.0.0.1:" + app.getHttpServer().address().port;
@@ -157,14 +160,23 @@ test(
     }
     await teacher.goto(site + "/web/staff/attendance");
     await teacher.getByText(/核对是否在校区 100 米内/).waitFor();
+    const correction = teacher.getByRole("button", { name: "申请补卡", exact: true });
+    const pending = teacher.getByRole("listitem").filter({ hasText: "待打" });
+    assert.ok(await pending.count() > 0);
+    assert.equal(await correction.count(), 0);
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
     await teacher.getByRole("alert").filter({ hasText: "超出校区 100 米打卡范围" }).waitFor();
+    assert.equal(await correction.count(), 1);
+    assert.equal(await pending.getByRole("button", { name: "申请补卡" }).count(), 0);
     await tc.setGeolocation({ latitude: 0, longitude: 0, accuracy: 86 });
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
     await teacher.getByRole("alert").filter({ hasText: "精度约 86 米" }).waitFor();
+    assert.equal(await correction.count(), 1);
     await tc.setGeolocation({ latitude: 0, longitude: 0, accuracy: 10 });
     await teacher.getByRole("button", { name: "上午上班打卡" }).click();
     await teacher.getByText("本时段已打卡。", { exact: true }).waitFor();
+    await teacher.getByRole("button", { name: "申请纠错", exact: true }).waitFor();
+    assert.equal(await correction.count(), 0);
     const login = await fetch(api + "/identity/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -221,6 +233,41 @@ test(
       headers: mobileHeaders,
     });
     assert.equal((await result.json()).data.summary.manual_count, 1);
+    await teacher.getByRole("button", { name: "我的请假", exact: true }).click();
+    const tomorrow = dayAt(new Date(now.getTime() + 86400000));
+    await teacher.getByLabel("开始时间", { exact: true }).fill(tomorrow + "T10:20");
+    await teacher.getByLabel("结束时间", { exact: true }).fill(tomorrow + "T12:30");
+    await teacher.getByLabel("请假事由", { exact: true }).fill("模拟老师事假");
+    const leaveForm = teacher.locator('form:has([name="start_at"])');
+    assert.equal(await leaveForm.evaluate(form => form.scrollWidth <= form.clientWidth + 1), true);
+    await teacher.getByRole("button", { name: "提交请假申请" }).click();
+    await teacher.getByText("请假申请已提交给机构管理员。").waitFor();
+    const mobileLeaves = async () => {
+      const response = await fetch(api + "/staff/teacher-attendance/leaves", { headers: mobileHeaders });
+      assert.equal(response.status, 200);
+      return (await response.json()).data.leaves;
+    };
+    assert.equal((await mobileLeaves())[0]?.status, "PENDING");
+    await admin.getByRole("button", { name: "站内信息", exact: true }).click();
+    const queue = admin.getByRole("dialog", { name: "站内信息" });
+    await queue.getByText(/请假待审批/).waitFor();
+    await queue.getByRole("link", { name: "查看全部请假审批" }).click();
+    await admin.getByText("请假事由：模拟老师事假").waitFor();
+    await admin.getByLabel("请假审批意见").fill("模拟管理员已核准");
+    await admin.getByRole("button", { name: "同意请假" }).click();
+    await admin.getByText("审批结果已反馈给申请老师。").waitFor();
+    const finished = await mobileLeaves();
+    assert.equal(finished[0]?.status, "APPROVED");
+    assert.equal(finished[0]?.review_reason, "模拟管理员已核准");
+    await teacher.getByRole("button", { name: "刷新", exact: true }).click();
+    await teacher.getByText("审批意见：模拟管理员已核准").waitFor();
+    await teacher.goto(site + "/web/staff/workbench");
+    await teacher.getByRole("button", { name: "站内信息", exact: true }).click();
+    const inbox = teacher.getByRole("dialog", { name: "站内信息" });
+    await inbox.getByText("请假已通过", { exact: true }).waitFor();
+    await inbox.getByText("审批意见：模拟管理员已核准").waitFor();
+    await inbox.getByRole("link", { name: "查看全部请假记录" }).click();
+    await teacher.getByRole("region", { name: "请假记录" }).getByText("审批意见：模拟管理员已核准").waitFor();
     const nextMonth = dayAt(
       new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 2)),
     ).slice(0, 7);
@@ -230,11 +277,22 @@ test(
     await radius.waitFor();
     assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
     assert.equal(await radius.inputValue(), "100");
+    await radius.focus();
+    await admin.getByRole("button", { name: "自定义选项", exact: true }).click();
+    const options = admin.getByRole("dialog", { name: "自定义选项" });
+    await options.getByLabel("常用名称").fill("模拟常用范围");
+    await options.getByRole("button", { name: "添加", exact: true }).click();
+    await options.getByRole("button", { name: "删除模拟常用范围" }).click();
+    await options.getByRole("button", { name: "关闭" }).click();
+    assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
     await radius.selectOption("50");
     await admin.getByRole("button", { name: "保存规则" }).click();
     await admin.getByText("校区考勤规则已保存。", { exact: true }).waitFor();
-    await admin.getByText(/查看规则及生效记录/).click();
-    await admin.getByText(/打卡范围 50 米/).waitFor();
+    const scheduled = admin.getByRole("region", { name: "已保存考勤规则" })
+      .getByRole("article").filter({ hasText: "待生效" });
+    await scheduled.locator("summary").click();
+    await scheduled.getByText("打卡范围", { exact: true }).waitFor();
+    await scheduled.getByText("50 米", { exact: true }).waitFor();
     const todayReadback = await mobileRead();
     assert.equal((await todayReadback.json()).data.radius_m, 100);
     await admin.locator("input[name=date]").fill(nextMonth + "-02");

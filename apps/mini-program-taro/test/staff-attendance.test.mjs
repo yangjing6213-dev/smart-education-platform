@@ -44,8 +44,8 @@ test("only the foreground location API is declared and the attendance entry uses
   assert.doesNotMatch(config, /startLocationUpdate|getFuzzyLocation|scope\.userLocationBackground/);
   assert.match(config, /pages\/staff\/attendance\/index/);
   assert.match(
-    await getFile("../src/pages/staff/workbench/index.tsx"),
-    /"\/web\/staff\/attendance",\s*"\/pages\/staff\/attendance\/index",\s*"考勤打卡"/,
+    await getFile("../src/components/staff-menu.ts"),
+    /"\/web\/staff\/attendance",\s*"\/pages\/staff\/attendance\/index",\s*"考勤管理"/,
   );
 });
 
@@ -237,7 +237,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
     status: "PENDING",
     actual_time: null,
     source: null,
-    can_correct: false,
+    can_correct: true,
   };
   const missed = {
     ...row,
@@ -292,6 +292,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   const taro = {
     getLocation: async () => {
       locationCalls++;
+      if (locationCalls === 1) throw {errMsg:"getLocation:fail auth deny"};
       return sample;
     },
   };
@@ -339,6 +340,8 @@ test("page lifecycle reads without location, writes one punch and submits a corr
           useDidHide: (f) => (events.hide = f),
           useUnload: (f) => (events.unload = f),
         };
+      if (name.endsWith("teacher-leaves")) return { TeacherLeaves: "TeacherLeaves" };
+      if (name.endsWith("staff-jobs")) return { StaffJobs:"StaffJobs" };
       if (name.endsWith("staff-attendance")) return attendance;
       if (name.endsWith("teacher-attendance-calendar")) return calendar;
       if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
@@ -383,12 +386,20 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   await settle();
   assert.match(label(tree), /校区 50 米内/);
   assert.equal(locationCalls, 0);
+  assert.equal(button("申请补卡"), undefined);
+  assert.ok(button("我的请假"));
+  await click("上午上班打卡");
+  assert.equal(locationCalls, 1);
+  assert.equal(writes.length, 0);
+  await click("申请补卡");
+  assert.ok(button("提交申请").props.disabled);
+  await click("取消");
   const punch = button("上午上班打卡");
   assert.ok(punch);
   punch.props.onClick();
   punch.props.onClick();
   await settle();
-  assert.equal(locationCalls, 1);
+  assert.equal(locationCalls, 2);
   assert.equal(writes.length, 1);
   assert.match(label(tree), /08:26/);
   await click("我的记录");
@@ -417,7 +428,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   );
   assert.match(label(tree), /待审核/);
   assert.ok(calendarDay("2026-12-03 异常"));
-  assert.equal(locationCalls, 1);
+  assert.equal(locationCalls, 2);
   events.hide();
   render();
   assert.doesNotMatch(label(tree), /合成交接记录|08:26/);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 function available(field: HTMLSelectElement) {
-  return field.isConnected && !field.multiple && !field.matches(":disabled") &&
+  return field.isConnected && !field.hasAttribute("data-choice-managed") && !field.multiple && !field.matches(":disabled") &&
     field.getClientRects().length > 0;
 }
 
@@ -15,7 +15,13 @@ function choices(field: HTMLSelectElement) {
 // Only remember preferences for this field's lifetime. Never store people or role names on disk.
 const preferred = new WeakMap<HTMLSelectElement, Set<HTMLOptionElement>>();
 
+type Shortcut = { name: string; option: HTMLOptionElement; label: string; value: string };
+const shortcuts = new WeakMap<HTMLSelectElement, Shortcut[]>();
+
 export function SelectTools() {
+  const [saved, setSaved] = useState<Shortcut[]>([]);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
   const [field, setField] = useState<HTMLSelectElement | null>(null);
   const [query, setQuery] = useState("");
   const [pinned, setPinned] = useState(new Set<HTMLOptionElement>());
@@ -24,14 +30,20 @@ export function SelectTools() {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    let leave: ReturnType<typeof setTimeout> | undefined;
     function identify(event: Event) {
+      clearTimeout(leave);
       if (dialog.current?.open) return;
       const target = event.target;
       if (target instanceof HTMLSelectElement && available(target)) setField(target);
-      else if (target !== button.current && (event.type !== "pointerover" || document.activeElement !== field)) setField(null);
+      else if (target !== button.current) {
+        if (event.type !== "pointerover") setField(null);
+        else if (document.activeElement !== field && document.activeElement !== button.current)
+          leave = setTimeout(() => setField(null), 280);
+      }
     }
     function keyboard(event: KeyboardEvent) {
-      if (event.altKey && event.key === "/" && event.target instanceof HTMLSelectElement) {
+      if (event.altKey && event.key === "/" && field && event.target === field) {
         event.preventDefault();
         button.current?.click();
       }
@@ -42,6 +54,7 @@ export function SelectTools() {
     document.addEventListener("focusin", identify);
     document.addEventListener("keydown", keyboard);
     return () => {
+      clearTimeout(leave);
       document.removeEventListener("pointerover", identify);
       document.removeEventListener("pointerdown", identify);
       document.removeEventListener("focusin", identify);
@@ -59,17 +72,25 @@ export function SelectTools() {
       }
       if (!button.current) return;
       const rect = field.getBoundingClientRect();
-      button.current.style.top = (rect.top >= 44 ? rect.top - 40 : rect.bottom) + "px";
-      button.current.style.left = Math.max(4, Math.min(innerWidth - 132, rect.right - 128)) + "px";
-      const hidden = rect.bottom < 0 || rect.top > innerHeight;
+      const trigger = button.current;
+      const gap = 10;
+      const top = rect.top - (trigger.offsetHeight || 44) - gap;
+      trigger.style.top = (top >= 4 ? top : rect.bottom + gap) + "px";
+      const width = trigger.offsetWidth || 128;
+      trigger.style.left = Math.max(4, Math.min(innerWidth - width - 4, rect.right - width)) + "px";
+      const hidden = rect.bottom < 0 || rect.top > innerHeight || !!dialog.current?.open;
       if (button.current.hidden !== hidden) button.current.hidden = hidden;
     }
     position();
+    const sizes = new ResizeObserver(position);
+    sizes.observe(field);
+    if (button.current) sizes.observe(button.current);
     const changes = new MutationObserver(position);
     changes.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "open"] });
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     return () => {
+      sizes.disconnect();
       changes.disconnect();
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
@@ -77,8 +98,19 @@ export function SelectTools() {
   }, [field]);
 
   if (!field) return null;
-  const matches = open ? choices(field).filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a))) : [];
+  function select(option: HTMLOptionElement, label: string, value: string) {
+    dialog.current?.close();
+    if (!field || !available(field) || !choices(field).includes(option) ||
+        option.label !== label || option.value !== value) return;
+    field.selectedIndex = option.index;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const options = open ? choices(field) : [];
+  const selected = options.find(option => option.selected && (option.value || option.dataset.choiceValid === "true"));
+  const favorites = saved.filter(item => options.includes(item.option) &&
+    item.option.label === item.label && item.option.value === item.value);
+  const matches = options.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a)));
   return (
     <>
       <button className="choice-tools-trigger" ref={button} type="button" aria-haspopup="dialog"
@@ -86,6 +118,9 @@ export function SelectTools() {
           if (!available(field)) return;
           setPinned(preferred.get(field) ?? new Set());
           setQuery("");
+          setName("");
+          setError("");
+          setSaved(shortcuts.get(field) ?? []);
           setOpen(true);
           dialog.current?.showModal();
         }}>自定义选项</button>
@@ -98,25 +133,51 @@ export function SelectTools() {
           <h2 id="choice-heading">自定义选项</h2>
           <button type="button" onClick={() => dialog.current?.close()}>关闭</button>
         </header>
-        <p>置顶常用项，仅在本页有效。可选范围与原列表一致。</p>
+        <p>可为当前选项添加常用名称，仅在本页有效。删除常用项会保留原选项。</p>
+        {selected ? (
+          <div className="choice-tools-editor">
+            <span>当前选项 · {selected.label}</span>
+            <div className="choice-tools-entry">
+              <input aria-label="常用名称" placeholder="输入常用名称" maxLength={30} value={name}
+                onChange={event => { setName(event.target.value); setError(""); }} />
+              <button type="button" onClick={() => {
+                const label = name.trim();
+                if (!label || favorites.some(item => item.name === label) || options.some(item => item.label === label))
+                  return setError("请输入不重复的常用名称。");
+                if (favorites.length >= 30) return setError("最多添加 30 个常用项。");
+                if (!available(field) || !choices(field).includes(selected) || !selected.selected)
+                  return dialog.current?.close();
+                const next = [...favorites, { name: label, option: selected, label: selected.label, value: selected.value }];
+                shortcuts.set(field, next);
+                setSaved(next);
+                setName("");
+                setQuery("");
+              }}>添加</button>
+            </div>
+            {error && <p role="alert">{error}</p>}
+          </div>
+        ) : <p>请先选择一个有效选项，再添加常用名称。</p>}
+        {favorites.filter(item => item.name.includes(query.trim())).map(item => (
+          <div className="choice-tools-row" key={item.name}>
+            <button type="button" onClick={() => select(item.option, item.label, item.value)}>
+              {item.name} · {item.label}
+            </button>
+            <button type="button" aria-label={"删除" + item.name} onClick={() => {
+              const next = favorites.filter(other => other !== item);
+              setSaved(next);
+              shortcuts.set(field, next);
+            }}>删除</button>
+          </div>
+        ))}
         <input type="search" aria-label="查找选项" placeholder="输入关键词查找" value={query}
           onChange={event => setQuery(event.target.value)} />
-        {open && !matches.length && <p role="status">没有匹配的可用选项</p>}
+        {open && !matches.length && !favorites.some(item => item.name.includes(query.trim())) && <p role="status">没有匹配的可用选项</p>}
         {matches.map(option => {
           const label = option.label;
           const value = option.value;
           return (
             <div key={option.index} className="choice-tools-row">
-              <button type="button" aria-pressed={option.selected} onClick={() => {
-                if (!available(field) || !choices(field).includes(option) ||
-                    option.label !== label || option.value !== value) {
-                  dialog.current?.close();
-                  return;
-                }
-                dialog.current?.close();
-                field.selectedIndex = option.index;
-                field.dispatchEvent(new Event("change", { bubbles: true }));
-              }}>{label}</button>
+              <button type="button" aria-pressed={option.selected} onClick={() => select(option, label, value)}>{label}</button>
               <button type="button" aria-label={(pinned.has(option) ? "取消置顶" : "置顶") + label}
                 onClick={() => {
                   const next = new Set(pinned);

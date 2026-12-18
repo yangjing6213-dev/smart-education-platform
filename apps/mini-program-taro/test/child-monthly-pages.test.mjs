@@ -5,7 +5,7 @@ import { mountChildMonthlyPage } from "./helpers/child-monthly-page-harness.mjs"
 
 const appConfig = await readFile(new URL("../src/app.config.ts", import.meta.url), "utf8");
 const staffWorkbench = await readFile(
-  new URL("../src/pages/staff/workbench/index.tsx", import.meta.url),
+  new URL("../src/components/staff-menu.ts", import.meta.url),
   "utf8",
 );
 const parentHome = await readFile(new URL("../src/pages/parent/home/index.tsx", import.meta.url), "utf8");

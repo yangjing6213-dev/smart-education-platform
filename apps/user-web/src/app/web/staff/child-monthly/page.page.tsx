@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { SiteBreadcrumb, SiteFooter, SiteHeader } from "../../visitor/site-header";
 import sharedStyles from "../../parent/binding/parent-binding-panel.module.css";
-import layoutStyles from "../../parent/leave/leave-panel.module.css";
-import { StaffNavigation } from "../staff-navigation";
 import { StaffChildMonthlyPanel } from "./staff-child-monthly-panel";
+import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "孩子个人月报",
@@ -11,22 +9,11 @@ export const metadata: Metadata = {
 };
 export default function StaffChildMonthlyPage() {
   return (
-    <>
-      <SiteHeader active="staff-workbench" />
-      <main className={sharedStyles.main} id="main-content">
-        <div className={`${sharedStyles.container} ${layoutStyles.staffContainer}`}>
-          <SiteBreadcrumb current="孩子个人月报" />
-          <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>孩子个人月报</h1><p className={sharedStyles.intro}>
-            选择孩子和月份，保存四项反馈，再提交负责人审核。审核通过后仍需单独发布，家长才能查看。
-          </p></header>
-
-          <div className={layoutStyles.staffLayout}>
-            <StaffNavigation active="child-monthly" />
-            <StaffChildMonthlyPanel />
-          </div>
-        </div>
-      </main>
-      <SiteFooter />
-    </>
+    <StaffPage active="child-monthly" title="孩子个人月报">
+      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>孩子个人月报</h1><p className={sharedStyles.intro}>
+        选择孩子和月份，保存四项反馈，再提交负责人审核。审核通过后仍需单独发布，家长才能查看。
+      </p></header>
+      <StaffChildMonthlyPanel />
+    </StaffPage>
   );
 }

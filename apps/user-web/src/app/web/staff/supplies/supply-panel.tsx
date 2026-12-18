@@ -1,18 +1,20 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
-  SUPPLY_CATALOG_LABELS,
+  SHARED_SUPPLY_LABEL,
   SUPPLY_PURPOSE_LABELS,
   SUPPLY_STATUS_LABELS,
   SUPPLY_ACTION_LABELS,
   parseSupplyProjection,
   parseSupplyDraft,
+  validSupplyOption,
   supplyItemLabel,
   type SupplyAction,
   type SupplyDraft,
   type SupplyProjection,
   type SupplyView,
 } from "../../../../../../../packages/contracts/src/supply-workflow";
+import { SupplyChoices } from "./supply-choices";
 import styles from "./supply-panel.module.css";
 
 const blank: SupplyDraft = {
@@ -21,7 +23,12 @@ const blank: SupplyDraft = {
   quantity: 1,
   purpose: "CLASS_ACTIVITY",
 };
+function initialDraft(data: SupplyProjection): SupplyDraft {
+  return data.classes.length ? { ...blank, classRef: data.classes[0]! }
+    : { ...blank, campusShared: true, classRef: SHARED_SUPPLY_LABEL };
+}
 export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
+  const [scope, setScope] = useState("");
   const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在读取物资申请…"),
@@ -66,6 +73,8 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       );
       if (!parsed || parsed.canCreate === admin || parsed.canReview !== admin)
         throw new Error("物资记录无法核对，请刷新后重试。");
+      if (!body && !admin && alive.current && !signal?.aborted)
+        setScope(response.headers.get("x-supply-preferences") ?? "");
       return parsed;
     },
     [base, admin],
@@ -78,7 +87,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
         if (alive.current) {
           setData(value);
           setMessage("");
-          setDraft({ ...blank, classRef: value.classes[0] ?? "" });
+          setDraft(initialDraft(value));
         }
       })
       .catch((error) => {
@@ -102,7 +111,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       const value = await request();
       if (alive.current) {
         setData(value);
-        setDraft({ ...blank, classRef: value.classes[0] ?? "" });
+        setDraft(initialDraft(value));
         setMessage("");
       }
     } catch (error) {
@@ -134,7 +143,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       const value = await request();
       if (!alive.current) return;
       setData(value);
-      setDraft({ ...blank, classRef: value.classes[0] ?? "" });
+      setDraft(initialDraft(value));
       setEditing(null);
       setChecks({});
       setSaveChecked(false);
@@ -165,6 +174,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
             ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
             quantity: input.quantity,
             purpose: input.purpose,
+            ...(input.customPurpose && { customPurpose: input.customPurpose }),
           }
         : input,
       {
@@ -197,7 +207,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
         <p>
           {admin
             ? "查看当前校区申请，核对后人工确认、退回或标记缺货。"
-            : "为负责班级申请物资，审核通过后由申请老师确认领取。"}
+            : "为负责班级或校区申请物资，审核通过后由申请老师确认领取。"}
         </p>
       </header>
       <div className={styles.toolbar}>
@@ -212,51 +222,46 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       {data?.canCreate ? (
         <form className={styles.card} onSubmit={save}>
           <h2>{editing ? "修改物资申请" : "新增物资申请"}</h2>
-          <fieldset className={styles.fields} disabled={busy || !data.classes.length}>
-            <legend className={styles.legend}>申请内容</legend>
+          <fieldset className={styles.fields} aria-label="物资申请明细" disabled={busy}>
             <label>
               <span id={id + "-class"}>班级</span>
               <select
                 aria-labelledby={id + "-class"}
-                value={draft.classRef}
+                value={draft.campusShared ? "" : draft.classRef}
                 disabled={!!editing || busy}
-                onChange={(e) => {
-                  setDraft({ ...draft, classRef: e.target.value });
+                onChange={(event) => {
+                  const classRef = event.target.value;
+                  const next = { ...draft, classRef: classRef || SHARED_SUPPLY_LABEL };
+                  if (classRef) delete next.campusShared;
+                  else next.campusShared = true;
+                  setDraft(next);
                   setSaveChecked(false);
                 }}
               >
-                <option value="">请选择班级</option>
                 {data.classes.map((name) => (
                   <option key={name} value={name}>
-                    {name}
+                    {name === SHARED_SUPPLY_LABEL ? name + "（班级）" : name}
                   </option>
                 ))}
+                <option value="" data-choice-valid="true">{SHARED_SUPPLY_LABEL}</option>
               </select>
             </label>
-            <label>
-              <span id={id + "-catalog"}>物资</span>
-              <select
-                aria-labelledby={id + "-catalog"}
-                value={draft.catalog}
-                onChange={(e) => {
-                  const catalog = e.target.value as SupplyDraft["catalog"],
-                    common = { classRef: draft.classRef, quantity: draft.quantity, purpose: draft.purpose };
-                  setDraft(catalog === "CUSTOM" ? { ...common, catalog, customName: "" } : { ...common, catalog });
-                  setSaveChecked(false);
-                }}
-              >
-                {Object.entries(SUPPLY_CATALOG_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SupplyChoices key={scope + "-catalog"} kind="catalog" scope={scope} disabled={busy}
+              value={draft.catalog} selectedName={draft.catalog === "CUSTOM" ? draft.customName : ""}
+              onChange={(catalog, name) => {
+                const common = { classRef: draft.classRef, quantity: draft.quantity, purpose: draft.purpose,
+                  ...(draft.campusShared && { campusShared: true as const }),
+                  ...(draft.customPurpose && { customPurpose: draft.customPurpose }) };
+                setDraft(catalog === "CUSTOM" ? { ...common, catalog, customName: name ?? "" } : { ...common, catalog });
+                setSaveChecked(false);
+              }} />
             {draft.catalog === "CUSTOM" ? (
               <label>
                 <span>自定义物资名称（1至80字）</span>
                 <input aria-label="自定义物资名称" maxLength={80} required value={draft.customName}
                   onChange={(e) => { setDraft({ ...draft, customName: e.target.value }); setSaveChecked(false); }} />
+                {draft.customName && !validSupplyOption(draft.customName.trim(), "catalog") &&
+                  <small role="alert">请输入有效名称，不能与内置选项重名。</small>}
               </label>
             ) : null}
             <label>
@@ -274,25 +279,16 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 }}
               />
             </label>
-            <label>
-              <span id={id + "-purpose"}>用途</span>
-              <select
-                aria-labelledby={id + "-purpose"}
-                value={draft.purpose}
-                onChange={(e) => {
-                  setDraft({ ...draft, purpose: e.target.value as SupplyDraft["purpose"] });
-                  setSaveChecked(false);
-                }}
-              >
-                {Object.entries(SUPPLY_PURPOSE_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SupplyChoices key={scope + "-purpose"} kind="purpose" scope={scope} disabled={busy}
+              value={draft.purpose} selectedName={draft.customPurpose ?? ""}
+              onChange={(purpose, name) => {
+                const next = { ...draft, purpose };
+                if (name) next.customPurpose = name;
+                else delete next.customPurpose;
+                setDraft(next);
+                setSaveChecked(false);
+              }} />
           </fieldset>
-          {!data.classes.length ? <p>暂未分派有效班级，请联系机构管理员。</p> : null}
           <label className={styles.check}>
             <input
               type="checkbox"
@@ -309,7 +305,6 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 busy ||
                 !saveChecked ||
                 !draft.classRef ||
-                !data.classes.length ||
                 !Number.isSafeInteger(draft.quantity) ||
                 draft.quantity < 1 ||
                 draft.quantity > 20 ||
@@ -324,7 +319,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 disabled={busy}
                 onClick={() => {
                   setEditing(null);
-                  setDraft({ ...blank, classRef: data.classes[0] ?? "" });
+                  setDraft(initialDraft(data));
                   setSaveChecked(false);
                 }}
               >
@@ -361,7 +356,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                   <strong>{SUPPLY_STATUS_LABELS[row.status]}</strong>
                 </div>
                 <p>
-                  {row.classRef} · {row.quantity} 份 · {SUPPLY_PURPOSE_LABELS[row.purpose]}
+                  {row.classRef === SHARED_SUPPLY_LABEL && !row.campusShared ? row.classRef + "（班级）" : row.classRef} · {row.quantity} 份 · {row.customPurpose ? row.customPurpose + "（" + SUPPLY_PURPOSE_LABELS[row.purpose] + "）" : SUPPLY_PURPOSE_LABELS[row.purpose]}
                 </p>
                 <p>
                   申请老师：{row.authorLabel} · 版本 {row.version}
@@ -377,6 +372,8 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                       const item = row.catalog === "CUSTOM" ? { catalog: row.catalog, customName: row.customName } : { catalog: row.catalog };
                       setDraft({
                         classRef: row.classRef,
+                        ...(row.campusShared && { campusShared: true }),
+                        ...(row.customPurpose && { customPurpose: row.customPurpose }),
                         ...item,
                         quantity: row.quantity,
                         purpose: row.purpose,
