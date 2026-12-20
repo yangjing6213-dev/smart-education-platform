@@ -235,7 +235,7 @@
 .daily-date-row {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 16rpx;
   margin-bottom: 18rpx;
   flex-wrap: wrap;
 }

@@ -1,3 +1,19 @@
+### TX-MINI-FORM-AUDIT · 小程序表单与按钮间距
+
+基线 1dc86fb91dd383a28a814384c35b099a523ec128。按负责人要求检查小程序全部注册页和共用表单，查找按钮与输入框、文本域或选择器贴合、覆盖或挤压，复现后只修正对应布局，模拟器和 iPhone 复测。仅用访客、未登录状态及隔离的模拟数据和无网络布局样例，不提交业务数据，不读取真实账号内容，不上传提审。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。CREATE 仅本地 artifacts/tx-mini-form-audit/ 下的巡检、编译、模拟布局项目、终端复测脚本与脱敏回执，apps/mini-program-taro/dist-tx-mini-form-audit-mini/ 及 apps/mini-program-taro/dist-tx-mini-form-check-mini/ 为独立构建与开发者工具目录。产品及测试具体写集按定位结果在本节补充后实施。
+
+MODIFY apps/mini-program-taro/src/pages/parent/home/index.css、apps/mini-program-taro/src/directory/panel.tsx、apps/mini-program-taro/src/directory/people-search.tsx、apps/mini-program-taro/src/pages/staff/pickup/index.css、apps/mini-program-taro/src/pages/staff/arrivals/index.tsx、apps/mini-program-taro/src/community/panel.tsx、apps/mini-program-taro/src/community/dashboard.css、apps/mini-program-taro/test/action-styles.test.mjs。初查已复现家长搜索、学生联系人和接送异常按钮贴边，登记到校更正和校区编辑时底部操作可能遮挡控件。按已有布局留出间距并在编辑期间让提交或导航随表单排列，保留按钮与业务逻辑。
+
+真机复测增补 MODIFY apps/mini-program-taro/src/pages/account/index.css、apps/mini-program-taro/src/directory/people-search.css、apps/mini-program-taro/src/pages/staff/daily-report/index.css。iOS 宽 393 像素时，账号、共用人员搜索和日报日期的 12 至 13rpx 间距实测仅 6 像素，增至 16rpx 并在上述测试文件覆盖。CREATE 独立复测日志 artifacts/tx-mini-form-r2/run/、构建 apps/mini-program-taro/dist-tx-mini-form-r2-mini/ 及其开发者工具副本 apps/mini-program-taro/dist-tx-mini-form-r2check-mini/。
+
+聚焦检查补充。家长电话卡片在视口下沿时保存按钮会被底部导航覆盖，聚焦后自动滚动到当前卡片，在已列的 directory/panel.tsx 和 action-styles.test.mjs 处理。CREATE 复测日志 artifacts/tx-mini-form-r3/run/、独立构建 apps/mini-program-taro/dist-tx-mini-form-r3-mini/ 及开发者工具副本 apps/mini-program-taro/dist-tx-mini-form-r3check-mini/。
+
+本地复测通过。类型、构建和 464 项测试通过。49 个页面的 135 处输入或选择控件定义在隔离布局样例中覆盖，四种宽度 196 组及六页补充 360 组检查通过。微信模拟器和 iPhone 各复测 49 个样例共 621 个控件。iPhone 实测键盘高度 329 像素，电话输入框与保存按钮相距 10 像素，聚焦后保存按钮到底部导航约 90 像素。受限角色仅模拟数据，未执行真实登录或业务写入，未上传或提审。最终构建清单 SHA-256 为 bfba0f64c01b3365020ad2f6c79413297ff7c2ae95268e81a186777d48934420，见 artifacts/tx-mini-form-audit/report.md。
+
+负责人要求推送本轮优化，并把 1.0.27 暂存本地。沿用 origin 的 feature/phase-1b-task-19-final-delivery-acceptance 分支。CREATE 仅本地 artifacts/tx-mini-form-audit/hold-1027/ 下的发布前核对、隔离项目和记录。1.0.26 仍在审核，明确通过后才可按要求上传并提交 1.0.27 审核，不撤回或重复提交。后续如有修订，仅选用最终复核通过的本地包。
+
 ### TX-FORM-TOOLS · 网页表单上线后复测修正
 
 负责人要求上线后全面复核并修复复测。基线 8da956c97b548cdb8bcae826bb395c05784ce25b。从相同发布包与模拟账号复现通用「自定义选项」浮在上一行输入框或站内信息上方。原联系电话与名单保存同步通过。仅为网页选择框的辅助按钮留出位置，保留选项添加、删除、置顶、键盘与校区权限。

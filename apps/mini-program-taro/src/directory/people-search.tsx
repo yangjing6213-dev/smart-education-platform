@@ -59,7 +59,7 @@ export function MiniPeopleSearch({ role }: { role: InviteRole }) {
   return (
     <View className="mini-people-search">
       <View className="mini-people-search-form">
-        <Input className="mini-field" ariaLabel={scopes[role].label} placeholder={scopes[role].label} maxlength={80}
+        <Input className="mini-field" cursorSpacing={role === "STAFF" ? 0 : 120} ariaLabel={scopes[role].label} placeholder={scopes[role].label} maxlength={80}
           value={query} confirmType="search" onConfirm={() => void search()}
           onInput={(event) => { clearResults(); setQuery(event.detail.value); }} />
         <Button type="default" disabled={!query.trim()} onClick={() => void search()}>搜索</Button>

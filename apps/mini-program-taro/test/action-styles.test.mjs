@@ -67,3 +67,43 @@ test("parent task links use a compact triangle separate from loading and disable
     assert.doesNotMatch(css, /border-left(?:-color)?:[^;]*#ffcf58/i);
   }
 });
+
+const source = file => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+
+test("the family menu and pickup refresh action leave room for the next field", () => {
+  assert.match(source("pages/parent/home/index.css"), /\.parent-learning-page \.mini-people-search\s*\{[^}]*margin-top:\s*20rpx/);
+  assert.match(source("pages/staff/pickup/index.css"), /\.staff-pickup-incidents \.mini-refresh-button\s*\{[^}]*margin-bottom:\s*20rpx/);
+});
+
+test("the contact phone and remove action share a spaced column", () => {
+  assert.match(source("directory/panel.tsx"), /v\.contacts\.map\(\(c, i\) => \(\s*<View key=\{i\} className="mini-class-group">/);
+  assert.equal(value(".mini-class-group", "display"), "flex");
+  assert.equal(value(".mini-class-group", "flex-direction"), "column");
+  assert.ok(parseFloat(value(".mini-class-group", "gap")) >= 16);
+});
+
+test("editing a time or a campus form moves floating actions into normal flow", () => {
+  assert.match(source("pages/staff/arrivals/index.tsx"), /draft \? "mini-primary" : "mini-primary arrivals-submit"/);
+  assert.match(source("community/panel.tsx"), /admin && mode !== "overview" \? "community-mini campus-form-open"/);
+  assert.match(source("community/dashboard.css"), /\.campus-form-open \.mini-dock\s*\{[^}]*position:\s*static/);
+});
+
+test("account, directory search and daily date controls allow for native rounding", () => {
+  for (const [file, selector] of [
+    ["pages/account/index.css", ".account-form"],
+    ["directory/people-search.css", ".mini-people-search-form"],
+    ["pages/staff/daily-report/index.css", ".daily-date-row"],
+  ]) {
+    let gap;
+    postcss.parse(source(file)).walkRules(selector, rule => {
+      rule.walkDecls("gap", decl => { gap = decl.value; });
+    });
+    assert.equal(gap, "16rpx", selector);
+  }
+});
+
+test("focusing the family phone reveals its card above the bottom navigation", () => {
+  const directory = source("directory/panel.tsx");
+  assert.match(directory, /<View id="guardian-contact" className="mini-community-row">\s*<Text className="mini-section-title">我的联系电话/);
+  assert.match(directory, /ariaLabel="我的联系电话"[^>]*onFocus=\{\(\) => void Taro\.pageScrollTo\(\{ selector: "#guardian-contact", duration: 0 \}\)\}/);
+});

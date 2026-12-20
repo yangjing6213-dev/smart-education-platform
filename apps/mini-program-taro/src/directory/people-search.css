@@ -1,5 +1,5 @@
 .mini-people-search { margin: 0 0 20rpx; min-width: 0; }
-.mini-people-search-form { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; min-width: 0; }
+.mini-people-search-form { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; min-width: 0; }
 page .mini-people-search-form input.mini-field {
   flex: 1 1 0%;
   min-width: 0;

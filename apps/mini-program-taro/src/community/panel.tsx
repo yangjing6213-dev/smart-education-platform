@@ -256,7 +256,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     : !campus ? "暂无可管理校区"
     : pending.length ? pending.length + " 条家长评价待审核" : "本校区暂无待审核的家长评价";
   return (
-    <View className="community-mini">
+    <View className={admin && mode !== "overview" ? "community-mini campus-form-open" : "community-mini"}>
       <View className="mini-home-header mini-home-brand-header">
         {inviteSession.brand?.logo ?
           <Image className="campus-brand" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> :

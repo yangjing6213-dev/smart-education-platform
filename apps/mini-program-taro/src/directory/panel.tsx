@@ -549,12 +549,14 @@ export function DirectoryPanel({
                 </>
               ) : null}
               {role === "parent" && data.guardian_contact ? (
-                <View className="mini-community-row">
+                <View id="guardian-contact" className="mini-community-row">
                   <Text className="mini-section-title">我的联系电话</Text>
                   <Text>保存后将同步到孩子的班级名单。</Text>
                   <Input
                     className="mini-field"
                     ariaLabel="我的联系电话"
+                    cursorSpacing={120}
+                    onFocus={() => void Taro.pageScrollTo({ selector: "#guardian-contact", duration: 0 })}
                     value={phone}
                     maxlength={30}
                     onInput={(e) => setPhone(e.detail.value)}
@@ -722,7 +724,7 @@ function StudentForm({
       </Picker>
       <Text className="mini-section-title">家长及联系人</Text>
       {v.contacts.map((c, i) => (
-        <View key={i}>
+        <View key={i} className="mini-class-group">
           {(["relation", "name", "phone"] as const).map((key, n) => (
             <View key={key}>
               <Text>{["关系（可自定义）", "联系人姓名", "联系电话"][n]}</Text>

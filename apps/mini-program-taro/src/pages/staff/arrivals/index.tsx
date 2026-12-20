@@ -184,7 +184,7 @@ export default function StaffArrivals() {
           onChange={event => { setClassName(classes[Number(event.detail.value) - 1]?.name ?? ""); setSelected([]); }}>
           <View className="mini-field">班级 · {names[classes.findIndex(c => c.name === className) + 1]} ▾</View>
         </Picker>
-        <Input className="mini-field" placeholder="按学生姓名筛选" value={query} disabled={busy}
+        <Input className="mini-field" placeholder="按学生姓名筛选" cursorSpacing={120} value={query} disabled={busy}
           onInput={event => { setQuery(event.detail.value); setSelected([]); }} />
         <View className="arrivals-header">
           <Text>筛选结果 {students.length} 人</Text>
@@ -242,7 +242,7 @@ export default function StaffArrivals() {
               </View>;
             })}
           </View>}
-        <Button className="mini-primary arrivals-submit" disabled={busy || !picked.length} onClick={() => void save(picked, "arrive")}>
+        <Button className={draft ? "mini-primary" : "mini-primary arrivals-submit"} disabled={busy || !picked.length} onClick={() => void save(picked, "arrive")}>
           一键登记到校（{picked.length} 人）
         </Button>
       </> : null}

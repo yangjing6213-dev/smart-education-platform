@@ -204,5 +204,5 @@ button.staff-pickup-check-row {
   line-height: 1.6;
   text-align: center;
 }
-.staff-pickup-incidents { gap: 24rpx; }
+.staff-pickup-incidents .mini-refresh-button { margin-bottom: 20rpx; }
 .staff-pickup-incident-field, .staff-pickup-incident-row { display: flex; flex-direction: column; gap: 12rpx; padding: 18rpx 0; border-top: 1rpx solid #dce7d3; color: #173b2d; }
