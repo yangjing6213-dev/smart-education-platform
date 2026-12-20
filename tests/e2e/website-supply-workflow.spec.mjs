@@ -239,6 +239,26 @@ test(
         const button = await editor(type).boundingBox(), select = await picker(type).boundingBox();
         assert.ok(button.y + button.height + 7 <= select.y);
       }
+      const clear = () => tools.evaluate((trigger) => {
+        const box = trigger.getBoundingClientRect();
+        return [...document.querySelectorAll("input, select, textarea, button")].every((other) => {
+          if (other === trigger || !other.getClientRects().length) return true;
+          const rect = other.getBoundingClientRect();
+          return box.top >= rect.bottom + 7 || box.bottom + 7 <= rect.top ||
+            box.left >= rect.right + 7 || box.right + 7 <= rect.left;
+        });
+      });
+      await classes.evaluate((field) => {
+        const view = field.ownerDocument.defaultView;
+        view.scrollTo({ top: field.ownerDocument.documentElement.scrollHeight, behavior: "instant" });
+      });
+      await teacher.waitForFunction(() => document.readyState === "complete");
+      await teacher.evaluate(() => new Promise((done) => {
+        const view = document.defaultView;
+        view.requestAnimationFrame(() => view.requestAnimationFrame(() => done(true)));
+      }));
+      assert.ok(await clear(), "自定义选项不能挡住相邻控件或站内信息");
+      await classes.evaluate((field) => field.scrollIntoView({ block: "center", behavior: "instant" }));
       await tools.click();
       await dialog.getByLabel("常用名称").fill("模拟常用班");
       await dialog.getByRole("button", { name: "添加", exact: true }).click();
@@ -251,6 +271,8 @@ test(
       await classes.blur();
       await form.screenshot({ path: resolve(run, "browser", "form-" + width + ".png") });
     }
+    await classes.focus();
+    await teacher.getByRole("button", { name: "自定义选项", exact: true }).waitFor();
     for (const type of ["物资", "用途"]) {
       await editor(type).click();
       await dialog.getByLabel("新增" + type).fill("模拟" + type);

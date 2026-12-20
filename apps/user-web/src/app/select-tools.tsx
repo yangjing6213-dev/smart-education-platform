@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 function available(field: HTMLSelectElement) {
   return field.isConnected && !field.hasAttribute("data-choice-managed") && !field.multiple && !field.matches(":disabled") &&
@@ -30,40 +30,49 @@ export function SelectTools() {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    let leave: ReturnType<typeof setTimeout> | undefined;
+    // Finish the click before collapsing the preceding tool row under the pointer.
+    let pressing = false;
+    function press() { pressing = true; }
+    function release() { pressing = false; }
     function identify(event: Event) {
-      clearTimeout(leave);
       if (dialog.current?.open) return;
       const target = event.target;
       if (target instanceof HTMLSelectElement && available(target)) setField(target);
-      else if (target !== button.current) {
-        if (event.type !== "pointerover") setField(null);
-        else if (document.activeElement !== field && document.activeElement !== button.current)
-          leave = setTimeout(() => setField(null), 280);
-      }
+      else if (target !== button.current && !pressing) setField(null);
     }
     function keyboard(event: KeyboardEvent) {
+      release();
       if (event.altKey && event.key === "/" && field && event.target === field) {
         event.preventDefault();
         button.current?.click();
       }
       if (event.key === "Escape" && !dialog.current?.open) setField(null);
     }
-    document.addEventListener("pointerover", identify);
-    document.addEventListener("pointerdown", identify);
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", release, true);
+    document.addEventListener("click", identify, true);
     document.addEventListener("focusin", identify);
     document.addEventListener("keydown", keyboard);
     return () => {
-      clearTimeout(leave);
-      document.removeEventListener("pointerover", identify);
-      document.removeEventListener("pointerdown", identify);
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("pointerup", release, true);
+      document.removeEventListener("pointercancel", release, true);
+      document.removeEventListener("click", identify, true);
       document.removeEventListener("focusin", identify);
       document.removeEventListener("keydown", keyboard);
     };
   }, [field]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!field) return;
+    field.setAttribute("data-choice-anchor", "");
+    function reveal() {
+      if (field && field.getBoundingClientRect().bottom + 64 > innerHeight)
+        field.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+    if (document.activeElement === field) reveal();
+    field.addEventListener("focus", reveal);
     function position() {
       if (!field || !available(field)) {
         dialog.current?.close();
@@ -74,10 +83,13 @@ export function SelectTools() {
       const rect = field.getBoundingClientRect();
       const trigger = button.current;
       const gap = 10;
-      const top = rect.top - (trigger.offsetHeight || 44) - gap;
-      trigger.style.top = (top >= 4 ? top : rect.bottom + gap) + "px";
+      const top = rect.bottom + gap;
       const width = trigger.offsetWidth || 128;
-      trigger.style.left = Math.max(4, Math.min(innerWidth - width - 4, rect.right - width)) + "px";
+      const inbox = document.querySelector(".website-inbox-trigger")?.getBoundingClientRect();
+      const right = inbox && top + (trigger.offsetHeight || 44) + gap > inbox.top
+        ? Math.min(rect.right, inbox.left - gap) : rect.right;
+      trigger.style.top = top + "px";
+      trigger.style.left = Math.max(4, Math.min(innerWidth - width - 4, right - width)) + "px";
       const hidden = rect.bottom < 0 || rect.top > innerHeight || !!dialog.current?.open;
       if (button.current.hidden !== hidden) button.current.hidden = hidden;
     }
@@ -90,6 +102,8 @@ export function SelectTools() {
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     return () => {
+      field.removeEventListener("focus", reveal);
+      field.removeAttribute("data-choice-anchor");
       sizes.disconnect();
       changes.disconnect();
       window.removeEventListener("resize", position);

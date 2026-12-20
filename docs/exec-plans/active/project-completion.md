@@ -1,3 +1,9 @@
+### TX-FORM-TOOLS · 网页表单上线后复测修正
+
+负责人要求上线后全面复核并修复复测。基线 8da956c97b548cdb8bcae826bb395c05784ce25b。从相同发布包与模拟账号复现通用「自定义选项」浮在上一行输入框或站内信息上方。原联系电话与名单保存同步通过。仅为网页选择框的辅助按钮留出位置，保留选项添加、删除、置顶、键盘与校区权限。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/select-tools.tsx、packages/brand-assets/workspace-standard.css、tests/e2e/website-supply-workflow.spec.mjs。CREATE 仅本地 artifacts/tx-form-tools/ 下的测试、打包、部署与复核脚本和回执，apps/user-web/.next-tx-form-tools-user-web/、apps/admin-web/.next-tx-form-tools-admin-web/、apps/api/.dist-tx-form-tools-api/ 为隔离构建目录。复核受影响网页、15 项发布记录及同包开发者工具结果，沿用原目标推送网站补丁，检查线上状态与隔离账号交互。无小程序、接口、生产数据或权限变更。
+
 ### TX-WEB-FORM-GAP · 网页表单间距
 
 MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、packages/brand-assets/web-interface.css、tests/e2e/campus-directory.spec.mjs。CREATE 仅本地 artifacts/tx-web-form-gap/ 下的检查脚本、日志和复核结果，apps/user-web/.next-tx-web-form-gap-user-web/、apps/admin-web/.next-tx-web-form-gap-admin-web/、apps/api/.dist-tx-web-form-gap-api/ 为隔离构建目录。

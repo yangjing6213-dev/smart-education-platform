@@ -591,6 +591,11 @@
   background: #e2f0cc;
 }
 
+/* Leave room for the active 44px tool and its two 10px gaps. */
+[data-tongxin-web] select[data-choice-anchor] {
+  margin-block-end: 64px;
+  scroll-margin-block-end: 64px;
+}
 [data-tongxin-web] button.choice-tools-trigger {
   position: fixed;
   z-index: 100;
