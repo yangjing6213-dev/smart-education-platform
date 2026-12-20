@@ -13,23 +13,29 @@ test("driver serialization conflicts return 409 while other database errors rema
     capabilities: ["attendance:write"],
   };
   for (const kind of ["TransactionWriteConflict", "TableDoesNotExist", "AuthenticationFailed"]) {
-    const error = Object.assign(new Error(kind), { name: "DriverAdapterError", cause: { kind } });
-    const db = {
-      $transaction: async () => {
-        throw error;
-      },
-    } as unknown as PrismaClient;
-    const service = new PrismaPickupExceptionService(
-      db,
-      () => new Date("2026-12-01T00:00:00.000Z"),
-    );
-    const result = service.report(context, {
-      studentId: context.actorId,
-      date: "2026-12-01",
-      category: "OVERDUE",
+    const adapterError = Object.assign(new Error(kind), { name: "DriverAdapterError", cause: { kind } });
+    const wrapped = Object.assign(new Error("Raw query failed"), {
+      code: "P2010",
+      meta: { driverAdapterError: adapterError },
     });
-    if (kind === "TransactionWriteConflict") await assert.rejects(result, { statusCode: 409 });
-    else await assert.rejects(result, (value) => value === error);
+    for (const error of [adapterError, wrapped]) {
+      const db = {
+        $transaction: async () => {
+          throw error;
+        },
+      } as unknown as PrismaClient;
+      const service = new PrismaPickupExceptionService(
+        db,
+        () => new Date("2026-12-01T00:00:00.000Z"),
+      );
+      const result = service.report(context, {
+        studentId: context.actorId,
+        date: "2026-12-01",
+        category: "OVERDUE",
+      });
+      if (kind === "TransactionWriteConflict") await assert.rejects(result, { statusCode: 409 });
+      else await assert.rejects(result, (value) => value === error);
+    }
   }
 });
 

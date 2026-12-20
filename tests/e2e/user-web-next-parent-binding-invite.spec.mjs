@@ -437,6 +437,7 @@ test("Next parent binding uses invitation login and completes the synthetic pare
     "受邀家长登录后应返回关系绑定页面。",
   );
 
+  assert.match(await evaluate(page, "document.body.innerText"), /提交后由机构审核/u);
   await clickParentControl(page, "[data-parent-binding-submit]");
   await waitForExpression(
     page,

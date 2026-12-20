@@ -36,6 +36,7 @@ const msg: Record<string, string> = {
   ORGANIZATION_CONTEXT_CHANGED: "机构已切换。请返回工作台，在当前机构重新打开页面。",
   ORGANIZATION_CHANGED: "机构已切换，请重新打开当前页面。",
   ORGANIZATION_SELECTION_REQUIRED: "请先选择机构。",
+  ORGANIZATION_RELOGIN_REQUIRED: "此机构的账号权限已变更，切换前请重新登录。当前机构仍可使用。",
   ORGANIZATION_MEMBERSHIP_REQUIRED: "请先接受机构邀请。",
   ORGANIZATION_EXPIRED: "机构授权已到期，请联系机构管理员。",
   ORGANIZATION_UNACTIVATED: "该机构尚未开通服务。",

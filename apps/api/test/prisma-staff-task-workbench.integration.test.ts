@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { createApiApp } from "../src/nest/api-app.js";
@@ -98,9 +98,10 @@ test(
           : []),
       ],
     }));
+    const tokens = new Map(people.map(({ key }) => [key, randomBytes(32).toString("base64url")]));
     const sessions = new Map(
       people.map((person) => [
-        person.key,
+        tokens.get(person.key)!,
         {
           trusted: true,
           session: {
@@ -144,6 +145,12 @@ test(
           },
         ],
       });
+      await prisma.organizationLicense.createMany({
+        data: [tenantId, otherTenantId].map((id) => ({
+          tenantId: id, startsAt: new Date(Date.now() - 3600000),
+          endsAt: new Date(Date.now() + 86400000), features: ["core"],
+        })),
+      });
       await prisma.campus.createMany({
         data: [
           { id: campusId, tenantId, name: "合成东校区", status: "ACTIVE" },
@@ -153,6 +160,14 @@ test(
       });
       await prisma.user.createMany({
         data: people.map((person) => ({ id: person.userId, status: "ACTIVE" })),
+      });
+      await prisma.inviteAuthSession.createMany({
+        data: people.map((person) => ({
+          userId: person.userId,
+          tokenHash: createHash("sha256").update(tokens.get(person.key)!).digest("hex"),
+          expiresAt: new Date(Date.now() + 3600000),
+          selectedTenantId: person.tenantId,
+        })),
       });
       await prisma.membership.createMany({
         data: people.map((person) => ({
@@ -181,9 +196,17 @@ test(
       });
       const duplicate = people.find((person) => person.key === "duplicatedb")!;
       const duplicateMembershipId = randomUUID();
-      await prisma.membership.create({
-        data: { id: duplicateMembershipId, tenantId, userId: duplicate.userId, status: "ACTIVE" },
+      const replacement = { id: duplicateMembershipId, tenantId, userId: duplicate.userId };
+      await assert.rejects(
+        prisma.membership.create({ data: { ...replacement, status: "ACTIVE" } }),
+        { code: "P2002" },
+      );
+      // A revoked assignment and a suspended membership must both stay out of task choices.
+      await prisma.membership.update({
+        where: { tenantId_id: { tenantId, id: duplicate.membershipId } },
+        data: { status: "SUSPENDED" },
       });
+      await prisma.membership.create({ data: { ...replacement, status: "REVOKED" } });
       await prisma.membershipCampus.create({
         data: { tenantId, campusId, membershipId: duplicateMembershipId },
       });
@@ -219,7 +242,7 @@ test(
         const response = await fetch(baseUrl + path, {
           method: body === undefined ? "GET" : "POST",
           headers: {
-            authorization: "Bearer " + role,
+            authorization: "Bearer " + (tokens.get(role) ?? role),
             ...(body === undefined ? {} : { "content-type": "application/json" }),
             ...headers,
           },
@@ -470,7 +493,7 @@ test(
           await prisma.tenant.update({ where: { id: tenantId }, data: { status: "INACTIVE" } });
         assert.equal(
           (await request("teacher", "/staff/tasks")).status,
-          403,
+          kind === "user" ? 401 : 403,
           kind + " inactive rejects stale trusted session",
         );
         if (kind === "membership")
@@ -478,8 +501,20 @@ test(
             where: { tenantId_id: { tenantId, id: teacher.membershipId } },
             data: { status: "ACTIVE" },
           });
-        if (kind === "user")
+        if (kind === "user") {
           await prisma.user.update({ where: { id: teacher.userId }, data: { status: "ACTIVE" } });
+          assert.equal((await request("teacher", "/staff/tasks")).status, 401, "old session stays invalid after reactivation");
+          const previous = tokens.get("teacher")!;
+          const next = randomBytes(32).toString("base64url");
+          tokens.set("teacher", next);
+          sessions.set(next, sessions.get(previous)!);
+          await prisma.inviteAuthSession.create({
+            data: {
+              userId: teacher.userId, tokenHash: createHash("sha256").update(next).digest("hex"),
+              selectedTenantId: tenantId, expiresAt: new Date(Date.now() + 3600000),
+            },
+          });
+        }
         if (kind === "campus")
           await prisma.campus.update({
             where: { tenantId_id: { tenantId, id: campusId } },

@@ -397,6 +397,14 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
         if (input.status==="ACTIVE" && targetMembership.status!=="SUSPENDED")return {ok:false,reason:"ACCOUNT_NOT_FOUND"};
         const changed=await tx.membership.updateMany({where:{tenantId:input.scope.tenant_id,id:targetMembership.id,version:targetMembership.version},data:{status:input.status,version:{increment:1}}});
         if(changed.count!==1)return {ok:false,reason:"ACCOUNT_SCOPE_CONFLICT"};
+        // A one-organization login can be unselected. Also clear sessions opened
+        // during suspension when restoring, without signing out other selections.
+        await tx.inviteAuthSession.deleteMany({
+          where: {
+            userId: input.target_actor_id,
+            OR: [{ selectedTenantId: input.scope.tenant_id }, { selectedTenantId: null }],
+          },
+        });
         await tx.managedAccountAuditEvent.create({data:{tenantId:input.scope.tenant_id,actorUserId:input.scope.actor_id,subjectUserId:input.target_actor_id,role,action:input.status==="ACTIVE"?"RESTORED":input.status,createdAt:input.now}});
         return {ok:true};
       }

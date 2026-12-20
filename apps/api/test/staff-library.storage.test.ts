@@ -41,13 +41,17 @@ test(
       ] as const) {
         await db.user.create({ data: { id: user, status: "ACTIVE" } });
         await db.membership.create({
-          data: { tenantId, id: member, userId: user, status: "ACTIVE" },
+          data: { tenantId, id: member, userId: user, status: "ACTIVE", role: user === actorId ? "INSTITUTION_ADMIN" : "STAFF" },
         });
         await db.membershipCampus.create({ data: { tenantId, membershipId: member, campusId } });
         await db.membershipClass.create({
           data: { tenantId, membershipId: member, campusId, classRef },
         });
       }
+      await db.student.create({
+        data: { tenantId, campusId, classRef: "class-a", displayRef: "模拟数据", status: "ACTIVE" },
+      });
+      await assert.rejects(library.managed({ ...owner, actorId: otherUser }), { code: "FORBIDDEN_SCOPE" });
       const campus = {
         kind: "RESOURCE",
         scope: "CAMPUS",

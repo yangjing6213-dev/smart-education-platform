@@ -85,6 +85,8 @@ test("invited parent fees client reads only the same-origin endpoint and project
 
   assert.equal(client.snapshot.status, "READY");
   assert.equal(client.snapshot.bindingStatus, "APPROVED");
+  assert.doesNotMatch(client.snapshot.message, /合成关系|只读|已收款/u);
+  assert.match(client.snapshot.message, /提交付款确认后.*机构核对收款/u);
   assert.equal(client.snapshot.documents.length, 1);
   assert.equal(client.snapshot.ledger?.entries.length, 1);
   assert.equal(calls.length, 1);

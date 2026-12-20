@@ -95,6 +95,23 @@ test("ordinary member BFF refuses owner routes, and writes from another origin s
   );
 });
 
+test("a restored organization requires a fresh login without clearing the current selection", async () => {
+  const { forwardLicensing } = await api();
+  const result = await forwardLicensing(
+    request("select", { organizationId: b }, sessionCookie + "; " + cookieName + "=" + a),
+    ["licensing", "select"],
+    new URL(base),
+    false,
+    async () => Response.json({ error: { code: "ORGANIZATION_RELOGIN_REQUIRED", message: "private" } }, { status: 409 }),
+  );
+  assert.equal(result.status, 409);
+  assert.equal(result.headers.get("set-cookie"), null);
+  const { error } = await result.json();
+  assert.equal(error.code, "ORGANIZATION_RELOGIN_REQUIRED");
+  assert.match(error.message, /重新登录/u);
+  assert.doesNotMatch(error.message, /private/u);
+});
+
 test("selection resets the old campus and stores only the organization verified by the backend", async () => {
   const { forwardLicensing } = await api();
   const mock = async (url, init) => {

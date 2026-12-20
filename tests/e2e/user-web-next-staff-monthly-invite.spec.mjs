@@ -496,6 +496,11 @@ test(
             "location.pathname === '/web/staff/workbench' && document.querySelector('[data-staff-monthly-entry]')",
             "登录后工作台应提供月度总结入口。",
           );
+          await waitForExpression(
+            userPage,
+            "!document.querySelector('[data-progress-state=pending], [data-progress-state=failed]') && (document.querySelector('[data-progress-state=ready]') || document.body.innerText.includes('暂时没有需要跟进的记录。'))",
+            "工作台应成功读取待跟进事项。",
+          );
           userEvents.phase = "workflow";
           await click(userPage, "[data-staff-monthly-entry]");
           await waitForExpression(

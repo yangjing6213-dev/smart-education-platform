@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { PublicInstitutionClient } from "../app/web/visitor/public-institution.js";
 import { VisitorRouteView } from "../app/web/visitor/route-view.js";
 
@@ -176,9 +177,10 @@ test("Next visitor home renders escaped API content without the old static demo 
     );
 
   try {
-    const markup = renderToStaticMarkup(
+    const { prelude } = await prerender(
       await VisitorRouteView({ path: "/visitor", section: "home" }),
     );
+    const markup = await new Response(prelude).text();
     assert.match(markup, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
     assert.match(markup, /&lt;img src=x onerror=alert\(1\)&gt;/);
     assert.doesNotMatch(markup, /<script|<img src=x/i);
@@ -250,7 +252,8 @@ test("Next institution uses the official introduction and content detail reads i
       await VisitorRouteView({ path: "/web/visitor/institution", section: "institution" }),
     );
     assert.match(institutionMarkup, /data-official-institution-profile="true"/);
-    assert.match(institutionMarkup, /校区分布/);
+    assert.match(institutionMarkup, /一起读书，一起长大/);
+    assert.doesNotMatch(institutionMarkup, /校区分布|认识教师团队/);
     assert.deepEqual(requestedPaths, []);
 
     const detailMarkup = renderToStaticMarkup(

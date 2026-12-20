@@ -366,6 +366,16 @@ export class LicensingStore {
     if (!/^[0-9a-f]{64}$/.test(sessionHash)) return forbidden();
     return this.db.$transaction(async (tx) => {
       await memberRole(tx, actor, org);
+      // A membership change invalidates logins for that organization only.
+      // Check its revision under the membership lock, without audit-table access.
+      const stale = await tx.$queryRaw<{ found: number }[]>`
+        SELECT 1 AS found
+        FROM invite_auth_sessions s JOIN memberships m ON m.user_id=s.user_id
+        WHERE s.user_id=${actor}::uuid AND s.token_hash=${sessionHash}
+          AND m.tenant_id=${org}::uuid AND m.version>1 AND m.updated_at>=s.created_at
+        LIMIT 1`;
+      if (stale.length)
+        return fail("ORGANIZATION_RELOGIN_REQUIRED", 409, "此机构的账号权限已变更，切换前请重新登录。");
       const n =
         await tx.$executeRaw`UPDATE invite_auth_sessions SET selected_tenant_id=${org}::uuid WHERE user_id=${actor}::uuid AND token_hash=${sessionHash} AND expires_at>clock_timestamp()`;
       if (n !== 1) return forbidden();

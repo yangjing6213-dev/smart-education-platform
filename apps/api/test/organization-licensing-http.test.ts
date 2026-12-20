@@ -460,15 +460,30 @@ test(
     await call("/parent/fees", 200, multi, undefined, f.b.id);
     const membershipPath =
       "/identity/managed-accounts/" + f.multi.id + "/status?tenant_id=" + f.b.id;
+    const otherDevice = await login(f.multi);
+    await call("/licensing/select", 200, otherDevice, { organizationId: f.a.id });
     await call(membershipPath, 200, adminB, { status: "SUSPENDED" }, f.b.id, "PATCH");
-    await call("/parent/fees", 409, multi);
-    const reset = await call<{ selectedId: string | null }>("/licensing/context", 200, multi);
-    assert.equal(reset.selectedId, null);
-    await call("/licensing/select", 200, multi, { organizationId: f.a.id });
-    await call("/admin/directory", 200, multi);
+    await call("/parent/fees", 401, multi);
+    await call("/licensing/context", 401, multi);
+    await call("/licensing/select", 401, multi, { organizationId: f.a.id });
+    await call("/admin/directory", 200, otherDevice, undefined, f.a.id);
+    await call("/licensing/select", 403, otherDevice, { organizationId: f.b.id });
+    await call("/admin/directory", 200, otherDevice, undefined, f.a.id);
+    const duringSuspension = await login(f.multi);
     await call(membershipPath, 200, adminB, { status: "ACTIVE" }, f.b.id, "PATCH");
-    await call("/licensing/select", 200, multi, { organizationId: f.b.id });
-    await call("/parent/fees", 200, multi);
+    await call("/licensing/context", 401, duringSuspension);
+    await call("/licensing/select", 409, otherDevice, { organizationId: f.b.id });
+    const unchanged = await call<{ selectedId: string }>("/licensing/context", 200, otherDevice);
+    assert.equal(unchanged.selectedId, f.a.id);
+    await call("/parent/fees", 409, otherDevice, undefined, f.b.id);
+    await call("/parent/fees", 401, multi, undefined, f.b.id);
+    await call("/licensing/select", 401, multi, { organizationId: f.b.id });
+    await call("/admin/directory", 200, otherDevice, undefined, f.a.id);
+    const restored = await login(f.multi);
+    const reset = await call<{ selectedId: string | null }>("/licensing/context", 200, restored);
+    assert.equal(reset.selectedId, null);
+    await call("/licensing/select", 200, restored, { organizationId: f.b.id });
+    await call("/parent/fees", 200, restored);
     const before = await db.campus.findUniqueOrThrow({
       where: { tenantId_id: { tenantId: f.a.id, id: f.a.campusId } },
     });

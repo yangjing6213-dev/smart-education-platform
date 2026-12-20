@@ -1,3 +1,59 @@
+### TX-QA20-WEB · 网站和后端上线复核
+
+2026-12-20 负责人明确要求推送、部署本轮网站和后端，复核并修复复测。基线 362faf3ca3b3c61efb47e2b125b526dc85c5587a，沿用 origin 的 feature/phase-1b-task-19-final-delivery-acceptance 以及既有腾讯云用户网站、管理网站、接口服务。上线前复验下节 15 项及开发者工具同包记录、文件范围、远端分支和旧版本，核对 Linux 网站和接口产物，实际运行隔离模拟业务。发布时仅更换应用版本，沿用既有网站切换流程，保留可恢复版本，不改网关路由、数据库结构、权限或正式业务资料。上线后逐一回读部署清单、服务状态、登录保护、公开页面与资源，另在隔离环境复测三角色流程。若需追加代码修复，先在本节补记路径。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。提交范围限此两份记录和下节已审查的网站、接口与对应测试。小程序代码、scripts/local-release-preflight.test.mjs 的小程序清单断言、已有 .gitignore 改动和本地证据不纳入推送。CREATE 仅本地 artifacts/tx-qa20-web/ 下的打包、上线、检查工具与脱敏记录、apps/api/.dist-tx-qa20-web-api/、packages/contracts/dist-tx-qa20-web/ 编译目录。小程序 1.0.27 留在本地，未确认 1.0.26 通过前不上传、不提审。
+
+### TX-QA20 · 网站与小程序全流程复查
+
+基线 362faf3ca3b3c61efb47e2b125b526dc85c5587a。按本轮要求，盘点访客、家长、老师、机构和平台管理等入口，核对两端的真实调用、失败重试、数据归属、审批结果和跨端一致性，先复现再修复并复测。业务规则取舍单列给负责人确认。线上只进行匿名读取，业务写入和多角色联测只用合成资料、隔离浏览器和一次性本机测试库。不读取真实账号和生产数据，不调整线上权限或网关，不覆盖 1.0.27 留存包，不上传提审。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md。CREATE 本地 artifacts/qa20/ 下的隔离验证脚本、报告、测试项目和回执，apps/api/.dist-qa20-api/、apps/admin-web/.next-qa20-admin-web/、apps/user-web/.next-qa20-user-web/、apps/mini-program-taro/dist-qa20-mini/ 为隔离输出。Prisma 生成目录在 Git 中有记录，仅在 artifacts/qa20/ 内同提交的源代码副本中运行生成及根测试命令，比对结果，不覆盖原目录。在 apps/api/dist/tx-verify-*/ 运行仓库自带的隔离集成测试。定位具体缺陷后在产品改动之前补记精确写集。回退仅限本节写集。
+
+MODIFY apps/admin-web/test/admin-auth-route.test.mjs、apps/user-web/test-next-unit.mjs、apps/api/test/managed-account-edit.integration.test.ts、apps/api/test/prisma-health-incident-review.integration.test.ts、apps/api/test/prisma-staff-task-workbench.integration.test.ts、apps/api/test/staff-library.storage.test.ts。扩展验证发现旧测试与机构授权、成员唯一约束、角色和班级目录、成长记录带照片查询、Next 组件导入不匹配。仅更新对应测试数据和运行入口，保留原有功能、角色拒绝和跨校区边界断言，增加约束冲突检查，不调整生产权限。
+
+MODIFY apps/api/src/nest/prisma-invite-account.store.ts、apps/api/test/managed-account-edit.integration.test.ts。按负责人决定，停用或移除机构成员时，使该机构和未选机构的旧登录失效。恢复时复核停用期间的登录。保留已明确选择其他机构的登录。用隔离数据库验证两个角色、跨机构、多设备及恢复后重新登录。
+
+MODIFY apps/user-web/src/pages/visitor-public-institution.test.ts。静态首页回归需要等待读取异步数据后再核实转义，学园介绍按已批准的绘本方案核对副标题及删除项。
+
+MODIFY tests/e2e/website-community.spec.mjs。重现社区评价跨角色浏览器复测在专业服务页等待旧版封面超时，改为定位实际的绘本作息区，并保留各尺寸、互动和撤回检查。
+
+MODIFY apps/mini-program-taro/src/pages/account/index.tsx、apps/mini-program-taro/test/account-page.test.mjs。已确认只从小程序老师角色的“我的账号”移除“切换机构”入口，保留返回工作台及校区和所属机构信息，复测其他两角色入口。
+
+MODIFY apps/mini-program-taro/src/components/teacher-leaves.tsx、apps/mini-program-taro/test/home-header-navigation.test.mjs。复现并修复老师工作台切回后请假结果误报，隐藏时清理数据与中止旧回执，重新核对相同校区中的有效老师身份。账号分角色导航测试复用同一页面挂载工具，替代上一项计划的 account-page.test.mjs 编辑。
+
+MODIFY apps/mini-program-taro/src/pages/parent/binding/index.tsx、apps/mini-program-taro/test/parent-binding-page.test.mjs、apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx、apps/user-web/src/pages/parent-consent.ts、apps/user-web/src/pages/parent-consent.test.ts、tests/e2e/user-web-next-parent-binding-invite.spec.mjs。隔离实测机构管理员可处理监护关系，普通老师无审核权限。家长端申请、等待、重绑和解除文案统一为机构审核，保留实际授权策略和学生请假流程。补充提交前后双端检查。
+
+MODIFY apps/api/test/organization-licensing-http.test.ts。已按负责人决定变更停用及恢复语义。真实 HTTP 多机构回归中核对被停用机构会话、已选其他机构会话、恢复后旧登录、恢复后新登录，不放宽未选择机构、换校区或授权过期的原有断言。
+
+CREATE apps/mini-program-taro/dist-qa20-next-mini/。本轮 1.0.27 在 artifacts/qa20/qa20-next/run 下独立编译并复核，保留之前的本地包和全部原始证据，不上传、不提审。
+
+MODIFY apps/mini-program-taro/src/organization/public-boundary.tsx、apps/mini-program-taro/src/pages/staff/workbench/index.tsx、apps/mini-program-taro/src/pages/parent/home/index.tsx、apps/mini-program-taro/test/organization-pages.test.mjs、apps/mini-program-taro/test/home-header-navigation.test.mjs。按本轮要求调整同芯小程序页面顶部。选择已确认的同芯机构时，访客首页及家长首页显示“同芯智慧学园”，老师工作台显示“同芯教师助手”。保留其他机构的独立品牌、业务页标题、分享和正式机构名称，核验切换机构及 45 秒刷新。
+
+MODIFY apps/mini-program-taro/src/community/panel.tsx、apps/mini-program-taro/test/action-styles.test.mjs。DevTools 实测管理员社区概览上的搜索框与固定导航重叠 2px。搜索移到顶部校区选择下方，保留固定底栏功能及编辑表单时防遮挡规则。在编译包重新测量输入框、选择器与按钮位置。
+
+MODIFY apps/api/src/modules/licensing/store.ts、apps/api/src/nest/prisma-managed-account-editor.ts、apps/api/test/managed-account-edit.integration.test.ts、apps/api/test/organization-licensing-http.test.ts、packages/brand-assets/website-licensing-proxy.ts、tests/e2e/organization-licensing-web.test.mjs、apps/mini-program-taro/src/pages/organization/index.tsx、apps/mini-program-taro/test/organization-pages.test.mjs。负责人确认甲机构原登录继续可用，乙机构恢复后从甲切回乙也需重新登录。选择时核对该用户目标机构最近的停用、移除或恢复记录与登录时间，只对目标机构提示重新登录，保留原机构。校区编辑时补齐未选机构的旧会话回收。复用既有表和索引，不新增迁移、不改生产权限。以两个机构、多个设备、无选中机构、停用、调校、恢复、重登和两端错误回执验收。
+
+MODIFY apps/api/test/organization-licensing.test.ts、tests/e2e/user-web-next-staff-monthly-invite.spec.mjs。以受限运行角色检验恢复后的旧登录与新登录，不扩大数据库读取权限。月报测试等工作进度加载后再进页，保留网络错误断言，快速切换另测。
+
+CREATE apps/mini-program-taro/dist-qa20-final-mini/。按本轮变更生成 1.0.27 本地候选，校验与隔离模拟包的区别并单独核验，保留原包。
+
+MODIFY scripts/local-release-preflight.test.mjs。发布检查已收集 63 个小程序测试文件，补上旧清单漏计的 staff-sync.test.mjs，明确检查角色首页、机构切换和家长绑定。
+
+MODIFY apps/api/src/modules/pickup/prisma-pickup-exception.service.ts、apps/api/test/prisma-pickup-exception.integration.test.ts。隔离 PostgreSQL 四路同时上报同一接送异常，部分冲突以 P2010 封装而未映射 409。复用已有冲突识别，测试保留其他数据库错误、仅成功一次及离校凭据不变。
+
+MODIFY apps/mini-program-taro/test/organization-access.test.mjs。验证小程序真实会话在切换被拒后重读原机构、丢弃过期请求、只给原机构发送后续业务请求，重新登录后才进入恢复的机构。
+
+MODIFY apps/user-web/src/local-synthetic/parent-fees-invite-client.ts、apps/user-web/src/local-synthetic/parent-fees-invite-client.test.ts。邀请家长费用页面在已审核后沿用旧演示提示，误称合成关系、只读。改为说明已更新及提交后仍需机构核对收款，保留独立演示流程和所有数据校验。
+
+**本地复核结果（2026-12-20）**
+
+- 依负责人确认，乙机构成员停用或移除时撤除已选乙和未选机构的旧会话。乙恢复后，原设备需重登，从甲切回乙也需重登，已选甲的会话仍能使用甲。隔离库受限角色、三个浏览器会话、网页与小程序切换提示和后续请求均已复测。校区或权限变更若更新目标成员版本，也可能要求重登。另修复老师工作台返回时的校区误报、接送异常并发错误、家长绑定和费用误导文案、管理员搜索框与底栏交叠。小程序首页与家长首页显示「同芯智慧学园」，教师首页显示「同芯教师助手」，老师账号页取消切换机构按钮。
+- 本轮 15 项本地检查分组执行，退出码均为 0。用户端 65、管理端 21 项浏览器检查通过。临时 PostgreSQL 的 54 组 187 项均通过，包括普通接口运行时需数据库的 14 项。另完成七个模拟账号流程及 108 项导航检查。99 组网页角色与页面组合在四种宽度下共测量 396 次，家长电话框与保存按钮间隔均为 16 像素，另复测底部和顶部浮动控件各 60 次。线上仅匿名只读核对 89 条路由、173 份文件、9 项公开接口和 6 项访客限制。
+- 小程序本地测试 471 项通过。模拟器与 iPhone 的隔离模拟账号包各覆盖 49 页、61 次访问、145 个输入或选择控件及 363 个按钮。留存包与开发者工具副本的 226 份候选文件逐项一致，模拟器与 iPhone 另复核首页及四个公开页面、四角和轮播。60 张图片仅逐一核对线上响应头。未用真实身份办理业务，未查真实学生资料，未连接生产数据库。
+- 额外检查仍有历史失败，涉及旧依赖及路径、原生小程序旧页面、旧导航脚本和全仓代码规范。现行导航另行复测，通过项未抵销旧脚本失败。本轮 38 个代码和测试文件未新增规范问题。完整记录见本地 artifacts/qa20/report.html 和 artifacts/qa20/evidence.json，清单列出命令、文件和 146 份证据的摘要。报告已在 320、390、768、1365 像素宽度下复核全部展开的 310 行内容。
+- 本轮未推送、未部署、未上传或提审。1.0.27 继续保留在 artifacts/qa20/mini/Tongxin-1.0.27/，文件清单 SHA-256 为 1f977f95e170cda302db2ef3644e05b9ca4ddbed3934b57d1f9634159b6d6298。待确认 1.0.26 通过审核后再按发布条件处理。报告 SHA-256 为 2b3b09c10fb6fb83d683e8c3726559e51f522b8f18615a6ba50b13575cbd881d，验证清单 SHA-256 为 80d8b1b5e62a2d2faccdff3250bf3b496f6a2be1fcf79264e8efb6d0d8a149b3。
+
 ### TX-LINK-ROUND · 家长绑定上线与小程序相框复测
 
 基线 d5c0bbbd4e30d14f590212a02ef947a6424f239c。复现照片上角错误，将圆角限定在播放窗口，验证轮播与登录隔离。核对 15 项本地验证、同包开发者工具与 iPhone 复测，按负责人指示推送指定分支并向既有网站发布家长绑定修复。发布后检查页面、资源与接口，家长流程仅使用隔离模拟数据。不读生产库，不改权限或网关。1.0.27 本地留存，1.0.26 通过前不上传、不送审。

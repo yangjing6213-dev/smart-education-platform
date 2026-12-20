@@ -55,7 +55,7 @@ test("parent consent page keeps grant unavailable until a guardian binding is ap
     policies: [],
     consents: [],
     privacyRequests: [],
-    message: "关系申请已提交，等待老师审核。",
+    message: "关系申请已提交，等待机构审核。",
   });
 
   assert.match(html, /关系申请已提交/u);
@@ -157,6 +157,7 @@ test("released invitation relationship can be reapplied and the newest pending a
 
   assert.equal(client.snapshot.status, "READY");
   assert.equal(client.snapshot.bindingStatus, "PENDING");
+  assert.match(client.snapshot.message, /等待机构审核/u);
   assert.equal(client.snapshot.relationship, null);
   assert.ok(calls.some((call) => call.method === "POST" && call.url.endsWith("/applications")));
   assert.equal(

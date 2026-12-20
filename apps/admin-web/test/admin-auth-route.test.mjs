@@ -508,7 +508,7 @@ test("invite proxy permits only scoped care-record review and returns a minimal 
           method: init?.method,
           authorization: new Headers(init?.headers).get("authorization"),
         });
-        if (String(input).endsWith("/staff/care-records"))
+        if (String(input).endsWith("/staff/care-records?format=care-v2"))
           return Response.json({
             data: [
               {

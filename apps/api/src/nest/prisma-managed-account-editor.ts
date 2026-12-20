@@ -86,7 +86,14 @@ export class PrismaManagedAccountEditor {
           await tx.$executeRaw`INSERT INTO campus_staff_profiles(tenant_id,campus_id,actor_id,private_payload,version) VALUES(${input.scope.tenant_id}::uuid,${input.campus_id}::uuid,${input.target_actor_id}::uuid,${encrypted},1) ON CONFLICT(tenant_id,campus_id,actor_id) DO UPDATE SET private_payload=EXCLUDED.private_payload,version=campus_staff_profiles.version+1,updated_at=now()`;
         }
         if (input.display_name !== detail.display_name) await tx.inviteAuthAccount.update({ where: { userId: input.target_actor_id }, data: { displayName: input.display_name } });
-        await tx.inviteAuthSession.deleteMany({ where: { userId: input.target_actor_id, ...(sharedAccount ? {selectedTenantId:input.scope.tenant_id} : {}) } });
+        await tx.inviteAuthSession.deleteMany({
+          where: {
+            userId: input.target_actor_id,
+            ...(sharedAccount ? {
+              OR: [{ selectedTenantId: input.scope.tenant_id }, { selectedTenantId: null }],
+            } : {}),
+          },
+        });
         await audit();
         return { result: { ok: true }, receipt: { updated: true, actor_id: input.target_actor_id, campus_id: input.campus_id, sessions_revoked: true } };
       }, { isolationLevel: "Serializable", maxWait: 4000, timeout: 15000 });

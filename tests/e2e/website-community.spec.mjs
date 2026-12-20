@@ -298,7 +298,7 @@ test(
         "/web/visitor/contact",
       ]) {
         await publicPage.goto(origin + path);
-        const hero = publicPage.locator(".public-vertical-hero").first();
+        const hero = publicPage.locator(path === "/web/visitor/day-flow" ? ".day-journal" : ".public-vertical-hero").first();
         heights.push(Math.round((await hero.boundingBox()).height));
         const overflow = await publicPage.evaluate(
           () => document.documentElement.scrollWidth > innerWidth + 1,

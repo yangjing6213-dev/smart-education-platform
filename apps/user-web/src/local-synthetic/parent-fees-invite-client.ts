@@ -133,7 +133,7 @@ export class ParentFeesInviteClient {
       bindingStatus,
       documents,
       ledger,
-      message: "仅显示当前已审核合成关系内的只读资料；不代表真实收付款。",
+      message: "仅显示已通过绑定审核的孩子的费用资料。提交付款确认后，仍需机构核对收款。",
     };
   }
 

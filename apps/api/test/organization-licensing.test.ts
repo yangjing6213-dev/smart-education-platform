@@ -393,6 +393,20 @@ test(
         await rejects(store.select(actor, session, b.id), "FORBIDDEN");
         await store.select(actor, session, a.id);
         assert.equal(await store.getSelection(actor, session), a.id);
+        // The restricted application role may read memberships, not private audit history.
+        for (const status of ["SUSPENDED", "ACTIVE"] as const) {
+          await db.membership.updateMany({
+            where: { tenantId: a.id, userId: actor },
+            data: { status, version: { increment: 1 } },
+          });
+        }
+        await rejects(store.select(actor, session, a.id), "ORGANIZATION_RELOGIN_REQUIRED");
+        const fresh = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+        await db.inviteAuthSession.create({
+          data: { tokenHash: fresh, userId: actor, expiresAt: new Date(Date.now() + 3600000) },
+        });
+        await store.select(actor, fresh, a.id);
+        assert.equal(await store.getSelection(actor, fresh), a.id);
         const [ma] = await db.membership.findMany({
           where: { tenantId: a.id, userId: actor, status: "ACTIVE" },
         });

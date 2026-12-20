@@ -30,6 +30,9 @@ test("persisted account editor changes campus/classes atomically, revokes old se
   let app: Awaited<ReturnType<typeof createApiApp>> | undefined;
   try {
     await db.tenant.create({ data: { id: tenant, name: "虚构账号编辑验收机构", slug: "account-edit-" + stamp, status: "ACTIVE" } });
+    await db.organizationLicense.create({
+      data: { tenantId: tenant, startsAt: new Date(Date.now() - 3600000), endsAt: new Date(Date.now() + 86400000), features: ["core", "fees"] },
+    });
     await db.campus.createMany({ data: campuses.map((id, i) => ({ id, tenantId: tenant, name: ["四小校区", "滨海校区", "八小校区", "五小校区", "后港校区"][i]!, status: "ACTIVE" })) });
     const configs: InviteAccountConfiguration[] = [];
     for (const [id, role, ids, label] of [[admin, "INSTITUTION_ADMIN", campuses, "admin"], [teacher, "STAFF", [campuses[0]!], "teacher"], [limited, "INSTITUTION_ADMIN", [campuses[0]!], "limited"], [parent, "GUARDIAN", [campuses[0]!], "parent"], [adminTarget, "INSTITUTION_ADMIN", [campuses[0]!], "other-admin"]] as const) {
@@ -63,6 +66,13 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     assert.equal((await request("GET", "/me", undefined, teacher)).status, 401); await login(teacher);
     assert.equal((await request("PATCH", target, input)).status, 409);
     const current = parseManagedAccountEditDetail((await request("GET", target)).body.data); assert(current); assert.deepEqual(current.class_refs, input.class_refs);
+    // Even a former membership makes this a shared account. An unselected login
+    // must not automatically inherit the new campus when only one org is active.
+    const otherTenant = randomUUID(), otherCampus = randomUUID(), otherParentMember = randomUUID();
+    await db.tenant.create({ data: { id: otherTenant, name: "模拟其他机构", slug: "other-" + stamp, status: "ACTIVE" } });
+    await db.campus.create({ data: { tenantId: otherTenant, id: otherCampus, name: "模拟外校", status: "ACTIVE" } });
+    await db.membership.create({ data: { tenantId: otherTenant, id: randomUUID(), userId: teacher, role: "STAFF", status: "REVOKED" } });
+    assert.ok(await db.inviteAuthSession.count({ where: { userId: teacher, selectedTenantId: null } }));
     const moved = await request("PATCH", target, { ...input, revision: current.revision, campus_id: campuses[1], class_refs: classes[1] }); assert.equal(moved.status, 200);
     assert.equal((await request("GET", "/me", undefined, teacher)).status, 401); await login(teacher);
     assert.equal((await request("GET", "/staff/directory", undefined, teacher)).status, 403); assert.equal((await request("GET", "/staff/directory", undefined, teacher, campuses[1]!)).status, 200);
@@ -94,6 +104,9 @@ test("persisted account editor changes campus/classes atomically, revokes old se
       const staff = parseDirectoryPayload(response.body.data)?.staff.find((member) => member.actor_id === teacher);
       assert(staff);
       const { actor_id, account_status, name, ...input } = staff;
+      assert.equal(actor_id, teacher);
+      assert.equal(account_status, "ACTIVE");
+      assert.equal(name, current.display_name);
       return input;
     };
     const oldClass = await listClass();
@@ -114,12 +127,27 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     assert.equal((await request("GET", "/staff/directory", undefined, teacher, campusB)).status, 200);
 
     const otherMember = randomUUID();
-    await db.membership.create({ data: { tenantId: tenant, id: otherMember, userId: teacher, role: "STAFF", status: "SUSPENDED" } });
-    await db.membershipCampus.create({ data: { tenantId: tenant, membershipId: otherMember, campusId: campuses[0]! } });
+    await assert.rejects(
+      db.membership.create({ data: { tenantId: tenant, id: otherMember, userId: teacher, role: "STAFF", status: "SUSPENDED" } }),
+      { code: "P2002" },
+    );
     const statusPath = "/identity/managed-accounts/" + teacher + "/status?tenant_id=" + tenant;
-    assert.equal((await request("PATCH", statusPath, { status: "REVOKED" }, admin, campusB)).status, 409);
+    const selfPath = "/identity/managed-accounts/" + admin + "/status?tenant_id=" + tenant;
+    assert.equal((await request("PATCH", selfPath, { status: "REVOKED" }, admin, campusB)).status, 409);
+    assert.equal((await request("PATCH", statusPath, { status: "REVOKED" }, limited)).status, 403);
     assert.equal((await request("GET", "/staff/directory", undefined, teacher, campusB)).status, 200);
-    await db.membership.update({ where: { tenantId_id: { tenantId: tenant, id: otherMember } }, data: { status: "REVOKED" } });
+    // A restored membership must not reactivate another device's old login.
+    const teacherDevice = await login(teacher);
+    const teacherWeb = await login(teacher);
+    assert.equal((await request("PATCH", statusPath, { status: "SUSPENDED" }, admin, campusB)).status, 200);
+    assert.equal((await request("GET", "/me", undefined, teacher)).status, 401);
+    assert.equal((await request("PATCH", statusPath, { status: "ACTIVE" }, admin, campusB)).status, 200);
+    for (const stale of [teacherDevice, teacherWeb]) {
+      tokens.set(teacher, stale);
+      assert.equal((await request("GET", "/staff/directory", undefined, teacher, campusB)).status, 401);
+    }
+    await login(teacher);
+    assert.equal((await request("GET", "/staff/directory", undefined, teacher, campusB)).status, 200);
     assert.equal((await request("PATCH", statusPath, { status: "REVOKED" }, admin, campusB)).status, 200);
     assert.equal((await request("GET", "/me", undefined, teacher)).status, 401);
     assert.deepEqual(await db.attendanceRecord.findUnique({ where: { tenantId_campusId_id: { tenantId: tenant, campusId: campuses[0]!, id: history.id } } }), history);
@@ -199,6 +227,23 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     assert.deepEqual((await db.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count FROM fee_ledger_entries WHERE tenant_id=${tenant}::uuid AND entry_type='PAYMENT'`)[0], { count: 0 });
     assert.equal((await request("POST", "/admin/fees/" + document.id + "/revoke", { expected_version: 1 })).status, 200);
     assert.equal((await request("GET", codePath, undefined, parent)).status, 404);
+
+    // An explicit selection in a different organization survives the status changes.
+    await db.membership.create({ data: { tenantId: otherTenant, id: otherParentMember, userId: parent, role: "GUARDIAN", status: "ACTIVE" } });
+    await db.membershipCampus.create({ data: { tenantId: otherTenant, membershipId: otherParentMember, campusId: otherCampus } });
+    const parentStatus = "/identity/managed-accounts/" + parent + "/status?tenant_id=" + tenant;
+    const device = (selectedTenantId: string | null) => ({
+      tokenHash: randomBytes(32).toString("hex"), selectedTenantId, userId: parent, expiresAt: new Date(Date.now() + 3600000),
+    });
+    const otherDevice = device(otherTenant);
+    await db.inviteAuthSession.createMany({ data: [device(tenant), device(null), otherDevice] });
+    for (const status of ["SUSPENDED", "ACTIVE", "REVOKED"] as const) {
+      if (status !== "SUSPENDED") await db.inviteAuthSession.createMany({ data: [device(null), device(tenant)] });
+      assert.equal((await request("PATCH", parentStatus, { status })).status, 200);
+      assert.equal((await request("GET", "/me", undefined, parent)).status, 401);
+      assert.equal(await db.inviteAuthSession.count({ where: { userId: parent } }), 1);
+      assert.equal(await db.inviteAuthSession.count({ where: { tokenHash: otherDevice.tokenHash, selectedTenantId: otherTenant } }), 1);
+    }
 
     const keyStillValid = await readFile(key); assert(keyStillValid.length > 0);
   } finally {

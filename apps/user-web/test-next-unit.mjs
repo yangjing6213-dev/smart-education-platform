@@ -29,7 +29,7 @@ await build({
   platform: "node",
   format: "esm",
   packages: "external",
-  alias: { "next/navigation": "next/navigation.js" },
+  alias: { "next/navigation": "next/navigation.js", "next/link": "next/link.js" },
   jsx: "automatic",
   sourcemap: "inline",
 });

@@ -831,14 +831,14 @@ test(
       const ambiguousMembershipId = randomUUID();
       const mainStaff = scopes.find(({ key }) => key === "main");
       assert.ok(mainStaff);
-      await prisma.membership.create({
-        data: {
-          id: ambiguousMembershipId,
-          tenantId: tenantOne,
-          userId: mainStaff.actorId,
-          status: "ACTIVE",
-        },
+      const newMembership = { id: ambiguousMembershipId, tenantId: tenantOne, userId: mainStaff.actorId, status: "ACTIVE" as const };
+      await assert.rejects(prisma.membership.create({ data: newMembership }), { code: "P2002" });
+      // The old session still references campus one after a transfer.
+      await prisma.membership.update({
+        where: { tenantId_id: { tenantId: tenantOne, id: mainStaff.membershipId } },
+        data: { status: "REVOKED" },
       });
+      await prisma.membership.create({ data: newMembership });
       await prisma.membershipCampus.create({
         data: { tenantId: tenantOne, campusId: campusTwo, membershipId: ambiguousMembershipId },
       });

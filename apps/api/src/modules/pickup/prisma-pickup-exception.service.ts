@@ -6,6 +6,7 @@ import {
 } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { campusClassWhere, resolveCampusClassAccess } from "../access/campus-class-access.js";
+import { knownDbConflict } from "../transaction-conflict.js";
 
 export const PICKUP_EXCEPTION_OPERATIONS = Symbol("PICKUP_EXCEPTION_OPERATIONS");
 export type PickupExceptionContext = {
@@ -120,19 +121,7 @@ export class PrismaPickupExceptionService {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
-      const adapterConflict =
-        error instanceof Error &&
-        error.name === "DriverAdapterError" &&
-        typeof error.cause === "object" &&
-        error.cause !== null &&
-        "kind" in error.cause &&
-        error.cause.kind === "TransactionWriteConflict";
-      if (
-        adapterConflict ||
-        (error instanceof Prisma.PrismaClientKnownRequestError &&
-          ["P2034", "P2002"].includes(error.code))
-      )
-        throw conflict();
+      if (knownDbConflict(error)) throw conflict();
       throw error;
     }
   }
