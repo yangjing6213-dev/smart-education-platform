@@ -1,3 +1,17 @@
+### TX-STAFF-126 追加 · 保留标志内的黄色图案
+
+MODIFY apps/mini-program-taro/test/home-header-navigation.test.mjs，检查相框白色和黄色两层均为装饰，均不能触发跳页。
+
+MODIFY apps/mini-program-taro/src/pages/visitor/home/index.tsx、apps/mini-program-taro/src/pages/visitor/home/index.css、apps/mini-program-taro/test/visitor-day-flow.test.mjs。沿用原始 LOGO，在相框内保留黄色图案，标志向左上略移，右侧白字、绿底、其他位置品牌图及业务保持不变。CREATE 本地 artifacts/tx-staff-126r5/、apps/mini-program-taro/dist-tx-staff-126{r5,v5}-mini/。1.0.26 仅提审最新包，同包核对模拟器与 iPhone，R4 仅作对照。
+
+### TX-STAFF-126 追加 · 白色标志和标语
+
+MODIFY apps/mini-program-taro/src/pages/visitor/home/index.css、apps/mini-program-taro/test/visitor-day-flow.test.mjs。仅将相框的标志与右侧两行字改成白色，保留标志内的镂空、上下同绿及其他位置现有标志，随工作台高度修正一起验证并打包 1.0.26。
+
+### TX-STAFF-126 复测 · 工作台按钮高度
+
+MODIFY apps/mini-program-taro/src/pages/staff/workbench/index.css、apps/mini-program-taro/test/staff-sync.test.mjs，移除首页返回和刷新按钮对通用高度的覆盖。CREATE 本地 artifacts/tx-staff-126r4/、apps/mini-program-taro/dist-tx-staff-126{r4,v4}-mini/。验证四档宽度、重跑 Mini 三项与同包设备检查，复用相同网站与服务端结果。
+
 ### TX-STAFF-126 追加 · 相框同色
 
 修改 apps/mini-program-taro/src/pages/visitor/home/index.css 和 apps/mini-program-taro/test/visitor-day-flow.test.mjs。顶部与绿色底边共用底色，提升标志和标语对比度。CREATE 本地 artifacts/tx-staff-126r3/、apps/mini-program-taro/dist-tx-staff-126{r3,v3}-mini/。复用无变更的网站、接口验证，重新执行 Mini 三项、开发者工具与真机核验后提审。

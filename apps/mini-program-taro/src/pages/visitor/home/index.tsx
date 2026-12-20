@@ -140,7 +140,10 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
       <View className="day-screen">
         <View className="day-album-body">
           <View className="day-album-header" aria-hidden>
-            <Image className="day-album-logo" src={brandLogo} mode="aspectFit" />
+            <View className="day-album-mark">
+              <Image className="day-album-logo" src={brandLogo} mode="aspectFit" />
+              <Image className="day-album-accent" src={brandLogo} mode="aspectFit" />
+            </View>
             <View className="day-album-tagline">
               <Text>让我们的孩子 HAPPY GO ON</Text>
               <Text>享受好的环境优质的教育</Text>

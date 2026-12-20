@@ -24,12 +24,10 @@
   width: auto;
   max-width: 100%;
   min-width: 104rpx;
-  min-height: 104rpx;
   height: auto;
   flex: 0 0 auto;
   margin: 0;
-  padding: 16rpx 22rpx;
-  line-height: 1.45;
+  padding: 7rpx 22rpx;
 }
 
 .staff-title,
@@ -99,7 +97,6 @@
   display: flex;
   width: 104rpx;
   min-width: 104rpx;
-  min-height: 104rpx;
   height: auto;
   flex: 0 0 104rpx;
   align-items: center;

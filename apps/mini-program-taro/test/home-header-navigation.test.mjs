@@ -261,10 +261,12 @@ test("the school sign sits inside the welcome scene and taps only relaunch home"
   assert(scene);
   assert.deepEqual(p.within(scene, "Image"), [p.findClass("day-welcome"), p.findClass("brand-logo")]);
   const logos = p.within(p.tree, "Image").filter(i => i.props.src === "brand-logo.png");
-  assert.deepEqual(logos, [p.findClass("brand-logo"), p.findClass("day-album-logo")]);
+  const mark = [p.findClass("day-album-logo"), p.findClass("day-album-accent")];
+  assert.deepEqual(p.within(p.findClass("day-album-mark"), "Image"), mark);
+  assert.deepEqual(logos, [p.findClass("brand-logo"), ...mark]);
   assert.ok(p.findClass("day-album-header").props["aria-hidden"]);
   assert.ok(p.findClass("day-album-footer").props["aria-hidden"]);
-  await p.click(p.findClass("day-album-logo"));
+  for (const layer of mark) await p.click(layer);
   assert.deepEqual(p.routes, []);
   await p.click(p.findClass("brand-logo"));
   assert.deepEqual(p.routes, [{ method: "reLaunch", url: "/pages/visitor/home/index" }]);

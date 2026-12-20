@@ -64,5 +64,7 @@ test("老师子页只有返回工作台，搜索和按钮按统一尺寸排列",
   assert.doesNotMatch(await src("pages/auth/login/index.tsx"), /我的机构与授权/);
   assert.match(await src("directory/people-search.css"), /flex: 0 0 136rpx/);
   assert.match(await src("app.css"), /staff-surface button[^{]*\{[^}]*min-height: 96rpx/);
+  const workbench = await src("pages/staff/workbench/index.css");
+  assert.doesNotMatch(workbench, /\.staff-(?:home|refresh)-button[^{]*\{[^}]*min-height:\s*104rpx/);
   assert.doesNotMatch(await src("pages/staff/monthly/index.tsx"), /"刷新"/);
 });

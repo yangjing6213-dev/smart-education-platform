@@ -28,8 +28,16 @@ test("照片窗口保留四角，标题和卡通图案在窗口之外，不盖�
   const box = name => style.split(name + " {")[1]?.split("}")[0] || "";
   assert.match(box(".day-screen"), /background:\s*#9dc342/u);
   assert.doesNotMatch(box(".day-album-body") + box(".day-album-header"), /background/);
-  assert.match(box(".day-album-header"), /color:\s*#123e31/);
-  assert.match(box(".day-album-logo"), /filter:\s*brightness\(/);
+  assert.match(box(".day-album-header"), /color:\s*#fff/);
+  assert.match(box(".day-album-logo"), /filter:\s*grayscale\(1\) invert\(1\) brightness\(6\)/);
+  assert.match(box(".day-album-logo"), /mix-blend-mode:\s*screen/);
+  const home = await read("../src/pages/visitor/home/index.tsx");
+  assert.match(home, /day-album-mark[\s\S]*?className="day-album-logo" src=\{brandLogo\}[\s\S]*?className="day-album-accent" src=\{brandLogo\}/);
+  assert.match(box(".day-album-mark"), /left:\s*-8rpx/);
+  assert.match(box(".day-album-mark"), /top:\s*-4rpx/);
+  const accent = box("\n.day-album-accent");
+  assert.match(accent, /clip-path:\s*polygon\(/);
+  assert.doesNotMatch(accent, /filter|blend-mode/);
   assert.match(box(".day-window"), /position:\s*relative/u);
   assert.match(box(".day-window"), /height:\s*0;/u);
   const window = box(".day-album, .day-failure");

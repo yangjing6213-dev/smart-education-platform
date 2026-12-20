@@ -186,19 +186,45 @@
   overflow: hidden;
 }
 .day-album-header {
-  color: #123e31;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 24rpx;
 }
-.day-album-logo {
-  filter: brightness(0.32) hue-rotate(58deg);
-  display: block;
+.day-album-mark {
+  position: relative;
+  left: -8rpx;
+  top: -4rpx;
   width: 42%;
   height: 68rpx;
 }
+.day-album-logo, .day-album-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: 230.48rpx;
+  height: 68rpx;
+}
+.day-album-logo {
+  /* Screen the white details out of the original mark so its cutouts stay green. */
+  filter: grayscale(1) invert(1) brightness(6);
+  mix-blend-mode: screen;
+}
+.day-album-accent {
+  /* Preserve just the yellow detail from the original 766 × 226 logo. */
+  clip-path: polygon(
+    24.02% 59.12%, 24.67% 59.12%, 25.23% 60.04%, 25.78% 62.83%,
+    25.78% 65.49%, 25.35% 68.27%, 24.48% 71.73%, 23.63% 73.58%,
+    22.06% 73.58%, 21.34% 71.68%, 21.34% 68.58%, 21.54% 67.48%,
+    22.32% 67.48%, 22.98% 65.27%, 23.24% 62.39%, 23.50% 60.88%
+  );
+  pointer-events: none;
+}
 .day-album-tagline {
+  text-shadow: 0 1rpx 3rpx rgba(18, 62, 49, 0.55);
   font-size: 19rpx;
   line-height: 1.4;
   font-weight: 600;
