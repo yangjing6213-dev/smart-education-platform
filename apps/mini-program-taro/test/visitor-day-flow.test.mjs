@@ -23,7 +23,7 @@ test("visitor home links to a registered Taro day-flow page", async () => {
   assert.ok(home.includes('go("/pages/visitor/day-flow/index" + campusQuery)'));
 });
 
-test("照片窗口保留四角，标题和卡通图案在窗口之外，不盖图或留白", async () => {
+test("照片窗口四角统一圆角，标题和卡通图案在窗口之外，不盖图或留白", async () => {
   const style = await read("../src/pages/visitor/home/index.css");
   const box = name => style.split(name + " {")[1]?.split("}")[0] || "";
   assert.match(box(".day-screen"), /background:\s*#9dc342/u);
@@ -40,11 +40,15 @@ test("照片窗口保留四角，标题和卡通图案在窗口之外，不盖�
   assert.doesNotMatch(accent, /filter|blend-mode/);
   assert.match(box(".day-window"), /position:\s*relative/u);
   assert.match(box(".day-window"), /height:\s*0;/u);
+  assert.match(box(".day-window"), /border-radius:\s*13rpx;/u);
+  assert.match(box(".day-window"), /overflow:\s*hidden;/u);
   const window = box(".day-album, .day-failure");
+  assert.match(window, /border-radius:\s*inherit;/u);
+  assert.doesNotMatch(box(".day-album-photo"), /border-radius/u);
   assert.match(window, /position:\s*absolute/u);
   for (const rule of ["left: 0;", "width: 100%;", "top: 0;", "height: 100%;"]) assert.ok(window.includes(rule));
   for (const region of [window,box(".day-window"),box(".day-album-photo")]) {
-    assert.doesNotMatch(region, /border-radius|clip-path|#fff\b|white|scale\(/u);
+    assert.doesNotMatch(region, /clip-path|#fff\b|white|scale\(/u);
   }
   assert.match(box(".day-album-photo"), /height:\s*100%/u);
   assert.match(box(".day-album-frame"), /clip-path:\s*polygon\(/u);

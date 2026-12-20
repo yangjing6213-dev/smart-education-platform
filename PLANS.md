@@ -1,3 +1,9 @@
+### TX-LINK-ROUND · 家长绑定上线与小程序相框复测
+
+基线 d5c0bbbd4e30d14f590212a02ef947a6424f239c。复现照片上角错误，将圆角限定在播放窗口，验证轮播与登录隔离。核对 15 项本地验证、同包开发者工具与 iPhone 复测，按负责人指示推送指定分支并向既有网站发布家长绑定修复。发布后检查页面、资源与接口，家长流程仅使用隔离模拟数据。不读生产库，不改权限或网关。1.0.27 本地留存，1.0.26 通过前不上传、不送审。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/pages/visitor/home/index.css、apps/mini-program-taro/test/visitor-day-flow.test.mjs。CREATE 仅本地 artifacts/tx-link-round/ 下的构建与复核工具、产物及回执，apps/mini-program-taro/dist-tx-link-round-mini/。回退仅限本轮写集和部署前网站版本。
+
 ### TX-PARENT-LINK · 家长查看已绑定学生
 
 基线 b362f6bc8e766f585a5433fc5aa66a67990d82f0，上一轮表单修复已核对指定远端。本轮按负责人反馈，修复网站和小程序已有绑定但无新邀请时的展示，单独验证新申请、已解除和数据不一致时的边界。先模拟复现，再修改并跑类型检查、客户端测试、浏览器回归和隔离构建。只使用合成数据与现有授权查询，不接入真实账号、学生或数据库，不改服务权限。小程序 1.0.27 仅本地留存，1.0.26 通过之前不得上传或提审。
