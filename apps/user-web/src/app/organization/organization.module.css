@@ -136,6 +136,11 @@
   gap: 0.25rem;
   margin: 0.4rem 0;
 }
+.page fieldset > :is(label, .grid) + button,
+.panel fieldset > :is(label, .grid) + button,
+.confirm > label + button {
+  margin-block-start: 0.6rem;
+}
 .page fieldset,
 .panel fieldset {
   border: 0;

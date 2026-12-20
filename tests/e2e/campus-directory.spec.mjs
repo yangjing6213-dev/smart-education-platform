@@ -1,4 +1,4 @@
-/* global document,innerWidth */
+/* global document,innerWidth,performance */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
@@ -252,8 +252,48 @@ test(
     const contact = parent
       .getByRole("heading", { name: "我的联系电话", exact: true })
       .locator("..");
-    await contact.getByLabel("联系电话", { exact: true }).fill("00000000001");
-    await contact.getByRole("button", { name: "保存联系电话", exact: true }).click();
+    const phoneInput = contact.getByLabel("联系电话", { exact: true });
+    const savePhone = contact.getByRole("button", { name: "保存联系电话", exact: true });
+    async function checkStackedControls(page, input) {
+      const viewport = page.viewportSize();
+      for (const width of [320, 390, 768, 1365]) {
+        await page.setViewportSize({ width, height: 900 });
+        await input.focus();
+        // Measure in one frame so scrolling cannot shift one rectangle between reads.
+        const { gap, inside } = await input.evaluate((field) => {
+          const bounds = field.form.getBoundingClientRect();
+          const box = field.getBoundingClientRect();
+          const button = field.form.querySelector("button").getBoundingClientRect();
+          return {
+            gap: button.top - box.bottom,
+            inside: [box, button].every(
+              (r) => r.width > 0 && r.height > 0 && r.left >= bounds.left && r.right <= bounds.right + 1,
+            ),
+          };
+        });
+        assert.ok(gap >= 12, "输入框与按钮间距不足 " + width + "px，实测 " + gap + "px");
+        assert.ok(inside);
+      }
+      await page.setViewportSize(viewport);
+    }
+    await checkStackedControls(parent, phoneInput);
+    const originalSize = parent.viewportSize();
+    await parent.setViewportSize({ width: 390, height: 660 });
+    const clearance = await phoneInput.evaluate((input) => {
+      const inbox = document.querySelector(".website-inbox-trigger");
+      input.blur();
+      const top = inbox.getBoundingClientRect().top;
+      const gap = () => top - input.getBoundingClientRect().bottom;
+      document.defaultView.scrollBy({ top: -gap() - 12, behavior: "instant" });
+      const before = gap();
+      input.focus();
+      return { before, after: gap(), focused: document.activeElement === input };
+    });
+    assert.ok(clearance.before < 0, "测试需要先将联系电话滚动到站内信息下方");
+    assert.ok(clearance.focused && clearance.after >= 8, "站内信息不能挡住正在输入的联系电话");
+    await parent.setViewportSize(originalSize);
+    await phoneInput.fill("00000000001");
+    await savePhone.click();
     await parent.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
     await login(teacher, "directory.teacher");
     await teacher.setViewportSize({ width: 1365, height: 850 });
@@ -430,6 +470,12 @@ test(
     for (const href of expected.filter(url => url !== "/web/staff/workbench")) {
       await menu.locator('a[href="' + href + '"]').click();
       await teacher.waitForURL(origin + href);
+      if (href === "/web/staff/learning") {
+        const date = teacher.getByLabel("学习跟进日期", { exact: true });
+        const refresh = teacher.getByRole("button", { name: "刷新学习跟进", exact: true });
+        await refresh.waitFor();
+        await checkStackedControls(teacher, date);
+      }
       await menu.locator('a[aria-current="page"][href="' + href + '"]').waitFor();
       assert.deepEqual(await menu.locator("a").evaluateAll(links => links.map(link => link.pathname)), expected, href);
       assert.equal(await teacher.locator("main").evaluate(main => {
@@ -454,6 +500,10 @@ test(
         await admin.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
         false,
       );
+      const people = admin.getByRole("search", { name: "搜索校区人员" });
+      const query = await people.getByRole("searchbox").boundingBox();
+      const submit = await people.getByRole("button").boundingBox();
+      assert.ok(query && submit && submit.x - (query.x + query.width) >= 10);
       await admin.screenshot({ path: resolve(out, "admin-" + width + ".png"), fullPage: true });
     }
     assert.deepEqual(errors, []);

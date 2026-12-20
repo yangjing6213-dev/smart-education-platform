@@ -6,6 +6,7 @@ import {
   type LearningReviewStudent,
 } from "../../../../../../../packages/contracts/src/learning-review";
 import styles from "../../parent/binding/parent-binding-panel.module.css";
+import dailyStyles from "../daily/staff-daily.module.css";
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
@@ -116,12 +117,13 @@ export function LearningReviewPanel() {
   return (
     <section className={styles.panel} aria-label="老师学习跟进">
       <form
+        className={styles.section}
         onSubmit={(e) => {
           e.preventDefault();
           void load(date);
         }}
       >
-        <label>
+        <label className={dailyStyles.field}>
           统计日期（北京时间）
           <input
             aria-label="学习跟进日期"
@@ -170,13 +172,15 @@ export function LearningReviewPanel() {
           {s.publishedAt ? (
             <p>已人工复核并发布 · {new Date(s.publishedAt).toLocaleString("zh-CN")}</p>
           ) : s.canPublish ? (
-            <form key={s.sourceFingerprint}
+            <form
+              className={styles.section}
+              key={s.sourceFingerprint}
               onSubmit={(e) => {
                 e.preventDefault();
                 void publish(s);
               }}
             >
-              <label>
+              <label className={styles.confirmation}>
                 <input type="checkbox" required disabled={busy} />
                 我已核对以上情况，同意将本日摘要提供给已批准绑定的家长
               </label>

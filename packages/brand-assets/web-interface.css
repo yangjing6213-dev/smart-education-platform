@@ -384,6 +384,7 @@ body[data-tongxin-web]:not(:has(.site-footer, .admin-layout, #welcome-title)) {
 .directory-person summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .directory-form fieldset{border:0;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
 .directory-form label{display:grid;gap:8px;font-size:15px;min-width:0}
+.directory-form > label + button[type=submit]{margin-block-start:16px}
 .directory-form button[type=submit],.directory-contact-fields{grid-column:1/-1}
 .directory-contact-fields{padding:12px;border:1px solid #d9e3ce;border-radius:var(--tongxin-card-radius)}
 .directory-contact-row{display:grid;gap:12px;margin-block:16px}

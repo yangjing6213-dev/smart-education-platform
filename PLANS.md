@@ -1,3 +1,17 @@
+### TX-WEB-FORM-GAP · 网页表单间距
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、packages/brand-assets/web-interface.css、tests/e2e/campus-directory.spec.mjs。CREATE 仅本地 artifacts/tx-web-form-gap/ 下的检查脚本、日志和复核结果，apps/user-web/.next-tx-web-form-gap-user-web/、apps/admin-web/.next-tx-web-form-gap-admin-web/、apps/api/.dist-tx-web-form-gap-api/ 为隔离构建目录。
+
+按家长首页反馈复现联系电话输入框与保存按钮贴合，排查用户网页和管理网页同类控件。仅修正已定位的间距问题。用隔离模拟账号复测桌面、窄屏及焦点状态，验证保存与名单同步，检查两端的构建、类型及样式影响。不接触真实数据，不改业务权限、接口或在审小程序。
+
+复现后追加 MODIFY apps/user-web/src/app/web/staff/learning/learning-review-panel.tsx、apps/user-web/src/app/organization/organization.module.css、packages/brand-assets/website-people-search.css。学习跟进的日期和刷新按钮间隔为 0，机构邀请和授权表单为 6.4px，人员搜索为 6px。复用现有网格并调整相邻间距，保留原有横排和纵排。
+
+窄屏进一步复现底部浮动入口遮挡已聚焦字段。追加 MODIFY packages/brand-assets/website-navigation.tsx，仅在表单焦点与站内信息按钮相遇时，将控件滚到可用区域；保留入口位置和弹窗行为。检查组织管理的多字段分组及下方按钮。
+
+本地复核通过。用户端及管理端构建、类型检查、Lint 均通过。65 项用户网页、21 项管理网页、名单同步与访客联系各 1 项通过。另以模拟账号检查 99 个页面与角色组合，4 种宽度共 396 次。联系电话与保存按钮相隔 16px，含焦点外框仍有 10px 净空。详见 artifacts/tx-web-form-gap/report.md。本轮仅网页本地优化，未推送或部署。
+
+负责人追加要求推送、部署并全面复核。基线 b98a56363ce9e5870ad15135dd2d59bf6d9028a5，沿用已配置的 GitHub 发布分支和腾讯云网站目标。CREATE 仅本地 artifacts/tx-web-form-gap/linux/、artifacts/tx-web-form-gap/release/ 下的校验、打包、上线和复测脚本及回执。复核 15 项发布结果及未变化的小程序同包记录。核对正式包哈希及线上旧版，分批验证并切换用户和管理网站，保留回退版本。上线后匿名只读核验线上文件、页面、导航和访问限制，模拟数据复核角色页面与表单，不改动生产业务数据、接口或在审小程序。
+
 ### TX-STAFF-126 追加 · 保留标志内的黄色图案
 
 MODIFY apps/mini-program-taro/test/home-header-navigation.test.mjs，检查相框白色和黄色两层均为装饰，均不能触发跳页。

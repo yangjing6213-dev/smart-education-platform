@@ -26,6 +26,32 @@ export function WebsiteBreadcrumb({
   );
 }
 
+// Keep form focus clear of the fixed inbox, including fields already inside the viewport.
+function keepFocusAboveInbox(trigger: HTMLButtonElement | null) {
+  if (!trigger) return;
+  const reveal = ({ target }: FocusEvent) => {
+    if (
+      !(target instanceof HTMLElement) ||
+      target === trigger ||
+      !target.matches("input, select, textarea, button:focus-visible") ||
+      target.closest("dialog")
+    ) {
+      return;
+    }
+    const field = target.getBoundingClientRect();
+    const inbox = trigger.getBoundingClientRect();
+    const gap = 8;
+    if (
+      field.right > inbox.left - gap && field.left < inbox.right + gap &&
+      field.bottom > inbox.top - gap && field.top < inbox.bottom + gap
+    ) {
+      target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+  };
+  document.addEventListener("focusin", reveal);
+  return () => document.removeEventListener("focusin", reveal);
+}
+
 export function WebsiteInbox({
   id,
   icon,
@@ -42,6 +68,7 @@ export function WebsiteInbox({
   return (
     <>
       <button
+        ref={keepFocusAboveInbox}
         className="website-inbox-trigger"
         type="button"
         aria-haspopup="dialog"
