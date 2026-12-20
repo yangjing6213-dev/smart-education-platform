@@ -70,6 +70,9 @@ export function ParentBindingPanel() {
     const client = clientRef.current;
     if (!client || busy) return;
     setBusy(true);
+    setReleaseConfirmation(false);
+    setGrantConfirmations({});
+    setRevokeConfirmations({});
     await action(client);
     setSnapshot(client.snapshot);
     setBusy(false);
@@ -100,7 +103,7 @@ export function ParentBindingPanel() {
         </button>
       </div>
 
-      {snapshot.status === "READY" && (
+      {snapshot.status === "READY" && (snapshot.students?.length ?? 0) > 1 && (
         <label className={styles.stateCard}>
           <span>选择申请或查看关系的学生</span>
           <select
@@ -110,9 +113,6 @@ export function ParentBindingPanel() {
             value={snapshot.selectedStudentId ?? ""}
             onChange={(event) => {
               const id = event.currentTarget.value;
-              setReleaseConfirmation(false);
-              setGrantConfirmations({});
-              setRevokeConfirmations({});
               void perform((client) => client.selectStudent(id));
             }}
           >
@@ -128,8 +128,8 @@ export function ParentBindingPanel() {
 
       {snapshot.status === "ERROR" ? (
         <div className={styles.stateCard} role="alert">
-          <h2>暂时无法连接家长服务</h2>
-          <p>请使用受邀账号登录，或稍后重新连接。</p>
+          <h2>未能读取监护关系</h2>
+          <p>请重试，登录已过期时可重新登录。</p>
           <a
             className={styles.primaryButton}
             data-parent-binding-login
@@ -148,6 +148,10 @@ export function ParentBindingPanel() {
         </div>
       ) : snapshot.status !== "READY" ? (
         <p className={styles.stateCard}>正在载入关系状态…</p>
+      ) : !snapshot.students?.length ? (
+        <div className={styles.stateCard}><h2>当前校区暂无已绑定孩子或新邀请</h2></div>
+      ) : !selectedStudent ? (
+        <div className={styles.stateCard}><h2>请选择孩子查看关系或申请进度</h2></div>
       ) : snapshot.bindingStatus === "NONE" ? (
         <div className={styles.stateCard}>
           <p className={styles.kicker}>关系状态 · 尚未申请</p>
@@ -182,15 +186,17 @@ export function ParentBindingPanel() {
           <p className={styles.syntheticNote}>
             解除记录版本 {snapshot.relationship.version}
           </p>
-          <button
-            className={styles.primaryButton}
-            data-parent-binding-submit
-            disabled={!ready || !selectedStudent}
-            onClick={() => void perform((client) => client.applyBinding())}
-            type="button"
-          >
-            重新申请关系
-          </button>
+          {!selectedStudent.relationshipOnly && (
+            <button
+              className={styles.primaryButton}
+              data-parent-binding-submit
+              disabled={!ready || !selectedStudent}
+              onClick={() => void perform((client) => client.applyBinding())}
+              type="button"
+            >
+              重新申请关系
+            </button>
+          )}
         </div>
       ) : snapshot.bindingStatus === "REJECTED" || snapshot.bindingStatus === "ENDED" ? (
         <div className={styles.stateCard}>
@@ -224,7 +230,8 @@ export function ParentBindingPanel() {
           <div className={styles.releaseCard} data-parent-relationship-release>
             <p className={styles.kicker}>关系管理</p>
             <h2>解除监护关系</h2>
-            <p>解除后将关闭本页的用途授权和个人信息申请入口。请确认后再解除。</p>
+            <p>解除后将关闭本页的用途授权和个人信息申请入口。{selectedStudent.relationshipOnly
+              ? "如需重新绑定，请联系校区获取邀请。" : "请确认后再解除。"}</p>
             <label className={styles.confirmation}>
               <input
                 checked={releaseConfirmation}

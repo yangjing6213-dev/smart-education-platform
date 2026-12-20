@@ -15,11 +15,11 @@ export default function ParentBindingPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.container}>
           <SiteBreadcrumb current="家长服务" />
-          <header data-page-hero><p className={styles.eyebrow}>家长服务 · 合成数据</p><h1>家长关系绑定</h1><p className={styles.intro}>
-            选择受邀学生并提交关系申请，老师审核通过后可查看已发布的成长记录。
+          <header data-page-hero><p className={styles.eyebrow}>家长服务</p><h1>家长关系绑定</h1><p className={styles.intro}>
+            查看已绑定的孩子和关系申请进度。
           </p></header>
           <p className={styles.notice}>
-            本页面使用独立的合成试用资料。请勿填写真实学生或家庭信息。
+            已绑定的孩子无需重复申请。如需关联其他孩子，请先联系校区获取邀请。
           </p>
           <ParentBindingPanel />
         </div>

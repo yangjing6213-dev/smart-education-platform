@@ -35,7 +35,7 @@ function errorMessage(error: unknown): string {
 export default function ParentBindingPage() {
   const inviteSession = useOrganizationPageSession();
   const [status, setStatus] = useState<PageStatus>("LOADING");
-  const [message, setMessage] = useState("正在读取当前账号可申请关联的学生…");
+  const [message, setMessage] = useState("正在读取监护关系和申请记录…");
   const [options, setOptions] = useState<ParentBindingOption[]>([]);
   const [applications, setApplications] = useState<ParentBindingApplication[]>([]);
   const [relationships, setRelationships] = useState<ParentGuardianRelationship[]>([]);
@@ -78,29 +78,44 @@ export default function ParentBindingPage() {
       const [next, existing, existingRelationships] = await Promise.all([
         loadParentBindingOptions(get),
         loadParentBindingApplications(get),
-        loadParentGuardianRelationships(get),
+        loadParentGuardianRelationships(get, true),
       ]);
       if (!mounted.current) return;
+      const active = new Set<string>();
+      for (const link of existingRelationships) {
+        const source = existing.find((item) => item.id === link.sourceApplicationId);
+        if (source?.studentId !== link.studentId || source.status !== "APPROVED")
+          throw new Error("监护关系与申请记录不一致。");
+        if (link.status !== "ACTIVE") continue;
+        if (active.has(link.studentId)) throw new Error("监护关系重复。");
+        active.add(link.studentId);
+      }
       setOptions(next);
       setApplications(existing);
       setRelationships(existingRelationships);
       setReceipt(null);
-      setSelectedId(
-        (current) =>
-          current ||
-          next.find((option) => canSubmitParentBinding(option.id, existing, existingRelationships))
-            ?.id ||
-          next[0]?.id ||
-          "",
+      setConsent(false);
+      setSelectedId((current) =>
+        next.some((option) => option.id === current)
+          ? current
+          : next.find((option) => canSubmitParentBinding(option.id, existing, existingRelationships))?.id ??
+            next[0]?.id ?? "",
       );
       setMessage(
-        next.length
-          ? "请选择需要申请关联的学生。已提交记录及审核结果显示在下方。"
-          : "当前账号暂无可申请关联的学生资料。",
+        active.size && !next.some((option) => !active.has(option.id))
+          ? "已绑定的孩子无需重复申请。"
+          : next.length
+            ? "请选择需要申请关联的学生。"
+            : "当前账号暂无新的关联邀请。",
       );
       setStatus("READY");
     } catch (error) {
       if (!mounted.current) return;
+      setOptions([]);
+      setApplications([]);
+      setRelationships([]);
+      setSelectedId("");
+      setConsent(false);
       setMessage(errorMessage(error));
       setStatus("ERROR");
     } finally {
@@ -113,7 +128,7 @@ export default function ParentBindingPage() {
   }
 
   async function submit() {
-    if (operationInFlight.current || busy || receipt) return;
+    if (operationInFlight.current || busy || receipt || status !== "READY" || !consent || !canSubmit) return;
     if (!hasRoleAccess(inviteSession.snapshot, "PARENT")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -184,7 +199,9 @@ export default function ParentBindingPage() {
     try {
       const confirmation = await Taro.showModal({
         title: "解除监护关系",
-        content: "解除后可重新提交关系申请，新申请需要再次经过老师审核。确认继续吗？",
+        content: options.some((option) => option.id === relationship.studentId)
+          ? "解除后可重新提交关系申请，新申请需要再次经过老师审核。确认继续吗？"
+          : "解除后如需重新绑定，请联系校区获取邀请。确认继续吗？",
         confirmText: "确认解除",
         confirmColor: "#82B435",
         cancelText: "再想一想",
@@ -227,9 +244,13 @@ export default function ParentBindingPage() {
   const selectedRelationship = relationships.find(
     (item) => item.sourceApplicationId === selectedApplication?.id,
   );
-  const canSubmit = selectedId
-    ? canSubmitParentBinding(selectedId, applications, relationships)
-    : false;
+  const canSubmit = options.some((option) => option.id === selectedId) &&
+    canSubmitParentBinding(selectedId, applications, relationships);
+  const studentLabels = new Map(options.map((option) => [option.id, option.label]));
+  for (const link of relationships) {
+    if (link.status === "ACTIVE" && link.studentLabel)
+      studentLabels.set(link.studentId, [link.studentLabel, link.classLabel].filter(Boolean).join(" · "));
+  }
   const isReapplication =
     canSubmit &&
     selectedApplication?.status === "APPROVED" &&
@@ -255,10 +276,10 @@ export default function ParentBindingPage() {
       </View>
 
       <View className="binding-intro">
-        <Text className="binding-eyebrow">家长服务 · 关系申请</Text>
-        <Text className="binding-title">申请关联学生</Text>
+        <Text className="binding-eyebrow">家长服务</Text>
+        <Text className="binding-title">家长关系绑定</Text>
         <Text className="binding-copy">
-          学生选项由机构账号权限提供。提交后由老师审核，审核结果会显示在家长服务中。
+          查看已绑定的孩子和申请进度。关联其他孩子时，请先联系校区获取邀请。
         </Text>
       </View>
 
@@ -277,12 +298,13 @@ export default function ParentBindingPage() {
         {status === "READY" && relationships.length === 0 ? (
           <Text className="binding-message">当前账号没有已审核的监护关系。</Text>
         ) : null}
-        {relationships.map((relationship) => (
+        {status === "READY" && relationships.map((relationship) => (
           <View className="binding-relationship-row" key={relationship.id}>
             <View className="binding-relationship-summary">
               <Text className="binding-application-name">
-                {options.find((option) => option.id === relationship.studentId)?.label ??
-                  "已关联学生"}
+                {relationship.status === "ACTIVE"
+                  ? studentLabels.get(relationship.studentId) ?? "已绑定孩子"
+                  : "已解除的监护关系"}
               </Text>
               <Text className="binding-message">
                 {relationshipStatus[relationship.status]} · 审核时间：
@@ -306,8 +328,8 @@ export default function ParentBindingPage() {
       </View>
 
       <View className="binding-card">
-        <Text className="binding-section-title">选择学生</Text>
-        {status === "LOADING" ? <Text className="binding-message">{message}</Text> : null}
+        {options.length > 0 && status === "READY" && <Text className="binding-section-title">选择学生</Text>}
+        {status === "LOADING" ? <Text className="binding-message">正在更新申请记录…</Text> : null}
         {status === "ERROR" ? (
           <View>
             <Text className="binding-message">{message}</Text>
@@ -326,7 +348,10 @@ export default function ParentBindingPage() {
             )}
             onChange={(event) => {
               const selected = options[Number(event.detail.value)];
-              if (selected) setSelectedId(selected.id);
+              if (selected) {
+                setSelectedId(selected.id);
+                setConsent(false);
+              }
             }}
           >
             <View className="binding-picker">
@@ -335,7 +360,7 @@ export default function ParentBindingPage() {
             </View>
           </Picker>
         ) : null}
-        {status === "READY" && options.length > 0 && !receipt ? (
+        {status === "READY" && canSubmit && !receipt ? (
           <View className="binding-consent-row">
             <CheckboxGroup
               className="binding-consent-control"
@@ -350,9 +375,6 @@ export default function ParentBindingPage() {
                 我确认申请与所选学生建立监护人关系，并同意提交机构审核。
             </Text>
           </View>
-        ) : null}
-        {status === "READY" && options.length === 0 ? (
-          <Text className="binding-message">{message}</Text>
         ) : null}
         {receipt ? (
           <View className="binding-receipt">
@@ -379,15 +401,15 @@ export default function ParentBindingPage() {
             ) : null}
           </View>
         ) : null}
-        {applications.length > 0 ? (
+        {status === "READY" && applications.some(item => studentLabels.has(item.studentId)) ? (
           <View className="binding-application-list">
-            <Text className="binding-section-title">我的申请记录</Text>
+            <Text className="binding-section-title">关系申请记录</Text>
             {applications.map((application) => {
-              const option = options.find((item) => item.id === application.studentId);
-              if (!option) return null;
+              const label = studentLabels.get(application.studentId);
+              if (!label) return null;
               return (
                 <View className="binding-application-row" key={application.id}>
-                  <Text className="binding-application-name">{option.label}</Text>
+                  <Text className="binding-application-name">{label}</Text>
                   <Text className="binding-message">{applicationStatus[application.status]}</Text>
                   {application.status === "PENDING" && <Button className="mini-danger" disabled={busy} onClick={() => void withdraw(application)}>撤回申请</Button>}
                 </View>
@@ -396,27 +418,22 @@ export default function ParentBindingPage() {
           </View>
         ) : null}
         <Text className="binding-message">{status === "READY" && !receipt ? message : ""}</Text>
-        <Button
-          className="binding-primary-button"
-          disabled={
-            busy ||
-            status !== "READY" ||
-            options.length === 0 ||
-            !consent ||
-            !canSubmit ||
-            !!receipt
-          }
-          loading={busy}
-          onClick={() => void submit()}
-        >
-          {isReapplication ? "重新申请关系" : "提交关系申请"}
-        </Button>
+        {status === "READY" && canSubmit && !receipt ? (
+          <Button
+            className="binding-primary-button"
+            disabled={busy || !consent}
+            loading={busy}
+            onClick={() => void submit()}
+          >
+            {isReapplication ? "重新申请关系" : "提交关系申请"}
+          </Button>
+        ) : null}
       </View>
 
       <Button onClick={()=>void Taro.navigateTo({url:"/pages/parent/privacy/index"})}>授权与隐私</Button>
-      <Text className="binding-footnote">
+      {canSubmit && !receipt && <Text className="binding-footnote">
         提交后由老师或机构管理员审核，请核对孩子及监护关系。
-      </Text>
+      </Text>}
     </View>
   );
 }

@@ -10,7 +10,7 @@ import { mountParentBindingPage } from "./helpers/parent-binding-page-harness.mj
 const studentId = "00000000-0000-4000-8000-000000000301";
 const applicationId = "00000000-0000-4000-8000-000000000401";
 const relationshipId = "00000000-0000-4000-8000-000000000501";
-const paths = ["/parent/student-options", "/guardian-binding/applications", "/guardian-relationships"];
+const paths = ["/parent/student-options", "/guardian-binding/applications", "/guardian-relationships?include=display"];
 const pending = {
   id: applicationId,
   student_candidate_ref: studentId,
@@ -31,6 +31,7 @@ async function setup(t, initialApplications = []) {
   const server = {
     applications: initialApplications,
     relationships: [],
+    options: [{ id: studentId, alias: "synthetic-a", label: "合成学生甲" }],
     failReads: false,
     gate: null,
   };
@@ -38,9 +39,12 @@ async function setup(t, initialApplications = []) {
     get: async (path) => {
       if (server.gate) await server.gate.promise;
       if (server.failReads) throw Object.assign(new Error("Synthetic unavailable"), { statusCode: 503 });
-      if (path === "/parent/student-options") return [{ id: studentId, alias: "synthetic-a", label: "合成学生甲" }];
+      if (path === "/parent/student-options") return server.options;
       if (path === "/guardian-binding/applications") return server.applications;
-      if (path === "/guardian-relationships") return server.relationships;
+      if (path === "/guardian-relationships") {
+        return server.relationships.map(({ student_display_ref, class_ref, ...scope }) => scope);
+      }
+      if (path === "/guardian-relationships?include=display") return server.relationships;
       throw new Error(`Unexpected GET: ${path}`);
     },
     post: async (path, body) => {
@@ -78,6 +82,50 @@ async function setup(t, initialApplications = []) {
   }
   return { page, server, approve, submit, assertApproved, getCalls, writeCalls };
 }
+
+test("directory-only bindings show the current name and class without a second application", async (t) => {
+  const flow = await setup(t);
+  flow.approve();
+  flow.server.options = [];
+  Object.assign(flow.server.relationships[0], {student_display_ref: "模拟学生乙", class_ref: "模拟二班"});
+  flow.page.click("刷新状态");
+  await flow.page.settle();
+  flow.assertApproved();
+  assert.match(flow.page.text(), /模拟学生乙 · 模拟二班/u);
+  assert.doesNotMatch(flow.page.text(), /暂无可申请|合成学生甲|请选择学生|00000000-/u);
+  assert.equal(flow.page.button("提交关系申请"), undefined);
+  assert.equal(flow.page.byClass("binding-consent-control").length, 0);
+  flow.server.failReads = true;
+  flow.page.click("刷新状态");
+  await flow.page.settle();
+  assert.doesNotMatch(flow.page.text(), /模拟学生乙|模拟二班|监护关系已建立/u);
+  flow.server.failReads = false;
+  flow.server.relationships = [{ ...flow.server.relationships[0], status: "RELEASED", version: 2 }];
+  delete flow.server.relationships[0].student_display_ref;
+  delete flow.server.relationships[0].class_ref;
+  flow.page.click("重新读取");
+  await flow.page.settle();
+  assert.match(flow.page.text(), /监护关系已结束/u);
+  assert.doesNotMatch(flow.page.text(), /模拟学生乙|模拟二班/u);
+  assert.equal(flow.page.button("解除关系"), undefined);
+  assert.equal(flow.writeCalls().length, 0);
+});
+
+test("a relationship for a different student cannot supply a name or release action", async (t) => {
+  const flow = await setup(t);
+  flow.approve();
+  flow.server.options = [];
+  Object.assign(flow.server.relationships[0], {
+    student_id: "00000000-0000-4000-8000-000000000302",
+    student_display_ref: "不可展示",
+  });
+  flow.page.click("刷新状态");
+  await flow.page.settle();
+  assert.doesNotMatch(flow.page.text(), /不可展示|监护关系已建立|合成学生甲/u);
+  assert.ok(flow.page.button("重新读取"));
+  assert.equal(flow.page.button("解除关系"), undefined);
+  assert.equal(flow.writeCalls().length, 0);
+});
 
 test("page host executes the real scoped readers and submits only confirmed synthetic input", async (t) => {
   const flow = await setup(t);

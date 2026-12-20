@@ -27,6 +27,8 @@ function invitedFixture(
     .map((id, index) => ({ id, alias: id, label: `合成学生 ${index + 1}` }));
   let application: Record<string, unknown> | undefined;
   let approved = false;
+  let released = false;
+  let display: Record<string, string> = {};
   const calls: string[] = [];
   const client = new ParentInviteConsentClient({
     baseUrl: "https://care.example.invalid",
@@ -70,7 +72,8 @@ function invitedFixture(
                     ? secondId
                     : application.student_candidate_ref,
                   relationship: "GUARDIAN",
-                  status: "ACTIVE",
+                  status: released ? "RELEASED" : "ACTIVE",
+                  ...(new Headers(init?.headers).get("x-guardian-display") === "1" ? display : {}),
                   source_application_id: applicationId,
                   version: 1,
                   approved_at: "2026-11-13T00:01:00.000Z",
@@ -85,11 +88,84 @@ function invitedFixture(
     client,
     calls,
     students,
+    directoryBinding: (fields: Record<string, string> = {}) => {
+      application = { id: applicationId, student_candidate_ref: studentId, relationship: "GUARDIAN",
+        submitted_at: "2026-11-13T00:00:00.000Z", reviewed_at: "2026-11-13T00:01:00.000Z", version: 1 };
+      approved = true;
+      display = fields;
+    },
+    release: () => { released = true; display = {}; },
     approve: () => {
       approved = true;
     },
   };
 }
+
+test("a directory binding without an invitation is visible and never grants application rights", async () => {
+  const { client, calls, directoryBinding, release } = invitedFixture({ count: 0 });
+  directoryBinding({ student_display_ref: "模拟学生甲", class_ref: "模拟一班" });
+  await client.connect();
+  assert.equal(client.snapshot.status, "READY");
+  assert.equal(client.snapshot.bindingStatus, "APPROVED");
+  assert.equal(client.snapshot.selectedStudentId, studentId);
+  assert.deepEqual(client.snapshot.students?.map((s) => s.label), ["模拟学生甲 · 模拟一班"]);
+  await client.applyBinding();
+  release();
+  await client.refresh();
+  assert.equal(client.snapshot.status, "READY");
+  assert.equal(client.snapshot.bindingStatus, "ENDED");
+  assert.doesNotMatch(JSON.stringify(client.snapshot), /模拟学生甲|模拟一班/u);
+  await client.applyBinding();
+  assert.ok(calls.every(call => call.startsWith("GET")));
+});
+
+test("a failed read clears old binding details and refresh reconnects without writing", async () => {
+  const options = { count: 0, foreignRelationship: false };
+  const { client, calls, directoryBinding } = invitedFixture(options);
+  directoryBinding({ student_display_ref: "模拟学生甲" });
+  await client.connect();
+  assert.equal(client.snapshot.bindingStatus, "APPROVED");
+  options.foreignRelationship = true;
+  await client.refresh();
+  assert.equal(client.snapshot.status, "ERROR");
+  assert.equal(client.snapshot.students, undefined);
+  assert.equal(client.snapshot.relationship, null);
+  assert.match(client.snapshot.message, /记录不一致/u);
+  options.foreignRelationship = false;
+  await client.refresh();
+  assert.equal(client.snapshot.status, "READY");
+  assert.equal(client.snapshot.bindingStatus, "APPROVED");
+  assert.ok(calls.every(call => call.startsWith("GET")));
+});
+
+test("a linked child and an independently invited child stay separate", async () => {
+  const { client, students, directoryBinding } = invitedFixture({ count: 2 });
+  students.shift();
+  directoryBinding({ student_display_ref: "模拟学生甲" });
+  await client.connect();
+  assert.equal(client.snapshot.status, "READY");
+  assert.equal(client.snapshot.students?.length, 2);
+  await client.selectStudent(studentId);
+  assert.equal(client.snapshot.bindingStatus, "APPROVED");
+  await client.selectStudent(students[0]!.id);
+  assert.equal(client.snapshot.bindingStatus, "NONE");
+  assert.equal(client.snapshot.relationship, null);
+});
+
+test("a missing display label is safe, and an identifier or mismatched student never supplies a label", async () => {
+  const valid = invitedFixture({ count: 0 });
+  valid.directoryBinding();
+  await valid.client.connect();
+  assert.equal(valid.client.snapshot.bindingStatus, "APPROVED");
+  assert.doesNotMatch(valid.client.snapshot.students![0]!.label, new RegExp(studentId));
+  for (const foreignRelationship of [false, true]) {
+    const { client, directoryBinding } = invitedFixture({ count: 0, foreignRelationship });
+    directoryBinding({ student_display_ref: foreignRelationship ? "不可显示" : studentId });
+    await client.connect();
+    assert.equal(client.snapshot.status, "ERROR");
+    assert.equal(client.snapshot.students, undefined);
+  }
+});
 
 test("UUID student options remain usable when the separate consent module is not installed", async () => {
   const { client, calls, approve } = invitedFixture();

@@ -47,6 +47,7 @@ export interface ParentRelationshipView {
   readonly id: string;
   readonly studentId: string;
   readonly sourceApplicationId: string;
+  readonly studentLabel?: string;
   readonly status: "ACTIVE" | "RELEASED";
   readonly version: number;
   readonly approvedAt: string;
@@ -56,6 +57,7 @@ export interface ParentStudentCandidateView {
   readonly id: string;
   readonly alias: string;
   readonly label: string;
+  readonly relationshipOnly?: boolean;
 }
 
 export interface ParentConsentSnapshot {
@@ -171,7 +173,7 @@ function projectPolicies(value: unknown): ConsentPolicyView[] {
 function projectBindings(
   value: unknown,
   selectedAlias = PARENT_STUDENT_ALIAS,
-  allowedAliases: readonly string[] = SYNTHETIC_STUDENT_ALIASES,
+  isStudentKey: (key: string) => boolean = (key) => SYNTHETIC_STUDENT_ALIASES.some(alias => alias === key),
 ): {
   status: ParentBindingStatus;
   id: string | null;
@@ -184,7 +186,7 @@ function projectBindings(
       UUID.test(row.id) &&
       row.relationship === "GUARDIAN" &&
       typeof row.studentAlias === "string" &&
-      allowedAliases.includes(row.studentAlias) &&
+      isStudentKey(row.studentAlias) &&
       ["PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "RELEASED"].includes(String(row.status)),
   );
   if (!validRows) throw new LocalApiError("INVALID_BINDINGS");
@@ -221,7 +223,12 @@ function projectRelationships(value: unknown): ParentRelationshipView[] {
         "source_application_id",
         "version",
         "approved_at",
+        ...(row.status === "ACTIVE" ? ["student_display_ref", "class_ref"] : []),
       ]) ||
+      [row.student_display_ref, row.class_ref].some(
+        (field) => field !== undefined &&
+          (typeof field !== "string" || !field.trim() || field.length > 80 || UUID.test(field.trim())),
+      ) ||
       typeof row.id !== "string" ||
       !UUID.test(row.id) ||
       typeof row.student_id !== "string" ||
@@ -239,6 +246,10 @@ function projectRelationships(value: unknown): ParentRelationshipView[] {
       id: row.id,
       studentId: row.student_id,
       sourceApplicationId: row.source_application_id,
+      ...(typeof row.student_display_ref === "string"
+        ? { studentLabel: row.student_display_ref.trim() +
+            (typeof row.class_ref === "string" ? " · " + row.class_ref.trim() : "") }
+        : {}),
       status: row.status,
       version: Number(row.version),
       approvedAt: row.approved_at,
@@ -829,6 +840,7 @@ export class ParentInviteConsentClient {
     this.bindingId = null;
     this.candidates = [];
     this.selectedStudentId = null;
+    this.pendingApplicationVersion = null;
     this.value = {
       status: "IDLE",
       bindingStatus: "NONE",
@@ -862,14 +874,16 @@ export class ParentInviteConsentClient {
   }
 
   async refresh(): Promise<void> {
+    if (this.value.status === "ERROR") return this.connect();
     if (this.value.status !== "READY") return;
     const generation = this.generation;
     this.value = { ...this.value, status: "BUSY", message: "正在更新关系和授权状态…" };
     try {
       await this.load(generation);
     } catch (error) {
-      if (generation === this.generation)
-        this.value = { ...this.value, status: "ERROR", message: this.errorMessage(error) };
+      if (generation !== this.generation) return;
+      this.disconnect();
+      this.value = { ...this.value, status: "ERROR", message: this.errorMessage(error) };
     }
   }
 
@@ -880,7 +894,7 @@ export class ParentInviteConsentClient {
     )
       return;
     const candidate = this.candidates.find((row) => row.id === this.selectedStudentId);
-    if (!candidate) {
+    if (!candidate || candidate.relationshipOnly) {
       this.value = { ...this.value, message: "请先选择当前账号可申请的学生。" };
       return;
     }
@@ -943,7 +957,7 @@ export class ParentInviteConsentClient {
     )
       return;
     const generation = this.generation;
-    this.value = { ...this.value, status: "BUSY", message: "正在解除本机合成监护关系…" };
+    this.value = { ...this.value, status: "BUSY", message: "正在解除监护关系…" };
     try {
       const receipt = projectRelationships([
         this.dataOf(
@@ -1034,7 +1048,7 @@ export class ParentInviteConsentClient {
       `/api-local/privacy-requests/${row.id}/withdraw`,
       { method: "POST", body: JSON.stringify({ version: row.version }) },
       "WITHDRAWN",
-      "申请已撤回。",
+      "个人信息申请已撤回。",
     );
   }
 
@@ -1075,7 +1089,7 @@ export class ParentInviteConsentClient {
 
   private async load(
     generation: number,
-    message = "已显示当前受邀账号可见的合成关系和记录。",
+    message = "已更新当前账号的监护关系和申请记录。",
   ): Promise<void> {
     const [bindingValue, studentValue, policyValue, relationshipValue] = await Promise.all([
       this.request("/api-local/guardian-binding/applications"),
@@ -1084,38 +1098,71 @@ export class ParentInviteConsentClient {
         if (error instanceof LocalApiError && error.httpStatus === 404) return null;
         throw error;
       }),
-      this.request("/api-local/guardian-relationships"),
+      this.request("/api-local/guardian-relationships", { headers: { "x-guardian-display": "1" } }),
     ]);
-    const candidates = projectInviteStudentCandidates(this.dataOf(studentValue));
-    const selectedStudentId = candidates.some((row) => row.id === this.selectedStudentId)
-      ? this.selectedStudentId
-      : candidates.length === 1
-        ? candidates[0]!.id
-        : null;
-    const parentCandidate = candidates.find((row) => row.id === selectedStudentId);
+    const invitations = projectInviteStudentCandidates(this.dataOf(studentValue));
+    const relationships = projectRelationships(this.dataOf(relationshipValue));
     const rows = this.dataOf(bindingValue);
-    const normalizedBindings = Array.isArray(rows)
-      ? rows.map((row) => {
-          if (!object(row) || typeof row.student_candidate_ref !== "string") return row;
-          const candidate = candidates.find((item) => item.id === row.student_candidate_ref);
-          return { ...row, studentAlias: candidate?.alias ?? "" };
-        })
-      : rows;
+    if (!Array.isArray(rows)) throw new LocalApiError("INVALID_BINDINGS");
+
+    // An institution can establish a relationship without issuing an invitation.
+    // Keep the scoped application history separate from permission to apply.
+    const invitedById = new Map(invitations.map((student) => [student.id, student]));
+    const students = new Map(invitedById);
+    const applications = new Map<string, { studentId: string; status: unknown }>();
+    const normalizedBindings = rows.map((row) => {
+      if (!object(row) || typeof row.id !== "string" || applications.has(row.id))
+        throw new LocalApiError("INVALID_BINDINGS");
+      const studentId = row.student_candidate_ref === undefined
+        ? invitations.find((student) => student.alias === row.studentAlias)?.id
+        : row.student_candidate_ref;
+      if (typeof studentId !== "string" || !UUID.test(studentId))
+        throw new LocalApiError("INVALID_BINDINGS");
+      applications.set(row.id, { studentId, status: row.status });
+      return { ...row, studentAlias: studentId };
+    });
+    const activeIds = new Set<string>();
+    for (const link of relationships) {
+      const source = applications.get(link.sourceApplicationId);
+      if (source?.status !== "APPROVED" || source.studentId !== link.studentId)
+        throw new LocalApiError("RELATIONSHIP_SCOPE_MISMATCH");
+      const invitation = invitedById.get(link.studentId);
+      if (link.status === "ACTIVE") {
+        if (activeIds.has(link.studentId)) throw new LocalApiError("DUPLICATE_RELATIONSHIPS");
+        activeIds.add(link.studentId);
+      } else if (students.has(link.studentId)) continue;
+      students.set(link.studentId, {
+        id: link.studentId,
+        alias: invitation?.alias ?? link.studentId,
+        label: link.studentLabel ?? invitation?.label ??
+          (link.status === "ACTIVE" ? "已绑定孩子" : "已解除的监护关系"),
+        relationshipOnly: !invitation,
+      });
+    }
+    const candidates = [...students.values()];
+    const selectedStudentId = this.selectedStudentId && students.has(this.selectedStudentId)
+      ? this.selectedStudentId
+      : activeIds.size === 1
+        ? [...activeIds][0]!
+        : candidates.length === 1
+          ? candidates[0]!.id
+          : null;
     const application = projectBindings(
       normalizedBindings,
-      parentCandidate?.alias ?? "",
-      candidates.map((row) => row.alias),
+      selectedStudentId ?? "",
+      (key) => UUID.test(key),
     );
-    const relationships = projectRelationships(this.dataOf(relationshipValue));
     const matchingRelationships = relationships.filter(
       (row) => row.sourceApplicationId === application.id,
     );
     if (matchingRelationships.length > 1) throw new LocalApiError("DUPLICATE_RELATIONSHIPS");
     const relationship = matchingRelationships[0] ?? null;
-    if (relationship && relationship.studentId !== parentCandidate?.id)
+    if (relationship && relationship.studentId !== selectedStudentId)
       throw new LocalApiError("RELATIONSHIP_SCOPE_MISMATCH");
     if (application.status === "APPROVED" && !relationship)
       throw new LocalApiError("RELATIONSHIP_NOT_READ_BACK");
+    if (selectedStudentId && activeIds.has(selectedStudentId) && relationship?.status !== "ACTIVE")
+      throw new LocalApiError("RELATIONSHIP_SCOPE_MISMATCH");
     const bindingStatus = relationship?.status === "RELEASED" ? "ENDED" : application.status;
     const activeBindingId = bindingStatus === "APPROVED" ? application.id : null;
     const governanceAvailable = policyValue !== null;
@@ -1211,6 +1258,9 @@ export class ParentInviteConsentClient {
   private errorMessage(error: unknown): string {
     if (error instanceof LocalApiError) {
       if (error.code === "UNAUTHENTICATED") return "请先使用机构邀请的账号登录，再查看家长服务。";
+      if (["INVALID_BINDINGS", "INVALID_RELATIONSHIPS", "DUPLICATE_RELATIONSHIPS",
+           "RELATIONSHIP_SCOPE_MISMATCH", "RELATIONSHIP_NOT_READ_BACK"].includes(error.code))
+        return "监护关系与申请记录不一致，请刷新重试。若仍有问题，请联系校区核实。";
       if (error.code === "FORBIDDEN_SCOPE" || error.code === "UNAVAILABLE")
         return "当前受邀账号没有此家长服务权限。";
       if (error.code === "STATE_CONFLICT") return "记录状态已变化，请刷新后再试。";

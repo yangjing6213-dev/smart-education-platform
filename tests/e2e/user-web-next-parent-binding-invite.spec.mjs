@@ -88,7 +88,7 @@ async function createSyntheticApi() {
         });
       if (path === "/parent/student-options" && request.method === "GET")
         return reply(response, 200, {
-          data: [{ id: studentId, alias: "student-alpha", label: "示例学生甲" }],
+          data: relationshipStatus === "ACTIVE" ? [] : [{ id: studentId, alias: "student-alpha", label: "示例学生甲" }],
         });
       if (path === "/parent/fees" && request.method === "GET")
         return reply(response, 200, {
@@ -192,7 +192,7 @@ async function createSyntheticApi() {
             reviewed_at: status === "APPROVED" ? "2026-10-19T00:01:00.000Z" : null,
           })),
         });
-      if (path === "/guardian-relationships" && request.method === "GET")
+      if (["/guardian-relationships", "/guardian-relationships?include=display"].includes(path) && request.method === "GET")
         return reply(response, 200, {
           data: relationshipStatus
             ? [
@@ -201,6 +201,8 @@ async function createSyntheticApi() {
                   student_id: studentId,
                   relationship: "GUARDIAN",
                   status: relationshipStatus,
+                  ...(path.endsWith("?include=display") && relationshipStatus === "ACTIVE"
+                    ? { student_display_ref: "模拟学生甲", class_ref: "模拟一班" } : {}),
                   source_application_id: applicationId,
                   version: relationshipVersion,
                   approved_at: "2026-10-19T00:01:00.000Z",
@@ -448,6 +450,12 @@ test("Next parent binding uses invitation login and completes the synthetic pare
     "document.querySelector('[data-binding-status=APPROVED]')",
     "家长刷新后应看到审核通过。",
   );
+
+  assert.ok(api.requests.some(item => item.path === "/guardian-relationships?include=display"));
+  const bindingText = await evaluate(page, "document.querySelector('main').innerText");
+  assert.match(bindingText, /模拟学生甲 · 模拟一班/u);
+  assert.doesNotMatch(bindingText, /暂时无法连接家长服务|合成试用资料|家长服务 · 合成数据/u);
+  assert.equal(await evaluate(page, "document.querySelectorAll('[data-parent-binding-submit]').length"), 0);
 
   await clickParentControl(page, "[data-parent-consent-confirm=CARE_RECORD]");
   await clickParentControl(page, "[data-parent-consent-grant=CARE_RECORD]");

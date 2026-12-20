@@ -1,3 +1,17 @@
+### TX-PARENT-LINK · 家长查看已绑定学生
+
+基线 b362f6bc8e766f585a5433fc5aa66a67990d82f0，上一轮表单修复已核对指定远端。本轮按负责人反馈，修复网站和小程序已有绑定但无新邀请时的展示，单独验证新申请、已解除和数据不一致时的边界。先模拟复现，再修改并跑类型检查、客户端测试、浏览器回归和隔离构建。只使用合成数据与现有授权查询，不接入真实账号、学生或数据库，不改服务权限。小程序 1.0.27 仅本地留存，1.0.26 通过之前不得上传或提审。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/pages/parent-consent.ts、apps/user-web/src/app/web/parent/binding/page.page.tsx、apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx、apps/user-web/src/pages/parent-consent-invite.test.ts、tests/e2e/user-web-next-parent-binding-invite.spec.mjs、apps/mini-program-taro/src/pages/parent/binding/index.tsx、apps/mini-program-taro/test/parent-binding-page.test.mjs。CREATE 仅本地未跟踪的 artifacts/tx-parent-link/ 下的隔离模拟项目、测试构建、核验脚本与回执，apps/mini-program-taro/dist-tx-parent-link-mini/、apps/user-web/.next-tx-parent-link-user-web/ 为独立构建输出。不得改写旧包。回退限定本节写集。
+
+CREATE 追加仅本地 artifacts/tx-parent-link-final/、apps/mini-program-taro/dist-tx-parent-link-final-mini/、apps/mini-program-taro/dist-tx-parent-link-demo-mini/，用于保留首轮包和复测轮的独立构建、无网络模拟项目。CREATE 本地 apps/api/.dist-tx-parent-link-api/、apps/admin-web/.next-tx-parent-link-admin-web/，供网页端完整联测使用。
+
+定位与修复。机构为家长建档时会建立已通过的申请及有效关系，新邀请可以为空。原网页用邀请列表校验全部历史申请，导致这类账号误报连接错误。原小程序在邀请为空时无法显示已绑定孩子的姓名。现使用原有的本校区关系展示查询，按学生和申请核对有效关系，单独校验申请资格。网页去掉正式账号的试用提示。刷新失败清除旧显示，关系解除后不保留原关系中的姓名，未新增权限或业务写入。
+
+本地验证。先复现上述两端问题和刷新失败时的残留状态。通过 48 项定向测试（含小程序套件内的相关项目），以真实建档函数、关系查询和内存模拟数据复核 0 个邀请和 1 个孩子。网页联测首次缺少隔离构建，补齐后月度测试还需独立本机库。用同一套件和临时库重跑通过 65 项，库已停止。另核对已绑定账号的 1280、390、320 像素页面，无重复申请。小程序通过 466 项，微信开发者工具隔离模拟页 6 项检查通过。首轮输出目录已有保护，另建目录打包后复核 226 个文件，仅家长绑定页脚本与表单版有差异。同包模拟器检查未登录转登录页和五个访客页面通过。未用真实家长账号，未在 iPhone 上复测本次新增的绑定修复，旧版真机回执不沿用。
+
+当前版本。15 项本地矩阵中复跑 9 项，其余 6 项针对未修改的 API 和管理端，核对并复用已有成功回执。记录见 artifacts/tx-parent-link/release/hold.json，1.0.27 最新本地候选为 artifacts/tx-parent-link/release/Tongxin-1.0.27/，清单 SHA-256 为 e1722a4d4892d28941b518b4bb6583a3454f0b019d397df070fab1e5ec444851。前一份仅含表单调整的本地包已被本次候选取代，不用于提审。当前仅保存本地绑定修复，未部署、上传或提审。待确认 1.0.26 通过后，复核当时后台状态、最新代码及同包真机，再按负责人安排上传和提交审核。
+
 ### TX-MINI-FORM-AUDIT · 小程序表单与按钮间距
 
 基线 1dc86fb91dd383a28a814384c35b099a523ec128。按负责人要求检查小程序全部注册页和共用表单，查找按钮与输入框、文本域或选择器贴合、覆盖或挤压，复现后只修正对应布局，模拟器和 iPhone 复测。仅用访客、未登录状态及隔离的模拟数据和无网络布局样例，不提交业务数据，不读取真实账号内容，不上传提审。
