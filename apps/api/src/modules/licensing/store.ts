@@ -1104,12 +1104,12 @@ export class LicensingStore {
         });
         if (!campuses.length) return invalidState();
         const membershipId = member?.id ?? randomUUID();
-        if (member)
-          await tx.membership.update({
-            where: { tenantId_id: { tenantId: org, id: membershipId } },
-            data: { role: "INSTITUTION_ADMIN", version: { increment: 1 } },
-          });
-        else
+        if (member) {
+          const changed = await tx.$executeRaw`UPDATE memberships
+            SET role = 'INSTITUTION_ADMIN', version = version + 1, updated_at = clock_timestamp()
+            WHERE tenant_id = ${org}::uuid AND id = ${membershipId}::uuid AND status = 'ACTIVE'`;
+          if (changed !== 1) return forbidden();
+        } else
           await tx.membership.create({
             data: {
               id: membershipId,

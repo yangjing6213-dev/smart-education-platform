@@ -1,3 +1,13 @@
+### TX-FIX31 · 追加复测及修复机构旧登录的时钟偏差
+
+本轮发布复核发现停用恢复后旧登录可切回的偶发现象。隔离 HTTP 测试将应用时间调慢 30 秒后复现。沿用负责人已确定的规则，已选其他机构继续可用，切回恢复机构须重新登录。基线 58298d51644d183a79c4c107e86b048ea9830a19，本地检查点 6b266f90db1ed41bd682337c55940552631b726d 尚未推送，累计写集 SHA-256 64ed5bd55ca7b9b5225413893ccf0c38768a6a6a2812ae84072198af12bf05f8。
+
+1. 模拟应用时钟前后偏差，覆盖原机构旧登录失效、其他机构可用及重登成功。用数据库时间标记成员变更，与登录创建时间保持一致。无需变更数据库结构、角色权限、网关或依赖。
+2. 新提交重新验证发布矩阵、独立数据库及同包微信开发者工具，重建并校验 Linux 产物。按本轮授权推送部署，验证线上公开资源和隔离的三角色流程，再上传 1.0.31 并核实在审。异常时恢复上一已验证版本。证据保留在 artifacts/tx-fix31/ 和 artifacts/tx-fix31r/。
+
+CREATE 无新增受跟踪文件
+MODIFY 本次追加 PLANS.md、docs/exec-plans/active/project-completion.md、apps/api/src/nest/prisma-invite-account.store.ts、apps/api/src/nest/prisma-managed-account-editor.ts、apps/api/src/modules/licensing/store.ts、apps/api/test/managed-account-edit.integration.test.ts、apps/api/test/organization-licensing.test.ts，前次范围见紧接的 TX-FIX31 清单。
+
 ### TX-FIX31 · 网站与后端修复发布、小程序 1.0.31 送审
 
 负责人本轮要求推送部署 TX-QA30 修复，复核网站，发现问题后修正并复验。小程序上传并提交审核，确认显示审核中。上一轮本地验证的限制止于该轮。基线 58298d51644d183a79c4c107e86b048ea9830a19，写集 SHA-256 1fd5e2a97cef2e12fbd529642e47f5e93513d36fd931cfbd80d0721b7b47d9e9。

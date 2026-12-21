@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { parseManagedAccountEditInput, type ManagedAccountEditDetail } from "@student-care/contracts";
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import type { PrivateDirectory } from "../modules/directory/private-directory.js";
 import type { AccountUpdateFailure, ManagedAccountAccessScope, ManagedAccountDetailResult, ManagedAccountEditCommand, ManagedAccountEditResult } from "./api-tokens.js";
 type Tx = Prisma.TransactionClient;
@@ -70,8 +70,12 @@ export class PrismaManagedAccountEditor {
         }
         const audit = () => tx.managedAccountAuditEvent.create({ data: { tenantId: input.scope.tenant_id, actorUserId: input.scope.actor_id, subjectUserId: input.target_actor_id, role: detail.role, action: "UPDATED", createdAt: input.now } });
         if (moving) await audit();
-        const updated = await tx.membership.updateMany({ where: { tenantId: input.scope.tenant_id, id: membership.id, version: membership.version, status: "ACTIVE" }, data: { version: { increment: 1 }, ...(moving ? { status: "REVOKED" as const } : {}) } });
-        if (updated.count !== 1) reject("ACCOUNT_EDIT_CONFLICT");
+        const revoke = moving ? Prisma.sql`status = 'REVOKED',` : Prisma.empty;
+        const updated = await tx.$executeRaw`UPDATE memberships
+          SET ${revoke} version = version + 1, updated_at = clock_timestamp()
+          WHERE tenant_id = ${input.scope.tenant_id}::uuid AND id = ${membership.id}::uuid
+            AND version = ${membership.version} AND status = 'ACTIVE'`;
+        if (updated !== 1) reject("ACCOUNT_EDIT_CONFLICT");
         let memberId = membership.id;
         if (moving) {
           memberId = randomUUID();

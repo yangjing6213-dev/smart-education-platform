@@ -318,10 +318,9 @@ test(
             await lockLicenseForBusiness(tx, a.id, "core");
             start();
             await gate;
-            await tx.membership.updateMany({
-              where: { tenantId: a.id, userId: actor, status: "ACTIVE" },
-              data: { version: { increment: 1 } },
-            });
+            assert.equal(await tx.$executeRaw`UPDATE memberships
+              SET version = version + 1, updated_at = clock_timestamp()
+              WHERE tenant_id = ${a.id}::uuid AND user_id = ${actor}::uuid AND status = 'ACTIVE'`, 1);
             await lockLicenseForBusiness(tx, a.id, "core");
           },
           { timeout: 10000 },
@@ -395,10 +394,9 @@ test(
         assert.equal(await store.getSelection(actor, session), a.id);
         // The restricted application role may read memberships, not private audit history.
         for (const status of ["SUSPENDED", "ACTIVE"] as const) {
-          await db.membership.updateMany({
-            where: { tenantId: a.id, userId: actor },
-            data: { status, version: { increment: 1 } },
-          });
+          assert.equal(await db.$executeRaw`UPDATE memberships
+            SET status = ${status}::membership_status, version = version + 1, updated_at = clock_timestamp()
+            WHERE tenant_id = ${a.id}::uuid AND user_id = ${actor}::uuid`, 1);
         }
         await rejects(store.select(actor, session, a.id), "ORGANIZATION_RELOGIN_REQUIRED");
         const fresh = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");

@@ -395,8 +395,12 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
       if (this.membershipStatusMode && target.user.status==="ACTIVE") {
         if (input.status===targetMembership.status) return {ok:true};
         if (input.status==="ACTIVE" && targetMembership.status!=="SUSPENDED")return {ok:false,reason:"ACCOUNT_NOT_FOUND"};
-        const changed=await tx.membership.updateMany({where:{tenantId:input.scope.tenant_id,id:targetMembership.id,version:targetMembership.version},data:{status:input.status,version:{increment:1}}});
-        if(changed.count!==1)return {ok:false,reason:"ACCOUNT_SCOPE_CONFLICT"};
+        // Login timestamps are issued by PostgreSQL. Use the same clock for re-entry checks.
+        const changed = await tx.$executeRaw`UPDATE memberships
+          SET status = ${input.status}::membership_status, version = version + 1, updated_at = clock_timestamp()
+          WHERE tenant_id = ${input.scope.tenant_id}::uuid AND id = ${targetMembership.id}::uuid
+            AND version = ${targetMembership.version}`;
+        if (changed !== 1) return { ok: false, reason: "ACCOUNT_SCOPE_CONFLICT" };
         // A one-organization login can be unselected. Also clear sessions opened
         // during suspension when restoring, without signing out other selections.
         await tx.inviteAuthSession.deleteMany({

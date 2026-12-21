@@ -7,12 +7,14 @@ import type { AddressInfo } from "node:net";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { parseDirectoryClassList, parseDirectoryPayload, parseManagedAccountEditDetail, parseManagedAccountEditReceipt } from "@student-care/contracts";
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { LicensingStore } from "../src/modules/licensing/store.js";
+import { LicensingError } from "../src/modules/licensing/types.js";
 import { createApiApp } from "../src/nest/api-app.js";
 import { createProductionApiOptions } from "../src/nest/production-api-options.js";
 import { createInvitePasswordHash, type InviteAccountConfiguration } from "../src/nest/invite-auth.service.js";
 import { managedAccountCapabilities } from "../src/nest/invite-account.store.js";
 
-test("persisted account editor changes campus/classes atomically, revokes old sessions and retains historical foreign keys", { skip: !process.env.ACCOUNT_EDIT_DATABASE_URL }, async () => {
+test("persisted account editor changes campus/classes atomically, revokes old sessions and retains historical foreign keys", { skip: !process.env.ACCOUNT_EDIT_DATABASE_URL }, async (t) => {
   const url = new URL(process.env.ACCOUNT_EDIT_DATABASE_URL!);
   assert.equal(url.hostname, "127.0.0.1"); assert.equal(url.port, "56543");
   const privateRoot = resolve(process.env.ACCOUNT_EDIT_PRIVATE!);
@@ -237,12 +239,33 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     });
     const otherDevice = device(otherTenant);
     await db.inviteAuthSession.createMany({ data: [device(tenant), device(null), otherDevice] });
-    for (const status of ["SUSPENDED", "ACTIVE", "REVOKED"] as const) {
+    const licensing = new LicensingStore(db);
+    // Session timestamps come from PostgreSQL. A skewed API clock must neither
+    // revive a previous login nor block a new login after restoration.
+    for (const [status, skew] of [
+      ["SUSPENDED", -30_000], ["ACTIVE", -30_000],
+      ["SUSPENDED", 30_000], ["ACTIVE", 30_000], ["REVOKED", 0],
+    ] as const) {
       if (status !== "SUSPENDED") await db.inviteAuthSession.createMany({ data: [device(null), device(tenant)] });
-      assert.equal((await request("PATCH", parentStatus, { status })).status, 200);
+      t.mock.timers.enable({ apis: ["Date"], now: Date.now() + skew });
+      try {
+        assert.equal((await request("PATCH", parentStatus, { status })).status, 200);
+      } finally {
+        t.mock.timers.reset();
+      }
       assert.equal((await request("GET", "/me", undefined, parent)).status, 401);
       assert.equal(await db.inviteAuthSession.count({ where: { userId: parent } }), 1);
       assert.equal(await db.inviteAuthSession.count({ where: { tokenHash: otherDevice.tokenHash, selectedTenantId: otherTenant } }), 1);
+      if (status === "ACTIVE") {
+        await assert.rejects(licensing.select(parent, otherDevice.tokenHash, tenant),
+          (e: unknown) => e instanceof LicensingError && e.code === "ORGANIZATION_RELOGIN_REQUIRED");
+        assert.equal(await licensing.getSelection(parent, otherDevice.tokenHash), otherTenant);
+        await licensing.select(parent, otherDevice.tokenHash, otherTenant);
+        const fresh = device(null);
+        await db.inviteAuthSession.create({ data: fresh });
+        await licensing.select(parent, fresh.tokenHash, tenant);
+        assert.equal(await licensing.getSelection(parent, fresh.tokenHash), tenant);
+      }
     }
 
     const keyStillValid = await readFile(key); assert(keyStillValid.length > 0);
