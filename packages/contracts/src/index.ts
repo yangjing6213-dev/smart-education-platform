@@ -46,6 +46,7 @@ export interface PublicContentProjection {
 
 export * from "./web-contact.js";
 export * from "./website-role.js";
+export * from "./growth-trail.js";
 export * from "./website-session.js";
 
 export * from "./website-community.js";

@@ -77,3 +77,14 @@ export interface ChildMonthlyAcknowledgeInput {
 export interface ChildMonthlyAcknowledgement {
   readonly acknowledged: true;
 }
+
+// Child selection follows the approved relationship even before the first publication.
+export function monthlyChildLabel(student: unknown, classRef: unknown): string {
+  const label = (value: unknown) =>
+    typeof value === "string" && value.trim().length <= 120 &&
+    !/[\p{Cc}\p{Cf}]|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/iu.test(value)
+      ? value.trim().normalize("NFC") : "";
+  const name = label(student);
+  const group = label(classRef);
+  return name && group ? name + " · " + group : name;
+}

@@ -17,6 +17,7 @@
     "start:nest-health": "node dist/src/nest/health-main.js",
     "start:nest-api": "node dist/src/nest/api-main.js",
     "start:nest-api:trial": "node dist/src/nest/api-main.js --invited-trial",
+    "test:growth-trail": "tsc -p tsconfig.json && node --test dist/test/growth-trail.integration.test.js",
     "test:pickup-exceptions": "tsc -p tsconfig.json && node --test dist/test/pickup-exception-http.test.js dist/test/prisma-pickup-exception.integration.test.js"
   },
   "dependencies": {

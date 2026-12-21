@@ -1,0 +1,428 @@
+import { CAMPUS_FILE_PART_BYTES } from "./campus-files.ts";
+import {
+  parseTrailCommand,
+  trailDayLabel,
+  trailId,
+  trailRecord,
+  validTrailContent,
+  type TrailRole,
+  type TrailAction,
+  type TrailInput,
+  type TrailResult,
+  type TrailSummary,
+  type TrailComment,
+} from "./growth-trail.ts";
+
+const count = (n: unknown) => Number.isSafeInteger(n) && Number(n) >= 0;
+const date = (s: unknown) => typeof s === "string" && Number.isFinite(Date.parse(s));
+const ref = (s: unknown) => typeof s === "string" && s.length > 0 && s.length <= 80;
+function summary(v: unknown): v is TrailSummary & Record<string, unknown> {
+  return (
+    trailRecord(v) &&
+    trailId(v.id) &&
+    ref(v.className) &&
+    ref(v.classRef) &&
+    typeof v.day === "string" &&
+    !!trailDayLabel(v.day) &&
+    typeof v.excerpt === "string" &&
+    count(v.version) &&
+    Number(v.version) > 0 &&
+    date(v.publishedAt) &&
+    date(v.updatedAt) &&
+    count(v.likeCount) &&
+    count(v.commentCount) &&
+    count(v.mediaCount) &&
+    typeof v.mine === "boolean" &&
+    typeof v.liked === "boolean" &&
+    typeof v.reported === "boolean"
+  );
+}
+function reply(v: unknown): v is TrailComment {
+  return (
+    trailRecord(v) &&
+    trailId(v.id) &&
+    ref(v.author) &&
+    typeof v.text === "string" &&
+    count(v.version) &&
+    Number(v.version) > 0 &&
+    date(v.createdAt) &&
+    count(v.likeCount) &&
+    (v.replyTo === null || trailId(v.replyTo)) &&
+    (v.replyLabel === null || ref(v.replyLabel)) &&
+    typeof v.mine === "boolean" &&
+    typeof v.deleted === "boolean" &&
+    typeof v.liked === "boolean" &&
+    typeof v.reported === "boolean"
+  );
+}
+export function validTrailResult<K extends TrailAction>(
+  action: K,
+  v: unknown,
+): v is TrailResult<K> {
+  if (!trailRecord(v)) return false;
+  if (action === "feed")
+    return (
+      (v.role === "parent" || v.role === "staff" || v.role === "admin") &&
+      typeof v.scope === "string" &&
+      /^[a-f0-9]{32}$/u.test(v.scope) &&
+      Array.isArray(v.classes) &&
+      v.classes.every((c) => trailRecord(c) && ref(c.ref) && ref(c.name)) &&
+      typeof v.more === "boolean" &&
+      Array.isArray(v.records) &&
+      v.records.every(summary)
+    );
+  if (action === "detail")
+    return (
+      summary(v) &&
+      validTrailContent(v.content) &&
+      typeof v.moreComments === "boolean" &&
+      Array.isArray(v.comments) &&
+      v.comments.every(reply)
+    );
+  return trailId(v.id);
+}
+export function trailClient(post: (path: string, data: object) => Promise<unknown>) {
+  return async <K extends TrailAction>(action: K, body: TrailInput[K]): Promise<TrailResult<K>> => {
+    if (!parseTrailCommand(action, body))
+      throw Object.assign(new Error("请核对填写内容。"), { statusCode: 400 });
+    const data = await post("/growth-trail/" + action, body);
+    if (
+      !validTrailResult(action, data) ||
+      (action === "detail" && "id" in body && "id" in data && data.id !== body.id)
+    )
+      throw new Error("笔记暂时无法读取。");
+    return data;
+  };
+}
+export function trailError(e: unknown) {
+  if (trailRecord(e)) {
+    switch (e.code) {
+      case "INVALID_MEDIA":
+        return "文件内容与格式不符，请重新选择照片或视频。";
+      case "MEDIA_UNAVAILABLE":
+        return "附件未上传完成或已失效，请重新添加。";
+      case "MEDIA_NOT_CONFIGURED":
+        return "当前校区的附件服务尚未配置，可以先发布文字。";
+      case "SCOPE_CHANGED":
+        return "登录账号或校区已变化，请重新进入今日成长轨迹。";
+    }
+    switch (e.statusCode) {
+      case 400:
+        return "请检查班级、日期和填写的内容。";
+      case 401:
+        return "登录已过期，请重新登录。";
+      case 403:
+        return "当前账号没有这项权限，请核对班级。";
+      case 404:
+        return "内容已删除或不在当前班级的可见范围内。";
+      case 409:
+        return "记录已变化，请重新打开后核对最新内容。";
+      case 413:
+        return "本次请求超过服务可接收的大小，请精简文字格式后重试。";
+      case 429:
+        return "操作较频繁，请稍后重试。";
+    }
+  }
+  return "暂时无法连接，请稍后重试。";
+}
+
+// The server acknowledges the cumulative offset. A retry of identical bytes is idempotent.
+export async function uploadTrailFile(
+  size: number,
+  read: (offset: number, length: number) => Promise<ArrayBuffer>,
+  send: (index: number, bytes: ArrayBuffer) => Promise<unknown>,
+  progress: (percent: number) => void,
+  active: () => boolean = () => true,
+  start = 0,
+) {
+  if (
+    !Number.isSafeInteger(size) ||
+    size <= 0 ||
+    !Number.isSafeInteger(start) ||
+    start < 0 ||
+    start > size ||
+    start % CAMPUS_FILE_PART_BYTES !== 0
+  )
+    throw new Error("附件大小无效");
+  for (let offset = start; offset < size; offset += CAMPUS_FILE_PART_BYTES) {
+    if (!active()) throw new Error("已取消");
+    const length = Math.min(CAMPUS_FILE_PART_BYTES, size - offset);
+    const bytes = await read(offset, length);
+    if (bytes.byteLength !== length) throw new Error("附件未读取完整");
+    for (let attempt = 0; ; attempt++) {
+      if (!active()) throw new Error("已取消");
+      try {
+        const result = await send(offset / CAMPUS_FILE_PART_BYTES, bytes);
+        if (!trailRecord(result) || result.received !== offset + length)
+          throw Object.assign(new Error("分片未确认"), { statusCode: 409 });
+        break;
+      } catch (e) {
+        if (
+          !active() ||
+          attempt >= 2 ||
+          (trailRecord(e) && Number(e.statusCode) >= 400 && Number(e.statusCode) < 500)
+        )
+          throw e;
+        await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+    progress(Math.floor(((offset + length) / size) * 100));
+  }
+}
+
+export type TrailCall = ReturnType<typeof trailClient>;
+export type BoardState = {
+  feed?: import("./growth-trail.ts").TrailFeed;
+  note?: import("./growth-trail.ts").TrailNote;
+  mode: "new" | "edit" | "read";
+  filter: string;
+  busy: boolean;
+  error: string;
+};
+export const emptyBoard: BoardState = { mode: "read", filter: "", busy: false, error: "" };
+
+function merge<T extends { id: string }>(current: T[], more: T[]) {
+  return [...new Map(current.concat(more).map((item) => [item.id, item])).values()];
+}
+
+// Each visible session owns one board. A delayed response from an old account cannot repopulate it.
+export class TrailBoard {
+  state: BoardState = emptyBoard;
+  private alive = true;
+  private refreshId = 0;
+  readonly call: TrailCall;
+  readonly role: TrailRole;
+  private readonly changed: (s: BoardState) => void;
+  constructor(call: TrailCall, role: TrailRole, changed: (s: BoardState) => void) {
+    this.call = call;
+    this.role = role;
+    this.changed = changed;
+  }
+  get scope() {
+    return this.state.feed?.scope ?? "";
+  }
+  close() {
+    this.alive = false;
+    this.refreshId++;
+  }
+  private set(state: BoardState) {
+    if (!this.alive) return;
+    this.state = state;
+    this.changed(state);
+  }
+  private patch(change: Partial<BoardState>) {
+    this.set({ ...this.state, ...change });
+  }
+  private failure(e: unknown) {
+    const error = trailError(e);
+    if (
+      trailRecord(e) &&
+      (e.statusCode === 401 || e.statusCode === 403 || e.code === "SCOPE_CHANGED")
+    ) {
+      this.set({ ...emptyBoard, error });
+    } else if (trailRecord(e) && e.statusCode === 404) {
+      const s = { ...this.state };
+      delete s.note;
+      this.set({ ...s, mode: "read", error });
+    } else this.patch({ error });
+  }
+  private async run(task: () => Promise<void>) {
+    if (!this.alive || this.state.busy) return false;
+    this.refreshId++;
+    this.patch({ busy: true, error: "" });
+    try {
+      await task();
+      return this.alive;
+    } catch (e) {
+      this.failure(e);
+      return false;
+    } finally {
+      this.patch({ busy: false });
+    }
+  }
+  private async list(filter: string, offset = 0) {
+    const feed = await this.call("feed", {
+      ...(this.scope ? { scope: this.scope } : {}),
+      ...(filter ? { classRef: filter } : {}),
+      offset,
+    });
+    if (feed.role !== this.role || (this.scope && feed.scope !== this.scope))
+      throw { code: "SCOPE_CHANGED" };
+    return feed;
+  }
+  private async read(id: string, offset = 0) {
+    const detail = await this.call("detail", { scope: this.scope, id, offset });
+    return detail;
+  }
+  private present(note: NonNullable<BoardState["note"]>) {
+    const feed = this.state.feed!;
+    const summary: TrailSummary = {
+      id: note.id,
+      classRef: note.classRef,
+      className: note.className,
+      day: note.day,
+      version: note.version,
+      publishedAt: note.publishedAt,
+      updatedAt: note.updatedAt,
+      excerpt: note.excerpt,
+      mediaCount: note.mediaCount,
+      mine: note.mine,
+      liked: note.liked,
+      likeCount: note.likeCount,
+      commentCount: note.commentCount,
+      reported: note.reported,
+    };
+    this.patch({
+      mode: "read",
+      note,
+      feed: {
+        ...feed,
+        records: feed.records.map((item) => (item.id === note.id ? summary : item)),
+      },
+    });
+  }
+  start(id = "", filter = "") {
+    return this.run(async () => {
+      const feed = await this.list(filter);
+      if (!this.alive) return;
+      const compose = this.role === "staff" && !!feed.classes.length && !id;
+      this.set({ ...emptyBoard, filter, feed, busy: true, mode: compose ? "new" : "read" });
+      const ref = id || (!compose && feed.records[0]?.id);
+      if (ref) this.present(await this.read(ref));
+    });
+  }
+  more() {
+    return this.run(async () => {
+      const old = this.state.feed!;
+      const feed = await this.list(this.state.filter, old.records.length);
+      this.patch({ feed: { ...feed, records: merge(old.records, feed.records) } });
+    });
+  }
+  open(id: string) {
+    return this.run(async () => {
+      this.present(await this.read(id));
+    });
+  }
+  moreComments() {
+    return this.run(async () => {
+      const old = this.state.note!;
+      const note = await this.read(old.id, old.comments.length);
+      this.present({ ...note, comments: merge(old.comments, note.comments) });
+    });
+  }
+  compose(edit = false) {
+    if (
+      this.role !== "staff" ||
+      this.state.busy ||
+      !this.state.feed?.classes.length ||
+      (edit && !this.state.note?.mine)
+    )
+      return;
+    this.refreshId++;
+    const { note, ...state } = this.state;
+    this.set({
+      ...state,
+      mode: edit ? "edit" : "new",
+      error: "",
+      ...(edit && note ? { note } : {}),
+    });
+  }
+  publish(input: Omit<TrailInput["publish"], "scope">) {
+    return this.run(async () => {
+      const { id } = await this.call("publish", { scope: this.scope, ...input });
+      if (!this.alive) return;
+      this.set({ ...emptyBoard, feed: this.state.feed!, busy: true });
+      const feed = await this.list("");
+      this.patch({ feed });
+      this.present(await this.read(id));
+    });
+  }
+  remove() {
+    return this.run(async () => {
+      const { id, version } = this.state.note!;
+      await this.call("remove", { scope: this.scope, id, version });
+      const s = { ...this.state };
+      delete s.note;
+      this.set({
+        ...s,
+        mode: "new",
+        feed: { ...s.feed!, records: s.feed!.records.filter((r) => r.id !== id) },
+      });
+      this.patch({ feed: await this.list(s.filter) });
+    });
+  }
+  interact(
+    action: "like" | "comment" | "edit-comment" | "remove-comment" | "report",
+    data: {
+      commentId?: string;
+      liked?: boolean;
+      text?: string;
+      version?: number;
+      replyTo?: string;
+    },
+  ) {
+    return this.run(async () => {
+      const old = this.state.note!;
+      const id = old.id;
+      const body = { scope: this.scope, id, ...data };
+      await this.call(action, body);
+      const note = await this.visibleThread(
+        id,
+        old.comments.length + (action === "comment" ? 1 : 0),
+        this.refreshId,
+      );
+      this.present(note);
+    });
+  }
+  private async visibleThread(id: string, through: number, at: number) {
+    const note = await this.read(id);
+    // Retain pages the reader opened. A new comment must not trigger a download of the entire conversation.
+    while (
+      this.alive &&
+      this.refreshId === at &&
+      note.moreComments &&
+      note.comments.length < through
+    ) {
+      const count = note.comments.length;
+      const next = await this.read(id, count);
+      note.comments = merge(note.comments, next.comments);
+      note.moreComments = next.moreComments;
+      if (note.comments.length === count) break;
+    }
+    return note;
+  }
+  async sync() {
+    const s = this.state;
+    if (!this.alive || s.busy || !s.feed) return;
+    const at = ++this.refreshId;
+    try {
+      const feed = await this.list(s.filter);
+      while (
+        this.alive &&
+        this.refreshId === at &&
+        feed.more &&
+        feed.records.length < s.feed.records.length
+      ) {
+        const count = feed.records.length;
+        const next = await this.list(s.filter, count);
+        feed.records = merge(feed.records, next.records);
+        feed.more = next.more;
+        if (feed.records.length === count) break;
+      }
+      if (!this.alive || this.refreshId !== at) return;
+      if (s.mode !== "read") {
+        if (s.feed.classes.some((old) => !feed.classes.some((c) => c.ref === old.ref)))
+          throw { code: "SCOPE_CHANGED" };
+        this.patch({ feed });
+        return;
+      }
+      const id = s.note?.id ?? (!s.error && this.role !== "staff" ? feed.records[0]?.id : "");
+      this.patch({ feed });
+      const note = id ? await this.visibleThread(id, s.note?.comments.length ?? 0, at) : null;
+      if (!this.alive || this.refreshId !== at) return;
+      if (note) this.present(note);
+    } catch (e) {
+      if (this.refreshId === at) this.failure(e);
+    }
+  }
+}

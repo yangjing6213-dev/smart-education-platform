@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {growthPartPattern} from "./growth-trail-gateway.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
@@ -135,7 +136,8 @@ export function withCampusFileRoutes(source, kind) {
   let config = source.replaceAll("\r\n", "\n");
   if (config.includes(marker)) {
     config = upgradeInstalled(config, kind);
-    const part = config.indexOf('    location ~ "^' + partPath + '$" {');
+    const installedPart = config.includes('    location ~ "^' + growthPartPattern + '$" {') ? growthPartPattern : partPath;
+    const part = config.indexOf('    location ~ "^' + installedPart + '$" {');
     const partEnd = config.indexOf("\n    }", part);
     assert.ok(part >= 0 && partEnd > part && config.slice(part, partEnd).includes("client_max_body_size 512k;"),
       "Partial file gateway configuration.");

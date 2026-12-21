@@ -8,6 +8,7 @@ import { forwardWebsiteNoticeAuthor } from "../../../../../../packages/brand-ass
 import {forwardWebsitePublicCampusContent,forwardWebsiteCampusContent} from "../../../../../../packages/brand-assets/website-campus-content-proxy.ts";
 import { forwardWebsiteCampus } from "../../../../../../packages/brand-assets/website-campus-proxy.ts";
 import { forwardWebsiteTeacherAttendance } from "../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
+import { forwardTrail } from "../growth-trail-proxy.ts";
 import { forwardWebsiteSupply } from "../../../../../../packages/brand-assets/website-supply-proxy.ts";
 import { forwardWebsitePickupException } from "../../../../../../packages/brand-assets/website-pickup-exception-proxy.ts";
 import {
@@ -677,6 +678,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (campus) return campus;
   const teacherAttendance = await forwardWebsiteTeacherAttendance(request,path,apiOrigin()?.toString());
   if (teacherAttendance) return teacherAttendance;
+  if (path[0] === "growth-trail") return forwardTrail(request,path,apiOrigin());
   const supply = await forwardWebsiteSupply(request,path,apiOrigin()?.toString());
   if (supply) return supply;
   const pickupException = await forwardWebsitePickupException(request, path, apiOrigin()?.toString());
@@ -819,6 +821,9 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
     request.headers.get("x-leave-intervals") === "1")
     headers.set("x-leave-intervals", "1");
+  if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
+    request.headers.get("x-leave-note") === "1")
+    headers.set("x-leave-note", "1");
   if (body.value !== undefined) headers.set("content-type", "application/json");
   if (token) headers.set("authorization", `Bearer ${token}`);
   for (const [name, value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))

@@ -2,6 +2,7 @@ import { readLeaveTimes } from "../modules/attendance/service-day.js";
 import { resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import {
   LEAVE_REASON_CATEGORIES,
+  validLeaveNote,
   type LeaveRequestCreateInput,
   type LeaveRequestParentProjection,
   type LeaveRequestResubmitInput,
@@ -123,6 +124,10 @@ function isDate(value: unknown): value is string {
 
 function leaveTimes(value: unknown, first: "student_id" | "version") {
   const keys = [first, "start_date", "end_date", "reason_category"];
+  if (isRecord(value) && "reason_note" in value) {
+    if (!validLeaveNote(value.reason_note)) return undefined;
+    keys.push("reason_note");
+  }
   if (!exactBody(value, keys) && !exactBody(value, [...keys, "start_time", "end_time"]))
     return undefined;
   if (!isDate(value.start_date) || !isDate(value.end_date) || value.start_date > value.end_date)
@@ -132,6 +137,7 @@ function leaveTimes(value: unknown, first: "student_id" | "version") {
   return {
     start_date: value.start_date,
     end_date: value.end_date,
+    ...(typeof value.reason_note === "string" ? { reason_note: value.reason_note.trim() } : {}),
     ...(times.startTime && times.endTime ? { start_time: times.startTime, end_time: times.endTime } : {}),
   };
 }
@@ -200,7 +206,9 @@ function rejectScopeHeader(request: ApiHttpRequest): boolean {
 
 // Old Mini clients accept a fixed key set and a display label of up to 80 UTF-16 units.
 // Keep the actual interval in storage and show its bounds before the student name.
-function forClient(row: LeaveRequestParentProjection, context: LeaveContext) {
+function forClient(result: LeaveRequestParentProjection, context: LeaveContext) {
+  const row = { ...result };
+  if (!context.includeReasonNote) delete row.reason_note;
   if (!context.legacyDayOnly || !row.start_time || !row.end_time) return row;
   const { start_time, end_time, ...rest } = row;
   const label = `时段假 ${start_time}–${end_time} · ${row.student_display_ref}`;
@@ -266,7 +274,10 @@ export class LeaveController {
       response.status(error.status).json(errorBody(error.code, error.message, requestId));
       return undefined;
     }
-    return { ...context, legacyDayOnly: request.headers["x-leave-intervals"] !== "1" };
+    return {
+      ...context, legacyDayOnly: request.headers["x-leave-intervals"] !== "1",
+      includeReasonNote: request.headers["x-leave-note"] === "1",
+    };
   }
 
   private validRequestId(requestId: string, response: ApiHttpResponse, id: string): boolean {
@@ -301,7 +312,7 @@ export class LeaveController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.create(context, input), response, requestId, 201);
+    return sendResult(await this.service.create(context, input), response, requestId, 201, { ...context, legacyDayOnly: false });
   }
 
   @Post("parent/leave-requests/:requestId/resubmit")
@@ -320,7 +331,7 @@ export class LeaveController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.resubmit(context, id, input), response, requestId);
+    return sendResult(await this.service.resubmit(context, id, input), response, requestId, 200, { ...context, legacyDayOnly: false });
   }
 
   @Post("parent/leave-requests/:requestId/withdraw")

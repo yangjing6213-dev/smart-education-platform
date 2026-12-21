@@ -250,3 +250,21 @@ test("parent empty approvals never request reports or write and malformed approv
   await invalid.connect();
   assert.equal(invalid.snapshot.status, "ERROR");
 });
+
+test("未发布月报也按已批准的绑定展示姓名和班级，不用序号或已解除关系",async()=>{
+  const client=new ParentMonthlyInviteClient({
+    baseUrl:"https://parent.example",
+    fetcher:async(input,init)=>{
+      if(String(input).endsWith("/guardian-relationships")){
+        assert.equal(new Headers(init?.headers).get("x-guardian-display"),"1");
+        return envelope([{...relationship,student_display_ref:"模拟学生甲",class_ref:"虚构一班"},
+          {...relationship,id:secondRelationship,status:"RELEASED",student_display_ref:"模拟已解除"}]);
+      }
+      return envelope({records:[]});
+    }
+  });
+  await client.connect();
+  assert.equal(client.snapshot.status,"READY");
+  assert.deepEqual(client.snapshot.relationships.map(x=>x.label),["模拟学生甲 · 虚构一班"]);
+  assert.equal(client.snapshot.monthlyFeedback.length,0);
+});

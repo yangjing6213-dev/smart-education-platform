@@ -85,12 +85,14 @@ async function createSyntheticApi() {
           memberships: [{ status: "ACTIVE", capabilities: ["binding:read"] }],
         },
       });
-    if (path === "/guardian-relationships" && method === "GET")
+    if (path === "/guardian-relationships?include=display" && method === "GET")
       return reply(response, 200, {
         data: [
           {
             id: relationshipId,
             student_id: childId,
+            student_display_ref: "模拟数据孩子甲",
+            class_ref: "模拟星星班",
             relationship: "GUARDIAN",
             status: "ACTIVE",
             version: 1,
@@ -100,6 +102,8 @@ async function createSyntheticApi() {
           {
             id: otherRelationshipId,
             student_id: "00000000-0000-4000-8000-000000000141",
+            student_display_ref: "模拟数据孩子乙",
+            class_ref: "模拟月亮班",
             relationship: "GUARDIAN",
             status: "ACTIVE",
             version: 2,
@@ -171,8 +175,11 @@ test("invited parent opens the monthly summary and acknowledges a published row"
   );
   assert.deepEqual(
     failedResponses.map(({ url, status }) => ({ url, status })),
-    [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }],
-    "未登录时只允许一次读取当前会话的预期 401。",
+    [
+      { url: `${runtime.baseUrl}/api-local/me`, status: 401 },
+      { url: `${runtime.baseUrl}/api/admin/me`, status: 404 },
+    ],
+    "登录前依次检查两端会话，单独运行用户网页时没有挂载旧管理端。",
   );
   failedResponses.length = 0;
   await evaluate(
@@ -180,6 +187,12 @@ test("invited parent opens the monthly summary and acknowledges a published row"
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','parent-monthly-demo');set('[name=password]','synthetic-only');})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
+  await waitForExpression(
+    page,
+    "document.querySelector('[data-invite-state=READY] [data-invite-service]')",
+    "登录后应显示已获授权的工作台入口。",
+  );
+  await navigate(page, runtime.baseUrl + "/web/parent/monthly", "document.querySelector('main h1')");
   try {
     await waitForExpression(
       page,
@@ -202,6 +215,8 @@ test("invited parent opens the monthly summary and acknowledges a published row"
   }
   assert.ok(await evaluate(page, "document.body.innerText.includes('2026-10 月度反馈')"));
   assert.ok(await evaluate(page, "document.body.innerText.includes('已有进步')"));
+  const selectedChild = "document.querySelector('select[name=studentId]').selectedOptions[0].textContent.trim()";
+  assert.equal(await evaluate(page, selectedChild), "模拟数据孩子甲 · 模拟星星班");
   await evaluate(
     page,
     `(() => { const select = document.querySelector('select[name=studentId]'); select.value=${JSON.stringify(otherRelationshipId)}; select.dispatchEvent(new Event('change',{bubbles:true})); })()`,
@@ -211,6 +226,8 @@ test("invited parent opens the monthly summary and acknowledges a published row"
     "document.querySelector('[data-parent-monthly-state=READY]') && document.querySelectorAll('[data-parent-monthly-row]').length === 0",
     "切换孩子必须清除原孩子月报。",
   );
+  assert.equal(await evaluate(page, selectedChild), "模拟数据孩子乙 · 模拟月亮班");
+  assert.equal(await evaluate(page, "document.querySelectorAll('.choice-tools-trigger').length"), 0);
   await evaluate(
     page,
     `(() => { const select = document.querySelector('select[name=studentId]'); select.value=${JSON.stringify(relationshipId)}; select.dispatchEvent(new Event('change',{bubbles:true})); })()`,

@@ -133,7 +133,7 @@ export function ParentMonthlyPanel() {
               >
                 {snapshot.relationships.map((row) => (
                   <option key={row.id} value={row.id}>
-                    {row.label}
+                    {row.label || "已绑定孩子（姓名暂不可用）"}
                   </option>
                 ))}
               </select>

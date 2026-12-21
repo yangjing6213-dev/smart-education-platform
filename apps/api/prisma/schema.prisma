@@ -1440,6 +1440,7 @@ model LeaveRequest {
   startTime              String?                @map("start_time") @db.VarChar(5)
   endTime                String?                @map("end_time") @db.VarChar(5)
   reasonCategory         LeaveReasonCategory    @map("reason_category")
+  reasonNote             String?                @map("reason_note") @db.VarChar(200)
   status                 LeaveRequestStatus     @default(SUBMITTED)
   version                Int                    @default(1)
   acknowledged           Boolean                @default(false)

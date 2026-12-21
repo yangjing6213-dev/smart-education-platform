@@ -26,7 +26,7 @@ function configuredDirectory():PrivateDirectory|undefined {
     return new PrivateDirectory(key);
   } catch {throw new Error("Directory encryption configuration is unavailable.");}
 }
-function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" | "campus-file-v1" | "care-photo-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
+function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-v1" | "fee-collection-v1" | "campus-file-v1" | "care-photo-v1" | "growth-trail-v1" = "campus-media-v1"):PrivateCampusMedia|undefined {
   const file=process.env.CAMPUS_CONTENT_PRIVATE_KEY_FILE;
   if(!file)return;
   try {
@@ -39,6 +39,7 @@ function configuredCampusContent(domain: "campus-media-v1" | "staff-credentials-
 import { InviteAuthService, parseInviteAccountsJson, type PersistedAccountOwner } from "./invite-auth.service.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaAttendanceService } from "../modules/attendance/prisma-attendance.service.js";
+import { PrismaGrowthTrail } from "../modules/growth-trail/prisma-growth-trail.service.js";
 import { PrismaCareRecordService } from "../modules/care-records/prisma-care-record.service.js";
 import { PrismaGuardianBindingService } from "../modules/guardian-bindings/prisma-guardian-binding.service.js";
 import { PrismaHealthIncidentReviewService } from "../modules/health-incidents/prisma-health-incident-review.service.js";
@@ -123,6 +124,7 @@ export function createProductionApiOptions(
         inviteAccounts.map((account) => [account.identity.actor_id, account.identity.display_name]),
       ),
     ),
+    growthTrailOperations: new PrismaGrowthTrail(prisma, configuredCampusContent("growth-trail-v1")),
     careRecordOperations: new PrismaCareRecordService(prisma, undefined, configuredCampusContent("care-photo-v1")),
     attendanceOperations: new PrismaAttendanceService(prisma),
     leaveOperations: new PrismaLeaveService(prisma),

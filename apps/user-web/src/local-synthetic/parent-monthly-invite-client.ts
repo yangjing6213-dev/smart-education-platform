@@ -1,4 +1,4 @@
-import { parseMonthlyReportFields } from "@student-care/contracts";
+import { monthlyChildLabel, parseMonthlyReportFields } from "@student-care/contracts";
 import type {
   ChildMonthlyParentSummary,
   MonthlyFeedbackSupplements,
@@ -117,7 +117,7 @@ function parseRelationships(value: unknown): readonly MonthlyApprovedRelationshi
       id: row.id,
       studentId: row.student_id,
       version: row.version,
-      label: "孩子 " + (relationships.length + 1),
+      label: monthlyChildLabel(row.student_display_ref, row.class_ref),
     });
   }
   return relationships;
@@ -220,11 +220,13 @@ export class ParentMonthlyInviteClient {
       status: "READY",
       monthlyFeedback: records,
       relationships: relationships.map((row) =>
-        row.id === selected.id && records[0] ? { ...row, label: records[0].studentLabel } : row,
+        row.label || row.id !== selected.id || !records[0]
+          ? row
+          : { ...row, label: monthlyChildLabel(records[0].studentLabel, undefined) },
       ),
       selectedRelationshipId: selected.id,
       requiresLogin: false,
-      message: records.length ? "孩子月报已更新。" : "这个孩子当前没有已发布的月报。",
+      message: records.length ? "孩子月报已更新。" : "已绑定 " + relationships.length + " 位孩子，可按姓名和班级查看月报。",
     };
   }
   public async selectRelationship(id: string): Promise<void> {
@@ -316,6 +318,7 @@ export class ParentMonthlyInviteClient {
         signal: AbortSignal.timeout(10000),
         headers: {
           accept: "application/json",
+          ...(path === "/guardian-relationships" ? { "x-guardian-display": "1" } : {}),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

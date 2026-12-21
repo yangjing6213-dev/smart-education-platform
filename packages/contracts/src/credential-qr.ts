@@ -1,8 +1,6 @@
 export type PickupQrMatrix = boolean[][];
 
 const SIZE = 29;
-const DATA_CODEWORDS = 55;
-const ECC_CODEWORDS = 15;
 const CREDENTIAL = /^[A-Za-z0-9_-]{43}$/u;
 
 function multiplyGf(left: number, right: number): number {
@@ -46,7 +44,7 @@ function errorCorrection(data: readonly number[], degree: number): number[] {
   return result;
 }
 
-function makeDataCodewords(credential: string): number[] {
+function makeDataCodewords(credential: string, DATA_CODEWORDS: number): number[] {
   const bits: number[] = [];
   const appendBits = (value: number, length: number) => {
     for (let i = length - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1);
@@ -66,6 +64,7 @@ function makeDataCodewords(credential: string): number[] {
 }
 
 function setFinder(matrix: (boolean | null)[][], centerRow: number, centerColumn: number): void {
+  const SIZE = matrix.length;
   for (let dy = -4; dy <= 4; dy += 1) {
     for (let dx = -4; dx <= 4; dx += 1) {
       const row = centerRow + dy;
@@ -89,7 +88,20 @@ function formatInformation(): number {
 export function encodePickupCredentialQr(credential: string): PickupQrMatrix {
   if (!CREDENTIAL.test(credential)) throw new Error("接送凭证格式不正确，无法生成二维码。");
 
-  const data = makeDataCodewords(credential);
+  return encodeSingleBlock(credential, SIZE, 55, 15);
+}
+
+// QR-L, byte mode. Version 3 for pickup and version 5 for the authenticated journal URL.
+// Both have a single error correction block and one bottom-right alignment target.
+export function encodeTrailLinkQr(link: string): boolean[][] {
+  if (!/^https:\/\/www\.enhe-tongxin\.com\/web\/growth-trail#[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(link)) {
+    throw new Error("分享地址无效。");
+  }
+  return withQuietZone(encodeSingleBlock(link, 37, 108, 26));
+}
+
+function encodeSingleBlock(credential: string, SIZE: number, capacity: number, ECC_CODEWORDS: number): boolean[][] {
+  const data = makeDataCodewords(credential, capacity);
   const codewords = [...data, ...errorCorrection(data, ECC_CODEWORDS)];
   const matrix = Array.from({ length: SIZE }, () =>
     Array.from({ length: SIZE }, () => null as boolean | null),
@@ -107,7 +119,7 @@ export function encodePickupCredentialQr(credential: string): PickupQrMatrix {
 
   for (let dy = -2; dy <= 2; dy += 1) {
     for (let dx = -2; dx <= 2; dx += 1) {
-      matrix[22 + dy]![22 + dx] = Math.max(Math.abs(dx), Math.abs(dy)) !== 1;
+      matrix[SIZE - 7 + dy]![SIZE - 7 + dx] = Math.max(Math.abs(dx), Math.abs(dy)) !== 1;
     }
   }
 
@@ -145,7 +157,11 @@ export function withPickupQrQuietZone(matrix: PickupQrMatrix): PickupQrMatrix {
   if (matrix.length !== SIZE || matrix.some((row) => row.length !== SIZE)) {
     throw new Error("二维码矩阵格式不正确。");
   }
-  const quietRow = Array.from({ length: SIZE + 8 }, () => false);
+  return withQuietZone(matrix);
+}
+
+function withQuietZone(matrix: boolean[][]): boolean[][] {
+  const quietRow = Array.from({ length: matrix.length + 8 }, () => false);
   return [
     ...Array.from({ length: 4 }, () => [...quietRow]),
     ...matrix.map((row) => [false, false, false, false, ...row, false, false, false, false]),

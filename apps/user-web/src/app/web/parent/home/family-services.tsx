@@ -7,6 +7,7 @@ import { useWebsiteIdentity } from "../../website-session-context";
 import styles from "./parent-home.module.css";
 
 const services = [
+  { href: "/web/parent/growth-trail", title: "今日成长轨迹", icon: "book" },
   { href: "/web/parent/pickup", title: "接送授权", icon: "pickup" },
   { href: "/web/parent/leave", title: "请假申请", icon: "calendar" },
   { href: "/web/parent/learning", title: "学习摘要", icon: "book" },
@@ -28,8 +29,8 @@ export function FamilyServices({ children }: { children: React.ReactNode }) {
   const brand = useOrganizationBrand();
   const available = services.filter(({ href }) =>
     href === "/web/usage-guide" || identity?.services.some(item => item.href === href));
-  const common = available.filter(link => link.icon === "pickup" || link.icon === "calendar");
-  const more = available.filter(link => link.icon !== "pickup" && link.icon !== "calendar");
+  const common = available.filter(link => link.icon === "pickup" || link.icon === "calendar" || link.href === "/web/parent/growth-trail");
+  const more = available.filter(link => !common.some(item => item.href === link.href));
   return <>
     <header className="role-day" data-tongxin={brand?.homeHref === "/home" || undefined}>
       <div className="school-day-summary">{children}</div>

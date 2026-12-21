@@ -14,6 +14,7 @@
 }
 
 .fields input,
+.fields textarea,
 .fields select {
   width: 100%;
   min-width: 0;
@@ -27,12 +28,34 @@
   font-weight: 400;
 }
 
+.reasonField {
+  grid-column: 1 / -1;
+}
+
+.reasonField textarea {
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.reasonField small {
+  justify-self: end;
+  color: #506951;
+  font-weight: 400;
+}
+
+.reasonText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .fields select:disabled {
   color: #647366;
   background: #f4f7ee;
 }
 
 .fields input:focus-visible,
+.fields textarea:focus-visible,
 .fields select:focus-visible,
 .sidebar a:focus-visible,
 .pageActions a:focus-visible {

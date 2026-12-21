@@ -3,7 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 function available(field: HTMLSelectElement) {
-  return field.isConnected && !field.hasAttribute("data-choice-managed") && !field.multiple && !field.matches(":disabled") &&
+  // Include controls in overlays mounted outside the current workspace.
+  const workspace = field.closest("[data-workspace-role]") ??
+    field.ownerDocument.querySelector('[data-workspace-role="parent"]');
+  return field.isConnected && workspace?.getAttribute("data-workspace-role") !== "parent" &&
+    !field.hasAttribute("data-choice-managed") && !field.multiple && !field.matches(":disabled") &&
     field.getClientRects().length > 0;
 }
 

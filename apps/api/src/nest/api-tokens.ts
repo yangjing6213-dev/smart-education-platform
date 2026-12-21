@@ -751,6 +751,7 @@ export interface ApiAppOptions {
   readonly mealService?: MealOperations;
   readonly getPublicMealScope?: PublicMealScopeProvider;
   readonly webContactOperations?: WebContactOperations;
+  readonly growthTrailOperations?: import("./growth-trail.module.js").GrowthTrailOperations;
   readonly websiteCommunityOperations?: WebsiteCommunityOperations;
   readonly getPublicTeacherScope?: PublicTeacherScopeProvider;
   readonly teacherProfileService?: TeacherProfileService;

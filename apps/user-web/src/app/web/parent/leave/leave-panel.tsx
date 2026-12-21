@@ -68,15 +68,16 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
     };
   }, [role]);
 
-  const perform = async (action: (client: LeaveClient) => Promise<void>) => {
+  const perform = async (action: (client: LeaveClient) => Promise<true | void>) => {
     const current = clientRef.current;
     if (!current || current.busy) return;
     current.busy = true;
     try {
       const work = action(current.client);
       setSnapshot(current.client.snapshot);
-      await work;
+      const submitted = await work;
       if (clientRef.current !== current) return;
+      if (submitted) setInput(previous => ({ ...previous, reasonNote: "" }));
       const next = current.client.snapshot;
       setSnapshot(next);
       if (next.status === "ERROR" && next.role) return;
@@ -212,6 +213,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   endDate: timed ? input.startDate : input.endDate,
                   ...(timed ? {startTime:input.startTime!, endTime:input.endTime!} : {}),
                   reason: input.reason,
+                  reasonNote: input.reasonNote ?? "",
                 };
                 void perform((client) =>
                   editing
@@ -268,7 +270,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                   请假时段
                   <select name="period" value={timed ? "timed" : "day"} onChange={event => {
                     const { bindingId, startDate, reason } = input;
-                    setInput({ bindingId, startDate, endDate:startDate, reason,
+                    setInput({ bindingId, startDate, endDate:startDate, reason, reasonNote: input.reasonNote ?? "",
                       ...(event.currentTarget.value === "timed" ? {startTime:"", endTime:""} : {}) });
                   }}>
                     <option value="day">整天或连续多天</option>
@@ -306,6 +308,20 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                     value={input.endDate}
                   />
                 </label>}
+                <label className={leaveStyles.reasonField}>
+                  请假事由（选填）
+                  <textarea
+                    aria-label="请假事由（选填）"
+                    name="reasonNote"
+                    rows={3}
+                    maxLength={200}
+                    disabled={busy}
+                    value={input.reasonNote ?? ""}
+                    onChange={(event) => updateInput("reasonNote", event.currentTarget.value)}
+                    placeholder="请简要说明安排，请勿填写病历、证件号或联系方式"
+                  />
+                  <small>{input.reasonNote?.length ?? 0}/200</small>
+                </label>
               </div>
               {timed && <p role={invalidTime ? "alert" : undefined} className={styles.recordMeta}>
                 {invalidTime ? "结束时间须晚于开始时间。" : "请填写同一天内的实际起止时间，按北京时间计算。"}
@@ -377,6 +393,10 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                       <dt>请假原因</dt>
                       <dd>{reasonLabels[row.reason]}</dd>
                     </div>
+                    {row.reasonNote && <div className={styles.detailItem}>
+                      <dt>请假事由</dt>
+                      <dd className={leaveStyles.reasonText}>{row.reasonNote}</dd>
+                    </div>}
                   </dl>
                   {row.acknowledged ? (
                     <p className={styles.acknowledged}>家长已确认知悉</p>
@@ -426,6 +446,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
                             endDate: row.endDate,
                             ...(row.startTime && row.endTime ? {startTime:row.startTime, endTime:row.endTime} : {}),
                             reason: row.reason,
+                            reasonNote: row.reasonNote ?? "",
                           });
                           const dateField = formRef.current?.querySelector<HTMLInputElement>('input[name="startDate"]');
                           dateField?.focus({ preventScroll: true });

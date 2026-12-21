@@ -46,6 +46,7 @@ export type LeaveRequestMinAggregateOutputType = {
   startTime: string | null
   endTime: string | null
   reasonCategory: $Enums.LeaveReasonCategory | null
+  reasonNote: string | null
   status: $Enums.LeaveRequestStatus | null
   version: number | null
   acknowledged: boolean | null
@@ -65,6 +66,7 @@ export type LeaveRequestMaxAggregateOutputType = {
   startTime: string | null
   endTime: string | null
   reasonCategory: $Enums.LeaveReasonCategory | null
+  reasonNote: string | null
   status: $Enums.LeaveRequestStatus | null
   version: number | null
   acknowledged: boolean | null
@@ -84,6 +86,7 @@ export type LeaveRequestCountAggregateOutputType = {
   startTime: number
   endTime: number
   reasonCategory: number
+  reasonNote: number
   status: number
   version: number
   acknowledged: number
@@ -113,6 +116,7 @@ export type LeaveRequestMinAggregateInputType = {
   startTime?: true
   endTime?: true
   reasonCategory?: true
+  reasonNote?: true
   status?: true
   version?: true
   acknowledged?: true
@@ -132,6 +136,7 @@ export type LeaveRequestMaxAggregateInputType = {
   startTime?: true
   endTime?: true
   reasonCategory?: true
+  reasonNote?: true
   status?: true
   version?: true
   acknowledged?: true
@@ -151,6 +156,7 @@ export type LeaveRequestCountAggregateInputType = {
   startTime?: true
   endTime?: true
   reasonCategory?: true
+  reasonNote?: true
   status?: true
   version?: true
   acknowledged?: true
@@ -257,6 +263,7 @@ export type LeaveRequestGroupByOutputType = {
   startTime: string | null
   endTime: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote: string | null
   status: $Enums.LeaveRequestStatus
   version: number
   acknowledged: boolean
@@ -299,6 +306,7 @@ export type LeaveRequestWhereInput = {
   startTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   endTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFilter<"LeaveRequest"> | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveRequestStatusFilter<"LeaveRequest"> | $Enums.LeaveRequestStatus
   version?: Prisma.IntFilter<"LeaveRequest"> | number
   acknowledged?: Prisma.BoolFilter<"LeaveRequest"> | boolean
@@ -323,6 +331,7 @@ export type LeaveRequestOrderByWithRelationInput = {
   startTime?: Prisma.SortOrderInput | Prisma.SortOrder
   endTime?: Prisma.SortOrderInput | Prisma.SortOrder
   reasonCategory?: Prisma.SortOrder
+  reasonNote?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   acknowledged?: Prisma.SortOrder
@@ -351,6 +360,7 @@ export type LeaveRequestWhereUniqueInput = Prisma.AtLeast<{
   startTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   endTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFilter<"LeaveRequest"> | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveRequestStatusFilter<"LeaveRequest"> | $Enums.LeaveRequestStatus
   version?: Prisma.IntFilter<"LeaveRequest"> | number
   acknowledged?: Prisma.BoolFilter<"LeaveRequest"> | boolean
@@ -375,6 +385,7 @@ export type LeaveRequestOrderByWithAggregationInput = {
   startTime?: Prisma.SortOrderInput | Prisma.SortOrder
   endTime?: Prisma.SortOrderInput | Prisma.SortOrder
   reasonCategory?: Prisma.SortOrder
+  reasonNote?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   acknowledged?: Prisma.SortOrder
@@ -402,6 +413,7 @@ export type LeaveRequestScalarWhereWithAggregatesInput = {
   startTime?: Prisma.StringNullableWithAggregatesFilter<"LeaveRequest"> | string | null
   endTime?: Prisma.StringNullableWithAggregatesFilter<"LeaveRequest"> | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryWithAggregatesFilter<"LeaveRequest"> | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.StringNullableWithAggregatesFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveRequestStatusWithAggregatesFilter<"LeaveRequest"> | $Enums.LeaveRequestStatus
   version?: Prisma.IntWithAggregatesFilter<"LeaveRequest"> | number
   acknowledged?: Prisma.BoolWithAggregatesFilter<"LeaveRequest"> | boolean
@@ -416,6 +428,7 @@ export type LeaveRequestCreateInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -439,6 +452,7 @@ export type LeaveRequestUncheckedCreateInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -454,6 +468,7 @@ export type LeaveRequestUpdateInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -477,6 +492,7 @@ export type LeaveRequestUncheckedUpdateInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -497,6 +513,7 @@ export type LeaveRequestCreateManyInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -511,6 +528,7 @@ export type LeaveRequestUpdateManyMutationInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -529,6 +547,7 @@ export type LeaveRequestUncheckedUpdateManyInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -564,6 +583,7 @@ export type LeaveRequestCountOrderByAggregateInput = {
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
   reasonCategory?: Prisma.SortOrder
+  reasonNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   acknowledged?: Prisma.SortOrder
@@ -587,6 +607,7 @@ export type LeaveRequestMaxOrderByAggregateInput = {
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
   reasonCategory?: Prisma.SortOrder
+  reasonNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   acknowledged?: Prisma.SortOrder
@@ -606,6 +627,7 @@ export type LeaveRequestMinOrderByAggregateInput = {
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
   reasonCategory?: Prisma.SortOrder
+  reasonNote?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
   acknowledged?: Prisma.SortOrder
@@ -819,6 +841,7 @@ export type LeaveRequestCreateWithoutRequesterInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -840,6 +863,7 @@ export type LeaveRequestUncheckedCreateWithoutRequesterInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -889,6 +913,7 @@ export type LeaveRequestScalarWhereInput = {
   startTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   endTime?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFilter<"LeaveRequest"> | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveRequestStatusFilter<"LeaveRequest"> | $Enums.LeaveRequestStatus
   version?: Prisma.IntFilter<"LeaveRequest"> | number
   acknowledged?: Prisma.BoolFilter<"LeaveRequest"> | boolean
@@ -903,6 +928,7 @@ export type LeaveRequestCreateWithoutUpdatedByInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -923,6 +949,7 @@ export type LeaveRequestUncheckedCreateWithoutUpdatedByInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -963,6 +990,7 @@ export type LeaveRequestCreateWithoutStudentInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -982,6 +1010,7 @@ export type LeaveRequestUncheckedCreateWithoutStudentInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1023,6 +1052,7 @@ export type LeaveRequestCreateWithoutGuardianRelationshipInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1040,6 +1070,7 @@ export type LeaveRequestUncheckedCreateWithoutGuardianRelationshipInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1081,6 +1112,7 @@ export type LeaveRequestCreateWithoutRevisionsInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1103,6 +1135,7 @@ export type LeaveRequestUncheckedCreateWithoutRevisionsInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1133,6 +1166,7 @@ export type LeaveRequestUpdateWithoutRevisionsInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1155,6 +1189,7 @@ export type LeaveRequestUncheckedUpdateWithoutRevisionsInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1173,6 +1208,7 @@ export type LeaveRequestCreateManyRequesterInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1187,6 +1223,7 @@ export type LeaveRequestUpdateWithoutRequesterInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1208,6 +1245,7 @@ export type LeaveRequestUncheckedUpdateWithoutRequesterInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1227,6 +1265,7 @@ export type LeaveRequestUncheckedUpdateManyWithoutRequesterInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1244,6 +1283,7 @@ export type LeaveRequestCreateManyUpdatedByInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1257,6 +1297,7 @@ export type LeaveRequestUpdateWithoutUpdatedByInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1277,6 +1318,7 @@ export type LeaveRequestUncheckedUpdateWithoutUpdatedByInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1294,6 +1336,7 @@ export type LeaveRequestUncheckedUpdateManyWithoutUpdatedByInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1309,6 +1352,7 @@ export type LeaveRequestCreateManyStudentInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1323,6 +1367,7 @@ export type LeaveRequestUpdateWithoutStudentInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1342,6 +1387,7 @@ export type LeaveRequestUncheckedUpdateWithoutStudentInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1359,6 +1405,7 @@ export type LeaveRequestUncheckedUpdateManyWithoutStudentInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1373,6 +1420,7 @@ export type LeaveRequestCreateManyGuardianRelationshipInput = {
   startTime?: string | null
   endTime?: string | null
   reasonCategory: $Enums.LeaveReasonCategory
+  reasonNote?: string | null
   status?: $Enums.LeaveRequestStatus
   version?: number
   acknowledged?: boolean
@@ -1387,6 +1435,7 @@ export type LeaveRequestUpdateWithoutGuardianRelationshipInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1404,6 +1453,7 @@ export type LeaveRequestUncheckedUpdateWithoutGuardianRelationshipInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1419,6 +1469,7 @@ export type LeaveRequestUncheckedUpdateManyWithoutGuardianRelationshipInput = {
   startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonCategory?: Prisma.EnumLeaveReasonCategoryFieldUpdateOperationsInput | $Enums.LeaveReasonCategory
+  reasonNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveRequestStatusFieldUpdateOperationsInput | $Enums.LeaveRequestStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
   acknowledged?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1469,6 +1520,7 @@ export type LeaveRequestSelect<ExtArgs extends runtime.Types.Extensions.Internal
   startTime?: boolean
   endTime?: boolean
   reasonCategory?: boolean
+  reasonNote?: boolean
   status?: boolean
   version?: boolean
   acknowledged?: boolean
@@ -1494,6 +1546,7 @@ export type LeaveRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   startTime?: boolean
   endTime?: boolean
   reasonCategory?: boolean
+  reasonNote?: boolean
   status?: boolean
   version?: boolean
   acknowledged?: boolean
@@ -1517,6 +1570,7 @@ export type LeaveRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   startTime?: boolean
   endTime?: boolean
   reasonCategory?: boolean
+  reasonNote?: boolean
   status?: boolean
   version?: boolean
   acknowledged?: boolean
@@ -1540,6 +1594,7 @@ export type LeaveRequestSelectScalar = {
   startTime?: boolean
   endTime?: boolean
   reasonCategory?: boolean
+  reasonNote?: boolean
   status?: boolean
   version?: boolean
   acknowledged?: boolean
@@ -1547,7 +1602,7 @@ export type LeaveRequestSelectScalar = {
   updatedAt?: boolean
 }
 
-export type LeaveRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "studentId" | "guardianRelationshipId" | "requesterUserId" | "startDate" | "endDate" | "startTime" | "endTime" | "reasonCategory" | "status" | "version" | "acknowledged" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["leaveRequest"]>
+export type LeaveRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "studentId" | "guardianRelationshipId" | "requesterUserId" | "startDate" | "endDate" | "startTime" | "endTime" | "reasonCategory" | "reasonNote" | "status" | "version" | "acknowledged" | "updatedByMembershipId" | "updatedAt", ExtArgs["result"]["leaveRequest"]>
 export type LeaveRequestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
   guardianRelationship?: boolean | Prisma.GuardianRelationshipDefaultArgs<ExtArgs>
@@ -1590,6 +1645,7 @@ export type $LeaveRequestPayload<ExtArgs extends runtime.Types.Extensions.Intern
     startTime: string | null
     endTime: string | null
     reasonCategory: $Enums.LeaveReasonCategory
+    reasonNote: string | null
     status: $Enums.LeaveRequestStatus
     version: number
     acknowledged: boolean
@@ -2034,6 +2090,7 @@ export interface LeaveRequestFieldRefs {
   readonly startTime: Prisma.FieldRef<"LeaveRequest", 'String'>
   readonly endTime: Prisma.FieldRef<"LeaveRequest", 'String'>
   readonly reasonCategory: Prisma.FieldRef<"LeaveRequest", 'LeaveReasonCategory'>
+  readonly reasonNote: Prisma.FieldRef<"LeaveRequest", 'String'>
   readonly status: Prisma.FieldRef<"LeaveRequest", 'LeaveRequestStatus'>
   readonly version: Prisma.FieldRef<"LeaveRequest", 'Int'>
   readonly acknowledged: Prisma.FieldRef<"LeaveRequest", 'Boolean'>

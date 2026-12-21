@@ -23,6 +23,7 @@ export interface LeaveRequestCreateInput {
   readonly start_time?: string;
   readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
+  readonly reason_note?: string;
 }
 
 export interface LeaveRequestResubmitInput {
@@ -32,6 +33,7 @@ export interface LeaveRequestResubmitInput {
   readonly start_time?: string;
   readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
+  readonly reason_note?: string;
 }
 
 export interface LeaveRequestVersionInput {
@@ -51,6 +53,7 @@ export interface LeaveRequestParentProjection {
   readonly start_time?: string;
   readonly end_time?: string;
   readonly reason_category: LeaveReasonCategory;
+  readonly reason_note?: string;
   readonly status: LeaveRequestStatus;
   readonly version: number;
   readonly acknowledged: boolean;
@@ -60,4 +63,11 @@ export interface LeaveRequestParentProjection {
 
 export interface LeaveRequestStaffProjection extends LeaveRequestParentProjection {
   readonly class_ref: string;
+}
+
+// Preserve line breaks while excluding control characters, invisible direction switches
+// and incomplete UTF-16 pairs that would not survive the round trip to PostgreSQL.
+export function validLeaveNote(text: unknown): text is string {
+  return typeof text === "string" && text.length <= 200 &&
+    !/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(text.replace(/[\n\r]/gu,""));
 }

@@ -774,6 +774,7 @@ export const LeaveRequestScalarFieldEnum = {
   startTime: 'startTime',
   endTime: 'endTime',
   reasonCategory: 'reasonCategory',
+  reasonNote: 'reasonNote',
   status: 'status',
   version: 'version',
   acknowledged: 'acknowledged',

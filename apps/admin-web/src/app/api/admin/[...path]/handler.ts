@@ -2,6 +2,7 @@ import { queueSummary } from "../../../admin/workbench/queue-summary.ts";
 import { workbenchSummary } from "./workbench-proxy.ts";
 import { parseDailyReportFields } from "../../../../../../../packages/contracts/src/report-fields.ts";
 import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
+import { forwardTrail } from "../../../../../../user-web/src/app/api-local/growth-trail-proxy.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteCampusOperations} from "../../../../../../../packages/brand-assets/website-campus-operations-proxy.ts";
 import {forwardWebsiteTeacherAttendance} from "../../../../../../../packages/brand-assets/website-teacher-attendance-proxy.ts";
@@ -1842,6 +1843,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     return error(404, "NOT_FOUND", "未找到该服务。");
 
   if(request.headers.has("x-campus-selection"))return error(400,"QUERY_NOT_ALLOWED","请求内容不正确。");
+  if (path[0] === "growth-trail") return forwardTrail(request, path, apiOrigin(), true);
   const feeCollections = await forwardWebsiteFeeCollections(request, path, apiOrigin()?.toString(), true);
   if (feeCollections) return feeCollections;
   const attendance = await forwardWebsiteTeacherAttendance(request, path, apiOrigin()?.toString(), true);

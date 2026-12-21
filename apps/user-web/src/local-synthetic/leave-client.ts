@@ -1,3 +1,4 @@
+import { validLeaveNote } from "@student-care/contracts";
 export type LeaveRole = "parent" | "staff";
 export type LeaveReason = "FAMILY_ARRANGEMENT" | "TEMPORARY_MATTER";
 export type LeaveFields = {
@@ -6,6 +7,7 @@ export type LeaveFields = {
   readonly startTime?: string;
   readonly endTime?: string;
   readonly reason: LeaveReason;
+  readonly reasonNote?: string;
 };
 export type LeaveInput = LeaveFields & { readonly bindingId: string };
 export type LeaveBinding = {
@@ -55,6 +57,7 @@ type ApiLeave = {
   readonly start_time?: string;
   readonly end_time?: string;
   readonly reason_category: string;
+  readonly reason_note?: string;
   readonly status: string;
   readonly version: number;
   readonly acknowledged: boolean;
@@ -102,6 +105,7 @@ function fields(value: LeaveFields): boolean {
     value.endDate >= value.startDate &&
     interval(value.startDate, value.endDate, value.startTime, value.endTime) &&
     Date.parse(value.endDate) - Date.parse(value.startDate) <= 30 * 86400000 &&
+    (value.reasonNote === undefined || validLeaveNote(value.reasonNote)) &&
     ["FAMILY_ARRANGEMENT", "TEMPORARY_MATTER"].includes(value.reason)
   );
 }
@@ -163,7 +167,10 @@ export function createLeaveTransport(
 
     const headers = new Headers(init.headers);
     headers.delete("authorization");
-    if (/^\/api-local\/(parent|staff)\/leave-requests(?:\/|$)/.test(url.pathname)) headers.set("x-leave-intervals", "1");
+    if (/^\/api-local\/(parent|staff)\/leave-requests(?:\/|$)/.test(url.pathname)) {
+      headers.set("x-leave-intervals", "1");
+      headers.set("x-leave-note", "1");
+    }
     if (url.pathname === "/api-local/guardian-relationships" && method === "GET") headers.set("x-guardian-display","1");
     return fetcher(url.href, {
       ...init,
@@ -269,6 +276,7 @@ function parseLeaveRows(
       !interval(row.start_date, row.end_date, row.start_time, row.end_time) ||
       Date.parse(row.end_date) - Date.parse(row.start_date) > 30 * 86400000 ||
       !["FAMILY_ARRANGEMENT", "TEMPORARY_MATTER"].includes(row.reason_category) ||
+      (row.reason_note !== undefined && !validLeaveNote(row.reason_note)) ||
       !["SUBMITTED", "CONFIRMED", "RETURNED", "WITHDRAWN"].includes(row.status) ||
       typeof row.acknowledged !== "boolean" ||
       !dateOrTimestamp(row.updated_at)
@@ -303,6 +311,7 @@ function parseLeaveRows(
         endDate: row.end_date,
         ...(startTime && endTime ? { startTime, endTime } : {}),
         reason: row.reason_category as LeaveReason,
+        ...(row.reason_note ? { reasonNote: row.reason_note } : {}),
         acknowledged: row.acknowledged,
       },
     ];
@@ -472,19 +481,20 @@ export class LeaveClient {
     }
   }
 
-  async apply(input: LeaveInput): Promise<void> {
+  async apply(input: LeaveInput): Promise<true | void> {
     if (!this.ready() || this.role !== "parent") return;
     const binding = this.bindingData.find(row => row.id === input.bindingId);
     if (!fields(input) || !binding?.selectable) {
       this.value = { ...this.value, message: "请选择已审核的孩子，检查请假日期与原因后再提交。" };
       return;
     }
-    await this.change("/api-local/parent/leave-requests", "POST", {
+    return this.change("/api-local/parent/leave-requests", "POST", {
       student_id: binding.studentId,
       start_date: input.startDate,
       end_date: input.endDate,
       ...(input.startTime ? {start_time:input.startTime, end_time:input.endTime} : {}),
       reason_category: input.reason,
+      ...(input.reasonNote?.trim() ? { reason_note: input.reasonNote.trim() } : {}),
     });
   }
 
@@ -503,6 +513,7 @@ export class LeaveClient {
       end_date: input.endDate,
       ...(input.startTime ? {start_time:input.startTime, end_time:input.endTime} : {}),
       reason_category: input.reason,
+      ...(input.reasonNote !== undefined ? { reason_note: input.reasonNote.trim() } : {}),
     });
   }
 
@@ -546,7 +557,7 @@ export class LeaveClient {
     );
   }
 
-  private async change(path: string, method: string, body: object): Promise<void> {
+  private async change(path: string, method: string, body: object): Promise<true | void> {
     const generation = this.generation;
     const { role, displayName } = this.value;
     this.value = { ...EMPTY, status: "BUSY", role, displayName, message: "正在提交处理，请稍候…" };
@@ -580,6 +591,7 @@ export class LeaveClient {
     } catch (readError) {
       this.fail(generation, readError, true);
     }
+    if (generation === this.generation) return true;
   }
 
   private async load(generation: number): Promise<void> {

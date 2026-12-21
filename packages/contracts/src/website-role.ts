@@ -8,6 +8,7 @@ export const WEBSITE_SERVICES = [
     capabilities: ["binding:read"],
   },
   { role: "parent", href: "/web/parent/home", label: "成长记录", capabilities: ["care:read"] },
+  { role: "parent", href: "/web/parent/growth-trail", label: "今日成长轨迹", capabilities: ["care:read"] },
   {
     role: "parent",
     href: "/web/parent/learning",
@@ -64,6 +65,7 @@ export const WEBSITE_SERVICES = [
     capabilities: ["binding:review"],
   },
   { role: "staff", href: "/web/staff/care", label: "发布成长记录", capabilities: ["care:write"] },
+  { role: "staff", href: "/web/staff/growth-trail", label: "今日成长轨迹", capabilities: ["care:write"] },
   {
     role: "staff",
     href: "/web/staff/care-review",

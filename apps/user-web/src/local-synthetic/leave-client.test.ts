@@ -21,6 +21,7 @@ type ApiRow = {
   start_time?: string;
   end_time?: string;
   reason_category: string;
+  reason_note?: string;
   status: "SUBMITTED" | "RETURNED" | "CONFIRMED" | "WITHDRAWN";
   version: number;
   acknowledged: boolean;
@@ -131,6 +132,7 @@ function createApi() {
           ...(typeof value.start_time === "string" && typeof value.end_time === "string"
             ? {start_time:value.start_time,end_time:value.end_time} : {}),
           reason_category: String(value.reason_category),
+          ...(typeof value.reason_note === "string" ? { reason_note: value.reason_note } : {}),
           status: "SUBMITTED",
           version: 1,
           acknowledged: false,
@@ -159,6 +161,7 @@ function createApi() {
             delete row.end_time;
           }
           row.reason_category = String(value.reason_category);
+          if (typeof value.reason_note === "string") row.reason_note = value.reason_note;
           row.status = "SUBMITTED";
           row.acknowledged = false;
         } else if (match[2] === "withdraw") row.status = "WITHDRAWN";
@@ -196,21 +199,26 @@ test("timed leave is same-day only, survives return and resubmission and remains
   const staff = new LeaveClient({role:"staff",baseUrl,fetcher:api.fetcher("staff")});
   await parent.restore();
   const timed = { ...input, bindingId:parent.snapshot.bindings[0]!.id, endDate:input.startDate,
-    startTime:"08:35", endTime:"11:10" };
+    startTime:"08:35", endTime:"11:10", reasonNote:"  模拟家庭安排  " };
   for (const invalid of [{endDate:input.endDate}, {startTime:""}, {endTime:"24:00"}, {endTime:"08:35"}, {startTime:"12:00"}]) {
     await parent.apply({...timed, ...invalid});
   }
   assert.equal(api.calls.filter(c => c.method === "POST").length,0);
+  await parent.apply({...timed,reasonNote:"事".repeat(201)});
+  assert.equal(api.calls.filter(c=>c.method==="POST").length,0);
   await parent.apply(timed);
+  assert.equal(api.rows[0]?.reason_note,"模拟家庭安排");
   assert.equal(api.rows[0]?.start_time,"08:35");
   await staff.restore();
   assert.equal(staff.snapshot.requests[0]?.endTime, "11:10");
   await staff.review(LEAVE_ID, 1, "return");
   await parent.refresh();
   assert.equal(parent.snapshot.requests[0]?.startTime,"08:35");
-  await parent.resubmit(LEAVE_ID,2,{ ...timed, startTime:"09:15" });
+  assert.equal(parent.snapshot.requests[0]?.reasonNote,"模拟家庭安排");
+  await parent.resubmit(LEAVE_ID,2,{ ...timed, startTime:"09:15", reasonNote:"模拟修改事由" });
   await staff.refresh();
   assert.equal(staff.snapshot.requests[0]?.startTime,"09:15");
+  assert.equal(staff.snapshot.requests[0]?.reasonNote,"模拟修改事由");
   await staff.review(LEAVE_ID,3,"confirm");
   await parent.refresh();
   assert.equal(parent.snapshot.requests[0]?.status,"CONFIRMED");

@@ -162,7 +162,7 @@ test("a parent identity with active care:read receives the parent growth-record 
   await client.restore();
 
   assert.equal(client.snapshot.status, "READY");
-  assert.deepEqual(client.snapshot.services, [{ href: "/web/parent/home", label: "成长记录" }]);
+  assert.deepEqual(client.snapshot.services, [{ href: "/web/parent/home", label: "成长记录" }, { href: "/web/parent/growth-trail", label: "今日成长轨迹" }]);
   assert.equal(inviteNextPath("/web/parent/home"), "/web/parent/home");
 });
 
@@ -271,7 +271,7 @@ test("staff care destination requires an active care:write membership and an exa
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
@@ -301,7 +301,7 @@ test("staff care review destination requires an active care:review membership", 
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["care:review"] }],

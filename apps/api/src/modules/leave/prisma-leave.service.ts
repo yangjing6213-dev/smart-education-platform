@@ -10,7 +10,7 @@ import type {
   LeaveRequestStaffProjection,
   LeaveRequestVersionInput,
 } from "@student-care/contracts";
-import { LEAVE_REASON_CATEGORIES } from "@student-care/contracts";
+import { LEAVE_REASON_CATEGORIES, validLeaveNote } from "@student-care/contracts";
 import type { ScopeContext } from "@student-care/tenant";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 
@@ -28,6 +28,7 @@ export interface LeaveScopeAccess {
 
 export interface LeaveContext {
   readonly legacyDayOnly?: boolean;
+  readonly includeReasonNote?: boolean;
   readonly scopes: readonly LeaveScopeAccess[];
 }
 
@@ -264,6 +265,7 @@ function parentProjection(row: LeaveRow): LeaveRequestParentProjection {
     end_date: dateString(row.endDate),
     ...(row.startTime && row.endTime ? { start_time: row.startTime, end_time: row.endTime } : {}),
     reason_category: row.reasonCategory,
+    ...(row.reasonNote ? { reason_note: row.reasonNote } : {}),
     status: row.status,
     version: row.version,
     acknowledged: row.acknowledged,
@@ -391,7 +393,8 @@ export class PrismaLeaveService implements LeaveOperations {
         !validDate(input.start_date) ||
         !validDate(input.end_date) ||
         input.start_date > input.end_date ||
-        !LEAVE_REASON_CATEGORIES.includes(input.reason_category)
+        !LEAVE_REASON_CATEGORIES.includes(input.reason_category) ||
+        (input.reason_note !== undefined && !validLeaveNote(input.reason_note))
       ) {
         throw invalid();
       }
@@ -448,6 +451,7 @@ export class PrismaLeaveService implements LeaveOperations {
           endDate,
           ...times,
           reasonCategory: input.reason_category,
+          ...(input.reason_note !== undefined ? { reasonNote: input.reason_note.trim() || null } : {}),
           status: "SUBMITTED",
           version: 1,
           acknowledged: false,
@@ -502,7 +506,8 @@ export class PrismaLeaveService implements LeaveOperations {
         !validDate(input.start_date) ||
         !validDate(input.end_date) ||
         input.start_date > input.end_date ||
-        !LEAVE_REASON_CATEGORIES.includes(input.reason_category)
+        !LEAVE_REASON_CATEGORIES.includes(input.reason_category) ||
+        (input.reason_note !== undefined && !validLeaveNote(input.reason_note))
       ) {
         throw invalid();
       }
@@ -539,6 +544,7 @@ export class PrismaLeaveService implements LeaveOperations {
           endDate,
           ...times,
           reasonCategory: input.reason_category,
+          ...(input.reason_note !== undefined ? { reasonNote: input.reason_note.trim() || null } : {}),
           status: "SUBMITTED",
           version: row.version + 1,
           acknowledged: false,
@@ -553,6 +559,7 @@ export class PrismaLeaveService implements LeaveOperations {
         endDate,
         ...times,
         reasonCategory: input.reason_category,
+        ...(input.reason_note !== undefined ? { reasonNote: input.reason_note.trim() || null } : {}),
         status: "SUBMITTED" as const,
         version: row.version + 1,
         acknowledged: false,

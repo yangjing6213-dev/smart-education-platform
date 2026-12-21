@@ -7,6 +7,7 @@ import {
   type InviteService,
   type InviteSessionSnapshot,
 } from "../../../local-synthetic/invite-session";
+import { trailId } from "../../../../../../packages/contracts/src/growth-trail";
 import { DirectionIcon } from "../direction-icon";
 import styles from "./login-panel.module.css";
 
@@ -22,9 +23,12 @@ export function LoginPanel() {
   const [snapshot, setSnapshot] = useState(initial);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [noteId, setNoteId] = useState("");
   const [nextPath, setNextPath] = useState<InviteService["href"] | null>(null);
 
   useEffect(() => {
+    const id = new URLSearchParams(window.location.hash.slice(1)).get("trail");
+    if (trailId(id)) setNoteId(id);
     setNextPath(inviteNextPath(new URLSearchParams(window.location.search).get("next")));
     const client = new InviteSessionClient({ baseUrl: window.location.origin });
     clientRef.current = client;
@@ -52,6 +56,9 @@ export function LoginPanel() {
     ? snapshot.displayName
     : snapshot.displayName + roleLabel;
   const busy = snapshot.status === "CHECKING" || snapshot.status === "BUSY";
+  const trail = noteId && (snapshot.services.some(item => item.href === "/admin/institution")
+    ? { href: "/admin/growth-trail" } : snapshot.services.find(item =>
+    item.href === "/web/staff/growth-trail" || item.href === "/web/parent/growth-trail"));
   const unavailableTarget =
     snapshot.status === "READY" &&
     nextPath &&
@@ -87,8 +94,8 @@ export function LoginPanel() {
             <p className={styles.notice}>当前账号无权打开刚才的页面，请选择下面已授权的服务。</p>
           ) : null}
           <div className={styles.services}>
-            <a href={snapshot.organizationHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
-              进入工作台<DirectionIcon />
+            <a href={trail ? trail.href + "#" + noteId : snapshot.organizationHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
+              {trail ? "打开今日成长轨迹" : "进入工作台"}<DirectionIcon />
             </a>
           </div>
           <button

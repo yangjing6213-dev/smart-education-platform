@@ -59,6 +59,7 @@ const expectedRoutes = [
   ["/admin/statistics", "运营统计"],
   ["/admin/learning-safety", "学习安全汇总"],
   ["/admin/classes", "班级清单"],
+  ["/admin/growth-trail", "今日成长轨迹"],
   ["/admin/points", "积分管理"],
   ["/admin/teacher-attendance", "考勤管理"],
   ["/admin/campus-people", "校区名单"],
@@ -95,6 +96,7 @@ const expectedNavigationGroups = [
       "/admin/usage-guide",
       "/admin/staff-tasks",
       "/admin/classes",
+      "/admin/growth-trail",
       "/admin/points",
       "/admin/teacher-attendance",
       "/admin/campus-people",
@@ -2309,6 +2311,13 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     return route.continue();
   });
 
+  await page.route("**/api/admin/growth-trail/feed", (route) => {
+    assert.equal(route.request().method(), "POST");
+    return route.fulfill({
+      json: { data: { role: "admin", scope: "a".repeat(32), classes: [], records: [], more: false } },
+    });
+  });
+
   const monthlyApiFixture = async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -2788,6 +2797,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       }
       await pending.getByRole("button", { name: "刷新待办", exact: true }).click();
       await pending.getByRole("listitem").filter({ hasText: "请假审核" }).getByText("1 项待处理", { exact: true }).waitFor();
+    } else if (href === "/admin/growth-trail") {
+      await page.getByText("当前校区还没有已发布的班级笔记", { exact: true }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "写笔记" }).count(), 0);
     } else if (href === "/admin/points") {
       await page.getByRole("heading", { name: "积分排行榜", exact: true }).waitFor();
       const ranking = page.getByRole("region", { name: "积分排行榜" });

@@ -62,12 +62,14 @@ async function requestJson(
   method: "GET" | "POST" = "GET",
   body?: unknown,
   intervals = false,
+  notes = false,
 ): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       authorization: `Bearer ${token}`,
       ...(intervals ? { "x-leave-intervals": "1" } : {}),
+      ...(notes ? { "x-leave-note": "1" } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -259,13 +261,35 @@ test(
       });
 
       api = await startApi(prisma, sessions);
+      const note = "模拟数据：家庭临时安排，\n下午由家长照顾。";
+      const noteList = (who: string, role: "parent"|"staff") =>
+        requestJson(api!.baseUrl, "/"+role+"/leave-requests", who, "GET", undefined, true, true);
+      for (const reason_note of [null, 7, "文".repeat(201), "模拟\u0000文本", "模拟\u202e文本"]) {
+        const invalid = await requestJson(api.baseUrl, "/parent/leave-requests", "guardian", "POST", {
+          student_id: studentId, start_date: "2026-10-21", end_date: "2026-10-22",
+          reason_category: "FAMILY_ARRANGEMENT", reason_note,
+        }, true, true);
+        assert.equal(invalid.status,400);
+      }
       const created = await requestJson(api.baseUrl, "/parent/leave-requests", "guardian", "POST", {
         student_id: studentId,
         start_date: "2026-10-21",
         end_date: "2026-10-22",
         reason_category: "FAMILY_ARRANGEMENT",
-      });
+        reason_note: "  "+note+"  ",
+      }, true, true);
       assert.equal(created.status, 201);
+      assert.equal((created.body.data as Record<string, unknown>).reason_note,note);
+      for (const [who,role] of [["guardian","parent"],["staff","staff"]] as const) {
+        const visible = await noteList(who,role);
+        assert.equal((visible.body.data as Array<Record<string,unknown>>)[0]?.reason_note,note);
+        const legacy = await requestJson(api.baseUrl,"/"+role+"/leave-requests",who,"GET",undefined,true);
+        assert.ok(!("reason_note" in (legacy.body.data as Array<Record<string,unknown>>)[0]!));
+      }
+      for (const who of ["otherclass","othercampus","othertenant"]) {
+        const reply=await noteList(who,"staff");
+        assert.deepEqual(reply.body.data,[]);
+      }
       const createdData = created.body.data as Record<string, unknown>;
       assert.equal(createdData.status, "SUBMITTED");
       assert.equal(createdData.version, 1);
@@ -348,9 +372,13 @@ test(
           start_date: "2026-10-23",
           end_date: "2026-10-24",
           reason_category: "TEMPORARY_MATTER",
-        },
+          reason_note: "模拟数据：补充后的安排",
+        },true,true,
       );
       assert.equal(resubmitted.status, 200);
+      assert.equal((resubmitted.body.data as Record<string, unknown>).reason_note,"模拟数据：补充后的安排");
+      const current=await noteList("staff","staff");
+      assert.equal((current.body.data as Array<Record<string,unknown>>)[0]?.reason_note,"模拟数据：补充后的安排");
       assert.equal((resubmitted.body.data as Record<string, unknown>).status, "SUBMITTED");
       assert.equal((resubmitted.body.data as Record<string, unknown>).acknowledged, false);
 
@@ -385,6 +413,8 @@ test(
       assert.equal(parentList.status, 200);
       const parentData = parentList.body.data as readonly Record<string, unknown>[];
       assert.equal(parentData.length, 1);
+      assert.equal(parentData[0]?.reason_note,undefined);
+      assert.equal(((await noteList("guardian","parent")).body.data as Array<Record<string,unknown>>)[0]?.reason_note,"模拟数据：补充后的安排");
       assert.equal(parentData[0]?.status, "CONFIRMED");
       assert.equal("guardian_relationship_id" in (parentData[0] ?? {}), false);
       assert.equal("requester_user_id" in (parentData[0] ?? {}), false);

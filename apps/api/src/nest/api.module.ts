@@ -31,6 +31,7 @@ import { PartnerLinkService } from "../modules/partner-links/partner-link.servic
 import { FilesModule } from "./files.module.js";
 import { PartnerLinksModule } from "./partner-links.module.js";
 import { GuardianBindingModule } from "./guardian-binding.module.js";
+import { GrowthTrailModule } from "./growth-trail.module.js";
 import { CareRecordModule } from "./care-record.module.js";
 import { AttendanceModule } from "./attendance.module.js";
 import { LeaveModule } from "./leave.module.js";
@@ -141,6 +142,7 @@ export class ApiModule {
         FilesModule.register(fileOptions),
         PartnerLinksModule.register(partnerLinkOptions),
         GuardianBindingModule.register(authOptions),
+        GrowthTrailModule.register(authOptions),
         CareRecordModule.register(authOptions),
         AttendanceModule.register(authOptions),
         LeaveModule.register(authOptions),

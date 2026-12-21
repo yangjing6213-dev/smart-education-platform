@@ -6,6 +6,19 @@
     "description": "Shared contract subset for invite sign-in, trusted identity, guardian binding, persistent care records, scoped admin audit and institution content operations, published content, and public reads; this is not the complete API surface. Includes fixed-template staff notice review and parent receipt lifecycle."
   },
   "paths": {
+    "/growth-trail/feed": {"post":{"operationId":"growthTrailFeed","description":"Requires an active scoped teacher assignment, approved still active original class relationship, or institution administrator for the selected campus (published notes only). Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN_OR_INSTITUTION_ADMIN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFeedInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFeed"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/detail": {"post":{"operationId":"growthTrailDetail","description":"Requires an active scoped teacher assignment, approved still active original class relationship, or institution administrator for the selected campus (published notes only). Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN_OR_INSTITUTION_ADMIN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailDetailInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailNote"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/publish": {"post":{"operationId":"growthTrailPublish","description":"Requires an active scoped teacher assignment. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailPublishInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/remove": {"post":{"operationId":"growthTrailRemove","description":"Requires an active scoped teacher assignment. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailRemoveInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/like": {"post":{"operationId":"growthTrailLike","description":"Requires an active scoped teacher assignment or approved, still active original class relationship. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailLikeInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/comment": {"post":{"operationId":"growthTrailComment","description":"Requires an active scoped teacher assignment or approved, still active original class relationship. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailCommentInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/edit-comment": {"post":{"operationId":"growthTrailEditComment","description":"Requires an active scoped teacher assignment or approved, still active original class relationship. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailEditCommentInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/remove-comment": {"post":{"operationId":"growthTrailRemoveComment","description":"Requires an active scoped teacher assignment or approved, still active original class relationship. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailRemoveCommentInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/report": {"post":{"operationId":"growthTrailReport","description":"Requires an active scoped teacher assignment or approved, still active original class relationship. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailReportInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/upload": {"post":{"operationId":"growthTrailUpload","description":"Requires an active scoped teacher assignment. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailUploadInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/discard": {"post":{"operationId":"growthTrailDiscard","description":"Requires an active scoped teacher assignment. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailDiscardInput"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/media/{id}/parts/{part}": {"post":{"operationId":"growthTrailWritePart","description":"Requires an active scoped teacher assignment. Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}},{"name":"part","in":"path","required":true,"schema":{"type":"integer","minimum":0}}],"requestBody":{"required":true,"content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailPartAck"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
+    "/growth-trail/media/{id}": {"get":{"operationId":"growthTrailReadMedia","description":"Requires an active scoped teacher assignment, approved still active original class relationship, or institution administrator for the selected campus (published notes only). Rejects client identity claims and query parameters.","security":[{"bearerAuth":[]}],"x-required-role":"STAFF_OR_GUARDIAN_OR_INSTITUTION_ADMIN","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}},{"name":"Range","in":"header","schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/webm":{"schema":{"type":"string","format":"binary"}}}},"206":{"description":"Byte range","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}},"video/mp4":{"schema":{"type":"string","format":"binary"}},"video/quicktime":{"schema":{"type":"string","format":"binary"}},"video/webm":{"schema":{"type":"string","format":"binary"}}}},"400":{"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"401":{"description":"Authentication required","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"403":{"description":"Role or campus denied","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"404":{"description":"Record outside class or missing","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"409":{"description":"Changed context or revision","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"413":{"description":"Request or part too large","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"416":{"description":"Invalid range"},"429":{"description":"Please retry later","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}},"503":{"description":"Temporarily unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/TrailFailure"}}}}}}},
     "/parent/student-options": {
       "get": {
         "operationId": "listParentBindingStudentOptions",
@@ -4031,6 +4044,32 @@
     },
     "/parent/leave-requests": {
       "get": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "listParentLeaveRequests",
         "summary": "List leave requests for active guardian relationships",
         "description": "Requires leave:read. Only minimal request status and date summaries are returned; inactive relationships are excluded.",
@@ -4057,6 +4096,32 @@
         }
       },
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "createParentLeaveRequest",
         "summary": "Submit a leave request for an actively bound student",
         "description": "Requires leave:apply. Student relationship and organization scope are resolved by the server; caller-supplied tenant, campus, class, guardian, role, or membership identifiers are rejected.",
@@ -4115,6 +4180,32 @@
         }
       ],
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "resubmitParentLeaveRequest",
         "summary": "Resubmit a returned leave request",
         "x-auth-required": true,
@@ -4172,6 +4263,32 @@
         }
       ],
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "withdrawParentLeaveRequest",
         "summary": "Withdraw a submitted or returned leave request",
         "x-auth-required": true,
@@ -4229,6 +4346,32 @@
         }
       ],
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "acknowledgeParentLeaveRequest",
         "summary": "Acknowledge a confirmed or returned leave request",
         "x-auth-required": true,
@@ -4322,6 +4465,32 @@
     },
     "/staff/leave-requests": {
       "get": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "listStaffLeaveRequests",
         "summary": "List submitted leave requests in assigned classes",
         "description": "Requires leave:review. Campus scope comes from trusted identity and class scope from active server-side class assignments.",
@@ -4361,6 +4530,32 @@
         }
       ],
       "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Leave-Note",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Include the optional private reason in authorized leave projections."
+          },
+          {
+            "in": "header",
+            "name": "X-Leave-Intervals",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Return start_time and end_time for requests with a time interval."
+          }
+        ],
         "operationId": "reviewStaffLeaveRequest",
         "summary": "Confirm or return a leave request",
         "description": "Only the assigned class is eligible. Caller-supplied organization scope is never used.",
@@ -12071,6 +12266,25 @@
       }
     },
     "schemas": {
+      "TrailBlock": {"oneOf":[{"type":"object","additionalProperties":false,"required":["type","text"],"properties":{"type":{"const":"text"},"text":{"type":"string","minLength":1},"bold":{"const":true},"size":{"type":"integer","enum":[14,16,18,20,22,24,28,32]},"color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},"background":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"}}},{"type":"object","additionalProperties":false,"required":["type","id"],"properties":{"type":{"enum":["image","video"]},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}}},{"type":"object","additionalProperties":false,"required":["type"],"properties":{"type":{"const":"divider"}}}]},
+      "TrailSummary": {"type":"object","additionalProperties":false,"required":["id","className","classRef","day","version","publishedAt","updatedAt","excerpt","mediaCount","mine","liked","likeCount","commentCount","reported"],"properties":{"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"className":{"type":"string","minLength":1,"maxLength":80},"classRef":{"type":"string","minLength":1,"maxLength":80},"day":{"type":"string","format":"date"},"version":{"type":"integer","minimum":1},"publishedAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"excerpt":{"type":"string"},"mediaCount":{"type":"integer","minimum":0},"mine":{"type":"boolean"},"liked":{"type":"boolean"},"likeCount":{"type":"integer","minimum":0},"commentCount":{"type":"integer","minimum":0},"reported":{"type":"boolean"}}},
+      "TrailDiscussion": {"type":"object","additionalProperties":false,"required":["id","version","text","createdAt","author","replyTo","replyLabel","mine","deleted","liked","likeCount","reported"],"properties":{"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"version":{"type":"integer","minimum":1},"text":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"author":{"type":"string"},"replyTo":{"anyOf":[{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},{"type":"null"}]},"replyLabel":{"type":["string","null"]},"mine":{"type":"boolean"},"deleted":{"type":"boolean"},"liked":{"type":"boolean"},"likeCount":{"type":"integer","minimum":0},"reported":{"type":"boolean"}}},
+      "TrailNote": {"type":"object","additionalProperties":false,"required":["data"],"properties":{"data":{"type":"object","additionalProperties":false,"required":["id","className","classRef","day","version","publishedAt","updatedAt","excerpt","mediaCount","mine","liked","likeCount","commentCount","reported","content","comments","moreComments"],"properties":{"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"className":{"type":"string","minLength":1,"maxLength":80},"classRef":{"type":"string","minLength":1,"maxLength":80},"day":{"type":"string","format":"date"},"version":{"type":"integer","minimum":1},"publishedAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"excerpt":{"type":"string"},"mediaCount":{"type":"integer","minimum":0},"mine":{"type":"boolean"},"liked":{"type":"boolean"},"likeCount":{"type":"integer","minimum":0},"commentCount":{"type":"integer","minimum":0},"reported":{"type":"boolean"},"content":{"type":"array","items":{"$ref":"#/components/schemas/TrailBlock"},"minItems":1},"comments":{"type":"array","items":{"$ref":"#/components/schemas/TrailDiscussion"}},"moreComments":{"type":"boolean"}}}}},
+      "TrailFeed": {"type":"object","additionalProperties":false,"required":["data"],"properties":{"data":{"type":"object","additionalProperties":false,"required":["role","scope","classes","records","more"],"properties":{"role":{"enum":["staff","parent","admin"]},"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"classes":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["ref","name"],"properties":{"ref":{"type":"string","minLength":1,"maxLength":80},"name":{"type":"string","minLength":1,"maxLength":80}}}},"records":{"type":"array","items":{"$ref":"#/components/schemas/TrailSummary"}},"more":{"type":"boolean"}}}}},
+      "TrailAck": {"type":"object","additionalProperties":false,"required":["data"],"properties":{"data":{"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}}}}},
+      "TrailPartAck": {"type":"object","additionalProperties":false,"required":["data"],"properties":{"data":{"type":"object","additionalProperties":false,"required":["received"],"properties":{"received":{"type":"integer","minimum":1}}}}},
+      "TrailFailure": {"type":"object","additionalProperties":false,"required":["error"],"properties":{"error":{"type":"object","additionalProperties":false,"required":["code","message"],"properties":{"code":{"type":"string"},"message":{"type":"string"}}}}},
+      "TrailFeedInput": {"type":"object","additionalProperties":false,"required":[],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"offset":{"type":"integer","minimum":0},"classRef":{"type":"string","minLength":1,"maxLength":80}}},
+      "TrailDetailInput": {"type":"object","additionalProperties":false,"required":["scope","id"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"offset":{"type":"integer","minimum":0}}},
+      "TrailPublishInput": {"type":"object","additionalProperties":false,"required":["scope","id","version","classRef","day","content","confirmed"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"version":{"type":"integer","minimum":0},"classRef":{"type":"string","minLength":1,"maxLength":80},"day":{"type":"string","format":"date"},"content":{"type":"array","items":{"$ref":"#/components/schemas/TrailBlock"},"minItems":1},"confirmed":{"const":true},"mediaAuthorized":{"const":true}},"allOf":[{"if":{"properties":{"content":{"contains":{"properties":{"type":{"enum":["image","video"]}}}}}},"then":{"required":["mediaAuthorized"]}}]},
+      "TrailRemoveInput": {"type":"object","additionalProperties":false,"required":["scope","id","version"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"version":{"type":"integer","minimum":1}}},
+      "TrailLikeInput": {"type":"object","additionalProperties":false,"required":["scope","id","liked"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"commentId":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"liked":{"type":"boolean"}}},
+      "TrailCommentInput": {"type":"object","additionalProperties":false,"required":["scope","id","commentId","text"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"commentId":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"replyTo":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"text":{"type":"string","minLength":1,"maxLength":2000}}},
+      "TrailEditCommentInput": {"type":"object","additionalProperties":false,"required":["scope","id","commentId","text","version"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"commentId":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"text":{"type":"string","minLength":1,"maxLength":2000},"version":{"type":"integer","minimum":1}}},
+      "TrailRemoveCommentInput": {"type":"object","additionalProperties":false,"required":["scope","id","commentId","version"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"commentId":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"version":{"type":"integer","minimum":1}}},
+      "TrailReportInput": {"type":"object","additionalProperties":false,"required":["scope","id"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"},"commentId":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}}},
+      "TrailUploadInput": {"type":"object","additionalProperties":false,"required":["scope","classRef","mime","size"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"classRef":{"type":"string","minLength":1,"maxLength":80},"mime":{"enum":["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","video/webm"]},"size":{"type":"integer","minimum":1,"maximum":9007199254740991}}},
+      "TrailDiscardInput": {"type":"object","additionalProperties":false,"required":["scope","id"],"properties":{"scope":{"type":"string","pattern":"^[0-9a-f]{32}$"},"id":{"type":"string","format":"uuid","pattern":"^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"}}},
       "GuardianBindingStudentOption": {
         "type": "object",
         "additionalProperties": false,
@@ -16462,6 +16676,19 @@
             "type": "string",
             "format": "date"
           },
+          "start_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason_note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional private explanation. Send X-Leave-Note: 1 to receive it. Send an empty string on resubmission to clear."
+          },
           "reason_category": {
             "$ref": "#/components/schemas/LeaveReasonCategory"
           }
@@ -16488,6 +16715,19 @@
           "end_date": {
             "type": "string",
             "format": "date"
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason_note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional private explanation. Send X-Leave-Note: 1 to receive it. Send an empty string on resubmission to clear."
           },
           "reason_category": {
             "$ref": "#/components/schemas/LeaveReasonCategory"
@@ -16564,6 +16804,19 @@
             "type": "string",
             "format": "date"
           },
+          "start_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason_note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional private explanation. Send X-Leave-Note: 1 to receive it. Send an empty string on resubmission to clear."
+          },
           "reason_category": {
             "$ref": "#/components/schemas/LeaveReasonCategory"
           },
@@ -16625,6 +16878,19 @@
           "end_date": {
             "type": "string",
             "format": "date"
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason_note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional private explanation. Send X-Leave-Note: 1 to receive it. Send an empty string on resubmission to clear."
           },
           "reason_category": {
             "$ref": "#/components/schemas/LeaveReasonCategory"
