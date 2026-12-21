@@ -129,7 +129,7 @@ export default function InviteLoginPage() {
                   className="auth-role-button"
                   onClick={() => enterRole(role)}
                 >
-                  进入工作台
+                  {role === "PARENT" ? "进入同芯智慧陪伴园区" : "进入工作台"}
                 </Button>
               ))}
             </View>

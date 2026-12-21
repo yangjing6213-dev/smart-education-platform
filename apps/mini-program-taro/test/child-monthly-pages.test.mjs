@@ -132,7 +132,7 @@ test("家长页只显示本人有效关系返回的已发布摘要，确认后�
   const acknowledged = new Set();
   const page = await mountChildMonthlyPage("parent", {
     get: async (path) => {
-      if (path === "/guardian-relationships")
+      if (path === "/guardian-relationships?include=display")
         return [
           {
             id: relationshipId,
@@ -248,4 +248,21 @@ test("individual reports accept excellent in all fields and preserve feedback",a
   for(const key of Object.keys(supplements)) assert.equal(record.supplements[key],"EXCELLENT");
   assert.equal(record.supplements.reportNote,note);
   assert.match(page.text(),/学园反馈：模拟阅读习惯保持良好/u);
+});
+
+test("没有发布月报时仍可选中已绑定孩子，显示姓名及班级", async () => {
+  const page=await mountChildMonthlyPage("parent",{
+    get: async path => {
+      if(path==="/guardian-relationships?include=display")return [{
+        id:relationshipId,student_id:studentId,relationship:"GUARDIAN",status:"ACTIVE",
+        student_display_ref:"模拟学生甲",class_ref:"虚构一班",version:1,
+        source_application_id:"00000000-0000-4000-8000-000000000357",approved_at:"2026-10-01T00:00:00.000Z"
+      }];
+      assert.equal(path,"/parent/relationships/"+relationshipId+"/monthly-reports");
+      return {records:[]};
+    },
+  });
+  assert.match(page.text(),/模拟学生甲 · 虚构一班/u);
+  assert.match(page.text(),/暂无已发布月报/u);
+  assert.doesNotMatch(page.text(),/孩子 1|自定义选项|未绑定/u);
 });

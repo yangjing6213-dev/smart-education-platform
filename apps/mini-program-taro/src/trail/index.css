@@ -1,0 +1,311 @@
+.journal,
+.journal-card,
+.journal-stack,
+.journal-fields,
+.journal-writing,
+.journal-share,
+.journal-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.journal {
+  background: #fbfaf3;
+  color: #183e32;
+  padding: 26rpx 26rpx calc(55rpx + env(safe-area-inset-bottom));
+  font-size: 30rpx;
+  line-height: 1.65;
+  min-height: 100vh;
+  overflow-wrap: anywhere;
+}
+.journal .journal-back:not([size="mini"]) {
+  width: 100%;
+  min-height: 96rpx;
+  padding: 16rpx;
+}
+.journal-heading {
+  padding: 10rpx 4rpx;
+}
+.journal-heading-text {
+  font-size: 46rpx;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #163f31;
+  margin-bottom: 8rpx;
+}
+.journal-title {
+  font-weight: 700;
+  color: #184733;
+  font-size: 35rpx;
+  line-height: 1.55;
+}
+.journal-byline {
+  color: #235443;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.journal-muted,
+.journal-date,
+.journal-url {
+  color: #556e61;
+  font-size: 26rpx;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.journal-card {
+  background: #fff;
+  border-radius: 28rpx;
+  border: 2rpx solid #dce6d4;
+  padding: 24rpx;
+}
+.journal-row,
+.journal-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  min-width: 0;
+}
+.journal-toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10rpx;
+}
+.journal .journal-card button[size="mini"],
+.journal .journal-heading button[size="mini"],
+.journal .journal-problem button[size="mini"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  line-height: 1.35;
+  min-width: 0;
+  min-height: 84rpx;
+  width: auto;
+  margin: 0;
+  padding: 12rpx 18rpx;
+  font-size: 27rpx;
+}
+.journal .journal-card button[size="mini"]::after {
+  border: 0;
+}
+.journal .journal-toolbar button[size="mini"],
+.journal .journal-secondary button[size="mini"] {
+  padding: 10rpx 13rpx;
+}
+.journal .journal-toolbar button[size="mini"] {
+  width: 100%;
+  font-size: 26rpx;
+  padding: 10rpx 4rpx;
+}
+.journal .journal-toolbar.journal-add button[size="mini"] {
+  font-weight: 600;
+}
+.journal .journal-secondary {
+  gap: 10rpx;
+}
+.journal .journal-secondary:empty {
+  display: none;
+}
+.journal .journal-card .journal-social {
+  flex-wrap: nowrap;
+  gap: 8rpx;
+  justify-content: space-between;
+}
+.journal .journal-card .journal-social button[size="mini"] {
+  padding: 8rpx 6rpx;
+  flex: 1 1 0;
+  min-height: 90rpx;
+  font-size: 25rpx;
+}
+.journal-icon,
+.journal-icon view {
+  flex: none;
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.journal-icon {
+  background: linear-gradient(145deg, #25bcf6, #1063c6);
+}
+.journal-icon-like {
+  background: linear-gradient(155deg, #ffac6c, #e9527d);
+}
+.journal-icon view {
+  width: 29rpx;
+  height: 29rpx;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.journal .journal-card .journal-emojis {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.journal .journal-card .journal-emojis button[size="mini"] {
+  font-size: 34rpx;
+}
+.journal-color {
+  width: 42rpx;
+  height: 42rpx;
+  border-radius: 50%;
+  border: 1px solid #c5d4be;
+}
+.journal-box {
+  border: 2rpx solid #c9dbc6;
+  border-radius: 22rpx;
+  padding: 12rpx;
+  min-width: 0;
+}
+.journal-box .journal-toolbar + .journal-toolbar {
+  margin-top: 10rpx;
+}
+.journal-box .journal-row {
+  justify-content: flex-end;
+}
+.journal-editor {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 22rpx 10rpx;
+  box-sizing: border-box;
+  line-height: 1.8;
+  font-size: 32rpx;
+  background-color: white;
+  overflow-y: auto;
+}
+.journal-field,
+.journal-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 18rpx 20rpx;
+  min-height: 94rpx;
+  line-height: 1.65;
+  border-radius: 18rpx;
+  border: 2rpx solid #c3d4c2;
+  background-color: #fbfcf8;
+}
+.journal-input {
+  min-height: 150rpx;
+  display: block;
+}
+.journal-problem {
+  background-color: #fff2df;
+  color: #924516;
+  line-height: 1.7;
+  padding: 20rpx;
+  border-radius: 16rpx;
+}
+.journal .journal-problem button[size="mini"] {
+  margin-top: 12rpx;
+}
+.journal-copy,
+.journal-comment {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.journal-copy {
+  display: block;
+  padding: 12rpx 0;
+  min-width: 0;
+}
+.journal-date {
+  margin-top: -14rpx;
+}
+.journal-divider {
+  border-top: 3rpx dashed #b1ce9f;
+  margin: 24rpx 0;
+}
+.journal-image,
+.journal-video,
+.journal .journal-card button.journal-video[size="mini"] {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  border-radius: 16rpx;
+  margin: 20rpx 0;
+  object-fit: contain;
+}
+.journal .journal-card button.journal-video[size="mini"] {
+  display: flex;
+  min-height: 160rpx;
+}
+.journal-video {
+  height: 345rpx;
+  background-color: #112f28;
+}
+.journal-comment {
+  gap: 12rpx;
+  border-top: 2rpx solid #e1ecdf;
+  padding-top: 24rpx;
+}
+.journal-quote {
+  padding: 6rpx 16rpx;
+  background: #f2f7f1;
+  border-left: 6rpx solid #aacba7;
+  color: #56725c;
+  font-size: 26rpx;
+}
+.journal-share {
+  background-color: #f6f9f1;
+  border-radius: 18rpx;
+  padding: 18rpx;
+  text-align: center;
+}
+.journal-share .journal-row {
+  justify-content: center;
+}
+.journal-url {
+  word-break: break-all;
+  text-align: left;
+}
+.journal-record {
+  display: block;
+  background-color: #fbfcf7;
+  text-align: left;
+  padding: 24rpx;
+  max-width: 100%;
+  font-weight: 400;
+  border: 2rpx solid #dce6d4;
+  line-height: 1.6;
+  border-radius: 20rpx;
+}
+.journal-record .journal-row {
+  justify-content: space-between;
+}
+.journal-current {
+  background-color: #ebf6e6;
+  border-color: #a5c999;
+}
+.journal-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin: 10rpx 0;
+}
+.journal button[disabled] {
+  opacity: 0.62;
+}
+@media (max-width: 360px) {
+  .journal {
+    padding-inline: 20rpx;
+  }
+  .journal .journal-card {
+    padding: 20rpx;
+  }
+  .journal .journal-card .journal-social button[size="mini"] {
+    flex-direction: column;
+    min-height: 112rpx;
+  }
+  .journal .journal-card button[size="mini"] {
+    min-height: 44px;
+  }
+}

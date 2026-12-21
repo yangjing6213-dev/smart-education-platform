@@ -38,7 +38,10 @@ test("parent leave page reads approved children and uses native fixed-choice pic
   assert.match(page, /mode="date"/u);
   assert.match(page, /FAMILY_ARRANGEMENT/u);
   assert.match(page, /TEMPORARY_MATTER/u);
-  assert.doesNotMatch(page, /<Input\b|<Textarea\b/u);
+  assert.doesNotMatch(page, /<Input\b/u);
+  assert.equal((page.match(/<Textarea\b/gu) ?? []).length, 1);
+  assert.match(page,/请假事由（选填）/u);
+  assert.match(page,/<Textarea\b[^>]*value=\{reasonNote\}[^>]*maxlength=\{200\}/u);
 });
 
 test("parent page renders only server-approved status actions and requires confirmation for withdrawal", async () => {
@@ -127,7 +130,7 @@ async function leavePage(role, data) {
   const modules = {
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx },
-    "@tarojs/components": Object.fromEntries(["Button","Image","Picker","Text","View"].map(k => [k,k])),
+    "@tarojs/components": Object.fromEntries(["Button","Image","Picker","Text","Textarea","View"].map(k => [k,k])),
     "@tarojs/taro": { __esModule: true, default: {
       redirectTo: ({url}) => routes.push(url), pageScrollTo() {}, showModal: async options => { data.modal = options.content; return {confirm:true}; },
     } },
@@ -162,6 +165,8 @@ async function leavePage(role, data) {
   await tick();
   render();
   return { posts, routes, button, click, picker, text: () => text(tree),
+    note() { return nodes(tree).find(n => n.type === "Textarea")?.props; },
+    typeNote(value) { this.note().onInput({ detail: {value} }); render(); },
     changeRole(next) { snapshot.roles = [next]; render(); },
     choose(i, value) { picker(i).props.onChange({ detail: {value} }); render(); } };
 }
@@ -329,4 +334,20 @@ test("两名教师操作冲突时自动重读，原待办消失，不自动重�
   assert.equal(page.button("同意请假"), undefined);
   assert.match(page.text(), /暂无待审核申请/);
   assert.deepEqual(page.routes, []);
+});
+
+test("家长事由仅留在当前孩子，老师在审核记录中看到事由",async()=>{
+  const records=[{...leaveRecords("parent")[0],reason_note:"模拟请假事由"}];
+  const parent=await leavePage("parent",{children:[relation(1),relation(2)],records});
+  parent.choose(0,0);
+  parent.typeNote("仅为模拟学生甲填写");
+  assert.equal(parent.note().value,"仅为模拟学生甲填写");
+  parent.choose(0,1);
+  assert.equal(parent.note().value,"");
+  assert.doesNotMatch(parent.text(),/模拟请假事由/u);
+  parent.choose(0,0);
+  assert.equal(parent.note().value,"");
+  assert.match(parent.text(),/模拟请假事由/u);
+  const teacher=await leavePage("staff",{children:[],records:[{...leaveRecords("staff")[0],reason_note:"模拟请假事由"}]});
+  assert.match(teacher.text(),/模拟请假事由/u);
 });

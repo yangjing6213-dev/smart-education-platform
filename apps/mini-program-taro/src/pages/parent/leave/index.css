@@ -83,6 +83,17 @@
   font-size: 28rpx;
 }
 
+.leave-note-count {
+  text-align: right;
+}
+
+.leave-reason-note {
+  width: 100%;
+  height: 210rpx;
+  line-height: 1.55;
+}
+
+.leave-reason-note,
 .leave-picker {
   box-sizing: border-box;
   min-height: 86rpx;

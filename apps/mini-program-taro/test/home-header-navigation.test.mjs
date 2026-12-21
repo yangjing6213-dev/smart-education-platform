@@ -17,6 +17,7 @@ function mountHome(route, introError = "", props = {}) {
   ]));
   taro.getCurrentInstance = () => ({ router: { params: props.query ?? {} } });
   taro.getCurrentPages = () => props.stack ?? [];
+  taro.setNavigationBarTitle = async ({ title }) => { props.titles?.push(title); };
   taro.navigateBack = () => { routes.push({ method: "navigateBack" }); };
   const states = new Map();
   let cursor = 0;
@@ -43,7 +44,8 @@ function mountHome(route, introError = "", props = {}) {
   const jsx = (type, props, key) => ({ type, props, key });
   const unused = () => { throw Error("Navigation rendering must not run a business request"); };
   const module = { exports: {} };
-  const source = readFileSync(new URL(`../src/pages/${route}/index.tsx`, import.meta.url), "utf8");
+  const entry = route === "teacher-leaves" ? "../src/components/teacher-leaves.tsx" : `../src/pages/${route}/index.tsx`;
+  const source = readFileSync(new URL(entry, import.meta.url), "utf8");
   const compiled = ts.transpileModule(props.control ? source + "\nexport {LearningControls};" : source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
@@ -62,15 +64,18 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("/navigation")) return { navigateBackOrRedirect: unused };
       if (name.endsWith("public-boundary")) return { withPublicOrganization: Page => Page };
       if (name.endsWith("runtime-session")) { const brand={name:"同芯学园",logo:"brand-logo.png"}; const fixture={ brand, publicHome:"/pages/visitor/home/index",
-        snapshot: { status: "SIGNED_OUT", displayName: "", roles: [], message: "" }, logout: async () => { sessionCalls.push("logout"); },
+        snapshot: props.session?.snapshot ?? { status: "SIGNED_OUT", displayName: "", roles: [], message: "" }, logout: async () => { sessionCalls.push("logout"); },
         organizations: { state: { selected: { id: "mock" } } },
         login: async (...args) => {
           sessionCalls.push(args);
           return { status: "READY", roles: ["PARENT"] };
         },
       }; return { rememberedInviteUsername: () => "old-account", saveRememberedInviteUsername: () => {},
-        publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
-      if (name.endsWith("role-gate")) return { hasRoleAccess: unused };
+        publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => props.session ?? fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
+      if (name.endsWith("role-gate")) return { hasRoleAccess: props.hasRoleAccess ?? unused };
+      if (name.endsWith("auth/invite-session") || name.endsWith("components/campus-selector")) return {};
+      if (name.endsWith("campus/current-campus")) return { selectedCampus: () => props.campus };
+      if (name.endsWith("attendance/teacher-leaves")) return { fetchLeaves: props.fetchLeaves };
       if (name.endsWith("website-role")) return { resolveWebsiteIdentity: unused };
       if (name.endsWith("directory/arrivals")) return { attendanceClock:()=>({day:"2026-12-13"}) };
       if (name.endsWith("contracts/src/attendance")) return {};
@@ -105,7 +110,7 @@ function mountHome(route, introError = "", props = {}) {
       throw Error("Unexpected page dependency: " + name);
     },
   }, { filename: route + ".js" });
-  const component = props.control ? module.exports.LearningControls : module.exports.default;
+  const component = route === "teacher-leaves" ? module.exports.TeacherLeaves : props.control ? module.exports.LearningControls : module.exports.default;
   let tree = component(props);
   function renderAgain() {
     cursor = 0;
@@ -158,6 +163,22 @@ test("家长联系回执默认仅展示最近一次，北京时间跨日准确�
   assert.equal(page.button("意向已记录").props.disabled, true);
 });
 
+test("登录页的家长入口显示陪伴园区，其他角色保留工作台并进入各自首页", async () => {
+  for (const [role, label, url] of [
+    ["PARENT", "进入同芯智慧陪伴园区", "/pages/parent/home/index"],
+    ["STAFF", "进入工作台", "/pages/staff/workbench/index"],
+    ["ADMIN", "进入工作台", "/pages/admin/community/index"],
+  ]) {
+    const page = mountHome("auth/login", "", {
+      session: { snapshot: { status: "READY", displayName: "模拟账号", roles: [role], message: "" } },
+      hasRoleAccess: (session, requested) => session.roles.includes(requested),
+    });
+    assert.ok(page.button(label), role);
+    await page.click(page.button(label));
+    assert.deepEqual(page.routes, [{ method: "redirectTo", url }]);
+  }
+});
+
 test("WeChat submit reads both current native fields even before a React rerender", async () => {
   const page = mountHome("auth/login");
   const form = page.within(page.tree, "Form")[0];
@@ -171,6 +192,80 @@ test("WeChat submit reads both current native fields even before a React rerende
   await setImmediate();
   assert.deepEqual(page.sessionCalls, [[value.username, value.password, true]]);
   assert.deepEqual(page.routes, [{ method: "reLaunch", url: "/pages/parent/home/index" }]);
+});
+
+test("经确认的同芯老师和家长首页设置专属标题，不影响其他机构或未登录页", async () => {
+  for (const [route, role, title] of [
+    ["staff/workbench", "STAFF", "同芯教师助手"],
+    ["parent/home", "PARENT", "同芯智慧学园"],
+  ]) {
+    for (const [original, loggedIn] of [[true, true], [false, true], [true, false]]) {
+      const titles = [];
+      const snapshot = {status:loggedIn ? "READY" : "SIGNED_OUT", roles:loggedIn ? [role] : []};
+      const session = {
+        snapshot, brand: { original, name:"模拟机构", logo:"" },
+        restore: async () => snapshot,
+        getAuthenticated: async () => { throw Error("模拟离线"); },
+      };
+      const page = mountHome(route, "", {
+        session, titles, runEffects:true, stack:[{route:"pages/" + route + "/index"}],
+        hasRoleAccess:(current, required) => current.status === "READY" && current.roles.includes(required),
+      });
+      page.lifecycle.show();
+      await setImmediate();
+      assert.deepEqual(titles, original && loggedIn ? [title] : []);
+      page.unmount();
+    }
+  }
+});
+
+test("我的账号仅为老师移除切换机构按钮，保留正确的返回入口", async () => {
+  for (const role of ["STAFF", "PARENT", "ADMIN"]) {
+    const session = {
+      snapshot: {status:"READY", roles:[role]},
+      brand: {name:"模拟机构", logo:""},
+      organization: {selected:{name:"模拟机构"}},
+    };
+    const page = mountHome("account", "", {session});
+    const change = page.button("模拟机构 · 切换机构");
+    if (role === "STAFF") {
+      assert.equal(change, undefined);
+      await page.click(page.button("返回工作台"));
+      assert.deepEqual(page.routes, [{method:"redirectTo", url:"/pages/staff/workbench/index"}]);
+    } else {
+      assert.ok(change);
+      await page.click(change);
+      assert.deepEqual(page.routes, [{method:"reLaunch", url:"/pages/organization/index"}]);
+    }
+  }
+});
+
+test("从其他老师页面返回后重新读取请假消息，拒绝过期回执和跨校区显示", async () => {
+  const ready = () => ({status:"READY", roles:["STAFF"]});
+  const session = { snapshot:ready() };
+  const pending = [];
+  const options = { session, mode:"messages", runEffects:true, campus:"模拟东校区",
+    fetchLeaves: () => new Promise(resolve => pending.push(resolve)) };
+  const page = mountHome("teacher-leaves", "", options);
+  assert.equal(pending.length, 1);
+  page.lifecycle.hide();
+  session.snapshot = ready();
+  page.lifecycle.show();
+  await setImmediate();
+  assert.equal(pending.length, 2);
+  pending[1]([]);
+  pending[0]([{id:"old", status:"APPROVED"}]);
+  await setImmediate();
+  page.renderAgain();
+  assert.equal(page.tree, null);
+  page.lifecycle.hide();
+  options.campus = "模拟其他校区";
+  page.lifecycle.show();
+  await setImmediate();
+  page.renderAgain();
+  assert.equal(pending.length, 2);
+  assert.match(page.text(page.tree), /校区或账号已变化/u);
+  page.unmount();
 });
 
 test("staff home moves the existing home action beside the logo and keeps account/logout together", async () => {

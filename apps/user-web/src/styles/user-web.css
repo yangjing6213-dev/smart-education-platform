@@ -1407,11 +1407,9 @@ details p {
   gap: 12px;
   align-items: center;
   padding-block: 8px;
-  padding-inline-end: calc(9rem + env(safe-area-inset-right));
 }
 
 @media (max-width: 760px) {
-  .site-footer-inner { padding-inline-end: 0; }
   body:has(.site-footer) { padding-bottom: var(--inbox-clearance); }
 }
 
@@ -3829,10 +3827,7 @@ body:has(.site-header[data-visitor]) {
 @media (max-width: 680px) {
   [data-visitor] ~ .site-footer .site-footer-inner { padding-block: 4px; }
   [data-visitor] ~ .site-footer .website-footer-links {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    justify-content: end;
-    column-gap: 12px;
+    column-gap: 6px;
   }
   [data-visitor] ~ .site-footer .website-footer-group a {
     min-block-size: 30px;

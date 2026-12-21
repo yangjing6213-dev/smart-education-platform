@@ -94,7 +94,16 @@ export function TeacherLeaves({ mode }: { mode:"admin"|"teacher"|"messages" }) {
     setReason("");
     setMessage("");
   });
-  useDidShow(() => { if (shown.current) { shown.current = false; void load(); } });
+  useDidShow(() => {
+    if (!shown.current) return;
+    shown.current = false;
+    // 子页可能刷新了同一登录的快照。仅为只读消息重新绑定，保留校区与未完成请求的校验。
+    const currentSession = session.snapshot;
+    if (summary && currentSession.status === "READY" && currentSession.roles.includes("STAFF") && selectedCampus() === campus.current) {
+      account.current = currentSession;
+    }
+    void load();
+  });
   const display = summary ? rows?.filter(row => row.status !== "PENDING").slice(0,3) : rows;
   if (summary && !message && !display?.length) return null;
   return <View className="mini-leave">

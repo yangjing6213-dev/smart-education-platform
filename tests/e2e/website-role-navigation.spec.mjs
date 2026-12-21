@@ -241,10 +241,11 @@ test(
       const ready = page.locator("[data-invite-state]");
       assert.equal(await ready.locator("[data-invite-service]").count(), 1);
       assert.equal(await ready.getByRole("button").count(), 1);
-      assert.equal(
-        await ready.getByRole("link", { name: "进入工作台" }).getAttribute("href"),
-        account.home,
-      );
+      const entry = ready.getByRole("link", {
+        name: account.role === "GUARDIAN" ? "进入同芯智慧陪伴学园" : "进入工作台",
+        exact: true,
+      });
+      assert.equal(await entry.getAttribute("href"), "/web/workspace");
       assert.ok(await ready.getByRole("button", { name: "退出登录", exact: true }).isVisible());
       const suffix =
         account.role === "STAFF" ? "老师" : account.role === "GUARDIAN" ? "家长" : "管理员";
@@ -260,6 +261,8 @@ test(
         !cookies.some((cookie) => /student_care_(?:local|admin)_session/u.test(cookie.name)),
       );
       assert.equal(await page.evaluate(() => document.cookie), "");
+      await entry.click();
+      await page.waitForURL(origin + account.home, { waitUntil: "domcontentloaded" });
       return current.value;
     };
     await t.test(
@@ -326,8 +329,6 @@ test(
       async () => {
         await page.setViewportSize({ width: 1365, height: 900 });
         await login(teacher);
-        await page.getByRole("link", { name: "进入工作台", exact: true }).click();
-        await page.waitForURL(origin + teacher.home, { waitUntil: "domcontentloaded" });
         assert.equal(await page.locator("#site-navigation a").last().innerText(), "我的账号");
         assert.equal(await page.locator('a[href^="/web/parent/"]').count(), 0);
         assert.equal(await page.locator('a[href^="/admin/"]').count(), 0);
@@ -487,8 +488,6 @@ test(
           .waitFor();
         assert.equal(await page.getByRole("link", { name: "前往账号登录" }).count(), 0);
         await login(accounts[2]);
-        await page.getByRole("link", { name: "进入工作台", exact: true }).click();
-        await page.waitForURL(origin + "/admin/institution", { waitUntil: "domcontentloaded" });
         assert.equal(await page.locator("#admin-navigation a").last().innerText(), "我的账号");
         assert.equal(await page.locator(".admin-brand a").getAttribute("href"), "/home");
         assert.equal(

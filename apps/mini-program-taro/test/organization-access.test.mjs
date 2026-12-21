@@ -96,6 +96,8 @@ function harness(orgs = [orgA, orgB]) {
         return ok({ owner: false, organizations: orgs, selectedId });
       }
       if (path === "/licensing/select") {
+        if (options.data.organizationId === env.reloginFor)
+          return { statusCode: 409, data: { error: { code: "ORGANIZATION_RELOGIN_REQUIRED" } } };
         selectedId = options.data.organizationId;
         return ok({ selectedId });
       }
@@ -184,6 +186,33 @@ test("switch and logout discard old selection, requests, delayed forms, and mixe
   await h.session.logout();
   assert.equal(h.access.state.selected, null);
   assert.equal(h.access.state.organizations.length, 0);
+});
+test("a refused switch preserves the current organization but invalidates old page requests", async () => {
+  const h = harness();
+  await h.session.login("synth", "fixture");
+  await h.session.selectOrganization(orgA.id);
+  const page = h.session.bindOrganizationPage();
+  const pending = delay();
+  h.env.later = pending;
+  const late = page.getAuthenticated("/admin/classes");
+  h.env.later = undefined;
+  h.env.reloginFor = orgB.id;
+  await assert.rejects(h.session.selectOrganization(orgB.id), {
+    statusCode: 409,
+    code: "ORGANIZATION_RELOGIN_REQUIRED",
+  });
+  pending.complete(ok({ org: orgA.id }));
+  await assert.rejects(late);
+  assert.equal(h.access.state.selected?.id, orgA.id);
+  assert.deepEqual(h.session.snapshot.roles, ["ADMIN"]);
+  assert.deepEqual(await h.session.getAuthenticated("/admin/classes"), { org: orgA.id });
+  assert.equal(h.calls.some((call) => call.id === orgB.id), false);
+  await h.session.logout();
+  h.env.reloginFor = undefined;
+  await h.session.login("synth", "fixture");
+  await h.session.selectOrganization(orgB.id);
+  assert.deepEqual(h.session.snapshot.roles, ["PARENT"]);
+  assert.deepEqual(await h.session.getAuthenticated("/parent/notices"), { org: orgB.id });
 });
 test("restricted or unknown licensing blocks business and preserves recovery credentials", async () => {
   for (const state of ["UNACTIVATED", "EXPIRED", "SUSPENDED", "REVOKED", "UNAVAILABLE"]) {

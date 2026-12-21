@@ -88,6 +88,15 @@ test("editing a time or a campus form moves floating actions into normal flow", 
   assert.match(source("community/dashboard.css"), /\.campus-form-open \.mini-dock\s*\{[^}]*position:\s*static/);
 });
 
+test("管理员搜索紧跟当前校区，避免与概览底部导航重叠", () => {
+  const panel = source("community/panel.tsx");
+  const campus = panel.indexOf("</Picker>");
+  const search = panel.indexOf('<MiniPeopleSearch role="ADMIN"');
+  const summary = panel.indexOf('className="campus-today"');
+  assert.ok(campus > 0 && campus < search && search < summary);
+  assert.equal(panel.match(/<MiniPeopleSearch role="ADMIN"/gu)?.length, 1);
+});
+
 test("account, directory search and daily date controls allow for native rounding", () => {
   for (const [file, selector] of [
     ["pages/account/index.css", ".account-form"],

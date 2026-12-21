@@ -1,0 +1,97 @@
+import { URL } from "node:url";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { staffEntries } from "../src/components/staff-menu.ts";
+import { blocksToDelta, deltaToBlocks } from "../src/trail/blocks.ts";
+
+const src = (name) => readFileSync(new URL("../src/" + name, import.meta.url), "utf8");
+const photo = "462721ad-3be9-4025-84b3-3bd410bf96ad";
+const video = "462721ad-3be9-4025-84b3-3bd410bf96ae";
+
+test("教师按服务进入分包，家长有独立的阅读入口", () => {
+  const entry = (services) =>
+    staffEntries(services, false, false, true).filter(([, title]) => title === "今日成长轨迹");
+  assert.deepEqual(entry([]), []);
+  assert.deepEqual(entry(["/web/staff/growth-trail"]), [["/trail/index", "今日成长轨迹"]]);
+  assert.match(src("pages/parent/home/index.tsx"), /\/trail\/index/);
+  assert.match(src("app.config.ts"), /root:\s*"trail"/);
+});
+test("原生编辑器的字体、底色、分隔线、表情和私有附件与网页正文双向兼容", () => {
+  const blocks = [
+    {
+      type: "text",
+      text: "今日成长轨迹 🌱\n",
+      size: 22,
+      bold: true,
+      color: "#226611",
+      background: "#ffeebb",
+    },
+    { type: "divider" },
+    { type: "image", id: photo },
+    { type: "text", text: "一起读书" },
+    { type: "video", id: video },
+  ];
+  const paths = new Map([
+    [photo, "wxfile://sample1"],
+    [video, "wxfile://sample2"],
+  ]);
+  const delta = blocksToDelta(blocks, paths);
+  const parsed = deltaToBlocks(
+    delta,
+    new Map([
+      ["wxfile://sample1", blocks[2]],
+      ["wxfile://sample2", blocks[4]],
+    ]),
+  );
+  assert.deepEqual(parsed.blocks, blocks);
+  assert.deepEqual(parsed.pending, []);
+});
+test("剪贴板外部链接不会自动下载或持久化，未上传的本地图片可识别", () => {
+  const result = deltaToBlocks(
+    {
+      ops: [
+        {
+          insert: "题目",
+          attributes: { link: "https://invalid.example", color: "red", bold: true },
+        },
+        { insert: { image: "wxfile://temp" } },
+        { insert: { image: "https://invalid.example/image.jpg" } },
+        { insert: "\n" },
+      ],
+    },
+    new Map(),
+  );
+  assert.deepEqual(result.blocks, [{ type: "text", text: "题目", bold: true }]);
+  assert.deepEqual(result.pending, ["wxfile://temp"]);
+  assert.equal(result.unsupported, true);
+});
+
+test("a native video label survives a photo, a styled paragraph, and reopening the note", () => {
+  const id = video,
+    marker = "【🎬 视频 1】";
+  const blocks = [
+    { type: "image", id: photo },
+    { type: "text", text: "看一看", bold: true },
+    { type: "video", id },
+  ];
+  const urls = new Map([
+    [photo, "http://tmp/class.png"],
+    [video, marker],
+  ]);
+  const delta = blocksToDelta(blocks, urls);
+  assert.deepEqual(delta.ops[2], { insert: marker });
+  assert.deepEqual(
+    deltaToBlocks(
+      delta,
+      new Map([
+        [urls.get(photo), blocks[0]],
+        [marker, blocks[2]],
+      ]),
+    ).blocks,
+    blocks,
+  );
+  assert.deepEqual(deltaToBlocks({ ops: [{ insert: marker }] }, new Map()).blocks, [
+    { type: "text", text: marker },
+  ]);
+});

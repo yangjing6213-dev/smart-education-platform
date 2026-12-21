@@ -5,7 +5,7 @@ import { Button, Image, Input, Picker, Switch, Text, Textarea, View } from "@tar
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
-import { selectedCampus } from "../campus/current-campus";
+import { selectedCampus, setSelectedCampus } from "../campus/current-campus";
 import { communityId } from "./client";
 import {
   parseCommunityPayload,
@@ -82,7 +82,8 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
       if (!projected) throw new Error("资料响应不正确。");
       if (mounted.current && identity === inviteSession.snapshot) {
         setData(projected);
-        setCampus(c => projected.campuses.some(item => item.id === c) ? c : projected.campuses[0]?.id ?? "");
+        setCampus(c => projected.campuses.some(item => item.id === c) ? c :
+          projected.campuses.find(item => item.id === selectedCampus())?.id ?? projected.campuses[0]?.id ?? "");
         setMessage("");
         return true;
       }
@@ -290,6 +291,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
             </View>
           </Picker>
       ) : null}
+      {admin && data && <MiniPeopleSearch role="ADMIN" />}
       {admin ? (
         <View className="campus-today">
           <View>
@@ -303,6 +305,13 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
       {admin && <View className="campus-shortcuts">
         <Button className="mini-primary" disabled={busy || !data || !campus} onClick={() => setMode("reviews")}>家长评价审核</Button>
         <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/classes/index"})}>班级清单</Button>
+        <Button disabled={busy || !data || !campus} onClick={() => {
+          if (!data?.campuses.some(item => item.id === campus)) return;
+          try {
+            setSelectedCampus(campus);
+            void Taro.navigateTo({ url: "/trail/index" });
+          } catch { setMessage("未能选择校区，请重试。"); }
+        }}>今日成长轨迹</Button>
       </View>}
       {message && <Text className="mini-status" aria-live="polite">{message}</Text>}
       <View className="campus-tools">
@@ -522,7 +531,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
           <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>授权码管理</Button>
         </View>
-        {data && <MiniPeopleSearch role="ADMIN" />}
       </>}
       {admin ? (
         <Button onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>

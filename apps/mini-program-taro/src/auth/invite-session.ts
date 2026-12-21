@@ -303,7 +303,10 @@ export class InviteSession {
       headers["x-pickup-contract"] = "2";
     }
     if (options.method === "GET" && path === "/parent/learning") headers["x-contact-receipts"] = "1";
-    if (/^\/(parent|staff)\/leave-requests(?:\/|$)/.test(path)) headers["x-leave-intervals"] = "1";
+    if (/^\/(parent|staff)\/leave-requests(?:\/|$)/.test(path)) {
+      headers["x-leave-intervals"] = "1";
+      headers["x-leave-note"] = "1";
+    }
     if (path.split("?")[0] === "/staff/learning-review") headers["x-learning-queue"] = "1";
     if (options.organizationId) headers["x-organization-selection"] = options.organizationId;
     if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
@@ -442,6 +445,23 @@ export class InviteSession {
     });
   }
 
+  public postTrailPart(id: string, part: number, bytes: ArrayBuffer) {
+    const size = binarySize(bytes);
+    if (!isCampusFileId(id) || !Number.isSafeInteger(part) || part < 0 ||
+      part > Math.floor(Number.MAX_SAFE_INTEGER / CAMPUS_FILE_PART_BYTES) || size < 1 || size > CAMPUS_FILE_PART_BYTES)
+      return Promise.reject(new Error("笔记附件片段无效。"));
+    return this.authenticated("/growth-trail/media/" + id + "/parts/" + part, "POST", bytes,
+      { contentType: "application/octet-stream" });
+  }
+
+  public async downloadTrailMedia(id: string) {
+    if (!isCampusFileId(id)) throw new Error("笔记附件无效。");
+    const result = await this.authenticated("/growth-trail/media/" + id,"GET",undefined,undefined,true);
+    if (!object(result) || typeof result.path !== "string" || !result.path)
+      throw new Error("笔记附件暂时无法打开。");
+    return result.path;
+  }
+
   public postCampusFilePart(folder: CampusFileFolder, campusId: string, id: string, part: number, bytes: ArrayBuffer) {
     const size = binarySize(bytes);
     if (!isCampusFileFolder(folder) || !isCampusFileId(campusId) || !isCampusFileId(id) || !Number.isSafeInteger(part) || part < 0 ||
@@ -550,6 +570,8 @@ export class InviteSession {
       postPhotoAuthenticated:(path:string,bytes:ArrayBuffer,version:number)=>guarded(()=>this.postPhotoAuthenticated(path,bytes,version)),
       saveCredentialPhoto:(...args:Parameters<InviteSession["saveCredentialPhoto"]>)=>guarded(()=>this.saveCredentialPhoto(...args)),
       campusFileCommand:(...args:Parameters<InviteSession["campusFileCommand"]>)=>guarded(()=>this.campusFileCommand(...args)),
+      postTrailPart:(...args:Parameters<InviteSession["postTrailPart"]>)=>guarded(()=>this.postTrailPart(...args)),
+      downloadTrailMedia:(id:string)=>guarded(()=>this.downloadTrailMedia(id)),
       postCampusFilePart:(...args:Parameters<InviteSession["postCampusFilePart"]>)=>guarded(()=>this.postCampusFilePart(...args)),
       downloadCampusFile:(...args:Parameters<InviteSession["downloadCampusFile"]>)=>guarded(()=>this.downloadCampusFile(...args)),
     };

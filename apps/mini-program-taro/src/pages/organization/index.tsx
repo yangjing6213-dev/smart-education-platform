@@ -147,8 +147,10 @@ export default function OrganizationPage() {
       await Taro.reLaunch({
         url: roles.length ? accountHomeForRoles(roles) : "/pages/organization/index",
       });
-    } catch {
-      setMessage("未能确认此机构，请重新读取。");
+    } catch (error) {
+      setMessage(record(error) && error.code === "ORGANIZATION_RELOGIN_REQUIRED"
+        ? "此机构的账号权限已变更，切换前请重新登录。当前机构仍可使用。"
+        : "未能确认此机构，请重新读取。");
       setState(organizationAccess.state);
       setReady(true);
     } finally {

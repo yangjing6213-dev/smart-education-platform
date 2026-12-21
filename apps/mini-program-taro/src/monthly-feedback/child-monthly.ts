@@ -1,4 +1,6 @@
 import { readReportNote, reportNoteIssue } from "../staff-daily/report-note.ts";
+import { monthlyChildLabel } from "../../../../packages/contracts/src/child-monthly.ts";
+
 export type ChildMonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP" | "EXCELLENT" | "CUSTOM";
 export type ChildMonthlySupplements = Readonly<{
   learningParticipation: ChildMonthlySupplement;
@@ -71,6 +73,7 @@ const nonNegative = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 type ParentRelationship = Readonly<{
+  label: string;
   id: string;
   studentId: string;
   status: "ACTIVE" | "RELEASED";
@@ -102,6 +105,7 @@ function parseParentRelationships(value: unknown): ParentRelationship[] {
     return {
       id: item.id.toLowerCase(),
       studentId: item.student_id.toLowerCase(),
+      label: monthlyChildLabel(item.student_display_ref, item.class_ref),
       status: item.status,
       version: item.version,
     };
@@ -331,8 +335,8 @@ export async function submitStaffChildMonthlyReport(
 
 export async function loadParentChildMonthlyReports(
   get: AuthenticatedGet,
-): Promise<readonly ChildMonthlyParentSummary[]> {
-  const relationships = parseParentRelationships(await get("/guardian-relationships"));
+) {
+  const relationships = parseParentRelationships(await get("/guardian-relationships?include=display"));
   const active = relationships.filter((relationship) => relationship.status === "ACTIVE");
   const groups = await Promise.all(active.map(async (relationship) => {
     const value = await get(
@@ -347,9 +351,14 @@ export async function loadParentChildMonthlyReports(
   for (const group of groups) records.push(...group);
   if (new Set(records.map((record) => `${record.relationshipId}:${record.id}`)).size !== records.length)
     throw invalid();
-  return records.sort((left, right) =>
+  records.sort((left, right) =>
     right.month.localeCompare(left.month) || left.studentLabel.localeCompare(right.studentLabel, "zh-CN"),
   );
+  const children = active.map((row, index) => [
+    row.studentId,
+    row.label || monthlyChildLabel(groups[index]?.[0]?.studentLabel, undefined) || "已绑定孩子（姓名暂不可用）",
+  ] as const);
+  return { children, records };
 }
 
 export async function acknowledgeParentChildMonthlyReport(

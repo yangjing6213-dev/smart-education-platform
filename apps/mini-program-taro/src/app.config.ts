@@ -50,6 +50,7 @@ export default defineAppConfig({
     "pages/staff/notices/index",
     "pages/staff/health-report/index",
   ],
+  subPackages: [{ root: "trail", pages: ["index"] }],
   window: {
     navigationBarBackgroundColor: "#FBFAF3",
     navigationBarTextStyle: "black",

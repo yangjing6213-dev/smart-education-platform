@@ -1,3 +1,4 @@
+import { validLeaveNote } from "../../../../packages/contracts/src/leave.ts";
 export type LeaveReasonCategory = "FAMILY_ARRANGEMENT" | "TEMPORARY_MATTER";
 export type ParentLeaveAction = "resubmit" | "withdraw" | "acknowledge";
 export type StaffLeaveAction = "confirm" | "return";
@@ -15,6 +16,7 @@ export type ParentLeaveRequest = LeavePeriod & {
   readonly studentId: string;
   readonly studentLabel: string;
   readonly reasonCategory: LeaveReasonCategory;
+  readonly reasonNote?: string;
   readonly status: LeaveRequestStatus;
   readonly version: number;
   readonly acknowledged: boolean;
@@ -33,6 +35,7 @@ export type AuthenticatedPost = (path: string, body: unknown) => Promise<unknown
 export type ParentLeaveInput = LeavePeriod & {
   readonly studentId: string;
   readonly reasonCategory: LeaveReasonCategory;
+  readonly reasonNote?: string;
 };
 
 export type ParentResubmitInput = Omit<ParentLeaveInput, "studentId">;
@@ -125,6 +128,7 @@ function parseParentRequest(value: unknown): ParentLeaveRequest {
     "start_date",
     "end_date",
     "reason_category",
+    ...(record(value) && "reason_note" in value ? ["reason_note"] : []),
     "status",
     "version",
     "acknowledged",
@@ -143,6 +147,7 @@ function parseParentRequest(value: unknown): ParentLeaveRequest {
     !date(value.end_date) ||
     value.start_date > value.end_date ||
     !REASONS.includes(value.reason_category as LeaveReasonCategory) ||
+    ("reason_note" in value && !validLeaveNote(value.reason_note)) ||
     !STATUSES.includes(value.status as LeaveRequestStatus) ||
     !version(value.version) ||
     typeof value.acknowledged !== "boolean" ||
@@ -164,6 +169,7 @@ function parseParentRequest(value: unknown): ParentLeaveRequest {
     endDate: value.end_date,
     ...timeFields(interval ? { ...value, start_time: interval[1], end_time: interval[2] } : value),
     reasonCategory: value.reason_category as LeaveReasonCategory,
+    ...(typeof value.reason_note === "string" ? { reasonNote: value.reason_note } : {}),
     status: value.status as LeaveRequestStatus,
     version: value.version,
     acknowledged: value.acknowledged,
@@ -181,6 +187,7 @@ function parseStaffRequest(value: unknown, pendingOnly = true): StaffLeaveReques
     "start_date",
     "end_date",
     "reason_category",
+    ...(record(value) && "reason_note" in value ? ["reason_note"] : []),
     "status",
     "version",
     "acknowledged",
@@ -211,6 +218,7 @@ function parseStaffRequest(value: unknown, pendingOnly = true): StaffLeaveReques
     end_date: value.end_date,
     ...("start_time" in value ? { start_time: value.start_time, end_time: value.end_time } : {}),
     reason_category: value.reason_category,
+    ...("reason_note" in value ? { reason_note: value.reason_note } : {}),
     status: value.status,
     version: value.version,
     acknowledged: value.acknowledged,
@@ -251,6 +259,7 @@ function validInput(input: ParentLeaveInput | ParentResubmitInput): boolean {
     date(input.startDate) &&
     date(input.endDate) &&
     input.startDate <= input.endDate &&
+    (input.reasonNote === undefined || validLeaveNote(input.reasonNote)) &&
     REASONS.includes(input.reasonCategory)
   );
 }
@@ -268,7 +277,7 @@ export async function createParentLeaveRequest(
     if (!date(input.startDate) || !date(input.endDate) || input.startDate > input.endDate) {
       throw new Error("请检查请假开始和结束日期。");
     }
-    throw new Error("请选择申请原因。");
+    throw new Error("请选择申请原因，事由最多填写 200 字。");
   }
   const result = parseParentRequest(await post("/parent/leave-requests", {
     student_id: input.studentId,
@@ -276,6 +285,7 @@ export async function createParentLeaveRequest(
     end_date: input.endDate,
     ...sendTimes(input),
     reason_category: input.reasonCategory,
+    ...(input.reasonNote?.trim() ? { reason_note: input.reasonNote.trim() } : {}),
   }));
   if (result.studentId !== input.studentId || result.status !== "SUBMITTED" || !samePeriod(input, result)) {
     throw new Error("请假申请状态未能确认，请刷新列表核对。");
@@ -303,6 +313,7 @@ export async function runParentLeaveAction(
       end_date: resubmit.endDate,
       ...sendTimes(resubmit),
       reason_category: resubmit.reasonCategory,
+      ...(resubmit.reasonNote !== undefined ? { reason_note: resubmit.reasonNote.trim() } : {}),
     };
   } else {
     path = `/parent/leave-requests/${request.id}/${action}`;

@@ -324,6 +324,9 @@ export default function ParentHomePage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    if (inviteSession.brand.original && Taro.getCurrentPages().slice(-1)[0]?.route === "pages/parent/home/index") {
+      void Taro.setNavigationBarTitle({ title: "同芯智慧学园" });
+    }
     setDisplayName(session.displayName);
     const version = contextVersion.current;
     try {
@@ -412,6 +415,11 @@ export default function ParentHomePage() {
     void Taro.navigateTo({ url: "/pages/parent/binding/index" });
   }
 
+  function openTrail() {
+    contextVersion.current += 1;
+    void Taro.navigateTo({ url: "/trail/index" });
+  }
+
   function openCareRecords() {
     contextVersion.current += 1;
     void Taro.navigateTo({ url: "/pages/parent/care-record/index" });
@@ -495,6 +503,9 @@ export default function ParentHomePage() {
             <Button className="mini-feed-row" onClick={openNotices}>
               <View aria-hidden className="mini-glyph glyph-bell"/>通知与确认
               <Text className="mini-feed-note">{waiting == null ? waiting === null ? "查看" : "读取中" : waiting + " 条待确认"}</Text>
+            </Button>
+            <Button className="mini-feed-row" onClick={openTrail}>
+              <View aria-hidden className="mini-glyph glyph-book"/>今日成长轨迹
             </Button>
             <Button className="mini-feed-row" onClick={openCareRecords}>
               <View aria-hidden className="mini-glyph glyph-book"/>查看成长记录
@@ -649,6 +660,7 @@ export default function ParentHomePage() {
       <Button className="parent-button parent-button-secondary" onClick={openBinding}>
         申请关联学生
       </Button>
+      {(!projection?.approvedStudents.length || status !== "READY") && <Button className="parent-button parent-button-secondary" onClick={openTrail}>今日成长轨迹</Button>}
       {(!projection?.approvedStudents.length || status !== "READY") && <Button className="parent-button parent-button-secondary" onClick={openCareRecords}>
         查看成长记录
       </Button>}

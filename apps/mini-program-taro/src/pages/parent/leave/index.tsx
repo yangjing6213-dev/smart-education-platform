@@ -1,4 +1,4 @@
-import { Button, Image, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
@@ -84,6 +84,7 @@ export default function ParentLeavePage() {
     setEndTime("");
   }
   const [reasonCategory, setReasonCategory] = useState<LeaveReasonCategory>(DEFAULT_REASON_CATEGORY);
+  const [reasonNote, setReasonNote] = useState("");
   const [editingRequest, setEditingRequest] = useState<ParentLeaveRequest | null>(null);
   const [busyId, setBusyId] = useState("");
   const mounted = useRef(false);
@@ -107,6 +108,7 @@ export default function ParentLeavePage() {
       setHistory(false);
       resetPeriod();
       setReasonCategory(DEFAULT_REASON_CATEGORY);
+      setReasonNote("");
       if (code === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
     }
     setMessage(errorMessage(error));
@@ -156,6 +158,7 @@ export default function ParentLeavePage() {
         setEditingRequest(null);
         resetPeriod();
         setReasonCategory(DEFAULT_REASON_CATEGORY);
+        setReasonNote("");
       }
       const only = initial && approvedStudents.length === 1 ? approvedStudents[0] : undefined;
       setSelectedRelationId(retained ? retained.id : only?.selectable ? only.id : "");
@@ -229,17 +232,19 @@ export default function ParentLeavePage() {
           (path, body) => inviteSession.postAuthenticated(path, body),
           editingRequest,
           "resubmit",
-          { ...period, reasonCategory },
+          { ...period, reasonCategory, reasonNote },
         );
         if (!mounted.current) return;
         setEditingRequest(null);
+        setReasonNote("");
         await loadData("申请已重新提交，当前状态已更新。", true);
       } else {
         await createParentLeaveRequest(
           (path, body) => inviteSession.postAuthenticated(path, body),
-          { studentId: student.studentId, ...period, reasonCategory },
+          { studentId: student.studentId, ...period, reasonCategory, reasonNote },
         );
         if (!mounted.current) return;
+        setReasonNote("");
         await loadData("申请已提交，当前状态已更新。");
       }
     } catch (error) {
@@ -265,6 +270,7 @@ export default function ParentLeavePage() {
     setStartTime(request.startTime ?? "");
     setEndTime(request.endTime ?? "");
     setReasonCategory(request.reasonCategory);
+    setReasonNote(request.reasonNote ?? "");
     setEditingRequest(request);
     setMessage("请核对并修改退回申请，再提交审核。");
     void Taro.pageScrollTo({ scrollTop: 0, duration: 200 });
@@ -366,6 +372,7 @@ export default function ParentLeavePage() {
               disabled={!!editingRequest || !!busyId}
               onChange={(event) => {
                 const student = students[Number(event.detail.value)];
+                if (!student?.selectable || student.id !== selectedRelationId) setReasonNote("");
                 setSelectedRelationId(student?.selectable ? student.id : "");
                 setHistory(false);
                 setPageNumber(1);
@@ -432,6 +439,19 @@ export default function ParentLeavePage() {
               <View className="leave-picker">{REASON_LABELS[selectedReasonIndex]}</View>
             </Picker>
           </View>
+          <View className="leave-field">
+            <Text className="leave-field-label">请假事由（选填）</Text>
+            <Textarea
+              className="leave-reason-note"
+              aria-label="请假事由（选填）"
+              value={reasonNote}
+              maxlength={200}
+              disabled={!!busyId}
+              placeholder="请简要说明安排，请勿填写病历、证件号或联系方式"
+              onInput={(event) => setReasonNote(event.detail.value)}
+            />
+            <Text className="leave-meta leave-note-count">{reasonNote.length}/200</Text>
+          </View>
           <Button
             className="leave-button"
             disabled={!!busyId || !selectedStudent || !!invalidTime}
@@ -444,7 +464,7 @@ export default function ParentLeavePage() {
             <Button
               className="leave-button leave-button-secondary"
               disabled={!!busyId}
-              onClick={() => setEditingRequest(null)}
+              onClick={() => { setEditingRequest(null); setReasonNote(""); }}
             >
               取消修改
             </Button>
@@ -481,6 +501,7 @@ export default function ParentLeavePage() {
               <Text className="leave-student">{students.find(student => student.studentId === request.studentId && student.selectable)?.studentLabel ?? request.studentLabel}</Text>
               <Text className="leave-meta">{leavePeriod(request)}</Text>
               <Text className="leave-meta">申请原因：{request.reasonCategory === "FAMILY_ARRANGEMENT" ? "家庭安排" : "临时事项"}</Text>
+              {request.reasonNote && <Text className="leave-meta">请假事由：{request.reasonNote}</Text>}
               <Text className="leave-meta">{request.acknowledged ? "已确认查看结果" : "结果知悉：待确认"}</Text>
               {request.actions.some((action) => ["withdraw", "resubmit", "acknowledge"].includes(action)) ? (
                 <View className="leave-action-row">

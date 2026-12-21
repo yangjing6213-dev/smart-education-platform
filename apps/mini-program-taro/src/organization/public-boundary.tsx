@@ -54,8 +54,12 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
           ? previous : null);
       }
       setState(result);
-      if (route === "home" && result.organization)
-        void Taro.setNavigationBarTitle({ title: result.organization.name });
+      if (route === "home") {
+        const title = current?.available && hasOriginalBrand(current.publicRef)
+          ? "同芯智慧学园"
+          : current?.name || "机构服务";
+        void Taro.setNavigationBarTitle({ title });
+      }
     }
     useDidShow(() => {
       shown.current = true;

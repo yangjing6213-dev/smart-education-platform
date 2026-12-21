@@ -272,3 +272,20 @@ test("staff review submits only a server-allowed decision and current version", 
     /没有此审核操作/u,
   );
 });
+
+test("事由由已授权家长提交，老师可以阅读；超长、非法内容禁止发送或展示",async()=>{
+  const reasonNote="模拟家庭安排";
+  const saved=await leaveModule.createParentLeaveRequest(async(_,body)=>{
+    assert.equal(body.reason_note,reasonNote);
+    return {...parentRequest,reason_note:reasonNote};
+  },{...parsedParentRequest,reasonNote:"  "+reasonNote+" "});
+  assert.equal(saved.reasonNote,reasonNote);
+  const [staff]=await leaveModule.loadStaffLeaveRequests(async()=>[{...staffRequest,reason_note:reasonNote}]);
+  assert.equal(staff.reasonNote,reasonNote);
+  let calls=0;
+  for(const value of ["文".repeat(201),"模拟\0数据",{}]){
+    await assert.rejects(leaveModule.createParentLeaveRequest(async()=>{calls++}, {...parsedParentRequest,reasonNote:value}));
+    await assert.rejects(leaveModule.loadStaffLeaveRequests(async()=>[{...staffRequest,reason_note:value}]));
+  }
+  assert.equal(calls,0);
+});

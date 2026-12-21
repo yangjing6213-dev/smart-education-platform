@@ -1,3 +1,22 @@
+### TX-ENTRY21 · 手机页脚与家长入口
+
+2026-12-21 负责人要求修复手机页脚遮挡，网站家长入口为「进入同芯智慧陪伴学园」，小程序家长入口为「进入同芯智慧陪伴园区」。1.0.28 已发布，开发版同号、当前无在审版本。授权推送、双网页部署与全面复核，按流程上传 1.0.29 并提审。基线 341bd315105816e9edb5c392833379832e5ab580，本轮写集 SHA-256 f046316a5068115a04d8accb49626ee8a71dd16dfc29eb509d01af6e5c6206ee。
+
+1. 复现遮挡，核对角色分流、分享和实际点击，检查 15 项矩阵及同包微信开发者工具。合并已发布 1.0.28 的 39 个留存源码与测试，保留原始上传包，不纳入既有 .gitignore 修改。
+2. 核对 origin 的 feature/phase-1b-task-19-final-delivery-acceptance，推送验过的提交。仅切换现有网站用户及管理端，保留上版可回退，不修改网关、接口、数据库或权限。
+3. 复核部署包、公开页面及角色隔离，业务写入仅用模拟数据。核对微信上传回执及后台审核状态，不直接发布。
+
+MODIFY PLANS.md、apps/mini-program-taro/src/app.config.ts、apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/src/auth/runtime-session.ts、apps/mini-program-taro/src/community/panel.tsx、apps/mini-program-taro/src/components/staff-menu.ts、apps/mini-program-taro/src/components/teacher-leaves.tsx、apps/mini-program-taro/src/leave/leave-requests.ts、apps/mini-program-taro/src/monthly-feedback/child-monthly.ts、apps/mini-program-taro/src/organization/public-boundary.tsx、apps/mini-program-taro/src/pages/account/index.tsx、apps/mini-program-taro/src/pages/auth/login/index.tsx、apps/mini-program-taro/src/pages/organization/index.tsx、apps/mini-program-taro/src/pages/parent/binding/index.tsx、apps/mini-program-taro/src/pages/parent/child-monthly/index.tsx、apps/mini-program-taro/src/pages/parent/home/index.tsx、apps/mini-program-taro/src/pages/parent/leave/index.css、apps/mini-program-taro/src/pages/parent/leave/index.tsx、apps/mini-program-taro/src/pages/staff/leave/index.tsx、apps/mini-program-taro/src/pages/staff/workbench/index.tsx、apps/mini-program-taro/test/action-styles.test.mjs、apps/mini-program-taro/test/child-monthly-client.test.mjs、apps/mini-program-taro/test/child-monthly-pages.test.mjs、apps/mini-program-taro/test/home-header-navigation.test.mjs、apps/mini-program-taro/test/leave-pages.test.mjs、apps/mini-program-taro/test/leave-requests.test.mjs、apps/mini-program-taro/test/organization-access.test.mjs、apps/mini-program-taro/test/organization-pages.test.mjs、apps/mini-program-taro/test/parent-binding-page.test.mjs、apps/user-web/src/app/web/login/login-panel.tsx、apps/user-web/src/styles/user-web.css、docs/exec-plans/active/project-completion.md、docs/user-guides/mini-program.md、docs/user-guides/website.md、packages/brand-assets/web-interface.css、packages/contracts/src/mini-usage-guide.ts、packages/contracts/src/website-usage-guide.ts、scripts/local-release-preflight.test.mjs、tests/e2e/user-web-next-parent-binding-invite.spec.mjs、tests/e2e/user-web-next-visitor-public.spec.mjs、tests/e2e/website-role-navigation.spec.mjs。
+CREATE apps/mini-program-taro/src/trail/blocks.ts、apps/mini-program-taro/src/trail/editor.tsx、apps/mini-program-taro/src/trail/files.ts、apps/mini-program-taro/src/trail/icons.tsx、apps/mini-program-taro/src/trail/index.config.ts、apps/mini-program-taro/src/trail/index.css、apps/mini-program-taro/src/trail/index.tsx、apps/mini-program-taro/src/trail/reader.tsx、apps/mini-program-taro/test/growth-trail.test.mjs、apps/mini-program-taro/test/parent-fixed-pickers.test.mjs。
+仅本地 artifacts/tx-entry21/ 下的构建、检查与发布回执，以及 apps/{user-web,admin-web}/.next-tx-entry21-*-web/、apps/api/.dist-tx-entry21-api/、apps/mini-program-taro/dist-tx-entry21-mini/ 等独立产物。
+
+### TX-PARENT-ENTRY21 · 家长登录入口文案
+
+2026-12-21 负责人指定网站家长登录后的入口为「进入同芯智慧陪伴学园」。保留跳转、其他角色及成长轨迹分享入口。仅本地验证，使用模拟账号核对登录、恢复会话、跳转与窄屏显示。基线 341bd315105816e9edb5c392833379832e5ab580，写集 SHA-256 471015dba4bc25124510c3870f3ebe10587d357e9789c14bc8f5373ec5ad392f。
+
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、apps/user-web/src/app/web/login/login-panel.tsx、tests/e2e/user-web-next-parent-binding-invite.spec.mjs、tests/e2e/website-role-navigation.spec.mjs。
+CREATE 本地检查与构建产物 artifacts/tx-parent-entry21/、apps/user-web/.next-tx-parent-entry21/，沿用用户网页已配置的临时构建输出。
+
 ### TX-TRAIL-LIVE21 · 今日成长轨迹上线与 1.0.28 本地复测
 
 2026-12-21 负责人明确批准本轮数据库迁移、数据库权限和网关变更，要求推送并部署网站及接口、上线后全面复核，修复问题并复测。小程序 1.0.28 仅本地构建及 iPhone 真机复核，1.0.27 审核通过前不上传、不提交、不撤回。基线 9a005a785e4dcb9f7377a060335b1add9144ab3d，本轮代码 99 文件清单 SHA-256 d9f0bfcb9118bd2f4ffc61ab0c100648bb8eefe8391ac66a3f896cfd9fcac4d1。已核实清单及差异归属。

@@ -29,7 +29,7 @@ export function saveRememberedInviteUsername(username: string): void {
 function showOrganizationBlock() {
   const pages = Taro.getCurrentPages();
   const route = pages[pages.length - 1]?.route ?? "";
-  if (/^pages\/(admin|staff|parent)\//u.test(route) || route === "pages/account/index")
+  if (/^pages\/(admin|staff|parent)\//u.test(route) || route === "pages/account/index" || route === "trail/index")
     void Taro.reLaunch({
       url:
         organizationPage +

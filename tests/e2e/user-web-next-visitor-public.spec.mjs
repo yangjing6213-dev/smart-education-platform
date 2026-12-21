@@ -154,16 +154,20 @@ async function assertCompactHomepage(page) {
   const unobstructed = await evaluate(page, `(() => {
     const trigger = document.querySelector('.website-inbox-trigger');
     const start = scrollY;
-    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-    const box = trigger.getBoundingClientRect();
-    const clear = [...document.querySelectorAll('#site-footer a')].every(a => {
-      const r = a.getBoundingClientRect();
-      return r.right <= box.left || r.bottom <= box.top;
+    const footer = document.querySelector('#site-footer');
+    const initialBottom = footer.getBoundingClientRect().bottom + start;
+    const clear = [start, initialBottom - innerHeight, document.documentElement.scrollHeight].every(top => {
+      scrollTo({ top, behavior: 'instant' });
+      const box = trigger.getBoundingClientRect();
+      return [...footer.querySelectorAll('a')].every(a => {
+        const r = a.getBoundingClientRect();
+        return r.right <= box.left || r.bottom <= box.top || r.top >= box.bottom || r.left >= box.right;
+      });
     });
     scrollTo({ top: start, behavior: 'instant' });
     return clear && getComputedStyle(trigger).position === 'fixed';
   })()`);
-  assert.ok(unobstructed, "站内信息固定在右下角，页面滚到底时应能完整访问页脚链接。");
+  assert.ok(unobstructed, "站内信息固定在右下角，页脚进入视口和滚到底时均应能完整访问链接。");
 }
 
 async function assertHomepagePhotoLayout(page, previous) {

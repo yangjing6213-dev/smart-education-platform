@@ -64,7 +64,7 @@ function renderModule(file, dependencies, build, query = {}) {
   };
   const taro = {
     getCurrentPages: () => [],
-    setNavigationBarTitle: async () => {},
+    setNavigationBarTitle: async ({ title }) => { lifecycle.title = title; },
     reLaunch: async ({ url }) => routes.push(url),
     navigateTo: async ({ url }) => routes.push("PUSH " + url),
   };
@@ -216,12 +216,14 @@ for (const route of ["home", "institution"]) test(route + " 只有在服务端�
   resolve({ ...cardA, available:true, brand:{} });
   await page.settle();
   assert.ok(visible());
+  assert.equal(page.lifecycle.title, route === "home" ? "同芯智慧学园" : undefined);
   entry.entry = {kind:"slug", value:cardB.slug};
   page.lifecycle.timer();
   await page.settle();
   assert.ok(!visible());
   resolve({ ...cardB, available:true, brand:{} });
   await page.settle();
+  assert.equal(page.lifecycle.title, route === "home" ? cardB.name : undefined);
   assert.ok(!visible());
   page.hide();
   assert.ok(!visible());
@@ -250,6 +252,7 @@ for (const route of ["contact", "day-flow", "home", "institution"]) test(route +
   resolve({ ...cardA, available:true, brand:{} });
   await page.settle();
   assert.ok(visible(), "同一机构复核通过，保留已挂载页面");
+  assert.equal(page.lifecycle.title, route === "home" ? "同芯智慧学园" : undefined);
   page.lifecycle.timer();
   await page.settle();
   assert.ok(visible(), "第二次重验也应保留页面");
@@ -356,6 +359,7 @@ test("private home navigation carries the verified selected organization and swi
     problem: "",
   };
   const entered = [];
+  let needsLogin = true;
   const session = {
     snapshot: { roles: ["ADMIN"] },
     restore: async () => ({ status: "READY" }),
@@ -366,6 +370,7 @@ test("private home navigation carries the verified selected organization and swi
     }),
     selectOrganization: async (id) => {
       assert.equal(id, cardB.id);
+      if (needsLogin) throw {code:"ORGANIZATION_RELOGIN_REQUIRED", statusCode:409};
       state.selected = cardB;
       return { roles: ["PARENT"] };
     },
@@ -384,6 +389,13 @@ test("private home navigation carries the verified selected organization and swi
     (e) => e.default,
   );
   await m.show();
+  await m.button(cardB.name).props.onClick();
+  await m.settle();
+  assert.match(m.text(), /重新登录/u);
+  assert.equal(state.selected, cardA);
+  assert.deepEqual(entered, []);
+  assert.deepEqual(m.routes, []);
+  needsLogin = false;
   await m.button(cardB.name).props.onClick();
   await m.settle();
   assert.deepEqual(entered, [cardB.slug]);

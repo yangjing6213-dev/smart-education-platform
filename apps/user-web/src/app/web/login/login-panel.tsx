@@ -56,6 +56,7 @@ export function LoginPanel() {
     ? snapshot.displayName
     : snapshot.displayName + roleLabel;
   const busy = snapshot.status === "CHECKING" || snapshot.status === "BUSY";
+  const entryLabel = snapshot.role === "parent" ? "进入同芯智慧陪伴学园" : "进入工作台";
   const trail = noteId && (snapshot.services.some(item => item.href === "/admin/institution")
     ? { href: "/admin/growth-trail" } : snapshot.services.find(item =>
     item.href === "/web/staff/growth-trail" || item.href === "/web/parent/growth-trail"));
@@ -95,7 +96,7 @@ export function LoginPanel() {
           ) : null}
           <div className={styles.services}>
             <a href={trail ? trail.href + "#" + noteId : snapshot.organizationHref ?? "/web/workspace"} className={styles.primary} data-invite-service>
-              {trail ? "打开今日成长轨迹" : "进入工作台"}<DirectionIcon />
+              {trail ? "打开今日成长轨迹" : entryLabel}<DirectionIcon />
             </a>
           </div>
           <button

@@ -14,6 +14,7 @@ import "./index.css";
 
 type PageState = {
   status: "LOADING" | "READY" | "ERROR" | "DENIED";
+  children: readonly (readonly [string, string])[];
   records: readonly ChildMonthlyParentSummary[];
   message: string;
 };
@@ -22,6 +23,7 @@ type Session = typeof inviteSession.snapshot;
 const empty: PageState = {
   status: "LOADING",
   records: [],
+  children: [],
   message: "正在读取已发布的孩子月报…",
 };
 
@@ -136,11 +138,10 @@ export default function ParentChildMonthlyPage() {
         if (!sameSession()) return;
       }
 
-      const records = await loadParentChildMonthlyReports((path) =>
+      const { records, children } = await loadParentChildMonthlyReports((path) =>
         inviteSession.getAuthenticated(path),
       );
       if (!sameSession()) return;
-      const children = [...new Map(records.map((record) => [record.studentId, record.studentLabel])).entries()];
       const selected = children.some(([studentId]) => studentId === selectedStudentId)
         ? selectedStudentId
         : (children[0]?.[0] ?? "");
@@ -149,7 +150,8 @@ export default function ParentChildMonthlyPage() {
       updateView({
         status: "READY",
         records,
-        message: records.length ? resultMessage : "目前还没有已发布的孩子月报。",
+        children,
+        message: children.length ? resultMessage : "当前没有已批准的孩子关系。",
       });
     } catch (error) {
       if (!isCurrent()) return;
@@ -171,7 +173,7 @@ export default function ParentChildMonthlyPage() {
     void Taro.redirectTo({ url: "/pages/parent/home/index" });
   }
 
-  const children = [...new Map(view.records.map((record) => [record.studentId, record.studentLabel])).entries()];
+  const { children } = view;
   const selectedIndex = Math.max(0, children.findIndex(([studentId]) => studentId === selectedStudentId));
   const visibleRecords = view.records.filter((record) => record.studentId === selectedStudentId);
 
@@ -205,13 +207,7 @@ export default function ParentChildMonthlyPage() {
           </Button>
         </View>
       </View>
-      {view.status === "READY" && view.records.length === 0 ? (
-        <View className="child-monthly-card">
-          <Text className="child-monthly-heading">暂无已发布月报</Text>
-          <Text className="child-monthly-copy">负责人发布后，报告会显示在这里。</Text>
-        </View>
-      ) : null}
-      {view.status === "READY" && children.length > 1 ? (
+      {view.status === "READY" && children.length > 0 ? (
         <View className="child-monthly-card">
           <Text className="child-monthly-label">选择孩子</Text>
           <Picker
@@ -227,6 +223,12 @@ export default function ParentChildMonthlyPage() {
           >
             <View className="child-monthly-picker">{children[selectedIndex]?.[1] ?? "请选择孩子"}　⌄</View>
           </Picker>
+        </View>
+      ) : null}
+      {view.status === "READY" && children.length > 0 && visibleRecords.length === 0 ? (
+        <View className="child-monthly-card">
+          <Text className="child-monthly-heading">暂无已发布月报</Text>
+          <Text className="child-monthly-copy">负责人发布后，这个孩子的月报会显示在这里。</Text>
         </View>
       ) : null}
       {view.status === "READY"

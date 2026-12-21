@@ -428,7 +428,11 @@ test("Next parent binding uses invitation login and completes the synthetic pare
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','parent-demo');set('[name=password]','local-only-password');})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
-  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "登录后保留进入工作台与退出登录两个操作。");
+  await waitForExpression(page, "document.querySelector('[data-invite-state=READY]')", "家长登录后应显示服务入口。");
+  assert.equal(
+    await evaluate(page, "document.querySelector('[data-invite-service]').textContent.trim()"),
+    "进入同芯智慧陪伴学园",
+  );
   await navigate(page, runtime.baseUrl + "/web/parent/binding", "document.querySelector('[data-parent-binding-state=READY]')");
 
   await waitForExpression(

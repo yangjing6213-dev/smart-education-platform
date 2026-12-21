@@ -154,7 +154,9 @@ export default function AccountPage() {
       {roles[0] === "STAFF" && (
         <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
       )}
-      <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>{inviteSession.organization?.selected?.name || "当前机构"} · 切换机构</Button>
+      {(roles[0] === "PARENT" || roles[0] === "ADMIN") && (
+        <Button onClick={() => void Taro.reLaunch({ url: "/pages/organization/index" })}>{inviteSession.organization?.selected?.name || "当前机构"} · 切换机构</Button>
+      )}
       <View className="account-brand">{inviteSession.brand.logo ? <Image className="account-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}</View>
       <View className="account-card account-heading">
         <Text className="account-title">我的账号</Text>

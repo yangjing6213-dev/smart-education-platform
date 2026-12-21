@@ -90,9 +90,9 @@ test("家长只从本人有效关系读取已发布摘要，确认时提交关�
   const releasedId = "00000000-0000-4000-8000-000000000355";
   const otherStudentId = "00000000-0000-4000-8000-000000000356";
   const calls = [];
-  const summaries = await client.loadParentChildMonthlyReports(async (path) => {
+  const {records:summaries, children} = await client.loadParentChildMonthlyReports(async (path) => {
     calls.push(path);
-    if (path === "/guardian-relationships") {
+    if (path === "/guardian-relationships?include=display") {
       return [
         {
           id: relationshipId,
@@ -132,9 +132,10 @@ test("家长只从本人有效关系读取已发布摘要，确认时提交关�
     };
   });
   assert.deepEqual(calls, [
-    "/guardian-relationships",
+    "/guardian-relationships?include=display",
     `/parent/relationships/${relationshipId}/monthly-reports`,
   ]);
+  assert.deepEqual(children, [[studentId,"合成学生-0353"]]);
   assert.equal(summaries.length, 1);
   assert.equal(summaries[0].relationshipId, relationshipId);
   assert.equal(summaries[0].studentLabel, "合成学生-0353");
@@ -153,7 +154,7 @@ test("家长月报客户端拒绝跨孩子回包和无效确认版本", async ()
   const client = requireClient();
   await assert.rejects(
     () => client.loadParentChildMonthlyReports(async (path) =>
-      path === "/guardian-relationships"
+      path === "/guardian-relationships?include=display"
         ? [{
             id: relationshipId,
             student_id: studentId,

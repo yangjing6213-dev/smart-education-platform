@@ -233,6 +233,7 @@ export default function StaffLeavePage() {
           <Text className="staff-leave-meta">班级：{request.classLabel}</Text>
           <Text className="staff-leave-meta">请假时段：{leavePeriod(request)}</Text>
           <Text className="staff-leave-meta">申请原因：{reasonLabel(request.reasonCategory)}</Text>
+          {request.reasonNote && <Text className="staff-leave-meta">请假事由：{request.reasonNote}</Text>}
           <Text className="staff-leave-meta">最近更新：{new Date(request.updatedAt).toLocaleString("zh-CN")}</Text>
           {request.actions.includes("confirm") || request.actions.includes("return") ? (
             <View className="staff-leave-action-row">

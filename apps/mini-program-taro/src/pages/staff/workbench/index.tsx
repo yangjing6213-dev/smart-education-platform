@@ -94,6 +94,9 @@ export default function StaffWorkbenchPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    if (inviteSession.brand.original && Taro.getCurrentPages().slice(-1)[0]?.route === "pages/staff/workbench/index") {
+      void Taro.setNavigationBarTitle({ title: "同芯教师助手" });
+    }
     try{
       const me=await inviteSession.getAuthenticated("/me"),identity=resolveWebsiteIdentity(me);
       if(identity?.role!=="staff")throw new Error();

@@ -154,7 +154,7 @@ export default function ParentBindingPage() {
           reviewedAt: null,
         },
       ]);
-      setMessage("申请已提交，等待老师审核。审核完成后可在家长首页查看结果。");
+      setMessage("申请已提交，等待机构审核。审核完成后可在家长首页查看结果。");
     } catch (error) {
       if (!mounted.current) return;
       setMessage(errorMessage(error));
@@ -200,7 +200,7 @@ export default function ParentBindingPage() {
       const confirmation = await Taro.showModal({
         title: "解除监护关系",
         content: options.some((option) => option.id === relationship.studentId)
-          ? "解除后可重新提交关系申请，新申请需要再次经过老师审核。确认继续吗？"
+          ? "解除后可重新提交关系申请，新申请需要再次经过机构审核。确认继续吗？"
           : "解除后如需重新绑定，请联系校区获取邀请。确认继续吗？",
         confirmText: "确认解除",
         confirmColor: "#82B435",
@@ -256,7 +256,7 @@ export default function ParentBindingPage() {
     selectedApplication?.status === "APPROVED" &&
     selectedRelationship?.status === "RELEASED";
   const applicationStatus: Record<ParentBindingApplication["status"], string> = {
-    PENDING: "等待老师审核",
+    PENDING: "等待机构审核",
     APPROVED: "审核已通过",
     REJECTED: "审核未通过",
     WITHDRAWN: "已撤回",
@@ -379,7 +379,7 @@ export default function ParentBindingPage() {
         {receipt ? (
           <View className="binding-receipt">
             <Text className="binding-receipt-title">申请已提交</Text>
-            <Text className="binding-message">审核状态：等待老师审核</Text>
+            <Text className="binding-message">审核状态：等待机构审核</Text>
             <Text className="binding-message">
               提交时间：{new Date(receipt.submittedAt).toLocaleString("zh-CN")}
             </Text>
@@ -432,7 +432,7 @@ export default function ParentBindingPage() {
 
       <Button onClick={()=>void Taro.navigateTo({url:"/pages/parent/privacy/index"})}>授权与隐私</Button>
       {canSubmit && !receipt && <Text className="binding-footnote">
-        提交后由老师或机构管理员审核，请核对孩子及监护关系。
+        提交后由机构审核，请核对孩子及监护关系。
       </Text>}
     </View>
   );
