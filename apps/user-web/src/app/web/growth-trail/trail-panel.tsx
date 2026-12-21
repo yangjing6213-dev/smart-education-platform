@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   BookOpen,
   Check,
@@ -97,7 +97,12 @@ function when(iso: string) {
   const d = new Date(Date.parse(iso) + 8 * 3600000);
   return d.toISOString().slice(5, 16).replace("T", " ");
 }
-function Reading({ board, note, busy }: { board: TrailBoard; note: TrailNote; busy: boolean }) {
+function Reading({ board, note, busy, dirty }: {
+  board: TrailBoard;
+  note: TrailNote;
+  busy: boolean;
+  dirty: MutableRefObject<boolean>;
+}) {
   const readOnly = board.role === "admin";
   const [share, setShare] = useState(false);
   const [text, setText] = useState(""),
@@ -105,6 +110,10 @@ function Reading({ board, note, busy }: { board: TrailBoard; note: TrailNote; bu
     [edit, setEdit] = useState<TrailComment | null>(null);
   const form = useRef<HTMLTextAreaElement>(null);
   const currentId = useRef("");
+  useEffect(() => {
+    dirty.current = text !== (edit?.text ?? "");
+    return () => { dirty.current = false; };
+  }, [text, edit, dirty]);
   function focus() {
     form.current?.focus({ preventScroll: true });
     form.current?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -348,6 +357,8 @@ export function TrailPanel({ role }: { role: TrailRole }) {
   const [state, changed] = useState(emptyBoard);
   const [reload, setReload] = useState(0);
   const area = useRef<HTMLDivElement>(null);
+  const canLeave = () =>
+    !dirty.current || window.confirm("尚有未发布的内容，确认离开并放弃这次编辑？");
   useEffect(() => {
     const board = new TrailBoard(role === "admin" ? adminRequest : request, role, changed);
     boardRef.current = board;
@@ -356,21 +367,35 @@ export function TrailPanel({ role }: { role: TrailRole }) {
     const refresh = () => {
       if (document.visibilityState === "visible") void board.sync();
     };
+    function openMessage(event: Event) {
+      if (!(event instanceof CustomEvent) || !(event.target instanceof HTMLAnchorElement)) return;
+      const dialog = event.target.closest("dialog");
+      const target = event.detail?.id;
+      if (!dialog?.open || !trailId(target) || !board.scope || board.scope !== event.detail.scope) return;
+      event.preventDefault();
+      if (board.state.busy || !canLeave()) return;
+      dirty.current = false;
+      dialog.close();
+      history.replaceState(history.state, "", location.pathname + "#" + target);
+      void board.start(target).then(() => {
+        if (boardRef.current === board) area.current?.scrollIntoView({ block: "start" });
+      });
+    }
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
+    if (role !== "admin") window.addEventListener("trail-inbox-open", openMessage);
     return () => {
       board.close();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("trail-inbox-open", openMessage);
     };
   }, [role, reload]);
   const board = boardRef.current;
   const { note, feed, busy, error, mode, filter } = state;
   const staff = role === "staff";
-  const canLeave = () =>
-    !dirty.current || window.confirm("尚有未发布的内容，确认离开并放弃这次编辑？");
   const change = (action: () => void) => {
     if (busy || !canLeave()) return;
     dirty.current = false;
@@ -433,7 +458,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
                 filter={filter}
               />
             ) : note ? (
-              <Reading key={feed.scope + note.id} note={note} board={board} busy={busy} />
+              <Reading key={feed.scope + note.id} note={note} board={board} busy={busy} dirty={dirty} />
             ) : (
               <div className={s.blank}>
                 <BookOpen size={34} />

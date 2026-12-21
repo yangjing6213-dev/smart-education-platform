@@ -3,6 +3,7 @@ import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
+import { TrailInboxCard } from "../../../components/trail-inbox";
 import {
   loadParentNotices,
   recordParentNoticeReceipt,
@@ -107,7 +108,7 @@ export default function ParentNoticesPage() {
       if (!hasSameSession()) return;
       setView({
         status: "READY",
-        message: notices.length ? message : "当前没有可查看的通知。",
+        message: notices.length ? message : "当前没有需要确认的机构或班级通知。",
         notices,
       });
     } catch (error) {
@@ -174,9 +175,10 @@ export default function ParentNoticesPage() {
           </Button>
         </View>
       </View>
+      {view.status === "READY" && <TrailInboxCard role="parent" />}
       {view.status === "READY" && view.notices.length === 0 ? (
         <View className="parent-notices-card">
-          <Text className="parent-notices-card-title">暂无通知</Text>
+          <Text className="parent-notices-card-title">机构和班级暂无通知</Text>
           <Text className="parent-notices-copy">
             机构发布后会在这里显示；如尚未关联学生，请先申请关联。
           </Text>

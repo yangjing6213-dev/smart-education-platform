@@ -7,11 +7,17 @@ import { teacherLeaveComponents } from "../../../../../packages/brand-assets/tea
 import { projectIdentity } from "../../local-synthetic/invite-session";
 import { InviteStaffTaskClient, type InviteStaffTaskSnapshot } from "../../local-synthetic/invite-staff-task-client";
 import { ParentNoticesPanel } from "./parent/home/parent-notices-panel";
+import { TrailMessages } from "./growth-trail/trail-messages";
 
 const { TeacherLeaveMessages } = teacherLeaveComponents(React);
 
-function StaffMessages() {
-  return <><TeacherLeaveMessages /><TaskMessages /></>;
+function RoleMessages({ role }: { role: "staff" | "parent" }) {
+  return (
+    <>
+      <TrailMessages key={role} role={role} />
+      {role === "staff" ? <><TeacherLeaveMessages /><TaskMessages /></> : <ParentNoticesPanel inInbox />}
+    </>
+  );
 }
 
 function TaskMessages() {
@@ -79,14 +85,13 @@ function AccountMessages() {
   if (role === "guest") return <p><a href="/web/login">请登录后查看站内信息。</a></p>;
   if (role === "error") return <p role="alert">暂时无法读取站内信息，请稍后重新打开。</p>;
   if (role === "admin") return <p><a href="/admin/workbench">进入机构管理工作台查看站内信息</a></p>;
-  return role === "staff" ? <StaffMessages /> : <ParentNoticesPanel inInbox />;
+  return <RoleMessages role={role} />;
 }
 
 export function UserInboxMessages() {
   const pathname = usePathname();
   if (!pathname) return <p role="status">正在打开站内信息…</p>;
-  if (pathname === "/web/login") return <p>请先在本页登录，再查看站内信息。</p>;
-  if (pathname.startsWith("/web/staff/")) return <StaffMessages />;
-  if (pathname.startsWith("/web/parent/")) return <ParentNoticesPanel inInbox />;
+  if (pathname.startsWith("/web/staff/")) return <RoleMessages role="staff" />;
+  if (pathname.startsWith("/web/parent/")) return <RoleMessages role="parent" />;
   return <AccountMessages />;
 }

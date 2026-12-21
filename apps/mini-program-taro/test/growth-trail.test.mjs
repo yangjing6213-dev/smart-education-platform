@@ -15,7 +15,16 @@ test("教师按服务进入分包，家长有独立的阅读入口", () => {
   assert.deepEqual(entry([]), []);
   assert.deepEqual(entry(["/web/staff/growth-trail"]), [["/trail/index", "今日成长轨迹"]]);
   assert.match(src("pages/parent/home/index.tsx"), /\/trail\/index/);
+  assert.match(src("pages/parent/home/index.tsx"), /<TrailInboxCard role="parent"/);
   assert.match(src("app.config.ts"), /root:\s*"trail"/);
+});
+
+test("消息入口复用成长轨迹分包，直接定位有效笔记且不向主包引入编辑器", () => {
+  const inbox = src("components/trail-inbox.tsx");
+  assert.doesNotMatch(inbox, /growth-trail-client|\/trail\/(?:editor|reader)|[gs]etStorage/u);
+  const page = src("trail/index.tsx");
+  assert.match(page, /params\.id/u);
+  assert.match(page, /board\.start\(trailId\(id\) \? id : ""\)/u);
 });
 test("原生编辑器的字体、底色、分隔线、表情和私有附件与网页正文双向兼容", () => {
   const blocks = [

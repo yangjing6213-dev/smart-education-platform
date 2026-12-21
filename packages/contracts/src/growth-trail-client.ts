@@ -1,3 +1,4 @@
+import { isTrailInbox } from "./growth-trail-inbox.ts";
 import { CAMPUS_FILE_PART_BYTES } from "./campus-files.ts";
 import {
   parseTrailCommand,
@@ -60,6 +61,7 @@ export function validTrailResult<K extends TrailAction>(
   v: unknown,
 ): v is TrailResult<K> {
   if (!trailRecord(v)) return false;
+  if (action === "feed" && "notifications" in v) return isTrailInbox(v);
   if (action === "feed")
     return (
       (v.role === "parent" || v.role === "staff" || v.role === "admin") &&
@@ -88,6 +90,7 @@ export function trailClient(post: (path: string, data: object) => Promise<unknow
     const data = await post("/growth-trail/" + action, body);
     if (
       !validTrailResult(action, data) ||
+      (action === "feed" && ("inbox" in body) !== ("notifications" in data)) ||
       (action === "detail" && "id" in body && "id" in data && data.id !== body.id)
     )
       throw new Error("笔记暂时无法读取。");

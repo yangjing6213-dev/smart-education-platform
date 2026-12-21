@@ -44,14 +44,15 @@ function mountHome(route, introError = "", props = {}) {
   const jsx = (type, props, key) => ({ type, props, key });
   const unused = () => { throw Error("Navigation rendering must not run a business request"); };
   const module = { exports: {} };
-  const entry = route === "teacher-leaves" ? "../src/components/teacher-leaves.tsx" : `../src/pages/${route}/index.tsx`;
+  const widget = { "teacher-leaves": "TeacherLeaves", "trail-inbox": "TrailInboxCard" }[route];
+  const entry = widget ? `../src/components/${route}.tsx` : `../src/pages/${route}/index.tsx`;
   const source = readFileSync(new URL(entry, import.meta.url), "utf8");
   const compiled = ts.transpileModule(props.control ? source + "\nexport {LearningControls};" : source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
   } }).outputText;
   vm.runInNewContext(compiled, {
-    module, exports: module.exports, setInterval, clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
+    module, exports: module.exports, setInterval: props.interval ?? setInterval, clearInterval: props.cancel ?? clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
     require(name) {
       if (name.endsWith("brand-assets/school-day")) return require("../../packages/brand-assets/school-day.ts");
       if (name === "react") return hooks;
@@ -83,6 +84,11 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
       if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
       if (name.endsWith("components/teacher-leaves")) return { TeacherLeaves: "TeacherLeaves" };
+      if (name.endsWith("components/trail-inbox")) return { TrailInboxCard: "TrailInboxCard" };
+      if (name.endsWith("contracts/src/growth-trail-inbox")) return {
+        isTrailInbox: value => Array.isArray(value?.notifications),
+        trailNotificationLabel: (item, role) => role + " · " + item.kind,
+      };
       if (name.endsWith("components/staff-menu")) return staffMenu;
       if (name.endsWith("components/staff-progress")) return { loadStaffProgress: unused };
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
@@ -110,7 +116,7 @@ function mountHome(route, introError = "", props = {}) {
       throw Error("Unexpected page dependency: " + name);
     },
   }, { filename: route + ".js" });
-  const component = route === "teacher-leaves" ? module.exports.TeacherLeaves : props.control ? module.exports.LearningControls : module.exports.default;
+  const component = widget ? module.exports[widget] : props.control ? module.exports.LearningControls : module.exports.default;
   let tree = component(props);
   function renderAgain() {
     cursor = 0;
@@ -238,6 +244,80 @@ test("我的账号仅为老师移除切换机构按钮，保留正确的返回�
       assert.deepEqual(page.routes, [{method:"reLaunch", url:"/pages/organization/index"}]);
     }
   }
+});
+
+function trailInbox(role) {
+  const requests = [];
+  const session = {
+    snapshot: { status:"READY", roles:[role.toUpperCase()] },
+    postAuthenticated(path, body) {
+      return new Promise(resolve => requests.push({path, body:{...body}, resolve}));
+    },
+  };
+  const options = {
+    role, session, runEffects:true, campus:"模拟甲校区",
+    hasRoleAccess: (s, r) => s.status === "READY" && s.roles.includes(r),
+    interval(fn) { options.poll = fn; return 1; },
+    cancel() { options.poll = undefined; },
+  };
+  const page = mountHome("trail-inbox", "", options);
+  page.lifecycle.show();
+  const scope = "a".repeat(32);
+  const item = { id:"00000000-0000-4000-8000-000000000339", className:"模拟班", day:"2026-12-10",
+    kind:role === "parent" ? "publish" : "reply", count:1, at:"2026-12-10T16:35:00.000Z", mine:false };
+  async function respond(index, overrides = {}) {
+    requests[index].resolve({ role, scope, classes:[], records:[], notifications:[item], more:false, ...overrides });
+    await setImmediate();
+    page.renderAgain();
+  }
+  return { page, options, requests, respond, item, scope };
+}
+
+test("成长轨迹站内消息显示班级、笔记日期、北京时间，翻页沿用范围，点击直达笔记", async () => {
+  const {page,requests,respond,item,scope} = trailInbox("parent");
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].path, "/growth-trail/feed");
+  assert.deepEqual(requests[0].body, { inbox:true });
+  await respond(0, {more:true, notifications:Array.from({length:10}, (_,i) => ({...item,id:item.id.slice(0,-1)+i}))});
+  const text = page.text(page.tree);
+  assert.match(text, /模拟班/);
+  assert.match(text, /2026-12-10/);
+  assert.match(text, /12-11 00:35/);
+  assert.match(text, /parent · publish/);
+  await page.click(page.button("下一页"));
+  assert.deepEqual(requests[1].body, {inbox:true,offset:10,scope});
+  await respond(1, {notifications:[{...item,kind:"comment-like"}]});
+  assert.match(page.text(page.tree), /parent · comment-like/);
+  assert.ok(page.button("上一页"));
+  await page.click(page.button("查看笔记"));
+  assert.deepEqual(page.routes, [{method:"navigateTo", url:"/trail/index?id="+item.id}]);
+  page.unmount();
+});
+
+test("老师消息前台更新，隐藏或切换校区、身份后不回填旧笔记，异角色响应拒绝展示", async () => {
+  const {page,options,requests,respond} = trailInbox("staff");
+  await respond(0);
+  assert.match(page.text(page.tree), /staff · reply/);
+  options.poll();
+  page.lifecycle.hide();
+  assert.equal(options.poll, undefined);
+  await respond(1);
+  assert.doesNotMatch(page.text(page.tree), /模拟班/);
+  page.lifecycle.show();
+  assert.equal(requests.length, 3);
+  await respond(2, {role:"parent"});
+  assert.doesNotMatch(page.text(page.tree), /模拟班/);
+  page.lifecycle.hide();
+  page.lifecycle.show();
+  options.campus = "模拟乙校区";
+  await respond(3);
+  assert.doesNotMatch(page.text(page.tree), /模拟班/);
+  page.lifecycle.hide();
+  page.lifecycle.show();
+  options.session.snapshot = {status:"SIGNED_OUT",roles:[]};
+  await respond(4);
+  assert.doesNotMatch(page.text(page.tree), /模拟班/);
+  page.unmount();
 });
 
 test("从其他老师页面返回后重新读取请假消息，拒绝过期回执和跨校区显示", async () => {

@@ -91,6 +91,7 @@ async function renderStaff(route, session, taro, role = "staff") {
     "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {}, useDidHide() {} },
     "community/client": { communityId: taro.communityId }, "tongxin-welcome.png": "tongxin-welcome.png",
     "auth/runtime-session": { useOrganizationPageSession: () => session },
+    "components/trail-inbox": { TrailInboxCard:"TrailInboxCard" },
     "auth/role-gate": roles, "contracts/src/website-role": website,
     "contracts/src/campus-directory": directory, "contracts/src/attendance": attendance,
     "campus/current-campus": {selectedCampus: () => mockId(1)},
@@ -127,7 +128,8 @@ async function renderStaff(route, session, taro, role = "staff") {
   effects.slice().forEach(mount => mount());
   await flush();
   const studentForm = () => all(tree).find(node => node.type?.name === "StudentForm")?.props;
-  return { button, click, flush, async poll(){assert.ok(refresh);await refresh();await flush();}, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
+  const trail = () => all(tree).find(node => node.type === "TrailInboxCard");
+  return { button, click, flush, trail, async poll(){assert.ok(refresh);await refresh();await flush();}, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
 }
 
 function mockSession(getAuthenticated) {
@@ -248,6 +250,9 @@ test("老师工作台实页长按后选择目标、重进保持顺序，权限�
   const restricted = await renderStaff("workbench", session, taro);
   assert.equal(restricted.button("登记到校"), undefined);
   assert.doesNotMatch(restricted.text(), /人待登记/);
+  assert.equal(restricted.trail()?.props.role, "staff");
+  caps = ["task:read"];
+  assert.equal((await renderStaff("workbench", session, taro)).trail(), undefined);
 });
 
 function mockRoster() {

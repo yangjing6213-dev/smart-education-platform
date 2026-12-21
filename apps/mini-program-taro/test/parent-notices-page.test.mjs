@@ -111,6 +111,7 @@ async function mount(options = {}) {
         if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("parent-notices")) return client;
+        if (name.endsWith("components/trail-inbox")) return { TrailInboxCard: "TrailInboxCard" };
         if (name.endsWith(".css")) return {};
         throw new Error(`Unexpected import: ${name}`);
       },
@@ -126,13 +127,13 @@ async function mount(options = {}) {
     Array.isArray(node)
       ? node.flatMap(nodes)
       : node && typeof node === "object"
-        ? [node, ...nodes(node.props?.children)]
+        ? [node, ...nodes(node.props?.children ?? null)]
         : [];
   const text = (node = tree) =>
     Array.isArray(node)
       ? node.map(text).join("")
       : node && typeof node === "object"
-        ? text(node.props?.children)
+        ? text(node.props?.children ?? null)
         : typeof node === "string" || typeof node === "number"
           ? String(node)
           : "";
@@ -149,7 +150,8 @@ async function mount(options = {}) {
   events.show();
   await settle();
   render();
-  return { session, calls, routes, events, render, text, button, click };
+  const trail = () => nodes().find(node => node.type === "TrailInboxCard");
+  return { session, calls, routes, events, render, text, button, click, trail };
 }
 
 test("home route opens the notice page and real buttons complete read then acknowledgment", async () => {
@@ -170,6 +172,7 @@ test("home route opens the notice page and real buttons complete read then ackno
     },
   });
   assert.match(page.text(), /未读/u);
+  assert.equal(page.trail()?.props.role, "parent");
   assert.equal(page.button("确认收到"), undefined);
   page.click("标记已读");
   await settle();

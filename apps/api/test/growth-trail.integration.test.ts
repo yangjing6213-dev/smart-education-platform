@@ -135,6 +135,35 @@ test(
       return data.data;
     }
     const feed = (as: string) => call<TrailFeed>(as, "feed", {});
+    const inbox = async (as: string) => {
+      const page = await call<
+        TrailFeed & {
+          notifications: Array<{
+            id: string;
+            kind: string;
+            count: number;
+            mine: boolean;
+            at: string;
+          }>;
+        }
+      >(as, "feed", { inbox: true });
+      assert.deepEqual(page.records, []);
+      assert.deepEqual(page.classes, []);
+      for (const item of page.notifications) {
+        assert.deepEqual(Object.keys(item).sort(), [
+          "at",
+          "className",
+          "count",
+          "day",
+          "id",
+          "kind",
+          "mine",
+        ]);
+        assert.ok(Number.isFinite(Date.parse(item.at)));
+      }
+      return page.notifications;
+    };
+    const kinds = async (as: string) => (await inbox(as)).map((item) => item.kind).sort();
     const detail = (as: string, scope: string) => call<TrailNote>(as, "detail", { scope, id });
     const staff = await feed("staff"),
       parent = await feed("parent"),
@@ -221,6 +250,12 @@ test(
         const rich = [...content, { type: "image", id: file }, movie];
         await call("staff", "publish", { ...post, content: rich }, 400);
         await call("staff", "publish", { ...post, content: rich, mediaAuthorized: true });
+        await call("admin", "feed", { inbox: true }, 403);
+        await call("staff", "feed", { inbox: true, scope: parent.scope }, 409);
+        assert.deepEqual(await kinds("staff"), ["publish"]);
+        assert.equal((await inbox("staff"))[0]?.mine, true);
+        assert.deepEqual(await kinds("parent"), ["publish"]);
+        assert.equal((await inbox("parent"))[0]?.id, id);
         const journal = await detail("parent", parent.scope);
         assert.deepEqual(journal.content, rich);
         assert.equal(journal.mine, false);
@@ -245,6 +280,7 @@ test(
           409,
         );
         for (const as of ["colleague", "outside", "unbound"]) {
+          assert.deepEqual(await inbox(as), []);
           const view = await feed(as);
           assert.equal(view.records.length, 0);
           await call(as, "detail", { id, scope: view.scope }, 404);
@@ -317,7 +353,17 @@ test(
         assert.equal((await detail("parent", parent.scope)).liked, true);
         await call("staff", "like", { scope, id, liked: true });
         assert.equal((await feed("parent")).records[0]?.likeCount, 2);
+        const messages = await inbox("staff");
+        assert.deepEqual(
+          messages.map((m) => [m.kind, m.count]),
+          [
+            ["like", 1],
+            ["publish", 1],
+          ],
+        );
+        assert.deepEqual(await kinds("parent"), ["publish"]);
         await call("parent", "like", { ...family, liked: false });
+        assert.deepEqual(await kinds("staff"), ["publish"]);
         await call("parent", "comment", { ...family, text: "谢谢分享 🎀", commentId });
         await call("staff", "comment", {
           scope,
@@ -361,7 +407,21 @@ test(
         assert.equal((await detail("staff", scope)).comments[0]?.text, "已修改");
         await call("parent", "report", { ...family, commentId: responseId });
         assert.equal((await detail("staff", scope)).comments[1]?.reported, true);
+        assert.deepEqual(await kinds("staff"), ["comment", "publish"]);
+        const reply = randomUUID();
+        await call("parent", "comment", {
+          ...family,
+          text: "模拟回复",
+          commentId: reply,
+          replyTo: responseId,
+        });
+        await call("parent", "like", { ...family, commentId: responseId, liked: true });
+        assert.deepEqual(await kinds("staff"), ["comment", "comment-like", "publish", "reply"]);
+        assert.deepEqual(await kinds("parent"), ["publish"]);
+        await call("parent", "like", { ...family, commentId: responseId, liked: false });
+        await call("parent", "remove-comment", { ...family, commentId: reply, version: 1 });
         await call("parent", "remove-comment", { ...family, commentId, version: 2 });
+        assert.deepEqual(await kinds("staff"), ["publish"]);
         note = await detail("staff", scope);
         assert.equal(note.commentCount, 1);
         assert.equal(note.comments[0]?.deleted, true);
@@ -402,8 +462,36 @@ test(
         });
         const colleague = await feed("colleague");
         assert.equal(colleague.records.length, 1);
+        assert.deepEqual(await kinds("colleague"), ["publish"]);
+        assert.equal((await inbox("colleague"))[0]?.mine, false);
+        const published = (await inbox("staff"))[0]?.at;
         await call("colleague", "publish", { ...post, scope: colleague.scope, version: 1 }, 403);
         await call("colleague", "remove", { id, scope: colleague.scope, version: 1 }, 403);
+        const colleagueComment = randomUUID(),
+          parentReply = randomUUID();
+        await call("colleague", "comment", {
+          id,
+          scope: colleague.scope,
+          text: "模拟同事",
+          commentId: colleagueComment,
+        });
+        await call("parent", "like", { ...family, commentId: colleagueComment, liked: true });
+        await call("parent", "comment", {
+          ...family,
+          text: "模拟回复",
+          commentId: parentReply,
+          replyTo: colleagueComment,
+        });
+        assert.deepEqual(await kinds("colleague"), ["comment-like", "publish", "reply"]);
+        assert.deepEqual(await kinds("staff"), ["comment", "publish", "reply"]);
+        await call("parent", "remove-comment", { ...family, commentId: parentReply, version: 1 });
+        await call("colleague", "remove-comment", {
+          id,
+          scope: colleague.scope,
+          commentId: colleagueComment,
+          version: 1,
+        });
+        assert.deepEqual(await kinds("colleague"), ["publish"]);
         const studentKey = { id: f.student, tenantId: f.tenant, campusId: f.campus };
         await db.student.updateMany({ where: studentKey, data: { classRef: "虚构二班" } });
         assert.equal((await feed("parent")).records.length, 0);
@@ -417,6 +505,7 @@ test(
         await call("parent", "detail", family, 404);
         await call("parent", "like", { ...family, liked: true }, 404);
         assert.equal((await request("parent", media(file))).status, 404);
+        assert.deepEqual(await inbox("parent"), []);
         const binding = randomUUID();
         await db.bindingApplication.create({
           data: {
@@ -452,6 +541,9 @@ test(
         });
         await call("staff", "publish", { ...post, version: 1 }, 409);
         assert.equal((await detail("staff", scope)).version, 2);
+        assert.deepEqual(await kinds("staff"), ["publish"]);
+        assert.equal((await inbox("staff"))[0]?.at, published);
+        assert.deepEqual(await inbox("unbound"), []);
         assert.equal((await request("staff", media(file))).status, 404);
         assert.equal(
           (await feed("unbound")).records.length,
@@ -460,6 +552,7 @@ test(
         );
         await call("staff", "remove", { scope, id, version: 1 }, 409);
         await call("staff", "remove", { scope, id, version: 2 });
+        assert.deepEqual(await inbox("staff"), []);
         await call("staff", "detail", { scope, id }, 404);
         assert.equal((await feed("staff")).records.length, 0);
         assert.equal((await feed("admin")).records.length, 0);

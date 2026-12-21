@@ -255,6 +255,14 @@ test(
     }
     const button = (p, name) => p.getByRole("button", { name, exact: true });
     const text = (p, value) => p.getByText(value, { exact: true }).first().waitFor();
+    const inbox = async (p) => {
+      await p.bringToFront();
+      await button(p, "站内信息").click();
+      const dialog = p.getByRole("dialog", { name: "站内信息" });
+      const messages = dialog.getByRole("region", { name: "今日成长轨迹" });
+      await messages.waitFor();
+      return messages;
+    };
     const frame = async (p, name) => {
       const body = p.locator("[data-trail-role]");
       assert.equal(
@@ -384,6 +392,15 @@ test(
     await parent.getByRole("link", { name: /打开今日成长轨迹/u }).click();
     await parent.locator("[data-trail-note]").waitFor();
     await parent.locator("[data-trail-content] img").evaluate((image) => image.decode());
+    await parent.goto(origin + "/web/parent/home");
+    const published = (await inbox(parent)).locator('[data-trail-notification="publish"]');
+    await published.getByText("模拟数据·星星班", { exact: true }).waitFor();
+    assert.match(await published.innerText(), /2026年12月15日/);
+    assert.ok(await published.locator("time").getAttribute("datetime"));
+    await parent.locator("#inbox-parent-notices").waitFor();
+    await published.getByRole("link").click();
+    await parent.waitForURL(origin + "/web/parent/growth-trail" + new URL(share).hash);
+    await parent.locator("[data-trail-content] img").evaluate((image) => image.decode());
     await button(parent, "点赞笔记").click();
     await button(parent, "取消点赞笔记").waitFor();
     await parent.getByLabel("评论内容").fill("回家也要一起照顾小苗！");
@@ -394,8 +411,20 @@ test(
     await button(parent, "保存评论").click();
     await text(parent, "回家也要一起照顾小苗，期待明天的新发现！");
     await staff.reload();
-    await button(staff, "写笔记").count();
-    await staff.locator("aside button").filter({ hasText: "模拟数据·星星班" }).first().click();
+    await editor.fill("模拟数据 · 尚未保存的笔记");
+    const teacherInbox = await inbox(staff);
+    await text(teacherInbox, "你的笔记收到 1 个赞");
+    await text(teacherInbox, "你的笔记收到 1 条评论");
+    const teacherMessage = teacherInbox.locator('[data-trail-notification="comment"]');
+    await teacherMessage.getByText("模拟数据·星星班", { exact: true }).waitFor();
+    staff.once("dialog", (d) => d.dismiss());
+    await teacherMessage.getByRole("link").click();
+    assert.equal(await editor.textContent(), "模拟数据 · 尚未保存的笔记");
+    staff.once("dialog", (d) => d.accept());
+    await teacherMessage.getByRole("link").click();
+    await teacherMessage.waitFor({ state: "hidden" });
+    await staff.waitForURL(origin + "/web/staff/growth-trail" + new URL(share).hash);
+    await text(staff, "回家也要一起照顾小苗，期待明天的新发现！");
     await button(staff, "点赞评论").click();
     await button(staff, "取消点赞评论").waitFor();
     await button(staff, "回复").click();
@@ -403,6 +432,17 @@ test(
     await button(staff, "发送回复").click();
     await text(staff, "明天一起量一量小苗长高了多少。");
     await frame(staff, "teacher-reading");
+    await parent.getByLabel("评论内容").fill("模拟数据 · 尚未发送的评论");
+    const parentInbox = await inbox(parent);
+    await text(parentInbox, "老师发布了新笔记");
+    assert.equal(await parentInbox.locator("[data-trail-notification]").count(), 1);
+    parent.once("dialog", (d) => d.dismiss());
+    await parentInbox.getByRole("link").click();
+    assert.equal(await parent.getByLabel("评论内容").inputValue(), "模拟数据 · 尚未发送的评论");
+    parent.once("dialog", (d) => d.accept());
+    await parentInbox.getByRole("link").click();
+    await parentInbox.waitFor({ state: "hidden" });
+    await text(parent, "明天一起量一量小苗长高了多少。");
     const admin = await page(1440);
     await login(admin, "admin");
     await admin
@@ -454,6 +494,37 @@ test(
       .first()
       .waitFor();
     assert.equal(await outside.locator("[data-trail-note]").count(), 0);
+    const otherInbox = await inbox(outside);
+    await text(otherInbox, "暂无成长轨迹通知。");
+    assert.equal(await otherInbox.locator("[data-trail-notification]").count(), 0);
+    await button(outside, "关闭站内信息").click();
+    // Simulate a different campus taking over between two pages, without seeding another class.
+    const pages = [];
+    await outside.route(origin + "/api-local/growth-trail/feed", async (intercept) => {
+      const query = intercept.request().postDataJSON();
+      if (!query.inbox) return intercept.fallback();
+      pages.push(query);
+      const first = !query.offset;
+      return intercept.fulfill({
+        json: { data: {
+          role: "parent",
+          scope: (first ? "a" : "b").repeat(32),
+          classes: [], records: [], more: first,
+          notifications: Array.from({ length: first ? 10 : 1 }, () => ({
+            id: randomUUID(),
+            kind: "publish", count: 1, mine: false,
+            className: first ? "模拟数据·原校区" : "模拟数据·新校区",
+            day: "2026-12-15", at: "2026-12-15T02:30:00.000Z",
+          })),
+        }},
+      });
+    });
+    const paged = await inbox(outside);
+    await button(paged, "下一页通知").click();
+    await paged.getByRole("alert").waitFor();
+    assert.equal(await paged.locator("[data-trail-notification]").count(), 0);
+    assert.deepEqual(pages.at(-1), { inbox: true, scope: "a".repeat(32), offset: 10 });
+    await button(outside, "关闭站内信息").click();
     parent.once("dialog", (d) => d.accept());
     await button(parent, "删除").click();
     await parent.getByText("评论已删除", { exact: true }).waitFor();
@@ -466,6 +537,8 @@ test(
       .first()
       .waitFor();
     assert.equal(await parent.locator("[data-trail-content]").count(), 0);
+    await text(await inbox(parent), "暂无成长轨迹通知。");
+    await button(parent, "关闭站内信息").click();
     // Only Chromium's synthetic camera and microphone are enabled. This test must never use a real device.
     await staff.bringToFront();
     await editor.fill("模拟数据 · 课堂片段");

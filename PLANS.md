@@ -1,3 +1,14 @@
+### TX-NOTIFY21 · 今日成长轨迹站内消息
+
+负责人要求网站和小程序老师接收发布、点赞、回复等互动消息，家长接收所属班级新笔记，授权通过门禁后推送部署、上传并提交审核。基线 1239fb2cf58de14356c8488c0adcc196914086eb，写集 SHA-256 db08c8d456b7e27c27419e3bb4b8db3cc671e82f2b375eb28161a788ff682442。
+
+1. 使用既有 feed 和现有表，按当前身份、校区、班级和发布受众显示最新有效消息，复核撤权、去重和详情跳转。仅隔离模拟数据。
+2. 通过 15 项发布矩阵、微信开发者工具同包复核后核对远端与构建，推送既有目标，切换既有网站与 API，保留回退。无新增网关、数据库或权限改动。
+3. 部署后只读复核，微信核对版本无冲突后上传 1.0.30 并核实提审，阻塞则保留产物与证据。运行记录 artifacts/tx-notify21/。
+
+CREATE apps/api/src/modules/growth-trail/inbox.ts、packages/contracts/src/growth-trail-inbox.ts、apps/user-web/src/app/web/growth-trail/trail-messages.tsx、apps/mini-program-taro/src/components/trail-inbox.tsx
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、packages/contracts/src/mini-usage-guide.ts、packages/contracts/src/website-usage-guide.ts、docs/user-guides/mini-program.md、docs/user-guides/website.md、apps/api/src/modules/growth-trail/prisma-growth-trail.service.ts、packages/contracts/src/growth-trail.ts、packages/contracts/src/growth-trail-client.ts、packages/contracts/test/growth-trail.test.ts、apps/api/test/growth-trail.integration.test.ts、apps/user-web/src/app/web/site-inbox.tsx、apps/user-web/src/app/web/growth-trail/trail-panel.tsx、apps/user-web/test/growth-trail-proxy.test.mjs、tests/e2e/growth-trail.spec.mjs、apps/mini-program-taro/src/pages/parent/home/index.tsx、apps/mini-program-taro/src/pages/parent/notices/index.tsx、apps/mini-program-taro/src/pages/staff/workbench/index.tsx、apps/mini-program-taro/src/trail/index.tsx、apps/mini-program-taro/test/growth-trail.test.mjs、apps/mini-program-taro/test/home-header-navigation.test.mjs、apps/mini-program-taro/test/parent-notices-page.test.mjs、apps/mini-program-taro/test/staff-workbench-pages.test.mjs
+
 ### TX-ENTRY21 · 手机页脚与家长入口
 
 2026-12-21 负责人要求修复手机页脚遮挡，网站家长入口为「进入同芯智慧陪伴学园」，小程序家长入口为「进入同芯智慧陪伴园区」。1.0.28 已发布，开发版同号、当前无在审版本。授权推送、双网页部署与全面复核，按流程上传 1.0.29 并提审。基线 341bd315105816e9edb5c392833379832e5ab580，本轮写集 SHA-256 f046316a5068115a04d8accb49626ee8a71dd16dfc29eb509d01af6e5c6206ee。

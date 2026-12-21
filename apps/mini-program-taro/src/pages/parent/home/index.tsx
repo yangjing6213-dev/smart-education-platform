@@ -1,4 +1,5 @@
 import { familyAttendance } from "../../../components/family-today";
+import { TrailInboxCard } from "../../../components/trail-inbox";
 import { loadParentNotices } from "../../../notices/parent-notices";
 import { loadParentLeaveRequests } from "../../../leave/leave-requests";
 import bye from "../../../assets/tongxin-bye.png";
@@ -526,6 +527,7 @@ export default function ParentHomePage() {
             </Button>
           </>}
         </View>
+        {!requestsTab && <TrailInboxCard role="parent" compact />}
       </>}
 
       {status === "LOADING" ? (

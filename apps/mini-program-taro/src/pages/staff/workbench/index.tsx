@@ -1,4 +1,5 @@
 import { TeacherLeaves } from "../../../components/teacher-leaves";
+import { TrailInboxCard } from "../../../components/trail-inbox";
 import { menuKey, moveMenu, orderMenu, staffEntries } from "../../../components/staff-menu";
 import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
 import welcome from "../../../assets/tongxin-welcome.png";
@@ -307,6 +308,7 @@ export default function StaffWorkbenchPage() {
         </View>
       </View> : null}
 
+      {services.includes("/web/staff/growth-trail") && <TrailInboxCard role="staff" compact />}
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <TeacherLeaves mode="messages" />}
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">
         <Text className="staff-section-title">我的排班与打卡</Text>

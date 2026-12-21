@@ -25,6 +25,7 @@ import {
   trailToday,
   trailVisibleText,
 } from "../src/growth-trail.ts";
+import { isTrailInbox, trailNotificationLabel } from "../src/growth-trail-inbox.ts";
 import { encodeTrailLinkQr } from "../src/credential-qr.ts";
 import { TrailBoard, trailClient, uploadTrailFile } from "../src/growth-trail-client.ts";
 
@@ -96,6 +97,62 @@ test("a publication has an exact class, real date, explicit confirmation, and ty
   assert.equal(parseTrailCommand("feed", { scope, offset: -1 }), null);
   assert.equal(parseTrailCommand("feed", { role: "admin" }), null);
 });
+test("inbox is opt-in and separate from list filters and identity", async () => {
+  assert.ok(parseTrailCommand("feed", { inbox: true, scope, offset: 10 }));
+  for (const body of [
+    { inbox: "true" },
+    { inbox: false },
+    { inbox: true, classRef: "模拟一班" },
+    { inbox: true, member: id },
+  ])
+    assert.equal(parseTrailCommand("feed", body), null);
+  const regular = { role: "parent", scope, classes: [], records: [], more: false };
+  await assert.rejects(trailClient(async () => regular)("feed", { inbox: true }));
+});
+
+test("inbox validation rejects incorrect roles, invalid counts and private fields", async () => {
+  const publication = {
+    id,
+    className: "模拟一班",
+    day: post.day,
+    at: new Date().toISOString(),
+    kind: "publish",
+    count: 1,
+    mine: false,
+  };
+  const page = {
+    role: "parent",
+    scope,
+    classes: [],
+    records: [],
+    more: false,
+    notifications: [publication],
+  };
+  assert.ok(isTrailInbox(page));
+  assert.equal(
+    (await trailClient(async () => page)("feed", { inbox: true })).notifications?.length,
+    1,
+  );
+  await assert.rejects(trailClient(async () => page)("feed", {}));
+  assert.ok(!isTrailInbox({ ...page, role: "admin" }));
+  for (const bad of [
+    { count: 0 },
+    { kind: "like" },
+    { mine: true },
+    { id: "not-a-link" },
+    { actor: id },
+    { day: "2026-02-31" },
+  ])
+    assert.ok(!isTrailInbox({ ...page, notifications: [{ ...publication, ...bad }] }));
+  const staff = {
+    ...page,
+    role: "staff",
+    notifications: [{ ...publication, kind: "like", mine: true, count: 3 }],
+  };
+  assert.ok(isTrailInbox(staff));
+  assert.equal(trailNotificationLabel(staff.notifications[0]!, staff.role), "你的笔记收到 3 个赞");
+});
+
 test("share QR carries only an authenticated landing link and is separate from pickup credentials", () => {
   const link = trailShareUrl(id);
   assert.equal(link, "https://www.enhe-tongxin.com/web/growth-trail#" + id);

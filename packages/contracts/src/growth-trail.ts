@@ -46,11 +46,22 @@ export type TrailNote = TrailSummary & {
   comments: TrailComment[];
   moreComments: boolean;
 };
+export type TrailNotification = {
+  id: string;
+  className: string;
+  day: string;
+  kind: "publish" | "like" | "comment-like" | "comment" | "reply";
+  count: number;
+  at: string;
+  mine: boolean;
+};
+
 export type TrailFeed = {
   role: TrailRole;
   scope: string;
   classes: TrailClass[];
   records: TrailSummary[];
+  notifications?: TrailNotification[];
   more: boolean;
 };
 export const TRAIL_MEDIA = [
@@ -64,7 +75,7 @@ export const TRAIL_MEDIA = [
 export type TrailMime = (typeof TRAIL_MEDIA)[number];
 type Target = { scope: string; id: string };
 export type TrailInput = {
-  feed: { offset?: number; classRef?: string; scope?: string };
+  feed: { inbox?: true; offset?: number; classRef?: string; scope?: string };
   detail: Target & { offset?: number };
   publish: Target & {
     version: number;
@@ -222,7 +233,8 @@ export function validTrailContent(v: unknown): v is TrailBlock[] {
 export function parseTrailCommand(action: string, v: unknown): TrailCommand | null {
   if (!trailRecord(v)) return null;
   if (action === "feed") {
-    return allowed(v, ["scope", "offset", "classRef"]) &&
+    return allowed(v, ["scope", "offset", "classRef", "inbox"]) &&
+      (v.inbox === undefined || (v.inbox === true && v.classRef === undefined)) &&
       (v.offset === undefined || natural(v.offset)) &&
       (v.scope === undefined || scope(v.scope)) &&
       (v.classRef === undefined || classRef(v.classRef))

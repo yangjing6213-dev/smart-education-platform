@@ -1,7 +1,7 @@
 import { Button, Picker, Text, View } from "@tarojs/components";
-import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
+import Taro, { useDidHide, useDidShow, useRouter, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { trailDayLabel } from "../../../../packages/contracts/src/growth-trail";
+import { trailDayLabel, trailId } from "../../../../packages/contracts/src/growth-trail";
 import {
   emptyBoard,
   TrailBoard,
@@ -16,6 +16,8 @@ import "./index.css";
 
 export default function GrowthTrailPage() {
   const session = useOrganizationPageSession();
+  const { params } = useRouter();
+  const id = params.id;
   const boardRef = useRef<TrailBoard | null>(null),
     owner = useRef<typeof session.snapshot | null>(null);
   const shown = useRef(false),
@@ -84,7 +86,7 @@ export default function GrowthTrailPage() {
         });
         boardRef.current = board;
         hide(false);
-        void board.start();
+        void board.start(trailId(id) ? id : "");
       } catch {
         if (entry === generation.current) {
           hide(false);

@@ -1,5 +1,6 @@
 /* global Request, Response, Headers */
 import { URL } from "node:url";
+import { TextDecoder } from "node:util";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { forwardTrail } from "../src/app/api-local/growth-trail-proxy.ts";
@@ -109,6 +110,38 @@ test("bounded upload and JSON use distinct types and filter malformed responses"
   const res = await request("feed");
   assert.equal(res.status, 409);
   assert.deepEqual(await res.json(), { error: { code: "MEDIA_UNAVAILABLE" } });
+});
+
+test("trail notifications use the selected campus and reject malformed message data", async (t) => {
+  const old = globalThis.fetch;
+  t.after(() => (globalThis.fetch = old));
+  const scope = "1".repeat(32);
+  const query = { inbox: true, offset: 10, scope };
+  const message = {
+    id, className: "模拟数据·星星班", day: "2026-12-15", at: "2026-12-15T02:30:00.000Z",
+    kind: "publish", count: 1, mine: false,
+  };
+  const data = { role: "parent", scope, classes: [], records: [], notifications: [message], more: false };
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    assert.equal(url.href, api.origin + "/growth-trail/feed");
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(options.body)), query);
+    assert.equal(options.headers.get("x-campus-selection"), id);
+    assert.equal(options.headers.has("cookie"), false);
+    return Response.json({data});
+  };
+  const inbox = (body = query) => request("feed", "POST", {}, JSON.stringify(body));
+  assert.equal((await inbox({ ...query, role: "staff" })).status, 400);
+  assert.equal((await inbox({ ...query, campusId: id })).status, 400);
+  assert.equal(calls, 0);
+  const result = await inbox();
+  assert.equal(result.status, 200);
+  assert.deepEqual((await result.json()).data, data);
+  assert.match(result.headers.get("cache-control"), /private, no-store/);
+  message.id = "not-a-note";
+  assert.equal((await inbox()).status, 502);
+  assert.equal(calls, 2);
 });
 
 test("management gateway permits read operations only and rejects cross-role feed data", async (t) => {
