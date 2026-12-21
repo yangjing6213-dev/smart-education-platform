@@ -247,7 +247,7 @@
   box-shadow: 0 0 0 2px #12644c20;
 }
 .board .toolbar {
-  gap: 4px;
+  gap: 10px;
   background: #f5f8f2;
   border-bottom: 1px solid var(--edge);
   padding: 10px;
@@ -529,7 +529,7 @@
   }
   .board .toolbar {
     padding: 7px;
-    gap: 2px;
+    gap: 8px;
   }
   .board .toolbar button,
   .board .toolbar .color {

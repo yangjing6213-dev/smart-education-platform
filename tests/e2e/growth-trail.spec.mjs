@@ -280,6 +280,29 @@ test(
     await staff.locator('a[href="/web/staff/growth-trail"]').first().click();
     const editor = staff.getByRole("textbox", { name: "笔记内容" });
     await editor.waitFor();
+    for (const width of [320, 390, 768, 1365]) {
+      await staff.setViewportSize({ width, height: 900 });
+      const gap = await staff.getByLabel("字号", { exact: true }).evaluate((field) => {
+        const box = field.getBoundingClientRect();
+        const group = field.closest('[role="group"]');
+        const buttons = Array.from(group.querySelectorAll("button"));
+        return buttons.length
+          ? Math.min(
+              ...buttons.map((button) => {
+                const b = button.getBoundingClientRect();
+                return Math.max(
+                  b.left - box.right,
+                  box.left - b.right,
+                  b.top - box.bottom,
+                  box.top - b.bottom,
+                );
+              }),
+            )
+          : 0;
+      });
+      assert.ok(gap >= 8, `字号和相邻操作间距过小，屏宽 ${width}，间距 ${gap}`);
+    }
+    await staff.setViewportSize({ width: 1440, height: 940 });
     await staff.getByLabel("日期", { exact: true }).fill("2026-12-15");
     await text(staff, "星期二");
     await editor.fill("生活养成 · 文明自律");
