@@ -111,3 +111,22 @@ test("monthly display and private leave explanations survive header stripping on
     }
   }
 });
+
+test("deployed leave and guardian display mappings are forwarded exactly once", () => {
+  for (const [kind, source] of [
+    ["mini", mini],
+    ["web", backend],
+  ]) {
+    const oldHeader =
+      "        proxy_set_header X-Leave-Intervals $trial_" + kind + "_x_leave_intervals;";
+    const display = '    "~^/guardian-relationships\\?include=display$" /guardian-relationships;';
+    const original = source.replaceAll("\r\n", "\n");
+    const combined = original
+      .replace(/( *proxy_set_header X-Leave-Note [^;]+;)/u, (line) => oldHeader + "\n" + line)
+      .replace("map $request_uri $trial_mini_shape {", (line) => line + "\n" + display);
+    const merged = withGrowthTrailRoutes(combined, kind);
+    assert.equal(merged, original);
+    assert.equal(merged.match(/proxy_set_header X-Leave-Intervals /gu)?.length, 1);
+    assert.equal(withGrowthTrailRoutes(merged, kind), merged);
+  }
+});

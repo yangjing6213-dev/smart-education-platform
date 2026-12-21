@@ -22,6 +22,17 @@ export function withGrowthTrailRoutes(config, kind) {
     );
     source = source.replace(oldLine, () => newLine);
   };
+  // Earlier gateways supplied the interval header and the display alias separately.
+  // Replace those exact directives before installing the unified rules below.
+  source = source.replace(
+    "        proxy_set_header X-Leave-Intervals $trial_" + kind + "_x_leave_intervals;\n",
+    "",
+  );
+  if (kind === "mini")
+    source = source.replace(
+      '    "~^/guardian-relationships\\?include=display$" /guardian-relationships;\n',
+      "",
+    );
   const after = (anchor, line) => replace(anchor, anchor + "\n    " + line);
   const uuid = id.replace("-4[", "-[1-8][");
   // A gateway strips all request headers. Forward only known opt-in values on leave routes.
