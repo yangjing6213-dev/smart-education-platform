@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { URL } from "node:url";
 import test from "node:test";
 import { InviteSession } from "../src/auth/invite-session.ts";
 import {
@@ -398,4 +400,23 @@ test("teacher workbench receives its attendance availability without requiring p
   assert.equal(access.state.license?.attendanceEnabled, false);
   await refresh(orgB, "ACTIVE", true);
   assert.equal(access.state.license?.attendanceEnabled, undefined);
+});
+
+test("a page may finish its own logout but never log out a newer organization", async () => {
+  const h = harness();
+  await h.session.login("synth", "fixture");
+  await h.session.selectOrganization(orgA.id);
+  const previous = h.session.bindOrganizationPage();
+  await h.session.selectOrganization(orgB.id);
+  const calls = h.calls.length;
+  await assert.rejects(previous.logout(), /机构已切换/u);
+  assert.equal(h.calls.length, calls);
+  assert.equal(h.access.state.selected.id, orgB.id);
+  const current = h.session.bindOrganizationPage();
+  const result = await current.logout();
+  assert.equal(result.status, "SIGNED_OUT");
+  assert.equal(h.access.state.selected, null);
+  assert.equal(h.calls.filter((call) => call.path === "/identity/logout").length, 1);
+  await assert.rejects(current.logout(), /机构已切换/u);
+  await assert.rejects(current.getAuthenticated("/parent/notices"), /机构已切换/u);
 });

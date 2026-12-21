@@ -29,7 +29,7 @@ function Media({
     [failed, setFailed] = useState(false);
   const video = file.type === "video";
   useEffect(() => {
-    if (source || (video && !retry)) return;
+    if (!retry && (source || video)) return;
     let active = true,
       temp = "";
     setFailed(false);
@@ -200,11 +200,15 @@ export function JournalReader({
   note,
   session,
   busy,
+  dirty,
+  onEdit,
 }: {
   board: TrailBoard;
   note: TrailNote;
   session: TrailSession;
   busy: boolean;
+  dirty: { current: boolean };
+  onEdit: () => void;
 }) {
   const [share, setShare] = useState(false),
     [text, setText] = useState(""),
@@ -213,12 +217,25 @@ export function JournalReader({
     [editing, setEditing] = useState<TrailComment | null>(null);
   const key = useRef(""),
     submitting = useRef(false);
-  function select(action: "edit" | "reply" | "cancel", c?: TrailComment) {
+  useEffect(() => {
+    dirty.current = text !== (editing?.text ?? "");
+    return () => { dirty.current = false; };
+  }, [text, editing, dirty]);
+  async function select(action: "edit" | "reply" | "cancel", c?: TrailComment) {
+    if (action !== "cancel") {
+      if ((action === "edit" ? editing : reply)?.id === c?.id) return focusComment();
+      if (
+        text !== (editing?.text ?? "") &&
+        (action === "edit" || editing || reply) &&
+        !(await confirm("切换评论？", "尚未发送的内容将被清空。", "放弃"))
+      )
+        return;
+    }
     setEditing(action === "edit" ? c! : null);
     setReply(action === "reply" ? c! : null);
     key.current = "";
     if (action === "edit") setText(c!.text);
-    else if (editing || action === "cancel") setText("");
+    else if (editing || reply || action === "cancel") setText("");
     if (action !== "cancel") focusComment();
   }
   function focusComment() {
@@ -317,10 +334,7 @@ export function JournalReader({
                 <Button
                   size="mini"
                   disabled={busy}
-                  onClick={() => {
-                    board.compose(true);
-                    void Taro.pageScrollTo({ scrollTop: 0, duration: 100 });
-                  }}
+                  onClick={onEdit}
                 >
                   编辑笔记
                 </Button>
@@ -357,7 +371,7 @@ export function JournalReader({
           {(reply || editing) && (
             <View className="journal-row">
               <Text>{editing ? "编辑我的评论" : "回复 " + reply?.author}</Text>
-              <Button size="mini" onClick={() => select("cancel")}>
+              <Button size="mini" disabled={busy} onClick={() => void select("cancel")}>
                 取消
               </Button>
             </View>
@@ -402,11 +416,11 @@ export function JournalReader({
           {!readOnly && !c.deleted && (
             <View className="journal-row journal-secondary">
               {like(c)}
-              <Button size="mini" disabled={busy} onClick={() => select("reply", c)}>
+              <Button size="mini" disabled={busy} onClick={() => void select("reply", c)}>
                 回复
               </Button>
               {c.mine && (
-                <Button size="mini" disabled={busy} onClick={() => select("edit", c)}>
+                <Button size="mini" disabled={busy} onClick={() => void select("edit", c)}>
                   编辑
                 </Button>
               )}

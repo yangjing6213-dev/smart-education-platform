@@ -1,17 +1,19 @@
 "use client";
 
-import { File, Triangle } from "lucide-react";
+import { File as FileIcon, Triangle } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CAMPUS_FILE_PART_BYTES, campusFileHeadings, isCampusFileId, parseCampusFile,
   parseCampusFileEdit, parseCampusFileStart, type CampusFile, type CampusFileFolder,
 } from "../../../../../../packages/contracts/src/campus-files";
+import { StaffLibraryPanel } from "../staff-library-panel";
 import styles from "./campus-files.module.css";
 
 const fileSize = (size: number) =>
   size < 1024 ? size + " B" : size < 1048576 ? (size / 1024).toFixed(1) + " KB" : (size / 1048576).toFixed(1) + " MB";
 
 export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
+  const [publishing, setPublishing] = useState<boolean | null>(null);
   const [files, setFiles] = useState<CampusFile[] | null>(null);
   const [opened, setOpened] = useState<string>();
   const [editing, setEditing] = useState(false);
@@ -170,10 +172,26 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
       <header className={styles.heading} data-page-hero>
         <div>
           <h1 id="campus-files-title">{campusFileHeadings[folder]}</h1>
-          <p>上传和管理当前校区的文件。</p>
+          <p>上传的文件仅供管理员使用。老师只能阅读单独发布的资料。</p>
         </div>
-        <button type="button" disabled={pending} onClick={() => void run(load)}>刷新文件</button>
+        <div className={styles.actions}>
+          <button type="button" disabled={pending} onClick={() => void run(load)}>刷新文件</button>
+          <button
+            type="button"
+            className={styles.primary}
+            aria-expanded={!!publishing}
+            aria-controls="staff-publications"
+            onClick={() => setPublishing(!publishing)}
+          >
+            {publishing ? "收起发布区" : "发布给老师"}
+          </button>
+        </div>
       </header>
+      <div id="staff-publications" hidden={!publishing}>
+        {publishing !== null && (
+          <StaffLibraryPanel key={folder} kind={folder === "resources" ? "RESOURCE" : "GUIDE"} />
+        )}
+      </div>
       <div className={styles.upload} role="group" aria-label="上传文件">
         <label>
           <span>选择文件</span>
@@ -199,7 +217,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
               aria-controls={"file-" + file.id}
               onClick={() => { setOpened(visible ? undefined : file.id); setEditing(false); }}
             >
-              <File size={22} aria-hidden="true" />
+              <FileIcon size={22} aria-hidden="true" />
               <span><strong>{file.title}</strong><small>{file.name === file.title ? "" : file.name + " · "}{fileSize(file.sizeBytes)}</small></span>
               <Triangle className={`tongxin-direction ${styles.chevron}`} data-direction="down" fill="currentColor" size={12} aria-hidden="true" />
             </button>

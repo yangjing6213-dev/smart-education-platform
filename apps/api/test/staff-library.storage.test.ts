@@ -111,7 +111,19 @@ test(
       await assert.rejects(library.use(peer, item.id, 2));
       await assert.rejects(library.managed(peer));
       await assert.rejects(library.managed({ ...owner, tenantId: randomUUID() }));
+      await db.$executeRaw`INSERT INTO campus_classes (tenant_id, campus_id, class_ref, display_name, status)
+        VALUES (${tenantId}::uuid, ${campusId}::uuid, 'class-a', '模拟新班名', 'ACTIVE'),
+               (${tenantId}::uuid, ${campusId}::uuid, 'past', '模拟历史班', 'ARCHIVED'),
+               (${tenantId}::uuid, ${secondCampus}::uuid, 'class-a', '模拟其他校区', 'ACTIVE')`;
+      await db.student.create({
+        data: { tenantId, campusId, classRef: "past", displayRef: "模拟历史记录", status: "INACTIVE" },
+      });
       const managed = await library.managed(owner);
+      assert.deepEqual(managed.classNames, ["模拟新班名"]);
+      await assert.rejects(
+        library.create(owner, { ...campus, scope: "CLASS", classId: "past", tags: [] }),
+        { code: "FORBIDDEN_SCOPE" },
+      );
       assert.deepEqual(managed.classIds, ["class-a"]);
       assert.equal("favorite" in managed.items[0]!, false);
       await library.update(owner, item.id, { ...change, version: 2, expiresOn: "2001-01-01" });

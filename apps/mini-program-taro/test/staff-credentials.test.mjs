@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { loadStaffCredentials, saveStaffCredential } from "../src/staff-credentials/client.ts";
 import { InviteSession } from "../src/auth/invite-session.ts";
 import { URL } from "node:url";
@@ -140,4 +141,19 @@ test("Mini rejects forged input and stale or private credential receipts", async
       responsibleRole: draft.responsibleRole,
     }),
   );
+});
+
+test("cancel editing returns the credential form to the same blank registration defaults", () => {
+  const source = readFileSync(new URL("../src/pages/admin/staff-credentials/index.tsx", import.meta.url), "utf8");
+  assert.match(source, /onClick=\{\(\) => project\(data\)\}>\s*取消编辑/u);
+  const reset = source.slice(source.indexOf("function project("), source.indexOf("async function load("));
+  for (const assignment of [
+    "setSelected(null)",
+    "setPhoto(null)",
+    "setStaffId(",
+    'setCategory("TEACHING_QUALIFICATION")',
+    "setIssueDate(today)",
+    "setExpiryDate(today)",
+    'setResponsibleRole("CAMPUS_OWNER")',
+  ]) assert.ok(reset.includes(assignment), "missing reset for " + assignment);
 });

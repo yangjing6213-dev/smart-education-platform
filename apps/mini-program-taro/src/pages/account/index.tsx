@@ -22,7 +22,6 @@ type Account = {
   readonly staff_start_date?: string | null;
   readonly memberships: readonly Membership[];
 };
-type Payload = { readonly data?: unknown };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66,7 +65,7 @@ export default function AccountPage() {
       const session = await inviteSession.restore();
       if (!mounted) return;
       if (!hasRoleAccess(session, "PARENT") && !hasRoleAccess(session, "STAFF") && !hasRoleAccess(session, "ADMIN")) {
-        void Taro.redirectTo({ url: "/pages/auth/login/index" });
+        void Taro.reLaunch({ url: "/pages/auth/login/index" });
         return;
       }
       try {
@@ -115,7 +114,7 @@ export default function AccountPage() {
       });
       await inviteSession.logout();
       setMessage("用户名已更新，请使用新用户名重新登录。");
-      void Taro.redirectTo({ url: "/pages/auth/login/index" });
+      void Taro.reLaunch({ url: "/pages/auth/login/index" });
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusy(false); }
   }
@@ -130,7 +129,7 @@ export default function AccountPage() {
       });
       await inviteSession.logout();
       setMessage("密码已更新，请使用新密码重新登录。");
-      void Taro.redirectTo({ url: "/pages/auth/login/index" });
+      void Taro.reLaunch({ url: "/pages/auth/login/index" });
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusy(false); }
   }
@@ -140,13 +139,17 @@ export default function AccountPage() {
     try {
       await inviteSession.postAuthenticated("/identity/account/logout-all", {});
       await inviteSession.logout();
-      void Taro.redirectTo({ url: "/pages/auth/login/index" });
+      void Taro.reLaunch({ url: "/pages/auth/login/index" });
     } catch (error) { setMessage(errorMessage(error)); setBusy(false); }
   }
 
   async function logout() {
+    if (busy) return;
+    setBusy(true);
+    setAccount(null);
+    setMessage("正在退出当前账号…");
     await inviteSession.logout();
-    void Taro.redirectTo({ url: "/pages/auth/login/index" });
+    void Taro.reLaunch({ url: "/pages/auth/login/index" });
   }
 
   return (

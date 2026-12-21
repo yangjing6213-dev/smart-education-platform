@@ -97,9 +97,12 @@ export function trailClient(post: (path: string, data: object) => Promise<unknow
     return data;
   };
 }
+const offlineMessage = "暂时无法连接，请稍后重试。";
 export function trailError(e: unknown) {
   if (trailRecord(e)) {
     switch (e.code) {
+      case "COMMENT_REMOVED":
+        return "这条评论已删除，已更新当前笔记。";
       case "INVALID_MEDIA":
         return "文件内容与格式不符，请重新选择照片或视频。";
       case "MEDIA_UNAVAILABLE":
@@ -126,7 +129,7 @@ export function trailError(e: unknown) {
         return "操作较频繁，请稍后重试。";
     }
   }
-  return "暂时无法连接，请稍后重试。";
+  return offlineMessage;
 }
 
 // The server acknowledges the cumulative offset. A retry of identical bytes is idempotent.
@@ -182,6 +185,7 @@ export type BoardState = {
   busy: boolean;
   error: string;
 };
+const savedBeforeRefresh = "操作已保存，暂时无法刷新，请稍后重新读取。";
 export const emptyBoard: BoardState = { mode: "read", filter: "", busy: false, error: "" };
 
 function merge<T extends { id: string }>(current: T[], more: T[]) {
@@ -216,7 +220,7 @@ export class TrailBoard {
   private patch(change: Partial<BoardState>) {
     this.set({ ...this.state, ...change });
   }
-  private failure(e: unknown) {
+  private failure(e: unknown, committed = false) {
     const error = trailError(e);
     if (
       trailRecord(e) &&
@@ -226,19 +230,24 @@ export class TrailBoard {
     } else if (trailRecord(e) && e.statusCode === 404) {
       const s = { ...this.state };
       delete s.note;
+      const missing = e.missingNoteId ?? this.state.note?.id;
+      if (s.feed && missing)
+        s.feed = { ...s.feed, records: s.feed.records.filter((r) => r.id !== missing) };
       this.set({ ...s, mode: "read", error });
-    } else this.patch({ error });
+    } else this.patch({ error: committed ? savedBeforeRefresh : error });
   }
-  private async run(task: () => Promise<void>) {
+  private async run(task: (committed: () => void) => Promise<void>) {
     if (!this.alive || this.state.busy) return false;
     this.refreshId++;
     this.patch({ busy: true, error: "" });
+    // A confirmed write and its follow-up read are separate operations.
+    let saved = false;
     try {
-      await task();
+      await task(() => { saved = true; });
       return this.alive;
     } catch (e) {
-      this.failure(e);
-      return false;
+      this.failure(e, saved);
+      return saved && this.alive;
     } finally {
       this.patch({ busy: false });
     }
@@ -254,8 +263,12 @@ export class TrailBoard {
     return feed;
   }
   private async read(id: string, offset = 0) {
-    const detail = await this.call("detail", { scope: this.scope, id, offset });
-    return detail;
+    try {
+      return await this.call("detail", { scope: this.scope, id, offset });
+    } catch (e) {
+      if (trailRecord(e) && e.statusCode === 404) throw { ...e, missingNoteId: id };
+      throw e;
+    }
   }
   private present(note: NonNullable<BoardState["note"]>) {
     const feed = this.state.feed!;
@@ -294,11 +307,23 @@ export class TrailBoard {
       if (ref) this.present(await this.read(ref));
     });
   }
+  private async visibleFeed(filter: string, through: number, at: number) {
+    // Offsets move when another device adds or removes a note. Rebuild the visible
+    // prefix from current data, rather than appending to a stale first page.
+    const feed = await this.list(filter);
+    while (this.alive && this.refreshId === at && feed.more && feed.records.length < through) {
+      const count = feed.records.length;
+      const next = await this.list(filter, count);
+      feed.records = merge(feed.records, next.records);
+      feed.more = next.more;
+      if (feed.records.length === count) break;
+    }
+    return feed;
+  }
   more() {
     return this.run(async () => {
-      const old = this.state.feed!;
-      const feed = await this.list(this.state.filter, old.records.length);
-      this.patch({ feed: { ...feed, records: merge(old.records, feed.records) } });
+      const { filter, feed } = this.state;
+      this.patch({ feed: await this.visibleFeed(filter, feed!.records.length + 1, this.refreshId) });
     });
   }
   open(id: string) {
@@ -306,11 +331,16 @@ export class TrailBoard {
       this.present(await this.read(id));
     });
   }
+  refreshNote() {
+    return this.run(async () => {
+      const note = this.state.note!;
+      this.present(await this.visibleThread(note.id, note.comments.length, this.refreshId));
+    });
+  }
   moreComments() {
     return this.run(async () => {
       const old = this.state.note!;
-      const note = await this.read(old.id, old.comments.length);
-      this.present({ ...note, comments: merge(old.comments, note.comments) });
+      this.present(await this.visibleThread(old.id, old.comments.length + 1, this.refreshId));
     });
   }
   compose(edit = false) {
@@ -331,8 +361,9 @@ export class TrailBoard {
     });
   }
   publish(input: Omit<TrailInput["publish"], "scope">) {
-    return this.run(async () => {
+    return this.run(async (committed) => {
       const { id } = await this.call("publish", { scope: this.scope, ...input });
+      committed();
       if (!this.alive) return;
       this.set({ ...emptyBoard, feed: this.state.feed!, busy: true });
       const feed = await this.list("");
@@ -341,9 +372,11 @@ export class TrailBoard {
     });
   }
   remove() {
-    return this.run(async () => {
+    return this.run(async (committed) => {
       const { id, version } = this.state.note!;
       await this.call("remove", { scope: this.scope, id, version });
+      committed();
+      if (!this.alive) return;
       const s = { ...this.state };
       delete s.note;
       this.set({
@@ -364,11 +397,33 @@ export class TrailBoard {
       replyTo?: string;
     },
   ) {
-    return this.run(async () => {
+    return this.run(async (committed) => {
       const old = this.state.note!;
       const id = old.id;
       const body = { scope: this.scope, id, ...data };
-      await this.call(action, body);
+      try {
+        await this.call(action, body);
+      } catch (e) {
+        const target = action === "comment" ? data.replyTo : data.commentId;
+        if (!target || !trailRecord(e) || e.statusCode !== 404 || !this.alive) throw e;
+        // The target may have been removed by another reader. Recheck the note
+        // before deciding whether the entire discussion is no longer available.
+        this.present(await this.visibleThread(id, old.comments.length, this.refreshId));
+        throw { code: "COMMENT_REMOVED" };
+      }
+      committed();
+      if (!this.alive) return;
+      if (action === "like" && data.liked !== undefined) {
+        const liked = data.liked;
+        const react = <T extends { liked: boolean; likeCount: number }>(row: T) => ({
+          ...row,
+          liked,
+          likeCount: Math.max(0, row.likeCount + Number(liked) - Number(row.liked)),
+        });
+        this.present(data.commentId
+          ? { ...old, comments: old.comments.map((c) => c.id === data.commentId ? react(c) : c) }
+          : react(old));
+      }
       const note = await this.visibleThread(
         id,
         old.comments.length + (action === "comment" ? 1 : 0),
@@ -399,24 +454,13 @@ export class TrailBoard {
     if (!this.alive || s.busy || !s.feed) return;
     const at = ++this.refreshId;
     try {
-      const feed = await this.list(s.filter);
-      while (
-        this.alive &&
-        this.refreshId === at &&
-        feed.more &&
-        feed.records.length < s.feed.records.length
-      ) {
-        const count = feed.records.length;
-        const next = await this.list(s.filter, count);
-        feed.records = merge(feed.records, next.records);
-        feed.more = next.more;
-        if (feed.records.length === count) break;
-      }
+      const feed = await this.visibleFeed(s.filter, s.feed.records.length, at);
       if (!this.alive || this.refreshId !== at) return;
+      const recovered = s.error === savedBeforeRefresh || s.error === offlineMessage;
       if (s.mode !== "read") {
         if (s.feed.classes.some((old) => !feed.classes.some((c) => c.ref === old.ref)))
           throw { code: "SCOPE_CHANGED" };
-        this.patch({ feed });
+        this.patch({ feed, ...(recovered ? { error: "" } : {}) });
         return;
       }
       const id = s.note?.id ?? (!s.error && this.role !== "staff" ? feed.records[0]?.id : "");
@@ -424,6 +468,7 @@ export class TrailBoard {
       const note = id ? await this.visibleThread(id, s.note?.comments.length ?? 0, at) : null;
       if (!this.alive || this.refreshId !== at) return;
       if (note) this.present(note);
+      if (recovered) this.patch({ error: "" });
     } catch (e) {
       if (this.refreshId === at) this.failure(e);
     }

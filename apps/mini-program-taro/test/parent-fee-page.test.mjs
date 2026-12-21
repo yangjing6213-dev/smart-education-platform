@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { URL } from "node:url";
+import { setImmediate } from "node:timers";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import vm from "node:vm";
@@ -145,7 +147,7 @@ const compiled = ts.transpileModule(feePage, {
   },
 }).outputText;
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-async function mountFees({ rolesAllowed = true, pauseIdentity = false } = {}) {
+async function mountFees({ rolesAllowed = true, pauseIdentity = false, collectionStatus = 404 } = {}) {
   const tokenFor = (name) => ({
     accessToken: name.repeat(48),
     expiresAt: new Date(Date.now() + 3600000).toISOString(),
@@ -192,7 +194,7 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false } = {}) {
           },
         };
       }
-      if (path === "/parent/fees/collections") return { statusCode: 404, data: {} };
+      if (path === "/parent/fees/collections") return { statusCode: collectionStatus, data: {} };
       assert.equal(path, "/parent/fees");
       readAccounts.push(options.headers.Authorization.endsWith("a") ? "A" : "B");
       return new Promise((resolve) =>
@@ -397,4 +399,18 @@ test("current 401 leads to login, while 403 and service errors show safe recover
   }
   const staff = await mountFees({ rolesAllowed: false });
   assert.equal(staff.reads.length, 0);
+});
+
+test("a failed collection read can be retried in place and old amounts disappear during refresh", async () => {
+  const page = await mountFees({ collectionStatus: 503 });
+  await page.respond(0, 200, feesFixture());
+  assert.match(page.text(), /480\.00/u);
+  assert.match(page.text(), /收款码和付款确认暂时无法读取/u);
+  await page.click("重新读取");
+  assert.doesNotMatch(page.text(), /480\.00|合成学生甲/u);
+  assert.equal(page.button("重新读取"), undefined);
+  await page.respond(1, 200, feesFixture("合成学生甲", 75));
+  assert.match(page.text(), /75\.00/u);
+  assert.doesNotMatch(page.text(), /480\.00/u);
+  assert.deepEqual(page.readAccounts, ["A", "A"]);
 });

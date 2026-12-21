@@ -222,7 +222,11 @@ function projectLibraryResponse(v: unknown, method: string, endpoint: string | u
   if (
     !Array.isArray(v.items) ||
     !Array.isArray(v.classIds) ||
-    !v.classIds.every((id) => libraryText(id, 80))
+    !v.classIds.every((id) => libraryText(id, 80)) ||
+    (v.classNames !== undefined &&
+      (!Array.isArray(v.classNames) ||
+        v.classNames.length !== v.classIds.length ||
+        !v.classNames.every((name) => libraryText(name, 80))))
   )
     return;
   const items = [];
@@ -267,7 +271,7 @@ function projectLibraryResponse(v: unknown, method: string, endpoint: string | u
       status,
     });
   }
-  return { items, classIds: v.classIds };
+  return { items, classIds: v.classIds, classNames: v.classNames };
 }
 
 function allowed(method: string, path: readonly string[]): boolean {

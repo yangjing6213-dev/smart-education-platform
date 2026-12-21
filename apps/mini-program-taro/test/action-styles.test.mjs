@@ -84,6 +84,9 @@ test("the contact phone and remove action share a spaced column", () => {
 
 test("editing a time or a campus form moves floating actions into normal flow", () => {
   assert.match(source("pages/staff/arrivals/index.tsx"), /draft \? "mini-primary" : "mini-primary arrivals-submit"/);
+  const arrivals = source("pages/staff/arrivals/index.css");
+  assert.match(arrivals, /@media\s*\(min-height:\s*540PX\)\s*\{\s*\.arrivals-submit\s*\{\s*position:\s*sticky/u);
+  assert.equal(arrivals.match(/position:\s*sticky/g)?.length, 1);
   assert.match(source("community/panel.tsx"), /admin && mode !== "overview" \? "community-mini campus-form-open"/);
   assert.match(source("community/dashboard.css"), /\.campus-form-open \.mini-dock\s*\{[^}]*position:\s*static/);
 });

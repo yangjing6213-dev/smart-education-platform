@@ -44,9 +44,9 @@ const DISPOSITIONS: readonly [DispositionCode, string][] = [
   ["GUARDIAN_SUMMARY_PREPARED", "已准备家长摘要"],
 ];
 const SUMMARIES: readonly [SummaryCode, string][] = [
-  ["FOLLOW_UP_IN_PROGRESS", "后续跟进正在进行。"],
-  ["FOLLOW_UP_COMPLETED", "后续跟进已完成。"],
-  ["PLEASE_CHECK_PAGE_LATER", "请稍后查看页面内的更新。"],
+  ["FOLLOW_UP_IN_PROGRESS", "已安排后续关注，请留意后续沟通。"],
+  ["FOLLOW_UP_COMPLETED", "本次关注事项已完成。"],
+  ["PLEASE_CHECK_PAGE_LATER", "请稍后查看后续更新。"],
 ];
 const STATUS: Readonly<Record<HealthStatus, string>> = {
   SUBMITTED: "待审核",
@@ -287,7 +287,7 @@ export function HealthIncidentReviewPanel() {
           仅处理固定观察项和处置项。审核后还需单独发布，已绑定家长才可查看；页面不提供自由文本、医疗诊断或建议。
         </p>
         <p className="health-incident-scope">
-          审核范围由当前登录账号的有效成员与校区权限确定 · 合成数据
+          当前账号的校区权限决定审核范围。发布前请核对家长将收到的摘要原文。
         </p>
       </header>
 <div className="workspace-card workspace-panel-body">

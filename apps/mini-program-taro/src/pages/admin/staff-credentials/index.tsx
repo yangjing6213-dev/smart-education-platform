@@ -55,6 +55,10 @@ export default function Page() {
     setSelected(null);
     setPhoto(null);
     setStaffId(value.staff.find((s) => s.status === "ACTIVE")?.id ?? "");
+    setCategory("TEACHING_QUALIFICATION");
+    setIssueDate(today);
+    setExpiryDate(today);
+    setResponsibleRole("CAMPUS_OWNER");
   }
   async function load() {
     if (inFlight.current) return;

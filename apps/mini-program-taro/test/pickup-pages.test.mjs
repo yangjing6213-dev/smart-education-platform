@@ -898,7 +898,8 @@ test("unchecking a required item before the next render prevents staff confirmat
   checkRow(p, "recipient", false);
   assert.doesNotMatch(p.text(), /确认有效授权/);
   const button = p.button("确认离校");
-  if (!button.props.disabled) button.props.onClick();
+  assert.equal(button.props.disabled, true);
+  button.props.onClick();
   await p.flush();
   assert.equal(p.modals.length, 0);
   assert.equal(p.writes.length, 1);
@@ -936,9 +937,11 @@ test("staff scans and previews without checking out, then explicitly checks both
   p.writes[0].reply(staffLabels("甲"));
   await p.flush();
   assert.match(p.text(), /合成学生甲/u);
+  assert.equal(p.button("确认离校").props.disabled, true);
   check(p, ["student"]);
   const confirm = p.button("确认离校");
-  if (!confirm.props.disabled) confirm.props.onClick();
+  assert.equal(confirm.props.disabled, true);
+  confirm.props.onClick();
   await p.flush();
   assert.equal(p.modals.length, 0);
   assert.equal(p.writes.length, 1);

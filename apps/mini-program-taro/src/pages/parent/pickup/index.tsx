@@ -720,7 +720,7 @@ export default function ParentPickupPage() {
       ) : null}
 
       <Text className="pickup-footnote">
-        请由老师现场核对孩子、接送人和有效授权后确认离校。
+        系统会验证授权。老师现场核对孩子和接送人后，再确认离校。
       </Text>
     </View>
   );

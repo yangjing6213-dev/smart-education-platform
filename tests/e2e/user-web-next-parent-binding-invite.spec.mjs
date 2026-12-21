@@ -442,6 +442,10 @@ test("Next parent binding uses invitation login and completes the synthetic pare
   );
 
   assert.match(await evaluate(page, "document.body.innerText"), /提交后由机构审核/u);
+  assert.equal(
+    await evaluate(page, "document.querySelector('[data-parent-binding-target]')?.textContent.trim()"),
+    "申请对象：示例学生甲",
+  );
   await clickParentControl(page, "[data-parent-binding-submit]");
   await waitForExpression(
     page,
@@ -459,6 +463,7 @@ test("Next parent binding uses invitation login and completes the synthetic pare
   assert.ok(api.requests.some(item => item.path === "/guardian-relationships?include=display"));
   const bindingText = await evaluate(page, "document.querySelector('main').innerText");
   assert.match(bindingText, /模拟学生甲 · 模拟一班/u);
+  assert.doesNotMatch(bindingText, /申请对象：示例学生甲/u);
   assert.doesNotMatch(bindingText, /暂时无法连接家长服务|合成试用资料|家长服务 · 合成数据/u);
   assert.equal(await evaluate(page, "document.querySelectorAll('[data-parent-binding-submit]').length"), 0);
 

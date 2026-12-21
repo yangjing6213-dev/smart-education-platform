@@ -13,7 +13,7 @@ type Managed = {
   version: number;
   expiresOn: string;
 };
-type Catalog = { items: Managed[]; classIds: string[] };
+type Catalog = { items: Managed[]; classIds: string[]; classNames?: string[] };
 type Summary = { total: number; expired: number; revoked: number; published: number };
 async function request<T>(
   path: string,
@@ -48,7 +48,8 @@ function failure(error: unknown) {
       return "资料服务暂不可用，请稍后刷新。";
   }
 }
-function ScopeFields({ classIds, row }: { classIds: string[]; row?: Managed }) {
+function ScopeFields({ catalog, row }: { catalog: Catalog; row?: Managed }) {
+  const { classIds } = catalog;
   const [scope, setScope] = useState(row?.scope ?? "CAMPUS");
   return (
     <>
@@ -70,9 +71,9 @@ function ScopeFields({ classIds, row }: { classIds: string[]; row?: Managed }) {
           班级
           <select name="classId" required defaultValue={row?.classId ?? ""}>
             <option value="">请选择</option>
-            {classIds.map((id) => (
+            {classIds.map((id, index) => (
               <option key={id} value={id}>
-                {id}
+                {catalog.classNames?.[index] ?? id}
               </option>
             ))}
           </select>
@@ -86,7 +87,7 @@ function ScopeFields({ classIds, row }: { classIds: string[]; row?: Managed }) {
   );
 }
 export function StaffLibraryPanel({ kind }: { kind: Kind }) {
-  const label = kind === "GUIDE" ? "校区管理规范" : "校区资源";
+  const label = kind === "GUIDE" ? "新老师指南" : "教学资源";
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("正在读取资料…");
@@ -139,7 +140,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
   }, [read, retry]);
   async function save(e: FormEvent<HTMLFormElement>, row?: Managed) {
     e.preventDefault();
-    if (busy || pending.current) return;
+    if (busy || pending.current || !catalog) return;
     const form = e.currentTarget,
       data = new FormData(form);
     const value = (key: string) => String(data.get(key) ?? "").trim();
@@ -148,6 +149,21 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
       expiresOn: value("expiresOn"),
       classId: value("scope") === "CLASS" ? value("classId") : null,
     };
+    const classIndex = visibility.classId ? catalog.classIds.indexOf(visibility.classId) : -1;
+    if (visibility.scope === "CLASS" && classIndex < 0) {
+      setMessage("请选择当前校区的班级。");
+      return;
+    }
+    if (!row) {
+      if (["title", "summary", "body", "category"].some((field) => !value(field))) {
+        setMessage("请填写标题、摘要、正文和分类。");
+        return;
+      }
+      const audience = visibility.classId
+        ? (catalog.classNames?.[classIndex] ?? visibility.classId) + "的老师"
+        : "当前校区的所有老师";
+      if (!window.confirm("确认将《" + value("title") + "》发布给" + audience + "？")) return;
+    }
     const entry = row
       ? { ...visibility, version: row.version }
       : {
@@ -203,19 +219,22 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
       setBusy(false);
     }
   }
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date());
   const rows = catalog?.items.filter((row) => row.kind === kind) ?? [];
   return (
     <section className={styles.panel} aria-busy={busy}>
-      <header className={styles.header} data-page-hero>
-        <h1>{label}</h1>
-        <p>维护当前授权范围内的{kind === "RESOURCE" ? "教学资源" : "内部指南"}，查看发布与附件状态。</p>
+      <header className={styles.sectionHeading}>
+        <div>
+          <h2>{label}</h2>
+          <p>请填写要发布的内容并核对可见范围，勿填写学生隐私信息。</p>
+        </div>
         <button
           className={styles.secondaryButton}
           type="button"
           disabled={busy}
           onClick={() => setRetry((n) => n + 1)}
         >
-          刷新
+          刷新发布记录
         </button>
       </header>
       <p role="status" className={styles.message}>
@@ -237,8 +256,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
       )}
       {catalog && (
         <>
-          <details className={styles.card}>
-            <summary>发布{label}</summary>
+          <div className={styles.card}>
             <form key={formRevision} onSubmit={(e) => void save(e)} className={styles.form}>
               <label className={styles.field}>
                 标题
@@ -272,12 +290,12 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                   </label>
                 </>
               )}
-              <ScopeFields classIds={catalog.classIds} />
+              <ScopeFields catalog={catalog} />
               <button disabled={busy} className={styles.primaryButton}>
-                发布
+                确认发布给老师
               </button>
             </form>
-          </details>
+          </div>
           {rows.length === 0 && <p>当前范围内还没有{label}。</p>}
           <div className={styles.resourceGrid}>
             {rows.map((row) => (
@@ -285,13 +303,13 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                 <h2>{row.title}</h2>
                 <p>{row.summary}</p>
                 <p>
-                  {row.status === "REVOKED" ? "已撤回" : "已发布"} · 第 {row.version} 版 · 到期{" "}
+                  {row.status === "REVOKED" ? "已撤回" : row.expiresOn < today ? "已到期" : "已发布"} · 第 {row.version} 版 · 到期{" "}
                   {row.expiresOn}
                 </p>
                 {row.status === "PUBLISHED" && (
                   <>
                     <form className={styles.form} onSubmit={(e) => void save(e, row)}>
-                      <ScopeFields classIds={catalog.classIds} row={row} />
+                      <ScopeFields catalog={catalog} row={row} />
                       <button disabled={busy} className={styles.secondaryButton}>
                         保存范围和日期
                       </button>

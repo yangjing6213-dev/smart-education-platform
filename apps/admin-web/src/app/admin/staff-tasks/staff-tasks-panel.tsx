@@ -60,6 +60,38 @@ function visibleSnapshot(client: StaffTasksInviteClient): AdminTaskSnapshot {
     : { ...initialSnapshot, status: next.status, message: next.message };
 }
 
+function CancelTask({ onCancel }: { onCancel: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming)
+    return (
+      <button
+        className={styles.secondaryButton}
+        data-admin-task-action="cancel"
+        onClick={() => setConfirming(true)}
+        type="button"
+      >
+        取消任务
+      </button>
+    );
+  return (
+    <div className={styles.actions} role="group" aria-label="确认取消任务">
+      <span role="status">取消后老师将无法继续处理，系统会保留取消记录。</span>
+      <button className={styles.secondaryButton} type="button" data-keep-task onClick={() => setConfirming(false)}>
+        保留任务
+      </button>
+      <button
+        className={styles.secondaryButton}
+        data-action-kind="danger"
+        data-confirm-task-cancel
+        onClick={onCancel}
+        type="button"
+      >
+        确认取消任务
+      </button>
+    </div>
+  );
+}
+
 export function StaffTasksPanel() {
   const clientRef = useRef<Connection | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
@@ -399,18 +431,12 @@ export function StaffTasksPanel() {
                           </>
                         ) : null}
                         {canCancel ? (
-                          <button data-action-kind="danger"
-                            className={styles.secondaryButton}
-                            data-admin-task-action="cancel"
-                            onClick={() =>
-                              void perform((client) =>
-                                client.review(task.id, task.version, "CANCEL"),
-                              )
+                          <CancelTask
+                            key={task.version}
+                            onCancel={() =>
+                              void perform((client) => client.review(task.id, task.version, "CANCEL"))
                             }
-                            type="button"
-                          >
-                            删除任务
-                          </button>
+                          />
                         ) : null}
                       </div>
                     ) : null}

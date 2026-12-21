@@ -1,3 +1,61 @@
+### TX-FIX31 · 网站与后端修复发布、小程序 1.0.31 送审
+
+负责人本轮要求推送部署 TX-QA30 修复，复核网站，发现问题后修正并复验。小程序上传并提交审核，确认显示审核中。上一轮本地验证的限制止于该轮。基线 58298d51644d183a79c4c107e86b048ea9830a19，写集 SHA-256 1fd5e2a97cef2e12fbd529642e47f5e93513d36fd931cfbd80d0721b7b47d9e9。
+
+1. 复算 45 个文件和 447 项证据。复跑本地发布矩阵 15 项，对照同一 Taro 候选包在微信开发者工具中的实测回执，核对隔离数据库、浏览器和 Linux 包。仅使用模拟数据。
+2. 通过全部门禁后向 origin 的 feature/phase-1b-task-19-final-delivery-acceptance 定向推送并回读。按旧版指纹校验腾讯云原站后切换用户端、管理端和 API。保留旧版以备回退，失败时恢复旧版并复核。无生产数据库操作、网关规则修改或权限变更。
+3. 验证线上公开页面和静态资源，在隔离环境复核对应产物的角色流程。确认无阻塞后上传同一 1.0.31，核对微信回执和版本管理审核状态。本轮不直接发布小程序。命令和记录见 artifacts/tx-fix31/。
+
+CREATE 无新增受跟踪文件（仅保留本地构建和验证证据）
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、packages/contracts/src/growth-trail-client.ts、packages/contracts/test/growth-trail.test.ts、apps/user-web/src/app/web/growth-trail/trail-panel.tsx、apps/mini-program-taro/src/trail/reader.tsx、apps/mini-program-taro/src/trail/index.tsx、tests/e2e/growth-trail.spec.mjs、apps/mini-program-taro/src/pages/staff/pickup/index.tsx、apps/mini-program-taro/src/pages/parent/pickup/index.tsx、apps/mini-program-taro/test/pickup-pages.test.mjs、apps/mini-program-taro/test/growth-trail.test.mjs、apps/mini-program-taro/src/pages/parent/learning/index.tsx、apps/mini-program-taro/test/parent-learning-session-page.test.mjs、apps/mini-program-taro/src/pages/parent/fees/index.tsx、apps/mini-program-taro/test/parent-fee-page.test.mjs、apps/mini-program-taro/src/pages/admin/staff-credentials/index.tsx、apps/mini-program-taro/test/staff-credentials.test.mjs、apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/test/organization-access.test.mjs、apps/mini-program-taro/src/pages/account/index.tsx、apps/mini-program-taro/src/pages/staff/workbench/index.tsx、apps/mini-program-taro/src/pages/parent/home/index.tsx、apps/mini-program-taro/test/home-header-navigation.test.mjs、apps/admin-web/src/app/admin/content/campus-files-panel.tsx、tests/e2e/website-community.spec.mjs、apps/mini-program-taro/src/pages/staff/arrivals/index.css、apps/mini-program-taro/test/action-styles.test.mjs、apps/admin-web/src/app/admin/login/login-panel.tsx、apps/api/src/modules/notices/prisma-notice.service.ts、apps/api/src/modules/health-incidents/prisma-health-incident-review.service.ts、apps/api/test/prisma-notice.integration.test.ts、apps/api/test/prisma-health-incident-review.integration.test.ts、apps/admin-web/src/app/admin/staff-library-panel.tsx、apps/admin-web/src/app/admin/resources/resources-panel.module.css、apps/admin-web/src/app/admin/staff-tasks/staff-tasks-panel.tsx、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx、tests/e2e/user-web-next-parent-binding-invite.spec.mjs、apps/api/src/modules/staff-library/prisma-staff-library.ts、apps/admin-web/src/app/api/admin/[...path]/handler.ts、apps/api/test/staff-library.storage.test.ts、apps/admin-web/test/invited-staff-library.test.mjs、apps/admin-web/src/app/admin/health-incident-review/health-incident-review-panel.tsx、apps/admin-web/test/next-admin-shell-browser.mjs
+
+### TX-QA30 · 网站与小程序 1.0.30 发布后逐功能复测与修复
+
+负责人确认 1.0.30 已发布，要求分别详测网站、小程序，发现问题立即修复。基线 58298d51644d183a79c4c107e86b048ea9830a19，本地写集 SHA-256 d9cfef63586847305d131d6a4e80a22c44ea3b4b0c3ae7cb585fa852027d820a。
+
+1. 核验发布指纹，线上仅公开只读。隔离数据库使用模拟资料，按访客、家长、老师、机构管理及权限分别核对路由、细项和跨端闭环。
+2. 先复现再修复，重点覆盖成长轨迹点赞、评论、消息、撤回、分页、网络中断和表单交互。只改证据指向的范围，不改生产数据和授权。
+3. 回归单测、构建、浏览器、微信开发者工具和隔离数据库。复测记录见 artifacts/tx-qa30/。本批不推送、部署、上传或提审。回退只涉及本批写集，保留原工作区改动和旧版产物。
+
+CREATE 无（另存本轮隔离测试证据）
+MODIFY PLANS.md、docs/exec-plans/active/project-completion.md、packages/contracts/src/growth-trail-client.ts、packages/contracts/test/growth-trail.test.ts、apps/user-web/src/app/web/growth-trail/trail-panel.tsx、apps/mini-program-taro/src/trail/reader.tsx、apps/mini-program-taro/src/trail/index.tsx、tests/e2e/growth-trail.spec.mjs、apps/mini-program-taro/src/pages/staff/pickup/index.tsx、apps/mini-program-taro/src/pages/parent/pickup/index.tsx、apps/mini-program-taro/test/pickup-pages.test.mjs、apps/mini-program-taro/test/growth-trail.test.mjs、apps/mini-program-taro/src/pages/parent/learning/index.tsx、apps/mini-program-taro/test/parent-learning-session-page.test.mjs、apps/mini-program-taro/src/pages/parent/fees/index.tsx、apps/mini-program-taro/test/parent-fee-page.test.mjs、apps/mini-program-taro/src/pages/admin/staff-credentials/index.tsx、apps/mini-program-taro/test/staff-credentials.test.mjs、apps/mini-program-taro/src/auth/invite-session.ts、apps/mini-program-taro/test/organization-access.test.mjs、apps/mini-program-taro/src/pages/account/index.tsx、apps/mini-program-taro/src/pages/staff/workbench/index.tsx、apps/mini-program-taro/src/pages/parent/home/index.tsx、apps/mini-program-taro/test/home-header-navigation.test.mjs、apps/admin-web/src/app/admin/content/campus-files-panel.tsx、tests/e2e/website-community.spec.mjs、apps/mini-program-taro/src/pages/staff/arrivals/index.css、apps/mini-program-taro/test/action-styles.test.mjs、apps/admin-web/src/app/admin/login/login-panel.tsx、apps/api/src/modules/notices/prisma-notice.service.ts、apps/api/src/modules/health-incidents/prisma-health-incident-review.service.ts、apps/api/test/prisma-notice.integration.test.ts、apps/api/test/prisma-health-incident-review.integration.test.ts、apps/admin-web/src/app/admin/staff-library-panel.tsx、apps/admin-web/src/app/admin/resources/resources-panel.module.css、apps/admin-web/src/app/admin/staff-tasks/staff-tasks-panel.tsx、tests/e2e/user-web-next-admin-staff-tasks.spec.mjs、apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx、tests/e2e/user-web-next-parent-binding-invite.spec.mjs、apps/api/src/modules/staff-library/prisma-staff-library.ts、apps/admin-web/src/app/api/admin/[...path]/handler.ts、apps/api/test/staff-library.storage.test.ts、apps/admin-web/test/invited-staff-library.test.mjs、apps/admin-web/src/app/admin/health-incident-review/health-incident-review-panel.tsx、apps/admin-web/test/next-admin-shell-browser.mjs
+
+复测补充。负责人选择的三条健康摘要与家长实际读到的文字逐条不一致。校准审核界面的可选摘要和发布预览，对照现有接口逐项复测。保持家长收到的内容、角色权限及审批规则不变。
+
+资料发布对象复测补充。模拟班级更名后，选择器和发布确认仍显示旧名。仅使用当前授权校区的现用名称显示，仍以原班级标识提交。已归档班级不再被历史学生记录带回候选集。保留既有接口兼容性，补测投影和存储。
+
+复测补充。家长网页只有一个受邀对象时，在首次提交、未通过或解除后重新提交之前显示当前账号已有的申请对象标签。保持已审核孩子、多人选择和权限判断不变。验证首次申请、撤回、拒绝重提、审批和月报联动。
+
+任务分派补测。操作实际保留取消历史，但原按钮写成删除任务且单击即执行。明确为取消任务并先确认，在有权限账号下核对保留、确认、历史及老师端状态，不增加权限。
+
+发布给老师的窄屏适配。限制发布表单的最小宽度，长标题换行，发布行动和内部文件管理分开。
+
+负责人确认恢复管理员单独的“发布给老师”入口。现有校区资源、校区管理规范页使用原资料发布与撤回服务，内部文件不复制、不转为教师资料。复测未发布、指定范围、发布、阅读、撤回和内部文件隔离。
+
+补测多校区家长首页。按已选校区核对有效成员校区关联，保留单一机构成员、当前校区、原有能力和已审批关系的所有约束。验证未授权校区、跨校区读取和回执隔离，不涉及授权规则或数据库结构变更。
+
+补充复现。管理员从账号管理、学习辅助页重新登录均落在校区概览。只补齐这两个既有站内返回地址，保留角色、机构和授权检查，其余不在列表中的地址继续回到校区概览。回归复用 website-community 测试。
+
+复测补充：小程序窄屏短窗口下登记到校的吸底提交按钮遮挡班级和姓名筛选，为低高度视口改为随名单滚动，保留足够高度时的快捷提交。
+
+复测补充：网站后台校区资源和使用指导共用的图标 File 覆盖了浏览器文件类型，替换按钮未弹出确认、未提交。图标改用别名，新增隔离浏览器替换取消、确认和内容回读检查。
+
+复测补充：小程序在有效页面退出时自身会清除机构，被误判为切换机构，导致原账号资料仍在屏幕上。仅调整当前页面的注销回执与返回登录的页面栈，保持过期页面拦截和服务端授权不变。练习提示正文与按钮对齐第 0 至 3 层。
+
+复测补充：微信管理员编辑资格材料后取消，登记表单仍沿用上一条的签发日期、到期日期、责任岗位与类别。重置为当前校区新建初值并复核原记录不变。
+
+复测补充：小程序费用资料或收款码读取失败时提示重新读取，但已有资料时没有重读入口。补充当前页面恢复操作、重读时清除旧资料和确认期间防重复操作验证。
+
+复测补充：小程序家长固定题目页在模拟器点选授权后仍无法提交，编译组件只有勾选组接收变更事件。补充该页和对应用例，保留主动同意、撤回和角色限制。
+
+本轮复核结果（北京时间 2026-12-22，TX-QA30）
+
+- 共 21 组问题在本地修正并复测。成长轨迹覆盖点赞与取消、评论及回复、删除、翻页、重复点击、提交成功后回读中断、跨端通知及权限变化。按负责人决定，网站管理端在校区资源和校区管理规范各自提供「发布给老师」，明确确认后才按范围可见，内部文件继续私有。
+- 网站匿名只读复查 93 个入口、182 个文件及 27 项接口响应。隔时再核对 27 个入口和 8 个文件。隔离站点 94 个不同地址、103 次分角色访问，另完成 16 个业务流程和 19 组浏览器补充检查（23 个用例）。使用指导两种管理入口分别检查。
+- 微信开发者工具模拟器及 iPhone 实机各检查 50 个不同页面、67 次分角色访问及 28 组业务操作。真机调试断线后重新接入，从头重跑受影响的专项。使用独立测试包和本地服务，影像、扫码、定位等采用模拟输入。未用真实家庭资料、生产登录或真实支付。
+- 隔离 PostgreSQL 55 组共 193 项通过。本地小程序三次构建逐文件核对一致。根命令受隔离目录依赖链接限制，部分历史脚本仍不兼容，未修改旧断言。详见 `artifacts/tx-qa30/report.html` 与 `artifacts/tx-qa30/SHA256.json`，列明复现、当前结果、旧脚本限制、文件清单与证据校验值。
+- 结果范围为本地修复及上述复测，待负责人验收。未推送、部署、上传、提交审核或修改线上资料，未触碰原有忽略规则。
+
 ### TX-NOTIFY21 · 今日成长轨迹站内消息
 
 负责人要求网站和小程序老师接收发布、点赞、回复等互动消息，家长接收所属班级新笔记，授权通过门禁后推送部署、上传并提交审核。基线 1239fb2cf58de14356c8488c0adcc196914086eb，写集 SHA-256 db08c8d456b7e27c27419e3bb4b8db3cc671e82f2b375eb28161a788ff682442。

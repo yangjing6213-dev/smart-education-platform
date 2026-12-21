@@ -563,7 +563,16 @@ export class InviteSession {
       get snapshot(){return valid()?readSession():signedOut("机构已变化。");},
       get organization(){return valid()?readOrganization():undefined;},
       restore:()=>valid()?this.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
-      logout:()=>guarded(()=>this.logout()),
+      logout: async () => {
+        if (!valid()) throw new Error("机构已切换，请重新进入页面。");
+        // Logout clears the selected organization before awaiting the server.
+        // Only a further change while that request is pending belongs to another session.
+        const pending = this.logout();
+        const clearedEpoch = this.organizations?.generation;
+        const value = await pending;
+        if (this.organizations?.generation !== clearedEpoch) throw new Error("机构已切换。");
+        return value;
+      },
       getAuthenticated:(path:string)=>guarded(()=>this.getAuthenticated(path)),
       postAuthenticated:(path:string,data:unknown)=>guarded(()=>this.postAuthenticated(path,data)),
       patchAuthenticated:(path:string,data:unknown)=>guarded(()=>this.patchAuthenticated(path,data)),

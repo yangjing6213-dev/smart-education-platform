@@ -331,6 +331,19 @@ test("care and health review confirmations are bound to one record and expire on
     assert.deepEqual(await actionLocks(), [true, true]);
     assert.equal(await rows.getByRole("checkbox", { checked: true }).count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    if (endpoint === "health-incidents") {
+      records[0].status = "CONFIRMED";
+      await page.getByRole("button", { name: refreshLabel, exact: true }).click();
+      const summary = rows.first().locator("[data-health-incident-summary]");
+      await summary.waitFor();
+      const api = JSON.parse(await readFile(resolve(packageRoot, "../../packages/contracts/openapi/v1.json"), "utf8"));
+      const labels = api.components.schemas.HealthIncidentParentProjection.properties.parentSummary.enum;
+      assert.deepEqual(
+        await summary.locator("option").evaluateAll(options => options.map(option => [option.value, option.textContent])),
+        [["FOLLOW_UP_IN_PROGRESS", labels[0]], ["FOLLOW_UP_COMPLETED", labels[1]], ["PLEASE_CHECK_PAGE_LATER", labels[2]]],
+      );
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    }
   }
 });
 

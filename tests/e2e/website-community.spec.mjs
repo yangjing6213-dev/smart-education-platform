@@ -1,5 +1,6 @@
 /* global process, document, innerWidth, fetch */
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -40,6 +41,12 @@ const { PrismaCampusGalleryService } = await import(
 );
 const { PrismaCampusMediaService } = await import(
   browserApiModuleUrl(root, "modules/campus-content/prisma-campus-media.service.js")
+);
+const { PrismaStaffLibraryOperations } = await import(
+  browserApiModuleUrl(root, "modules/staff-library/prisma-staff-library.js")
+);
+const { PrismaCampusFilesService } = await import(
+  browserApiModuleUrl(root, "modules/campus-content/prisma-campus-files.service.js")
 );
 const { PrivateCampusMedia } = await import(
   browserApiModuleUrl(root, "modules/campus-content/private-media.js")
@@ -91,11 +98,13 @@ test(
     const galleryService = new PrismaCampusGalleryService(db);
     const api = await createApiApp({
       inviteAuthService,
+      staffLibraryOperations: new PrismaStaffLibraryOperations(db),
       websiteCommunityOperations: new PrismaWebsiteCommunityOperations(db),
       platformOperations: new PrismaPlatformOperationsService(db),
       campusContentOperations: {
         activities: new PrismaCampusActivityService(db),
         gallery: galleryService,
+        files: new PrismaCampusFilesService(db, new PrivateCampusMedia(randomBytes(32), "campus-file-v1")),
         media,
       },
       getPublicMealScope: (r) =>
@@ -169,6 +178,20 @@ test(
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();
     };
+    // Exercise the same continuation links rendered by the accounts and learning pages.
+    for (const next of ["/admin/accounts", "/admin/learning"]) {
+      const loginPage = await browser.newPage();
+      try {
+        await loginPage.goto(origin + "/admin/login?next=" + encodeURIComponent(next));
+        await loginPage.locator("#admin-login-username").fill("community.admin");
+        await loginPage.locator("#admin-login-password").fill(password);
+        await loginPage.getByRole("button", { name: "登录", exact: true }).click();
+        await loginPage.waitForURL((url) => url.pathname !== "/admin/login");
+        assert.equal(loginPage.url(), origin + next, "管理端登录后应回到发起登录的功能页。");
+      } finally {
+        await loginPage.close();
+      }
+    }
     await login(admin, "admin");
     const loopbackCalls = [];
     admin.on("request", (r) => {
@@ -215,6 +238,61 @@ test(
         assert.equal(await admin.locator('#admin-navigation a[href="/admin/platform-operations"]').count(), 0);
         assert.equal(await admin.locator("[data-platform-tenant], [data-platform-case]").count(), 0);
       }
+    }
+    await admin.goto(origin + "/admin/resources");
+    const originalFile = { name: "demo.txt", mimeType: "text/plain", buffer: Buffer.from("模拟数据初版") };
+    await admin.getByLabel("选择文件", { exact: true }).setInputFiles(originalFile);
+    await admin.getByRole("button", { name: "上传文件", exact: true }).click();
+    await admin.getByText("文件已上传。", { exact: true }).waitFor();
+    const preview = () => admin.frameLocator('iframe[title^="预览 "]').locator("body");
+    await preview().filter({ hasText: "模拟数据初版" }).waitFor();
+    await admin.getByRole("button", { name: "编辑文件" }).click();
+    const replacement = admin.locator('input[name="replacement"]');
+    await replacement.setInputFiles({ ...originalFile, buffer: Buffer.from("模拟数据第二版") });
+    const replace = admin.getByRole("button", { name: "替换文件内容" });
+    for (const accept of [false, true]) {
+      const dialog = admin.waitForEvent("dialog", { timeout: 5000 });
+      const submit = replace.click();
+      const question = await dialog;
+      assert.equal(question.type(), "confirm");
+      assert.match(question.message(), /替换原文件内容/u);
+      if (accept) await question.accept();
+      else await question.dismiss();
+      await submit;
+      if (!accept) assert.match(await preview().innerText(), /模拟数据初版/u);
+    }
+    await admin.getByText("文件内容已替换。", { exact: true }).waitFor();
+    await preview().filter({ hasText: "模拟数据第二版" }).waitFor();
+    for (const [folder, kind] of [["resources", "RESOURCE"], ["guides", "GUIDE"]]) {
+      const where = { tenantId: tenant, campusId: campus, kind };
+      assert.equal(await db.staffLibraryItem.count({ where }), 0, "内部文件不得自动发布给老师。");
+      await admin.goto(origin + "/admin/" + folder);
+      await admin.getByRole("button", { name: "发布给老师", exact: true }).click();
+      const panel = admin.locator("#staff-publications");
+      const title = "模拟数据课堂资料";
+      await panel.getByLabel("标题", { exact: true }).fill(title);
+      await panel.getByLabel("摘要", { exact: true }).fill("模拟数据摘要");
+      await panel.getByLabel("正文", { exact: true }).fill("模拟数据示例正文");
+      await panel.getByLabel("分类", { exact: true }).fill("示例");
+      await panel.getByLabel("到期日期", { exact: true }).fill(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+      for (const accept of [false, true]) {
+        const dialog = admin.waitForEvent("dialog", { timeout: 5000 });
+        const submit = panel.getByRole("button", { name: "确认发布给老师", exact: true }).click();
+        const question = await dialog;
+        assert.equal(question.type(), "confirm");
+        assert.ok(question.message().includes(title));
+        assert.match(question.message(), /当前校区的所有老师/u);
+        if (accept) await question.accept();
+        else await question.dismiss();
+        await submit;
+        if (!accept) assert.equal(await db.staffLibraryItem.count({ where }), 0);
+      }
+      await panel.getByText("资料已发布。", { exact: true }).waitFor();
+      assert.equal(await db.staffLibraryItem.count({ where: { ...where, title, status: "PUBLISHED" } }), 1);
+      await panel.getByRole("button", { name: "撤回", exact: true }).click();
+      await panel.getByRole("button", { name: "确认撤回", exact: true }).click();
+      await panel.getByText("资料已撤回。", { exact: true }).waitFor();
+      assert.equal(await db.staffLibraryItem.count({ where: { ...where, status: "REVOKED" } }), 1);
     }
     assert.deepEqual(loopbackCalls, [], "管理页面只访问同源服务，不能访问用户电脑上的旧本机接口");
 
@@ -314,7 +392,9 @@ test(
       }
       assert.ok(heights.every(height => height > 0), "四个访客页均应显示首屏内容。");
       assert.ok(heights[3] < Math.min(...heights.slice(0, 3)), "联系方式应使用较短的首屏，宽度 " + width);
-      assert.ok((await publicPage.locator("#contact-intent-name").boundingBox()).y < 900, "首屏应能看到咨询输入框。");
+      const contactName = publicPage.locator("#contact-intent-name");
+      await contactName.waitFor({ state: "visible" });
+      assert.ok((await contactName.boundingBox()).y < 900, "首屏应能看到咨询输入框。");
       await publicPage.goto(origin + "/home");
       await publicPage.getByText(text, { exact: true }).waitFor();
       const gallery = publicPage.locator(".campus-carousel");
@@ -391,6 +471,7 @@ test(
           status: "PASS",
           records,
           flows: [
+            "campus-file-replace-cancel-confirm-preview",
             "teacher-save-photo-public-withdraw",
             "five-media-gallery-approve-publish-isolate-withdraw",
             "parent-submit-admin-approve-select-home-withdraw",

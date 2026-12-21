@@ -52,7 +52,7 @@ function mountHome(route, introError = "", props = {}) {
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
   } }).outputText;
   vm.runInNewContext(compiled, {
-    module, exports: module.exports, setInterval: props.interval ?? setInterval, clearInterval: props.cancel ?? clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
+    module, exports: module.exports, setInterval: props.interval ?? globalThis.setInterval, clearInterval: props.cancel ?? globalThis.clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
     require(name) {
       if (name.endsWith("brand-assets/school-day")) return require("../../packages/brand-assets/school-day.ts");
       if (name === "react") return hooks;
@@ -363,7 +363,7 @@ test("staff home moves the existing home action beside the logo and keeps accoun
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
     { method: "navigateTo", url: "/pages/account/index" },
-    { method: "redirectTo", url: "/pages/auth/login/index" },
+    { method: "reLaunch", url: "/pages/auth/login/index" },
   ]);
   assert.deepEqual(p.sessionCalls, ["logout"]);
 });
@@ -384,7 +384,7 @@ test("parent home moves its safe visitor action beside the logo and preserves sw
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
     { method: "navigateTo", url: "/pages/account/index" },
-    { method: "redirectTo", url: "/pages/auth/login/index" },
+    { method: "reLaunch", url: "/pages/auth/login/index" },
   ]);
   assert.deepEqual(p.sessionCalls, ["logout"]);
 });

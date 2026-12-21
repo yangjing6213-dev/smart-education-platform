@@ -222,6 +222,7 @@ test(
       ]),
       otherclass: trustedAuth(otherClassReviewerId, campusId, tenantId, ["notice:review"]),
       parent: trustedAuth(guardianId, campusId, tenantId, ["binding:read"]),
+      parentwest: trustedAuth(guardianId, otherCampusId, tenantId, ["binding:read"]),
       unboundparent: trustedAuth(unboundGuardianId, campusId, tenantId, ["binding:read"]),
       othercampus: trustedAuth(otherCampusGuardianId, otherCampusId, tenantId, ["binding:read"]),
       othertenant: trustedAuth(otherTenantGuardianId, otherTenantCampusId, otherTenantId, [
@@ -724,6 +725,23 @@ test(
         false,
       );
 
+      // A second campus must not hide the selected campus or make its records readable elsewhere.
+      const beforeGrant = await requestJson(api.baseUrl, "/parent/notices", "parentwest");
+      assert.equal(beforeGrant.status, 403);
+      await prisma.membershipCampus.create({
+        data: { tenantId: tenantId, campusId: otherCampusId, membershipId: guardianMembershipId },
+      });
+      const westList = await requestJson(api.baseUrl, "/parent/notices", "parentwest");
+      assert.equal(westList.status, 200);
+      assert.deepEqual(westList.body.data, []);
+      const crossCampusRead = await requestJson(
+        api.baseUrl,
+        `/parent/notices/${notice.id}/read`,
+        "parentwest",
+        "POST",
+        { version: 4 },
+      );
+      assert.equal(crossCampusRead.status, 404);
       const parentList = await requestJson(api.baseUrl, "/parent/notices", "parent");
       assert.equal(parentList.status, 200, JSON.stringify(parentList.body));
       const visibleNotices = parentList.body.data as Record<string, unknown>[];

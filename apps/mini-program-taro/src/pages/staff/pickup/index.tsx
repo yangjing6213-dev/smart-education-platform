@@ -470,7 +470,7 @@ export default function StaffPickupPage() {
           </View>
           <Button
             className="staff-pickup-primary-button"
-            disabled={busy || !ready}
+            disabled={busy || !ready || !checks.student || !checks.recipient}
             loading={busy}
             onClick={() => void confirmPickup()}
           >

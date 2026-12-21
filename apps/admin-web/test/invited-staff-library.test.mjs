@@ -1,4 +1,4 @@
-/* global Request, Response, URL, process */
+/* global Headers, Request, Response, URL, process */
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -38,6 +38,7 @@ function call(fn, path, method = "GET", body, overrides = {}) {
   return fn(req, { params: Promise.resolve({ path: path.split("/") }) });
 }
 test("invited administrator library projects scoped fields and accepts only versioned operations", async (t) => {
+  let classNames;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(new URL(url).hostname, "127.0.0.1");
     const path = new URL(url).pathname;
@@ -59,7 +60,7 @@ test("invited administrator library projects scoped fields and accepts only vers
       data: path.endsWith("summary")
         ? { total: 2, expired: 0, revoked: 1, published: 1, internal: "hidden" }
         : options.method === "GET"
-          ? { classIds: [id], items: [{ ...row, private_note: "hidden" }] }
+          ? { classIds: [id], classNames, items: [{ ...row, private_note: "hidden" }] }
           : { id, version: 1 },
     });
   });
@@ -75,6 +76,13 @@ test("invited administrator library projects scoped fields and accepts only vers
     const result = await call(GET, "library/items");
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { data: { items: [row], classIds: [id] } });
+    classNames = ["模拟新班名"];
+    assert.deepEqual(await (await call(GET, "library/items")).json(), {
+      data: { items: [row], classIds: [id], classNames },
+    });
+    for (classNames of [[], ["模拟班", "多余班"], [{}], [" "]]) {
+      assert.equal((await call(GET, "library/items")).status, 502);
+    }
     assert.deepEqual(await (await call(GET, "library/summary")).json(), {
       data: { total: 2, expired: 0, revoked: 1, published: 1 },
     });

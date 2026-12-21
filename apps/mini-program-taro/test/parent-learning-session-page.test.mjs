@@ -43,3 +43,18 @@ test("learning page gates the URL student through authenticated parent access an
   assert.match(client, /expectedVersion: session\.version/u);
   assert.doesNotMatch(page, /<Input\b|<Textarea\b|<ImageUploader\b|needsTeacherFollowUp/u);
 });
+
+test("WeChat consent listens on the checkbox group and still requires a separate submit", async () => {
+  const page = await read("../src/pages/parent/learning/index.tsx");
+  const group = page.match(/<CheckboxGroup\b[\s\S]*?<\/CheckboxGroup>/u)?.[0] ?? "";
+  assert.match(group, /onChange=\{[\s\S]*?setConsentChecked\(event\.detail\.value\.includes\("learning-support-consent"\)\)[\s\S]*?<Checkbox\b/u);
+  assert.match(group, /value="learning-support-consent"[\s\S]*?checked=\{consentChecked\}/u);
+  assert.doesNotMatch(group, /grantConsent\(/u);
+  assert.match(page, /disabled=\{!consentChecked \|\| pending !== null\}[\s\S]*?onClick=\{\(\) => void grantConsent\(\)\}/u);
+});
+
+test("visible hint uses the same zero-based level as the button and the server", async () => {
+  const page = await read("../src/pages/parent/learning/index.tsx");
+  assert.match(page, /第\s*\{session\.visibleHint\.level\}\s*层提示/u);
+  assert.match(page, /查看第\s*\{nextHint\}\s*层提示/u);
+});

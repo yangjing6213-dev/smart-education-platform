@@ -401,13 +401,41 @@ test(
     await published.getByRole("link").click();
     await parent.waitForURL(origin + "/web/parent/growth-trail" + new URL(share).hash);
     await parent.locator("[data-trail-content] img").evaluate((image) => image.decode());
+    // Acknowledged write, failed detail refresh. The retry must not repeat the like.
+    let writes = 0;
+    const watchLikes = (request) => {
+      if (request.url() === origin + "/api-local/growth-trail/like") writes++;
+    };
+    parent.on("request", watchLikes);
+    await parent.route(origin + "/api-local/growth-trail/detail", (route) =>
+      route.fulfill({ status: 503, json: {} }), { times: 1 });
     await button(parent, "点赞笔记").click();
+    const delayed = parent.getByText(/操作已保存，暂时无法刷新/u);
+    await delayed.waitFor();
+    assert.match(await button(parent, "取消点赞笔记").innerText(), /已赞\s*1/u);
+    await button(parent, "重新读取").click();
+    await delayed.waitFor({ state: "hidden" });
+    await parent.locator("[data-trail-note]").waitFor();
+    assert.equal(writes, 1);
+    parent.off("request", watchLikes);
     await button(parent, "取消点赞笔记").waitFor();
     await parent.getByLabel("评论内容").fill("回家也要一起照顾小苗！");
     await button(parent, "发表评论").click();
     await text(parent, "回家也要一起照顾小苗！");
+    const draft = parent.getByLabel("评论内容");
+    await draft.fill("模拟数据 · 还有话想说");
+    parent.once("dialog", (d) => d.dismiss());
+    await button(parent, "编辑").click();
+    assert.equal(await draft.inputValue(), "模拟数据 · 还有话想说");
+    assert.equal(await button(parent, "保存评论").count(), 0);
+    parent.once("dialog", (d) => d.accept());
     await button(parent, "编辑").click();
     await parent.getByLabel("评论内容").fill("回家也要一起照顾小苗，期待明天的新发现！");
+    await button(parent, "编辑").click();
+    assert.equal(await draft.inputValue(), "回家也要一起照顾小苗，期待明天的新发现！");
+    parent.once("dialog", (d) => d.dismiss());
+    await button(parent, "回复").click();
+    assert.equal(await button(parent, "保存评论").count(), 1);
     await button(parent, "保存评论").click();
     await text(parent, "回家也要一起照顾小苗，期待明天的新发现！");
     await staff.reload();
@@ -425,6 +453,11 @@ test(
     await teacherMessage.waitFor({ state: "hidden" });
     await staff.waitForURL(origin + "/web/staff/growth-trail" + new URL(share).hash);
     await text(staff, "回家也要一起照顾小苗，期待明天的新发现！");
+    await staff.getByLabel("评论内容").fill("模拟数据 · 老师的草稿");
+    staff.once("dialog", (d) => d.dismiss());
+    await button(staff, "编辑笔记").click();
+    assert.equal(await staff.getByLabel("评论内容").inputValue(), "模拟数据 · 老师的草稿");
+    await staff.getByLabel("评论内容").fill("");
     await button(staff, "点赞评论").click();
     await button(staff, "取消点赞评论").waitFor();
     await button(staff, "回复").click();

@@ -247,7 +247,7 @@ export default function StaffWorkbenchPage() {
 
   async function switchAccount() {
     await inviteSession.logout();
-    void Taro.redirectTo({ url: "/pages/auth/login/index" });
+    void Taro.reLaunch({ url: "/pages/auth/login/index" });
   }
 
   const entries = staffEntries(services, canAuthorNotice, canReportHealth, attendanceEnabled());

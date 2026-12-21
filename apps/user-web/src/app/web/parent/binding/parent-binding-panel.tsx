@@ -80,6 +80,9 @@ export function ParentBindingPanel() {
 
   const ready = snapshot.status === "READY" && !busy;
   const selectedStudent = snapshot.students?.find((row) => row.id === snapshot.selectedStudentId);
+  const singleTarget = selectedStudent && !selectedStudent.relationshipOnly && snapshot.students?.length === 1
+    ? <p data-parent-binding-target>申请对象：{selectedStudent.label}</p>
+    : null;
 
   return (
     <section
@@ -156,7 +159,8 @@ export function ParentBindingPanel() {
         <div className={styles.stateCard}>
           <p className={styles.kicker}>关系状态 · 尚未申请</p>
           <h2>先提交监护关系申请</h2>
-          <p>请从当前账号可见的学生中选择申请对象，提交后由机构审核。</p>
+          {singleTarget}
+          <p>请核对申请对象，提交后由机构审核。</p>
           <button
             className={styles.primaryButton}
             data-parent-binding-submit
@@ -186,6 +190,7 @@ export function ParentBindingPanel() {
           <p className={styles.syntheticNote}>
             解除记录版本 {snapshot.relationship.version}
           </p>
+          {singleTarget}
           {!selectedStudent.relationshipOnly && (
             <button
               className={styles.primaryButton}
@@ -204,7 +209,8 @@ export function ParentBindingPanel() {
             关系状态 · {snapshot.bindingStatus === "REJECTED" ? "未通过" : "已结束"}
           </p>
           <h2>当前没有有效的监护关系</h2>
-          <p>如需继续，请重新提交关系申请。</p>
+          {singleTarget}
+          <p>如需继续，请核对申请对象后重新提交关系申请。</p>
           <button
             className={styles.primaryButton}
             data-parent-binding-submit

@@ -2,7 +2,7 @@ import { Button, Image, Text, View } from "@tarojs/components";
 import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../packages/contracts/src/fee-collections";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
+import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import {
   buildParentFeesPageModel,
@@ -64,7 +64,7 @@ export default function ParentFeesPage() {
 
   async function refresh() {
     const state = context.current;
-    if (!state.active || state.busy) return;
+    if (!state.active || state.busy || state.paymentBusy) return;
     state.busy = true;
     const generation = ++state.generation;
     const isCurrent = () => state.active && state.generation === generation;
@@ -209,8 +209,8 @@ export default function ParentFeesPage() {
 
       <View className="parent-fees-state" aria-live="polite">
         <Text className="parent-fees-message">{accountChanged ? changedMessage : message}</Text>
-        {status === "ERROR" || accountChanged ? (
-          <Button className="parent-fees-button mini-refresh-button" onClick={() => void refresh()}>
+        {status === "ERROR" || status === "READY" ? (
+          <Button className="parent-fees-button mini-refresh-button" disabled={paying} onClick={() => void refresh()}>
             重新读取
           </Button>
         ) : null}

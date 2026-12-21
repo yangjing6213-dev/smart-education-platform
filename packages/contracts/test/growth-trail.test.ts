@@ -261,6 +261,7 @@ test("background refresh preserves expanded pages, drops revoked data and never 
         moreComments: offset + 50 < rows.length,
       };
     }
+    if (path.endsWith("/like")) throw { statusCode: 404 };
     return { id: key(0) };
   });
   const board = new TrailBoard(client, "parent", () => {});
@@ -269,16 +270,34 @@ test("background refresh preserves expanded pages, drops revoked data and never 
   await board.moreComments();
   assert.equal(board.state.note?.comments.length, 100);
   assert.equal(board.state.feed?.records.length, 27);
+  await board.refreshNote();
+  assert.equal(board.state.note?.comments.length, 100);
   rows[10]!.text = "更新后的模拟内容";
   await board.sync();
   assert.equal(board.state.note?.comments.length, 100);
   assert.equal(board.state.note?.comments[10]?.text, "更新后的模拟内容");
   assert.equal(board.state.feed?.records.length, 27);
   await board.open(key(0));
+  // A concurrent removal before the next offset must not skip a row or retain a deleted one.
+  rows.splice(8, 1);
+  pages.splice(7, 1);
+  await board.moreComments();
+  await board.more();
+  assert.deepEqual(board.state.note?.comments.map((row) => row.id), rows.slice(0, 100).map((row) => row.id));
+  assert.deepEqual(board.state.feed?.records.map((row) => row.id), pages.map((row) => row.id));
+  const deleted = rows.shift()!;
+  assert.equal(await board.interact("like", { commentId: deleted.id, liked: true }), false);
+  assert.equal(board.state.note?.id, key(0));
+  assert.ok(!board.state.note?.comments.some((c) => c.id === deleted.id));
+  assert.match(board.state.error, /评论/);
+  await board.open(key(0));
   reads = 0;
   await board.interact("comment", { commentId: key(600), text: "模拟新评论" });
   assert.ok(reads <= 2, "posting a comment must not request the entire thread");
   revoked = true;
+  assert.equal(await board.open(key(0)), false);
+  assert.equal(board.state.note, undefined);
+  assert.ok(!board.state.feed?.records.some((r) => r.id === key(0)), "a revoked note must disappear immediately");
   pages.shift();
   await board.sync();
   assert.equal(board.state.note, undefined);
@@ -288,4 +307,47 @@ test("background refresh preserves expanded pages, drops revoked data and never 
   blocked = true;
   await board.sync();
   assert.equal(board.state.feed, undefined);
+});
+
+test("an acknowledged action survives a refresh outage, a rejected action does not, and double taps write once", async () => {
+  let offline = false, rejectWrite = false, writes = 0, liked = false;
+  const date = "2026-12-15T00:00:00.000Z";
+  const board = new TrailBoard(trailClient(async (path, raw) => {
+    const summary = {
+      id, day: post.day, version: 1, classRef: post.classRef, className: post.classRef,
+      publishedAt: date, updatedAt: date, excerpt: "模拟摘要", mediaCount: 0, mine: false,
+      liked, likeCount: Number(liked), commentCount: 0, reported: false,
+    };
+    if (path.endsWith("/feed"))
+      return { scope, role: "parent", classes: [], records: [summary], more: false };
+    if (path.endsWith("/detail")) {
+      if (offline) throw { statusCode: 503 };
+      return { ...summary, content: post.content, comments: [], moreComments: false };
+    }
+    if (rejectWrite) throw { statusCode: 503 };
+    writes++;
+    if (path.endsWith("/like")) liked = (raw as { liked: boolean }).liked;
+    return { id };
+  }), "parent", () => {});
+  await board.start(id);
+  offline = true;
+  const commentId = "31bc72b1-e1ae-41ed-aea1-582cf2c467c0";
+  assert.equal(await board.interact("comment", { commentId, text: "模拟数据" }), true);
+  assert.match(board.state.error, /已/);
+  assert.deepEqual(await Promise.all([
+    board.interact("like", { liked: true }),
+    board.interact("like", { liked: true }),
+  ]), [true, false]);
+  assert.equal(writes, 2);
+  assert.equal(board.state.note?.liked, true);
+  assert.equal(board.state.feed?.records[0]?.likeCount, 1);
+  offline = false;
+  await board.sync();
+  assert.equal(board.state.error, "");
+  assert.equal(board.state.note?.likeCount, 1);
+  rejectWrite = true;
+  assert.equal(await board.interact("like", { liked: false }), false);
+  assert.equal(board.state.note?.liked, true);
+  assert.ok(board.state.error);
+  board.close();
 });

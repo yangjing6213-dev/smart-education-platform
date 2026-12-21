@@ -1,4 +1,5 @@
 import { URL } from "node:url";
+import { setImmediate } from "node:timers";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -103,4 +104,77 @@ test("a native video label survives a photo, a styled paragraph, and reopening t
   assert.deepEqual(deltaToBlocks({ ops: [{ insert: marker }] }, new Map()).blocks, [
     { type: "text", text: marker },
   ]);
+});
+
+test("本地预览失效后，照片和视频的重新加载会读取授权副本，并在卸载时释放", async () => {
+  const { createRequire } = await import("node:module");
+  const { runInNewContext } = await import("node:vm");
+  const ts = createRequire(import.meta.url)("typescript");
+  const { outputText } = ts.transpileModule(src("trail/reader.tsx"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  });
+  for (const type of ["image", "video"]) {
+    let cursor = 0,
+      effect;
+    const state = [],
+      calls = [],
+      released = [];
+    const jsx = (tag, props) => ({ tag, ...props });
+    const modules = {
+      "react/jsx-runtime": { jsx, jsxs: jsx },
+      "@tarojs/components": { Image: "image", Video: "video", Button: "button" },
+      react: {
+        useEffect: (fn) => {
+          effect = fn;
+        },
+        useState: (initial) => {
+          const i = cursor++;
+          if (i === state.length) state.push(initial);
+          return [
+            state[i],
+            (next) => {
+              state[i] = typeof next === "function" ? next(state[i]) : next;
+            },
+          ];
+        },
+      },
+      "./files": { releaseDownload: (path) => released.push(path) },
+    };
+    const exports = {};
+    runInNewContext(outputText, { exports, require: (key) => modules[key] ?? {} });
+    const session = {
+      async downloadTrailMedia(id) {
+        calls.push(id);
+        if (calls.length === 1) throw new Error("offline");
+        return "authorized-copy";
+      },
+    };
+    const [child] = exports.JournalContent({
+      session,
+      content: [{ type, id: "attachment" }],
+      paths: new Map([["attachment", "local-preview"]]),
+    }).children;
+    const render = () => {
+      cursor = 0;
+      return child.tag(child);
+    };
+    const preview = render();
+    effect();
+    assert.equal(preview.src, "local-preview");
+    assert.deepEqual(calls, []);
+    preview.onError();
+    for (let n = 1; n <= 2; n++) {
+      const retry = render();
+      assert.equal(retry.tag, "button");
+      retry.onClick();
+      render();
+      const cleanup = effect();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(calls.length, n);
+      if (n === 2) assert.equal(render().src, "authorized-copy");
+      cleanup();
+    }
+    assert.deepEqual(calls, ["attachment", "attachment"]);
+    assert.deepEqual(released, ["authorized-copy"]);
+  }
 });

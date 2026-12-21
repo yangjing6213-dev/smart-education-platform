@@ -161,7 +161,13 @@ async function resolveParent(
   if (!context.capabilities.includes("binding:read")) throw forbidden();
   const memberships = await database.membership.findMany({
     where: { tenantId: context.tenantId, userId: context.actorId, status: "ACTIVE" },
-    select: { campuses: { select: { campusId: true } } },
+    // Recheck the trusted campus without excluding families enrolled at another campus.
+    select: {
+      campuses: {
+        where: { campusId: context.campusId, campus: { status: "ACTIVE" } },
+        select: { campusId: true },
+      },
+    },
   });
   if (memberships.length !== 1 || memberships[0]?.campuses.length !== 1) throw forbidden();
   if (memberships[0]?.campuses[0]?.campusId !== context.campusId) throw forbidden();

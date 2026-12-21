@@ -73,6 +73,8 @@ export function AdminLoginPanel() {
       const requested = new URLSearchParams(window.location.search).get("next");
       const nextPath =
         requested === "/admin/account" ||
+        requested === "/admin/accounts" ||
+        requested === "/admin/learning" ||
         requested === "/admin/licensing" ||
         requested === "/admin/home-content" ||
         requested === "/admin/institution" ||

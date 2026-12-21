@@ -12,6 +12,7 @@ type Tx = Prisma.TransactionClient;
 type Access = {
   membershipId: string;
   classIds: string[];
+  classNames: string[];
   where: Prisma.StaffLibraryItemWhereInput;
 };
 const fields = {
@@ -90,18 +91,29 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
           const membershipId = memberships[0]!.id;
           const allClasses=memberships[0]!.role==="INSTITUTION_ADMIN";
           if(!allClasses&&(memberships[0]!.role!=="STAFF"||capability!=="library:read"))throw new LibraryError(403,"FORBIDDEN_SCOPE");
-          const assignments = allClasses?await tx.$queryRaw<{class_ref:string}[]>`
-            SELECT class_ref FROM campus_classes WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND status='ACTIVE'
-            UNION SELECT class_ref FROM students WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid
-            ORDER BY class_ref`:await tx.$queryRaw<
-            { class_ref: string }[]
-          >`SELECT class_ref FROM membership_classes
-        WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND membership_id=${membershipId}::uuid
-        ORDER BY class_ref`;
+          const assignments = allClasses
+            ? await tx.$queryRaw<{ class_ref: string; class_name: string }[]>`
+                WITH registered AS (
+                  SELECT class_ref, display_name, status FROM campus_classes
+                  WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid
+                )
+                SELECT class_ref, COALESCE(display_name, class_ref) AS class_name
+                FROM registered WHERE status='ACTIVE'
+                UNION
+                SELECT s.class_ref, s.class_ref AS class_name FROM students s
+                WHERE s.tenant_id=${ctx.tenantId}::uuid AND s.campus_id=${ctx.campusId}::uuid
+                  AND NOT EXISTS (SELECT 1 FROM registered r WHERE r.class_ref=s.class_ref)
+                ORDER BY class_ref`
+            : await tx.$queryRaw<{ class_ref: string; class_name: string }[]>`
+                SELECT class_ref, class_ref AS class_name FROM membership_classes
+                WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid
+                  AND membership_id=${membershipId}::uuid
+                ORDER BY class_ref`;
           const classIds = assignments.map((row) => row.class_ref);
           return run(tx, {
             membershipId,
             classIds,
+            classNames: assignments.map((row) => row.class_name),
             where: {
               tenantId: ctx.tenantId,
               campusId: ctx.campusId,
@@ -188,6 +200,7 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
       });
       return {
         classIds: access.classIds,
+        classNames: access.classNames,
         items: rows.map((row) => ({ ...row, expiresOn: row.expiresOn.toISOString().slice(0, 10) })),
       };
     });

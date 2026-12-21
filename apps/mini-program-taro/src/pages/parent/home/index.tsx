@@ -403,7 +403,7 @@ export default function ParentHomePage() {
     setStatus("LOADING");
     setMessage("正在退出当前账号…");
     await inviteSession.logout();
-    void Taro.redirectTo({ url: "/pages/auth/login/index" });
+    void Taro.reLaunch({ url: "/pages/auth/login/index" });
   }
 
   function returnToVisitor() {

@@ -33,10 +33,13 @@
   margin: 0;
   line-height: 68rpx;
 }
-.arrivals-submit {
-  position: sticky;
-  bottom: calc(12rpx + env(safe-area-inset-bottom));
-  z-index: 1;
+/* Keep the class and name filters clear in short windows and above the keyboard. */
+@media (min-height: 540PX) {
+  .arrivals-submit {
+    position: sticky;
+    bottom: calc(12rpx + env(safe-area-inset-bottom));
+    z-index: 1;
+  }
 }
 
 .arrivals-count { display:flex; justify-content:space-between; gap:12rpx; align-items:baseline; font-size:42rpx; font-weight:700; }

@@ -1138,10 +1138,20 @@ test(
       return updated;
     }
     async function adminAction(task, action) {
+      const card = await cardSelector(admin, task);
+      const control = card + " [data-admin-task-action=" + action + "]";
+      const path = "/api/admin/tasks/" + task.id + "/" + (action === "cancel" ? "cancel" : "check");
+      if (action === "cancel") {
+        const count = writes(admin, path).length;
+        await click(admin, control);
+        await click(admin, card + " [data-keep-task]");
+        await click(admin, control);
+        assert.equal(writes(admin, path).length, count, "保留任务或只打开确认区均不得取消任务。");
+      }
       await doubleWrite(
         admin,
-        (await cardSelector(admin, task)) + " [data-admin-task-action=" + action + "]",
-        "/api/admin/tasks/" + task.id + "/" + (action === "cancel" ? "cancel" : "check"),
+        action === "cancel" ? card + " [data-confirm-task-cancel]" : control,
+        path,
         { version: task.version, ...(action === "cancel" ? {} : { action: action.toUpperCase() }) },
       );
       const updated = await readTask(task.id);
@@ -1553,7 +1563,7 @@ test(
       if (!link) return false;
       link.click();
       return true;
-    })()`), "已删除任务应提供取消历史入口。");
+    })()`), "取消任务后应提供取消历史入口。");
     await waitForExpression(
       admin.page,
       "Array.from(document.querySelectorAll('button')).some(button => button.textContent.trim() === '收起取消记录')",

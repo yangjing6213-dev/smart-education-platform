@@ -173,6 +173,7 @@ test(
         ]),
       ),
       parent: trustedAuth(parentSource.guardianId, campusOne, tenantOne, ["binding:read"]),
+      parentwest: trustedAuth(parentSource.guardianId, campusTwo, tenantOne, ["binding:read"]),
       otherparent: trustedAuth(otherParentSource.guardianId, campusOne, tenantOne, [
         "binding:read",
       ]),
@@ -489,6 +490,23 @@ test(
         }),
         0,
       );
+      // A second campus must not hide the selected campus or make its records readable elsewhere.
+      const beforeGrant = await requestJson(api.baseUrl, "/parent/health-incidents", "parentwest");
+      assert.equal(beforeGrant.status, 403);
+      await prisma.membershipCampus.create({
+        data: { tenantId: tenantOne, campusId: campusTwo, membershipId: parentMemberships.find((member) => member.userId === parentSource.guardianId)!.id },
+      });
+      const westList = await requestJson(api.baseUrl, "/parent/health-incidents", "parentwest");
+      assert.equal(westList.status, 200);
+      assert.deepEqual(westList.body.data, []);
+      const crossCampusRead = await requestJson(
+        api.baseUrl,
+        `/parent/health-incidents/${first.incidentId}/read`,
+        "parentwest",
+        "POST",
+        { version: 4 },
+      );
+      assert.equal(crossCampusRead.status, 404);
       const parentList = await requestJson(api.baseUrl, "/parent/health-incidents", "parent");
       assert.equal(parentList.status, 200, JSON.stringify(parentList.body));
       const parentRows = parentList.body.data as {

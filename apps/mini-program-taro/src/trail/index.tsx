@@ -169,12 +169,13 @@ export default function GrowthTrailPage() {
             className="mini-refresh-button"
             size="mini"
             disabled={busy}
-            onClick={() =>
-              void change(() => {
+            onClick={() => {
+              if (board && note && mode === "read") void board.refreshNote();
+              else void change(() => {
                 clear();
                 void enter();
-              })
-            }
+              });
+            }}
           >
             重新读取
           </Button>
@@ -185,7 +186,7 @@ export default function GrowthTrailPage() {
       ) : (
         <>
           {mode === "read" && teacher && !!feed.classes.length && (
-            <Button onClick={() => board.compose()} disabled={busy}>
+            <Button onClick={() => void change(() => board.compose())} disabled={busy}>
               写笔记
             </Button>
           )}
@@ -207,6 +208,8 @@ export default function GrowthTrailPage() {
               note={note}
               session={session}
               busy={busy}
+              dirty={dirty}
+              onEdit={() => void change(() => board.compose(true))}
             />
           ) : (
             <View className="journal-card">

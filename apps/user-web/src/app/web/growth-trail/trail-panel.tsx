@@ -97,11 +97,12 @@ function when(iso: string) {
   const d = new Date(Date.parse(iso) + 8 * 3600000);
   return d.toISOString().slice(5, 16).replace("T", " ");
 }
-function Reading({ board, note, busy, dirty }: {
+function Reading({ board, note, busy, dirty, onEdit }: {
   board: TrailBoard;
   note: TrailNote;
   busy: boolean;
   dirty: MutableRefObject<boolean>;
+  onEdit: () => void;
 }) {
   const readOnly = board.role === "admin";
   const [share, setShare] = useState(false);
@@ -119,18 +120,19 @@ function Reading({ board, note, busy, dirty }: {
     form.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function select(action: "edit" | "reply" | "cancel", entry?: TrailComment) {
-    if (
-      edit &&
-      action !== "cancel" &&
-      edit.id !== entry?.id &&
-      text !== edit.text &&
-      !window.confirm("放弃当前评论的修改？")
-    )
-      return;
+    if (action !== "cancel") {
+      if ((action === "edit" ? edit : reply)?.id === entry?.id) return focus();
+      if (
+        text !== (edit?.text ?? "") &&
+        (action === "edit" || edit || reply) &&
+        !window.confirm("切换评论会清空尚未发送的内容，确认放弃？")
+      )
+        return;
+    }
     setEdit(action === "edit" ? entry! : null);
     setReply(action === "reply" ? entry! : null);
     if (action === "edit") setText(entry!.text);
-    else if (action === "cancel" || edit) setText("");
+    else if (action === "cancel" || edit || reply) setText("");
     currentId.current = "";
     if (action !== "cancel") focus();
   }
@@ -201,7 +203,7 @@ function Reading({ board, note, busy, dirty }: {
         {!readOnly && !note.mine && report()}
         {!readOnly && note.mine && (
           <div className={s.actions}>
-            <button className={s.quiet} disabled={busy} onClick={() => board.compose(true)}>
+            <button className={s.quiet} disabled={busy} onClick={onEdit}>
               <PenLine size={16} />
               编辑笔记
             </button>
@@ -250,13 +252,14 @@ function Reading({ board, note, busy, dirty }: {
             {(reply || edit) && (
               <div className={s.row}>
                 <strong>{edit ? "编辑我的评论" : "回复 " + reply?.author}</strong>
-                <button className={s.quiet} onClick={() => select("cancel")}>
+                <button className={s.quiet} disabled={busy} onClick={() => select("cancel")}>
                   取消
                 </button>
               </div>
             )}
             <textarea
               ref={form}
+              disabled={busy}
               rows={3}
               aria-label="评论内容"
               placeholder="写下想和老师、家长分享的话…"
@@ -433,7 +436,8 @@ export function TrailPanel({ role }: { role: TrailRole }) {
           <button
             disabled={busy}
             onClick={() => {
-              if (canLeave()) setReload((r) => r + 1);
+              if (board && note && mode === "read") void board.refreshNote();
+              else if (canLeave()) setReload((r) => r + 1);
             }}
           >
             重新读取
@@ -458,7 +462,14 @@ export function TrailPanel({ role }: { role: TrailRole }) {
                 filter={filter}
               />
             ) : note ? (
-              <Reading key={feed.scope + note.id} note={note} board={board} busy={busy} dirty={dirty} />
+              <Reading
+                key={feed.scope + note.id}
+                note={note}
+                board={board}
+                busy={busy}
+                dirty={dirty}
+                onEdit={() => change(() => board.compose(true))}
+              />
             ) : (
               <div className={s.blank}>
                 <BookOpen size={34} />

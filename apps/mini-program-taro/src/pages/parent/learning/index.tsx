@@ -1,4 +1,4 @@
-import { Button, Image, Checkbox, Picker, Text, View } from "@tarojs/components";
+import { Button, Image, Checkbox, CheckboxGroup, Label, Picker, Text, View } from "@tarojs/components";
 import Taro, { useLoad } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -413,20 +413,23 @@ export default function ParentFixedLearningPage() {
               </View>
             ) : (
               <View className="parent-fixed-learning-consent-form">
-                <View className="parent-fixed-learning-checkbox-row">
-                  <Checkbox
-                    value="learning-support-consent"
-                    checked={consentChecked}
-                    color="#82B435"
-                    disabled={pending !== null}
-                    onChange={(event) =>
-                      setConsentChecked(event.detail.value.includes("learning-support-consent"))
-                    }
-                  />
-                  <Text className="parent-fixed-learning-checkbox-copy">
-                    我已阅读并同意以上学习支持说明
-                  </Text>
-                </View>
+                <CheckboxGroup
+                  onChange={(event) =>
+                    setConsentChecked(event.detail.value.includes("learning-support-consent"))
+                  }
+                >
+                  <Label className="parent-fixed-learning-checkbox-row">
+                    <Checkbox
+                      value="learning-support-consent"
+                      checked={consentChecked}
+                      color="#82B435"
+                      disabled={pending !== null}
+                    />
+                    <Text className="parent-fixed-learning-checkbox-copy">
+                      我已阅读并同意以上学习支持说明
+                    </Text>
+                  </Label>
+                </CheckboxGroup>
                 <Button
                   className="parent-fixed-learning-button"
                   disabled={!consentChecked || pending !== null}
@@ -496,7 +499,7 @@ export default function ParentFixedLearningPage() {
                     {session.visibleHint ? (
                       <View className="parent-fixed-learning-hint">
                         <Text className="parent-fixed-learning-consent-label">
-                          第 {session.visibleHint.level + 1} 层提示
+                          第 {session.visibleHint.level} 层提示
                         </Text>
                         <Text className="parent-fixed-learning-copy">
                           {session.visibleHint.text}

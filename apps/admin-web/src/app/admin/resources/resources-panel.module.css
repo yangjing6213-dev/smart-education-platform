@@ -124,6 +124,7 @@
 }
 
 .sectionHeading {
+  flex-wrap: wrap;
   align-items: end;
 }
 
@@ -203,6 +204,8 @@
 
 .form {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 2px;
   padding-top: 14px;
@@ -227,9 +230,30 @@
   cursor: pointer;
 }
 
+.card {
+  overflow-wrap: anywhere;
+}
+
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #adbea2;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+}
+
 .primaryButton {
   color: #fff;
   background: #6fa72e;
+}
+
+.form .primaryButton {
+  color: #fff;
+  background: #336c43;
 }
 
 .primaryButton:hover:not(:disabled) {
