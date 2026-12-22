@@ -550,10 +550,11 @@ export class InviteAuthService implements InviteAuthOperations {
       (!this.owner || (this.globalAccountMode && scope.tenant_id !== this.owner.tenant_id) || (this.owner.actor_id === scope.actor_id && this.owner.tenant_id === scope.tenant_id));
   }
 
-  private async verifyCurrentPassword(
+  public async verifyCurrentPassword(
     actorId: string,
     currentPassword: string,
   ): Promise<AccountUpdateResult> {
+    await this.ensureInitialized();
     const now = this.now();
     if ((await this.accountStore.countRecentReauthFailures(actorId, new Date(now.getTime() - 15 * 60_000))) >= 5) {
       return { ok: false, reason: "RATE_LIMITED" };

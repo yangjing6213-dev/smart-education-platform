@@ -4,7 +4,7 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import process from "node:process";
 import { DatabaseSync } from "node:sqlite";
-import { GET as getIdentity } from "../[...path]/handler.ts";
+import { apiOrigin, GET as getIdentity } from "../[...path]/handler.ts";
 import { makeHandler } from "./handler.mjs";
 import { ProviderStore } from "./store.mjs";
 
@@ -39,6 +39,7 @@ function privateStore() {
 
 const handle = makeHandler({
   store: privateStore,
+  apiOrigin,
   // Separate permission for paid provider diagnostics. A shared review account
   // receives no access merely by holding an institution administrator role.
   operatorAllowed: (tenant, actor) =>

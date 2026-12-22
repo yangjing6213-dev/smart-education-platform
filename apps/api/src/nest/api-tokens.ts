@@ -210,6 +210,7 @@ export interface InviteAuthOperations {
     currentPassword: string,
     newUsername: string,
   ): Promise<AccountUpdateResult>;
+  verifyCurrentPassword(actorId: string, currentPassword: string): Promise<AccountUpdateResult>;
   changePassword(
     actorId: string,
     currentPassword: string,

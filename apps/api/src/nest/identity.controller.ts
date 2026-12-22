@@ -473,6 +473,39 @@ export class IdentityController {
     return response.status(200).json({ data: { changed: true, reauthentication_required: true }, request_id: requestId });
   }
 
+  // A scoped, single-request password check. It issues no session or reusable authorization.
+  @Post("identity/account/verify-model-access")
+  public async verifyModelAccess(
+    @Body() body: unknown,
+    @Req() request: ApiHttpRequest,
+    @Res() response: ApiHttpResponse,
+  ): Promise<unknown> {
+    const requestId = randomUUID();
+    const access = await authorizeRequest(request, this.getTrustedAuthResult, "memberships:manage");
+    if (!access.ok) return sendError(response, requestId, access);
+    const tenant = request.headers["x-organization-selection"];
+    const allowed = activeMemberships(access.auth).some((membership) =>
+      membership.tenant_id === tenant &&
+      membership.capabilities.includes("memberships:manage") &&
+      membership.capabilities.includes("learning:institution-setting"),
+    );
+    if (!allowed) return sendAccountFailure(response, requestId, "FORBIDDEN_SCOPE");
+    const input = exactObject(body, ["current_password"]);
+    if (!input || typeof input.current_password !== "string" || !input.current_password) {
+      return response.status(400).json({
+        error: { code: "VALIDATION_FAILED", message: "请输入当前账号的登录密码。" },
+        request_id: requestId,
+      });
+    }
+    const actor = access.auth.context.identity.actor_id;
+    const result = await this.inviteAuthService.verifyCurrentPassword(actor, input.current_password);
+    if (!result.ok) return sendAccountFailure(response, requestId, result.reason);
+    return response.status(200).json({
+      data: { verified: true, actor_id: actor, tenant_id: tenant },
+      request_id: requestId,
+    });
+  }
+
   @Post("identity/account/password")
   public async updatePassword(
     @Body() body: unknown,

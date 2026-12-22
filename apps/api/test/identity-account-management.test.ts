@@ -57,6 +57,7 @@ async function withIdentityApp(
       "identity:read",
       "memberships:read",
       "memberships:manage",
+      "learning:institution-setting",
       "care:review",
     ]),
   ]);
@@ -77,11 +78,13 @@ async function call(
   path: string,
   body?: unknown,
   token?: string,
+  organization?: string,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       connection: "close",
+      ...(organization ? { "x-organization-selection": organization } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
     },
@@ -380,5 +383,31 @@ test("teacher start date is validated and only included in the teacher's own acc
     assert.equal((own.body.data as Record<string, unknown>).staff_start_date, "2026-12-11");
     const manager = await call(baseUrl, "GET", "/identity/account", undefined, admin);
     assert.equal((manager.body.data as Record<string, unknown>).staff_start_date, undefined);
+  });
+});
+
+test("HTTP model key reauthentication checks the current administrator, scope and failure limit without changing the session", async () => {
+  await withIdentityApp(async (base) => {
+    const path = "/identity/account/verify-model-access";
+    const admin = await login(base, "admin.demo", INITIAL_PASSWORD);
+    const parent = await login(base, "parent.demo", INITIAL_PASSWORD);
+    const password = { current_password: INITIAL_PASSWORD };
+    const check = (token: string, data: unknown, org = TENANT_ID) =>
+      call(base, "POST", path, data, token, org);
+    assert.equal((await call(base, "POST", path, password)).status, 401);
+    assert.equal((await check(parent, password)).status, 403);
+    assert.equal((await check(admin, password, CAMPUS_ID)).status, 403);
+    assert.equal((await check(admin, { ...password, actor_id: ADMIN_ID })).status, 400);
+    const ok = await check(admin, password);
+    assert.equal(ok.status, 200);
+    assert.deepEqual(ok.body.data, { verified: true, actor_id: ADMIN_ID, tenant_id: TENANT_ID });
+    assert.equal(JSON.stringify(ok.body).includes(INITIAL_PASSWORD), false);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const denied = await check(admin, { current_password: "wrong-synthetic-input" });
+      assert.equal(denied.status, 401);
+      assert.equal((denied.body.error as { code: string }).code, "REAUTH_FAILED");
+    }
+    assert.equal((await check(admin, password)).status, 429);
+    assert.equal((await call(base, "GET", "/identity/account", undefined, admin)).status, 200);
   });
 });

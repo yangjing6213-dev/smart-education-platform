@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import next from "next";
 import { chromium } from "playwright";
+import { catalogue } from "../src/app/api/admin/model-providers/providers.mjs";
 import { ADMIN_NAV_GROUPS, ADMIN_ROUTES } from "../src/app/admin-routes.ts";
 import { websiteRoleFixture } from "../../../tests/e2e/helpers/website-role-fixture.mjs";
 
@@ -62,7 +63,7 @@ test("model providers are available from the accounts and security navigation", 
   assert.ok(ADMIN_NAV_GROUPS.find((group) => group.id === "accounts-security").hrefs.includes(pagePath));
 });
 
-test("model providers keep keys write-only, test only on confirmation, and clear denied views", {
+test("model provider choices and records protect keys, confirm diagnostics, hide on expiry and clear denied views", {
   skip: existsSync(resolve(root, process.env.TASK20_NEXT_DIST_DIR || ".next", "BUILD_ID")) ? false : "requires an admin production build",
   timeout: 90000,
 }, async (t) => {
@@ -81,7 +82,12 @@ test("model providers keep keys write-only, test only on confirmation, and clear
   const calls = [];
   const first = {id:"deepseek",name:"DeepSeek",capabilities:["chat"],enabled:true,hasKey:true,revision:3,chatModel:"mock-chat",imageModel:"",workspaceId:""};
   const second = {id:"bailian",name:"阿里云百炼",capabilities:["chat","image"],enabled:false,hasKey:false,revision:0,chatModel:"",imageModel:"",workspaceId:""};
-  const rows = [first,second];
+  const rows = Object.entries(catalogue).map(([id, entry]) => ({
+    ...second, id, ...entry, updatedAt: null,
+    ...(id === "deepseek" ? { ...first, updatedAt: Date.now() } : {}),
+  }));
+  const exampleKey = randomUUID();
+  let checks = 0;
   await page.route("**/*", async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -91,6 +97,14 @@ test("model providers keep keys write-only, test only on confirmation, and clear
     if (deny) return route.fulfill({status:403,json:{}});
     if (req.method() !== "GET") {
       const body = req.postDataJSON();
+      if (req.method() === "POST" && body.action === "reveal") {
+        checks++;
+        assert.equal(body.id, "deepseek");
+        assert.equal(body.revision, 4);
+        assert.equal(req.url(), origin + "/api/admin/model-providers");
+        if (body.currentPassword !== credentials.password) return route.fulfill({status:422,json:{}});
+        return route.fulfill({json:{data:{apiKey:exampleKey}}});
+      }
       calls.push({method:req.method(),body});
       if (conflict) return route.fulfill({status:409,json:{}});
       if (req.method() === "POST") return route.fulfill({json:{data:{ok:true}}});
@@ -107,12 +121,75 @@ test("model providers keep keys write-only, test only on confirmation, and clear
   assert.equal(session.status(), 200, "the local account must sign in through the admin BFF");
   await page.goto(origin + pagePath);
   assert.equal(new URL(page.url()).pathname, pagePath);
-  await page.getByLabel("对话模型").fill("mock-edited");
+  const menu = page.getByRole("combobox", {name:"对话模型", exact:true});
+  const records = page.getByRole("region", { name:"配置记录" });
+  await page.getByLabel("供应商",{exact:true}).waitFor();
+  assert.equal(await menu.count(), 1);
+  for (const control of [menu,page.getByLabel("供应商",{exact:true})]) {
+    assert.ok(await control.evaluate(el=>{
+      const styles = el.ownerDocument.defaultView.getComputedStyle(el);
+      return styles.appearance !== "none" || styles.backgroundImage !== "none";
+    }),"the dropdown must have a visible indicator");
+  }
+  const reload = page.getByRole("button",{name:"重新读取"});
+  const selectBox = await page.getByLabel("供应商",{exact:true}).boundingBox();
+  assert.ok((await reload.boundingBox()).height <= selectBox.height + 2, "mobile reload must align to the select");
+  assert.equal(await menu.inputValue(), "mock-chat");
+  assert.equal(await records.getByText("mock-chat", {exact:true}).count(),1);
+  assert.equal(await records.getByRole("button",{name:"查看密钥"}).count(),1);
+  assert.equal(await page.getByText(exampleKey).count(),0);
+  for (const row of rows) {
+    await page.getByLabel("供应商",{exact:true}).selectOption(row.id);
+    const options = await menu.locator("option").allTextContents();
+    for (const m of row.models) assert.ok(options.some(option => option.includes(m.id) && option.includes(m.purpose)));
+    await menu.selectOption(row.models[0].id);
+    await page.getByText(row.models[0].purpose, {exact:true}).waitFor();
+    if (row.id !== "deepseek") assert.equal(await menu.locator('option[value="deepseek-v4-pro"]').count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await page.getByLabel("供应商",{exact:true}).selectOption("deepseek");
+  await menu.selectOption("custom");
+  await page.getByRole("textbox", {name:"自定义模型编号",exact:true}).fill("mock-edited");
   await page.getByRole("button",{name:"保存配置"}).click();
   await page.getByText("配置已保存。").waitFor();
   assert.equal(calls[0].body.revision,3);
   assert.equal(Object.hasOwn(calls[0].body,"apiKey"),false);
   assert.equal(calls[0].body.chatModel,"mock-edited");
+  await records.getByText("mock-edited", {exact:true}).waitFor();
+  assert.equal(checks,0);
+  const showKey = records.getByRole("button",{name:"查看密钥"});
+  const password = records.getByLabel("当前账号登录密码");
+  const verify = records.getByRole("button",{name:"验证并显示"});
+  await showKey.click();
+  await password.fill("wrong-example");
+  await verify.click();
+  await records.getByText(/登录密码不正确/).waitFor();
+  assert.equal(await password.inputValue(),"");
+  assert.equal(await page.getByText(exampleKey).count(),0);
+  await password.fill(credentials.password);
+  await verify.click();
+  const visible = records.getByText(exampleKey, {exact:true});
+  await visible.waitFor();
+  assert.equal(checks,2);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await records.getByRole("button",{name:"隐藏密钥"}).click();
+  await visible.waitFor({state:"detached"});
+  await page.setViewportSize({width:1280,height:800});
+  await page.clock.install();
+  await showKey.click();
+  await password.fill(credentials.password);
+  await verify.click();
+  await visible.waitFor();
+  await page.clock.fastForward(21000);
+  await visible.waitFor({state:"detached",timeout:3000});
+  await showKey.click();
+  await password.fill(credentials.password);
+  await verify.click();
+  await visible.waitFor();
+  await page.getByLabel("供应商",{exact:true}).selectOption("bailian");
+  await visible.waitFor({state:"detached"});
+  await page.getByLabel("供应商",{exact:true}).selectOption("deepseek");
+  await page.setViewportSize({width:320,height:768});
   const chat = page.getByRole("button",{name:"测试对话"});
   page.once("dialog", d=>d.dismiss());
   await chat.click();
@@ -132,7 +209,7 @@ test("model providers keep keys write-only, test only on confirmation, and clear
   await page.getByLabel("北京地域 Workspace ID").fill("invalid.domain");
   assert.equal(await page.getByLabel("北京地域 Workspace ID").evaluate(el=>el.checkValidity()),false);
   await page.getByLabel("北京地域 Workspace ID").fill("ws-test");
-  await page.getByLabel("对话模型").fill("example-chat");
+  await menu.selectOption("qwen-plus");
   await page.getByLabel("图片模型").fill("example-image");
   await page.getByLabel("API 密钥",{exact:true}).fill("synthetic-only-fixture");
   assert.equal(await page.getByRole("button",{name:"测试图片"}).isDisabled(),true);
@@ -141,10 +218,12 @@ test("model providers keep keys write-only, test only on confirmation, and clear
   await page.getByText(/配置已变更/).waitFor();
   assert.equal(await page.getByLabel("API 密钥",{exact:true}).inputValue(),"");
   assert.equal(calls.at(-1).body.workspaceId,"ws-test");
+  assert.equal(calls.at(-1).body.chatModel,"qwen-plus");
   assert.equal(calls.at(-1).body.apiKey,"synthetic-only-fixture");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   deny=true;
   await page.getByRole("button",{name:"重新读取"}).click();
   await page.getByText(/没有管理模型供应商的权限/).waitFor();
   assert.equal(await page.getByLabel("API 密钥",{exact:true}).count(),0);
+  assert.equal(await records.count(),0);
 });

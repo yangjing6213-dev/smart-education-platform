@@ -1,8 +1,57 @@
 /* global AbortSignal, TextDecoder */
 export const catalogue = {
-  deepseek: { name: "DeepSeek", capabilities: ["chat"] },
-  bailian: { name: "阿里云百炼（北京）", capabilities: ["chat", "image"] },
-  ark: { name: "火山方舟（北京）", capabilities: ["chat", "image"] },
+  deepseek: {
+    name: "DeepSeek", capabilities: ["chat"],
+    models: [
+      { id: "deepseek-v4-pro", purpose: "复杂推理与多步骤分析" },
+      { id: "deepseek-flash", purpose: "快速问答与短文摘要" },
+    ],
+  },
+  bailian: {
+    name: "阿里云百炼（北京）", capabilities: ["chat", "image"],
+    models: [
+      { id: "qwen-plus", purpose: "通用问答与文稿整理" },
+      { id: "qwen-flash", purpose: "快速分类与信息提取" },
+      { id: "qwen3.5-plus", purpose: "长文理解与综合分析" },
+    ],
+  },
+  ark: {
+    name: "火山方舟（北京）", capabilities: ["chat", "image"],
+    models: [
+      { id: "doubao-seed-2-1-lite-260915", purpose: "日常对话与要点归纳" },
+      { id: "doubao-seed-2-1-pro-260915", purpose: "复杂问题分析与推理" },
+    ],
+  },
+  zhipu: {
+    name: "智谱 GLM", capabilities: ["chat"],
+    models: [
+      { id: "glm-5.1", purpose: "多步骤分析与任务规划" },
+      { id: "glm-4.7-flash", purpose: "轻量问答与文本整理" },
+    ],
+  },
+  tokenhub: {
+    name: "腾讯云 TokenHub", capabilities: ["chat"],
+    models: [
+      { id: "hy4", purpose: "复杂阅读与多步推理" },
+      { id: "hy4-flash", purpose: "快速问答与内容提炼" },
+      { id: "hy3", purpose: "通用对话与归纳分析" },
+    ],
+  },
+  siliconflow: {
+    name: "硅基流动", capabilities: ["chat"],
+    models: [
+      { id: "Qwen/Qwen3-32B", purpose: "中文问答与推理" },
+      { id: "Qwen/Qwen3.8-27B", purpose: "长文档理解与摘要" },
+    ],
+  },
+};
+
+// Only this fixed, server-side mapping may determine the destination of a key.
+const chatEndpoints = {
+  deepseek: "https://api.deepseek.com/chat/completions",
+  zhipu: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+  tokenhub: "https://tokenhub.tencentmaas.com/v1/chat/completions",
+  siliconflow: "https://api.siliconflow.cn/v1/chat/completions",
 };
 
 export class ProviderError extends Error {
@@ -26,10 +75,12 @@ export function validate(value) {
     !Number.isSafeInteger(value.revision) ||
     value.revision < 0 ||
     typeof value.enabled !== "boolean" ||
-    ![value.chatModel, value.imageModel].every(
-      (v) => typeof v === "string" && (v === "" || model.test(v)),
-    ) ||
-    (value.id === "deepseek" && value.imageModel) ||
+    typeof value.chatModel !== "string" ||
+    value.chatModel.length > 128 ||
+    (value.chatModel && !(value.id === "siliconflow" ? value.chatModel.split("/") : [value.chatModel])
+      .every(part => model.test(part))) ||
+    typeof value.imageModel !== "string" ||
+    (value.imageModel && (!model.test(value.imageModel) || !catalogue[value.id].capabilities.includes("image"))) ||
     (value.enabled && !value.chatModel && !value.imageModel) ||
     (value.apiKey !== undefined &&
       (typeof value.apiKey !== "string" || !/^[!-~]{8,512}$/.test(value.apiKey)))
@@ -68,16 +119,22 @@ export async function probe(config, capability, key, transport) {
       "https://ark.cn-beijing.volces.com/api/v3/" +
       (chat ? "chat/completions" : "images/generations");
   } else {
-    endpoint = "https://api.deepseek.com/chat/completions";
+    endpoint = chatEndpoints[config.id];
+    if (!endpoint) throw new ProviderError(400);
   }
-  if (chat)
+  if (chat) {
     body = {
       model,
       messages: [{ role: "user", content: chatPrompt }],
       max_tokens: 64,
       stream: false,
     };
-  else if (config.id === "bailian")
+    // A reasoning trace can consume the entire budget before the short diagnostic answer.
+    if (catalogue[config.id].models.some(item => item.id === model)) {
+      if (config.id === "bailian" || config.id === "siliconflow") body.enable_thinking = false;
+      else body.thinking = { type: "disabled" };
+    }
+  } else if (config.id === "bailian")
     body = {
       model,
       input: { messages: [{ role: "user", content: [{ text: imagePrompt }] }] },

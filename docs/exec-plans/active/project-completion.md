@@ -1,3 +1,33 @@
+### TX-MODELS · 管理网站模型选择和配置记录
+
+基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21。按负责人本轮要求扩充模型供应商、联动用途及显示配置记录，核对 AI 原方案与实际用途。只做本地实现和模拟验证，不接触生产凭据、真实账号和儿童资料，不调用计费接口，不推送部署。既有 .gitignore 差异不动。
+
+1. 用合成账号、内存配置库、模拟供应商验证选择、原配置兼容、跨机构拒绝和敏感操作。
+2. 沿用机构授权、操作员名单、加密存储和原密码复核。列表每家一条当前配置，查看单条需本人密码，每次限时显示。仅写不含密钥的操作记录。无需变更数据库结构、外部权限、依赖或小程序。
+3. 验证接口、管理端构建、桌面及手机宽度浏览器交互，核对 Git 写集。有问题仅回退本批改动。隔离测试输出留在忽略的构建目录。
+
+CREATE apps/admin-web/src/app/admin/model-providers/provider-records.tsx
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/admin-web/src/app/admin/model-providers/provider-panel.tsx
+MODIFY apps/admin-web/src/app/admin/model-providers/providers.module.css
+MODIFY apps/admin-web/src/app/api/admin/model-providers/handler.mjs
+MODIFY apps/admin-web/src/app/api/admin/model-providers/providers.mjs
+MODIFY apps/admin-web/src/app/api/admin/model-providers/route.js
+MODIFY apps/admin-web/src/app/api/admin/model-providers/store.mjs
+MODIFY apps/admin-web/test/model-providers-server.test.mjs
+MODIFY apps/admin-web/test/model-providers-ui.test.mjs
+MODIFY apps/api/src/nest/api-tokens.ts
+MODIFY apps/api/src/nest/identity.controller.ts
+MODIFY apps/api/src/nest/invite-auth.service.ts
+MODIFY apps/api/test/identity-account-management.test.ts
+
+本地复核结果　PASS（2026-12-22）。新增用例先复现旧版缺少模型菜单、验证接口和记录功能。六家供应商共 14 个预设，保留自定义编号和原有图片测试。当前模型仅用于显式连接测试，学习练习仍为 FIXED_LOCAL。按产品规格 docs/ai/AI_LEARNING_ASSISTANT_PRODUCT_SPEC.md 第 5、7 节区分原方案与现有功能。
+
+- TypeScript 编译 API，Node 运行 identity-account-management 9 项。管理端 identity-account-proxy、learning-institution-setting-proxy、model-providers-server 共 19 项。model-providers-ui 2 项，next-admin-shell-browser 的导航、权限、账号、登录跳转及现有路由共 12 项。合计 42 项通过，另用本地 Nest HTTP、模型处理器和内存 SQLite 串联登录、保存、错密、查看、重读及注销拒绝。
+- 改动脚本 ESLint、Next build --webpack 和 Git 差异检查通过。修正通用表单样式覆盖下拉箭头与窄屏按钮拉伸，验证 320、390 和桌面宽度。检查普通读取隐藏密钥、验证后仅显示一条、20 秒隐藏、更换供应商隐藏、密码失败限流、版本冲突、跨机构及无授权拒绝。预览在 apps/admin-web/.next/model-config-preview.png 和 model-key-preview.png，均为模拟数据。
+- 只做本地检查点。未读取真实凭据，未验证真实模型额度、供应商响应或线上部署。配置目录按公开资料预置，实际开通范围取决于供应商账号。
+
 ### TX-FIX31 · 追加复测及修复机构旧登录的时钟偏差
 
 本轮发布复核发现停用恢复后旧登录可切回的偶发现象。隔离 HTTP 测试将应用时间调慢 30 秒后复现。沿用负责人已确定的规则，已选其他机构继续可用，切回恢复机构须重新登录。基线 58298d51644d183a79c4c107e86b048ea9830a19，本地检查点 6b266f90db1ed41bd682337c55940552631b726d 尚未推送，累计写集 SHA-256 64ed5bd55ca7b9b5225413893ccf0c38768a6a6a2812ae84072198af12bf05f8。

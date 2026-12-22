@@ -32,7 +32,9 @@ export class ProviderStore {
   list(tenant) {
     const rows = this.db
       .prepare(
-        "SELECT id,chatModel,imageModel,workspaceId,enabled,revision,credential IS NOT NULL AS hasKey FROM provider_config WHERE tenant=?",
+        `SELECT id,chatModel,imageModel,workspaceId,enabled,revision,credential IS NOT NULL AS hasKey,
+         (SELECT MAX(at) FROM provider_events e WHERE e.tenant=c.tenant AND e.id=c.id AND e.action='save') AS updatedAt
+         FROM provider_config c WHERE tenant=?`,
       )
       .all(tenant);
     return Object.entries(catalogue).map(([id, meta]) => {
@@ -46,6 +48,7 @@ export class ProviderStore {
         enabled: !!row?.enabled,
         revision: row?.revision ?? 0,
         hasKey: !!row?.hasKey,
+        updatedAt: row?.updatedAt ?? null,
       };
     });
   }
@@ -88,6 +91,44 @@ export class ProviderStore {
     });
   }
 
+  #decrypt(tenant, id, credential) {
+    const sealed = Buffer.from(credential, "base64");
+    const cipher = createDecipheriv("aes-256-gcm", this.key, sealed.subarray(0, 12));
+    cipher.setAAD(Buffer.from(tenant + "/" + id));
+    cipher.setAuthTag(sealed.subarray(12, 28));
+    return Buffer.concat([cipher.update(sealed.subarray(28)), cipher.final()]).toString("utf8");
+  }
+
+  reserveReveal(tenant, actor, id, revision) {
+    this.#transaction(() => {
+      const current = this.db.prepare(
+        "SELECT 1 FROM provider_config WHERE tenant=? AND id=? AND revision=? AND credential IS NOT NULL",
+      ).get(tenant, id, revision);
+      if (!current) throw new ProviderError(409);
+      // Reserve before the async password check, including concurrent or failed requests.
+      const now = Date.now();
+      const recent = this.db.prepare(
+        "SELECT COUNT(*) AS total FROM provider_events WHERE tenant=? AND actor=? AND action='verify' AND at>?",
+      ).get(tenant, actor, now - 60000);
+      if (recent.total >= 5) throw new ProviderError(429);
+      this.db.prepare("INSERT INTO provider_events VALUES (?,?,?,?,?,?)")
+        .run(tenant, actor, id, "verify", now, revision);
+    });
+  }
+
+  reveal(tenant, actor, id, revision) {
+    return this.#transaction(() => {
+      const row = this.db.prepare(
+        "SELECT credential FROM provider_config WHERE tenant=? AND id=? AND revision=?",
+      ).get(tenant, id, revision);
+      if (!row?.credential) throw new ProviderError(409);
+      const key = this.#decrypt(tenant, id, row.credential);
+      this.db.prepare("INSERT INTO provider_events VALUES (?,?,?,?,?,?)")
+        .run(tenant, actor, id, "reveal", Date.now(), revision);
+      return key;
+    });
+  }
+
   reserveProbe(tenant, actor, id, capability, revision) {
     return this.#transaction(() => {
       const row = this.db
@@ -106,13 +147,7 @@ export class ProviderStore {
         )
         .get(tenant, id, now - 86400000);
       if (recent.total >= 10 || recent.last > now - 60000) throw new ProviderError(429);
-      const sealed = Buffer.from(row.credential, "base64");
-      const cipher = createDecipheriv("aes-256-gcm", this.key, sealed.subarray(0, 12));
-      cipher.setAAD(Buffer.from(tenant + "/" + id));
-      cipher.setAuthTag(sealed.subarray(12, 28));
-      const key = Buffer.concat([cipher.update(sealed.subarray(28)), cipher.final()]).toString(
-        "utf8",
-      );
+      const key = this.#decrypt(tenant, id, row.credential);
       this.db
         .prepare("INSERT INTO provider_events VALUES (?,?,?,?,?,?)")
         .run(tenant, actor, id, "probe", now, revision);
