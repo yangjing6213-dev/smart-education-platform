@@ -119,7 +119,7 @@ async function mount({ unavailable = false, cancel = false, size = pngBytes.leng
   });
   function render() {
     cursor = 0;
-    tree = module.exports.CommunityPanel({ admin: true });
+    tree = module.exports.CommunityPanel();
     for (const effect of effects.splice(0)) effect();
   }
   function nodes(node) {

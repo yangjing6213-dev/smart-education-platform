@@ -677,7 +677,6 @@ export default function ParentHomePage() {
         健康消息
       </Button>
       </>}
-      <Button className="parent-button parent-button-secondary" onClick={() => void Taro.navigateTo({ url: "/pages/parent/reviews/index" })}>我的评价</Button>
       {displayName ? (
         <Button className="parent-button parent-button-secondary" onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>
           使用指导

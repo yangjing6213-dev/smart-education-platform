@@ -1,3 +1,43 @@
+### TX-RETIRE31 · 移除家长自助评价
+
+负责人根据微信审核反馈要求同步移除网站与小程序家长的「我的评价」。本次以 a8f4723caad9910bfd823553faed94910e8341ca 为基线，写集 SHA-256 为 bee67b5270236d971336cc232b1e567c8b9067830e2f330002bae0b75ed1a524。
+
+1. 移除家长入口、使用指导和自助评价界面。旧网址回到家长首页，小程序取消该页面。网关转发与现有数据结构沿用，停用家长评价的读取、提交、修改和撤回接口。
+2. 用隔离资料验证旧入口与旧客户端请求，管理员继续处理历史评价并可撤下公开展示。原有成长轨迹保留。复测两个端的导航、角色边界、网站浏览流程与小程序构建。
+3. 核对构建与测试回执。沿用实际功能填写版本变更，发布按已有授权和平台审核流程执行。证据在 artifacts/tx-retire31/。
+
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/api/src/nest/website-community.module.ts
+MODIFY apps/api/test/website-community.test.ts
+MODIFY apps/api/test/website-community.integration.test.ts
+MODIFY apps/mini-program-taro/src/app.config.ts
+MODIFY apps/mini-program-taro/src/community/panel.tsx
+MODIFY apps/mini-program-taro/src/pages/admin/community/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/home/index.tsx
+MODIFY apps/mini-program-taro/test/community-photo-picker.test.mjs
+MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+MODIFY apps/user-web/src/app/web/community-panel.tsx
+MODIFY apps/user-web/src/app/web/parent/home/family-services.tsx
+MODIFY apps/user-web/src/app/web/parent/reviews/page.page.tsx
+MODIFY apps/user-web/src/app/web/visitor/site-header.tsx
+MODIFY apps/user-web/src/local-synthetic/invite-session.test.ts
+MODIFY apps/user-web/test/website-community-proxy.test.mjs
+MODIFY packages/brand-assets/website-community-proxy.ts
+MODIFY packages/brand-assets/web-interface.css
+MODIFY packages/contracts/src/mini-usage-guide.ts
+MODIFY packages/contracts/src/website-community.ts
+MODIFY packages/contracts/src/website-role.ts
+MODIFY packages/contracts/src/website-usage-guide.ts
+MODIFY packages/contracts/test/website-community.test.ts
+MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
+MODIFY tests/e2e/website-community.spec.mjs
+MODIFY docs/user-guides/website.md
+MODIFY docs/user-guides/mini-program.md
+DELETE apps/mini-program-taro/src/pages/parent/reviews/index.config.ts
+DELETE apps/mini-program-taro/src/pages/parent/reviews/index.tsx
+DELETE apps/user-web/src/app/web/parent/reviews/review-panel.tsx
+
 ### TX-PRIVATE31 · 小程序班级笔记单向发布
 
 负责人确认个人主体继续使用，保留老师发布、家长阅读与独立家长评价，仅取消小程序今日成长轨迹的分享和互动。基线 61325350370d5fd982237e6fb683004bc12b12bd，写集 SHA-256 403544b7db65effe2a05347cf27b326abd660a05acf54e4c0cb97058a1f241af。本轮小程序在独立工作树实施。网站与服务端继续提供原功能。既有数据不变，不开新服务、不改数据库和网关。

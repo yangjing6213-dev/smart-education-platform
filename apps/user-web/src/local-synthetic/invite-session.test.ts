@@ -40,7 +40,6 @@ test("invite login sends credentials only to its same-origin cookie proxy and ex
   ]);
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
-    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -80,7 +79,6 @@ test("inactive or split membership grants never unlock a service", async () => {
       ],
       expectedStatus: "READY",
       expectedServices: [
-        { href: "/web/parent/reviews", label: "我的评价" },
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
         { href: "/web/parent/fees", label: "费用与流水" },
@@ -111,7 +109,6 @@ test("an active binding:read membership receives parent read-only destinations",
 
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
-    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -127,7 +124,6 @@ test("an active binding:read membership receives the monthly summary invitation 
   await client.restore();
 
   assert.deepEqual(client.snapshot.services, [
-    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -145,7 +141,6 @@ test("an active binding:read membership receives the parent fees invitation dest
 
   assert.equal(client.snapshot.status, "READY");
   assert.deepEqual(client.snapshot.services, [
-    { href: "/web/parent/reviews", label: "我的评价" },
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
     { href: "/web/parent/fees", label: "费用与流水" },
@@ -183,7 +178,6 @@ test("a binding destination requires apply and read capabilities in one active m
     await client.restore();
     if (memberships.length === 1 && memberships[0]?.capabilities.length === 2) {
       assert.deepEqual(client.snapshot.services, [
-        { href: "/web/parent/reviews", label: "我的评价" },
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
         { href: "/web/parent/fees", label: "费用与流水" },

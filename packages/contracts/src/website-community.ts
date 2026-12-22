@@ -8,12 +8,6 @@ export interface TeacherInput {
   status: TeacherStatus;
   version: number;
 }
-export interface ParentReviewInput {
-  body: string;
-  rating: number;
-  consent: true;
-  version: number;
-}
 export interface ReviewDecision {
   status: "APPROVED" | "REJECTED";
   featured: boolean;
@@ -106,21 +100,6 @@ export function parseTeacherInput(v: unknown): TeacherInput | undefined {
     version: v.version,
   };
 }
-export function parseParentReviewInput(v: unknown): ParentReviewInput | undefined {
-  if (
-    !communityRecord(v) ||
-    !exact(v, ["body", "rating", "consent", "version"]) ||
-    !text(v.body, 600) ||
-    /(?:https?:|www\.|@|(?:\d[ -]?){7,})/iu.test(v.body) ||
-    !Number.isInteger(v.rating) ||
-    Number(v.rating) < 1 ||
-    Number(v.rating) > 5 ||
-    v.consent !== true ||
-    !version(v.version)
-  )
-    return;
-  return { body: v.body, rating: Number(v.rating), consent: true, version: v.version };
-}
 export function parseReviewDecision(v: unknown): ReviewDecision | undefined {
   if (
     !communityRecord(v) ||
@@ -169,15 +148,15 @@ export function publicReview(v: Record<string, unknown>): ParentReviewCard | und
 export function parseCommunityPayload(v: unknown, kind: "public"): PublicCommunity | undefined;
 export function parseCommunityPayload(
   v: unknown,
-  kind: "parent" | "admin",
+  kind: "admin",
 ): ManagedCommunity | undefined;
 export function parseCommunityPayload(
   v: unknown,
-  kind: "public" | "parent" | "admin",
+  kind: "public" | "admin",
 ): PublicCommunity | ManagedCommunity | undefined;
 export function parseCommunityPayload(
   v: unknown,
-  kind: "public" | "parent" | "admin",
+  kind: "public" | "admin",
 ): PublicCommunity | ManagedCommunity | undefined {
   if (
     !communityRecord(v) ||
@@ -221,7 +200,6 @@ export function parseCommunityPayload(
   }
   for (const row of v.teachers) {
     if (
-      kind === "parent" ||
       !communityRecord(row) ||
       !communityUuid(row.id) ||
       !communityUuid(row.campus_id)

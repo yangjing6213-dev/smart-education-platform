@@ -27,22 +27,20 @@ function visiblePage() {
   const pages = Taro.getCurrentPages();
   return pages[pages.length - 1];
 }
-export function CommunityPanel({ admin = false }: { admin?: boolean }) {
+const base = "/admin/community";
+
+export function CommunityPanel() {
   const inviteSession = useOrganizationPageSession();
   const [data, setData] = useState<ManagedCommunity | null>(null),
     [message, setMessage] = useState("正在读取…"),
     [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(true);
   const [campus, setCampus] = useState(""),
-    [mode, setMode] = useState<"teachers" | "reviews" | "overview">(admin ? "overview" : "reviews");
+    [mode, setMode] = useState<"teachers" | "reviews" | "overview">("overview");
   const [teacher, setTeacher] = useState<ManagedTeacher | null>(null),
     [fields, setFields] = useState(blank),
     [published, setPublished] = useState(false);
-  const [review, setReview] = useState<ManagedReview | null>(null),
-    [body, setBody] = useState(""),
-    [rating, setRating] = useState(5),
-    [consent, setConsent] = useState(false),
-    [note, setNote] = useState("");
+  const [note, setNote] = useState("");
   const mounted = useRef(false),
     loading = useRef(false),
     shown = useRef(false);
@@ -50,7 +48,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     photoSelection = useRef<PhotoSelection | null>(null),
     visibleCampus = useRef(campus);
   visibleCampus.current = campus;
-  const base = admin ? "/admin/community" : "/parent/community";
   function ownsPhoto(selection: PhotoSelection) {
     const session = inviteSession.snapshot;
     return mounted.current && photoSelection.current === selection &&
@@ -72,13 +69,13 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     try {
       const identity = await inviteSession.restore();
       if (!mounted.current) return;
-      if (!hasRoleAccess(identity, admin ? "ADMIN" : "PARENT")) {
+      if (!hasRoleAccess(identity, "ADMIN")) {
         setData(null);
         void Taro.redirectTo({ url: "/pages/auth/login/index" });
         return;
       }
       const result = await inviteSession.getAuthenticated(base),
-        projected = parseCommunityPayload(result, admin ? "admin" : "parent");
+        projected = parseCommunityPayload(result, "admin");
       if (!projected) throw new Error("资料响应不正确。");
       if (mounted.current && identity === inviteSession.snapshot) {
         setData(projected);
@@ -162,23 +159,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
       setPublished(false);
     }
   }
-  async function saveReview() {
-    const prior = review ?? data?.reviews.find((r) => r.campus_id === campus),
-      id = prior?.id ?? (await communityId());
-    if (
-      await action("/reviews/" + id, {
-        body: body.trim().normalize("NFC"),
-        rating,
-        consent,
-        version: prior?.version ?? 0,
-        campus_id: prior?.campus_id ?? campus,
-      })
-    ) {
-      setReview(null);
-      setBody("");
-      setConsent(false);
-    }
-  }
   async function upload(row: ManagedTeacher) {
     if (busy || photoSelection.current) return;
     const session = inviteSession.snapshot, page = visiblePage();
@@ -257,14 +237,14 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
     : !campus ? "暂无可管理校区"
     : pending.length ? pending.length + " 条家长评价待审核" : "本校区暂无待审核的家长评价";
   return (
-    <View className={admin && mode !== "overview" ? "community-mini campus-form-open" : "community-mini"}>
+    <View className={mode !== "overview" ? "community-mini campus-form-open" : "community-mini"}>
       <View className="mini-home-header mini-home-brand-header">
         {inviteSession.brand?.logo ?
           <Image className="campus-brand" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> :
           <Text>{inviteSession.brand?.name}</Text>}
         <Button className="mini-home-return" onClick={() => void Taro.redirectTo({ url: inviteSession.publicHome })}>返回首页</Button>
       </View>
-      {admin && inviteSession.organization?.license?.status === "ACTIVE" &&
+      {inviteSession.organization?.license?.status === "ACTIVE" &&
         typeof inviteSession.organization.license.remainingDays === "number" && inviteSession.organization.license.remainingDays <= 30 &&
         <Text>授权还剩 {inviteSession.organization.license.remainingDays} 天，请及时续期。</Text>}
       {data && data.campuses.length > 1 ? (
@@ -275,15 +255,12 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
               0,
               data.campuses.findIndex((c) => c.id === campus),
             )}
-            disabled={busy || !!teacher || !!review}
+            disabled={busy || !!teacher}
             onChange={(e) => {
               setCampus(data.campuses[Number(e.detail.value)]?.id ?? "");
               setFields(blank);
               setPublished(false);
               setNote("");
-              setBody("");
-              setConsent(false);
-              setRating(5);
             }}
           >
             <View className="mini-field">
@@ -291,18 +268,16 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
             </View>
           </Picker>
       ) : null}
-      {admin && data && <MiniPeopleSearch role="ADMIN" />}
-      {admin ? (
-        <View className="campus-today">
+      {data && <MiniPeopleSearch role="ADMIN" />}
+      <View className="campus-today">
           <View>
             <Text className="campus-name">{data?.campuses.find(c => c.id === campus)?.name ?? inviteSession.organization?.selected?.name}</Text>
             <Text className="mini-title">校区管理工作台</Text>
             <Text className="campus-summary" aria-live="polite">{reviewSummary}</Text>
           </View>
           {inviteSession.brand?.original && <Image className="campus-scene" src={adminScene} mode="aspectFit" aria-hidden/>}
-        </View>
-      ) : <Text className="mini-title">我的评价</Text>}
-      {admin && <View className="campus-shortcuts">
+      </View>
+      <View className="campus-shortcuts">
         <Button className="mini-primary" disabled={busy || !data || !campus} onClick={() => setMode("reviews")}>家长评价审核</Button>
         <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/classes/index"})}>班级清单</Button>
         <Button disabled={busy || !data || !campus} onClick={() => {
@@ -312,16 +287,16 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
             void Taro.navigateTo({ url: "/trail/index" });
           } catch { setMessage("未能选择校区，请重试。"); }
         }}>今日成长轨迹</Button>
-      </View>}
+      </View>
       {message && <Text className="mini-status" aria-live="polite">{message}</Text>}
       <View className="campus-tools">
-        {admin && data && <Button size="mini" disabled={busy || !campus} onClick={() => setMode("teachers")}>教师团队</Button>}
-        {admin && mode !== "overview" && <Button size="mini" disabled={busy} onClick={() => setMode("overview")}>收起</Button>}
+        {data && <Button size="mini" disabled={busy || !campus} onClick={() => setMode("teachers")}>教师团队</Button>}
+        {mode !== "overview" && <Button size="mini" disabled={busy} onClick={() => setMode("overview")}>收起</Button>}
         <Button className="mini-refresh-button" size="mini" disabled={busy || reading} onClick={() => void load()}>重新读取</Button>
       </View>
       {!data || mode === "overview" || !campus ? null : (
         <>
-          {admin && mode === "teachers" ? (
+          {mode === "teachers" ? (
             <>
               <Text className="mini-section-title">
                 {teacher ? "编辑老师资料" : "新增老师资料"}
@@ -399,80 +374,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
                 </View>
               ))}
             </>
-          ) : !admin ? (
-            <>
-              <Text className="mini-section-title">分享你的评价</Text>
-              <Text>
-                请勿填写孩子姓名、联系方式等私人信息。审核后以“家长”匿名展示，也可随时撤回。
-              </Text>
-              <Textarea
-                className="mini-field mini-textarea"
-                ariaLabel="评价内容"
-                maxlength={600}
-                value={body}
-                disabled={busy}
-                onInput={(e) => setBody(e.detail.value)}
-                placeholder="填写你的真实体验"
-              />
-              <Picker
-                mode="selector"
-                range={["1 分", "2 分", "3 分", "4 分", "5 分"]}
-                value={rating - 1}
-                disabled={busy}
-                onChange={(e) => setRating(Number(e.detail.value) + 1)}
-              >
-                <View className="mini-field">评分：{rating} 分 ▼</View>
-              </Picker>
-              <View className="mini-switch">
-                <Switch
-                  checked={consent}
-                  color="#1c7039"
-                  disabled={busy}
-                  onChange={(e) => setConsent(e.detail.value)}
-                />
-                <Text>我同意将本条评价交由机构审核，并在审核通过后匿名公开展示。</Text>
-              </View>
-              <Button
-                className="mini-primary"
-                disabled={busy || !campus || !body.trim() || !consent}
-                onClick={() => void saveReview().catch((e) => setMessage(e.message))}
-              >
-                提交评价
-              </Button>
-              {campusReviews.map((row) => (
-                <View className="mini-community-row" key={row.id}>
-                  <Text>{row.body}</Text>
-                  <Text>
-                    {row.rating} 分 · {labels[row.status]}
-                    {row.featured ? " · 首页展示中" : ""}
-                  </Text>
-                  {row.review_note ? <Text>审核说明：{row.review_note}</Text> : null}
-                  <Button
-                    disabled={busy}
-                    onClick={() => {
-                      setReview(row);
-                      setCampus(row.campus_id);
-                      setBody(row.body);
-                      setRating(row.rating);
-                      setConsent(false);
-                    }}
-                  >
-                    修改评价
-                  </Button>
-                  {row.status !== "WITHDRAWN" ? (
-                    <Button className="mini-danger"
-                      disabled={busy}
-                      onClick={() =>
-                        void action("/reviews/" + row.id + "/withdraw", { version: row.version })
-                      }
-                    >
-                      撤回评价
-                    </Button>
-                  ) : null}
-                </View>
-              ))}
-              {!campusReviews.length ? <Text>你还没有提交评价。</Text> : null}
-            </>
           ) : (
             <>
               <Text>通过审核和是否在首页展示可以分别决定，不能改写家长原文。</Text>
@@ -517,11 +418,10 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           )}
         </>
       )}
-      {admin && <>
         <Text id="campus-menu" className="mini-section-title">常用工作</Text>
         <View className="campus-shortcuts">
           <Button onClick={() => void Taro.navigateTo({ url: "/pages/admin/campus-people/index" })}>校区名单与账号管理</Button>
-          {admin && data ? <>
+          {data ? <>
           <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/operations/index"})}>管理与复核</Button>
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button>
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/staff-credentials/index"})}>资格证管理</Button>
@@ -531,11 +431,7 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
           <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>授权码管理</Button>
         </View>
-      </>}
-      {admin ? (
-        <Button onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>
-      ) : null}
-      {admin ? <>
+      <Button onClick={() => void Taro.navigateTo({ url: "/pages/usage-guide/index" })}>使用指导</Button>
         <View className="mini-dock-space"/>
         <View className="mini-dock">
           <Button className="dock-active" onClick={()=>void Taro.pageScrollTo({scrollTop:0,duration:0})}><View aria-hidden className="mini-glyph glyph-home"/>工作台</Button>
@@ -543,7 +439,6 @@ export function CommunityPanel({ admin = false }: { admin?: boolean }) {
           <Button onClick={()=>void Taro.pageScrollTo({selector:"#campus-menu",duration:0})}><View aria-hidden className="mini-glyph glyph-more"/>全部</Button>
           <Button ariaLabel="我的账号" onClick={()=>void Taro.navigateTo({url:"/pages/account/index"})}><View aria-hidden className="mini-glyph glyph-user"/>我的</Button>
         </View>
-      </> : <Button onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>我的账号</Button>}
     </View>
   );
 }

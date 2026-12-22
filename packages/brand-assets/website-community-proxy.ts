@@ -92,14 +92,13 @@ export async function forwardWebsiteCommunity(
   options: Options,
   admin = false,
 ): Promise<Response | undefined> {
+  if (!admin && path[0] === "parent" && path[1] === "community") return failure(404);
   const kind =
     admin && path[0] === "community"
       ? "admin"
       : !admin && path[0] === "public" && path[1] === "community"
         ? "public"
-        : !admin && path[0] === "parent" && path[1] === "community"
-          ? "parent"
-          : undefined;
+        : undefined;
   if (!kind) return;
   const tail = path.slice(admin ? 1 : 2),
     method = request.method.toUpperCase(),
@@ -109,17 +108,10 @@ export async function forwardWebsiteCommunity(
   const list = !tail.length && method === "GET";
   const write =
     method === "POST" &&
-    kind !== "public" &&
-    ((tail.length === 2 && ["teachers", "reviews"].includes(tail[0] ?? "") && communityUuid(id)) ||
-      (photo && kind === "admin") ||
-      (kind === "parent" &&
-        tail.length === 3 &&
-        tail[0] === "reviews" &&
-        communityUuid(id) &&
-        tail[2] === "withdraw"));
-  if (!list && !(photo && method === "GET" && kind !== "parent") && !write) return failure(404);
+    kind === "admin" &&
+    (photo || (tail.length === 2 && ["teachers", "reviews"].includes(tail[0] ?? "") && communityUuid(id)));
+  if (!list && !(photo && method === "GET") && !write) return failure(404);
   if (
-    (kind === "parent" && tail[0] === "teachers") ||
     u.search ||
     u.hash ||
     [
@@ -141,7 +133,7 @@ export async function forwardWebsiteCommunity(
       ? undefined
       : readWebsiteSession(
           request.headers.get("cookie"),
-          admin ? "student_care_admin_session" : "student_care_local_session",
+          "student_care_admin_session",
         )?.token;
   const headers = new Headers(),
     responseHeaders = new Headers();

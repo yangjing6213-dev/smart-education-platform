@@ -42,7 +42,7 @@ test("monthly route preserves every existing route and provides a permission-gat
   const config = fs.readFileSync(new URL("../src/app.config.ts", import.meta.url), "utf8");
   const paths = [...config.matchAll(/"(pages\/[^"]+)"/gu)].map((match) => match[1]);
   const previous = [
-    "admin/community", "admin/campus-people", "admin/classes", "staff/students", "staff/arrivals", "parent/reviews", "visitor/teachers", "visitor/contact",
+    "admin/community", "admin/campus-people", "admin/classes", "staff/students", "staff/arrivals", "visitor/teachers", "visitor/contact",
     "visitor/home",
     "visitor/meals",
     "visitor/institution",
@@ -543,4 +543,15 @@ test("custom class month needs a note, reopens it for editing", async () => {
   assert.match(page.text(),/模拟班级已完成整理/u);
   page.click("编辑草稿");
   assert.equal(page.nodes().find(node=>node.type==="Textarea").props.value,note);
+});
+
+test("parent home, app routes and usage guide omit the retired review entry", () => {
+  for (const relative of [
+    "../src/app.config.ts",
+    "../src/pages/parent/home/index.tsx",
+    "../../../packages/contracts/src/mini-usage-guide.ts",
+  ]) {
+    const source = fs.readFileSync(new URL(relative, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /parent\/reviews|我的评价|提交评价/u);
+  }
 });

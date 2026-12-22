@@ -1,12 +1,6 @@
 export type WebsiteRole = "parent" | "staff" | "admin";
 
 export const WEBSITE_SERVICES = [
-  {
-    role: "parent",
-    href: "/web/parent/reviews",
-    label: "我的评价",
-    capabilities: ["binding:read"],
-  },
   { role: "parent", href: "/web/parent/home", label: "成长记录", capabilities: ["care:read"] },
   { role: "parent", href: "/web/parent/growth-trail", label: "今日成长轨迹", capabilities: ["care:read"] },
   {

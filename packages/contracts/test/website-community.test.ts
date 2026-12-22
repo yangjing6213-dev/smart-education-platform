@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseTeacherInput,
-  parseParentReviewInput,
   parseReviewDecision,
   publicReview,
   publicTeacher,
@@ -21,15 +20,6 @@ test("teacher fields accept text only, reject forged scope and preserve authoriz
   assert.equal(parseTeacherInput({ ...input, tenant_id: "forged" }), undefined);
   assert.equal(parseTeacherInput({ ...input, name: "<script>x</script>" }), undefined);
   assert.equal(parseTeacherInput({ ...input, version: -1 }), undefined);
-});
-test("parents explicitly consent and cannot choose approval, public identity or feature placement", () => {
-  const input = { body: "老师沟通认真，服务安排清楚。", rating: 5, consent: true, version: 0 };
-  assert.deepEqual(parseParentReviewInput(input), input);
-  for (const extra of [{ status: "APPROVED" }, { featured: true }, { author_id: "x" }])
-    assert.equal(parseParentReviewInput({ ...input, ...extra }), undefined);
-  assert.equal(parseParentReviewInput({ ...input, consent: false }), undefined);
-  assert.equal(parseParentReviewInput({ ...input, body: "请联系13800138000" }), undefined);
-  assert.equal(parseParentReviewInput({ ...input, body: "<b>文字</b>" }), undefined);
 });
 test("admin decision requires a known version and cannot feature rejected reviews", () => {
   assert.deepEqual(

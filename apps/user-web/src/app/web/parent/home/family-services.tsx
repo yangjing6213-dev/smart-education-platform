@@ -14,7 +14,6 @@ const services = [
   { href: "/web/parent/monthly", title: "月度反馈", icon: "file" },
   { href: "/web/parent/fees", title: "费用资料", icon: "list" },
   { href: "/web/parent/binding", title: "关系绑定与授权", icon: "users" },
-  { href: "/web/parent/reviews", title: "我的评价", icon: "star" },
   { href: "/web/usage-guide", title: "使用指导", icon: "info" },
 ] as const;
 

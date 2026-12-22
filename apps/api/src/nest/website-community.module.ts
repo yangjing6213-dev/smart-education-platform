@@ -18,13 +18,11 @@ import {
   communityRecord,
   communityUuid,
   parseTeacherInput,
-  parseParentReviewInput,
   parseReviewDecision,
   publicReview,
   publicTeacher,
   resolveWebsiteIdentity,
   type TeacherInput,
-  type ParentReviewInput,
   type ReviewDecision,
   type ManagedCommunity,
   type PublicCommunity,
@@ -43,7 +41,6 @@ import type {PrismaCampusMediaService} from "../modules/campus-content/prisma-ca
 
 export interface CommunityContext {
   actorId: string;
-  role: "parent" | "admin";
   scopes: MealScope[];
 }
 export interface WebsiteCommunityOperations {
@@ -52,14 +49,7 @@ export interface WebsiteCommunityOperations {
   teacher(ctx: CommunityContext, id: string, campus: string, input: TeacherInput): Promise<void>;
   photo(ctx: CommunityContext, id: string, version: number, photo: Buffer): Promise<void>;
   readPhoto(scopes: MealScope[], id: string, published: boolean, actorId?:string): Promise<Buffer | undefined>;
-  review(
-    ctx: CommunityContext,
-    id: string,
-    campus: string,
-    input: ParentReviewInput,
-  ): Promise<void>;
   decide(ctx: CommunityContext, id: string, input: ReviewDecision): Promise<void>;
-  withdraw(ctx: CommunityContext, id: string, version: number): Promise<void>;
 }
 const OPERATIONS = Symbol("WEBSITE_COMMUNITY");
 function reject(status: number, code: string): never {
@@ -112,7 +102,7 @@ class WebsiteCommunityController {
     )
       reject(400, "INVALID_SCOPE");
   }
-  private async context(r: ApiHttpRequest, role: "parent" | "admin"): Promise<CommunityContext> {
+  private async context(r: ApiHttpRequest): Promise<CommunityContext> {
     this.clean(r);
     const auth = resolveAuthContext(await this.trusted(r));
     if (!auth.ok) reject(401, "UNAUTHENTICATED");
@@ -120,16 +110,16 @@ class WebsiteCommunityController {
       ...auth.context.identity,
       memberships: auth.context.memberships,
     });
-    if (identity?.role !== role) reject(403, "FORBIDDEN_ROLE");
+    if (identity?.role !== "admin") reject(403, "FORBIDDEN_ROLE");
     const scopes = auth.context.memberships
       .filter(
         (m) =>
           m.status === "ACTIVE" &&
-          m.capabilities.includes(role === "admin" ? "memberships:manage" : "binding:read"),
+          m.capabilities.includes("memberships:manage"),
       )
       .flatMap((m) => m.campus_ids.map((campusId) => ({ tenantId: m.tenant_id, campusId })));
     if (!scopes.length) reject(403, "FORBIDDEN_SCOPE");
-    return { actorId: auth.context.identity.actor_id, role, scopes };
+    return { actorId: auth.context.identity.actor_id, scopes };
   }
   private async run<T>(fn: () => Promise<T>): Promise<T> {
     try {
@@ -150,19 +140,13 @@ class WebsiteCommunityController {
   @Get("admin/community")
   @Header("Cache-Control", "private, no-store")
   async adminList(@Req() r: ApiHttpRequest) {
-    const ctx = await this.context(r, "admin");
-    return { data: await this.run(() => this.ops.list(ctx)) };
-  }
-  @Get("parent/community")
-  @Header("Cache-Control", "private, no-store")
-  async parentList(@Req() r: ApiHttpRequest) {
-    const ctx = await this.context(r, "parent");
+    const ctx = await this.context(r);
     return { data: await this.run(() => this.ops.list(ctx)) };
   }
   @Post("admin/community/teachers/:id")
   @Header("Cache-Control", "private, no-store")
   async teacher(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() body: unknown) {
-    const ctx = await this.context(r, "admin");
+    const ctx = await this.context(r);
     if (!communityUuid(id) || !communityRecord(body) || !communityUuid(body.campus_id))
       reject(400, "INVALID_TEACHER");
     const { campus_id, ...fields } = body;
@@ -171,46 +155,19 @@ class WebsiteCommunityController {
     await this.run(() => this.ops.teacher(ctx, id, campus_id, input));
     return { data: { saved: true } };
   }
-  @Post("parent/community/reviews/:id")
-  @Header("Cache-Control", "private, no-store")
-  async review(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() body: unknown) {
-    const ctx = await this.context(r, "parent");
-    if (!communityUuid(id) || !communityRecord(body) || !communityUuid(body.campus_id))
-      reject(400, "INVALID_REVIEW");
-    const { campus_id, ...fields } = body;
-    const input = parseParentReviewInput(fields);
-    if (!input) reject(400, "INVALID_REVIEW");
-    await this.run(() => this.ops.review(ctx, id, campus_id, input));
-    return { data: { saved: true } };
-  }
   @Post("admin/community/reviews/:id")
   @Header("Cache-Control", "private, no-store")
   async decide(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() body: unknown) {
-    const ctx = await this.context(r, "admin"),
+    const ctx = await this.context(r),
       input = parseReviewDecision(body);
     if (!communityUuid(id) || !input) reject(400, "INVALID_REVIEW");
     await this.run(() => this.ops.decide(ctx, id, input));
     return { data: { saved: true } };
   }
-  @Post("parent/community/reviews/:id/withdraw")
-  @Header("Cache-Control", "private, no-store")
-  async withdraw(@Req() r: ApiHttpRequest, @Param("id") id: string, @Body() b: unknown) {
-    const ctx = await this.context(r, "parent");
-    if (
-      !communityUuid(id) ||
-      !communityRecord(b) ||
-      Object.keys(b).length !== 1 ||
-      !Number.isSafeInteger(b.version) ||
-      Number(b.version) < 1
-    )
-      reject(400, "INVALID_REVIEW");
-    await this.run(() => this.ops.withdraw(ctx, id, Number(b.version)));
-    return { data: { saved: true } };
-  }
   @Post("admin/community/teachers/:id/photo")
   @Header("Cache-Control", "private, no-store")
   async photo(@Req() r: ApiHttpRequest, @Param("id") id: string) {
-    const ctx = await this.context(r, "admin"),
+    const ctx = await this.context(r),
       v = Number(r.headers["x-record-version"]);
     if (
       !communityUuid(id) ||
@@ -254,7 +211,7 @@ class WebsiteCommunityController {
     @Param("id") id: string,
     @Res() res: { setHeader(k: string, v: string): void; send(b: Buffer): unknown },
   ) {
-    const ctx = await this.context(r, "admin");
+    const ctx = await this.context(r);
     if (!communityUuid(id)) reject(404, "NOT_FOUND");
     const b = await this.run(() => this.ops.readPhoto(ctx.scopes, id, false,ctx.actorId));
     if (!b) reject(404, "NOT_FOUND");
@@ -314,15 +271,12 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
       ctx.scopes.map((s) => Prisma.sql`(tenant_id=${s.tenantId}::uuid AND id=${s.campusId}::uuid)`),
       " OR ",
     )} ORDER BY name LIMIT 100`;
-    const teachers =
-      ctx.role !== "admin"
-        ? []
-        : await this.prisma.$queryRaw<
-            TeacherRow[]
-          >`SELECT id,campus_id,name,education,position,specialties,status,version,(photo IS NOT NULL OR photo_asset_id IS NOT NULL) AS has_photo FROM web_teacher_profiles WHERE ${where} ORDER BY updated_at DESC,id LIMIT 100`;
+    const teachers = await this.prisma.$queryRaw<
+      TeacherRow[]
+    >`SELECT id,campus_id,name,education,position,specialties,status,version,(photo IS NOT NULL OR photo_asset_id IS NOT NULL) AS has_photo FROM web_teacher_profiles WHERE ${where} ORDER BY updated_at DESC,id LIMIT 100`;
     const rows = await this.prisma.$queryRaw<
       ReviewRow[]
-    >`SELECT id,campus_id,body,rating,consent,status,featured,version,review_note,updated_at FROM web_parent_reviews WHERE ${where} AND ${ctx.role === "admin" ? Prisma.sql`true` : Prisma.sql`author_id=${ctx.actorId}::uuid`} ORDER BY updated_at DESC,id LIMIT 100`;
+    >`SELECT id,campus_id,body,rating,consent,status,featured,version,review_note,updated_at FROM web_parent_reviews WHERE ${where} ORDER BY updated_at DESC,id LIMIT 100`;
     return {
       campuses,
       teachers,
@@ -414,23 +368,6 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
     }
     return row?.photo ? Buffer.from(row.photo) : undefined;
   }
-  async review(ctx: CommunityContext, id: string, campus: string, i: ParentReviewInput) {
-    const s = targetScope(ctx, campus);
-    await this.prisma.$transaction(async (tx) => {
-      let n: number;
-      if (i.version === 0) {
-        n =
-          await tx.$executeRaw`INSERT INTO web_parent_reviews(tenant_id,campus_id,id,author_id,body,rating,consent)
-          VALUES(${s.tenantId}::uuid,${campus}::uuid,${id}::uuid,${ctx.actorId}::uuid,${i.body},${i.rating},true) ON CONFLICT DO NOTHING`;
-      } else {
-        n =
-          await tx.$executeRaw`UPDATE web_parent_reviews SET body=${i.body},rating=${i.rating},consent=true,status='SUBMITTED',featured=false,review_note='',reviewed_by=NULL,version=version+1,updated_at=now()
-          WHERE tenant_id=${s.tenantId}::uuid AND campus_id=${campus}::uuid AND id=${id}::uuid AND author_id=${ctx.actorId}::uuid AND version=${i.version}`;
-      }
-      if (n !== 1) reject(409, "VERSION_CONFLICT");
-      await this.event(tx, s, id, "REVIEW", "SUBMITTED", i.version + 1, ctx.actorId);
-    });
-  }
   async decide(ctx: CommunityContext, id: string, i: ReviewDecision) {
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
@@ -446,25 +383,6 @@ export class PrismaWebsiteCommunityOperations implements WebsiteCommunityOperati
         "REVIEW",
         i.status,
         i.version + 1,
-        ctx.actorId,
-      );
-    });
-  }
-  async withdraw(ctx: CommunityContext, id: string, v: number) {
-    await this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        { tenant_id: string; campus_id: string }[]
-      >`UPDATE web_parent_reviews SET status='WITHDRAWN',featured=false,consent=false,version=version+1,updated_at=now()
-        WHERE ${scopeFilter(ctx.scopes)} AND id=${id}::uuid AND author_id=${ctx.actorId}::uuid AND version=${v} RETURNING tenant_id,campus_id`;
-      const row = rows[0];
-      if (!row || rows.length !== 1) reject(409, "VERSION_CONFLICT");
-      await this.event(
-        tx,
-        { tenantId: row.tenant_id, campusId: row.campus_id },
-        id,
-        "REVIEW",
-        "WITHDRAWN",
-        v + 1,
         ctx.actorId,
       );
     });

@@ -128,18 +128,22 @@ test("image request body is bounded after identity verification and before uploa
   assert.equal(response.status, 413);
   assert.equal(uploads, 0);
 });
-test("expired identities clear current and both legacy cookies", async (t) => {
+test("expired admin sessions clear both session formats and campus selection cookies", async (t) => {
   const old = globalThis.fetch;
   t.after(() => (globalThis.fetch = old));
   globalThis.fetch = async () => new Response("{}", { status: 401 });
   const response = await forwardWebsiteCommunity(
-    request("/api-local/parent/community"),
-    ["parent", "community"],
+    request("/api/admin/community"),
+    ["community"],
     options,
+    true,
   );
   assert.equal(response.status, 401);
   const cookies = response.headers.getSetCookie();
-  assert.equal(cookies.length, 4);
+  assert.deepEqual(cookies.map((cookie) => cookie.split("=")[0]), [
+    "student_care_session", "student_care_local_session", "student_care_admin_session",
+    "student_care_campus", "student_care_campus_v2",
+  ]);
   assert.ok(cookies.every((c) => c.includes("Max-Age=0")));
 });
 
@@ -205,4 +209,25 @@ test("same-origin saves work behind the existing site proxy without trusting for
     403,
   );
   assert.deepEqual(seen, []);
+});
+
+test("retired parent community routes return 404 without reaching the backend", async (t) => {
+  const original = globalThis.fetch;
+  let forwarded = 0;
+  globalThis.fetch = async () => {
+    forwarded++;
+    return json(identity("parent"));
+  };
+  t.after(() => (globalThis.fetch = original));
+  for (const [method, tail] of [["GET", []], ["POST", ["reviews", id]], ["POST", ["reviews", id, "withdraw"]]]) {
+    const parts = ["parent", "community", ...tail];
+    const response = await forwardWebsiteCommunity(
+      request("/api-local/" + parts.join("/"), method, method === "POST" ? "{}" : undefined),
+      parts,
+      options,
+    );
+    assert.equal(response?.status, 404);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
+  assert.equal(forwarded, 0);
 });

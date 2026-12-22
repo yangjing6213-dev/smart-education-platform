@@ -11,7 +11,7 @@ import {
 const url = process.env.DATABASE_URL;
 const denied = (p: Promise<unknown>, code: number) =>
   assert.rejects(p, (e) => e instanceof HttpException && e.getStatus() === code);
-test("persistent teacher and review lifecycles preserve author, campus, approval, version and public privacy boundaries", async (t) => {
+test("persistent teacher and review lifecycles preserve campus, approval, version and public privacy boundaries", async (t) => {
   assert.ok(url);
   assert.equal(new URL(url).hostname, "127.0.0.1");
   assert.equal(new URL(url).port, "56447");
@@ -37,13 +37,10 @@ test("persistent teacher and review lifecycles preserve author, campus, approval
       { id: foreignCampus, tenantId: foreignTenant, name: "虚构隔离校区", status: "ACTIVE" },
     ],
   });
-  const parent: CommunityContext = {
+  const admin: CommunityContext = {
     actorId: randomUUID(),
-    role: "parent",
     scopes: [{ tenantId: tenant, campusId: campus }],
   };
-  const other = { ...parent, actorId: randomUUID() },
-    admin: CommunityContext = { ...parent, actorId: randomUUID(), role: "admin" };
   const western: CommunityContext = { ...admin, scopes: [{ tenantId: tenant, campusId: west }] };
   const foreign: CommunityContext = {
     ...admin,
@@ -62,7 +59,7 @@ test("persistent teacher and review lifecycles preserve author, campus, approval
   };
   await t.test("teacher draft, publish, original photo and withdrawal", async () => {
     await ops.teacher(admin, teacher, campus, teacherInput);
-    assert.deepEqual(await ops.publicList(parent.scopes[0]!), { teachers: [], reviews: [] });
+    assert.deepEqual(await ops.publicList(admin.scopes[0]!), { teachers: [], reviews: [] });
     await denied(ops.teacher(western, teacher, campus, teacherInput), 404);
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=",
@@ -75,7 +72,7 @@ test("persistent teacher and review lifecycles preserve author, campus, approval
     await denied(ops.photo(admin, teacher, 2, Buffer.from("<svg/>")), 400);
     await ops.teacher(admin, teacher, campus, { ...teacherInput, status: "PUBLISHED", version: 2 });
     assert.deepEqual(await ops.readPhoto(admin.scopes, teacher, true), png);
-    const card = (await ops.publicList(parent.scopes[0]!)).teachers[0]!;
+    const card = (await ops.publicList(admin.scopes[0]!)).teachers[0]!;
     assert.deepEqual(Object.keys(card).sort(), [
       "education",
       "has_photo",
@@ -89,92 +86,47 @@ test("persistent teacher and review lifecycles preserve author, campus, approval
     assert.equal((await ops.publicList(foreign.scopes[0]!)).teachers.length, 0);
     await denied(ops.teacher(admin, teacher, campus, { ...teacherInput, version: 1 }), 409);
     await ops.teacher(admin, teacher, campus, { ...teacherInput, status: "ARCHIVED", version: 3 });
-    assert.equal((await ops.publicList(parent.scopes[0]!)).teachers.length, 0);
+    assert.equal((await ops.publicList(admin.scopes[0]!)).teachers.length, 0);
     assert.equal(await ops.readPhoto(admin.scopes, teacher, true), undefined);
   });
-  const input = {
-    body: "示例服务安排清楚，沟通认真。",
-    rating: 5,
-    consent: true as const,
-    version: 0,
-  };
-  await t.test(
-    "parent submits; independent admin approval and homepage choice; resubmit hides and withdrawal removes consent",
-    async () => {
-      await ops.review(parent, review, campus, input);
-      assert.equal((await ops.list(other)).reviews.length, 0);
-      assert.equal((await ops.list(western)).reviews.length, 0);
-      assert.equal((await ops.list(foreign)).reviews.length, 0);
-      assert.equal((await ops.publicList(parent.scopes[0]!)).reviews.length, 0);
-      await denied(ops.review(other, review, campus, { ...input, version: 1 }), 409);
-      await denied(ops.withdraw(other, review, 1), 409);
-      await denied(
-        ops.decide(western, review, { status: "APPROVED", featured: true, note: "", version: 1 }),
-        409,
-      );
-      await ops.decide(admin, review, {
-        status: "APPROVED",
-        featured: false,
-        note: "已核对用途",
-        version: 1,
-      });
-      assert.equal((await ops.publicList(parent.scopes[0]!)).reviews.length, 0);
-      await ops.decide(admin, review, { status: "APPROVED", featured: true, note: "", version: 2 });
-      assert.deepEqual((await ops.publicList(parent.scopes[0]!)).reviews, [
-        { id: review, body: input.body, rating: 5, alias: "家长" },
-      ]);
-      await denied(
-        ops.decide(admin, review, { status: "REJECTED", featured: false, note: "", version: 2 }),
-        409,
-      );
-      await ops.review(parent, review, campus, {
-        ...input,
-        body: "示例修改后需要重新审核。",
-        version: 3,
-      });
-      assert.equal((await ops.publicList(parent.scopes[0]!)).reviews.length, 0);
-      const row = (await ops.list(parent)).reviews[0]!;
-      assert.equal(row.status, "SUBMITTED");
-      assert.equal(row.version, 4);
-      assert.equal(row.review_note, "");
-      await ops.decide(admin, review, {
-        status: "REJECTED",
-        featured: false,
-        note: "请补充具体体验",
-        version: 4,
-      });
-      await ops.review(parent, review, campus, { ...input, version: 5 });
-      await ops.decide(admin, review, { status: "APPROVED", featured: true, note: "", version: 6 });
-      await ops.withdraw(parent, review, 7);
-      assert.equal((await ops.publicList(parent.scopes[0]!)).reviews.length, 0);
-      const last = (await ops.list(parent)).reviews[0]!;
-      assert.equal(last.status, "WITHDRAWN");
-      assert.equal(last.consent, false);
-      await denied(
-        ops.decide(admin, review, { status: "APPROVED", featured: true, note: "", version: 8 }),
-        409,
-      );
-    },
-  );
+  const history = "示例历史评价，服务安排清楚。";
+  const withdrawn = randomUUID();
+  await db.$executeRaw`INSERT INTO web_parent_reviews(tenant_id,campus_id,id,author_id,body,rating,consent,status)
+    VALUES(${tenant}::uuid,${campus}::uuid,${review}::uuid,${randomUUID()}::uuid,${history},5,true,'SUBMITTED'),
+    (${tenant}::uuid,${campus}::uuid,${withdrawn}::uuid,${randomUUID()}::uuid,'示例已撤回',4,false,'WITHDRAWN')`;
+  await t.test("historical reviews remain scoped and can be reviewed, displayed or taken down", async () => {
+    const approvals = (version: number, featured: boolean) => ({ status: "APPROVED" as const, featured, note: "", version });
+    assert.equal((await ops.list(admin)).reviews.length, 2);
+    assert.equal((await ops.list(western)).reviews.length, 0);
+    assert.equal((await ops.list(foreign)).reviews.length, 0);
+    assert.equal((await ops.publicList(admin.scopes[0]!)).reviews.length, 0);
+    await denied(ops.decide(western, review, approvals(1, true)), 409);
+    await denied(ops.decide(foreign, review, approvals(1, true)), 409);
+    await denied(ops.decide(admin, withdrawn, approvals(1, true)), 409);
+    await ops.decide(admin, review, approvals(1, false));
+    assert.equal((await ops.publicList(admin.scopes[0]!)).reviews.length, 0);
+    await ops.decide(admin, review, approvals(2, true));
+    assert.deepEqual((await ops.publicList(admin.scopes[0]!)).reviews, [
+      { id: review, body: history, rating: 5, alias: "家长" },
+    ]);
+    await denied(ops.decide(admin, review, approvals(2, false)), 409);
+    await ops.decide(admin, review, approvals(3, false));
+    assert.equal((await ops.publicList(admin.scopes[0]!)).reviews.length, 0);
+    const retained = (await ops.list(admin)).reviews.find((row) => row.id === review);
+    assert.equal(retained?.body, history);
+    assert.equal(retained?.version, 4);
+    assert.equal(retained?.featured, false);
+  });
   const events = await db.$queryRawUnsafe<{ action: string; version: number }[]>(
     "SELECT action,version FROM web_community_events WHERE record_id=$1::uuid ORDER BY version",
     review,
   );
   assert.deepEqual(
     events.map((r) => r.version),
-    [1, 2, 3, 4, 5, 6, 7, 8],
+    [2, 3, 4],
   );
   assert.deepEqual(
     events.map((r) => r.action),
-    [
-      "SUBMITTED",
-      "APPROVED",
-      "APPROVED",
-      "SUBMITTED",
-      "REJECTED",
-      "SUBMITTED",
-      "APPROVED",
-      "WITHDRAWN",
-    ],
+    ["APPROVED", "APPROVED", "APPROVED"],
   );
 });

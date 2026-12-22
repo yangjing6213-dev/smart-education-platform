@@ -52,7 +52,7 @@ const { PrivateCampusMedia } = await import(
   browserApiModuleUrl(root, "modules/campus-content/private-media.js")
 );
 test(
-  "production browsers publish teacher photos and only explicitly approved, selected parent reviews across responsive pages",
+  "production browsers retire parent review submission and retain scoped moderation of historical reviews",
   { timeout: 240000 },
   async (t) => {
     const evidence = resolve(run, "community-browser");
@@ -340,21 +340,30 @@ test(
         .digest("hex"),
       createHash("sha256").update(png).digest("hex"),
     );
+    const text = "虚构历史评价：沟通认真，服务安排清楚。";
+    const historyId = randomUUID();
+    const parentActor = actors.find((actor) => actor.key === "parent");
+    assert.ok(parentActor);
+    await db.$executeRaw`INSERT INTO web_parent_reviews (tenant_id,campus_id,id,author_id,body,rating,consent)
+      VALUES (${tenant}::uuid,${campus}::uuid,${historyId}::uuid,${parentActor.id}::uuid,${text},5,true)`;
     await login(parent, "parent");
     await parent.goto(origin + "/web/parent/reviews");
-    await parent.locator("[data-community-state=READY]").waitFor();
-    const text = "虚构浏览器验收评价：沟通认真，服务安排清楚。";
-    await parent.getByLabel("评价内容", { exact: true }).fill(text);
-    assert.equal(
-      await parent.getByRole("button", { name: "提交评价", exact: true }).isEnabled(),
-      false,
-    );
-    await parent.locator(".community-consent input").check();
-    await parent.getByRole("button", { name: "提交评价", exact: true }).click();
-    await parent
-      .locator("[data-review-id]")
-      .getByText(/待审核/u)
-      .waitFor();
+    await parent.waitForURL(origin + "/web/parent/home");
+    assert.equal(await parent.getByRole("link", { name: "我的评价", exact: true }).count(), 0);
+    assert.equal(await parent.getByLabel("评价内容", { exact: true }).count(), 0);
+    assert.equal((await parent.request.get(origin + "/api-local/parent/community")).status(), 404);
+    const legacyDraft = { campus_id: campus, body: "虚构旧客户端评价", rating: 5, consent: true, version: 0 };
+    for (const [suffix, payload] of [
+      [randomUUID(), legacyDraft],
+      [historyId, { ...legacyDraft, version: 1 }],
+      [historyId + "/withdraw", { version: 1 }],
+    ]) {
+      const retired = await parent.request.post(origin + "/api-local/parent/community/reviews/" + suffix, {
+        headers: { origin },
+        data: payload,
+      });
+      assert.equal(retired.status(), 404);
+    }
     await publicPage.goto(origin + "/home");
     assert.equal(await publicPage.getByText(text, { exact: true }).count(), 0);
     await admin.goto(origin + "/admin/parent-reviews");
@@ -426,24 +435,14 @@ test(
     }
     await login(teacher, "teacher");
     for (const [path, status] of [
-      ["/api-local/parent/community", 403],
+      ["/api-local/parent/community", 404],
       ["/api/admin/community", 403],
     ]) {
       const r = await teacher.request.get(origin + path);
       assert.equal(r.status(), status);
     }
-    const unauthorized = await parent.request.post(
-      origin + "/api-local/parent/community/reviews/" + randomUUID(),
-      {
-        headers: { origin },
-        data: { campus_id: west, body: "虚构越权评价", rating: 5, consent: true, version: 0 },
-      },
-    );
-    assert.equal(unauthorized.status(), 404);
-    await parent.goto(origin + "/web/parent/reviews");
-    await parent.locator("[data-community-state=READY]").waitFor();
-    await parent.getByRole("button", { name: "撤回评价", exact: true }).click();
-    await parent.getByText(/已撤回/u).waitFor();
+    await admin.getByRole("button", { name: "通过，不在首页展示", exact: true }).click();
+    await admin.getByText(/已通过 · 未在首页展示/u).waitFor();
     await publicPage.goto(origin + "/home");
     assert.equal(await publicPage.getByText(text, { exact: true }).count(), 0);
     await admin.goto(origin + "/admin/public-teachers");

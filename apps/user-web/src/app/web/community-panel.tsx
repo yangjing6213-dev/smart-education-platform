@@ -6,6 +6,7 @@ import {
   type ManagedTeacher,
   type ManagedReview,
 } from "../../../../../packages/contracts/src/website-community";
+const base = "/api/admin/community";
 const labels = { SUBMITTED: "待审核", APPROVED: "已通过", REJECTED: "已退回", WITHDRAWN: "已撤回" };
 class CommunityFailure extends Error {}
 const communityError=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权访问此校区或功能。":status===409?"记录版本已变化，请重新读取后核对。":"暂时无法读取或保存，请稍后重试。";
@@ -17,25 +18,19 @@ const empty = {
   status: "DRAFT" as const,
   version: 0,
 };
-export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "parent" }) {
-  const admin = mode !== "parent",
-    base = admin ? "/api/admin/community" : "/api-local/parent/community";
+export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" }) {
   const [data, setData] = useState<ManagedCommunity | null>(null),
     [message, setMessage] = useState("正在读取…");
   const [busy, setBusy] = useState(false),
     [editing, setEditing] = useState<ManagedTeacher | null>(null);
-  const [campus, setCampus] = useState(""),
-    [review, setReview] = useState<ManagedReview | null>(null);
-  const [consent, setConsent] = useState(false),
-    [rating, setRating] = useState(5),
-    [body, setBody] = useState("");
+  const [campus, setCampus] = useState("");
   const [reviewFilter,setReviewFilter]=useState("ALL");
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
         const response = await fetch(base, { cache: "no-store", ...(signal ? { signal } : {}) });
         const payload = await response.json(),
-          projected = parseCommunityPayload(payload.data, admin ? "admin" : "parent");
+          projected = parseCommunityPayload(payload.data, "admin");
         if (!response.ok || !projected || !("campuses" in projected))
           throw new CommunityFailure(communityError(response.status));
         if(signal?.aborted)return;
@@ -46,7 +41,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
         if (!signal?.aborted){setData(null);setMessage(e instanceof CommunityFailure ? e.message : "暂时无法读取，请检查网络后重试。");}
       }
     },
-    [base, admin],
+    [],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -100,22 +95,6 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
     });
     if (ok) setEditing(null);
   }
-  async function saveReview(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const prior = review ?? data?.reviews.find((row) => row.campus_id === campus);
-    const ok = await send("/reviews/" + (prior?.id ?? crypto.randomUUID()), {
-      campus_id: prior?.campus_id ?? campus,
-      body: body.trim().normalize("NFC"),
-      rating,
-      consent,
-      version: prior?.version ?? 0,
-    });
-    if (ok) {
-      setReview(null);
-      setBody("");
-      setConsent(false);
-    }
-  }
   function decision(row: ManagedReview, event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clicked = (event.nativeEvent as SubmitEvent).submitter;
@@ -153,7 +132,7 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
               <select
                 aria-label="所属校区"
                 value={campus}
-                disabled={busy || !!editing || !!review}
+                disabled={busy || !!editing}
                 onChange={(e) => setCampus(e.target.value)}
               >
                 {data.campuses.map((c) => (
@@ -286,94 +265,6 @@ export function CommunityPanel({ mode }: { mode: "teachers" | "reviews" | "paren
                 ))}
               </div>
               {!data.teachers.length ? <p>暂无教师资料。</p> : null}
-            </>
-          ) : mode === "parent" ? (
-            <>
-              <h2>{review ? "修改并重新提交评价" : "分享你的评价"}</h2>
-              <p>
-                请勿填写孩子姓名、联系方式、健康等私人信息。评价通过审核且获选后，会以“家长”匿名展示；你可以随时撤回。
-              </p>
-              <form className="community-form" onSubmit={(e) => void saveReview(e)}>
-                <label>
-                  评价内容
-                  <textarea
-                    required
-                    maxLength={600}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    disabled={busy}
-                  />
-                </label>
-                <label>
-                  评分
-                  <select
-                    aria-label="评分"
-                    value={rating}
-                    onChange={(e) => setRating(Number(e.target.value))}
-                    disabled={busy}
-                  >
-                    {[5, 4, 3, 2, 1].map((n) => (
-                      <option key={n} value={n}>
-                        {n} 分
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="community-consent">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                    disabled={busy}
-                  />
-                  我同意将本条评价交由机构审核，并在审核通过后匿名公开展示。
-                </label>
-                <button className="button" disabled={busy || !campus || !consent}>
-                  提交评价
-                </button>
-              </form>
-              <h2>我的评价</h2>
-              {!data.reviews.length ? (
-                <p>你还没有提交评价。</p>
-              ) : (
-                data.reviews.map((row) => (
-                  <article key={row.id} className="community-review-card" data-review-id={row.id}>
-                    <p>{row.body}</p>
-                    <p>
-                      {row.rating} 分 · {labels[row.status]}
-                      {row.featured ? " · 首页展示中" : ""}
-                    </p>
-                    {row.review_note ? <p>审核说明：{row.review_note}</p> : null}
-                    <div className="community-actions">
-                      <button
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() => {
-                          setReview(row);
-                          setCampus(row.campus_id);
-                          setBody(row.body);
-                          setRating(row.rating);
-                          setConsent(false);
-                        }}
-                      >
-                        修改评价
-                      </button>
-                      {row.status !== "WITHDRAWN" ? (
-                        <button data-action-kind="danger"
-                          className="button button-secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            void send("/reviews/" + row.id + "/withdraw", { version: row.version })
-                          }
-                        >
-                          撤回评价
-                        </button>
-                      ) : null}
-                    </div>
-                  </article>
-                ))
-              )}
             </>
           ) : (
             <>

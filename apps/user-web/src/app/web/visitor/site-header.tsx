@@ -50,7 +50,6 @@ const parentLinks: typeof visitorLinks = [
   { href: "/web/parent/monthly", label: "月度反馈" },
   { href: "/web/parent/pickup", label: "接送安排" },
   { href: "/web/parent/leave", label: "请假申请" },
-  { href: "/web/parent/reviews", label: "我的评价" },
   { href: "/web/account", label: "我的账号" },
 ];
 

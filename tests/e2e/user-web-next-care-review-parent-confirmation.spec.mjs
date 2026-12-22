@@ -393,7 +393,6 @@ test("employee submission, owner review and publication, and parent acknowledgme
     "/web/parent/leave",
     "/web/parent/monthly",
     "/web/parent/pickup",
-    "/web/parent/reviews",
     "/web/usage-guide",
   ]);
   const directionIcons = await evaluate(page, `[
@@ -403,7 +402,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     document.querySelectorAll(selector + ' a svg.lucide-triangle[aria-hidden="true"][fill="currentColor"]'),
     (icon) => getComputedStyle(icon).rotate,
   ))`);
-  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(9).fill("90deg")]);
+  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(8).fill("90deg")]);
   const menuToggle = 'button[aria-controls="site-navigation"]';
   assert.equal(await evaluate(page, `Boolean(document.querySelector(
     ${JSON.stringify(menuToggle + ' svg[aria-hidden="true"]')},

@@ -64,20 +64,35 @@ test("community gates run before persistence, never trust forged roles or scopes
     await app.listen(0, "127.0.0.1");
     const base = "http://127.0.0.1:" + (app.getHttpServer().address() as AddressInfo).port;
     for (const [path, role, status] of [
-      ["/parent/community", "", 401],
+      ["/parent/community", "", 404],
+      ["/admin/community", "", 401],
       ["/admin/community", "parent", 403],
-      ["/parent/community", "staff", 403],
-      ["/parent/community", "admin", 403],
+      ["/parent/community", "staff", 404],
+      ["/parent/community", "admin", 404],
+      ["/parent/community", "parent", 404],
       ["/admin/community", "staff", 403],
-      ["/parent/community?tenant_id=x", "parent", 400],
+      ["/admin/community?tenant_id=x", "admin", 400],
     ] as const) {
       const response = await fetch(base + path, { headers: { authorization: "Bearer " + role } });
       assert.equal(response.status, status);
       await response.arrayBuffer();
     }
+    for (const [path, body] of [
+      ["/parent/community/reviews/" + id(6), { campus_id: id(4), body: "虚构旧客户端", rating: 5, consent: true, version: 0 }],
+      ["/parent/community/reviews/" + id(6), { campus_id: id(4), body: "虚构旧客户端", rating: 5, consent: true, version: 1 }],
+      ["/parent/community/reviews/" + id(6) + "/withdraw", { version: 1 }],
+    ] as const) {
+      const retired = await fetch(base + path, {
+        method: "POST",
+        headers: { authorization: "Bearer parent", "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      assert.equal(retired.status, 404);
+      await retired.arrayBuffer();
+    }
     assert.equal(calls, 0);
-    const response = await fetch(base + "/parent/community", {
-      headers: { authorization: "Bearer parent" },
+    const response = await fetch(base + "/admin/community", {
+      headers: { authorization: "Bearer admin" },
     });
     assert.equal(response.status, 200);
     await response.arrayBuffer();
