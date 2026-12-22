@@ -1,3 +1,18 @@
+### TX-MODELS · 网站发布及登录时间复测
+
+负责人要求推送部署本轮优化并全面复核，问题修复后复测。基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21，本地模型配置检查点 0f20e61bc8df510e24b82be5e2f5d13412fae130。累计写集 SHA-256 167746cab15b664315df15c958ab1d3eb16b596d84b93512921f94f216808fb1。
+
+1. 独立模拟库已复现数据库时钟快约 44 毫秒时，应用端填入的登录时间早于权限恢复。使用会话表已有的数据库时间默认值，在登录存储和机构切换两层验证。保留原失效规则、过期时间、其他机构及权限隔离。
+2. 在新候选上验证本地发布矩阵、数据库、模型配置、同包开发者工具和 Linux 包。推送既有分支，部署原网站与配套后端。核对回退版本，复查线上匿名入口和资源、隔离三角色流程与密码核对。无数据库迁移、业务权限或网关规则变更，无真实账号或模型调用，不上传小程序。证据在 artifacts/tx-models22/ 与 artifacts/tx-models22r/。
+
+CREATE 无新增受跟踪文件
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/api/src/nest/prisma-invite-session.store.ts
+MODIFY apps/api/test/local-synthetic-prisma-invite-auth-session.test.ts
+MODIFY apps/api/test/organization-licensing.test.ts
+MODIFY apps/api/test/managed-account-edit.integration.test.ts
+
 ### TX-MODELS · 管理网站模型选择和配置记录
 
 基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21。按负责人本轮要求扩充模型供应商、联动用途及显示配置记录，核对 AI 原方案与实际用途。只做本地实现和模拟验证，不接触生产凭据、真实账号和儿童资料，不调用计费接口，不推送部署。既有 .gitignore 差异不动。

@@ -9,6 +9,7 @@ import { parseDirectoryClassList, parseDirectoryPayload, parseManagedAccountEdit
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { LicensingStore } from "../src/modules/licensing/store.js";
 import { LicensingError } from "../src/modules/licensing/types.js";
+import { PrismaInviteSessionStore } from "../src/nest/prisma-invite-session.store.js";
 import { createApiApp } from "../src/nest/api-app.js";
 import { createProductionApiOptions } from "../src/nest/production-api-options.js";
 import { createInvitePasswordHash, type InviteAccountConfiguration } from "../src/nest/invite-auth.service.js";
@@ -262,7 +263,9 @@ test("persisted account editor changes campus/classes atomically, revokes old se
         assert.equal(await licensing.getSelection(parent, otherDevice.tokenHash), otherTenant);
         await licensing.select(parent, otherDevice.tokenHash, otherTenant);
         const fresh = device(null);
-        await db.inviteAuthSession.create({ data: fresh });
+        assert.equal(await new PrismaInviteSessionStore(db).create({
+          tokenHash: fresh.tokenHash, actorId: parent, expiresAt: fresh.expiresAt,
+        }), true);
         await licensing.select(parent, fresh.tokenHash, tenant);
         assert.equal(await licensing.getSelection(parent, fresh.tokenHash), tenant);
       }

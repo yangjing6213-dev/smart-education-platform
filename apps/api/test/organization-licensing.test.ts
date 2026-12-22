@@ -4,6 +4,7 @@ import test from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { LicensingStore, lockLicenseForBusiness } from "../src/modules/licensing/store.js";
+import { PrismaInviteSessionStore } from "../src/nest/prisma-invite-session.store.js";
 import { LicensingError } from "../src/modules/licensing/types.js";
 
 const connectionString = process.env.LICENSING_TEST_DATABASE_URL;
@@ -400,9 +401,11 @@ test(
         }
         await rejects(store.select(actor, session, a.id), "ORGANIZATION_RELOGIN_REQUIRED");
         const fresh = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
-        await db.inviteAuthSession.create({
-          data: { tokenHash: fresh, userId: actor, expiresAt: new Date(Date.now() + 3600000) },
-        });
+        const sessions = new PrismaInviteSessionStore(db);
+        assert.equal(
+          await sessions.create({ tokenHash: fresh, actorId: actor, expiresAt: new Date(Date.now() + 3600000) }),
+          true,
+        );
         await store.select(actor, fresh, a.id);
         assert.equal(await store.getSelection(actor, fresh), a.id);
         const [ma] = await db.membership.findMany({

@@ -2,16 +2,14 @@ import type { PrismaClient } from "../generated/prisma/client.js";
 import type { InviteSession, InviteSessionStore } from "./invite-session-store.js";
 
 export class PrismaInviteSessionStore implements InviteSessionStore {
-  public constructor(private readonly prisma: Pick<PrismaClient, "inviteAuthSession">) {}
+  public constructor(private readonly prisma: Pick<PrismaClient, "inviteAuthSession" | "$executeRaw">) {}
 
   public async create(session: InviteSession): Promise<boolean> {
-    const { count } = await this.prisma.inviteAuthSession.createMany({
-      data: {
-        tokenHash: session.tokenHash,
-        userId: session.actorId,
-        expiresAt: session.expiresAt,
-      },
-    });
+    // Prisma fills @default(now()) on the app clock. Use the database default
+    // so session creation and membership changes are ordered on the same clock.
+    const count = await this.prisma.$executeRaw`
+      INSERT INTO invite_auth_sessions (token_hash, user_id, expires_at)
+      VALUES (${session.tokenHash}, ${session.actorId}::uuid, ${session.expiresAt})`;
     return count === 1;
   }
 

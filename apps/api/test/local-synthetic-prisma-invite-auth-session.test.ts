@@ -21,18 +21,21 @@ const TENANT_ID = "00000000-0000-4000-8000-000000000064";
 const CAMPUS_ID = "00000000-0000-4000-8000-000000000065";
 
 function createFakePrisma(): {
-  readonly prisma: Pick<PrismaClient, "inviteAuthSession">;
+  readonly prisma: Pick<PrismaClient, "inviteAuthSession" | "$executeRaw">;
   readonly rows: Map<string, FakeSessionRow>;
   readonly inactiveActors: Set<string>;
 } {
   const rows = new Map<string, FakeSessionRow>();
   const inactiveActors = new Set<string>();
+  const $executeRaw = async (sql: TemplateStringsArray, tokenHash: string, userId: string, expiresAt: Date) => {
+    // The database supplies created_at even when the application clock is skewed.
+    assert.match(sql.join("?"), /INSERT INTO invite_auth_sessions\s*\(token_hash, user_id, expires_at\)/);
+    assert.equal(sql.length, 4);
+    if (inactiveActors.has(userId)) return 0;
+    rows.set(tokenHash, { tokenHash, userId, expiresAt });
+    return 1;
+  };
   const inviteAuthSession = {
-    async createMany({ data }: { data: FakeSessionRow }) {
-      if (inactiveActors.has(data.userId)) return { count: 0 };
-      rows.set(data.tokenHash, data);
-      return { count: 1 };
-    },
     async findUnique({ where }: { where: { tokenHash: string; user?: { status: string } } }) {
       const row = rows.get(where.tokenHash);
       if (row && where.user?.status === "ACTIVE" && inactiveActors.has(row.userId)) return null;
@@ -53,7 +56,7 @@ function createFakePrisma(): {
     },
   };
   return {
-    prisma: { inviteAuthSession } as unknown as Pick<PrismaClient, "inviteAuthSession">,
+    prisma: { inviteAuthSession, $executeRaw } as unknown as Pick<PrismaClient, "inviteAuthSession" | "$executeRaw">,
     rows,
     inactiveActors,
   };
