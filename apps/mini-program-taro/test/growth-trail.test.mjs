@@ -178,3 +178,61 @@ test("本地预览失效后，照片和视频的重新加载会读取授权副�
     assert.deepEqual(released, ["authorized-copy"]);
   }
 });
+
+test("三个角色的阅读页和记录列表均不提供分享或互动，保留笔记管理和安全反馈", () => {
+  const reader = src("trail/reader.tsx");
+  const page = src("trail/index.tsx");
+  const config = src("trail/index.config.ts");
+  assert.doesNotMatch(reader + page, /分享|点赞|回复|评论|互动|likeCount|commentCount|trailShareUrl|Clipboard|encodeTrailLinkQr|onShare|useShare/);
+  assert.match(config, /enableShareAppMessage:\s*false/);
+  assert.match(config, /enableShareTimeline:\s*false/);
+  assert.match(page, /Taro\.hideShareMenu/);
+  assert.match(page, /publicationClient\(/);
+  assert.match(reader, /showmenu:\s*false/);
+  assert.match(reader, /编辑笔记/);
+  assert.match(reader, /board\.remove\(\)/);
+  assert.match(reader, /board\.interact\("report", \{\}\)/);
+  assert.match(src("trail/editor.tsx"), /确认发布笔记/);
+});
+
+test("小程序允许发布、编辑、阅读、举报和删除，拒绝互动请求，网页已有评论不进入阅读状态", async () => {
+  const { publicationClient } = await import("../src/trail/publication.ts");
+  const when = "2026-12-10T08:00:00.000Z";
+  const target = { id: photo, scope: "a".repeat(32) };
+  const post = { ...target, version: 0, day: "2026-12-10", classRef: "sample", confirmed: true,
+    content: [{ type: "text", text: "模拟数据" }] };
+  const row = { id: photo, day: post.day, classRef: post.classRef, className: "模拟班", excerpt: "模拟数据",
+    version: 1, publishedAt: when, updatedAt: when, likeCount: 4, commentCount: 3, liked: true,
+    mine: true, reported: false, mediaCount: 0 };
+  const detail = { ...row, content: post.content, moreComments: true, comments: [
+    { id: video, author: "模拟家长", text: "模拟留言", version: 1, createdAt: when, likeCount: 1,
+      replyTo: null, replyLabel: null, mine: false, deleted: false, liked: true, reported: false },
+  ] };
+  const calls = [];
+  const call = publicationClient(async (url) => {
+    calls.push(url);
+    if (url.endsWith("/detail")) return detail;
+    if (url.endsWith("/feed")) return { scope: target.scope, role: "staff", classes: [], records: [row], more: false };
+    return { id: photo };
+  });
+  for (const action of ["like", "comment", "edit-comment", "remove-comment"]) {
+    await assert.rejects(call(action, target), /不支持/);
+  }
+  await assert.rejects(call("detail", { ...target, offset: 1 }), /不支持/);
+  await assert.rejects(call("report", { ...target, commentId: video }), /不支持/);
+  await assert.rejects(call("publish", { ...post, confirmed: false }));
+  assert.deepEqual(calls, []);
+  await call("publish", post);
+  await call("publish", { ...post, version: 1 });
+  const feed = await call("feed", {});
+  const note = await call("detail", target);
+  for (const record of [feed.records[0], note]) {
+    assert.deepEqual([record.liked, record.likeCount, record.commentCount], [false, 0, 0]);
+  }
+  assert.deepEqual([note.content, note.comments, note.moreComments], [post.content, [], false]);
+  assert.equal(detail.comments.length, 1);
+  assert.equal(row.likeCount, 4);
+  await call("report", target);
+  await call("remove", { ...target, version: 2 });
+  assert.deepEqual(calls.map((path) => path.split("/").at(-1)), ["publish", "publish", "feed", "detail", "report", "remove"]);
+});

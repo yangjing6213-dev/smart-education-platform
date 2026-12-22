@@ -11,7 +11,7 @@ import { useOrganizationPageSession } from "../auth/runtime-session";
 import { selectedCampus } from "../campus/current-campus";
 
 type Props = { role: "staff" | "parent"; compact?: boolean };
-type Page = { inbox: TrailInbox; offset: number; current: () => boolean };
+type Page = { inbox: TrailInbox; offset: number; next: number; current: () => boolean };
 
 function beijingTime(at: string) {
   return new Date(Date.parse(at) + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
@@ -51,7 +51,14 @@ export function TrailInboxCard({ role, compact }: Props) {
         throw Error("Invalid notification scope");
       }
       position.current = { offset, scope: inbox.scope };
-      setPage({ inbox, offset, current });
+      // The shared feed also includes website activity. Page by the original row count.
+      const notifications = inbox.notifications.filter((item) => item.kind === "publish");
+      setPage({
+        inbox: { ...inbox, notifications },
+        offset,
+        next: offset + inbox.notifications.length,
+        current,
+      });
     } catch {
       if (request !== generation.current) return;
       setPage(undefined);
@@ -105,7 +112,11 @@ export function TrailInboxCard({ role, compact }: Props) {
         <Button className="mini-refresh-button" size="mini" disabled={busy} onClick={() => void load()}>重新读取消息</Button>
       ) : (
         <>
-          {!rows.length && <Text className="mini-status">暂无成长轨迹消息</Text>}
+          {!rows.length && (
+            <Text className="mini-status">
+              {inbox.more || offset ? "本页暂无笔记发布消息" : "暂无成长轨迹消息"}
+            </Text>
+          )}
           {(expanded ? rows : rows.slice(0, 2)).map((item) => (
             <View className="mini-community-row" key={item.id + item.kind}>
               <Text>{trailNotificationLabel(item, role)}</Text>
@@ -118,14 +129,14 @@ export function TrailInboxCard({ role, compact }: Props) {
                 }}>查看笔记</Button>
             </View>
           ))}
-          {!expanded && rows.length > 2 && (
+          {!expanded && (rows.length > 2 || inbox.more) && (
             <Button size="mini" onClick={() => setExpanded(true)}>展开更多消息</Button>
           )}
           {expanded && offset > 0 && (
             <Button size="mini" disabled={busy} onClick={() => void load(Math.max(0, offset - 10), inbox.scope)}>上一页</Button>
           )}
-          {expanded && inbox.more && (
-            <Button size="mini" disabled={busy} onClick={() => void load(offset + rows.length, inbox.scope)}>下一页</Button>
+          {expanded && page && inbox.more && (
+            <Button size="mini" disabled={busy} onClick={() => void load(page.next, inbox.scope)}>下一页</Button>
           )}
         </>
       )}

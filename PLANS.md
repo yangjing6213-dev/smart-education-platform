@@ -1,3 +1,23 @@
+### TX-PRIVATE31 · 小程序班级笔记单向发布
+
+负责人确认个人主体继续使用，保留老师发布、家长阅读与独立家长评价，仅取消小程序今日成长轨迹的分享和互动。基线 61325350370d5fd982237e6fb683004bc12b12bd，写集 SHA-256 403544b7db65effe2a05347cf27b326abd660a05acf54e4c0cb97058a1f241af。本轮小程序在独立工作树实施。网站与服务端继续提供原功能。既有数据不变，不开新服务、不改数据库和网关。
+
+1. 移除笔记分享、点赞、评论、回复和互动提醒。发布消息、附件、编辑、删除、权限校验和安全举报保留。新旧入口行为一致。
+2. 用模拟资料验证角色边界、消息翻页、旧链接和附件。复用同基线网站与后端验证，重跑小程序测试、类型、构建、产物及微信开发者工具检查。
+3. 核对应用及新旧包，按实质调整重新上传 1.0.31 并申请审核。说明受邀班级发布与家长评价仍保留。不改主体、不撤审、不直接发布。证据在 artifacts/tx-private31/，通过或驳回以微信为准。
+
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/mini-program-taro/src/components/trail-inbox.tsx
+MODIFY apps/mini-program-taro/src/trail/index.config.ts
+MODIFY apps/mini-program-taro/src/trail/index.css
+MODIFY apps/mini-program-taro/src/trail/index.tsx
+MODIFY apps/mini-program-taro/src/trail/reader.tsx
+MODIFY apps/mini-program-taro/test/growth-trail.test.mjs
+MODIFY apps/mini-program-taro/test/home-header-navigation.test.mjs
+CREATE apps/mini-program-taro/src/trail/publication.ts
+DELETE apps/mini-program-taro/src/trail/icons.tsx
+
 ### TX-MODELS · 跨机构会话回归样本
 
 上次检查点 f7273b41425b5ad0bb5000268decb039536ce670。累计写集不变，SHA-256 b5b743b6889d4f9f9fcf1e0c84a88409e3503e885f51874ccefe4235c0ccc1a7。本次仅调整回归样本，产品文件与原授权范围不变。测试机与模拟数据库相差约 983 毫秒，直接批量写入的旧设备登录时间落在权限变更后，已在独立模拟库复现。改用与线上相同的会话创建和机构选择路径建立旧设备，保留旧权限拒绝、新登录和其他机构可用的全部断言。复核部署产物、回归矩阵和发布后检查，证据在 artifacts/tx-models22f/。

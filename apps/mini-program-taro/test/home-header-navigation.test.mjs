@@ -264,7 +264,7 @@ function trailInbox(role) {
   page.lifecycle.show();
   const scope = "a".repeat(32);
   const item = { id:"00000000-0000-4000-8000-000000000339", className:"模拟班", day:"2026-12-10",
-    kind:role === "parent" ? "publish" : "reply", count:1, at:"2026-12-10T16:35:00.000Z", mine:false };
+    kind:"publish", count:1, at:"2026-12-10T16:35:00.000Z", mine:false };
   async function respond(index, overrides = {}) {
     requests[index].resolve({ role, scope, classes:[], records:[], notifications:[item], more:false, ...overrides });
     await setImmediate();
@@ -286,18 +286,36 @@ test("成长轨迹站内消息显示班级、笔记日期、北京时间，翻�
   assert.match(text, /parent · publish/);
   await page.click(page.button("下一页"));
   assert.deepEqual(requests[1].body, {inbox:true,offset:10,scope});
-  await respond(1, {notifications:[{...item,kind:"comment-like"}]});
-  assert.match(page.text(page.tree), /parent · comment-like/);
+  await respond(1);
+  assert.match(page.text(page.tree), /parent · publish/);
   assert.ok(page.button("上一页"));
   await page.click(page.button("查看笔记"));
   assert.deepEqual(page.routes, [{method:"navigateTo", url:"/trail/index?id="+item.id}]);
   page.unmount();
 });
 
+test("老师收到的发布通知可打开，过滤网页互动后按原始页长翻页", async () => {
+  const {page,requests,respond,item,scope} = trailInbox("staff");
+  const other = Array.from({length:10}, (_, i) => ({
+    ...item, id:item.id.slice(0,-1)+i, className:"互动模拟班", mine:true,
+    kind:["like","comment","reply","comment-like"][i % 4],
+  }));
+  await respond(0, {notifications:other, more:true});
+  assert.doesNotMatch(page.text(page.tree), /互动模拟班|查看笔记|staff ·/);
+  await page.click(page.button("下一页"));
+  assert.deepEqual(requests[1].body, {inbox:true,offset:10,scope});
+  await respond(1, {notifications:[...other.slice(0,9), {...item,mine:true}], more:true});
+  assert.doesNotMatch(page.text(page.tree), /互动模拟班/);
+  assert.match(page.text(page.tree), /staff · publish/);
+  await page.click(page.button("下一页"));
+  assert.deepEqual(requests[2].body, {inbox:true,offset:20,scope});
+  page.unmount();
+});
+
 test("老师消息前台更新，隐藏或切换校区、身份后不回填旧笔记，异角色响应拒绝展示", async () => {
   const {page,options,requests,respond} = trailInbox("staff");
   await respond(0);
-  assert.match(page.text(page.tree), /staff · reply/);
+  assert.match(page.text(page.tree), /staff · publish/);
   options.poll();
   page.lifecycle.hide();
   assert.equal(options.poll, undefined);

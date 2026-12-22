@@ -2,15 +2,12 @@ import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useRouter, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { trailDayLabel, trailId } from "../../../../packages/contracts/src/growth-trail";
-import {
-  emptyBoard,
-  TrailBoard,
-  trailClient,
-} from "../../../../packages/contracts/src/growth-trail-client";
+import { emptyBoard, TrailBoard } from "../../../../packages/contracts/src/growth-trail-client";
 import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { confirm } from "./files";
 import { JournalEditor } from "./editor";
+import { publicationClient } from "./publication";
 import { JournalReader } from "./reader";
 import "./index.css";
 
@@ -75,7 +72,7 @@ export default function GrowthTrailPage() {
             });
           return;
         }
-        const call = trailClient((path, data) => session.postAuthenticated(path, data));
+        const call = publicationClient((path, data) => session.postAuthenticated(path, data));
         owner.current = auth;
         const board = new TrailBoard(call, role, (s) => {
           if (session.snapshot === auth) update(s);
@@ -100,6 +97,7 @@ export default function GrowthTrailPage() {
     if (entry === generation.current && shown.current) timer.current = setInterval(verify, 30000);
   }
   useDidShow(() => {
+    void Taro.hideShareMenu({ menus: ["shareAppMessage", "shareTimeline"] }).catch(() => {});
     shown.current = true;
     void enter();
   });
@@ -156,10 +154,10 @@ export default function GrowthTrailPage() {
         <View className="journal-heading-text">今日成长轨迹</View>
         <Text className="journal-muted">
           {admin
-            ? "只读查看当前校区已发布的班级笔记与互动。"
+            ? "只读查看当前校区已发布的班级笔记。"
             : teacher
-              ? "记录班级里的学习与生活，分享给本班家长。"
-              : "读一读老师分享的班级日常，和孩子聊聊今天。"}
+              ? "记录班级里的学习与生活，发布给本班家长。"
+              : "读一读老师发布的班级日常，和孩子聊聊今天。"}
         </Text>
       </View>
       {error && (
@@ -208,7 +206,6 @@ export default function GrowthTrailPage() {
               note={note}
               session={session}
               busy={busy}
-              dirty={dirty}
               onEdit={() => void change(() => board.compose(true))}
             />
           ) : (
@@ -272,11 +269,8 @@ export default function GrowthTrailPage() {
                 </View>
                 <View className="journal-muted">{trailDayLabel(r.day)}</View>
                 <View className="journal-excerpt">{r.excerpt || "照片与视频"}</View>
-                <View className="journal-muted">
-                  {r.mediaCount ? r.mediaCount + " 个附件 · " : ""}
-                  {r.likeCount} 赞 · {r.commentCount} 条评论
-                  {r.reported && r.mine ? " · 待核查" : ""}
-                </View>
+                {r.mediaCount > 0 && <View className="journal-muted">{r.mediaCount} 个附件</View>}
+                {r.reported && r.mine && <View className="journal-muted">待核查</View>}
               </View>
             ))}
             {feed.more && (
