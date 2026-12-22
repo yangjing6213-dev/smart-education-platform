@@ -148,6 +148,7 @@ export function createProductionApiOptions(
     parentLearningOperations: new PrismaParentLearningSummaryService(prisma),
     staffLearningReview: new PrismaStaffLearningReviewService(prisma),
     parentLearningSessionOperations: new PrismaParentLearningSessionService(prisma),
+    parentLearningPracticeEnabled: false,
     learningInstitutionSettingOperations: new PrismaLearningInstitutionSettingService(prisma),
     feesOperations: new PrismaFeesService(prisma, undefined, configuredCampusContent("fee-collection-v1")),
     studentTransferOperations: new PrismaStudentTransferService(prisma),

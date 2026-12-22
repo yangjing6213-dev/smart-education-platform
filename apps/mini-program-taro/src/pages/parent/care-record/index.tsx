@@ -237,7 +237,7 @@ export default function ParentCareRecordPage() {
           (url) => void Taro.redirectTo({ url }),
         )
       }>
-        返回家长首页
+        返回首页
       </Button>
     </View>
   );

@@ -52,6 +52,7 @@ const highlights = [
 ];
 type Props = {
   board: TrailBoard;
+  item: string;
   filter: string;
   session: TrailSession;
   feed: TrailFeed;
@@ -72,7 +73,7 @@ function readEditor(editor: Taro.EditorContext) {
   );
 }
 
-export function JournalEditor({ board, filter, session, feed, note, busy, dirty }: Props) {
+export function JournalEditor({ board, item, filter, session, feed, note, busy, dirty }: Props) {
   const { classes, scope } = feed;
   const [day, setDay] = useState(note?.day ?? trailToday()),
     [ref, setRef] = useState(note?.classRef ?? (filter || classes[0]?.ref || ""));
@@ -130,7 +131,7 @@ export function JournalEditor({ board, filter, session, feed, note, busy, dirty 
       setInitialized(true);
       return;
     }
-    setStatus("正在读取原笔记…");
+    setStatus("正在读取原" + item + "…");
     try {
       for (const block of note.content) {
         if (!("id" in block) || paths.current.has(block.id)) continue;
@@ -155,7 +156,7 @@ export function JournalEditor({ board, filter, session, feed, note, busy, dirty 
       setInitialized(true);
       setProblem("");
     } catch {
-      setProblem("原笔记未能完整读取，请重新加载后再编辑。");
+      setProblem("原" + item + "未能完整读取，请重新加载后再编辑。");
     } finally {
       if (alive.current) setStatus("");
     }
@@ -514,7 +515,7 @@ export function JournalEditor({ board, filter, session, feed, note, busy, dirty 
         <View className="journal-muted">仅本班获准的家长、任课老师和本校区机构管理员可见</View>
         <View className="journal-stack">
           <Button disabled={locked || !!retry.length || !selected} onClick={() => void prepare()}>
-            {note ? "更新笔记" : "发布"}
+            {note ? "更新" + item : "发布"}
           </Button>
           {note && (
             <Button
@@ -522,7 +523,7 @@ export function JournalEditor({ board, filter, session, feed, note, busy, dirty 
               onClick={async () => {
                 if (
                   !dirty.current ||
-                  (await confirm("放弃本次修改？", "已发布的原笔记不会改变。", "放弃"))
+                  (await confirm("放弃本次修改？", "已发布的原" + item + "不会改变。", "放弃"))
                 )
                   void board.open(note.id);
               }}
@@ -534,13 +535,13 @@ export function JournalEditor({ board, filter, session, feed, note, busy, dirty 
       </View>
       {preview && (
         <View className="journal-stack">
-          <View className="journal-title">{note ? "确认更新笔记？" : "确认发布笔记？"}</View>
+          <View className="journal-title">{(note ? "确认更新" : "确认发布") + item + "？"}</View>
           <View>
             {selected?.name} · {trailDayLabel(day)}
           </View>
           <JournalContent content={preview} session={session} paths={local.current} />
           <View className="journal-muted">
-            请核对班级和内容。发布后，{selected?.name}已获准的家长、任课老师和本校区机构管理员可见。
+            请核对班级和内容。发布后，{selected?.name}已获准的家长、任课老师{item === "作业" ? "" : "和本校区机构管理员"}可见。
           </View>
           {preview.some((b) => "id" in b) && (
             <CheckboxGroup onChange={(e) => setConsent(e.detail.value.includes("granted"))}>

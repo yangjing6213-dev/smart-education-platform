@@ -9,6 +9,7 @@ import {
   type TrailComment,
   type TrailCommand,
   type TrailInput,
+  type TrailKind,
   type TrailFeed,
 } from "@student-care/contracts";
 import type { PrivateCampusMedia } from "../campus-content/private-media.js";
@@ -40,7 +41,7 @@ async function feed(tx: Tx, v: Viewer, input: TrailInput["feed"]): Promise<Trail
   if (input.inbox) return readTrailInbox(tx, v, input.offset ?? 0);
   if (input.classRef && !v.classes.some((c) => c.ref === input.classRef)) fail(403);
   const rows = await tx.$queryRaw<TrailSummary[]>`SELECT ${fields(v)} ${fromNotes}
-    WHERE ${visible(v)} ${input.classRef ? Prisma.sql`AND n.class_ref=${input.classRef}` : Prisma.empty}
+    WHERE ${visible(v, input.kind)} ${input.classRef ? Prisma.sql`AND n.class_ref=${input.classRef}` : Prisma.empty}
     ORDER BY n.day DESC,n.published_at DESC,n.id LIMIT 21 OFFSET ${input.offset ?? 0}`;
   return {
     role: v.role,
@@ -54,8 +55,9 @@ async function detail(tx: Tx, v: Viewer, input: TrailInput["detail"]): Promise<T
   const [note] = await tx.$queryRaw<
     (TrailSummary & { content: TrailBlock[] })[]
   >`SELECT ${fields(v)},n.content ${fromNotes}
-    WHERE ${visible(v)} AND n.id=${input.id}::uuid`;
+    WHERE ${visible(v, input.kind)} AND n.id=${input.id}::uuid`;
   if (!note) fail(404);
+  if (input.kind === "homework") return { ...note, comments: [], moreComments: false };
   // Numeric labels are local to one discussion. Do not project family names, profiles or user IDs.
   const comments = await tx.$queryRaw<TrailComment[]>`
     WITH thread AS (
@@ -79,10 +81,10 @@ async function log(tx: Tx, v: Viewer, id: string, action: string, commentId?: st
   await tx.$executeRaw`INSERT INTO growth_trail_events (tenant_id,campus_id,id,note_id,actor_id,action,comment_id)
     VALUES (${v.tenantId}::uuid,${v.campusId}::uuid,${randomUUID()}::uuid,${id}::uuid,${v.member}::uuid,${action},${commentId ?? null}::uuid)`;
 }
-async function currentNote(tx: Tx, v: Viewer, id: string) {
+async function currentNote(tx: Tx, v: Viewer, id: string, kind?: TrailKind) {
   const [note] = await tx.$queryRaw<{ mine: boolean; version: number; ref: string }[]>`
     SELECT n.author_id=${v.member}::uuid AS mine,n.version,n.class_ref AS ref
-    FROM growth_trail_notes n WHERE ${visible(v)} AND n.id=${id}::uuid FOR UPDATE`;
+    FROM growth_trail_notes n WHERE ${visible(v, kind)} AND n.id=${id}::uuid FOR UPDATE`;
   if (!note) fail(404);
   return note;
 }
@@ -93,9 +95,9 @@ async function publish(tx: Tx, v: Viewer, p: TrailInput["publish"]) {
   if (p.version === 0) {
     // A previously issued share link must stay retired, even if a stale client retries its original publication.
     const count =
-      await tx.$executeRaw`INSERT INTO growth_trail_notes (tenant_id,campus_id,id,author_id,class_ref,day,content,excerpt,media_count)
+      await tx.$executeRaw`INSERT INTO growth_trail_notes (tenant_id,campus_id,id,author_id,class_ref,day,content,excerpt,media_count,kind)
       SELECT ${v.tenantId}::uuid,${v.campusId}::uuid,${p.id}::uuid,${v.member}::uuid,${p.classRef},${p.day}::date,
-        ${JSON.stringify(p.content)}::jsonb,${excerpt},${media.length}
+        ${JSON.stringify(p.content)}::jsonb,${excerpt},${media.length},${p.kind ?? "trail"}
       WHERE NOT EXISTS (
         SELECT 1 FROM growth_trail_events
         WHERE tenant_id=${v.tenantId}::uuid AND campus_id=${v.campusId}::uuid AND note_id=${p.id}::uuid AND action='publish'
@@ -108,7 +110,7 @@ async function publish(tx: Tx, v: Viewer, p: TrailInput["publish"]) {
       WHERE g.tenant_id=${v.tenantId}::uuid AND g.campus_id=${v.campusId}::uuid AND g.status='ACTIVE' AND b.status='APPROVED'
         AND s.class_ref=${p.classRef} AND s.status='ACTIVE'`;
   } else {
-    const n = await currentNote(tx, v, p.id);
+    const n = await currentNote(tx, v, p.id, p.kind);
     if (!n.mine) fail(403);
     if (n.version !== p.version || n.ref !== p.classRef) fail(409);
     await tx.$executeRaw`UPDATE growth_trail_notes SET content=${JSON.stringify(p.content)}::jsonb,day=${p.day}::date,
@@ -126,7 +128,7 @@ type Social = Extract<
 >;
 async function interact(tx: Tx, v: Viewer, command: Social) {
   const { id } = command.body,
-    note = await currentNote(tx, v, id);
+    note = await currentNote(tx, v, id, "kind" in command.body ? command.body.kind : undefined);
   if (command.action === "remove") {
     if (v.role !== "staff" || !note.mine) fail(403);
     if (note.version !== command.body.version) fail(409);
@@ -197,7 +199,9 @@ export class PrismaGrowthTrail {
     return this.prisma.$transaction(
       async (tx) => {
         const v = await viewer(tx, c);
-        if (v.role === "admin" && command.action !== "feed" && command.action !== "detail")
+        if (v.role === "admin" &&
+          (("kind" in command.body && command.body.kind === "homework") ||
+            (command.action !== "feed" && command.action !== "detail")))
           fail(403);
         if (command.body.scope !== undefined && v.scope !== command.body.scope)
           fail(409, "SCOPE_CHANGED");

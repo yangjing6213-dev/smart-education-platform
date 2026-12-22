@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ParentLearningSnapshot } from "../../../../local-synthetic/learning";
 import { ParentLearningInviteClient } from "../../../../local-synthetic/parent-learning-invite-client";
 import styles from "./learning-panel.module.css";
@@ -44,27 +44,6 @@ export function ParentLearningPanel() {
     if (!client || busy) return;
     setBusy(true);
     await client.refresh();
-    setSnapshot(client.snapshot);
-    setBusy(false);
-  };
-
-  const saveControls = async (event: FormEvent<HTMLFormElement>, studentId: string) => {
-    event.preventDefault();
-    const client = clientRef.current;
-    if (!client || busy) return;
-    const values = new FormData(event.currentTarget);
-    const maxDurationMinutes = Number(values.get("maxDurationMinutes"));
-    const maxHintLevel = Number(values.get("maxHintLevel"));
-    if (![5, 10, 15].includes(maxDurationMinutes) || ![0, 1, 2, 3].includes(maxHintLevel)) {
-      setSnapshot({ ...client.snapshot, message: "请选择有效的学习时长和提示范围。" });
-      return;
-    }
-    setBusy(true);
-    await client.updateParentControls(studentId, {
-      enabled: values.get("enabled") === "on",
-      maxDurationMinutes: maxDurationMinutes as 5 | 10 | 15,
-      maxHintLevel: maxHintLevel as 0 | 1 | 2 | 3,
-    });
     setSnapshot(client.snapshot);
     setBusy(false);
   };
@@ -135,9 +114,6 @@ export function ParentLearningPanel() {
           {snapshot.approvedStudents.map((student) => {
             const summary = summaries.find((item) => item.studentId === student.studentId);
             const control = controls.find((item) => item.studentId === student.studentId);
-            if (!control) return null;
-            const durationId = `max-duration-${student.studentId}`;
-            const hintId = `max-hint-${student.studentId}`;
             return (
               <article className={styles.studentCard} key={student.studentId}>
                 <div className={styles.studentHeading}>
@@ -186,42 +162,10 @@ export function ParentLearningPanel() {
                   )}
                 </section>
 
-                <section
-                  aria-label={`${student.studentLabel}学习监督设置`}
+                {control && <section
+                  aria-label={student.studentLabel + "的学习联系"}
                   className={styles.controls}
                 >
-                  <h3>学习监督设置</h3>
-                  <a className={styles.primaryButton} href={"/web/parent/practice?student="+encodeURIComponent(student.studentId)}>进入固定题目练习</a>
-                  <form
-                    className={styles.controlsForm}
-                    data-parent-controls-form
-                    onSubmit={(event) => void saveControls(event, student.studentId)}
-                  >
-                    <label className={styles.toggle}>
-                      <input defaultChecked={control.enabled} name="enabled" type="checkbox" />
-                      <span>开启陪伴学习</span>
-                    </label>
-                    <label htmlFor={durationId}>单次最长时长</label>
-                    <select
-                      defaultValue={control.maxDurationMinutes}
-                      id={durationId}
-                      name="maxDurationMinutes"
-                    >
-                      <option value="5">5 分钟</option>
-                      <option value="10">10 分钟</option>
-                      <option value="15">15 分钟</option>
-                    </select>
-                    <label htmlFor={hintId}>最高提示层级</label>
-                    <select defaultValue={control.maxHintLevel} id={hintId} name="maxHintLevel">
-                      <option value="0">第 0 层</option>
-                      <option value="1">第 1 层</option>
-                      <option value="2">第 2 层</option>
-                      <option value="3">第 3 层</option>
-                    </select>
-                    <button data-action-kind="confirm" className={styles.primaryButton} disabled={busy} type="submit">
-                      保存设置
-                    </button>
-                  </form>
                   <div className={styles.contactRow}>
                     <p>{control.contactStatus === "RECORDED_LOCAL" ? "联系请求已记录，负责班级的老师可在学习跟进中查看；不会自动发送外部消息。" : "需要老师协助时，可记录联系请求，由负责班级的老师查看。"}</p>
                     <button
@@ -249,7 +193,7 @@ export function ParentLearningPanel() {
                       </ul>
                     </details>
                   ) : null}
-                </section>
+                </section>}
               </article>
             );
           })}

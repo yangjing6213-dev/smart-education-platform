@@ -273,7 +273,13 @@ export default function StaffDailyReportPage() {
       <StaffJobs />
       <View className="daily-intro">
         <Text className="daily-eyebrow">老师端 · 日常工作</Text>
-        <Text className="daily-title">工作日报</Text>
+        <View className="daily-title-row">
+          <Text className="daily-title">工作日报</Text>
+          <Button className="daily-refresh-button mini-refresh-button" size="mini"
+            disabled={status === "LOADING" || busy} onClick={() => void refresh()}>
+            刷新
+          </Button>
+        </View>
         <Text className="daily-copy">
           可选择常用选项，也可在补充说明中记录具体工作。提交后由机构审核，日报只按账号授权范围读取。
         </Text>
@@ -284,13 +290,6 @@ export default function StaffDailyReportPage() {
           <Text className="daily-section-title">填写日报</Text>
           <Text className="daily-copy">{message}</Text>
         </View>
-        <Button
-          className="daily-refresh-button mini-refresh-button"
-          disabled={status === "LOADING" || busy}
-          onClick={() => void refresh()}
-        >
-          刷新
-        </Button>
       </View>
 
       <View className="daily-date-row">

@@ -180,7 +180,7 @@ export default function ParentChildMonthlyPage() {
   return (
     <View className="child-monthly-page" data-child-monthly-state={view.status}>
       <View className="child-monthly-topbar">
-        <Button className="child-monthly-back" onClick={back}>返回家长首页</Button>
+        <Button className="child-monthly-back" onClick={back}>返回首页</Button>
         <Text className="child-monthly-role">家长端</Text>
       </View>
       <View className="child-monthly-card">

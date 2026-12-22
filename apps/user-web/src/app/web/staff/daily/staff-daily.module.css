@@ -33,6 +33,7 @@
   justify-content: space-between;
 }
 
+.heading h1,
 .heading h2,
 .form h3,
 .listHeading h3,
@@ -41,6 +42,11 @@
   color: #173b2d;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.heading h1 {
+  flex: 1;
+  font-size: clamp(24px, 3vw, 36px);
 }
 
 .heading h2 {

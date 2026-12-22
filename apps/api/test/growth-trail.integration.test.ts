@@ -20,6 +20,16 @@ test(
     assert.equal(url.port, process.env.TASK20_TEST_DATABASE_PORT);
     const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.href }) });
     t.after(() => db.$disconnect());
+    const runtimeUrl = process.env.TEST_TRAIL_RUNTIME_DATABASE_URL;
+    if (runtimeUrl) {
+      const runtime = new URL(runtimeUrl);
+      assert.equal(runtime.hostname, url.hostname);
+      assert.equal(runtime.port, url.port);
+      assert.equal(runtime.pathname, url.pathname);
+      assert.equal(runtime.username, "txqa_runtime");
+    }
+    const runtimeDb = runtimeUrl ? new PrismaClient({ adapter: new PrismaPg({ connectionString: runtimeUrl }) }) : db;
+    if (runtimeDb !== db) t.after(() => runtimeDb.$disconnect());
     const f = await campusOperationsFixture(db);
     const outsider = await campusOperationsFixture(db);
     const second = randomUUID(),
@@ -91,7 +101,7 @@ test(
     };
     const app = await createApiApp({
       growthTrailOperations: new PrismaGrowthTrail(
-        db,
+        runtimeDb,
         new PrivateCampusMedia(randomBytes(32), "growth-trail-v1"),
       ),
       getTrustedAuthResult: (req) => sessions[String(req.headers.authorization).slice(7)],
@@ -195,6 +205,52 @@ test(
         400,
       );
       assert.equal((await feed("parent")).records.length, 0);
+    });
+    await t.test("homework reaches only the authorized class and stays out of journal feeds", async () => {
+      const channel = { kind: "homework" };
+      const homework = randomUUID();
+      const target = { id: homework, ...channel };
+      const assignment = { ...post, ...target };
+      await call("staff", "publish", { ...assignment, confirmed: false }, 400);
+      await call("staff", "publish", { ...assignment, classRef: "虚构二班" }, 403);
+      await call("parent", "publish", { ...assignment, scope: parent.scope }, 403);
+      const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGOo+A8AAfIBeADnajQAAAAASUVORK5CYII=", "base64");
+      const media = await call<{ id: string }>("staff", "upload", { scope, classRef, mime: "image/png", size: image.length });
+      const attachment = "media/" + media.id;
+      assert.equal((await request("staff", attachment + "/parts/0", image)).status, 200);
+      const illustrated = [...content, { type: "image", id: media.id }];
+      await call("staff", "publish", { ...assignment, content: illustrated, mediaAuthorized: true });
+      const received = await call<TrailFeed>("parent", "feed", channel);
+      assert.deepEqual(received.records.map((record) => record.id), [homework]);
+      assert.deepEqual((await feed("parent")).records, []);
+      assert.deepEqual(await inbox("parent"), []);
+      for (const as of ["unbound", "colleague", "outside"]) {
+        const separate = await call<TrailFeed>(as, "feed", channel);
+        assert.deepEqual(separate.records, []);
+        await call(as, "detail", { ...target, scope: separate.scope }, 404);
+      }
+      await call("admin", "feed", channel, 403);
+      const readHomework = () => call<TrailNote>("parent", "detail", { ...target, scope: received.scope });
+      const first = await readHomework();
+      assert.equal(first.day, day);
+      assert.deepEqual(first.content, illustrated);
+      assert.deepEqual(first.comments, []);
+      const file = await request("parent", attachment);
+      assert.equal(file.status, 200);
+      assert.deepEqual(Buffer.from(await file.arrayBuffer()), image);
+      for (const as of ["unbound", "colleague", "outside", "admin"])
+        assert.equal((await request(as, attachment)).status, 404);
+      await call("parent", "detail", { id: homework, scope: parent.scope }, 404);
+      await call("parent", "like", { id: homework, scope: parent.scope, liked: true }, 404);
+      await call("parent", "like", { ...target, scope: received.scope, liked: true }, 400);
+      await call("staff", "remove", { id: homework, scope, version: first.version }, 404);
+      const revised = [{ type: "text", text: "模拟数据 · 订正阅读练习" }];
+      await call("staff", "publish", { ...assignment, content: revised, version: first.version });
+      const updated = await readHomework();
+      assert.deepEqual(updated.content, revised);
+      await call("staff", "remove", { ...target, scope, version: first.version }, 409);
+      await call("staff", "remove", { ...target, scope, version: updated.version });
+      await call("parent", "detail", { ...target, scope: received.scope }, 404);
     });
     let file: string;
     const png = Buffer.from(

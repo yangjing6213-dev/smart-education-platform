@@ -12,17 +12,12 @@ async function read(path) {
   }
 }
 
-test("parent app registers the fixed-learning page", async () => {
+test("parent app registers the read-only summary and keeps fixed practice out of navigation", async () => {
   const config = await read("../src/app.config.ts");
-  assert.match(config, /"pages\/parent\/learning\/index"/u);
-});
-
-test("parent home links the selected approved child to fixed learning", async () => {
-  const page = await read("../src/pages/parent/home/index.tsx");
-  assert.match(page, /function openParentFixedLearning\(studentId: string\)/u);
-  assert.match(page, /\/pages\/parent\/learning\/index\?studentId=/u);
-  assert.match(page, /selectedStudent && selectedControl/u);
-  assert.match(page, /固定题目练习/u);
+  const home = await read("../src/pages/parent/home/index.tsx");
+  assert.match(config, /"pages\/parent\/learning-summary\/index"/u);
+  assert.doesNotMatch(config + home, /pages\/parent\/learning\/index/u);
+  assert.doesNotMatch(home, /固定题目练习|学习辅助设置/u);
 });
 
 test("learning page gates the URL student through authenticated parent access and explicit consent", async () => {

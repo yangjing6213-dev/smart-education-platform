@@ -134,3 +134,17 @@ test("staff summary submission is gated by the dedicated capability", async () =
     capabilities: ["learning:summary"],
   });
 });
+
+test("paused learning settings deny writes from older clients and preserve summaries", async () => {
+  const service = operations();
+  const controller = new ParentLearningController(service, async () => trusted(["binding:read", "binding:apply"]), false);
+  const blocked = responseCapture();
+  await controller.updateParentLearningControls(actorId, {}, request(), blocked.response);
+  assert.equal(blocked.status(), 403);
+  assert.match(JSON.stringify(blocked.body()), /LEARNING_PRACTICE_PAUSED/u);
+  assert.equal(service.calls.length, 0);
+  const summary = responseCapture();
+  await controller.parentLearning(request(), summary.response);
+  assert.equal(summary.status(), 200);
+  assert.equal(service.calls.length, 1);
+});

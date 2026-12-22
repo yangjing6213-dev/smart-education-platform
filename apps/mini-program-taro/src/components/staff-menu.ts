@@ -43,6 +43,7 @@ export function staffEntries(services: string[], canAuthorNotice: boolean, canRe
     ["/web/staff/arrivals","/pages/staff/arrivals/index","登记到校"],
     ["/web/staff/daily","/pages/staff/daily-report/index","工作日报"],
     ["/web/staff/growth-trail","/trail/index","今日成长轨迹"],
+    ["/web/staff/homework","/trail/homework","发布作业"],
     ["/web/staff/care","/pages/staff/care-record/index","发布成长记录"],
     ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
     ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],

@@ -54,14 +54,10 @@ test("route styles cannot override the shared Mini button surface", () => {
   }
 });
 
-test("parent task links use a compact triangle separate from loading and disabled states", () => {
+test("parent task navigation keeps outlines and decorative markers clear of the button text", () => {
   const home = postcss.parse(readFileSync(new URL("../src/pages/parent/home/index.css", import.meta.url), "utf8"));
-  const rule = home.nodes.find(node => node.selector === '.parent-task-actions button:not([loading]):not([disabled])::after');
-  const style = Object.fromEntries(rule.nodes.map(d => [d.prop, d.value]));
-  assert.equal(style.width, "0");
-  assert.equal(style.height, "0");
-  assert.equal(style["border-left"], "15rpx solid currentColor");
-  assert.equal(style["border-right"], "0");
+  const rule = home.nodes.find(node => node.selector === '.parent-task-actions button::after');
+  assert.equal(rule.nodes.find(node => node.prop === 'border').value, '0');
   for (const file of ["pages/parent/home/index", "community/dashboard", "pages/staff/workbench/index"]) {
     const css = readFileSync(new URL(`../src/${file}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(css, /border-left(?:-color)?:[^;]*#ffcf58/i);

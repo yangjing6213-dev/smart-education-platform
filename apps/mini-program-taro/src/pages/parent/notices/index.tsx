@@ -139,7 +139,7 @@ export default function ParentNoticesPage() {
     <View className="parent-notices-page">
       <View className="parent-notices-topbar">
         <Button className="parent-notices-back" onClick={back}>
-          返回家长首页
+          返回首页
         </Button>
         <Text className="parent-notices-role">家长端</Text>
       </View>
@@ -151,6 +151,12 @@ export default function ParentNoticesPage() {
       <View className="parent-notices-state" aria-live="polite">
         <Text className="parent-notices-copy">{view.message}</Text>
         <View className="parent-notices-actions">
+          {view.status === "READY" && (
+            <Button className="parent-notices-button parent-notices-secondary"
+              onClick={() => void Taro.navigateTo({ url: "/pages/parent/health-notices/index" })}>
+              查看健康记录
+            </Button>
+          )}
           {view.status === "DENIED" ? (
             <Button
               className="parent-notices-button parent-notices-secondary"

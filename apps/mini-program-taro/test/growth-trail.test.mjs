@@ -23,7 +23,7 @@ test("教师按服务进入分包，家长有独立的阅读入口", () => {
 test("消息入口复用成长轨迹分包，直接定位有效笔记且不向主包引入编辑器", () => {
   const inbox = src("components/trail-inbox.tsx");
   assert.doesNotMatch(inbox, /growth-trail-client|\/trail\/(?:editor|reader)|[gs]etStorage/u);
-  const page = src("trail/index.tsx");
+  const page = src("trail/board-page.tsx");
   assert.match(page, /params\.id/u);
   assert.match(page, /board\.start\(trailId\(id\) \? id : ""\)/u);
 });
@@ -181,7 +181,7 @@ test("本地预览失效后，照片和视频的重新加载会读取授权副�
 
 test("三个角色的阅读页和记录列表均不提供分享或互动，保留笔记管理和安全反馈", () => {
   const reader = src("trail/reader.tsx");
-  const page = src("trail/index.tsx");
+  const page = src("trail/board-page.tsx");
   const config = src("trail/index.config.ts");
   assert.doesNotMatch(reader + page, /分享|点赞|回复|评论|互动|likeCount|commentCount|trailShareUrl|Clipboard|encodeTrailLinkQr|onShare|useShare/);
   assert.match(config, /enableShareAppMessage:\s*false/);
@@ -189,10 +189,15 @@ test("三个角色的阅读页和记录列表均不提供分享或互动，保�
   assert.match(page, /Taro\.hideShareMenu/);
   assert.match(page, /publicationClient\(/);
   assert.match(reader, /showmenu:\s*false/);
-  assert.match(reader, /编辑笔记/);
+  assert.match(reader, /编辑\{item\}/);
   assert.match(reader, /board\.remove\(\)/);
   assert.match(reader, /board\.interact\("report", \{\}\)/);
-  assert.match(src("trail/editor.tsx"), /确认发布笔记/);
+  assert.match(src("trail/editor.tsx"), /"确认发布"\) \+ item/u);
+  assert.match(src("trail/homework.tsx"), /ClassPublications kind="homework"/u);
+  assert.match(src("trail/homework.tsx"), /from "\.\/board-page"/u);
+  assert.match(src("trail/index.tsx"), /from "\.\/board-page"/u);
+  assert.match(src("trail/homework.config.ts"), /enableShareAppMessage:\s*false/u);
+  assert.match(src("trail/homework.config.ts"), /enableShareTimeline:\s*false/u);
 });
 
 test("小程序允许发布、编辑、阅读、举报和删除，拒绝互动请求，网页已有评论不进入阅读状态", async () => {

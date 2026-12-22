@@ -17,19 +17,21 @@ const read = async (path) => {
   }
 };
 
-test("Taro registers health report and parent notices from their role homes", async () => {
-  const [appConfig, workbench, parentHome] = await Promise.all([
+test("Taro registers staff health reporting and keeps health records accessible under parent notices", async () => {
+  const [appConfig, workbench, parentHome, parentNotices] = await Promise.all([
     read("../src/app.config.ts"),
     read("../src/components/staff-menu.ts"),
     read("../src/pages/parent/home/index.tsx"),
+    read("../src/pages/parent/notices/index.tsx"),
   ]);
 
   assert.match(appConfig, /pages\/staff\/health-report\/index/u);
   assert.match(appConfig, /pages\/parent\/health-notices\/index/u);
   assert.match(workbench, /pages\/staff\/health-report\/index/u);
   assert.match(workbench, /健康事项上报/u);
-  assert.match(parentHome, /pages\/parent\/health-notices\/index/u);
-  assert.match(parentHome, /健康消息/u);
+  assert.doesNotMatch(parentHome, /健康消息|health-notices/u);
+  assert.match(parentNotices, /pages\/parent\/health-notices\/index/u);
+  assert.match(parentNotices, /查看健康记录/u);
 });
 
 const ts = createRequire(import.meta.url)("typescript");

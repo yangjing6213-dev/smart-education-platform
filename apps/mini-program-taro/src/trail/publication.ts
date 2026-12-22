@@ -1,11 +1,16 @@
 import { trailClient, type TrailCall } from "../../../../packages/contracts/src/growth-trail-client.ts";
 
+import type { TrailKind } from "../../../../packages/contracts/src/growth-trail.ts";
+
 const actions = ["feed", "detail", "publish", "remove", "report", "upload", "discard"];
 const noReactions = { liked: false, likeCount: 0, commentCount: 0 };
 
 // The website shares the board and API. Keep discussion data out of Mini page state.
-export function publicationClient(post: Parameters<typeof trailClient>[0]): TrailCall {
-  const call = trailClient(post);
+export function publicationClient(
+  post: Parameters<typeof trailClient>[0],
+  kind: TrailKind = "trail",
+): TrailCall {
+  const call = trailClient(post, kind);
   return async (action, body) => {
     if (
       !actions.includes(action) ||

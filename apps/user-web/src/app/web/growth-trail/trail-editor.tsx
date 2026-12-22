@@ -37,6 +37,7 @@ import s from "./trail.module.css";
 
 type Props = {
   board: TrailBoard;
+  item: string;
   feed: TrailFeed;
   note: TrailNote | undefined;
   dirty: MutableRefObject<boolean>;
@@ -44,7 +45,7 @@ type Props = {
   filter: string;
 };
 
-export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
+export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Props) {
   const { scope, classes } = feed;
   const root = useRef<HTMLDivElement>(null),
     saved = useRef<Range | null>(null);
@@ -267,7 +268,7 @@ export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
     }
   }
   return (
-    <section className={s.card} aria-label="编辑成长轨迹">
+    <section className={s.card} aria-label={item === "作业" ? "编辑作业" : "编辑成长轨迹"}>
       <div className={s.fields}>
         <label>
           班级
@@ -415,7 +416,7 @@ export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
           ref={root}
           className={s.editor}
           role="textbox"
-          aria-label="笔记内容"
+          aria-label={item + "内容"}
           aria-multiline="true"
           contentEditable={!busy}
           suppressContentEditableWarning
@@ -532,7 +533,7 @@ export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
             onClick={prepare}
           >
             <Send size={17} />
-            {note ? "更新笔记" : "发布"}
+            {note ? "更新" + item : "发布"}
           </button>
         </div>
       </footer>
@@ -548,7 +549,7 @@ export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
       )}
       {preview && (
         <Sheet
-          title={note ? "确认更新笔记？" : "确认发布笔记？"}
+          title={(note ? "确认更新" : "确认发布") + item + "？"}
           close={() => setPreview(null)}
           busy={busy}
         >
@@ -557,8 +558,8 @@ export function TrailEditor({ board, feed, note, dirty, busy, filter }: Props) {
           </p>
           <TrailContent blocks={preview} />
           <p>
-            请确认班级和内容无误。发布后，本班获准的家长、任课老师和本校区机构管理员可见。
-            {note && "原有点赞和评论会保留。"}
+            请确认班级和内容无误。发布后，本班获准的家长、任课老师{item === "作业" ? "" : "和本校区机构管理员"}可见。
+            {note && item !== "作业" && "原有点赞和评论会保留。"}
           </p>
           {preview.some((b) => "id" in b) && (
             <label className={s.consent}>

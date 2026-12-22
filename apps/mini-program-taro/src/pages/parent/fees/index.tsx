@@ -194,7 +194,7 @@ export default function ParentFeesPage() {
     <View className="parent-fees-page">
       <View className="parent-fees-topbar">
         <Button className="parent-fees-back" onClick={returnToParentHome}>
-          <Text>返回家长首页</Text>
+          <Text>返回首页</Text>
         </Button>
         <Text className="parent-fees-role">家长端</Text>
       </View>

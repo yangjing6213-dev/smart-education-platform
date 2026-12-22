@@ -157,7 +157,7 @@ export default function AccountPage() {
       {roles[0] === "STAFF" && (
         <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
       )}
-      {(roles[0] === "PARENT" || roles[0] === "ADMIN") && (
+      {roles[0] === "ADMIN" && (
         <Button onClick={() => void Taro.reLaunch({ url: "/pages/organization/index" })}>{inviteSession.organization?.selected?.name || "当前机构"} · 切换机构</Button>
       )}
       <View className="account-brand">{inviteSession.brand.logo ? <Image className="account-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}</View>
@@ -169,7 +169,9 @@ export default function AccountPage() {
         <View className="account-card">
           <Text className="account-section-title">账号资料</Text>
           <CampusSelector/>
-          <Text className="account-copy">本小程序使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。</Text>
+          {roles[0] !== "PARENT" && (
+            <Text className="account-copy">本小程序使用 OPPO Sans 4.0 字体，版权归 OPPO 广东移动通信有限公司所有。</Text>
+          )}
           <View className="account-detail"><Text>登录用户名</Text><Text>{account.username}</Text></View>
           {account.staff_start_date !== undefined && <View className="account-detail"><Text>上岗日期</Text><Text>{account.staff_start_date ?? "未设置"}</Text></View>}
           <View className="account-detail"><Text>账号编号</Text><Text>{account.actor_id}</Text></View>

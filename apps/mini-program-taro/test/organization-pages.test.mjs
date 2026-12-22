@@ -351,7 +351,7 @@ test("private home navigation carries the verified selected organization and swi
     "community/panel.tsx",
     "pages/admin/audit/index.tsx",
   ])
-    assert.match(source(f), /inviteSession.publicHome/);
+    assert.match(source(f), /(?:inviteSession|session)\.publicHome/u);
   const state = {
     selected: cardA,
     organizations: [cardA, cardB],

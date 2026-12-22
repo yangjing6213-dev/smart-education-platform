@@ -269,7 +269,7 @@ export default function ParentBindingPage() {
   return (
     <View className="parent-binding-page">
       <Button className="binding-back-button" onClick={returnToParent}>
-        返回家长首页
+        返回首页
       </Button>
       <View className="binding-brand">
         {inviteSession.brand.logo ? <Image className="binding-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}

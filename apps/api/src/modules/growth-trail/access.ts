@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { HttpException } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client.js";
-import type { TrailClass, TrailRole } from "@student-care/contracts";
+import type { TrailClass, TrailKind, TrailRole } from "@student-care/contracts";
 
 export type TrailContext = { tenantId: string; campusId: string; actorId: string; role: TrailRole };
 export type Viewer = TrailContext & { member: string; classes: TrailClass[]; scope: string };
@@ -35,7 +35,7 @@ export async function viewer(tx: Tx, c: TrailContext): Promise<Viewer> {
   const assigned =
     c.role === "admin"
       ? Prisma.sql`
-    SELECT DISTINCT class_ref FROM growth_trail_notes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`
+    SELECT DISTINCT class_ref FROM growth_trail_notes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND kind='trail'`
       : c.role === "staff"
         ? Prisma.sql`
     SELECT class_ref FROM membership_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND membership_id=${member}::uuid`
@@ -56,7 +56,7 @@ export async function viewer(tx: Tx, c: TrailContext): Promise<Viewer> {
   return { ...c, member, classes, scope };
 }
 
-export function visible(v: Viewer) {
+export function visible(v: Viewer, kind: TrailKind | null = "trail") {
   if (!v.classes.length) return Prisma.sql`FALSE`;
   const audience =
     v.role !== "parent"
@@ -69,5 +69,6 @@ export function visible(v: Viewer) {
     WHERE a.tenant_id=n.tenant_id AND a.campus_id=n.campus_id AND a.note_id=n.id AND s.class_ref=n.class_ref
       AND g.guardian_user_id=${v.actorId}::uuid AND g.status='ACTIVE' AND b.status='APPROVED' AND s.status='ACTIVE')`;
   return Prisma.sql`n.tenant_id=${v.tenantId}::uuid AND n.campus_id=${v.campusId}::uuid
-    AND n.class_ref IN (${Prisma.join(v.classes.map((c) => c.ref))}) ${audience}`;
+    AND n.class_ref IN (${Prisma.join(v.classes.map((c) => c.ref))})
+    ${kind === null ? Prisma.empty : Prisma.sql`AND n.kind=${kind}`} ${audience}`;
 }

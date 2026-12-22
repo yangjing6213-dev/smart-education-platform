@@ -211,7 +211,7 @@ async function accessible(tx: Tx, v: Viewer, id: string) {
   >`SELECT * FROM growth_trail_media m WHERE m.tenant_id=${v.tenantId}::uuid AND m.campus_id=${v.campusId}::uuid
     AND m.id=${id}::uuid AND m.received=m.size_bytes AND
     ((m.note_id IS NULL AND m.author_id=${v.member}::uuid AND m.updated_at>now()-interval '24 hours')
-      OR EXISTS(SELECT 1 FROM growth_trail_notes n WHERE ${visible(v)} AND n.id=m.note_id AND n.class_ref=m.class_ref))`;
+      OR EXISTS(SELECT 1 FROM growth_trail_notes n WHERE ${visible(v, v.role === "admin" ? "trail" : null)} AND n.id=m.note_id AND n.class_ref=m.class_ref))`;
   if (
     !row ||
     !v.classes.some((cl) => cl.ref === row.class_ref) ||

@@ -20,6 +20,7 @@ const staffLinks = [
   { page: "monthly", href: "/web/staff/monthly", label: "班级月度总结", icon: "calendar", access: "monthly" },
   { page: "child-monthly", href: "/web/staff/child-monthly", label: "孩子个人月报", icon: "file", access: "monthly" },
   { page: "growth-trail", href: "/web/staff/growth-trail", label: "今日成长轨迹", icon: "book" },
+  { page: "homework", href: "/web/staff/homework", label: "发布作业", icon: "book" },
   { page: "care", href: "/web/staff/care", label: "发布成长记录", icon: "leaf" },
   { page: "care-review", href: "/web/staff/care-review", label: "成长记录审核", icon: "check" },
   { page: "leave", href: "/web/staff/leave", label: "请假审核", icon: "calendar" },

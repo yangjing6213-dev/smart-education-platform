@@ -11,6 +11,8 @@ test("parent routes keep native choices without preset editors or personal short
     ([, route]) => route + ".tsx",
   );
   assert.ok(routes.includes("pages/parent/home/index.tsx"));
+  assert.doesNotMatch(read("pages/parent/home/index.tsx"), /<Picker\b/u);
+  assert.ok(!routes.includes("pages/parent/learning/index.tsx"));
   const shared = [
     "pages/account/index.tsx",
     "pages/organization/index.tsx",
@@ -27,8 +29,6 @@ test("parent routes keep native choices without preset editors or personal short
   for (const form of [
     "binding",
     "child-monthly",
-    "home",
-    "learning",
     "leave",
     "pickup",
     "privacy",

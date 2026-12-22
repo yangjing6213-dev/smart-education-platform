@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   PARENT_LEARNING_SESSION_OPERATIONS,
+  PARENT_LEARNING_PRACTICE_ENABLED,
   TRUSTED_AUTH_PROVIDER,
   type ApiHttpRequest,
   type ApiHttpResponse,
@@ -62,6 +63,8 @@ export class ParentLearningSessionController {
     private readonly service: ParentLearningSessionOperations,
     @Inject(TRUSTED_AUTH_PROVIDER)
     private readonly getTrustedAuthResult: TrustedAuthProvider,
+    @Inject(PARENT_LEARNING_PRACTICE_ENABLED)
+    private readonly practiceEnabled = true,
   ) {}
 
   private async authorize(request: ApiHttpRequest): Promise<AccessResult> {
@@ -106,6 +109,10 @@ export class ParentLearningSessionController {
     operation: () => Promise<T>,
     successStatus = 200,
   ) {
+    if (!this.practiceEnabled) return response.status(403).json({
+      error: { code: "LEARNING_PRACTICE_PAUSED", message: "固定题目练习暂时关闭。" },
+      request_id: requestId,
+    });
     try {
       return response
         .status(successStatus)

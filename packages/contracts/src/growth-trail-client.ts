@@ -9,6 +9,7 @@ import {
   type TrailRole,
   type TrailAction,
   type TrailInput,
+  type TrailKind,
   type TrailResult,
   type TrailSummary,
   type TrailComment,
@@ -83,11 +84,17 @@ export function validTrailResult<K extends TrailAction>(
     );
   return trailId(v.id);
 }
-export function trailClient(post: (path: string, data: object) => Promise<unknown>) {
+export function trailClient(
+  post: (path: string, data: object) => Promise<unknown>,
+  kind: TrailKind = "trail",
+) {
   return async <K extends TrailAction>(action: K, body: TrailInput[K]): Promise<TrailResult<K>> => {
-    if (!parseTrailCommand(action, body))
+    const payload = kind === "homework" && action !== "upload" && action !== "discard"
+      ? { ...body, kind }
+      : body;
+    if (!parseTrailCommand(action, payload))
       throw Object.assign(new Error("请核对填写内容。"), { statusCode: 400 });
-    const data = await post("/growth-trail/" + action, body);
+    const data = await post("/growth-trail/" + action, payload);
     if (
       !validTrailResult(action, data) ||
       (action === "feed" && ("inbox" in body) !== ("notifications" in data)) ||

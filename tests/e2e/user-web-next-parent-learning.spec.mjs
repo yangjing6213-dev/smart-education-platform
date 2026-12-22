@@ -107,11 +107,9 @@ async function createSyntheticApi() {
       control.contactStatus = "RECORDED_LOCAL";
       return reply(response, 201, {
         data: {
-          id: "00000000-0000-4000-8000-0000000000c9",
           studentId,
           studentLabel: "示例学生甲",
           status: "RECORDED_LOCAL",
-          createdAt: "2026-10-19T00:01:00.000Z",
         },
       });
     }
@@ -134,7 +132,7 @@ async function createSyntheticApi() {
   };
 }
 
-test("invited parent opens the scoped learning summary and saves local supervision settings", async (t) => {
+test("invited parent reads the scoped summary and the paused controls have no browser entry", async (t) => {
   await mkdir(evidenceRoot, { recursive: true });
   const api = await createSyntheticApi();
   const previousApi = process.env.USER_WEB_LOCAL_NEST_API;
@@ -172,9 +170,9 @@ test("invited parent opens the scoped learning summary and saves local supervisi
     "document.querySelector('[data-invite-state]')?.dataset.inviteState==='IDLE'",
   );
   assert.deepEqual(
-    failedResponses.map(({ url, status }) => ({ url, status })),
+    failedResponses.filter(row => row.url !== runtime.baseUrl + "/api/admin/me" || row.status !== 404),
     [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }],
-    "未登录时仅允许一次读取当前会话的 401 响应。",
+    "访客的会话检查返回 401。本地单站点测试没有挂载管理员代理。",
   );
   failedResponses.length = 0;
   await evaluate(
@@ -182,6 +180,8 @@ test("invited parent opens the scoped learning summary and saves local supervisi
     `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','parent-demo');set('[name=password]','local-only-password');})()`,
   );
   await clickParentControl(page, "[data-invite-submit]");
+  await waitForExpression(page, "document.querySelector(\'[data-invite-state=READY] [data-invite-service]\')", "邀请账号登录后应显示已授权入口。");
+  await navigate(page, `${runtime.baseUrl}/web/parent/learning`, "location.pathname === '/web/parent/learning'");
   try {
     await waitForExpression(
       page,
@@ -205,17 +205,10 @@ test("invited parent opens the scoped learning summary and saves local supervisi
   assert.ok(await evaluate(page, "document.body.innerText.includes('示例学生甲')"));
   assert.ok(await evaluate(page, "document.body.innerText.includes('两位数加法与进位')"));
 
-  await evaluate(
-    page,
-    `(() => { const duration=document.querySelector('select[name="maxDurationMinutes"]'); const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set; setter.call(duration,'10'); duration.dispatchEvent(new Event('change',{bubbles:true})); })()`,
-  );
-  await clickParentControl(page, "[data-parent-controls-form] button[type=submit]");
-  await waitForExpression(
-    page,
-    "document.querySelector('[data-parent-status]')?.textContent.includes('已保存')",
-    "家长可以保存陪伴学习时长设置。",
-  );
-  assert.equal(api.control.maxDurationMinutes, 10);
+  assert.equal(await evaluate(page, "document.querySelector('[data-parent-controls-form], a[href^=\"/web/parent/practice\"]')"), null);
+  await navigate(page, runtime.baseUrl + "/web/parent/practice",
+    "location.pathname === '/web/parent/learning' && document.querySelector('[data-parent-learning-state=READY]')");
+  assert.ok(await evaluate(page, "document.body.innerText.includes('两位数加法与进位')"));
   await clickParentControl(page, "[data-parent-contact]");
   await waitForExpression(
     page,
@@ -247,7 +240,7 @@ test("invited parent opens the scoped learning summary and saves local supervisi
   assert.equal(await evaluate(page, "document.cookie"), "");
   assert.equal(await evaluate(page, "localStorage.length + sessionStorage.length"), 0);
   assert.ok(api.requests.some((request) => request.path === "/parent/learning" && request.method === "GET"));
-  assert.ok(api.requests.some((request) => request.path.endsWith("/controls") && request.method === "POST"));
+  assert.ok(!api.requests.some((request) => request.path.endsWith("/controls") && request.method === "POST"));
   assert.ok(api.requests.some((request) => request.path.endsWith("/contact") && request.method === "POST"));
   assert.equal(
     api.requests.find((request) => request.path === "/identity/login")?.authorization,
@@ -261,7 +254,7 @@ test("invited parent opens the scoped learning summary and saves local supervisi
     "登录后的受保护请求必须使用当前邀请会话凭证。",
   );
   assert.deepEqual(pageErrors, []);
-  assert.deepEqual(failedResponses, []);
+  assert.deepEqual(failedResponses.filter(row => row.url !== runtime.baseUrl + "/api/admin/me" || row.status !== 404), []);
   assert.ok(
     browserRequests.every((request) => new URL(request.url).origin === runtime.baseUrl),
     "浏览器不得发出外部请求。",

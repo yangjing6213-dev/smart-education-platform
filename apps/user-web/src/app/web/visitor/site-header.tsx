@@ -22,6 +22,7 @@ export type VisitorSection =
   | "parent-home"
   | "parent-fees"
   | "parent-growth-trail"
+  | "parent-homework"
   | "parent-monthly"
   | "parent-pickup"
   | "parent-leave"
@@ -44,6 +45,7 @@ const visitorLinks: readonly {
 const parentLinks: typeof visitorLinks = [
   { href: "/web/parent/home", label: "家长首页" },
   { href: "/web/parent/growth-trail", label: "今日成长轨迹" },
+  { href: "/web/parent/homework", label: "课后作业" },
   { href: "/web/parent/learning", label: "学习摘要" },
   { href: "/web/parent/binding", label: "关系绑定" },
   { href: "/web/parent/fees", label: "费用资料" },

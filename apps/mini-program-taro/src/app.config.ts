@@ -23,7 +23,8 @@ export default defineAppConfig({
     "pages/parent/notices/index",
     "pages/parent/fees/index",
     "pages/parent/child-monthly/index",
-    "pages/parent/learning/index",
+    "pages/parent/learning-summary/index",
+    "pages/parent/children/index",
     "pages/parent/binding/index",
     "pages/parent/privacy/index",
     "pages/parent/pickup/index",
@@ -49,7 +50,7 @@ export default defineAppConfig({
     "pages/staff/notices/index",
     "pages/staff/health-report/index",
   ],
-  subPackages: [{ root: "trail", pages: ["index"] }],
+  subPackages: [{ root: "trail", pages: ["index", "homework"] }],
   window: {
     navigationBarBackgroundColor: "#FBFAF3",
     navigationBarTextStyle: "black",

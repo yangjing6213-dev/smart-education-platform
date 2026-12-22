@@ -162,7 +162,7 @@ test("home route opens the notice page and real buttons complete read then ackno
   );
   assert.match(app, /pages\/parent\/notices\/index/u);
   assert.match(home, /pages\/parent\/notices\/index/u);
-  assert.match(home, /function openNotices\(\) \{\s*contextVersion\.current \+= 1;/u);
+  assert.match(home, /\["通知与确认", "\/pages\/parent\/notices\/index"\]/u);
   let status = "UNREAD";
   const page = await mount({
     get: async () => [notice(status)],
@@ -188,7 +188,7 @@ test("home route opens the notice page and real buttons complete read then ackno
     ["POST", `/parent/notices/${id}/read`, { version: 2 }],
     ["POST", `/parent/notices/${id}/ack`, { version: 2 }],
   ]);
-  page.click("返回家长首页");
+  page.click("返回首页");
   assert.deepEqual(page.routes, ["/pages/parent/home/index"]);
 });
 

@@ -18,6 +18,7 @@ import {
   trailId,
   trailShareUrl,
   type TrailComment,
+  type TrailKind,
   type TrailNote,
   type TrailRole,
 } from "../../../../../../packages/contracts/src/growth-trail";
@@ -25,7 +26,7 @@ import {
   emptyBoard,
   TrailBoard,
 } from "../../../../../../packages/contracts/src/growth-trail-client";
-import { request, adminRequest } from "./trail-dom";
+import { request, adminRequest, homeworkRequest } from "./trail-dom";
 import { TrailEditor } from "./trail-editor";
 import { Sheet, TrailContent } from "./trail-content";
 import s from "./trail.module.css";
@@ -97,14 +98,16 @@ function when(iso: string) {
   const d = new Date(Date.parse(iso) + 8 * 3600000);
   return d.toISOString().slice(5, 16).replace("T", " ");
 }
-function Reading({ board, note, busy, dirty, onEdit }: {
+function Reading({ board, note, busy, dirty, onEdit, homework }: {
   board: TrailBoard;
   note: TrailNote;
   busy: boolean;
   dirty: MutableRefObject<boolean>;
   onEdit: () => void;
+  homework: boolean;
 }) {
   const readOnly = board.role === "admin";
+  const item = homework ? "作业" : "笔记";
   const [share, setShare] = useState(false);
   const [text, setText] = useState(""),
     [reply, setReply] = useState<TrailComment | null>(null),
@@ -205,24 +208,27 @@ function Reading({ board, note, busy, dirty, onEdit }: {
           <div className={s.actions}>
             <button className={s.quiet} disabled={busy} onClick={onEdit}>
               <PenLine size={16} />
-              编辑笔记
+              编辑{item}
             </button>
             <button
               className={s.quiet}
               disabled={busy}
               onClick={() => {
-                if (window.confirm("确认删除这篇笔记及全部附件和评论？分享链接也会失效。"))
+                const question = homework
+                  ? "确认删除这份作业及其附件？"
+                  : "确认删除这篇笔记及全部附件和评论？分享链接也会失效。";
+                if (window.confirm(question))
                   void board.remove();
               }}
             >
               <Trash2 size={16} />
-              删除笔记
+              删除{item}
             </button>
           </div>
         )}
       </header>
       <TrailContent blocks={note.content} admin={readOnly} />
-      {readOnly ? (
+      {!homework && (readOnly ? (
         <small>
           点赞 {note.likeCount} · 评论 {note.commentCount}
         </small>
@@ -242,8 +248,8 @@ function Reading({ board, note, busy, dirty, onEdit }: {
             分享
           </button>
         </div>
-      )}
-      <section className={s.conversation} aria-label="班级评论">
+      ))}
+      {!homework && <section className={s.conversation} aria-label="班级评论">
         <h3>
           班级评论 <small>{note.commentCount}</small>
         </h3>
@@ -348,13 +354,15 @@ function Reading({ board, note, busy, dirty, onEdit }: {
             加载更多评论
           </button>
         )}
-      </section>
-      {share && <Share id={note.id} close={() => setShare(false)} />}
+      </section>}
+      {!homework && share && <Share id={note.id} close={() => setShare(false)} />}
     </article>
   );
 }
 
-export function TrailPanel({ role }: { role: TrailRole }) {
+export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: TrailKind }) {
+  const homework = kind === "homework";
+  const item = homework ? "作业" : "笔记";
   const boardRef = useRef<TrailBoard | null>(null),
     dirty = useRef(false);
   const [state, changed] = useState(emptyBoard);
@@ -363,7 +371,8 @@ export function TrailPanel({ role }: { role: TrailRole }) {
   const canLeave = () =>
     !dirty.current || window.confirm("尚有未发布的内容，确认离开并放弃这次编辑？");
   useEffect(() => {
-    const board = new TrailBoard(role === "admin" ? adminRequest : request, role, changed);
+    const call = homework ? homeworkRequest : role === "admin" ? adminRequest : request;
+    const board = new TrailBoard(call, role, changed);
     boardRef.current = board;
     const id = location.hash.slice(1);
     void board.start(trailId(id) ? id : "");
@@ -387,7 +396,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
-    if (role !== "admin") window.addEventListener("trail-inbox-open", openMessage);
+    if (!homework && role !== "admin") window.addEventListener("trail-inbox-open", openMessage);
     return () => {
       board.close();
       window.clearInterval(timer);
@@ -395,7 +404,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("trail-inbox-open", openMessage);
     };
-  }, [role, reload]);
+  }, [role, reload, homework]);
   const board = boardRef.current;
   const { note, feed, busy, error, mode, filter } = state;
   const staff = role === "staff";
@@ -410,9 +419,11 @@ export function TrailPanel({ role }: { role: TrailRole }) {
     <div className={s.board} data-trail-role={role}>
       <header className={s.heading}>
         <div>
-          <h1>今日成长轨迹</h1>
+          <h1>{homework ? (staff ? "发布作业" : "课后作业") : "今日成长轨迹"}</h1>
           <p>
-            {role === "admin"
+            {homework
+              ? (staff ? "选择班级和日期，发布当天的作业内容。" : "查看老师发布的日期和作业内容。")
+              : role === "admin"
               ? "只读查看当前校区已发布的班级笔记与互动。"
               : staff
                 ? "记录班级里的学习与生活，分享给本班家长。"
@@ -426,7 +437,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
             onClick={() => change(() => board.compose())}
           >
             <Plus size={18} />
-            写笔记
+            {homework ? "新建作业" : "写笔记"}
           </button>
         )}
       </header>
@@ -446,7 +457,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
       )}
       {!feed || !board ? (
         busy || !error ? (
-          <p role="status">正在读取班级笔记…</p>
+          <p role="status">正在读取班级{item}…</p>
         ) : null
       ) : (
         <div className={s.grid}>
@@ -455,6 +466,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
               <TrailEditor
                 key={feed.scope + (note?.id ?? "new") + filter}
                 dirty={dirty}
+                item={item}
                 board={board}
                 feed={feed}
                 note={note}
@@ -468,6 +480,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
                 board={board}
                 busy={busy}
                 dirty={dirty}
+                homework={homework}
                 onEdit={() => change(() => board.compose(true))}
               />
             ) : (
@@ -481,8 +494,8 @@ export function TrailPanel({ role }: { role: TrailRole }) {
                         ? "暂无负责的班级"
                         : "暂无已绑定的班级"
                     : feed.records.length
-                      ? "请选择一篇班级笔记"
-                      : "还没有班级笔记"}
+                      ? (homework ? "请选择一份班级作业" : "请选择一篇班级笔记")
+                      : "还没有班级" + item}
                 </h2>
                 {role === "parent" && !feed.classes.length && (
                   <a href="/web/parent/binding">查看家长关系绑定</a>
@@ -493,7 +506,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
           <aside className={s.rail}>
             <h2>
               <BookOpen size={21} />
-              {staff ? "发布记录" : "班级笔记"}
+              {staff ? "发布记录" : "班级" + item}
             </h2>
             {feed.classes.length > 1 && (
               <select
@@ -515,7 +528,7 @@ export function TrailPanel({ role }: { role: TrailRole }) {
               </select>
             )}
             {!feed.records.length && (
-              <p>{staff ? "发布后的笔记会保存在这里。" : "老师发布后会自动显示在这里。"}</p>
+              <p>{staff ? "发布后的" + item + "会保存在这里。" : "老师发布后会自动显示在这里。"}</p>
             )}
             {feed.records.map((r) => (
               <button
@@ -528,11 +541,15 @@ export function TrailPanel({ role }: { role: TrailRole }) {
                 <small>{trailDayLabel(r.day)}</small>
                 <strong>{r.className}</strong>
                 <span>{r.excerpt || "照片与视频"}</span>
-                <small>
-                  {r.mediaCount ? `${r.mediaCount} 个附件 · ` : ""}
-                  {r.likeCount} 赞 · {r.commentCount} 条评论
-                  {r.reported && r.mine ? " · 待核查" : ""}
-                </small>
+                {homework ? (
+                  <small>{[r.mediaCount ? `${r.mediaCount} 个附件` : "", r.reported && r.mine ? "待核查" : ""].filter(Boolean).join(" · ")}</small>
+                ) : (
+                  <small>
+                    {r.mediaCount ? `${r.mediaCount} 个附件 · ` : ""}
+                    {r.likeCount} 赞 · {r.commentCount} 条评论
+                    {r.reported && r.mine ? " · 待核查" : ""}
+                  </small>
+                )}
               </button>
             ))}
             {feed.more && (

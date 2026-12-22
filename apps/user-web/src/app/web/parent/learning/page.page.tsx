@@ -5,7 +5,7 @@ import styles from "./learning-panel.module.css";
 
 export const metadata: Metadata = {
   title: "家长学习摘要",
-  description: "查看已审核关系对应的学习摘要与陪伴设置。",
+  description: "查看已审核绑定孩子的学习摘要。",
 };
 
 export default function ParentLearningPage() {

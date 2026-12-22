@@ -368,7 +368,7 @@ test("unload and return prevent late fee responses from reopening the bill or na
   for (const exit of ["unload", "back"]) {
     const page = await mountFees();
     if (exit === "unload") await page.event(exit);
-    else await page.click("返回家长首页");
+    else await page.click("返回首页");
     await page.respond(0, 200, feesFixture());
     assert.doesNotMatch(page.text(), /合成学生甲|480\.00/u);
     assert.deepEqual(page.routes, exit === "back" ? ["/pages/parent/home/index"] : []);
@@ -384,7 +384,7 @@ test("current 401 leads to login, while 403 and service errors show safe recover
     const page = await mountFees();
     await page.respond(0, code);
     assert.ok(page.text().includes(label));
-    assert.ok(page.button("返回家长首页"));
+    assert.ok(page.button("返回首页"));
     if (code === 401) {
       assert.equal(page.session.snapshot.status, "SIGNED_OUT");
       await page.click("重新登录");

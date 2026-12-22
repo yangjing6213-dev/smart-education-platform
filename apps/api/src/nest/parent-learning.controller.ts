@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   PARENT_LEARNING_OPERATIONS,
+  PARENT_LEARNING_PRACTICE_ENABLED,
   TRUSTED_AUTH_PROVIDER,
   type ApiHttpRequest,
   type ApiHttpResponse,
@@ -71,6 +72,8 @@ export class ParentLearningController {
     private readonly service: ParentLearningOperations,
     @Inject(TRUSTED_AUTH_PROVIDER)
     private readonly getTrustedAuthResult: TrustedAuthProvider,
+    @Inject(PARENT_LEARNING_PRACTICE_ENABLED)
+    private readonly practiceEnabled = true,
   ) {}
 
   private async authorize(request: ApiHttpRequest, capability: Capability): Promise<AccessResult> {
@@ -141,6 +144,10 @@ export class ParentLearningController {
     const requestId = randomUUID();
     const access = await this.authorize(request, "binding:apply");
     if (!access.ok) return this.sendAccessError(response, requestId, access);
+    if (!this.practiceEnabled) return response.status(403).json({
+      error: { code: "LEARNING_PRACTICE_PAUSED", message: "学习辅助设置暂时关闭。" },
+      request_id: requestId,
+    });
     if (!UUID.test(studentId) || !hasNoQuery(request))
       return response.status(400).json({
         error: { code: "VALIDATION_FAILED", message: "Request is invalid." },

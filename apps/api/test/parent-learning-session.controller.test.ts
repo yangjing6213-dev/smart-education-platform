@@ -44,7 +44,7 @@ function responseCapture() {
   return { response, status: () => status, body: () => body };
 }
 
-async function makeController() {
+async function makeController(practiceEnabled = true) {
   const calls: unknown[][] = [];
   const service = {
     async listSessions(...args: unknown[]) {
@@ -77,7 +77,7 @@ async function makeController() {
   return {
     calls,
     ParentLearningSessionController,
-    controller: new ParentLearningSessionController(service, async () => trusted(["binding:read"])),
+    controller: new ParentLearningSessionController(service, async () => trusted(["binding:read"]), practiceEnabled),
   };
 }
 
@@ -132,4 +132,13 @@ test("parent learning session controller denies unauthenticated or unscoped rout
   await controller.listSessions(studentId, request({ query: { tenantId } }), query.response);
   assert.equal(query.status(), 400);
   assert.equal(calls.length, 0);
+});
+
+test("paused practice blocks older clients from listing sessions", async () => {
+  const { calls, controller } = await makeController(false);
+  const listing = responseCapture();
+  await controller.listSessions(studentId, request(), listing.response);
+  assert.equal(listing.status(), 403);
+  assert.match(JSON.stringify(listing.body()), /LEARNING_PRACTICE_PAUSED/u);
+  assert.deepEqual(calls, []);
 });

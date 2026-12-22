@@ -129,12 +129,14 @@ export function JournalReader({
   session,
   busy,
   onEdit,
+  item,
 }: {
   board: TrailBoard;
   note: TrailNote;
   session: TrailSession;
   busy: boolean;
   onEdit: () => void;
+  item: string;
 }) {
   const author = board.role === "staff" && note.mine;
   return (
@@ -148,17 +150,17 @@ export function JournalReader({
       {author && (
         <View className="journal-row">
           <Button size="mini" disabled={busy} onClick={onEdit}>
-            编辑笔记
+            编辑{item}
           </Button>
           <Button
             size="mini"
             disabled={busy}
             onClick={async () => {
-              if (await confirm("删除这篇笔记？", "笔记及其附件和相关内容将从网站和小程序同时删除。", "删除"))
+              if (await confirm("确认删除" + item + "？", item + "及其附件将从网站和小程序同时删除。", "删除"))
                 void board.remove();
             }}
           >
-            删除笔记
+            删除{item}
           </Button>
         </View>
       )}
@@ -170,7 +172,7 @@ export function JournalReader({
             size="mini"
             disabled={busy}
             onClick={async () => {
-              if (await confirm("举报内容", "确认向发布老师反馈这篇笔记？", "举报"))
+              if (await confirm("举报内容", "确认向发布老师反馈该" + item + "？", "举报"))
                 void board.interact("report", {});
             }}
           >

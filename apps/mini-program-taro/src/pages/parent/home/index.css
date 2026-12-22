@@ -169,14 +169,6 @@
   margin-bottom: 16rpx;
 }
 
-.parent-practice-card {
-  margin-bottom: 16rpx;
-}
-
-.parent-practice-entry {
-  margin-top: 20rpx;
-}
-
 .parent-student-name {
   color: #244b32;
   font-size: 30rpx;
@@ -278,56 +270,9 @@
   border: 0;
 }
 
-.parent-control-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 24rpx;
-}
-
-.parent-control-label {
-  display: block;
-  margin: 22rpx 0 10rpx;
-  color: #477b21;
-  font-size: 28rpx;
-  font-weight: 700;
-}
-
-.parent-control-picker {
-  padding: 22rpx;
-  border: 1rpx solid rgba(125, 174, 59, 0.24);
-  border-radius: 18rpx;
-  background: #fff;
-  color: #31583a;
-  font-size: 28rpx;
-  line-height: 1.5;
-}
-
-.parent-control-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  margin-top: 22rpx;
-}
-
-.parent-control-actions .parent-button {
-  width: auto;
-  max-width: 100%;
-  min-height: 104rpx;
-  margin: 0;
-  padding: 18rpx 26rpx;
-  box-sizing: border-box;
-  line-height: 1.35;
-}
-
-.parent-controls-card .parent-button[disabled] {
-  opacity: 1;
-}
-
 .parent-learning-page .mini-people-search { margin-top: 20rpx; }
 
-.parent-task-actions,
-.parent-utility-actions {
+.parent-task-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16rpx;
@@ -350,29 +295,6 @@
   line-height: 1.5;
 }
 
-/* These entries navigate. Keep the native loading indicator and the text label independent. */
-.parent-task-actions button:not([loading]):not([disabled])::after {
-  position: static;
-  content: "";
-  display: block;
-  width: 0;
-  height: 0;
-  flex: none;
-  margin-left: 12rpx;
-  transform: none;
-  border: 10rpx solid transparent;
-  border-left: 15rpx solid currentColor;
-  border-right: 0;
-}
-
-.parent-utility-actions {
-  margin-top: 28rpx;
-  padding-top: 24rpx;
-  border-top: 1rpx solid #d9e3d0;
-}
-
-.parent-utility-actions button { width:100%; min-width:0; margin:0; }
-
 .parent-footnote {
   margin: 24rpx 6rpx 0;
   color: #53685a;
@@ -385,7 +307,19 @@
 .parent-intro .parent-title { font-size:50rpx; line-height:1.5; color:#153f34; margin:12rpx 0; font-weight:700; }
 .parent-date { display:block; font-size:26rpx; color:#4d665f; }
 .parent-scene { width:238rpx; height:194rpx; flex:none; }
-.parent-learning-page .parent-task-actions button { display:flex; align-items:center; justify-content:center; min-height:98rpx; padding:16rpx 8rpx; }
+page .parent-learning-page .parent-task-actions button:not([size="mini"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 96rpx;
+  gap: 4rpx;
+  padding: 14rpx 8rpx;
+  white-space: normal;
+}
+.parent-task-actions button::after { border: 0; }
+.parent-entry-count { font-weight: 500; font-size: 22rpx; }
+.parent-page-back { margin: 0 0 20rpx; }
+
 .parent-learning-page .parent-summary-card, .parent-learning-page .parent-state-card { border:none; padding:26rpx; }
 .parent-learning-page .parent-stat { background:transparent; padding:12rpx 0; }
-.parent-learning-page .parent-utility-actions {grid-template-columns:1fr;}

@@ -11,6 +11,8 @@ export type TrailMedia = { type: "image" | "video"; id: string };
 export type TrailBlock = TrailText | TrailMedia | { type: "divider" };
 export type TrailClass = { ref: string; name: string };
 export type TrailRole = "staff" | "parent" | "admin";
+export type TrailKind = "trail" | "homework";
+type PublicationKind = { kind?: "homework" };
 export type TrailSummary = {
   id: string;
   classRef: string;
@@ -75,9 +77,9 @@ export const TRAIL_MEDIA = [
 export type TrailMime = (typeof TRAIL_MEDIA)[number];
 type Target = { scope: string; id: string };
 export type TrailInput = {
-  feed: { inbox?: true; offset?: number; classRef?: string; scope?: string };
-  detail: Target & { offset?: number };
-  publish: Target & {
+  feed: PublicationKind & { inbox?: true; offset?: number; classRef?: string; scope?: string };
+  detail: Target & PublicationKind & { offset?: number };
+  publish: Target & PublicationKind & {
     version: number;
     classRef: string;
     day: string;
@@ -85,12 +87,12 @@ export type TrailInput = {
     confirmed: true;
     mediaAuthorized?: true;
   };
-  remove: Target & { version: number };
+  remove: Target & PublicationKind & { version: number };
   like: Target & { commentId?: string; liked: boolean };
   comment: Target & { commentId: string; replyTo?: string; text: string };
   "edit-comment": Target & { commentId: string; text: string; version: number };
   "remove-comment": Target & { commentId: string; version: number };
-  report: Target & { commentId?: string };
+  report: Target & PublicationKind & { commentId?: string };
   upload: { scope: string; classRef: string; size: number; mime: TrailMime };
   discard: Target;
 };
@@ -232,9 +234,10 @@ export function validTrailContent(v: unknown): v is TrailBlock[] {
 }
 export function parseTrailCommand(action: string, v: unknown): TrailCommand | null {
   if (!trailRecord(v)) return null;
+  if (v.kind !== undefined && v.kind !== "homework") return null;
   if (action === "feed") {
-    return allowed(v, ["scope", "offset", "classRef", "inbox"]) &&
-      (v.inbox === undefined || (v.inbox === true && v.classRef === undefined)) &&
+    return allowed(v, ["scope", "offset", "classRef", "inbox", "kind"]) &&
+      (v.inbox === undefined || (v.inbox === true && v.classRef === undefined && v.kind === undefined)) &&
       (v.offset === undefined || natural(v.offset)) &&
       (v.scope === undefined || scope(v.scope)) &&
       (v.classRef === undefined || classRef(v.classRef))
@@ -256,11 +259,11 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
   const optionalComment = v.commentId === undefined || trailId(v.commentId);
   switch (action) {
     case "detail":
-      if (!only("offset") || !(v.offset === undefined || natural(v.offset))) return null;
+      if (!only("offset", "kind") || !(v.offset === undefined || natural(v.offset))) return null;
       break;
     case "publish":
       if (
-        !only("version", "classRef", "day", "content", "confirmed", "mediaAuthorized") ||
+        !only("version", "classRef", "day", "content", "confirmed", "mediaAuthorized", "kind") ||
         !natural(v.version) ||
         v.confirmed !== true ||
         !classRef(v.classRef) ||
@@ -274,7 +277,7 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
         return null;
       break;
     case "remove":
-      if (!only("version") || !version(v.version)) return null;
+      if (!only("version", "kind") || !version(v.version)) return null;
       break;
     case "like":
       if (!only("commentId", "liked") || !optionalComment || typeof v.liked !== "boolean")
@@ -303,7 +306,7 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
         return null;
       break;
     case "report":
-      if (!only("commentId") || !optionalComment) return null;
+      if (!only("commentId", "kind") || !optionalComment || (v.kind && v.commentId)) return null;
       break;
     case "discard":
       if (!only()) return null;

@@ -493,6 +493,7 @@ export interface ParentLearningOperations {
 }
 
 export const PARENT_LEARNING_OPERATIONS = Symbol("PARENT_LEARNING_OPERATIONS");
+export const PARENT_LEARNING_PRACTICE_ENABLED = Symbol("PARENT_LEARNING_PRACTICE_ENABLED");
 
 export interface ParentLearningSessionOperations {
   listSessions(context: ParentLearningContext, studentId: string): Promise<unknown>;
@@ -719,6 +720,7 @@ export interface ApiAppOptions {
 
   readonly learningInstitutionSettingOperations?: LearningInstitutionSettingOperations;
   readonly parentLearningSessionOperations?: ParentLearningSessionOperations;
+  readonly parentLearningPracticeEnabled?: boolean;
   readonly inviteAuthService?: InviteAuthOperations;
   readonly getTrustedAuthResult?: TrustedAuthProvider;
   readonly parentGovernanceOperations?: ParentGovernanceOperations;

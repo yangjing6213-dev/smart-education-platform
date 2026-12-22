@@ -153,6 +153,34 @@ export function StaffDailyPanel() {
     (editingId ? Boolean(editingRow) : Boolean(date) && !selectedReport);
 
   return (
+    <div>
+      <header data-page-hero>
+        <p className={styles.eyebrow}>老师任务 · 受邀账号</p>
+        <div className={styles.heading}>
+          <h1>老师工作日报</h1>
+          {snapshot.status === "ERROR" ? (
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              onClick={connect}
+              data-staff-daily-reconnect
+            >
+              重新连接
+            </button>
+          ) : (
+            <button
+              className={styles.secondaryButton}
+              type="button"
+              disabled={busy || snapshot.status !== "READY"}
+              onClick={() => run((client) => client.refresh())}
+              data-staff-daily-refresh
+            >
+              刷新
+            </button>
+          )}
+        </div>
+        <p className={styles.notice}>按固定选项记录当日工作，提交后由负责人审核。退回的日报可修改后重新提交。</p>
+      </header>
     <section
       className={styles.panel}
       data-staff-daily-panel
@@ -164,26 +192,6 @@ export function StaffDailyPanel() {
           <h2 id="staff-daily-title">日报内容</h2>
           <p>仅供内部查看</p>
         </div>
-        {snapshot.status === "ERROR" ? (
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={connect}
-            data-staff-daily-reconnect
-          >
-            重新连接
-          </button>
-        ) : (
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            disabled={busy || snapshot.status !== "READY"}
-            onClick={() => run((client) => client.refresh())}
-            data-staff-daily-refresh
-          >
-            刷新
-          </button>
-        )}
       </div>
 
       <p
@@ -351,5 +359,6 @@ export function StaffDailyPanel() {
         页面只展示本人可处理的日报摘要，不展示学生姓名、来源记录编号或练习明细。
       </p>
     </section>
+    </div>
   );
 }

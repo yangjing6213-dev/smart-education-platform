@@ -20,7 +20,7 @@ import {
 } from "./helpers/owned-local-lifecycle.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/tx-growth-trail");
+  run = resolve(root, process.env.TRAIL_EVIDENCE_ROOT || "artifacts/tx-growth-trail");
 test("师生家庭和校区管理员都有可直达的今日成长轨迹入口", () => {
   assert.match(
     readFileSync(resolve(root, "apps/admin-web/src/app/admin-routes.ts"), "utf8"),
@@ -164,6 +164,7 @@ test(
           env: {
             ...process.env,
             NODE_ENV: management ? "development" : "production",
+            ...(management && process.env.TRAIL_ADMIN_DIST_DIR ? { TASK20_NEXT_DIST_DIR: process.env.TRAIL_ADMIN_DIST_DIR } : {}),
             ADMIN_WEB_LOCAL_NEST_API: backend,
             NEXT_TELEMETRY_DISABLED: "1",
             DATABASE_URL: "",
@@ -675,6 +676,55 @@ test(
     await button(staff, "删除笔记").click();
     await editor.waitFor();
     assert.equal((await parent.request.get(movieUrl)).status(), 404);
+    await staff.locator('a[href="/web/staff/homework"]').first().click();
+    const homework = staff.getByRole("textbox", { name: "作业内容" });
+    await homework.waitFor();
+    await staff.getByLabel("日期", { exact: true }).fill("2026-12-15");
+    await homework.fill("模拟数据 · 阅读一篇短文");
+    await button(staff, "发布").click();
+    await staff.getByRole("dialog", { name: "确认发布作业？" }).waitFor();
+    await parent.goto(origin + "/web/parent/homework");
+    await text(parent, "还没有班级作业");
+    await button(staff, "继续编辑").click();
+    await button(staff, "发布").click();
+    const publication = staff.waitForResponse(r =>
+      r.url().endsWith("/growth-trail/publish") && r.status() === 200,
+    );
+    await button(staff, "确认发布").click();
+    const { data: assigned } = await (await publication).json();
+    assert.ok(assigned.id);
+    await parent.goto(origin + "/web/parent/home");
+    await parent.locator('a[href="/web/parent/homework"]:visible').first().click();
+    await text(parent, "模拟数据 · 阅读一篇短文");
+    const sameAssignment = parent.waitForResponse(r =>
+      r.url().endsWith("/growth-trail/detail") && r.request().postDataJSON().id === assigned.id,
+    );
+    await parent.getByRole("button", { name: /阅读一篇短文/u }).click();
+    const { data: opened } = await (await sameAssignment).json();
+    assert.equal(opened.id, assigned.id);
+    assert.equal(opened.day, "2026-12-15");
+    const body = parent.locator("[data-trail-note]");
+    await body.getByText("模拟数据 · 阅读一篇短文").waitFor();
+    assert.equal(await body.getByRole("button", { name: /分享|评论|点赞|编辑作业|删除作业/u }).count(), 0);
+    await frame(parent, "parent-homework-mobile");
+    await outside.goto(origin + "/web/parent/homework#" + assigned.id);
+    await outside.getByText(/内容已删除或不在当前班级/u).first().waitFor();
+    assert.equal(await outside.locator("[data-trail-note]").count(), 0);
+    await parent.goto(origin + "/web/parent/growth-trail");
+    await text(parent, "还没有班级笔记");
+    await button(staff, "编辑作业").click();
+    await homework.fill("模拟数据 · 订正阅读练习");
+    await button(staff, "更新作业").click();
+    await button(staff, "确认更新").click();
+    await staff.locator("[data-trail-note]").getByText("模拟数据 · 订正阅读练习").waitFor();
+    await parent.goto(origin + "/web/parent/homework");
+    await text(parent, "模拟数据 · 订正阅读练习");
+    staff.once("dialog", d => d.accept());
+    await button(staff, "删除作业").click();
+    await homework.waitFor();
+    await parent.reload();
+    await text(parent, "还没有班级作业");
+    t.diagnostic("作业二次确认、家长读回同一条作业、越权拒绝、编辑和撤回已通过");
     async function parentSelects(container) {
       const controls = container.locator("select:visible:enabled");
       assert.ok(await controls.count());
@@ -806,6 +856,11 @@ test(
     await staffControl.asElement().press("Alt+/");
     await staff.locator("dialog.choice-tools[open]").waitFor();
     await staff.keyboard.press("Escape");
+    for (const [retired, destination] of [["reviews", "home"], ["practice", "learning"]]) {
+      const response = await parent.goto(origin + "/web/parent/" + retired);
+      assert.equal(response?.status(), 200);
+      await parent.waitForURL(origin + "/web/parent/" + destination);
+    }
     const parentPaths = [
       "home",
       "binding",
@@ -813,8 +868,7 @@ test(
       "leave",
       "monthly",
       "fees",
-      "reviews",
-      "practice",
+      "homework",
       "pickup",
       "growth-trail",
     ].map((x) => "/web/parent/" + x);

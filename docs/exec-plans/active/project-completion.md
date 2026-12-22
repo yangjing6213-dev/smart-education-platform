@@ -1,3 +1,91 @@
+### TX-HOMEWORK32 · 班级作业与家长小程序首页
+
+负责人要求老师在网站或小程序选班、编辑、确认发布作业，家长从两端查看已授权班级的日期与内容。复用成长轨迹编辑器、附件和班级校验。作业单独显示，使用单向发布。家长小程序导航集中到顶部，孩子资料与学习摘要独立。网页与小程序暂停家长学习设置和固定练习。两端日报的刷新移至标题右侧。
+
+1. 验证成长轨迹与作业分离、二次确认、家长绑定、跨班和跨机构隔离、编辑删除、附件以及旧客户端兼容。
+2. 用隔离数据复核网站与同包小程序的导航、日期、学习入口和老师发布到家长阅读流程。按发布矩阵核对构建。
+3. 按实际变更和审核状态发布。生产迁移追加记录类型字段，由现有运行账号写入；生产库变更等待负责人批准。证据目录 artifacts/tx-homework32/。
+
+基线 297594c5ec681502af3ede06393a57ae7482bb84，本轮计划写集 SHA-256 88406f27f851323f00bf687fc548864efce6b29a932ac07d08de5bf2d0cf518d。
+
+MODIFY PLANS.md
+MODIFY apps/api/src/modules/growth-trail/access.ts
+MODIFY apps/api/src/modules/growth-trail/media.ts
+MODIFY apps/api/src/modules/growth-trail/prisma-growth-trail.service.ts
+MODIFY apps/api/src/nest/api-tokens.ts
+MODIFY apps/api/src/nest/parent-learning-session.controller.ts
+MODIFY apps/api/src/nest/parent-learning-session.module.ts
+MODIFY apps/api/src/nest/parent-learning.controller.ts
+MODIFY apps/api/src/nest/parent-learning.module.ts
+MODIFY apps/api/src/nest/production-api-options.ts
+MODIFY apps/api/test/growth-trail.integration.test.ts
+MODIFY apps/api/test/parent-learning-session.controller.test.ts
+MODIFY apps/api/test/parent-learning.controller.test.ts
+MODIFY apps/mini-program-taro/src/app.config.ts
+MODIFY apps/mini-program-taro/src/auth/runtime-session.ts
+MODIFY apps/mini-program-taro/src/components/staff-menu.ts
+MODIFY apps/mini-program-taro/src/pages/account/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/binding/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/care-record/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/child-monthly/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/fees/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/home/index.css
+MODIFY apps/mini-program-taro/src/pages/parent/home/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/notices/index.tsx
+MODIFY apps/mini-program-taro/src/pages/parent/pickup/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/daily-report/index.css
+MODIFY apps/mini-program-taro/src/pages/staff/daily-report/index.tsx
+MODIFY apps/mini-program-taro/src/trail/editor.tsx
+MODIFY apps/mini-program-taro/src/trail/index.tsx
+MODIFY apps/mini-program-taro/src/trail/publication.ts
+MODIFY apps/mini-program-taro/src/trail/reader.tsx
+MODIFY apps/mini-program-taro/test/action-styles.test.mjs
+MODIFY apps/mini-program-taro/test/growth-trail.test.mjs
+MODIFY apps/mini-program-taro/test/health-incident-pages.test.mjs
+MODIFY apps/mini-program-taro/test/home-header-navigation.test.mjs
+MODIFY apps/mini-program-taro/test/mini-experience.test.mjs
+MODIFY apps/mini-program-taro/test/organization-pages.test.mjs
+MODIFY apps/mini-program-taro/test/parent-fee-page.test.mjs
+MODIFY apps/mini-program-taro/test/parent-fixed-pickers.test.mjs
+MODIFY apps/mini-program-taro/test/parent-learning-pages.test.mjs
+MODIFY apps/mini-program-taro/test/parent-learning-session-page.test.mjs
+MODIFY apps/mini-program-taro/test/parent-notices-page.test.mjs
+MODIFY apps/mini-program-taro/test/staff-monthly-page.test.mjs
+MODIFY apps/user-web/src/app/web/growth-trail/trail-dom.ts
+MODIFY apps/user-web/src/app/web/growth-trail/trail-editor.tsx
+MODIFY apps/user-web/src/app/web/growth-trail/trail-panel.tsx
+MODIFY apps/user-web/src/app/web/parent/home/family-services.tsx
+MODIFY apps/user-web/src/app/web/parent/learning/learning-panel.tsx
+MODIFY apps/user-web/src/app/web/parent/learning/page.page.tsx
+MODIFY apps/user-web/src/app/web/parent/practice/page.page.tsx
+MODIFY apps/user-web/src/app/web/staff/daily/page.page.tsx
+MODIFY apps/user-web/src/app/web/staff/daily/staff-daily-panel.tsx
+MODIFY apps/user-web/src/app/web/staff/daily/staff-daily.module.css
+MODIFY apps/user-web/src/app/web/staff/staff-navigation.tsx
+MODIFY apps/user-web/src/app/web/visitor/site-header.tsx
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY docs/operations/growth-trail-privileges.sql
+MODIFY docs/user-guides/mini-program.md
+MODIFY docs/user-guides/website.md
+MODIFY packages/contracts/src/growth-trail-client.ts
+MODIFY packages/contracts/src/growth-trail.ts
+MODIFY packages/contracts/src/mini-usage-guide.ts
+MODIFY packages/contracts/src/website-role.ts
+MODIFY packages/contracts/src/website-usage-guide.ts
+MODIFY tests/e2e/growth-trail.spec.mjs
+MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
+MODIFY tests/e2e/user-web-next-parent-learning.spec.mjs
+CREATE apps/api/prisma/migrations/202612220001_class_homework/migration.sql
+CREATE apps/mini-program-taro/src/pages/parent/children/index.config.ts
+CREATE apps/mini-program-taro/src/pages/parent/children/index.tsx
+CREATE apps/mini-program-taro/src/pages/parent/learning-summary/index.config.ts
+CREATE apps/mini-program-taro/src/pages/parent/learning-summary/index.tsx
+CREATE apps/mini-program-taro/src/trail/board-page.tsx
+CREATE apps/mini-program-taro/src/trail/homework.config.ts
+CREATE apps/mini-program-taro/src/trail/homework.tsx
+CREATE apps/user-web/src/app/web/parent/homework/page.page.tsx
+CREATE apps/user-web/src/app/web/staff/homework/page.page.tsx
+
 ### TX-RETIRE31 · 移除家长自助评价
 
 负责人根据微信审核反馈要求同步移除网站与小程序家长的「我的评价」。本次以 a8f4723caad9910bfd823553faed94910e8341ca 为基线，写集 SHA-256 为 9ffcf8634338c00817817372292b8b9ced68d714b8309566fc659c6d07882877。

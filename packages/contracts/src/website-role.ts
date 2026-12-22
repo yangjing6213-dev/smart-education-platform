@@ -3,6 +3,7 @@ export type WebsiteRole = "parent" | "staff" | "admin";
 export const WEBSITE_SERVICES = [
   { role: "parent", href: "/web/parent/home", label: "成长记录", capabilities: ["care:read"] },
   { role: "parent", href: "/web/parent/growth-trail", label: "今日成长轨迹", capabilities: ["care:read"] },
+  { role: "parent", href: "/web/parent/homework", label: "课后作业", capabilities: ["care:read"] },
   {
     role: "parent",
     href: "/web/parent/learning",
@@ -60,6 +61,7 @@ export const WEBSITE_SERVICES = [
   },
   { role: "staff", href: "/web/staff/care", label: "发布成长记录", capabilities: ["care:write"] },
   { role: "staff", href: "/web/staff/growth-trail", label: "今日成长轨迹", capabilities: ["care:write"] },
+  { role: "staff", href: "/web/staff/homework", label: "发布作业", capabilities: ["care:write"] },
   {
     role: "staff",
     href: "/web/staff/care-review",

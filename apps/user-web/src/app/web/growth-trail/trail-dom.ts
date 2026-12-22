@@ -27,6 +27,7 @@ export async function post(path: string, data: object, admin = false) {
   return result?.data as unknown;
 }
 export const request = trailClient(post);
+export const homeworkRequest = trailClient(post, "homework");
 export const adminRequest = trailClient((path, data) => post(path, data, true));
 type Format = Omit<TrailText, "type" | "text">;
 

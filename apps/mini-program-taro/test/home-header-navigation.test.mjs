@@ -47,7 +47,7 @@ function mountHome(route, introError = "", props = {}) {
   const widget = { "teacher-leaves": "TeacherLeaves", "trail-inbox": "TrailInboxCard" }[route];
   const entry = widget ? `../src/components/${route}.tsx` : `../src/pages/${route}/index.tsx`;
   const source = readFileSync(new URL(entry, import.meta.url), "utf8");
-  const compiled = ts.transpileModule(props.control ? source + "\nexport {LearningControls};" : source, { compilerOptions: {
+  const compiled = ts.transpileModule(props.control ? source + "\nexport {ContactTeacher};" : source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
     target: ts.ScriptTarget.ES2022, esModuleInterop: true,
   } }).outputText;
@@ -94,11 +94,12 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
       if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };
-      if (name.endsWith("components/family-today") || name.endsWith("notices/parent-notices") || name.endsWith("leave/leave-requests")) return {};
+      if (name.endsWith("notices/parent-notices")) return { loadParentNotices: async () => [] };
+      if (name.endsWith("components/family-today") || name.endsWith("leave/leave-requests")) return {};
       if (name.endsWith("care-record/care-record")) return { loadParentCareRecords: unused };
       if (name.endsWith("parent-learning-summary")) return {
         selectParentLearningStudent: () => undefined,
-        loadParentLearningSummary: unused, requestParentLearningContact: unused, saveParentLearningControls: unused,
+        loadParentLearningSummary: unused, requestParentLearningContact: unused, saveParentContactTeacher: unused,
       };
       if (name.endsWith("use-campus-activities")) return {
         usePublicCampusIntroductions: () => ({ campusNames: ["虚构东校区"], introductions: [{ id: "synthetic-east", name: "虚构东校区", description: "虚构校区简介。", hasPhoto: true }], error: introError }),
@@ -116,7 +117,7 @@ function mountHome(route, introError = "", props = {}) {
       throw Error("Unexpected page dependency: " + name);
     },
   }, { filename: route + ".js" });
-  const component = widget ? module.exports[widget] : props.control ? module.exports.LearningControls : module.exports.default;
+  const component = widget ? module.exports[widget] : props.control ? module.exports.ContactTeacher : module.exports.default;
   let tree = component(props);
   function renderAgain() {
     cursor = 0;
@@ -157,7 +158,7 @@ test("家长联系回执默认仅展示最近一次，北京时间跨日准确�
       { requestedAt:"2026-12-13T15:00:00.000Z", resolvedAt:"2026-12-13T16:05:00.000Z" },
       { requestedAt:"2026-12-11T04:33:00.000Z", resolvedAt:"2026-12-11T08:00:00.000Z" },
     ] };
-  const page = mountHome("parent/home","",{ control, disabled:false });
+  const page = mountHome("parent/learning-summary","",{ control, disabled:false });
   assert.match(page.text(page.tree), /申请于 2026-12-13 23:00.*已办结 2026-12-14 00:05/);
   assert.doesNotMatch(page.text(page.tree), /2026-12-11/);
   assert.equal(page.button("再次联系老师").props.disabled,false);
@@ -225,7 +226,7 @@ test("经确认的同芯老师和家长首页设置专属标题，不影响其�
   }
 });
 
-test("我的账号仅为老师移除切换机构按钮，保留正确的返回入口", async () => {
+test("老师和家长账号没有切换机构按钮，机构管理员仍可切换", async () => {
   for (const role of ["STAFF", "PARENT", "ADMIN"]) {
     const session = {
       snapshot: {status:"READY", roles:[role]},
@@ -238,6 +239,9 @@ test("我的账号仅为老师移除切换机构按钮，保留正确的返回�
       assert.equal(change, undefined);
       await page.click(page.button("返回工作台"));
       assert.deepEqual(page.routes, [{method:"redirectTo", url:"/pages/staff/workbench/index"}]);
+    } else if (role === "PARENT") {
+      assert.equal(change, undefined);
+      assert.doesNotMatch(page.text(page.tree), /版权归 OPPO/u);
     } else {
       assert.ok(change);
       await page.click(change);
@@ -386,25 +390,47 @@ test("staff home moves the existing home action beside the logo and keeps accoun
   assert.deepEqual(p.sessionCalls, ["logout"]);
 });
 
-test("parent home moves its safe visitor action beside the logo and preserves switch-account logout", async () => {
-  const p = mountHome("parent/home"), header = p.findClass("parent-brand");
+test("parent home keeps all destinations in its top menu and opens the correct pages", async () => {
+  const snapshot = { status: "READY", roles: ["PARENT"] };
+  const session = {
+    snapshot,
+    brand: { name: "同芯学园", logo: "brand-logo.png", original: true },
+    publicHome: "/pages/visitor/home/index",
+    restore: async () => snapshot,
+    getAuthenticated: async () => { throw new Error("attendance service offline"); },
+  };
+  const titles = [];
+  const p = mountHome("parent/home", "", {
+    session, titles, hasRoleAccess: (current, role) => current.roles.includes(role),
+  });
+  const header = p.findClass("parent-brand");
   assert.equal(p.within(header, "Image")[0]?.props.src, "brand-logo.png");
   const home = p.button("返回首页", header);
-  assert(home, "The existing visitor-home action must be inside the logo header");
-  const utility = p.findClass("parent-utility-actions");
-  const dock = p.findClass("mini-dock");
-  assert.deepEqual(p.within(dock, "Button").map(p.text), ["今天","月报","全部","我的"]);
-  assert.equal(p.button("我的", dock).props.ariaLabel, "我的账号");
-  assert.deepEqual(p.within(utility, "Button").map(p.text), ["切换账号"]);
-  await p.click(home);
-  await p.click(p.button("我的", dock));
-  await p.click(p.button("切换账号", utility));
+  assert(home);
+  p.lifecycle.show();
+  await setImmediate();
+  p.renderAgain();
+  assert.deepEqual(titles, ["同芯智慧学园"]);
+  assert.match(p.text(p.tree), /2026-12-13 · 星期日/u);
+  assert.doesNotMatch(p.text(p.tree), /全家今日|到校记录暂不可用|今日动态|申请记录|健康消息|切换账号|固定题目练习|学习辅助设置/u);
+  assert.equal(p.findClass("mini-dock"), undefined);
+  assert.equal(p.findClass("mini-dock-space"), undefined);
+  const menu = p.findClass("parent-task-actions");
+  assert.deepEqual(p.within(menu, "Button").map(p.text), [
+    "接送授权", "请假申请", "今日成长轨迹", "课后作业", "通知与确认", "查看成长记录",
+    "孩子月报", "孩子学习摘要", "孩子资料", "申请关联学生", "费用信息", "使用指导", "账号设置",
+  ]);
+  await p.click(p.button("返回首页", p.findClass("parent-brand")));
+  for (const label of ["课后作业", "孩子学习摘要", "孩子资料", "账号设置"]) {
+    await p.click(p.button(label, menu));
+  }
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
+    { method: "navigateTo", url: "/trail/homework" },
+    { method: "navigateTo", url: "/pages/parent/learning-summary/index" },
+    { method: "navigateTo", url: "/pages/parent/children/index" },
     { method: "navigateTo", url: "/pages/account/index" },
-    { method: "reLaunch", url: "/pages/auth/login/index" },
   ]);
-  assert.deepEqual(p.sessionCalls, ["logout"]);
 });
 
 test("visitor login is last in the four full-width actions after all home content", async () => {

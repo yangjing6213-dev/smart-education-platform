@@ -416,7 +416,7 @@ export default function ParentPickupPage() {
           (url) => void Taro.redirectTo({ url }),
         )
       }>
-        返回家长首页
+        返回首页
       </Button>
 
       <View className="pickup-intro">

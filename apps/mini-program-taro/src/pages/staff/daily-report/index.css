@@ -38,8 +38,15 @@
   font-weight: 700;
 }
 
-.daily-title {
+.daily-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
   margin-top: 10rpx;
+}
+
+.daily-title {
   color: #244b32;
   font-size: 40rpx;
   font-weight: 800;
@@ -73,7 +80,8 @@
   height: 60rpx;
   align-items: center;
   justify-content: center;
-  margin: 0 0 0 14rpx;
+  flex: none;
+  margin: 0;
   padding: 0 18rpx;
   border: 0;
   border-radius: 0;
