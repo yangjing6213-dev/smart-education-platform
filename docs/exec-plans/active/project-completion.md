@@ -1,6 +1,6 @@
 ### TX-RETIRE31 · 移除家长自助评价
 
-负责人根据微信审核反馈要求同步移除网站与小程序家长的「我的评价」。本次以 a8f4723caad9910bfd823553faed94910e8341ca 为基线，写集 SHA-256 为 bee67b5270236d971336cc232b1e567c8b9067830e2f330002bae0b75ed1a524。
+负责人根据微信审核反馈要求同步移除网站与小程序家长的「我的评价」。本次以 a8f4723caad9910bfd823553faed94910e8341ca 为基线，写集 SHA-256 为 9ffcf8634338c00817817372292b8b9ced68d714b8309566fc659c6d07882877。
 
 1. 移除家长入口、使用指导和自助评价界面。旧网址回到家长首页，小程序取消该页面。网关转发与现有数据结构沿用，停用家长评价的读取、提交、修改和撤回接口。
 2. 用隔离资料验证旧入口与旧客户端请求，管理员继续处理历史评价并可撤下公开展示。原有成长轨迹保留。复测两个端的导航、角色边界、网站浏览流程与小程序构建。
@@ -34,6 +34,7 @@ MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
 MODIFY tests/e2e/website-community.spec.mjs
 MODIFY docs/user-guides/website.md
 MODIFY docs/user-guides/mini-program.md
+MODIFY apps/mini-program-taro/test/action-styles.test.mjs
 DELETE apps/mini-program-taro/src/pages/parent/reviews/index.config.ts
 DELETE apps/mini-program-taro/src/pages/parent/reviews/index.tsx
 DELETE apps/user-web/src/app/web/parent/reviews/review-panel.tsx
