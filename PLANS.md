@@ -1,3 +1,17 @@
+### TX-MODELS · 发布复核追加物资与成长记录验证
+
+检查点 0bdcb5f011a8009fca089281abf3597fd74d10d2。基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21。累计写集 SHA-256 b5b743b6889d4f9f9fcf1e0c84a88409e3503e885f51874ccefe4235c0ccc1a7。负责人要求对复核发现的问题修复并复测。
+
+1. 模拟库复现物资申请提交时违反更新时间约束。编辑和流转保证更新时间不会早于上一版，不调整审批、权限或数据库约束。使用模拟数据验证数据库时间回拨。
+2. 成长记录跨角色验证补齐测试服务中漏接的家长通知、健康记录接口，明确等候两个成功响应和表单定位完成。保留所有原断言。重验发布门禁、同包微信工具、隔离流程与 Linux 产物，部署后复核。前述发布边界不变，附加证据在 artifacts/tx-models22v/。
+
+CREATE 无新增受跟踪文件
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/api/src/modules/supplies/prisma-supply-request.service.ts
+MODIFY apps/api/test/prisma-supply-request.integration.test.ts
+MODIFY tests/e2e/user-web-next-care-review-parent-confirmation.spec.mjs
+
 ### TX-MODELS · 网站发布及登录时间复测
 
 负责人要求推送部署本轮优化并全面复核，问题修复后复测。基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21，本地模型配置检查点 0f20e61bc8df510e24b82be5e2f5d13412fae130。累计写集 SHA-256 167746cab15b664315df15c958ab1d3eb16b596d84b93512921f94f216808fb1。

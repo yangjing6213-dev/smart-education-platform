@@ -206,7 +206,7 @@ export class PrismaSupplyRequestService {
       const detail = c.detailed === false && row.purpose === input.purpose
         ? row.customPurpose : input.customPurpose ?? null;
       const count =
-        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},custom_name=${input.catalog === "CUSTOM" ? input.customName : null},quantity=${input.quantity},purpose=${input.purpose},custom_purpose=${detail},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
+        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},custom_name=${input.catalog === "CUSTOM" ? input.customName : null},quantity=${input.quantity},purpose=${input.purpose},custom_purpose=${detail},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=GREATEST(updated_at,clock_timestamp()) WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
       if (count !== 1) throw conflict();
       await audit(db, c, member.membershipId, id, input.version + 1, "EDITED");
       return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed);
@@ -243,7 +243,7 @@ export class PrismaSupplyRequestService {
           ? Prisma.sql`claimed_by_membership_id=${member.membershipId}::uuid,`
           : Prisma.empty;
       const count =
-        await db.$executeRaw`UPDATE supply_requests SET status=${next},${reviewer}${claimer}version=version+1,updated_at=clock_timestamp() WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
+        await db.$executeRaw`UPDATE supply_requests SET status=${next},${reviewer}${claimer}version=version+1,updated_at=GREATEST(updated_at,clock_timestamp()) WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
       if (count !== 1) throw conflict();
       await audit(db, c, member.membershipId, id, input.version + 1, input.action);
       return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed);

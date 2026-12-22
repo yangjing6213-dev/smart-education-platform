@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import {
   capture,
@@ -133,7 +133,18 @@ test("employee submission, owner review and publication, and parent acknowledgme
       })),
     ),
   );
+  // Match the two optional parent routes registered by the production API.
+  const emptyParentList = {
+    list(context) {
+      assert.equal(context.actorId, accounts[2].actorId);
+      assert.equal(context.tenantId, tenantId);
+      assert.equal(context.campusId, campusId);
+      return [];
+    },
+  };
   const api = await createApiApp({
+    parentNoticeOperations: emptyParentList,
+    parentHealthIncidentOperations: emptyParentList,
     inviteAuthService,
     careRecordOperations: local.careRecordOperations,
     staffTaskWorkbenchOperations: local.staffTaskWorkbenchOperations,
@@ -162,6 +173,8 @@ test("employee submission, owner review and publication, and parent acknowledgme
   const browser = await startNextBrowser(t, { repositoryRoot, skipLegacyApi: true });
   const requests = [];
   const postLoginFailures = [];
+  const parentLists = ["/api-local/parent/health-incidents", "/api-local/parent/notices"];
+  const loadedLists = new Set();
   const pageErrors = [];
   let loggedIn = false;
   const page = await browser.connectPage((method, params) => {
@@ -173,6 +186,10 @@ test("employee submission, owner review and publication, and parent acknowledgme
           (name) => name.toLowerCase() === "authorization",
         ),
       });
+    }
+    if (method === "Network.responseReceived" && params.response?.status === 200) {
+      const path = new URL(params.response.url).pathname;
+      if (parentLists.includes(path)) loadedLists.add(path);
     }
     if (method === "Network.responseReceived" && loggedIn && params.response?.status >= 400)
       postLoginFailures.push({ url: params.response.url, status: params.response.status });
@@ -268,6 +285,11 @@ test("employee submission, owner review and publication, and parent acknowledgme
     "document.querySelector('[data-staff-care-form][data-staff-care-mode=resubmit]')",
     "老师应能打开退回记录并重新提交。",
   );
+  await waitForExpression(
+    page,
+    "document.activeElement === document.querySelector('[data-staff-care-form] select[name=arrival]')",
+    "重新提交表单应先完成滚动和焦点定位。",
+  );
   await clickParentControl(page, '[data-staff-care-form] button[type="submit"]');
   await waitForExpression(
     page,
@@ -317,6 +339,12 @@ test("employee submission, owner review and publication, and parent acknowledgme
     "document.querySelector('[data-parent-care-row][data-receipt=UNREAD] [data-parent-care-alert]')",
     "家长首页应显示新发布且待查看的站内提醒。",
   );
+  await waitForExpression(
+    page,
+    `${JSON.stringify(parentLists)}.every(path => performance.getEntriesByName(location.origin + path).length > 0)`,
+    "家长首页应加载通知和健康记录。",
+  );
+  assert.deepEqual([...loadedLists].sort(), parentLists);
   const parentScreenshot = join(artifactRoot, "browser", "parent-care-unread-mobile.png");
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 1365,
@@ -331,7 +359,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     href: document.querySelector(".brand").getAttribute("href"),
   })`);
   assert.deepEqual(brandLink, { actionCount: 0, href: "/web/org/synthetic-school" });
-  const publicHome = await fetch(browser.baseUrl + brandLink.href);
+  const publicHome = await globalThis.fetch(browser.baseUrl + brandLink.href);
   assert.equal(publicHome.status, 200, "家长页头链接应进入本机构公开首页。");
   assert.match(await publicHome.text(), /<h1>同芯学园<\/h1>/u);
   await page.send("Emulation.setDeviceMetricsOverride", {

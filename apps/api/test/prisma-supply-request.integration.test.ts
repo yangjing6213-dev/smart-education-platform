@@ -169,8 +169,16 @@ test(
       await assert.rejects(service.command(staff, row.id, { version: 1, action: "CONFIRM" }), {
         statusCode: 403,
       });
+      // Simulate a database clock correction immediately after creating the draft.
+      const [ahead] = await db.$queryRaw<{ updated: Date }[]>`
+        UPDATE supply_requests
+        SET created_at = now() + interval '30 seconds', updated_at = now() + interval '31 seconds'
+        WHERE tenant_id = ${tenantId}::uuid AND campus_id = ${campusId}::uuid AND id = ${row.id}::uuid
+        RETURNING updated_at AS updated`;
+      assert.ok(ahead);
       row = await service.command(staff, row.id, { version: row.version, action: "SUBMIT" });
       assert.equal(row.status, "SUBMITTED");
+      assert.ok(Date.parse(row.updatedAt) >= ahead.updated.getTime());
       row = await service.command(manager, row.id, { version: row.version, action: "RETURN" });
       assert.equal(row.status, "RETURNED");
       row = await service.edit(staff, row.id, {
@@ -180,6 +188,7 @@ test(
         purpose: "CLASS_ACTIVITY",
       });
       assert.equal(row.status, "DRAFT");
+      assert.ok(Date.parse(row.updatedAt) >= ahead.updated.getTime());
       row = await service.command(staff, row.id, { version: row.version, action: "SUBMIT" });
       const stale = row.version;
       row = await service.command(manager, row.id, { version: row.version, action: "CONFIRM" });
