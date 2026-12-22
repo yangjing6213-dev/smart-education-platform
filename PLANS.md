@@ -1,3 +1,12 @@
+### TX-MODELS · 跨机构会话回归样本
+
+上次检查点 f7273b41425b5ad0bb5000268decb039536ce670。累计写集不变，SHA-256 b5b743b6889d4f9f9fcf1e0c84a88409e3503e885f51874ccefe4235c0ccc1a7。本次仅调整回归样本，产品文件与原授权范围不变。测试机与模拟数据库相差约 983 毫秒，直接批量写入的旧设备登录时间落在权限变更后，已在独立模拟库复现。改用与线上相同的会话创建和机构选择路径建立旧设备，保留旧权限拒绝、新登录和其他机构可用的全部断言。复核部署产物、回归矩阵和发布后检查，证据在 artifacts/tx-models22f/。
+
+CREATE 无新增受跟踪文件
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/api/test/managed-account-edit.integration.test.ts
+
 ### TX-MODELS · 发布复核追加物资与成长记录验证
 
 检查点 0bdcb5f011a8009fca089281abf3597fd74d10d2。基线 9514adce4b3a095ef9ccdf2f366480ac98b23b21。累计写集 SHA-256 b5b743b6889d4f9f9fcf1e0c84a88409e3503e885f51874ccefe4235c0ccc1a7。负责人要求对复核发现的问题修复并复测。

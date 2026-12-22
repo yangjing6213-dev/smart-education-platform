@@ -238,9 +238,16 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     const device = (selectedTenantId: string | null) => ({
       tokenHash: randomBytes(32).toString("hex"), selectedTenantId, userId: parent, expiresAt: new Date(Date.now() + 3600000),
     });
-    const otherDevice = device(otherTenant);
-    await db.inviteAuthSession.createMany({ data: [device(tenant), device(null), otherDevice] });
     const licensing = new LicensingStore(db);
+    const sessions = new PrismaInviteSessionStore(db);
+    // Exercise the production clock for the earlier login as well as the new one.
+    const otherDevice = device(null);
+    assert.equal(await sessions.create({
+      tokenHash: otherDevice.tokenHash, actorId: parent, expiresAt: otherDevice.expiresAt,
+    }), true);
+    await licensing.select(parent, otherDevice.tokenHash, otherTenant);
+    assert.equal(await licensing.getSelection(parent, otherDevice.tokenHash), otherTenant);
+    await db.inviteAuthSession.createMany({ data: [device(tenant), device(null)] });
     // Session timestamps come from PostgreSQL. A skewed API clock must neither
     // revive a previous login nor block a new login after restoration.
     for (const [status, skew] of [
@@ -263,7 +270,7 @@ test("persisted account editor changes campus/classes atomically, revokes old se
         assert.equal(await licensing.getSelection(parent, otherDevice.tokenHash), otherTenant);
         await licensing.select(parent, otherDevice.tokenHash, otherTenant);
         const fresh = device(null);
-        assert.equal(await new PrismaInviteSessionStore(db).create({
+        assert.equal(await sessions.create({
           tokenHash: fresh.tokenHash, actorId: parent, expiresAt: fresh.expiresAt,
         }), true);
         await licensing.select(parent, fresh.tokenHash, tenant);
