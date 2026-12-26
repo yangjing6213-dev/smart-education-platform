@@ -65,7 +65,7 @@ export function validTrailResult<K extends TrailAction>(
   if (!trailRecord(v)) return false;
   if (action === "feed" && "messages" in v) {
     const keys = ["role", "scope", "classes", "records", "more", "messages"];
-    return Object.keys(v).length === keys.length && keys.every(key => Object.hasOwn(v, key)) &&
+    return Object.keys(v).length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(v, key)) &&
       ["parent","staff","admin"].includes(String(v.role)) && typeof v.scope === "string" && /^[a-f0-9]{32}$/u.test(v.scope) &&
       Array.isArray(v.classes) && !v.classes.length && Array.isArray(v.records) && !v.records.length &&
       typeof v.more === "boolean" && Array.isArray(v.messages) && v.messages.length <= 50 &&
