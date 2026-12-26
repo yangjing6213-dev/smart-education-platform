@@ -76,7 +76,7 @@ function errorMessage(error: unknown): string {
   if (code === "CONFLICT_STATE") return "请核对餐食状态。带照片的餐单须先核对照片。";
   if (code === "MEAL_PHOTO_INVALID") return "请选择不超过 5 MB 的 PNG、JPEG 或 WebP 照片。";
   if (code === "MEAL_PHOTO_UPLOAD") return "照片未能上传，请检查文件格式及校区权限。";
-  if (code === "UNAUTHENTICATED") return "请先使用机构邀请账号登录，再管理当前校区的餐食。";
+  if (code === "UNAUTHENTICATED") return "请先登录机构账号，再管理当前校区的餐食。";
   if (["FORBIDDEN", "FORBIDDEN_SCOPE", "NOT_FOUND", "NOT_FOUND_SCOPED"].includes(code))
     return "当前账号无权处理这份餐食，请检查所属校区和权限。";
   return "餐食服务暂不可用，请稍后刷新重试。";

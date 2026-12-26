@@ -523,7 +523,7 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   const pending = page.getByRole("region", { name: "审核待办", exact: true });
   const quickLinks = page.getByRole("region", { name: "常用工作", exact: true });
   await pending.getByText("共 3 项待处理").waitFor();
-  await pending.getByText("11 类暂无待办").waitFor();
+  await pending.getByText("9 类暂无待办").waitFor();
   const start = page.getByRole("link", { name: "开始处理" });
   assert.equal(await start.getAttribute("href"), "/admin/leave-review");
   await page.getByRole("combobox", { name: "当前校区" }).waitFor();
@@ -590,7 +590,10 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   empty = true;
   await refresh.click();
   await pending.getByText("查看全部审核入口").click();
-  assert.equal(await pending.getByRole("link").count(), 13);
+  assert.equal(await pending.getByRole("link").count(), 11);
+  for (const path of ["health-incident-review", "consent-review", "privacy-requests"]) {
+    assert.equal(await pending.locator('a[href="/admin/' + path + '"]').count(), 0);
+  }
   assert.equal(await start.count(), 0);
   monthly = true;
   await refresh.click();
@@ -3160,7 +3163,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         const saved = (await response.json()).data; assert.equal(saved.id, id); assert.equal(saved.version, version + 1); assert.equal(saved.status, status);
         if (saved.kind === "RECRUITMENT") {
           assert.equal(saved.details.nextFollowUpDate, nextFollowUpDate ?? prior.details.nextFollowUpDate);
-          await article.getByText("版本 " + saved.version + " · " + saved.details.nextFollowUpDate, { exact: true }).waitFor();
+          await article.getByText(saved.details.nextFollowUpDate, { exact: true }).waitFor();
+          assert.doesNotMatch(await article.innerText(), /版本\s*\d/);
         }
         assert.equal(saved.history.length, saved.version); assert.deepEqual(saved.history.map(row => row.version), Array.from({ length: saved.version }, (_, index) => index + 1));
         await article.getByText("查看 " + saved.version + " 条处理记录", { exact: true }).waitFor();
@@ -3501,8 +3505,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       const activities = page.getByRole("region", { name: "校区活动", exact: true });
       const published = activities.getByRole("article").filter({ hasText: "科学小实验" });
       const draft = activities.getByRole("article").filter({ hasText: "阅读分享" });
-      await published.getByText("已发布 · v2", { exact: true }).waitFor();
-      await draft.getByText("草稿 · v1", { exact: true }).waitFor();
+      await published.getByText("已发布", { exact: true }).waitFor();
+      await draft.getByText("草稿", { exact: true }).waitFor();
+      assert.doesNotMatch(await activities.innerText(), /\bv\d+\b/i);
       assert.equal(await activities.locator("form").count(), 0, "活动展示不提供报名表单；外部请求另行验证。");
       await page.getByRole("heading", { name: "同芯学园动态 · 首页照片", exact: true }).waitFor();
       const originalGallery = page.locator('section[aria-labelledby="homepage-gallery-heading"]');
@@ -3513,7 +3518,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.locator("#meals-title").count(), 1);
       await page
-        .getByText("请先使用机构邀请账号登录，再管理当前校区的餐食。", { exact: false })
+        .getByText("请先登录机构账号，再管理当前校区的餐食。", { exact: true })
         .waitFor();
       await page.locator('a[href="/admin/login?next=%2Fadmin%2Fmeals"]').waitFor();
       assert.equal(

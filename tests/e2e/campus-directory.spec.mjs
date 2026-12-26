@@ -436,7 +436,11 @@ test(
     await card.getByRole("button", { name: "保存学生资料", exact: true }).click();
     await teacher.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
     await parent.reload();
-    await parent.getByText("虚构更新学校 / 三年级", { exact: true }).waitFor();
+    await parent.getByText(/虚构同名学生/).first().waitFor();
+    const familyDirectory = await parent.request.get(origin + "/api-local/parent/directory");
+    assert.equal(familyDirectory.status(), 200);
+    const authorizedStudents = (await familyDirectory.json()).data.students;
+    assert.deepEqual(authorizedStudents.map(row => [row.id, row.school, row.grade]), [[student, "虚构更新学校", "三年级"]]);
     for (const [path, status] of [
       ["/api/admin/directory", 403],
       ["/api-local/parent/directory", 403],

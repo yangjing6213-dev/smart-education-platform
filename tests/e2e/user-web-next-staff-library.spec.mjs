@@ -14,6 +14,7 @@ import {
   capture,
   clickParentControl,
   evaluate,
+  enterInvitedWorkspace,
   navigate,
   startNextBrowser,
   waitForExpression,
@@ -335,17 +336,13 @@ test(
     await navigate(
       page,
       browser.baseUrl + "/web/staff/resources",
-      contains("请登录老师账号"),
+      "location.pathname === '/web/login' && document.querySelector('#invite-username:not([disabled])')",
     );
-    await navigate(
-      page,
-      browser.baseUrl + "/web/login",
-      "document.querySelector('#invite-username') && !document.querySelector('#invite-username').disabled",
-    );
+    assert.equal(await evaluate(page, contains(resource.title)), false);
     await type("#invite-username", account);
     await type("#invite-password", password);
     await click("[data-invite-submit]");
-    await click('[data-invite-service][href="/web/staff/workbench"]');
+    await enterInvitedWorkspace(page, "/web/staff/workbench");
     signedIn = true;
     await click('a[href="/web/staff/resources"]');
     await wait(contains("合成数学教案"));
