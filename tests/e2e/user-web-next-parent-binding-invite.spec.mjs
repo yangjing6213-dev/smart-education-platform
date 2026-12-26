@@ -649,7 +649,8 @@ test("Next parent binding uses invitation login and completes the synthetic pare
   api.denyBindingRead();
   await clickParentControl(page, "#parent-binding-refresh");
   await waitForExpression(page, "document.querySelector('[data-parent-binding-state=ERROR] [data-parent-status]')?.textContent.includes('当前账号没有此项家长服务的权限。')", "无权限时应明确说明家长服务权限");
-  assert.equal(await evaluate(page, "document.querySelector('[data-binding-status], [data-parent-binding-submit]')"), null);
+  assert.equal(await evaluate(page, "document.querySelector('[data-parent-binding-state=ERROR]').getAttribute('data-binding-status')"), "NONE");
+  assert.equal(await evaluate(page, "document.querySelector('[data-parent-binding-student], [data-parent-binding-submit], [data-parent-consent-key]')"), null);
   assert.deepEqual(pageErrors, []);
   assert.ok(
     browserRequests.every((requestUrl) => new URL(requestUrl).origin === runtime.baseUrl),

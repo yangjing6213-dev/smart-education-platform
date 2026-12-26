@@ -235,7 +235,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
               tenant_id: "00000000-0000-4000-8000-000000000064",
               campus_ids: ["00000000-0000-4000-8000-000000000065"],
               status: "ACTIVE",
-              capabilities: ["identity:read", "binding:read", "binding:apply", "care:read"],
+              capabilities: ["identity:read", "binding:read", "binding:apply", "care:read", "leave:apply", "leave:read"],
             },
           ],
         },
