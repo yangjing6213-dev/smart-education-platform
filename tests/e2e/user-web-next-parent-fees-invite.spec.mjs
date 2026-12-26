@@ -95,6 +95,17 @@ async function createSyntheticApi() {
       },
     },
   };
+  fees.documents.push({
+    ...fees.documents[0],
+    id: "fee-item-expired",
+    title: "模拟已过期缴费",
+    status: "EXPIRED",
+    validFrom: "2026-09-01",
+    validTo: "2026-09-30",
+    available: false,
+    summary: undefined,
+    unavailableReason: "该资料已过期。",
+  });
   const server = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -222,6 +233,9 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
   assert.ok(await evaluate(page, "document.querySelector('h1')?.textContent === '学园缴费'"));
   assert.ok(await evaluate(page, `document.body.innerText.includes('A1.138 本机合成费用单')`));
   assert.ok(await evaluate(page, `document.body.innerText.includes('¥680.00')`));
+  const expiredText = await evaluate(page, "document.querySelector('[data-document-status=EXPIRED]')?.innerText");
+  assert.match(expiredText, /该缴费已过期。/u);
+  assert.doesNotMatch(expiredText, /该资料已过期/u);
 
   for (const width of [320, 390, 1365]) {
     await page.send("Emulation.setDeviceMetricsOverride", {
