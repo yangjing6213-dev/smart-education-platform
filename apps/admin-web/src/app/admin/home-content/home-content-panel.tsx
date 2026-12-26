@@ -87,7 +87,7 @@ export function HomeContentPanel({ heading, embedded = false }: Readonly<{ headi
         setNotice(
           successNotice ??
             (current
-              ? `已读取当前校区首页内容 · v${current.version}`
+              ? "已读取当前校区首页内容。"
               : "当前校区尚未配置首页内容。示例文案未保存；点击“保存草稿”后才会创建。"),
         );
       } catch (reason) {

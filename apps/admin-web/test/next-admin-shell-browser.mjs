@@ -3929,28 +3929,35 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   await page.getByLabel("首页标题").fill("同芯学园校区服务介绍");
   await page.getByLabel("首页摘要").fill("欢迎查看本批合成校区服务内容。");
   await page.getByLabel("首页正文").fill("这是一条虚构的首页内容，保存后才会创建。");
+  async function checkHomeState(label, status, expectedVersion) {
+    await homeContentPanel.locator(".home-content-controls").getByText(label, { exact: true }).waitFor();
+    assert.equal(persistedHomeContent.status, status);
+    assert.equal(persistedHomeContent.version, expectedVersion);
+    assert.doesNotMatch(await homeContentPanel.innerText(), /\bv\d+\b|第\s*\d+\s*版|版本\s*[:：]?\s*\d+/iu);
+  }
   await homeContentPanel.getByRole("button", { name: "保存草稿" }).click();
   await homeContentPanel.getByRole("status").getByText("草稿已保存。内容尚未公开。", { exact: true }).waitFor();
-  await homeContentPanel.getByText("v1", { exact: true }).waitFor();
+  await checkHomeState("草稿", "DRAFT", 1);
   assert.deepEqual(
     homeContentCalls.filter(({ method }) => method !== "GET").map(({ method }) => method),
     ["POST"],
   );
   await homeContentPanel.getByRole("button", { name: "发布" }).click();
   await homeContentPanel.getByRole("status").getByText("首页内容已发布，可由访客查看。", { exact: true }).waitFor();
-  await homeContentPanel.getByText("已发布", { exact: true }).waitFor();
-  await homeContentPanel.getByText("v2", { exact: true }).waitFor();
+  await checkHomeState("已发布", "PUBLISHED", 2);
   await page.reload({ waitUntil: "networkidle" });
   await page.getByText("其他首页内容与发布状态", { exact: true }).click();
   await page.getByLabel("首页标题").waitFor();
   assert.equal(await page.getByLabel("首页标题").inputValue(), "同芯学园校区服务介绍");
-  await page.locator(".home-content-controls").getByText("已发布", { exact: true }).waitFor();
-  await page.locator(".home-content-controls").getByText("v2", { exact: true }).waitFor();
-  const reloadedHomeContentPanel = page.locator(".home-content-panel");
-  await reloadedHomeContentPanel.getByRole("button", { name: "下架" }).click();
-  await reloadedHomeContentPanel.getByRole("status").getByText("首页内容已下架，访客页不再展示。", { exact: true }).waitFor();
-  await reloadedHomeContentPanel.locator(".home-content-controls").getByText("已下架", { exact: true }).waitFor();
-  await reloadedHomeContentPanel.locator(".home-content-controls").getByText("v3", { exact: true }).waitFor();
+  await homeContentPanel.getByRole("status").getByText("已读取当前校区首页内容。", { exact: true }).waitFor();
+  await checkHomeState("已发布", "PUBLISHED", 2);
+  await homeContentPanel.getByRole("button", { name: "下架" }).click();
+  await homeContentPanel.getByRole("status").getByText("首页内容已下架，访客页不再展示。", { exact: true }).waitFor();
+  await checkHomeState("已下架", "UNPUBLISHED", 3);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByText("其他首页内容与发布状态", { exact: true }).click();
+  await homeContentPanel.getByRole("status").getByText("已读取当前校区首页内容。", { exact: true }).waitFor();
+  await checkHomeState("已下架", "UNPUBLISHED", 3);
   assert.doesNotMatch(await page.locator("body").innerText(), /home-content-synthetic-east/u);
 
   await page.goto(`${baseUrl}/admin/audit-logs`, { waitUntil: "networkidle" });
