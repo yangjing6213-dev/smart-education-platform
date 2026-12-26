@@ -135,6 +135,9 @@ async function createSyntheticNestApi() {
           },
         });
 
+      if (request.method === "POST" && url.pathname === "/growth-trail/feed" && body?.inbox === "operations")
+        return reply(response, 200, { data: {role,scope:"a".repeat(32),classes:[],records:[],messages:[],more:false} });
+
       if (request.method === "GET" && url.pathname === "/guardian-relationships") {
         if (role !== "parent") return reply(response, 403, { error: { code: "FORBIDDEN_SCOPE" } });
         return reply(response, 200, {
@@ -163,7 +166,8 @@ async function createSyntheticNestApi() {
       }
       if (request.method === "GET" && url.pathname === "/staff/leave-requests") {
         if (role !== "staff") return reply(response, 403, { error: { code: "FORBIDDEN_SCOPE" } });
-        return reply(response, 200, { data: rows.map((row) => projection(row, "staff")) });
+        const status = request.headers["x-leave-history"] === "approved" ? "CONFIRMED" : "SUBMITTED";
+        return reply(response, 200, {data:rows.filter(row => row.status === status).map(row => projection(row, "staff"))});
       }
 
       if (request.method === "POST" && url.pathname === "/parent/leave-requests") {
@@ -587,10 +591,11 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await click(page, `${staffSelector} [data-leave-action='return']`);
   await waitForExpression(
     page,
-    `${query(`${staffSelector} ${rowSelector}`)}?.dataset.leaveStatus==='RETURNED'`,
-    "老师退回应进入待修改状态。",
+    "!document.querySelector('[data-leave-record]') && document.querySelector('[data-leave-state=READY]')",
+    "老师退回后应离开待审核队列。",
   );
-  assert.equal((await assertNoInternalIds(page, "staff")).length, 1);
+  assert.equal(api.rows[0]?.status, "RETURNED");
+  assert.equal((await assertNoInternalIds(page, "staff")).length, 0);
 
   await logout(page, "staff");
   await navigate(
@@ -632,6 +637,8 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await login(page, "staff", "synthetic-staff");
   assert.match(await evaluate(page, "document.querySelector('[data-leave-record]').innerText"), /08:15 至 11:35/);
   await click(page, `${staffSelector} [data-leave-action='confirm']`);
+  await waitForExpression(page, "!document.querySelector('[data-leave-action=confirm]')", "已处理的请假应离开待审核队列。");
+  await click(page, "[data-staff-approved-leaves]");
   await waitForExpression(
     page,
     `${query(`${staffSelector} ${rowSelector}`)}?.dataset.leaveStatus==='CONFIRMED'`,
@@ -716,6 +723,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
           "/staff/tasks",
           "/parent/notices",
           "/parent/health-incidents",
+          "/growth-trail/feed",
           "/guardian-relationships",
           "/parent/leave-requests",
           "/staff/leave-requests",

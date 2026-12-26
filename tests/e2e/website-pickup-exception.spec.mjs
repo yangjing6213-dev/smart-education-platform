@@ -187,7 +187,7 @@ test(
     });
     async function login(page, key) {
       await page.goto(origin + "/web/login");
-      await page.getByLabel("受邀账号", { exact: true }).fill("incident." + key);
+      await page.getByLabel("账号", { exact: true }).fill("incident." + key);
       await page.getByLabel("密码", { exact: true }).fill(password);
       await page.locator("[data-invite-submit]").click();
       await page.locator("[data-invite-state=READY]").waitFor();

@@ -143,6 +143,12 @@ test("employee submission, owner review and publication, and parent acknowledgme
     },
   };
   const api = await createApiApp({
+    growthTrailOperations: { async execute(ctx, command) {
+      assert.equal(ctx.actorId,accounts[2].actorId);
+      assert.equal(command.action,"feed");
+      assert.equal(command.body.inbox,"operations");
+      return {role:"parent",scope:"a".repeat(32),classes:[], records:[],more:false,messages:[{id:"b".repeat(32),kind:"monthly",title:"孩子月报已发布",at:"2026-01-19T00:00:00.000Z"}]};
+    }},
     parentNoticeOperations: emptyParentList,
     parentHealthIncidentOperations: emptyParentList,
     inviteAuthService,
@@ -173,7 +179,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
   const browser = await startNextBrowser(t, { repositoryRoot, skipLegacyApi: true });
   const requests = [];
   const postLoginFailures = [];
-  const parentLists = ["/api-local/parent/health-incidents", "/api-local/parent/notices"];
+  const parentLists = ["/api-local/growth-trail/feed", "/api-local/parent/notices"];
   const loadedLists = new Set();
   const pageErrors = [];
   let loggedIn = false;
@@ -342,7 +348,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await waitForExpression(
     page,
     `${JSON.stringify(parentLists)}.every(path => performance.getEntriesByName(location.origin + path).length > 0)`,
-    "家长首页应加载通知和健康记录。",
+    "家长首页应加载通知和业务消息。",
   );
   assert.deepEqual([...loadedLists].sort(), parentLists);
   const parentScreenshot = join(artifactRoot, "browser", "parent-care-unread-mobile.png");
@@ -376,26 +382,13 @@ test("employee submission, owner review and publication, and parent acknowledgme
     document.querySelectorAll('nav[aria-label="本页内容"] a'),
     (link) => [link.textContent.trim(), link.getAttribute("href")],
   )`);
-  assert.deepEqual(homeLinks, [
-    ["成长记录", "#parent-care"],
-    ["通知与确认", "#parent-notices"],
-    ["健康跟进摘要", "#parent-health"],
-  ]);
+  assert.deepEqual(homeLinks, []);
+  assert.ok(await evaluate(page, "!document.querySelector(\'#parent-health,[data-directory-state]\')"));
   const serviceLinks = await evaluate(page, `Array.from(
     document.querySelectorAll('nav[aria-labelledby="parent-services-title"] a'),
     (link) => link.getAttribute("href"),
   ).sort()`);
-  assert.deepEqual(serviceLinks, [
-    "/web/parent/binding",
-    "/web/parent/fees",
-    "/web/parent/growth-trail",
-    "/web/parent/homework",
-    "/web/parent/learning",
-    "/web/parent/leave",
-    "/web/parent/monthly",
-    "/web/parent/pickup",
-    "/web/usage-guide",
-  ]);
+  assert.deepEqual(serviceLinks, ["/web/parent/growth-trail", "/web/parent/homework", "/web/parent/leave", "/web/parent/pickup"]);
   const directionIcons = await evaluate(page, `[
     'nav[aria-label="本页内容"]',
     'nav[aria-labelledby="parent-services-title"]',
@@ -403,7 +396,7 @@ test("employee submission, owner review and publication, and parent acknowledgme
     document.querySelectorAll(selector + ' a svg.lucide-triangle[aria-hidden="true"][fill="currentColor"]'),
     (icon) => getComputedStyle(icon).rotate,
   ))`);
-  assert.deepEqual(directionIcons, [Array(3).fill("180deg"), Array(serviceLinks.length).fill("90deg")]);
+  assert.deepEqual(directionIcons, [[], Array(serviceLinks.length).fill("90deg")]);
   const menuToggle = 'button[aria-controls="site-navigation"]';
   assert.equal(await evaluate(page, `Boolean(document.querySelector(
     ${JSON.stringify(menuToggle + ' svg[aria-hidden="true"]')},
@@ -420,18 +413,13 @@ test("employee submission, owner review and publication, and parent acknowledgme
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", windowsVirtualKeyCode: 9 });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", windowsVirtualKeyCode: 9 });
   const quickLinkFocus = await evaluate(page, `(() => {
-    const link = document.querySelector('nav[aria-label="本页内容"] a');
+    const link = document.querySelector('nav[aria-labelledby="parent-services-title"] a');
     link.focus();
     return link.matches(":focus-visible") && getComputedStyle(link).outlineStyle !== "none";
   })()`);
   assert.equal(quickLinkFocus, true, "键盘聚焦时应显示视觉焦点。");
-  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", windowsVirtualKeyCode: 13 });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", windowsVirtualKeyCode: 13 });
-  await waitForExpression(
-    page,
-    "location.hash === '#parent-care' && document.activeElement?.id === 'parent-care'",
-    "使用键盘直达成长记录后，焦点应落在该区块。",
-  );
+  assert.equal(await evaluate(page, "document.querySelector(\'#parent-notices h2\').textContent.trim()"), "学园消息");
+  await waitForExpression(page,"document.querySelector(\'#parent-notices\')?.innerText.includes(\'孩子月报已发布\')","月报消息应出现在学园消息卡片。");
   const action = '[data-parent-care-action="read"]';
   const hasActionIcon = await evaluate(page, `Boolean(document.querySelector(
     ${JSON.stringify(action + ' svg[aria-hidden="true"]')},
@@ -491,8 +479,8 @@ test("employee submission, owner review and publication, and parent acknowledgme
   assert.deepEqual(externalRequests, []);
   assert.equal(requests.some((request) => request.hasAuthorization), false);
   assert.deepEqual(postLoginFailures, [], "未授权的可选服务不应产生浏览器失败请求");
-  assert.equal(requests.some(request => ["/api-local/parent/notices","/api-local/parent/health-incidents"].includes(new URL(request.url).pathname)),
-    true, "家长 binding:read 权限允许读取自己已绑定孩子的通知与健康摘要");
+  assert.equal(requests.some(request => new URL(request.url).pathname === "/api-local/parent/notices"),true);
+  assert.equal(requests.some(request => new URL(request.url).pathname === "/api-local/parent/health-incidents"),false);
   assert.deepEqual(pageErrors, []);
 
   for (const width of [320, 390, 1365]) {

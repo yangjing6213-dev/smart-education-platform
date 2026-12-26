@@ -223,9 +223,9 @@ test("a visitor submission reaches the authorized administrator and is isolated 
   ]);
   await page.goto(adminBaseUrl + "/admin/institution");
   assert.equal(new URL(page.url()).pathname, "/admin/institution");
-  const trigger = page.getByRole("button", { name: "站内信息", exact: true });
+  const trigger = page.getByRole("button", { name: "站内消息", exact: true });
   await trigger.click();
-  const inbox = page.getByRole("dialog", { name: "站内信息" });
+  const inbox = page.getByRole("dialog", { name: "站内消息" });
   await inbox.getByText("合成移动端联系", { exact: true }).waitFor();
   const item = inbox.getByRole("listitem").filter({ hasText: "合成移动端联系" });
   await item.getByText(/意向校区 滨海校区/).waitFor();

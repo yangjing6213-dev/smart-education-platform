@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StaffPage } from "./staff-page";
+import { PublishedFilePreview } from "./published-file-preview";
 import shared from "../parent/binding/parent-binding-panel.module.css";
 import layout from "../parent/leave/leave-panel.module.css";
 import {parseCampusLibraryAttachments,type CampusLibraryAttachment} from "../../../../../../packages/contracts/src/campus-content";
@@ -245,10 +246,9 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                 {!!detail.files?.length && <section aria-label="已发布文件"><h3>已发布文件</h3>
                   <ul>{detail.files.map(file => {
                     const path = endpoint + "/" + detail.id + "/files/" + file.id;
-                    return <li key={file.id}><strong>{file.fileName}</strong><div className={layout.actions}>
-                      <a href={path} target="_blank" rel="noopener noreferrer">在线查看</a>
-                      <a href={path + "?download=1"} download={file.fileName}>下载文件</a>
-                    </div></li>;
+                    return <li key={file.id}><strong>{file.fileName}</strong>
+                      <PublishedFilePreview file={file} path={path} className={layout.actions} />
+                    </li>;
                   })}</ul></section>}
                 {detail.attachmentError?<p role="status">{detail.attachmentError}</p>:null}
                 {detail.attachments?.length?<section aria-label="资料附件"><h3>附件</h3><ul>{detail.attachments.map(file=><li key={file.id}><a download href={"/api-local/staff/content/library/"+detail.id+"/media/"+file.id}>{file.title}（{(file.sizeBytes/1024).toFixed(1)}KB）</a></li>)}</ul></section>:null}

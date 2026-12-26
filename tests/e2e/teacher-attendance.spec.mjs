@@ -147,7 +147,7 @@ test(
     ]) {
       p.setDefaultTimeout(15000);
       await p.goto(site + "/web/login");
-      await p.getByLabel("受邀账号", { exact: true }).fill(user);
+      await p.getByLabel("账号", { exact: true }).fill(user);
       await p.getByLabel("密码", { exact: true }).fill(password);
       const keepLogin = p.getByRole("checkbox", { name: "在此设备保持登录" });
       assert.equal(await keepLogin.isChecked(), false);
@@ -222,7 +222,7 @@ test(
     await teacher.getByRole("button", { name: "提交申请", exact: true }).click();
     await teacher.getByText("补卡申请已提交。", { exact: true }).waitFor();
     await admin.goto(site + "/admin/teacher-attendance");
-    await admin.getByRole("button", { name: "异常复核" }).click();
+    await admin.getByRole("button", { name: "异常审核" }).click();
     await admin.locator("input[type=month]").fill(yesterday.slice(0, 7));
     await admin.getByLabel("处理原因").fill("已核对合成班次");
     await admin.getByRole("button", { name: "通过申请" }).click();
@@ -248,8 +248,8 @@ test(
       return (await response.json()).data.leaves;
     };
     assert.equal((await mobileLeaves())[0]?.status, "PENDING");
-    await admin.getByRole("button", { name: "站内信息", exact: true }).click();
-    const queue = admin.getByRole("dialog", { name: "站内信息" });
+    await admin.getByRole("button", { name: "站内消息", exact: true }).click();
+    const queue = admin.getByRole("dialog", { name: "站内消息" });
     await queue.getByText(/请假待审批/).waitFor();
     await queue.getByRole("link", { name: "查看全部请假审批" }).click();
     await admin.getByText("请假事由：模拟老师事假").waitFor();
@@ -262,29 +262,23 @@ test(
     await teacher.getByRole("button", { name: "刷新", exact: true }).click();
     await teacher.getByText("审批意见：模拟管理员已核准").waitFor();
     await teacher.goto(site + "/web/staff/workbench");
-    await teacher.getByRole("button", { name: "站内信息", exact: true }).click();
-    const inbox = teacher.getByRole("dialog", { name: "站内信息" });
+    await teacher.getByRole("button", { name: "站内消息", exact: true }).click();
+    const inbox = teacher.getByRole("dialog", { name: "站内消息" });
     await inbox.getByText("请假已通过", { exact: true }).waitFor();
     await inbox.getByText("审批意见：模拟管理员已核准").waitFor();
     await inbox.getByRole("link", { name: "查看全部请假记录" }).click();
     await teacher.getByRole("region", { name: "请假记录" }).getByText("审批意见：模拟管理员已核准").waitFor();
-    const nextMonth = dayAt(
-      new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 2)),
-    ).slice(0, 7);
     await admin.getByRole("button", { name: "考勤规则" }).click();
+    const createRule = admin.locator("details").filter({has:admin.locator("summary", {hasText:"新增考勤规则"})});
+    assert.equal(await createRule.getAttribute("open"), null);
+    await createRule.locator("summary").click();
     const radius = admin.getByRole("group", { name: "考勤点", exact: true })
       .getByRole("combobox", { name: /打卡范围/ });
     await radius.waitFor();
     assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
     assert.equal(await radius.inputValue(), "100");
-    await radius.focus();
-    await admin.getByRole("button", { name: "自定义选项", exact: true }).click();
-    const options = admin.getByRole("dialog", { name: "自定义选项" });
-    await options.getByLabel("常用名称").fill("模拟常用范围");
-    await options.getByRole("button", { name: "添加", exact: true }).click();
-    await options.getByRole("button", { name: "删除模拟常用范围" }).click();
-    await options.getByRole("button", { name: "关闭" }).click();
-    assert.deepEqual(await radius.locator("option").allTextContents(), ["50 米", "100 米", "200 米"]);
+    assert.equal(await radius.locator("option[value=__manage]").count(), 0);
+    assert.equal(await admin.getByRole("button", {name:"自定义选项", exact:true}).count(), 0);
     await radius.selectOption("50");
     await admin.getByRole("button", { name: "保存规则" }).click();
     await admin.getByText("校区考勤规则已保存。", { exact: true }).waitFor();
@@ -295,16 +289,7 @@ test(
     await scheduled.getByText("50 米", { exact: true }).waitFor();
     const todayReadback = await mobileRead();
     assert.equal((await todayReadback.json()).data.radius_m, 100);
-    await admin.locator("input[name=date]").fill(nextMonth + "-02");
-    await admin.getByLabel("调整原因").fill("合成校历调休");
-    await admin.getByRole("button", { name: "保存日历例外" }).click();
-    const calendarMonth = admin.getByLabel("日历例外月份");
-    const exception = admin.getByText("全天免打 · 合成校历调休", { exact: true });
-    await exception.waitFor();
-    assert.equal(await calendarMonth.inputValue(), nextMonth);
-    await calendarMonth.fill(today.slice(0, 7));
-    await exception.waitFor({ state: "hidden" });
-    await calendarMonth.fill(nextMonth);
-    await exception.waitFor();
+    assert.equal(await admin.getByText("考勤日历例外", {exact:true}).count(), 0);
+    assert.equal(await admin.getByRole("button", {name:"保存日历例外"}).count(), 0);
   },
 );

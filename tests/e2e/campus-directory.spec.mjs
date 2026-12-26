@@ -193,7 +193,7 @@ test(
     }
     const login = async (p, username) => {
       await p.goto(origin + "/web/login");
-      await p.getByLabel("受邀账号", { exact: true }).fill(username);
+      await p.getByLabel("账号", { exact: true }).fill(username);
       await p.getByLabel("密码", { exact: true }).fill(password);
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();
@@ -243,8 +243,11 @@ test(
     assert.equal(result.status(), 201, JSON.stringify(await result.json()));
     await login(parent, "directory.parent");
     await parent.goto(origin + "/web/parent/home");
-    await parent.locator("[data-directory-state=READY]").waitFor();
-    await parent.getByRole("heading", { name: "虚构同名学生", exact: true }).waitFor();
+    await parent.getByRole("heading", {name:"学园消息", exact:true}).waitFor();
+    assert.equal(await parent.getByRole("heading",{name:"我的联系电话"}).count(), 0);
+    assert.equal(await parent.locator("[data-directory-state]").count(), 0);
+    await parent.goto(origin + "/web/account");
+    await parent.getByText(/虚构同名学生/).first().waitFor();
     assert.equal(
       await parent.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
       0,
@@ -253,7 +256,7 @@ test(
       .getByRole("heading", { name: "我的联系电话", exact: true })
       .locator("..");
     const phoneInput = contact.getByLabel("联系电话", { exact: true });
-    const savePhone = contact.getByRole("button", { name: "保存联系电话", exact: true });
+    const savePhone = contact.getByRole("button", { name: "保存联系方式", exact: true });
     async function checkStackedControls(page, input) {
       const viewport = page.viewportSize();
       for (const width of [320, 390, 768, 1365]) {
@@ -289,12 +292,20 @@ test(
       input.focus();
       return { before, after: gap(), focused: document.activeElement === input };
     });
-    assert.ok(clearance.before < 0, "测试需要先将联系电话滚动到站内信息下方");
-    assert.ok(clearance.focused && clearance.after >= 8, "站内信息不能挡住正在输入的联系电话");
+    assert.ok(clearance.before < 0, "测试需要先将联系电话滚动到站内消息下方");
+    assert.ok(clearance.focused && clearance.after >= 8, "站内消息不能挡住正在输入的联系电话");
     await parent.setViewportSize(originalSize);
     await phoneInput.fill("00000000001");
+    await contact.getByLabel("紧急联系人", {exact:true}).fill("虚构应急联系人");
     await savePhone.click();
-    await parent.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
+    await contact.getByText("请同时填写紧急联系人和电话，或同时留空。").waitFor();
+    await contact.getByLabel("紧急联系电话", {exact:true}).fill("00000000002");
+    await savePhone.click();
+    await contact.getByText("联系方式已保存。", {exact:true}).waitFor();
+    await parent.reload();
+    await contact.getByLabel("紧急联系电话", {exact:true}).waitFor();
+    assert.equal(await contact.getByLabel("紧急联系人", {exact:true}).inputValue(), "虚构应急联系人");
+    assert.equal(await contact.getByLabel("紧急联系电话", {exact:true}).inputValue(), "00000000002");
     await login(teacher, "directory.teacher");
     await teacher.setViewportSize({ width: 1365, height: 850 });
     await teacher.goto(origin + "/web/staff/workbench");

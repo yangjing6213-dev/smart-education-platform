@@ -150,9 +150,11 @@ test("admin aggregate keeps isolated failure, permission and empty states and re
   assert.equal(queueSummary("staff/guardian-binding/applications", Array(100).fill({id:"sample"})), undefined);
   assert.equal(queueSummary("staff/guardian-binding/applications", {waiting:3,publish:0,oldest:null,details:"unneeded"}), undefined);
   assert.deepEqual(data["staff/notices/review"], {waiting:0,publish:0,oldest:null});
-  assert.deepEqual(data["governance/privacy-requests"], {waiting:1,publish:0,oldest:Date.UTC(2026,0,1)});
-  assert.equal(data["governance/consents"], "FORBIDDEN");
-  assert.equal(data["staff/health-incidents"], "FORBIDDEN");
+  for (const hidden of ["governance/privacy-requests", "governance/consents", "staff/health-incidents"]) {
+    assert.equal(Object.hasOwn(data, hidden), false);
+    assert.ok(!seen.some(path => path.endsWith("/" + hidden)));
+    assert.equal((await read({"x-workbench-queue":hidden})).status, 400);
+  }
   assert.equal(data["monthly-feedback"], "UNAVAILABLE");
   assert.doesNotMatch(JSON.stringify(data), /10000000|模拟记录|bindingId|"records":/);
   seen.length = 0;

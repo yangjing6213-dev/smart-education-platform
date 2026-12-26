@@ -49,7 +49,7 @@ export function GalleryPanel({media}:{media:readonly CampusMediaRow[]}){
     <p>默认每3秒循环播放，副标题使用每张照片的标题。保存草稿后，核对并发布才会更新网站及小程序。当前仅管理所选校区。</p>
     {message?<p role="status">{message}</p>:null}
     {ready?<div className={styles.form}>
-      <p>{row? "v"+row.version+" · "+(row.status==="PUBLISHED"?"已发布":row.status==="UNPUBLISHED"?"已撤下":"草稿"):legacyPresetsAllowed ? "尚未配置，官网使用负责人提供的五张照片。" : "尚未配置。请选择本校区的照片，保存并发布后将在首页展示。"}{row?.status==="PUBLISHED"&&row.publishedVersion!==row.version?" · 草稿有未发布修改":""}</p>
+      <p>{row? (row.status==="PUBLISHED"?"已发布":row.status==="UNPUBLISHED"?"已撤下":"草稿"):legacyPresetsAllowed ? "尚未配置，官网使用负责人提供的五张照片。" : "尚未配置。请选择本校区的照片，保存并发布后将在首页展示。"}{row?.status==="PUBLISHED"&&row.publishedVersion!==row.version?" · 草稿有未发布修改":""}</p>
       <ol className={styles.list}>{photos.map((photo,i)=><li key={photo.source+photo.id} className={styles.card}>
         <label>第{i+1}张照片标题<input maxLength={160} value={photo.alt} disabled={busy} onChange={e=>update(photos.map((p,n)=>n===i?{...p,alt:e.target.value}:p))}/></label>
         <p>{photo.source==="preset"?"机构提供的照片":available.find(m=>m.id===photo.id)?.title??"素材暂不可用，请更换后发布"}</p>

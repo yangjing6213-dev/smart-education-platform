@@ -52,7 +52,7 @@ test("supply proxy derives server session and strictly validates write receipts"
     assert.equal(response.status, 201);
     assert.deepEqual((await response.json()).data, row);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "https://api.example/staff/supply-requests?format=supply-v2");
+    assert.equal(calls[0].url, "https://api.example/staff/supply-requests?format=supply-v3");
     assert.equal(calls[0].init.headers.get("authorization"), "Bearer " + "a".repeat(64));
     globalThis.fetch = fixtureFetch("staff", async () =>
       Response.json({ data: { ...row, quantity: 19 } }, { status: 201 }),
@@ -92,7 +92,7 @@ test("supply proxy derives server session and strictly validates write receipts"
 
 test("shared website supply proxy preserves custom names and rejects mismatched receipts", async () => {
   const original = globalThis.fetch;
-  const input = { classRef: row.classRef, catalog: "CUSTOM", customName: "合成拼图", quantity: 2, purpose: "CLASS_ACTIVITY" };
+  const input = { purchaseAmountCents: 1234, classRef: row.classRef, catalog: "CUSTOM", customName: "合成拼图", quantity: 2, purpose: "CLASS_ACTIVITY" };
   const customRow = { ...row, ...input };
   try {
     globalThis.fetch = fixtureFetch("staff", async (_url, init) => {
@@ -101,6 +101,8 @@ test("shared website supply proxy preserves custom names and rejects mismatched 
     const response = await forwardWebsiteSupply(request("staff/supply-requests", input), ["staff", "supply-requests"], "https://api.example");
     assert.equal(response.status, 201); assert.deepEqual((await response.json()).data, customRow);
     globalThis.fetch = fixtureFetch("staff", async () => Response.json({ data: { ...customRow, customName: "错误物资" } }, { status: 201 }));
+    assert.equal((await forwardWebsiteSupply(request("staff/supply-requests", input), ["staff", "supply-requests"], "https://api.example")).status, 502);
+    globalThis.fetch = fixtureFetch("staff", async () => Response.json({ data: { ...customRow, purchaseAmountCents: 123 } }, { status: 201 }));
     assert.equal((await forwardWebsiteSupply(request("staff/supply-requests", input), ["staff", "supply-requests"], "https://api.example")).status, 502);
     globalThis.fetch = fixtureFetch("admin", async () => Response.json({ data: { records: [customRow], classes: [], canCreate: false, canReview: true } }));
     const list = await forwardWebsiteSupply(request("supply-requests", undefined, { cookie: "student_care_admin_session=" + "a".repeat(64) }), ["supply-requests"], "https://api.example", true);

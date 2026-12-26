@@ -234,7 +234,7 @@ test(
     const login = async (account) => {
       await context.clearCookies();
       await goto("/web/login");
-      await page.getByLabel("受邀账号", { exact: true }).fill(account.username);
+      await page.getByLabel("账号", { exact: true }).fill(account.username);
       await page.getByLabel("密码", { exact: true }).fill(password);
       await page.locator("[data-invite-submit]").click();
       await page.locator('[data-invite-state="READY"]').waitFor();

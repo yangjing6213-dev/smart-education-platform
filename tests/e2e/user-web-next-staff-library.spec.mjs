@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { GET, POST } from "../../apps/user-web/src/app/api-local/[...path]/handler.ts";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
+import { Buffer } from "node:buffer";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import process from "node:process";
@@ -116,6 +118,9 @@ test(
       }),
       guide,
     ];
+    const fileId = randomUUID();
+    const fileName = "模拟备课说明.txt";
+    const bytes = Buffer.from("模拟课后阅读资料");
     const writes = [];
     let failOnce = false,
       empty = false;
@@ -146,6 +151,22 @@ test(
         const api = await createApiApp({
           inviteAuthService,
           staffTaskWorkbenchOperations: legacy.staffTaskWorkbenchOperations,
+          campusContentOperations: {
+            files: {
+              async listPublished(ctx, folder, item) {
+                assertScope(ctx);
+                assert.equal(item, folder === "resources" ? resource.id : guide.id);
+                return [{id:fileId,fileName,mime:"text/plain",sizeBytes:bytes.length}];
+              },
+              async read(ctx, folder, id, item) {
+                assertScope(ctx);
+                assert.equal(item, folder === "resources" ? resource.id : guide.id);
+                assert.equal(id, fileId);
+                return {file:{name:fileName,mime:"text/plain",sizeBytes:bytes.length},stream:Readable.from(bytes)};
+              },
+            },
+            links: {async libraryAttachments(ctx) { assertScope(ctx); return []; }},
+          },
           staffLibraryOperations: {
             async list(ctx, kind) {
               assertScope(ctx);
@@ -245,41 +266,6 @@ test(
       );
       await click("[data-e2e-click]");
     }
-    async function filter(label, value) {
-      const target = JSON.stringify(label),
-        order = await evaluate(
-          page,
-          "[...document.querySelectorAll('select')].findIndex(s=>s.closest('label').firstChild.textContent===" +
-            target +
-            ")",
-        );
-      assert.ok(order >= 0, label);
-      const selector = "select";
-      const query = "document.querySelectorAll(" + JSON.stringify(selector) + ")[" + order + "]";
-      await evaluate(page, query + ".focus()");
-      await page.send("Input.dispatchKeyEvent", {
-        type: "keyDown",
-        key: "Home",
-        windowsVirtualKeyCode: 36,
-      });
-      const index = await evaluate(
-        page,
-        "Array.from(" + query + ".options).findIndex(o=>o.value===" + JSON.stringify(value) + ")",
-      );
-      assert.ok(index >= 0, "选项必须存在：" + value);
-      for (let i = 0; i < index; i++)
-        await page.send("Input.dispatchKeyEvent", {
-          type: "keyDown",
-          key: "ArrowDown",
-          windowsVirtualKeyCode: 40,
-        });
-      await page.send("Input.dispatchKeyEvent", {
-        type: "keyUp",
-        key: "ArrowDown",
-        windowsVirtualKeyCode: 40,
-      });
-      await wait(query + ".value===" + JSON.stringify(value));
-    }
     async function type(selector, value) {
       await click(selector);
       await page.send("Input.insertText", { text: value });
@@ -305,7 +291,7 @@ test(
     await navigate(
       page,
       browser.baseUrl + "/web/staff/resources",
-      contains("请使用受邀老师账号登录"),
+      contains("请登录老师账号"),
     );
     await navigate(
       page,
@@ -317,16 +303,10 @@ test(
     await click("[data-invite-submit]");
     await click('[data-invite-service][href="/web/staff/workbench"]');
     signedIn = true;
-    await click('main section a[href="/web/staff/resources"]');
+    await click('a[href="/web/staff/resources"]');
     await wait(contains("合成数学教案"));
-    await wait("document.querySelector('nav[aria-label=老师服务] a[href*=guides]')");
-    assert.deepEqual(
-      await evaluate(
-        page,
-        "Array.from(document.querySelectorAll('nav[aria-label=老师服务] a'), link => link.pathname)",
-      ),
-      ["/web/staff/resources", "/web/staff/guides"],
-    );
+    await wait("document.querySelector(\'#staff-task-links a[href=\\\"/web/staff/guides\\\"]\')");
+    assert.ok(await evaluate(page, "document.querySelector(\'#staff-task-links a[href=\\\"/web/staff/resources\\\"]\').textContent.includes(\'校区资源\')"));
     await layouts("next-staff-resources");
     const projected = await evaluate(
       page,
@@ -336,15 +316,15 @@ test(
       projected.data.items.length === 2 &&
         projected.data.items.every((item) => !("internal" in item) && !("body" in item)),
     );
-    await filter("类型", "备课");
-    await filter("年级", "二年级");
-    await filter("学科", "数学");
-    await filter("标签", "课前准备");
+    assert.equal(await evaluate(page, "document.querySelectorAll(\'section[aria-label=校区资源目录] select\').length"), 0);
     await type("input[type=search]", "数学");
     await wait("!" + contains("合成阅读教案"));
     await button("查看正文");
     await wait(contains(resource.body));
-    await button("返回列表");
+    await wait(contains(fileName));
+    const readFile = await evaluate(page, "(async()=>{const links=[...document.querySelectorAll(\'section[aria-label=已发布文件] a\')];return Promise.all(links.map(async a=>{const r=await fetch(a.href);return [a.textContent,r.status,r.headers.get(\'content-disposition\').split(\';\')[0],await r.text()]}))})()");
+    assert.deepEqual(readFile,[["在线查看",200,"inline",bytes.toString()],["下载文件",200,"attachment",bytes.toString()]]);
+    await button("校区资源");
     await button("清除筛选");
     await wait(contains("合成阅读教案"));
     await button("收藏");
@@ -364,10 +344,10 @@ test(
     await button("我的收藏");
     await wait(contains("没有匹配内容"));
     assert.deepEqual(writes, ["favorite", "use", "favorite"]);
-    await click('nav[aria-label="老师服务"] a[href="/web/staff/guides"]');
+    await click('nav[aria-label="老师任务"] a[href="/web/staff/guides"]');
     await wait(contains(guide.title));
     await layouts("next-staff-guides");
-    await filter("类型", "交接");
+    assert.equal(await evaluate(page, "document.querySelectorAll(\'section[aria-label=教师培训指南目录] select\').length"), 0);
     await type("input[type=search]", "无匹配");
     await wait(contains("没有匹配内容"));
     await page.send("Page.reload");
@@ -379,7 +359,7 @@ test(
     await wait(contains("暂时无法读取"));
     empty = true;
     await button("刷新重试");
-    await wait(contains("暂无可查看的新老师指南"));
+    await wait(contains("暂无可查看的教师培训指南"));
     assert.deepEqual(
       await evaluate(
         page,

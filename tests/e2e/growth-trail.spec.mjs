@@ -249,7 +249,7 @@ test(
       parent = await page(390);
     async function login(p, key, landing = "/web/login") {
       await p.goto(origin + landing);
-      await p.getByLabel("受邀账号", { exact: true }).fill("journal." + key.toLowerCase() + suffix);
+      await p.getByLabel("账号", { exact: true }).fill("journal." + key.toLowerCase() + suffix);
       await p.getByLabel("密码", { exact: true }).fill(password);
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();
@@ -258,8 +258,8 @@ test(
     const text = (p, value) => p.getByText(value, { exact: true }).first().waitFor();
     const inbox = async (p) => {
       await p.bringToFront();
-      await button(p, "站内信息").click();
-      const dialog = p.getByRole("dialog", { name: "站内信息" });
+      await button(p, "站内消息").click();
+      const dialog = p.getByRole("dialog", { name: "站内消息" });
       const messages = dialog.getByRole("region", { name: "今日成长轨迹" });
       await messages.waitFor();
       return messages;
@@ -531,7 +531,7 @@ test(
     const otherInbox = await inbox(outside);
     await text(otherInbox, "暂无成长轨迹通知。");
     assert.equal(await otherInbox.locator("[data-trail-notification]").count(), 0);
-    await button(outside, "关闭站内信息").click();
+    await button(outside, "关闭站内消息").click();
     // Simulate a different campus taking over between two pages, without seeding another class.
     const pages = [];
     await outside.route(origin + "/api-local/growth-trail/feed", async (intercept) => {
@@ -558,7 +558,7 @@ test(
     await paged.getByRole("alert").waitFor();
     assert.equal(await paged.locator("[data-trail-notification]").count(), 0);
     assert.deepEqual(pages.at(-1), { inbox: true, scope: "a".repeat(32), offset: 10 });
-    await button(outside, "关闭站内信息").click();
+    await button(outside, "关闭站内消息").click();
     parent.once("dialog", (d) => d.accept());
     await button(parent, "删除").click();
     await parent.getByText("评论已删除", { exact: true }).waitFor();
@@ -572,7 +572,7 @@ test(
       .waitFor();
     assert.equal(await parent.locator("[data-trail-content]").count(), 0);
     await text(await inbox(parent), "暂无成长轨迹通知。");
-    await button(parent, "关闭站内信息").click();
+    await button(parent, "关闭站内消息").click();
     // Only Chromium's synthetic camera and microphone are enabled. This test must never use a real device.
     await staff.bringToFront();
     await editor.fill("模拟数据 · 课堂片段");

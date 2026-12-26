@@ -13,7 +13,7 @@ async function login(role) {
   await c.route("**/*", route => { const u = new URL(route.request().url()); return ["http:", "https:"].includes(u.protocol) && !["127.0.0.1", "localhost"].includes(u.hostname) ? route.abort() : route.continue(); });
   const page = await c.newPage(); page.setDefaultTimeout(15000); await signIn(page, role); return page;
 }
-async function signIn(page, role) { await page.goto(origin + "/web/login"); await page.getByLabel("受邀账号", { exact: true }).fill(credentials.accounts[role].username); await page.getByLabel("密码", { exact: true }).fill(credentials.accounts[role].password); await page.locator("[data-invite-submit]").click(); await page.locator("[data-invite-state=READY]").waitFor(); }
+async function signIn(page, role) { await page.goto(origin + "/web/login"); await page.getByLabel("账号", { exact: true }).fill(credentials.accounts[role].username); await page.getByLabel("密码", { exact: true }).fill(credentials.accounts[role].password); await page.locator("[data-invite-submit]").click(); await page.locator("[data-invite-state=READY]").waitFor(); }
 async function ready(p) { await p.getByText("账号列表已加载。账号范围由登录身份和机构成员关系确定。", { exact: true }).waitFor(); }
 async function assignClasses(p, campus, count) {
   await p.goto(origin + "/admin/classes");

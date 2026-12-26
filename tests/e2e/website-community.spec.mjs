@@ -173,7 +173,7 @@ test(
     }
     const login = async (p, key) => {
       await p.goto(origin + "/web/login", { waitUntil: "domcontentloaded" });
-      await p.getByLabel("受邀账号", { exact: true }).fill("community." + key);
+      await p.getByLabel("账号", { exact: true }).fill("community." + key);
       await p.getByLabel("密码", { exact: true }).fill(password);
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();

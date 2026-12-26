@@ -84,6 +84,10 @@ async function choose(page, selector, label) {
         windowsVirtualKeyCode: keyCode,
         nativeVirtualKeyCode: keyCode,
       });
+  if (options[index].value === "__manage") {
+    await waitForExpression(page, "document.querySelector('dialog.choice-tools[open]')", "应显示自定义选项设置。");
+    return;
+  }
   assert.equal(
     await evaluate(page, `document.querySelector(${JSON.stringify(selector)}).value`),
     options[index].value,
@@ -399,7 +403,21 @@ test(
       "后续安排选择查看补充说明时必须填写说明。",
     );
     await choose(teacherPage, '[data-staff-daily-form] select[name="followUp"]', "无需跟进");
-    await choose(teacherPage, '[data-staff-daily-form] select[name="activity"]', "参与活动");
+    const activity = '[data-staff-daily-form] select[name="activity"]';
+    await click(teacherPage, "textarea[name=reportNote]");
+    await teacherPage.send("Input.insertText", { text: "模拟说明一\n\n模拟说明二" });
+    await choose(teacherPage, activity, "自定义选项…");
+    await click(teacherPage, "dialog[open] input");
+    await teacherPage.send("Input.insertText", { text: "模拟户外观察" });
+    await click(teacherPage, "dialog[open] > button");
+    assert.equal(await evaluate(teacherPage, "document.querySelector('select[name=activity]').selectedOptions[0].textContent"), "模拟户外观察");
+    assert.match(await evaluate(teacherPage, "document.querySelector('textarea[name=reportNote]').value"), /模拟说明一\n\n模拟说明二\n活动参与：模拟户外观察/u);
+    await choose(teacherPage, activity, "自定义选项…");
+    await click(teacherPage, 'dialog[open] button[aria-label="删除模拟户外观察"]');
+    assert.equal(await evaluate(teacherPage, "Array.from(document.querySelector('select[name=activity]').options).some(o=>o.textContent === '模拟户外观察')"), false);
+    assert.equal(await evaluate(teacherPage, "document.querySelector('textarea[name=reportNote]').value"), "模拟说明一\n\n模拟说明二");
+    await click(teacherPage, "dialog[open] header button");
+    await choose(teacherPage, activity, "参与活动");
     await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "需要协助");
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
@@ -419,8 +437,8 @@ test(
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
       teacherPage,
-      "document.querySelector('[data-staff-daily-row=\"0\"]')?.innerText.includes('第 2 版')",
-      "草稿修改后版本号必须增加。",
+      "document.querySelector('[data-staff-daily-row=\"0\"]')?.innerText.includes('已完成批改')",
+      "草稿应显示刚保存的作业批改结果。",
     );
     await waitState(
       teacherPage,
@@ -593,8 +611,8 @@ test(
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
       teacherPage,
-      "document.querySelector('[data-staff-daily-row=\"0\"] [data-staff-daily-status=\"SUBMITTED\"]')?.innerText.includes('第 5 版')",
-      "退回修改后重新提交必须保留版本顺序。",
+      "document.querySelector('[data-staff-daily-row=\"0\"] [data-staff-daily-status=\"SUBMITTED\"]')?.innerText.includes('待负责人审核')",
+      "退回修改后重新提交应再次进入待审核。",
     );
     await waitState(
       teacherPage,

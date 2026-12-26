@@ -167,7 +167,7 @@ async function assertCompactHomepage(page) {
     scrollTo({ top: start, behavior: 'instant' });
     return clear && getComputedStyle(trigger).position === 'fixed';
   })()`);
-  assert.ok(unobstructed, "站内信息固定在右下角，页脚进入视口和滚到底时均应能完整访问链接。");
+  assert.ok(unobstructed, "站内消息固定在右下角，页脚进入视口和滚到底时均应能完整访问链接。");
 }
 
 async function assertHomepagePhotoLayout(page, previous) {
@@ -378,7 +378,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.equal(anonymousRoot.status, 200, "根路由应直接展示学园短片。");
   const opening = await anonymousRoot.text();
   assert.match(opening, /id="welcome-title"/u);
-  assert.equal(opening.match(/class="website-inbox-trigger"/gu)?.length, 1, "短片页应只有一个站内信息入口。");
+  assert.equal(opening.match(/class="website-inbox-trigger"/gu)?.length, 1, "短片页应只有一个站内消息入口。");
   assert.match(opening, /<video\b[^>]*poster="\/assets\/field-poster\.jpg"/u);
   assert.match(opening, /data-welcome-entry="" href="\/home">进入学园<\/a>/u);
   assert.doesNotMatch(opening, /id="school-day"/u);

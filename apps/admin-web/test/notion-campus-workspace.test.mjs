@@ -14,17 +14,17 @@ test("daily operations starts with the workbench and campus overview and contain
 
 test("teachers, files and publication shortcuts converge on their existing canonical management pages", () => {
   const menu = ADMIN_NAV_GROUPS.flatMap((g) => g.hrefs);
-  for (const retired of ["/admin/staff", "/admin/files", "/admin/activities", "/admin/publishing"]) {
+  for (const retired of ["/admin/staff", "/admin/files", "/admin/activities", "/admin/publishing", "/admin/staff-operations", "/admin/consent-review", "/admin/privacy-requests", "/admin/learning", "/admin/learning-safety", "/admin/health-incident-review"]) {
     assert.ok(!menu.includes(retired), retired);
   }
   assert.equal(label("/admin/resources"), "校区资源");
   assert.equal(label("/admin/home-content"), "首页展示");
-  assert.equal(label("/admin/staff-operations"), "老师工作管理");
   assert.equal(ADMIN_NAV_GROUPS.find((g) => g.id === "approvals").label, "审核管理");
   const internal = ADMIN_NAV_GROUPS.find((g) => g.id === "accounts-security");
   assert.equal(internal.label, "内部管理");
-  assert.ok(internal.hrefs.includes("/admin/guides"));
-  assert.equal(label("/admin/guides"), "校区管理规范");
+  assert.ok(!internal.hrefs.includes("/admin/guides"));
+  assert.ok(ADMIN_NAV_GROUPS.find(g => g.id === "operations").hrefs.includes("/admin/guides"));
+  assert.equal(label("/admin/guides"), "教师培训指南");
 });
 
 test("account edits without class choices preserve an explicit omission for the service", async () => {

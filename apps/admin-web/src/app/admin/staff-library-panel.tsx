@@ -74,7 +74,7 @@ function ScopeFields({ catalog, row }: { catalog: Catalog; row?: Managed }) {
             <option value="">请选择</option>
             {classIds.map((id, index) => (
               <option key={id} value={id}>
-                {catalog.classNames?.[index] ?? id}
+                {catalog.classNames?.[index] ?? "班级 " + (index + 1)}
               </option>
             ))}
           </select>
@@ -167,7 +167,7 @@ export function StaffLibraryPanel({ kind, files }: { kind: Kind; files: CampusFi
         return;
       }
       const audience = visibility.classId
-        ? (catalog.classNames?.[classIndex] ?? visibility.classId) + "的老师"
+        ? (catalog.classNames?.[classIndex] ?? "班级 " + (classIndex + 1)) + "的老师"
         : "当前校区的所有老师";
       if (!window.confirm("确认将《" + value("title") + "》发布给" + audience + "？")) return;
     }

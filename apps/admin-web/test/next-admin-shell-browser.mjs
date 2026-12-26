@@ -46,7 +46,6 @@ function fixtureAdminIdentity(campusDirectory = false, organization = fixtureOrg
 const expectedRoutes = [
   ["/admin/workbench", "管理员工作台"],
   ["/admin/institution", "校区概览"],
-  ["/admin/learning", "学习辅助"],
   ["/admin/usage-guide", "使用指导"],
   ["/admin/home-content", "首页展示"],
   ["/admin/parent-reviews", "家长评价审核"],
@@ -54,31 +53,26 @@ const expectedRoutes = [
   ["/admin/meals", "餐食", "餐食内容管理"],
   ["/admin/fees", "费用管理"],
   ["/admin/student-transfers", "学生转班审核"],
-  ["/admin/guides", "校区管理规范"],
+  ["/admin/guides", "教师培训指南"],
   ["/admin/resources", "校区资源"],
   ["/admin/statistics", "运营统计"],
-  ["/admin/learning-safety", "学习安全汇总"],
   ["/admin/classes", "班级清单"],
   ["/admin/growth-trail", "今日成长轨迹"],
   ["/admin/points", "积分管理"],
   ["/admin/teacher-attendance", "考勤管理"],
   ["/admin/campus-people", "校区名单"],
   ["/admin/staff-credentials", "资格证管理"],
-  ["/admin/staff-operations", "老师工作管理"],
   ["/admin/staff-tasks", "任务分派与检查"],
   ["/admin/staff-daily-review", "老师工作日报"],
   ["/admin/monthly-feedback-review", "班级月度总结审核"],
   ["/admin/child-monthly-review", "孩子月报审核"],
   ["/admin/audit-logs", "审计日志"],
-  ["/admin/privacy-requests", "隐私申请审核"],
   ["/admin/binding-review", "家长关系审核"],
-  ["/admin/consent-review", "数据授权复核", "数据授权与留存复核"],
   ["/admin/leave-review", "请假审核"],
   ["/admin/care-record-review", "成长日报审核", "成长记录审核与发布"],
   ["/admin/notice-review", "通知审核", "通知审核与发布"],
   ["/admin/supply-request-review", "物资申请审核"],
   ["/admin/pickup-review", "接送异常处理"],
-  ["/admin/health-incident-review", "健康异常审核", "健康异常审核与发布"],
   ["/admin/platform-operations", "平台运营"],
   ["/admin/accounts", "账号管理"],
   ["/admin/model-providers", "模型供应商"],
@@ -91,7 +85,6 @@ const expectedNavigationGroups = [
     hrefs: [
       "/admin/workbench",
       "/admin/institution",
-      "/admin/learning",
       "/admin/accounts",
       "/admin/usage-guide",
       "/admin/staff-tasks",
@@ -102,6 +95,7 @@ const expectedNavigationGroups = [
       "/admin/campus-people",
       "/admin/fees",
       "/admin/resources",
+      "/admin/guides",
     ],
   },
   {
@@ -111,7 +105,6 @@ const expectedNavigationGroups = [
       "/admin/staff-daily-review",
       "/admin/care-record-review",
       "/admin/pickup-review",
-      "/admin/health-incident-review",
       "/admin/notice-review",
       "/admin/binding-review",
       "/admin/supply-request-review",
@@ -125,7 +118,6 @@ const expectedNavigationGroups = [
       "/admin/monthly-feedback-review",
       "/admin/child-monthly-review",
       "/admin/statistics",
-      "/admin/learning-safety",
     ],
   },
   {
@@ -140,11 +132,7 @@ const expectedNavigationGroups = [
     label: "内部管理",
     hrefs: [
       "/admin/licensing",
-      "/admin/guides",
       "/admin/staff-credentials",
-      "/admin/staff-operations",
-      "/admin/consent-review",
-      "/admin/privacy-requests",
       "/admin/audit-logs",
       "/admin/model-providers",
       "/admin/platform-operations",
@@ -290,7 +278,7 @@ async function launchAdminBrowser(t, {
   return { browser, baseUrl, nextMode: legacy ? "dev" : "production" };
 }
 
-test("care and health review confirmations are bound to one record and expire on refresh", async (t) => {
+test("care review confirmations are bound to one record and expire on refresh", async (t) => {
   const { browser, baseUrl } = await launchAdminBrowser(t);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const identity = fixtureAdminIdentity();
@@ -298,7 +286,6 @@ test("care and health review confirmations are bound to one record and expire on
   await page.route("**/api/admin/me", route => route.fulfill({ json: { data: identity } }));
   for (const [path, endpoint, rowSelector, refreshLabel] of [
     ["care-record-review", "care-records", "[data-care-review-row]", "刷新记录"],
-    ["health-incident-review", "health-incidents", "[data-health-incident-row]", "刷新审核列表"],
   ]) {
     const records = ["模拟学生甲", "模拟学生乙"].map((name, i) => {
       const id = "11111111-1111-4111-8111-11111111111" + i;
@@ -331,19 +318,6 @@ test("care and health review confirmations are bound to one record and expire on
     assert.deepEqual(await actionLocks(), [true, true]);
     assert.equal(await rows.getByRole("checkbox", { checked: true }).count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    if (endpoint === "health-incidents") {
-      records[0].status = "CONFIRMED";
-      await page.getByRole("button", { name: refreshLabel, exact: true }).click();
-      const summary = rows.first().locator("[data-health-incident-summary]");
-      await summary.waitFor();
-      const api = JSON.parse(await readFile(resolve(packageRoot, "../../packages/contracts/openapi/v1.json"), "utf8"));
-      const labels = api.components.schemas.HealthIncidentParentProjection.properties.parentSummary.enum;
-      assert.deepEqual(
-        await summary.locator("option").evaluateAll(options => options.map(option => [option.value, option.textContent])),
-        [["FOLLOW_UP_IN_PROGRESS", labels[0]], ["FOLLOW_UP_COMPLETED", labels[1]], ["PLEASE_CHECK_PAGE_LATER", labels[2]]],
-      );
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    }
   }
 });
 
@@ -568,13 +542,13 @@ test("workbench keeps square actions usable on narrow screens and retries only u
   for (const width of [1365, 1280, 1024, 900, 768, 600, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     if (width < 900) await page.locator(".admin-sidebar").waitFor({ state: "hidden" });
-    const inbox = page.getByRole("button", { name: "站内信息", exact: true });
+    const inbox = page.getByRole("button", { name: "站内消息", exact: true });
     assert.equal(await inbox.count(), 1);
     assert.equal(await inbox.evaluate(button => getComputedStyle(button).position), "fixed");
     const message = await inbox.boundingBox();
     const right = width - message.x - message.width;
     const bottom = 900 - message.y - message.height;
-    assert.ok(right >= 8 && right <= 32 && bottom >= 8 && bottom <= 32, "站内信息固定在右下角");
+    assert.ok(right >= 8 && right <= 32 && bottom >= 8 && bottom <= 32, "站内消息固定在右下角");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     for (const region of [hero, pending, quickLinks]) {
       assert.equal(await region.evaluate((node) => getComputedStyle(node).borderRadius), "0px");
@@ -1685,7 +1659,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     currentAdminFixture.privacyRequests[index] = record;
     return call.reply({ data: record });
   });
-  let privacyDeniedPhase = "INACTIVE", privacyDeniedUiVerified = false;
+  const privacyDeniedPhase = "INACTIVE";
   const privacyDeniedResponses = [], privacyDeniedConsoleErrors = [];
   const attendanceMonth = beijingMonth();
   const replayEndpointsByPage = new Map([
@@ -2531,15 +2505,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   }
   const operationsToggle = navigation.locator('[data-admin-nav-group="operations"] [data-admin-group-toggle]');
   if (await operationsToggle.getAttribute("aria-expanded") === "false") await operationsToggle.click();
-  await navigation.getByRole("link", { name: "学习辅助", exact: true }).click();
-  await page.waitForURL("**/admin/learning");
-  const institutionSettingPanel = page.locator("[data-learning-institution-setting]");
-  await institutionSettingPanel.waitFor();
-  await page.getByText("已关闭", { exact: true }).waitFor();
-  await institutionSettingPanel.getByRole("button", { name: "开启学习辅助" }).click();
-  await page.getByText("本校区已保存开启设置。", { exact: true }).waitFor();
-  await institutionSettingPanel.getByRole("button", { name: "关闭学习辅助" }).click();
-  await page.getByText("本校区已保存关闭设置。", { exact: true }).waitFor();
+  assert.equal(await navigation.getByRole("link",{name:"学习辅助",exact:true}).count(), 0);
   const teacherAttendanceSample = {
     teacher_id: "00000000-0000-4000-8000-000000000081",
     campus_id: "00000000-0000-4000-8000-000000000082",
@@ -3039,19 +3005,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
         ]);
         await page.reload();
         await page.locator("[data-staff-daily-review-state='READY']").waitFor();
-        const toggle = page.locator(`[data-staff-daily-audit-toggle="${reportId}"]`);
-        await toggle.click();
-        const timeline = page.locator(`[data-staff-daily-audit-events="${reportId}"]`);
-        await timeline.getByText("提交审核 · 第 2 版", { exact: true }).waitFor();
-        assert.equal(await timeline.locator("ol li").count(), 2);
-        assert.match(await timeline.innerText(), /合成教师甲/u);
-        assert.doesNotMatch(await timeline.innerText(), /11111111-1111/u);
-        assert.ok(
-          auditRequests.some(
-            ({ path, method }) =>
-              path === `/api/admin/daily-reports/${reportId}/audit-events` && method === "GET",
-          ),
-        );
+        assert.equal(await page.locator("[data-staff-daily-audit-toggle], [data-staff-daily-audit-events]").count(), 0);
+        assert.doesNotMatch(await page.locator("[data-staff-daily-review-state]").innerText(), /第\s*\d+\s*版/);
+        assert.equal(auditRequests.some(({path})=>path.endsWith("/audit-events")), false);
       } finally {
         await page.unroute("**/api/admin/**", dailyAuditFixture);
         await page.context().clearCookies({ name: "student_care_admin_session" });
@@ -3663,7 +3619,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     } else if (href === "/admin/teacher-attendance") {
       await page.locator('[data-teacher-attendance-state="READY"]').waitFor();
       await page.getByRole("heading", { name: "模拟考勤校区今日考勤" }).waitFor();
-      await page.getByRole("button", { name: "异常复核", exact: true }).click();
+      await page.getByRole("button", { name: "异常审核", exact: true }).click();
       await page.getByLabel("处理原因").fill("已核对模拟班表");
       await page.getByRole("button", { name: "通过申请", exact: true }).click();
       await page.getByText("所选月份和状态下没有申请。", { exact: true }).waitFor();
@@ -3685,6 +3641,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.locator("details summary").filter({ hasText: "模拟考勤老师" }).click();
       await page.getByText("实打 08:27 · 人工补卡", { exact: true }).waitFor();
       await page.getByRole("button", { name: "考勤规则", exact: true }).click();
+      const createRule = page.locator("details").filter({has:page.locator("summary", {hasText:"新增考勤规则"})}).first();
+      assert.equal(await createRule.getAttribute("open"), null);
+      await createRule.locator("summary").click();
       await page.getByRole("button", { name: "在当前位置采点" }).waitFor();
       const scheduleLink = page.getByRole("link", { name: "老师排班", exact: true });
       assert.equal(await scheduleLink.getAttribute("href"), "/admin/teacher-attendance/schedule");
@@ -3730,24 +3689,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await enabled.uncheck();
       await page.getByText(/校区考勤将从.+起停用/u).waitFor();
       await enabled.check();
-      const exceptionMonth = page.getByLabel("日历例外月份");
-      const initialMonth = await exceptionMonth.inputValue();
-      const futureMonth = new Date(
-        Date.UTC(Number(initialMonth.slice(0, 4)), Number(initialMonth.slice(5)), 1),
-      )
-        .toISOString()
-        .slice(0, 7);
-      await page.locator('input[name="date"]').fill(futureMonth + "-02");
-      await page.getByLabel("调整原因").fill("模拟下月调休");
-      await page.getByRole("button", { name: "保存日历例外" }).click();
-      await page.getByText("全天免打 · 模拟下月调休").waitFor();
-      assert.equal(await exceptionMonth.inputValue(), futureMonth);
-      await exceptionMonth.fill(initialMonth);
-      await page.getByRole("heading", { name: initialMonth + " 已登记的例外" }).waitFor();
-      assert.equal(await page.getByText("全天免打 · 模拟下月调休").count(), 0);
-      await exceptionMonth.fill(futureMonth);
-      await page.getByText("全天免打 · 模拟下月调休").waitFor();
-      await page.getByRole("heading", { name: "考勤日历例外", exact: true }).waitFor();
+      assert.equal(await page.getByRole("heading", {name:"考勤日历例外"}).count(),0);
+      assert.equal(await page.getByRole("button", {name:"保存日历例外"}).count(),0);
       await page.getByRole("link", { name: "老师排班", exact: true }).click();
       await page.waitForURL("**/admin/teacher-attendance/schedule");
       const calendar = page.getByRole("region", { name: "老师排班日历" });
@@ -4036,81 +3979,11 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     await page.setViewportSize({ width: 1365, height: 900 });
   }
   if (nextMode !== "start") {
-    await page.goto(baseUrl + "/admin/privacy-requests", { waitUntil: "networkidle" });
-    const originalPrivacy = structuredClone(currentAdminFixture.privacyRequests[0]), privacyId = originalPrivacy.id;
-    const privacyArticle = () => page.locator("article[data-privacy-id='" + privacyId + "']");
-    await privacyArticle().waitFor(); assert.equal(await page.locator("article[data-privacy-id]").count(), 1);
-    assert.equal(await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).isEnabled(), false);
-    await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).check();
-    let responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests/" + privacyId + "/review" && response.request().method() === "POST");
-    await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).click();
-    let reviewResponse = await responseWait; assert.equal(reviewResponse.status(), 200);
-    let reviewedPrivacy = (await reviewResponse.json()).data;
-    assert.equal(reviewedPrivacy.status, "IN_REVIEW"); assert.equal(reviewedPrivacy.version, originalPrivacy.version + 1); assert.equal(reviewedPrivacy.dataChanged, false);
-    await privacyArticle().getByLabel("给申请人的反馈", { exact: true }).waitFor();
-    assert.equal(await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).isChecked(), false);
-    const privacyReply = "模拟反馈：已核对本项申请，未执行任何资料删除。";
-    await privacyArticle().getByLabel("给申请人的反馈", { exact: true }).fill(privacyReply);
-    assert.equal(await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).isEnabled(), false);
-    await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).check();
-    responseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests/" + privacyId + "/review" && response.request().method() === "POST");
-    await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).click();
-    reviewResponse = await responseWait; assert.equal(reviewResponse.status(), 200); reviewedPrivacy = (await reviewResponse.json()).data;
-    assert.equal(reviewedPrivacy.status, "RESPONDED"); assert.equal(reviewedPrivacy.version, originalPrivacy.version + 2); assert.equal(reviewedPrivacy.response, privacyReply); assert.equal(reviewedPrivacy.dataChanged, false);
-    await privacyArticle().getByText("机构反馈：" + privacyReply, { exact: true }).waitFor();
-    assert.equal(await privacyArticle().getByRole("button", { name: "受理申请", exact: true }).count(), 0);
-    assert.equal(await privacyArticle().getByRole("button", { name: "发送处理反馈", exact: true }).count(), 0);
-    assert.equal(await privacyArticle().getByLabel("我已核对本项申请", { exact: true }).count(), 0);
-    assert.equal((await privacyArticle().innerText()).includes(privacyId), true, "The current UI intentionally displays the public application number.");
-    assert.equal((await page.locator("body").innerText()).includes(originalPrivacy.bindingId), false);
-    assert.equal((await page.locator("body").innerHTML()).includes(originalPrivacy.bindingId), false);
-    assert.equal(currentAdminFixture.privacyRequests[0].dataChanged, false);
-    if (process.env.ADMIN_PRIVACY_EVIDENCE_DIR) {
-      const evidenceDir = resolve(process.env.ADMIN_PRIVACY_EVIDENCE_DIR);
-      await mkdir(evidenceDir, { recursive: true });
-      await page.screenshot({
-        path: resolve(evidenceDir, "desktop.png"),
-        fullPage: true,
-      });
-      await page.setViewportSize({ width: 390, height: 844 });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-      await page.screenshot({
-        path: resolve(evidenceDir, "mobile.png"),
-        fullPage: true,
-      });
-      await page.setViewportSize({ width: 1365, height: 900 });
+    for (const hidden of ["/admin/health-incident-review","/admin/privacy-requests","/admin/consent-review","/admin/staff-operations","/admin/learning-safety","/admin/learning"]) {
+      const response = await page.request.get(baseUrl + hidden);
+      assert.equal(response.status(), 404, hidden);
+      assert.doesNotMatch(await response.text(), /data-privacy-id|data-learning-institution-setting|data-health-incident-row/);
     }
-    const unchangedBusinessSnapshot = structuredClone({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests });
-    // These are UI mock response-scope boundaries, not proof of real backend campus authorization.
-    for (const [scope, expectedStatus, statusText] of [["EMPTY_OTHER_CAMPUS", 200, "当前校区暂无申请。"], ["DENIED", 403, "当前账号无权审核此校区隐私申请。"]]) {
-      currentAdminFixture.readScope = scope;
-      if (scope === "DENIED") {
-        assert.equal(privacyDeniedPhase, "INACTIVE");
-        privacyDeniedPhase = "DENIED_REFRESH";
-      }
-      const scopeResponseWait = page.waitForResponse(response => response.url() === baseUrl + "/api/admin/governance/privacy-requests" && response.request().method() === "GET");
-      await page.getByRole("button", { name: "刷新申请", exact: true }).click();
-      const scopeResponse = await scopeResponseWait; assert.equal(scopeResponse.status(), expectedStatus);
-      const scopeReply = await scopeResponse.json();
-      if (expectedStatus === 200) assert.deepEqual(scopeReply.data, []);
-      else assert.equal("data" in scopeReply, false);
-      await page.getByRole("status").filter({ hasText: statusText }).waitFor();
-      assert.equal(await page.locator("article[data-privacy-id]").count(), 0);
-      assert.equal(await page.getByLabel("给申请人的反馈", { exact: true }).count(), 0);
-      assert.deepEqual({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests }, unchangedBusinessSnapshot);
-      if (scope === "DENIED") {
-        assert.equal(privacyDeniedResponses.length, 1);
-        assert.equal(privacyDeniedResponses[0].request, scopeResponse.request());
-        privacyDeniedUiVerified = true;
-      }
-    }
-    privacyDeniedPhase = "COMPLETE";
-    currentAdminFixture.readScope = "PRIMARY";
-    await page.getByRole("button", { name: "刷新申请", exact: true }).click();
-    await privacyArticle().getByText("机构反馈：" + privacyReply, { exact: true }).waitFor();
-    assert.deepEqual({ staffCatalog: currentAdminFixture.staffCatalog, consents: currentAdminFixture.consents, privacyRequests: currentAdminFixture.privacyRequests }, unchangedBusinessSnapshot);
-    assert.equal(currentAdminFixture.requests.some(row => row.method === "DELETE"), false);
-    assert.equal(currentAdminFixture.requests.filter(row => row.method === "POST" && row.path.startsWith("/api/admin/governance/privacy-requests/")).length, 2);
   }
 
   let bindingIdentity = null;
@@ -4781,17 +4654,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
   assert.deepEqual(unexpectedBrowserErrors, []);
   assert.ok(providerDeniedResponses.length >= 1 && providerDeniedResponses.length <= 2);
   assert.equal(providerDeniedConsoleErrors.length, providerDeniedResponses.length, "only the exact authenticated non-operator GET may log its expected 403");
-  if (nextMode !== "start") {
-    assert.equal(privacyDeniedPhase, "COMPLETE");
-    assert.equal(privacyDeniedUiVerified, true);
-    assert.equal(privacyDeniedResponses.length, 1);
-    assert.equal(privacyDeniedConsoleErrors.length, privacyDeniedResponses.length, "Only the exact privacy DENIED refresh GET may log this expected 403.");
-    assert.equal(privacyDeniedConsoleErrors[0].responseIndex, 0);
-    assert.equal(privacyDeniedConsoleErrors[0].phase, privacyDeniedResponses[0].phase);
-  } else {
-    assert.deepEqual(privacyDeniedResponses, []);
-    assert.deepEqual(privacyDeniedConsoleErrors, []);
-  }
+  assert.deepEqual(privacyDeniedResponses, []);
+  assert.deepEqual(privacyDeniedConsoleErrors, []);
   assert.equal(expectedAuthenticationErrors.length, expectedAdminUnauthorizedResponses);
   if (unexpectedFailedRequests.length > 0) {
     console.error(
@@ -4877,9 +4741,9 @@ test("production admin retains old routes and shows content and files at their c
     }
   }
   await page.goto(baseUrl + "/admin/guides", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { level: 1, name: "校区管理规范", exact: true }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "教师培训指南", exact: true }).waitFor();
   await page.getByRole("button", { name: "上传文件", exact: true }).waitFor();
-  assert.equal(await page.getByRole("heading", { name: "校区管理规范附件", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("heading", { name: "教师培训指南附件", exact: true }).count(), 0);
   assert.deepEqual(pageErrors, []);
 });
 

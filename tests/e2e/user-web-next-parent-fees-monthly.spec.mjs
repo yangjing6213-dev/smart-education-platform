@@ -410,7 +410,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   );
   await waitForPanel(page, "care");
   for (const [panel, title] of [
-    ["fees", "费用资料"],
+    ["fees", "学园缴费"],
     ["monthly", "孩子个人月报"],
   ]) {
     navigationPhase = `home entry to ${panel}`;
@@ -670,7 +670,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   assert.equal(feeRows.length, documents.length);
   for (const document of documents) {
     const row = feeRows.find((item) => item.text.includes(document.title));
-    assert.ok(row, "费用资料必须展示：" + document.title);
+    assert.ok(row, "学园缴费必须展示：" + document.title);
     assert.equal(row.status, document.status);
     if (document.available) {
       assert.ok(row.text.includes(document.summary));
@@ -841,7 +841,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   assert.deepEqual(
     await localApiRequest(apiBaseUrl, "/local/fees", parent),
     [],
-    "新批准关系不能继承旧关系的费用资料。",
+    "新批准关系不能继承旧关系的学园缴费。",
   );
   assert.deepEqual(
     (await localApiRequest(apiBaseUrl, "/local/fee-ledger", parent)).entries,

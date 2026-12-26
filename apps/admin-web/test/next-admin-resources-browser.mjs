@@ -149,7 +149,7 @@ test("Next admin manages synthetic resources with campus scope and anonymous pla
   await resourceCard.getByLabel("适用范围").selectOption("CLASS");
   await resourceCard.getByLabel("到期日期").selectOption("2027-03-31");
   await resourceCard.getByRole("button", { name: "保存设置", exact: true }).click();
-  await resourceCard.getByText("第 2 版", { exact: false }).waitFor();
+  assert.doesNotMatch(await resourceCard.innerText(), /第\s*\d+\s*版/);
   await resourceCard.getByText("到期：2027-03-31", { exact: false }).waitFor();
 
   const east = await session("owner-east");

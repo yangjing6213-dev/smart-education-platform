@@ -64,7 +64,7 @@ async function createSyntheticApi() {
         validFrom: "2026-10-01",
         validTo: "2026-10-31",
         available: true,
-        summary: "仅用于本机流程验证的虚构费用资料。",
+        summary: "仅用于本机流程验证的虚构学园缴费。",
         synthetic: true,
       },
     ],
@@ -215,11 +215,11 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
     await waitForExpression(
       page,
       "location.pathname === '/web/parent/fees' && document.querySelector('[data-parent-fees-state=READY]')",
-      "邀请登录后应进入费用资料页并读取合成资料。",
+      "邀请登录后应进入学园缴费页并读取合成资料。",
     );
   }
   await loginAndReturn();
-  assert.ok(await evaluate(page, "document.querySelector('h1')?.textContent === '费用资料'"));
+  assert.ok(await evaluate(page, "document.querySelector('h1')?.textContent === '学园缴费'"));
   assert.ok(await evaluate(page, `document.body.innerText.includes('A1.138 本机合成费用单')`));
   assert.ok(await evaluate(page, `document.body.innerText.includes('¥680.00')`));
 
@@ -235,7 +235,7 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
         page,
         "document.documentElement.scrollWidth<=innerWidth && document.body.scrollWidth<=innerWidth",
       ),
-      `费用资料页在 ${width}px 不得横向溢出。`,
+      `学园缴费页在 ${width}px 不得横向溢出。`,
     );
     if (width === 1365) await capture(page, join(evidenceRoot, "parent-fees-desktop.png"), true);
   }

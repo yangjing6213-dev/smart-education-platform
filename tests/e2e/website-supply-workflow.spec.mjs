@@ -195,7 +195,7 @@ test(
     });
     async function login(page, key) {
       await page.goto(origin + "/web/login");
-      await page.getByLabel("受邀账号", { exact: true }).fill("supply." + key);
+      await page.getByLabel("账号", { exact: true }).fill("supply." + key);
       await page.getByLabel("密码", { exact: true }).fill(password);
       await page.locator("[data-invite-submit]").click();
       await page.locator("[data-invite-state=READY]").waitFor();
@@ -220,7 +220,7 @@ test(
     await classes.waitFor();
     assert.deepEqual(await classes.locator("option").allTextContents(), ["虚构一班", "校区共用"]);
     assert.equal(await form.getByText("申请内容", { exact: true }).count(), 0);
-    const editor = type => form.getByRole("button", { name: "自定义选项 · " + type });
+    const openOptions = type => picker(type).selectOption("__manage");
     const dialog = teacher.getByRole("dialog");
     const picker = type => form.getByLabel(type, { exact: true });
     await mkdir(resolve(run, "browser"), { recursive: true });
@@ -231,55 +231,27 @@ test(
       await classes.scrollIntoViewIfNeeded();
       if (width === 320) await classes.selectOption({ label: "校区共用" });
       await classes.focus();
-      const tools = teacher.getByRole("button", { name: "自定义选项", exact: true });
-      await tools.waitFor();
-      const fieldBox = await classes.boundingBox(), toolBox = await tools.boundingBox();
-      assert.ok(toolBox.y + toolBox.height + 7 <= fieldBox.y || fieldBox.y + fieldBox.height + 7 <= toolBox.y);
+      assert.equal(await classes.locator("option[value=__manage]").count(), 0);
+      assert.equal(await teacher.getByRole("button", {name: "自定义选项", exact: true}).count(), 0);
       for (const type of ["物资", "用途"]) {
-        const button = await editor(type).boundingBox(), select = await picker(type).boundingBox();
-        assert.ok(button.y + button.height + 7 <= select.y);
+        const select = picker(type);
+        assert.equal(await select.locator("option").last().getAttribute("value"), "__manage");
+        await openOptions(type);
+        await dialog.getByLabel("新增" + type).waitFor();
+        assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await dialog.getByRole("button", {name: "关闭"}).click();
       }
-      const clear = () => tools.evaluate((trigger) => {
-        const box = trigger.getBoundingClientRect();
-        return [...document.querySelectorAll("input, select, textarea, button")].every((other) => {
-          if (other === trigger || !other.getClientRects().length) return true;
-          const rect = other.getBoundingClientRect();
-          return box.top >= rect.bottom + 7 || box.bottom + 7 <= rect.top ||
-            box.left >= rect.right + 7 || box.right + 7 <= rect.left;
-        });
-      });
-      await classes.evaluate((field) => {
-        const view = field.ownerDocument.defaultView;
-        view.scrollTo({ top: field.ownerDocument.documentElement.scrollHeight, behavior: "instant" });
-      });
-      await teacher.waitForFunction(() => document.readyState === "complete");
-      await teacher.evaluate(() => new Promise((done) => {
-        const view = document.defaultView;
-        view.requestAnimationFrame(() => view.requestAnimationFrame(() => done(true)));
-      }));
-      assert.ok(await clear(), "自定义选项不能挡住相邻控件或站内信息");
-      await classes.evaluate((field) => field.scrollIntoView({ block: "center", behavior: "instant" }));
-      await tools.click();
-      await dialog.getByLabel("常用名称").fill("模拟常用班");
-      await dialog.getByRole("button", { name: "添加", exact: true }).click();
-      await dialog.getByRole("button", { name: "删除模拟常用班" }).click();
-      assert.equal(await dialog.getByText(/模拟常用班/).count(), 0);
-      await dialog.getByRole("button", { name: "置顶虚构一班" }).click();
-      await dialog.getByRole("button", { name: "虚构一班", exact: true }).click();
-      assert.deepEqual(await classes.locator("option").allTextContents(), ["虚构一班", "校区共用"]);
-      await teacher.keyboard.press("Escape");
       await classes.blur();
       await form.screenshot({ path: resolve(run, "browser", "form-" + width + ".png") });
     }
     await classes.focus();
-    await teacher.getByRole("button", { name: "自定义选项", exact: true }).waitFor();
     for (const type of ["物资", "用途"]) {
-      await editor(type).click();
+      await openOptions(type);
       await dialog.getByLabel("新增" + type).fill("模拟" + type);
       if (type === "用途") await dialog.getByLabel("用途分类").selectOption("DAILY_OPERATION");
       await dialog.getByRole("button", { name: "添加", exact: true }).click();
       assert.equal(await picker(type).locator("option:checked").innerText(), "模拟" + type);
-      await editor(type).click();
+      await openOptions(type);
       await dialog.getByLabel("新增" + type).fill("模拟" + type);
       await dialog.getByRole("button", { name: "添加", exact: true }).click();
       await dialog.getByRole("alert").filter({ hasText: "同名" }).waitFor();
@@ -289,13 +261,15 @@ test(
     await teacher.reload();
     await classes.selectOption({ label: "校区共用" });
     for (const type of ["物资", "用途"]) await picker(type).selectOption({ label: "模拟" + type });
+    await form.getByLabel("采购金额（元）").fill("12.34");
     await form.getByRole("checkbox").check();
     await form.getByRole("button", { name: "保存草稿", exact: true }).click();
     const shared = teacher.locator("[data-supply-request]").filter({ hasText: "模拟物资" });
     await shared.getByText("校区共用 · 1 份 · 模拟用途（日常运营）").waitFor();
+    await shared.getByText(/采购金额：¥12\.34/).waitFor();
     const sharedId = await shared.getAttribute("data-supply-request");
     for (const type of ["物资", "用途"]) {
-      await editor(type).click();
+      await openOptions(type);
       const remove = dialog.getByRole("button", { name: "删除模拟" + type });
       await remove.waitFor();
       if (type === "用途") await dialog.screenshot({ path: resolve(run, "browser", "options-320.png") });
@@ -316,6 +290,7 @@ test(
     await teacher.setViewportSize({ width: 1366, height: 900 });
     await classes.selectOption("虚构一班");
     await form.getByLabel("数量（份）", { exact: true }).fill("2");
+    await form.getByLabel("采购金额（元）").fill("12.34");
     await form.getByRole("checkbox").check();
     const creation = teacher.waitForResponse(
       (r) =>
@@ -324,7 +299,9 @@ test(
     await form.getByRole("button", { name: "保存草稿", exact: true }).click();
     const created = await creation;
     assert.equal(created.status(), 201);
-    const recordId = (await created.json()).data.id;
+    const receipt = (await created.json()).data;
+    assert.equal(receipt.purchaseAmountCents, 1234);
+    const recordId = receipt.id;
     let item = teacher.locator('[data-supply-request="' + recordId + '"]');
     await item.getByText("草稿", { exact: true }).waitFor();
     await click(teacher, item, "提交审核", "/" + recordId + "/command");
@@ -346,6 +323,7 @@ test(
     await item.getByText("已退回", { exact: true }).waitFor();
     await item.getByRole("button", { name: "修改申请", exact: true }).click();
     await form.getByLabel("数量（份）", { exact: true }).fill("3");
+    await form.getByLabel("采购金额（元）").fill("12.34");
     await form.getByRole("checkbox").check();
     const edit = teacher.waitForResponse(
       (r) => r.url().endsWith("/" + recordId + "/edit") && r.request().method() === "POST",
@@ -357,7 +335,8 @@ test(
     await item.getByText("待审核", { exact: true }).waitFor();
     await admin.getByRole("button", { name: "刷新物资申请", exact: true }).click();
     await reviewed.getByText("待审核", { exact: true }).waitFor();
-    await click(admin, reviewed, "确认为可领取", "/" + recordId + "/review");
+    await reviewed.getByText(/采购金额：¥12\.34/).waitFor();
+    await click(admin, reviewed, "通过", "/" + recordId + "/review");
     await reviewed.getByText("可领取", { exact: true }).waitFor();
     await panel.getByRole("button", { name: "刷新物资申请", exact: true }).click();
     await item.getByText("可领取", { exact: true }).waitFor();

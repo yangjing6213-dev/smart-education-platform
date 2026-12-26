@@ -457,7 +457,7 @@ test("Next visitor routes, public meals, local contact flow, and responsive brow
   );
   assert.match(
     await evaluate(pageCdp, "document.querySelector('[data-parent-care-state]')?.innerText ?? ''"),
-    /使用受邀账号登录/u,
+    /使用账号登录/u,
   );
   assert.equal(
     await evaluate(pageCdp, "document.querySelector('[data-parent-notices-state]')?.dataset.parentNoticesState"),

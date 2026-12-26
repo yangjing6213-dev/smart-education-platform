@@ -12,6 +12,7 @@ test("admin menu puts daily work before reviews and monthly work while keeping e
   assert.equal(links.length,ADMIN_ROUTES.length);assert.equal(new Set(links).size,ADMIN_ROUTES.length);
   assert.deepEqual(new Set(links),new Set(ADMIN_ROUTES.map(r=>r.href)));
   assert.equal(links.at(-1),"/admin/account");
+  assert(links.includes("/admin/guides"));
   assert(ADMIN_NAV_GROUPS.find(g=>g.id==="operations").hrefs.includes("/admin/points"));
   assert.deepEqual(ADMIN_NAV_GROUPS.find(g=>g.id==="approvals").hrefs.slice(0,3),["/admin/leave-review","/admin/staff-daily-review","/admin/care-record-review"]);
 });
