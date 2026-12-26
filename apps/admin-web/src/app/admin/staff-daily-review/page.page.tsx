@@ -15,7 +15,7 @@ export default function StaffDailyReviewPage() {
           <h1>老师工作日报</h1>
           <p>负责人只查看授权校区与班级的待审核日报，可确认或退回修改。</p>
           <p className={styles.notice}>
-            请使用机构邀请账号登录。仅可审核授权校区和班级内其他老师提交的日报，日报不会发布给家长。
+            仅可审核授权校区和班级内其他老师提交的日报，日报不会发布给家长。
           </p>
         </header>
         <StaffDailyReviewPanel />

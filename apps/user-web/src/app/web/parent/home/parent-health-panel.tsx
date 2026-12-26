@@ -12,7 +12,7 @@ import styles from "./parent-home.module.css";
 const initialSnapshot: ParentHealthInviteSnapshot = {
   status: "CONNECTING",
   records: [],
-  message: "正在确认邀请账号…",
+  message: "正在核对登录状态…",
 };
 
 const receiptLabels = {
@@ -65,7 +65,7 @@ export function ParentHealthPanel() {
       setSnapshot({
         ...initialSnapshot,
         status: "ERROR",
-        message: "健康摘要暂时无法读取，请使用邀请账号重新登录后再试。",
+        message: "健康摘要暂时无法读取，请重新登录后再试。",
       });
     } finally {
       if (clientRef.current === current) current.busy = false;
@@ -119,7 +119,7 @@ export function ParentHealthPanel() {
         <div className={styles.stateCard} role="alert">
           <h3>暂时无法读取健康跟进摘要</h3>
           <p>
-            请使用家长邀请账号重新登录并确认关系状态。页面已隐藏之前显示的摘要。
+            请重新登录家长账号并确认关系状态。页面已隐藏之前显示的摘要。
           </p>
         </div>
       ) : snapshot.status !== "READY" ? (

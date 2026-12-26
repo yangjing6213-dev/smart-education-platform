@@ -150,7 +150,7 @@ export function StaffCareReviewPanel() {
         <div className={styles.stateCard} role="alert">
           <h3>请先登录</h3>
           <p>{snapshot.message}</p>
-          <a href="/web/login?next=%2Fweb%2Fstaff%2Fcare-review">使用负责人邀请账号登录</a>
+          <a href="/web/login?next=%2Fweb%2Fstaff%2Fcare-review">登录负责人账号</a>
         </div>
       ) : unavailable ? (
         <div className={styles.stateCard} role="alert">

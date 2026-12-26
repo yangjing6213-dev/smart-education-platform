@@ -26,7 +26,7 @@ const empty: InviteStaffChildMonthlySnapshot = {
   records: [],
   students: [],
   canCreate: false,
-  message: "请使用受邀教师账号登录。",
+  message: "请登录教师账号。",
   error: null,
   requiresLogin: false,
 };

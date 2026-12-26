@@ -188,7 +188,7 @@ export class ParentHealthInviteClient {
   private value: ParentHealthInviteSnapshot = {
     status: "IDLE",
     records: [],
-    message: "使用家长邀请账号登录后查看已发布摘要。",
+    message: "登录家长账号后查看已发布摘要。",
   };
 
   public constructor(options: ClientOptions) {
@@ -212,7 +212,7 @@ export class ParentHealthInviteClient {
     this.value = {
       status: "CONNECTING",
       records: [],
-      message: "正在确认邀请账号…",
+      message: "正在核对登录状态…",
     };
     await this.refresh();
   }
@@ -240,7 +240,7 @@ export class ParentHealthInviteClient {
         status: denied ? "DENIED" : "ERROR",
         records: [],
         message: denied
-          ? "当前邀请账号或审核关系无权查看健康摘要，已清除之前显示的内容。"
+          ? "当前账号或审核关系无权查看健康摘要，已清除之前显示的内容。"
           : "健康跟进摘要暂时无法读取，请稍后重试。",
       };
     }
@@ -286,7 +286,7 @@ export class ParentHealthInviteClient {
         status: denied ? "DENIED" : "ERROR",
         records: [],
         message: denied
-          ? "当前邀请账号或审核关系无权更新摘要，已清除之前显示的内容。"
+          ? "当前账号或审核关系无权更新摘要，已清除之前显示的内容。"
           : "健康摘要状态已变化，请刷新后重试。",
       };
       throw error;

@@ -228,6 +228,15 @@ test(
     const { baseUrl, apiBaseUrl, adminBaseUrl } = harness;
     assert.equal(apiBaseUrl, "http://127.0.0.1:4319");
     assert.ok(adminBaseUrl, "负责人管理页面必须由同一个本机管理启动器提供。");
+    // Compile the local admin fixture routes before measuring the actual login flow.
+    // These anonymous reads also verify that neither the session nor the review queue is public.
+    const anonymousManager = await fetch(adminBaseUrl + "/api/admin/me");
+    assert.equal(anonymousManager.status, 401);
+    await anonymousManager.body?.cancel();
+    const anonymousQueue = await fetch(adminBaseUrl + "/admin/staff-daily-review", { redirect: "manual" });
+    assert.ok(anonymousQueue.status >= 300 && anonymousQueue.status < 400);
+    assert.equal(new URL(anonymousQueue.headers.get("location"), adminBaseUrl).pathname, "/admin/login");
+    await anonymousQueue.body?.cancel();
     const invalidDailyPath = await fetch(baseUrl + "/staff-local/staff-daily-reports/not-a-uuid", {
       method: "PATCH",
       headers: { "content-type": "application/json" },

@@ -28,7 +28,7 @@ const RESULTS = STAFF_TASK_RESULTS.map(([value]) => value);
 const empty: InviteStaffTaskSnapshot = {
   status: "IDLE",
   tasks: [],
-  message: "请使用受邀老师账号登录后查看工作任务。",
+  message: "请登录老师账号后查看工作任务。",
 };
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -156,7 +156,7 @@ export class InviteStaffTaskClient {
     if (this.busy) return;
     const generation = ++this.generation;
     this.busy = true;
-    this.value = { ...empty, status: "CONNECTING", message: "正在核对受邀老师身份…" };
+    this.value = { ...empty, status: "CONNECTING", message: "正在核对老师身份…" };
     await this.load(generation);
   }
 
@@ -251,7 +251,7 @@ export class InviteStaffTaskClient {
       status: status === 401 ? "IDLE" : status === 403 ? "DENIED" : "ERROR",
       message:
         status === 401
-          ? "请使用受邀老师账号登录。"
+          ? "请登录老师账号。"
           : status === 403
             ? "当前账号或校区无权查看这些工作任务。"
             : "工作任务暂时无法读取，请重试。",

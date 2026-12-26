@@ -125,7 +125,7 @@ export function LeaveReviewPanel() {
         setSnapshot({
           ...INITIAL,
           status: "UNAUTHENTICATED",
-          message: "请先使用邀请账号登录。",
+          message: "请先登录。",
         });
         return;
       }

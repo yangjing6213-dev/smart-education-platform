@@ -15,7 +15,7 @@ export default function StaffTasksPage() {
           <h1>任务分派与检查</h1>
           <p>为当前校区的老师分派任务，在老师提交完成结果后独立检查。提交结果不代表验收通过。</p>
           <p className={styles.notice}>
-            请使用机构邀请账号登录，只可为当前授权班级分派任务。任务结果需由其他有权限的负责人检查。
+            只可为当前授权班级分派任务。任务结果需由其他有权限的负责人检查。
           </p>
         </header>
         <StaffTasksPanel />

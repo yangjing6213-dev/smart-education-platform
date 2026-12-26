@@ -116,7 +116,7 @@ const empty: InviteStaffMonthlySnapshot = {
   status: "IDLE",
   records: [],
   canCreate: false,
-  message: "使用受邀老师账号查看班级月度总结。",
+  message: "登录老师账号后可查看班级月度总结。",
   error: null,
   requiresLogin: false,
 };
@@ -284,7 +284,7 @@ export class InviteStaffMonthlyClient {
     const status = statusOf(cause);
     const message =
       status === 401
-        ? "邀请账号已失效，请重新登录。"
+        ? "登录已失效，请重新登录。"
         : status === 403
           ? "当前账号没有班级月度总结权限。"
           : status === 404

@@ -5,7 +5,7 @@ import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "孩子个人月报",
-  description: "受邀教师填写孩子个人月报，提交负责人审核后单独发布。",
+  description: "教师填写孩子个人月报，提交负责人审核后单独发布。",
 };
 export default function StaffChildMonthlyPage() {
   return (

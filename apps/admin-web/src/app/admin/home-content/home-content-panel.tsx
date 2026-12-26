@@ -57,7 +57,7 @@ function stateFor(
 }
 
 function errorText(mode: PanelMode, code: string): string {
-  if (mode === "UNAUTHENTICATED") return "请先使用机构邀请账号登录，再管理当前校区的首页内容。";
+  if (mode === "UNAUTHENTICATED") return "请先登录机构账号，再管理当前校区的首页内容。";
   if (mode === "FORBIDDEN") return "当前账号没有首页内容编辑权限，内容已隐藏。";
   if (mode === "CONFLICT") return "内容已被其他账号更新，请刷新并核对最新内容后再操作。";
   if (code === "INVALID_API_RESPONSE") return "首页内容服务返回的数据不完整，请刷新后重试。";

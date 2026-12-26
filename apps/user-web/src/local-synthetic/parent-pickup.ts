@@ -84,7 +84,7 @@ const EMPTY: ParentPickupSnapshot = {
   credential: null,
   historyFrom: "",
   historyTo: "",
-  message: "请使用家长邀请账号登录后查看接送安排。",
+  message: "请登录家长账号后查看接送安排。",
 };
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -302,13 +302,13 @@ export class ParentPickupClient {
     this.value = {
       ...EMPTY,
       status: "CONNECTING",
-      message: "正在确认邀请账号并读取接送资料…",
+      message: "正在读取接送资料…",
     };
     try {
       if (generation !== this.generation) return;
       await this.load(generation);
     } catch {
-      this.fail(generation, "请使用家长邀请账号登录；如关系尚未审核通过，接送资料会保持隐藏。");
+      this.fail(generation, "请登录家长账号；如关系尚未审核通过，接送资料会保持隐藏。");
     }
   }
 
@@ -623,5 +623,5 @@ export function renderParentPickupPanel(snapshot: ParentPickupSnapshot): string 
     snapshot.status === "ERROR"
       ? `<button type="button" class="button button-light" data-parent-pickup-reconnect>重新读取</button>`
       : `<button type="button" class="button button-light" data-parent-pickup-refresh${disabled}>刷新接送记录</button>`;
-  return `<section class="pickup-parent" aria-labelledby="parent-pickup-title" data-parent-pickup-panel><div class="pickup-parent-heading"><div><p class="eyebrow">邀请账号 · 家长服务</p><h2 id="parent-pickup-title">接送安排</h2></div>${reconnect}</div><p class="pickup-parent-note">仅展示邀请账号可查看的模拟资料。现场接送仍由老师核对，页面不会发送真实通知。</p><p class="pickup-parent-message" role="status" tabindex="-1">${escapeHtml(snapshot.message)}</p>${authorizations}${credential}${form}<div class="pickup-parent-history"><div><h3>接送历史</h3><p>只查看当前已审核孩子的已完成记录。</p></div><div class="pickup-parent-fields pickup-parent-date-filter"><label>开始日期<input name="historyFrom" type="date" value="${escapeHtml(snapshot.historyFrom)}"></label><label>结束日期<input name="historyTo" type="date" value="${escapeHtml(snapshot.historyTo)}"></label></div>${records}</div></section>`;
+  return `<section class="pickup-parent" aria-labelledby="parent-pickup-title" data-parent-pickup-panel><div class="pickup-parent-heading"><div><p class="eyebrow">家长服务</p><h2 id="parent-pickup-title">接送安排</h2></div>${reconnect}</div><p class="pickup-parent-note">仅展示当前账号可查看的模拟资料。现场接送仍由老师核对，页面不会发送真实通知。</p><p class="pickup-parent-message" role="status" tabindex="-1">${escapeHtml(snapshot.message)}</p>${authorizations}${credential}${form}<div class="pickup-parent-history"><div><h3>接送历史</h3><p>只查看当前已审核孩子的已完成记录。</p></div><div class="pickup-parent-fields pickup-parent-date-filter"><label>开始日期<input name="historyFrom" type="date" value="${escapeHtml(snapshot.historyFrom)}"></label><label>结束日期<input name="historyTo" type="date" value="${escapeHtml(snapshot.historyTo)}"></label></div>${records}</div></section>`;
 }

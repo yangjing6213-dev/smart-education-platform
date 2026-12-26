@@ -51,7 +51,7 @@ const emptySnapshot: InviteStaffDailySnapshot = {
   status: "IDLE",
   records: [],
   canCreate: false,
-  message: "使用受邀老师账号查看工作日报。",
+  message: "登录老师账号后可查看工作日报。",
   error: null,
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -168,7 +168,7 @@ function safeOrigin(value: string): string {
 
 function inviteError(error: unknown): string {
   const status = (error as ClientError | null)?.status;
-  if (status === 401) return "邀请账号已失效，请重新登录。";
+  if (status === 401) return "登录已失效，请重新登录。";
   if (status === 403) return "当前账号没有工作日报权限。";
   return error instanceof Error ? error.message : "工作日报暂时无法读取，请重试。";
 }
@@ -199,7 +199,7 @@ export class InviteStaffDailyClient {
     this.value = {
       ...emptySnapshot,
       status: "CONNECTING",
-      message: "正在核对受邀老师身份…",
+      message: "正在核对老师身份…",
     };
     return this.refresh();
   }

@@ -5,7 +5,7 @@ import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "成长记录填写",
-  description: "受邀老师为授权范围内的孩子填写成长记录，保存草稿后提交审核。",
+  description: "老师为授权范围内的孩子填写成长记录，保存草稿后提交审核。",
 };
 
 export default function StaffCarePage() {

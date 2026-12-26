@@ -7,7 +7,7 @@ import styles from "./learning-panel.module.css";
 
 const initialSnapshot: ParentLearningSnapshot = {
   status: "CONNECTING",
-  message: "正在确认邀请账号…",
+  message: "正在核对登录状态…",
   approvedStudents: [],
   knowledgeResources: [],
   sessions: [],
@@ -88,7 +88,7 @@ export function ParentLearningPanel() {
       {snapshot.status === "DENIED" || snapshot.status === "DISCONNECTED" ? (
         <div className={styles.emptyState} role="alert">
           <strong>暂时无法读取学习摘要</strong>
-          <p>请使用机构邀请账号重新登录。当前页面不会保留上次显示的孩子资料。</p>
+          <p>请重新登录机构账号。当前页面不会保留上次显示的孩子资料。</p>
           <a
             className={styles.primaryButton}
             data-parent-learning-login

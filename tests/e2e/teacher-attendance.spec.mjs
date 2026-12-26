@@ -274,7 +274,7 @@ test(
     await admin.getByRole("button", { name: "考勤规则" }).click();
     const createRule = admin.locator("details").filter({has:admin.locator("summary", {hasText:"新增考勤规则"})});
     assert.equal(await createRule.getAttribute("open"), null);
-    await createRule.locator("summary").click();
+    await createRule.locator(":scope > summary").click();
     const radius = admin.getByRole("group", { name: "考勤点", exact: true })
       .getByRole("combobox", { name: /打卡范围/ });
     await radius.waitFor();

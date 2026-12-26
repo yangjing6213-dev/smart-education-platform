@@ -128,7 +128,7 @@ const EMPTY: ChildMonthlyReviewSnapshot = {
   status: "IDLE",
   session: null,
   rows: [],
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
   error: null,
 };
 function failure(status: number) {

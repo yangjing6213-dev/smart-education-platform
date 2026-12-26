@@ -67,7 +67,7 @@ const EMPTY: NoticeInviteSnapshot = {
   canPublish: false,
   canRevoke: false,
   notices: [],
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
 };
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -195,7 +195,7 @@ export class NoticeInviteClient {
     if (this.busy) return;
     const generation = ++this.generation;
     this.busy = true;
-    this.value = { ...EMPTY, status: "CHECKING", message: "正在确认邀请账号权限…" };
+    this.value = { ...EMPTY, status: "CHECKING", message: "正在确认账号权限…" };
     try {
       const identity = parseIdentity(await this.request("/me"));
       if (generation !== this.generation) return;

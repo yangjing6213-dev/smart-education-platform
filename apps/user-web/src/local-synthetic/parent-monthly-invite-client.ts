@@ -25,7 +25,7 @@ export interface ParentMonthlyInviteClientOptions {
 }
 const EMPTY: ParentMonthlyInviteSnapshot = {
   status: "IDLE",
-  message: "请使用机构邀请账号登录后查看孩子月报。",
+  message: "请登录机构账号后查看孩子月报。",
   monthlyFeedback: [],
   relationships: [],
   selectedRelationshipId: null,

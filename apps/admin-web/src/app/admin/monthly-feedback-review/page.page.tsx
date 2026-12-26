@@ -15,7 +15,7 @@ export default function MonthlyFeedbackReviewPage() {
           <h1>班级月度总结审核</h1>
           <p>查看班级月度来源数量及老师补充，确认或退回后，再单独内部发布。</p>
           <p className={styles.notice}>
-            请使用机构邀请账号登录。总结仅供老师内部使用，家长不可见。
+            总结仅供老师内部使用，家长不可见。
           </p>
         </header>
         <MonthlyFeedbackReviewPanel />

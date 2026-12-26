@@ -15,7 +15,7 @@ export default function ChildMonthlyReviewPage() {
           <h1>孩子月报审核</h1>
           <p>按孩子和月份查看来源数量与教师补充，确认或退回后，再单独发布给家长。</p>
           <p className={styles.notice}>
-            请使用机构邀请账号登录。家长仅能查看获批绑定孩子的已发布月报。
+            家长仅能查看获批绑定孩子的已发布月报。
           </p>
         </header>
         <ChildMonthlyReviewPanel />

@@ -56,7 +56,7 @@ const EMPTY: CareRecordReviewSnapshot = {
   status: "IDLE",
   displayName: "",
   records: [],
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
 };
 
 function isRecord(value: unknown): value is JsonRecord {

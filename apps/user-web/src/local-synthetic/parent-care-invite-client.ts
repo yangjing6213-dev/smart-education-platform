@@ -32,7 +32,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const empty: ParentCareInviteSnapshot = {
   status: "IDLE",
   records: [],
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
 };
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

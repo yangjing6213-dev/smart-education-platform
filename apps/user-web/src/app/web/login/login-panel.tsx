@@ -162,7 +162,7 @@ export function LoginPanel() {
             {busy ? "正在核对…" : "登录并进入服务"}
             <DirectionIcon />
           </button>
-          <p className={styles.help}>暂不开放自主注册。如未收到邀请账号，请联系机构负责人。</p>
+          <p className={styles.help}>暂不开放自主注册。如未取得账号，请联系机构负责人。</p>
         </form>
       )}
     </section>

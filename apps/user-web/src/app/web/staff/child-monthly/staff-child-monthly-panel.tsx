@@ -46,7 +46,7 @@ const initialSnapshot: InviteStaffChildMonthlySnapshot = {
   records: [],
   students: [],
   canCreate: false,
-  message: "正在核对受邀教师身份…",
+  message: "正在核对教师身份…",
   error: null,
   requiresLogin: false,
 };

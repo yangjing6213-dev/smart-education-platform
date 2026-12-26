@@ -15,7 +15,7 @@ const initialSnapshot: ParentMonthlyInviteSnapshot = {
   relationships: [],
   selectedRelationshipId: null,
   requiresLogin: false,
-  message: "正在确认邀请账号及孩子关系…",
+  message: "正在核对账号及孩子的绑定关系…",
 };
 const labels = {
   learningParticipation: "学习参与：",

@@ -15,7 +15,7 @@ const EMPTY: ParentFeesInviteSnapshot = {
   bindingStatus: "NONE",
   documents: [],
   ledger: null,
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
 };
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -72,7 +72,7 @@ export class ParentFeesInviteClient {
     this.value = {
       ...EMPTY,
       status: "CONNECTING",
-      message: "正在确认邀请账号并读取费用资料…",
+      message: "正在读取学园缴费记录…",
     };
     try {
       await this.load(generation);
@@ -163,7 +163,7 @@ export class ParentFeesInviteClient {
       status: status === 401 ? "SIGNED_OUT" : status === 403 ? "DENIED" : "ERROR",
       message:
         status === 401
-          ? "请登录家长邀请账号，继续查看费用资料。"
+          ? "请登录家长账号，继续查看学园缴费。"
           : status === 403
             ? "当前账号没有查看费用资料的权限，请联系机构确认。"
             : "费用资料暂时无法读取，已清除已显示内容，请稍后重试。",

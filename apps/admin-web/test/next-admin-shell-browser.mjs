@@ -3517,10 +3517,10 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     } else if (href === "/admin/meals") {
       assert.equal(await page.locator(".migration-notice").count(), 0);
       assert.equal(await page.locator("#meals-title").count(), 1);
-      await page
-        .getByText("请先登录机构账号，再管理当前校区的餐食。", { exact: true })
-        .waitFor();
-      await page.locator('a[href="/admin/login?next=%2Fadmin%2Fmeals"]').waitFor();
+      const mealAlert = page.getByRole("alert").filter({ hasText: "请先登录机构账号，再管理当前校区的餐食。" });
+      await mealAlert.waitFor();
+      assert.equal((await mealAlert.innerText()).replace(/\s+/gu, ""), "请先登录机构账号，再管理当前校区的餐食。使用机构账号登录");
+      assert.equal(await mealAlert.getByRole("link", { name: "使用机构账号登录" }).getAttribute("href"), "/admin/login?next=%2Fadmin%2Fmeals");
       assert.equal(
         await page.getByRole("button", { name: "新建餐食", exact: true }).isDisabled(),
         true,

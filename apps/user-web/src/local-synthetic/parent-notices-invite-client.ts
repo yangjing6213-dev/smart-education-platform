@@ -108,7 +108,7 @@ export class ParentNoticesInviteClient {
   private value: ParentNoticesInviteSnapshot = {
     status: "IDLE",
     notices: [],
-    message: "使用邀请账号登录后查看已发布通知。",
+    message: "登录后查看已发布通知。",
   };
 
   public constructor(options: ClientOptions) {

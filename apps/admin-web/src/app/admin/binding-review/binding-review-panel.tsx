@@ -83,7 +83,7 @@ function isApplication(value: unknown): value is Application {
 
 const PANEL_STATE_TEXT: Record<ViewState, string> = {
   CHECKING: "正在确认当前账号权限…",
-  UNAUTHENTICATED: "请使用机构邀请账号登录后查看待审核申请。",
+  UNAUTHENTICATED: "请登录机构账号后查看待审核申请。",
   FORBIDDEN: "当前账号没有关系审核权限，申请详情已隐藏。",
   READY: "审核范围由当前账号的服务端权限确定。",
   ERROR: "暂时无法读取审核信息，请稍后重试。",

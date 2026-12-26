@@ -125,7 +125,7 @@ test("invited staff can create, edit, submit, and resubmit records using exact b
 
 test("expired and unauthorized invite sessions clear report data", async () => {
   for (const [status, message] of [
-    [401, "邀请账号已失效，请重新登录。"],
+    [401, "登录已失效，请重新登录。"],
     [403, "当前账号没有工作日报权限。"],
   ] as const) {
     let call = 0;

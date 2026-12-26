@@ -5,7 +5,7 @@ import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "请假审核",
-  description: "受邀老师在授权校区内查看请假申请，逐项处理并保留记录。",
+  description: "老师在授权校区内查看请假申请，逐项处理并保留记录。",
 };
 
 export default function StaffLeavePage() {

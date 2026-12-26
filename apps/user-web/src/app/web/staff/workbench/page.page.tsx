@@ -7,7 +7,7 @@ import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "老师工作台",
-  description: "受邀老师在授权校区内查看并处理工作任务。",
+  description: "老师在授权校区内查看并处理工作任务。",
 };
 
 export default function StaffWorkbenchPage() {

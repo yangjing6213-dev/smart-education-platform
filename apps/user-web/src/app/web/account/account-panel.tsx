@@ -323,7 +323,7 @@ export function AccountPanel() {
               <input id="account-new-password" type="password" autoComplete="new-password" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" title="密码须包含英文字母和数字" value={newPassword} onChange={(event) => setNewPassword(event.currentTarget.value)} required />
               <button className={styles.buttonSecondary} type="submit" disabled={busy}>修改密码</button>
             </form>
-            <p className={styles.help}>用户名或密码变更后，所有设备都需要重新登录。忘记凭据时，请联系机构管理员重置邀请账号。</p>
+            <p className={styles.help}>用户名或密码变更后，所有设备都需要重新登录。忘记凭据时，请联系机构管理员重置账号凭据。</p>
             <div className={styles.actions}>
               <button className={styles.buttonSecondary} type="button" onClick={() => void logout()} disabled={busy}>退出当前设备</button>
               <button className={styles.buttonSecondary} type="button" onClick={() => void logoutAll()} disabled={busy}>退出所有设备</button>

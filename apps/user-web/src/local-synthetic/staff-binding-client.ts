@@ -176,7 +176,7 @@ export class StaffBindingClient {
       applications: [],
       message:
         status === 401
-          ? "请使用受邀老师账号登录。"
+          ? "请登录老师账号。"
           : status === 403
             ? "当前账号没有关系审核权限或申请不在授权校区。"
             : "关系申请暂时无法读取，请刷新后重试。",

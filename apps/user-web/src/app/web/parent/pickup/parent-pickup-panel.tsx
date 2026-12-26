@@ -24,7 +24,7 @@ const initialSnapshot: ParentPickupSnapshot = {
   credential: null,
   historyFrom: "",
   historyTo: "",
-  message: "正在读取邀请账号可查看的接送资料…",
+  message: "正在读取已授权的接送资料…",
 };
 const initialInput: ParentPickupInput = {
   bindingId: "",
@@ -218,7 +218,7 @@ export function ParentPickupPanel() {
       setSnapshot({
         ...initialSnapshot,
         status: "ERROR",
-        message: "接送资料暂不可用，请检查邀请账号或稍后重试。",
+        message: "接送资料暂不可用，请检查登录状态或稍后重试。",
       });
     } finally {
       if (clientRef.current === current) current.busy = false;
@@ -278,7 +278,7 @@ export function ParentPickupPanel() {
       data-parent-pickup-state={snapshot.status}
     >
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}>邀请账号 · 已审核关系</p>
+        <p className={styles.kicker}>已审核关系</p>
         <h2 id="parent-pickup-title">接送授权与记录</h2>
         <p>本人接送可直接出示接送码。委托他人时，请先设置代接人和接送时段。</p>
       </div>

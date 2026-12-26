@@ -19,7 +19,7 @@ import { useWebsiteIdentity } from "../../website-session-context";
 const initialSnapshot: InviteStaffTaskSnapshot = {
   status: "CONNECTING",
   tasks: [],
-  message: "正在核对受邀老师身份…",
+  message: "正在核对老师身份…",
 };
 const statusLabels = {
   ASSIGNED: "待领取",
@@ -161,7 +161,7 @@ export function StaffWorkbenchPanel() {
           <p>{snapshot.message}</p>
           {snapshot.status === "IDLE" ? (
             <a className="text-link" href="/web/login?next=%2Fweb%2Fstaff%2Fworkbench">
-              使用受邀老师账号登录
+              登录老师账号
               <DirectionIcon />
             </a>
           ) : null}

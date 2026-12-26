@@ -207,7 +207,7 @@ const EMPTY: AdminTaskSnapshot = {
   review: [],
   choices: [],
   canAssign: false,
-  message: "请使用机构邀请账号登录。",
+  message: "请登录机构账号。",
   error: null,
 };
 const failure = (status: number) => Object.assign(new Error("任务请求未完成"), { status });

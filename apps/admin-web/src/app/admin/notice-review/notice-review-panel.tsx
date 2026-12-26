@@ -23,7 +23,7 @@ const INITIAL: NoticeInviteSnapshot = {
   canPublish: false,
   canRevoke: false,
   notices: [],
-  message: "正在确认邀请账号权限…",
+  message: "正在确认账号权限…",
 };
 
 function targetLabel(target: AdminNotice["target"]): string {

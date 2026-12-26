@@ -12,7 +12,7 @@ type Projection = Pick<
 
 const EMPTY: ParentLearningSnapshot = {
   status: "IDLE",
-  message: "请使用机构邀请账号登录后查看学习摘要。",
+  message: "请登录机构账号后查看学习摘要。",
   approvedStudents: [],
   knowledgeResources: [],
   sessions: [],
@@ -35,7 +35,7 @@ function localError(status: number): Error & { status: number } {
     status === 401
       ? "邀请登录已过期，请重新登录后查看。"
       : status === 403
-        ? "当前邀请账号没有家长学习查看权限。"
+        ? "当前账号没有家长学习查看权限。"
         : "学习摘要暂不可用，请稍后重试。";
   return Object.assign(new Error(message), { status });
 }
@@ -244,7 +244,7 @@ export class ParentLearningInviteClient {
     if (this.busy) return;
     const generation = ++this.generation;
     this.busy = true;
-    this.value = { ...EMPTY, status: "CONNECTING", message: "正在确认邀请账号并读取学习摘要…" };
+    this.value = { ...EMPTY, status: "CONNECTING", message: "正在读取学习摘要…" };
     try {
       await this.load(generation);
     } catch (error) {
@@ -351,7 +351,7 @@ export class ParentLearningInviteClient {
       this.value = {
         ...EMPTY,
         status: "READY",
-        message: "学习摘要已按当前邀请账号更新。",
+        message: "学习摘要已按当前账号更新。",
         ...projection,
       };
   }
