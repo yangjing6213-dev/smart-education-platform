@@ -59,6 +59,9 @@ export function testRetention({db, sql}) {
     INSERT INTO guardian_relationships(tenant_id,campus_id,id,binding_application_id,guardian_user_id,student_id,status,version,approved_by_membership_id,approved_at,updated_at)
       VALUES(${tenant},${campus},${id()},${oldBinding},${parent},${student},'ACTIVE',1,${staff},${aged(8)},${aged(8)});
     UPDATE operational_message_events SET occurred_at=${aged(8)} WHERE entity_id=${oldBinding};`);
+  // This version was acknowledged eight months ago, before its source event expired.
+  query(`INSERT INTO notice_receipts(tenant_id,campus_id,notice_id,guardian_user_id,version,status,updated_at)
+    VALUES(${tenant},${campus},${retiredNotice},${parent},1,'ACKNOWLEDGED',${aged(8)})`);
   const option=id(), award=id();
   query(`INSERT INTO campus_point_options(tenant_id,campus_id,id,kind,label,points,active,version,updated_by_membership_id)
       VALUES(${tenant},${campus},${option},'AWARD','模拟积分项目',10,true,1,${staff});
@@ -156,5 +159,182 @@ export function testRetention({db, sql}) {
   assert.equal(query(maintenance).trim(), "");
   query(maintenance, apply);
   assert.deepEqual(snapshot(), after, "repeat runs must not change balances or retained rows");
-  console.log("PASS synthetic retention: dry run, both calendar horizons, open requests, family of records, unsettled fees, protected ledgers, corrected points and idempotency");
+  testPublicationRetention({query, maintenance, apply, tenant, campus, student, staff, parent, id, aged});
+  console.log("PASS synthetic retention: preview, expiry, open cases, fee ledgers, corrected points, current acknowledgments, publication snapshots, shared media and repeated runs");
+}
+
+// Exercise live audiences, versioned receipts and shared photographs after both clocks have elapsed.
+function testPublicationRetention({
+  query,
+  maintenance,
+  apply,
+  tenant,
+  campus,
+  student,
+  staff,
+  parent,
+  id,
+  aged,
+}) {
+  const relationship =
+    "'" + query("SELECT id FROM guardian_relationships WHERE guardian_user_id=" + parent) + "'";
+  const otherStudent = id(),
+    otherParent = id(),
+    otherApplication = id(),
+    otherRelation = id();
+  query(`UPDATE guardian_relationships SET version=2,updated_at=${aged(8)}
+    WHERE tenant_id=${tenant} AND campus_id=${campus} AND id=${relationship}`);
+  query(`INSERT INTO campus_classes(tenant_id,campus_id,class_ref) VALUES(${tenant},${campus},'模拟乙班');
+    INSERT INTO students(tenant_id,campus_id,id,class_ref,status,display_ref)
+      VALUES(${tenant},${campus},${otherStudent},'模拟乙班','ACTIVE','模拟学生乙');
+    INSERT INTO users(id,status) VALUES(${otherParent},'ACTIVE');
+    INSERT INTO binding_applications(tenant_id,campus_id,id,applicant_user_id,onboarding_scope_ref,student_candidate_ref,status,version,reviewed_by_membership_id,reviewed_at,created_at,updated_at)
+      VALUES(${tenant},${campus},${otherApplication},${otherParent},${id()},${otherStudent},'APPROVED',1,${staff},${aged(10)},${aged(10)},${aged(10)});
+    INSERT INTO guardian_relationships(tenant_id,campus_id,id,binding_application_id,guardian_user_id,student_id,status,version,approved_by_membership_id,approved_at,updated_at)
+      VALUES(${tenant},${campus},${otherRelation},${otherApplication},${otherParent},${otherStudent},'ACTIVE',1,${staff},${aged(10)},${aged(10)});`);
+  for (const guardian of [parent, otherParent]) {
+    const member = id();
+    query(`INSERT INTO memberships(tenant_id,id,user_id,status,role,updated_at)
+      VALUES(${tenant},${member},${guardian},'ACTIVE','GUARDIAN',now());
+      INSERT INTO membership_campuses(tenant_id,campus_id,membership_id) VALUES(${tenant},${campus},${member});`);
+  }
+  const present = (table, where) =>
+    Number(
+      query(`SELECT count(*) FROM ${table}
+    WHERE tenant_id=${tenant} AND campus_id=${campus} AND ${where}`),
+    );
+  const notice = (status, cls, receipt, version = 2, age = 9) => {
+    const n = id(),
+      revoked = status === "REVOKED";
+    query(`INSERT INTO notices(tenant_id,campus_id,id,template_code,target,class_ref,status,published,version,
+      created_by_membership_id,published_at,revoked_at,created_at,updated_at)
+      VALUES(${tenant},${campus},${n},'${cls ? "CLASS_ACTIVITY" : "INSTITUTION_ANNOUNCEMENT"}','${cls ? "CLASS" : "INSTITUTION"}',
+      ${cls ? "'" + cls + "'" : "NULL"},'${status}',${!revoked},2,${staff},${aged(10)},${revoked ? aged(9) : "NULL"},${aged(10)},${aged(9)});
+      UPDATE operational_message_events SET occurred_at=${aged(9)} WHERE source='NOTICE' AND entity_id=${n};`);
+    if (receipt)
+      query(`INSERT INTO notice_receipts(tenant_id,campus_id,notice_id,guardian_user_id,version,status,updated_at)
+      VALUES(${tenant},${campus},${n},${parent},${version},'${receipt}',${aged(age)})`);
+    return n;
+  };
+  const noticeCases = [
+    [notice("PUBLISHED", "模拟班", null), 1],
+    [notice("PUBLISHED", "模拟班", "READ"), 1],
+    [notice("PUBLISHED", "模拟班", "ACKNOWLEDGED", 1), 1],
+    [notice("PUBLISHED", "模拟班", "ACKNOWLEDGED"), 0],
+    [notice("PUBLISHED", "模拟班", "ACKNOWLEDGED", 2, 1), 1],
+    [notice("PUBLISHED", null, "ACKNOWLEDGED"), 1],
+    [notice("PUBLISHED", "模拟空班", null), 1],
+    [notice("REVOKED", null, null), 0],
+  ];
+  // The same family acknowledged a notice with the same ID and version in a different campus.
+  const formerCampus = id();
+  const sameNotice = noticeCases[0][0];
+  query(`INSERT INTO campuses(tenant_id,id,name,status) VALUES(${tenant},${formerCampus},'模拟历史校区','ACTIVE');
+    INSERT INTO membership_campuses(tenant_id,campus_id,membership_id) VALUES(${tenant},${formerCampus},${staff});
+    INSERT INTO notices(tenant_id,campus_id,id,template_code,target,status,published,version,created_by_membership_id,published_at,created_at,updated_at)
+      VALUES(${tenant},${formerCampus},${sameNotice},'INSTITUTION_ANNOUNCEMENT','INSTITUTION','PUBLISHED',true,2,${staff},${aged(10)},${aged(10)},${aged(9)});
+    INSERT INTO notice_receipts(tenant_id,campus_id,notice_id,guardian_user_id,version,status,updated_at)
+      VALUES(${tenant},${formerCampus},${sameNotice},${parent},2,'ACKNOWLEDGED',${aged(9)});
+    UPDATE operational_message_events SET occurred_at=${aged(9)} WHERE tenant_id=${tenant}
+      AND campus_id=${formerCampus} AND source='NOTICE' AND entity_id=${sameNotice};`);
+  const health = (status, receipt, receiptVersion = 2, receiptAge = 9, relationshipVersion = 2) => {
+    const key = id(),
+      published = status === "PUBLISHED";
+    query(`INSERT INTO health_incidents(tenant_id,campus_id,id,student_id,guardian_relationship_id,guardian_user_id,
+      guardian_relationship_version,observation_code,disposition_code,summary_code,status,published,version,
+      created_by_membership_id,reviewed_by_membership_id,updated_by_membership_id,created_at,updated_at)
+      VALUES(${tenant},${campus},${key},${student},${relationship},${parent},${relationshipVersion},'ROUTINE_OBSERVATION',
+      'OBSERVATION_RECHECKED',${published ? "'FOLLOW_UP_COMPLETED'" : "NULL"},'${status}',${published},2,
+      ${staff},${staff},${staff},${aged(10)},${aged(9)});
+      UPDATE operational_message_events SET occurred_at=${aged(9)} WHERE source='HEALTH' AND entity_id=${key};`);
+    if (receipt)
+      query(`INSERT INTO health_incident_receipts(tenant_id,campus_id,incident_id,version,status,updated_at)
+      VALUES(${tenant},${campus},${key},${receiptVersion},'${receipt}',${aged(receiptAge)})`);
+    return key;
+  };
+  const unconfirmedHealth = health("PUBLISHED", null);
+  const healthCases = [
+    [unconfirmedHealth, 1],
+    [health("PUBLISHED", "READ"), 1],
+    [health("PUBLISHED", "ACKNOWLEDGED", 1), 1],
+    [health("PUBLISHED", "ACKNOWLEDGED"), 0],
+    [health("PUBLISHED", "ACKNOWLEDGED", 2, 1), 1],
+    [health("PUBLISHED", null, 2, 9, 1), 0],
+    [health("REVOKED", null), 0],
+  ];
+  const photo = id();
+  query(`INSERT INTO campus_media_assets(tenant_id,campus_id,id,title,mime,size_bytes,checksum,encrypted_payload,state,
+    uploaded_by_membership_id,confirmed_by_membership_id,confirmed_at,public_approved)
+    VALUES(${tenant},${campus},${photo},'模拟图片','image/png',1,repeat('b',64),decode('01'||repeat('00',29),'hex'),
+    'AVAILABLE',${staff},${staff},${aged(14)},true)`);
+  const publications = [
+    ["ACTIVITY", "UNPUBLISHED", 9, id(), 0],
+    ["ACTIVITY", "UNPUBLISHED", 1, id(), 1],
+    ["ACTIVITY", "PUBLISHED", 9, id(), 1],
+    ["CAROUSEL", "UNPUBLISHED", 9, id(), 0],
+  ];
+  for (const [kind, status, age, key] of publications) {
+    const activity = kind === "ACTIVITY",
+      column = activity ? "activity_id" : "gallery_id",
+      table = activity ? "campus_activities" : "campus_home_galleries";
+    query(`INSERT INTO ${table}(tenant_id,campus_id,id,status,version,draft_json,published_json,published_version,
+        ${activity ? "published_at," : ""}updated_by_membership_id,updated_at)
+      VALUES(${tenant},${campus},${key},'${status}',3,'{}','${activity ? '{"title":"模拟活动"}' : '["模拟图片"]'}',2,
+        ${activity ? aged(14) + "," : ""}${staff},${aged(age)});
+      INSERT INTO campus_content_events(tenant_id,campus_id,id,kind,${column},actor_membership_id,record_version,action,public_snapshot,occurred_at)
+        VALUES(${tenant},${campus},${id()},'${kind}',${key},${staff},2,'PUBLISHED','{"title":"模拟发布"}',${aged(14)});
+      INSERT INTO campus_media_references(tenant_id,campus_id,id,asset_id,kind,usage,${column})
+        VALUES(${tenant},${campus},${id()},${photo},'${kind}','DRAFT',${key});`);
+    if (status === "UNPUBLISHED")
+      query(`INSERT INTO campus_content_events(tenant_id,campus_id,id,kind,${column},actor_membership_id,record_version,action,occurred_at)
+      VALUES(${tenant},${campus},${id()},'${kind}',${key},${staff},3,'UNPUBLISHED',${aged(age)})`);
+  }
+
+  // Two applications on one connection must preserve the same rows and leave no temporary objects behind.
+  query(maintenance + "\n" + maintenance, apply);
+  assert.equal(query(`SELECT count(*) FROM notices WHERE tenant_id=${tenant} AND campus_id=${formerCampus} AND id=${sameNotice}`),
+    "0", "a receipt in the former campus closes only that campus's notice");
+  for (const [n, count] of noticeCases)
+    assert.equal(present("notices", "id=" + n), count, "notice and current audience");
+  for (const [n, count] of healthCases)
+    assert.equal(present("health_incidents", "id=" + n), count, "health and current relationship");
+  for (const [kind, , , key, count] of publications) {
+    const col = kind === "ACTIVITY" ? "activity_id" : "gallery_id";
+    assert.equal(
+      present(kind === "ACTIVITY" ? "campus_activities" : "campus_home_galleries", "id=" + key),
+      count,
+      "publication",
+    );
+    assert.equal(
+      present("campus_content_events", col + "=" + key + " AND public_snapshot IS NOT NULL"),
+      count,
+      "public snapshot",
+    );
+    assert.equal(
+      present("campus_media_references", col + "=" + key),
+      count,
+      "owned photograph link",
+    );
+  }
+  assert.equal(
+    present("campus_media_assets", "id=" + photo),
+    1,
+    "shared photograph remains available",
+  );
+  query(`UPDATE guardian_relationships SET status='RELEASED',version=3,released_at=${aged(1)},updated_at=${aged(8)}
+    WHERE tenant_id=${tenant} AND campus_id=${campus} AND id=${relationship}`);
+  query(maintenance, apply);
+  assert.equal(
+    present("health_incidents", "id=" + unconfirmedHealth),
+    1,
+    "recently ended relationship",
+  );
+  query(`UPDATE guardian_relationships SET released_at=${aged(8)},updated_at=${aged(8)}
+    WHERE tenant_id=${tenant} AND campus_id=${campus} AND id=${relationship}`);
+  query(maintenance, apply);
+  assert.equal(
+    present("health_incidents", "id=" + unconfirmedHealth),
+    0,
+    "expired former relationship",
+  );
 }

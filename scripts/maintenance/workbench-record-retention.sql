@@ -47,6 +47,13 @@ CROSS JOIN LATERAL (SELECT greatest(
    WHERE (e.tenant_id,e.campus_id,e.library_id)=(i.tenant_id,i.campus_id,i.id))) AS latest) history
 WHERE i.status='REVOKED' OR i.expires_on<current_date;
 
+CREATE TEMP VIEW withdrawn_publications AS
+SELECT tenant_id,campus_id,id,'ACTIVITY'::text AS kind,updated_at AS withdrawn_at
+FROM public.campus_activities WHERE status='UNPUBLISHED'
+UNION ALL
+SELECT tenant_id,campus_id,id,'CAROUSEL',updated_at
+FROM public.campus_home_galleries WHERE status='UNPUBLISHED';
+
 INSERT INTO retention_families VALUES
 ('public.attendance_records', '6 months', $$r.status IN ('DEPARTED','NOT_ARRIVED')$$, $$greatest(r.service_date,r.updated_at)$$),
 ('public.attendance_corrections','6 months', $$r.status IN ('APPROVED','RETURNED')$$, $$greatest(r.service_date,r.updated_at,r.reviewed_at)$$),
@@ -59,9 +66,38 @@ INSERT INTO retention_families VALUES
 ('public.teacher_attendance_corrections','6 months', $$r.status IN ('APPROVED','RETURNED')$$, $$greatest(r.day,r.reviewed_at)$$),
 ('public.teacher_attendance_exceptions','6 months','true', $$greatest(r.day,r.created_at)$$),
 ('public.teacher_leave_requests','6 months', $$r.status IN ('APPROVED','RETURNED')$$, $$greatest(r.end_at,r.reviewed_at)$$),
-('public.health_incidents','6 months', $$r.status IN ('PUBLISHED','REVOKED','WITHDRAWN')$$, $$r.updated_at$$),
+('public.health_incidents','6 months',
+ $$r.status IN ('REVOKED','WITHDRAWN') OR (r.status='PUBLISHED' AND (
+   EXISTS (SELECT FROM public.health_incident_receipts q WHERE
+     (q.tenant_id,q.campus_id,q.incident_id,q.version)=(r.tenant_id,r.campus_id,r.id,r.version)
+     AND q.status='ACKNOWLEDGED')
+   OR EXISTS (SELECT FROM public.guardian_relationships g WHERE
+     (g.tenant_id,g.campus_id,g.id,g.student_id,g.guardian_user_id)=
+     (r.tenant_id,r.campus_id,r.guardian_relationship_id,r.student_id,r.guardian_user_id)
+     AND (g.status<>'ACTIVE' OR g.version<>r.guardian_relationship_version))))$$,
+ $$greatest(r.updated_at,(SELECT greatest(g.updated_at,g.released_at) FROM public.guardian_relationships g WHERE
+     (g.tenant_id,g.campus_id,g.id)=(r.tenant_id,r.campus_id,r.guardian_relationship_id)
+     AND r.status='PUBLISHED' AND (g.status<>'ACTIVE' OR g.version<>r.guardian_relationship_version)))$$),
 ('public.care_records','6 months', $$r.status='CANCELLED' OR (r.status='CONFIRMED' AND r.published)$$, $$greatest(r.service_date,r.updated_at)$$),
-('public.notices','6 months', $$r.status IN ('PUBLISHED','REVOKED')$$, $$greatest(r.updated_at,r.published_at,r.revoked_at)$$),
+-- Notices resolve their audience from approved, active relationships and each student's current class.
+-- A suspended login can be restored. Do not use it to close a family's outstanding confirmation.
+-- With no historical audience snapshot, keep a published version with no acknowledgment.
+('public.notices','6 months',
+ $$r.status='REVOKED' OR (r.status='PUBLISHED' AND EXISTS (
+   SELECT FROM public.notice_receipts q WHERE
+     (q.tenant_id,q.campus_id,q.notice_id,q.version)=(r.tenant_id,r.campus_id,r.id,r.version)
+     AND q.status='ACKNOWLEDGED'
+ ) AND NOT EXISTS (
+   SELECT FROM public.guardian_relationships g
+   JOIN public.binding_applications b ON (b.tenant_id,b.campus_id,b.id)=(g.tenant_id,g.campus_id,g.binding_application_id)
+   JOIN public.students s ON (s.tenant_id,s.campus_id,s.id)=(g.tenant_id,g.campus_id,g.student_id)
+   WHERE (g.tenant_id,g.campus_id)=(r.tenant_id,r.campus_id) AND g.status='ACTIVE' AND b.status='APPROVED'
+     AND (r.target='INSTITUTION' OR s.class_ref=r.class_ref) AND NOT EXISTS (
+       SELECT FROM public.notice_receipts q WHERE
+         (q.tenant_id,q.campus_id,q.notice_id,q.version,q.guardian_user_id)=
+         (r.tenant_id,r.campus_id,r.id,r.version,g.guardian_user_id) AND q.status='ACKNOWLEDGED'
+     )
+ ))$$, $$greatest(r.updated_at,r.published_at,r.revoked_at)$$),
 ('public.meal_plans','6 months', $$r.publish_status IN ('PUBLISHED','UNPUBLISHED')$$, $$greatest(r.service_date,r.updated_at)$$),
 ('public.growth_trail_notes','6 months','true', $$greatest(r.day,r.published_at,r.updated_at)$$),
 ('public.growth_trail_events','6 months', $$NOT EXISTS (SELECT 1 FROM public.growth_trail_notes n WHERE (n.tenant_id,n.campus_id,n.id)=(r.tenant_id,r.campus_id,r.note_id))$$, $$r.created_at$$),
@@ -116,7 +152,14 @@ INSERT INTO retention_families VALUES
 ('public.web_community_events','6 months', $$r.kind='TEACHER'$$, $$r.occurred_at$$),
 ('public.campus_introduction_revisions','6 months', $$EXISTS (SELECT FROM public.campus_introduction_revisions n WHERE (n.tenant_id,n.campus_id)=(r.tenant_id,r.campus_id) AND n.version>r.version)$$, $$r.created_at$$),
 ('public.campus_consent_reviews','6 months', $$EXISTS (SELECT FROM public.campus_consent_reviews n WHERE (n.tenant_id,n.campus_id,n.consent_id)=(r.tenant_id,r.campus_id,r.consent_id) AND n.version>r.version)$$, $$r.occurred_at$$),
-('public.campus_content_events','6 months', $$r.public_snapshot IS NULL OR EXISTS (SELECT FROM public.campus_content_events n WHERE (n.tenant_id,n.campus_id,n.kind,n.subject_id)=(r.tenant_id,r.campus_id,r.kind,r.subject_id) AND n.public_snapshot IS NOT NULL AND n.record_version>r.record_version)$$, $$r.occurred_at$$),
+('public.campus_content_events','6 months',
+ $$r.public_snapshot IS NULL OR EXISTS (
+   SELECT FROM public.campus_content_events n WHERE (n.tenant_id,n.campus_id,n.kind,n.subject_id)=
+     (r.tenant_id,r.campus_id,r.kind,r.subject_id) AND n.public_snapshot IS NOT NULL AND n.record_version>r.record_version
+ ) OR EXISTS (SELECT FROM withdrawn_publications w WHERE
+   (w.tenant_id,w.campus_id,w.kind,w.id)=(r.tenant_id,r.campus_id,r.kind,r.subject_id))$$,
+ $$greatest(r.occurred_at,(SELECT w.withdrawn_at FROM withdrawn_publications w WHERE
+   (w.tenant_id,w.campus_id,w.kind,w.id)=(r.tenant_id,r.campus_id,r.kind,r.subject_id)))$$),
 ('public.institution_content_publication_events','6 months', $$EXISTS (SELECT FROM public.institution_content_publication_events n WHERE (n.tenant_id,n.campus_id,n.content_id)=(r.tenant_id,r.campus_id,r.content_id) AND n.resulting_version>r.resulting_version)$$, $$r.occurred_at$$),
 ('public.guardian_relationship_audit_events','6 months', $$EXISTS (SELECT FROM public.guardian_relationship_audit_events n WHERE (n.tenant_id,n.campus_id,n.guardian_relationship_id)=(r.tenant_id,r.campus_id,r.guardian_relationship_id) AND n.relationship_version>r.relationship_version)$$, $$r.occurred_at$$);
 
@@ -143,6 +186,8 @@ INSERT INTO retention_owners VALUES
 ('public.growth_trail_media','public.growth_trail_notes'),
 ('public.growth_trail_parts','public.growth_trail_media'),
 ('public.campus_file_parts','public.campus_files'),
+('public.campus_media_references','public.campus_activities'),
+('public.campus_media_references','public.campus_home_galleries'),
 ('public.staff_library_campus_files','public.staff_library_items'),
 ('public.staff_daily_report_work_task_sources','public.staff_daily_reports'),
 ('public.staff_daily_report_attendance_sources','public.staff_daily_reports'),
@@ -226,6 +271,8 @@ BEGIN
   ) SELECT id::regclass FROM (
     SELECT id FROM selected UNION SELECT e.child::oid FROM retention_edges e JOIN selected s ON s.id=e.parent
     UNION SELECT 'public.campus_point_opening_totals'::regclass::oid
+    -- A concurrent change of class must not alter the notice audience during expiry.
+    UNION SELECT 'public.students'::regclass::oid
   ) scope ORDER BY id LOOP
     EXECUTE format('LOCK TABLE %s IN SHARE ROW EXCLUSIVE MODE NOWAIT',locked_table);
   END LOOP;
@@ -288,7 +335,7 @@ BEGIN
 END
 $plan$;
 
-DROP VIEW pg_temp.closed_library_items;
+DROP VIEW pg_temp.closed_library_items,pg_temp.withdrawn_publications;
 
 -- The only output is per-table totals. Preview rolls the entire transaction back.
 SELECT rel::regclass::text AS record_table,count(*) AS eligible FROM retention_rows GROUP BY rel ORDER BY 1;
@@ -308,7 +355,7 @@ SELECT rel::regclass::text AS record_table,count(*) AS eligible FROM retention_r
 
   -- Delete owners only after their selected details. No cascade can silently discard
   -- a retained row: every foreign key, including those of new tables, was checked above.
-  CREATE TEMP TABLE retention_remaining AS SELECT DISTINCT rel FROM retention_rows;
+  CREATE TEMP TABLE retention_remaining ON COMMIT DROP AS SELECT DISTINCT rel FROM retention_rows;
   DO $expire$
   DECLARE t oid; expected bigint; removed bigint;
   BEGIN
