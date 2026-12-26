@@ -52,6 +52,7 @@ async function createSyntheticApi() {
   let privacyStatus;
   let applicationCount = 0;
   let latestApplicationId = null;
+  let bindingForbidden = false;
   const applications = new Map();
   const requests = [];
   const server = createServer(async (request, response) => {
@@ -73,6 +74,9 @@ async function createSyntheticApi() {
         });
       }
       if (!parent) return reply(response, 401, { error: { code: "UNAUTHENTICATED" } });
+      if (bindingForbidden && request.method === "GET" && path === "/guardian-binding/applications") {
+        return reply(response, 403, { error: { code: "FORBIDDEN_SCOPE" } });
+      }
       if (path === "/me" && request.method === "GET")
         return reply(response, 200, {
           data: {
@@ -378,6 +382,7 @@ async function createSyntheticApi() {
   return {
     url: `http://127.0.0.1:${address.port}`,
     requests,
+    denyBindingRead() { bindingForbidden = true; },
     approve() {
       assert.equal(bindingStatus, "PENDING");
       bindingStatus = "APPROVED";
@@ -462,6 +467,7 @@ test("Next parent binding uses invitation login and completes the synthetic pare
 
   assert.ok(api.requests.some(item => item.path === "/guardian-relationships?include=display"));
   const bindingText = await evaluate(page, "document.querySelector('main').innerText");
+  assert.doesNotMatch(bindingText, /受邀账号|受邀家长/u);
   assert.match(bindingText, /模拟学生甲 · 模拟一班/u);
   assert.doesNotMatch(bindingText, /申请对象：示例学生甲/u);
   assert.doesNotMatch(bindingText, /暂时无法连接家长服务|合成试用资料|家长服务 · 合成数据/u);
@@ -640,6 +646,10 @@ test("Next parent binding uses invitation login and completes the synthetic pare
   assert.equal(await evaluate(page, "document.querySelector('[data-parent-consent-key]')"), null);
   assert.equal(await evaluate(page, "document.querySelector('[data-parent-privacy-type]')"), null);
   await capture(page, join(evidenceRoot, "parent-binding-reapplication-pending.png"), true);
+  api.denyBindingRead();
+  await clickParentControl(page, "#parent-binding-refresh");
+  await waitForExpression(page, "document.querySelector('[data-parent-binding-state=ERROR] [data-parent-status]')?.textContent.includes('当前账号没有此项家长服务的权限。')", "无权限时应明确说明家长服务权限");
+  assert.equal(await evaluate(page, "document.querySelector('[data-binding-status], [data-parent-binding-submit]')"), null);
   assert.deepEqual(pageErrors, []);
   assert.ok(
     browserRequests.every((requestUrl) => new URL(requestUrl).origin === runtime.baseUrl),

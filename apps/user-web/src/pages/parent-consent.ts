@@ -809,7 +809,7 @@ export class ParentInviteConsentClient {
     consents: [],
     privacyRequests: [],
     relationship: null,
-    message: "使用受邀家长账号登录后查看关系与授权。",
+    message: "登录家长账号后可查看绑定关系与授权。",
   };
 
   constructor(options: { readonly baseUrl: string; readonly fetcher?: typeof fetch }) {
@@ -855,7 +855,7 @@ export class ParentInviteConsentClient {
   async connect(): Promise<void> {
     this.disconnect();
     const generation = this.generation;
-    this.value = { ...this.value, status: "CONNECTING", message: "正在核对受邀账号…" };
+    this.value = { ...this.value, status: "CONNECTING", message: "正在核对账号…" };
     try {
       const identity = this.dataOf(await this.request("/api-local/me"));
       if (!this.hasParentAccess(identity)) throw new LocalApiError("UNAVAILABLE");
@@ -1257,12 +1257,12 @@ export class ParentInviteConsentClient {
 
   private errorMessage(error: unknown): string {
     if (error instanceof LocalApiError) {
-      if (error.code === "UNAUTHENTICATED") return "请先使用机构邀请的账号登录，再查看家长服务。";
+      if (error.code === "UNAUTHENTICATED") return "请先登录家长账号，再查看家长服务。";
       if (["INVALID_BINDINGS", "INVALID_RELATIONSHIPS", "DUPLICATE_RELATIONSHIPS",
            "RELATIONSHIP_SCOPE_MISMATCH", "RELATIONSHIP_NOT_READ_BACK"].includes(error.code))
         return "监护关系与申请记录不一致，请刷新重试。若仍有问题，请联系校区核实。";
       if (error.code === "FORBIDDEN_SCOPE" || error.code === "UNAVAILABLE")
-        return "当前受邀账号没有此家长服务权限。";
+        return "当前账号没有此项家长服务的权限。";
       if (error.code === "STATE_CONFLICT") return "记录状态已变化，请刷新后再试。";
     }
     return "暂时无法连接家长服务，请稍后刷新重试。";

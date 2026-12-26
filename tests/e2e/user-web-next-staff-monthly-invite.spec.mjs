@@ -123,18 +123,15 @@ async function viewport(page, width) {
     mobile: false,
   });
 }
-async function userState(page, status, version) {
+async function monthlyState(page, name, status) {
   await waitForExpression(
     page,
-    `document.querySelector('[data-staff-monthly-state="READY"]') && document.querySelector('[data-staff-monthly-status="${status}"]')?.textContent.includes('第 ${version} 版')`,
-    `老师总结应显示 ${status} 第 ${version} 版。`,
+    `document.querySelector('[data-${name}-state="READY"]') && document.querySelector('[data-${name}-status="${status}"]')`,
+    `月度总结应显示 ${status} 状态。`,
   );
-}
-async function adminState(page, status, version) {
-  await waitForExpression(
-    page,
-    `document.querySelector('[data-monthly-feedback-state="READY"]') && document.querySelector('[data-monthly-feedback-status="${status}"]')?.textContent.includes('第 ${version} 版')`,
-    `管理总结应显示 ${status} 第 ${version} 版。`,
+  assert.doesNotMatch(
+    await evaluate(page, `document.querySelector('[data-${name}-status="${status}"]').innerText`),
+    /第\s*\d+\s*版/u,
   );
 }
 
@@ -469,6 +466,21 @@ test(
       await t.test(
         "employee and reviewer operate both pages using browser input",
         async (browserTest) => {
+          async function verifyState(page, name, status, version) {
+            await monthlyState(page, name, status);
+            let report;
+            for (let attempt = 0; attempt < 40; attempt++) {
+              report = await prisma.monthlyFeedbackReport.findFirst({
+                where: { tenantId, campusId, classRef, month },
+                select: { version: true, status: true },
+              });
+              if (report?.version >= version) break;
+              await delay(50);
+            }
+            assert.deepEqual(report, { version, status }, "每一步的数据库状态及并发版本均应匹配");
+          }
+          const userState = (page, status, version) => verifyState(page, "staff-monthly", status, version);
+          const adminState = (page, status, version) => verifyState(page, "monthly-feedback", status, version);
           const browser = await startNextBrowser(browserTest, {
             repositoryRoot,
             skipLegacyApi: true,

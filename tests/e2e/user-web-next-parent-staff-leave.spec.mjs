@@ -637,7 +637,7 @@ test("网页受邀家长与老师走通请假申请、审核、回执和撤回�
   await login(page, "staff", "synthetic-staff");
   assert.match(await evaluate(page, "document.querySelector('[data-leave-record]').innerText"), /08:15 至 11:35/);
   await click(page, `${staffSelector} [data-leave-action='confirm']`);
-  await waitForExpression(page, "!document.querySelector('[data-leave-action=confirm]')", "已处理的请假应离开待审核队列。");
+  await waitForExpression(page, "!document.querySelector('[data-leave-action=confirm]') && !!document.querySelector('[data-staff-approved-leaves]:not([disabled])')", "已处理的请假应离开待审核队列，完成刷新后可以打开历史记录。");
   await click(page, "[data-staff-approved-leaves]");
   await waitForExpression(
     page,
