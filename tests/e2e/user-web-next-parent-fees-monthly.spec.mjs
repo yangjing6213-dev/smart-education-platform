@@ -1034,7 +1034,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   assert.equal(monthly.status, "REVIEW_REQUIRED");
   await clickParentControl(page, "[data-parent-monthly-refresh]");
   summaries = await localApiRequest(apiBaseUrl, "/local/monthly-feedback-parent", parent);
-  assert.deepEqual((await monthlyInbox()).map(row => row.title), ["孩子月报已发布"]);
+  assert.deepEqual(await monthlyInbox(), [], "月报重新审核期间不会向家长显示发布消息。");
   assert.equal(summaries[0].status, "REVIEW_REQUIRED");
   assert.deepEqual(summaries[0].items, []);
   assert.equal(summaries[0].acknowledged, false);
@@ -1083,6 +1083,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   await clickParentControl(page, "[data-parent-monthly-refresh]");
   summaries = await localApiRequest(apiBaseUrl, "/local/monthly-feedback-parent", parent);
   assert.equal(summaries[0].acknowledged, false, "重审重发必须清除旧回执。");
+  assert.deepEqual((await monthlyInbox()).map(row => row.title), ["孩子月报已发布"]);
   assert.deepEqual(
     summaries[0].items.map((item) => item.value),
     Object.values(changed),
