@@ -18,7 +18,7 @@ import {
   startNextBrowser,
   waitForExpression,
 } from "./helpers/user-web-next-browser.mjs";
-import { projectIdentity } from "../../apps/user-web/dist/local-synthetic/invite-session.js";
+import { projectIdentity } from "../../apps/user-web/src/local-synthetic/invite-session.ts";
 
 const identity = (capabilities, status = "ACTIVE") => ({
   actor_id: "00000000-0000-4000-8000-000000000001",
@@ -314,7 +314,7 @@ test(
       await click(selector);
       await page.send("Input.insertText", { text: value });
     }
-    const shots = resolve(root, "artifacts/rc-a1611/run/browser");
+    const shots = resolve(root, process.env.USER_WEB_E2E_ARTIFACT_ROOT || "artifacts/rc-a1611/run/browser");
     await mkdir(shots, { recursive: true });
     async function layouts(prefix) {
       for (const width of [320, 390, 1280]) {
