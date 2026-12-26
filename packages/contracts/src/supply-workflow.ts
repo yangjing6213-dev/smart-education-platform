@@ -12,6 +12,8 @@ export const SUPPLY_PURPOSE_LABELS = {
 } as const;
 export const SHARED_SUPPLY_LABEL = "校区共用";
 export const SUPPLY_DETAIL_FORMAT = "supply-v2";
+export const SUPPLY_AMOUNT_FORMAT = "supply-v3";
+export const MAX_SUPPLY_PURCHASE_CENTS = 2_147_483_647;
 export const SUPPLY_STATUS_LABELS = {
   DRAFT: "草稿",
   SUBMITTED: "待审核",
@@ -25,9 +27,9 @@ export const SUPPLY_ACTION_LABELS = {
   SUBMIT: "提交审核",
   CANCEL: "取消申请",
   CLAIM: "确认领取",
-  CONFIRM: "确认为可领取",
+  CONFIRM: "通过",
   RETURN: "退回修改",
-  OUT_OF_STOCK: "标记缺货",
+  OUT_OF_STOCK: "不通过",
 } as const;
 export type SupplyAction = keyof typeof SUPPLY_ACTION_LABELS;
 export type SupplyItem =
@@ -38,9 +40,10 @@ export type SupplyDraft = SupplyItem & {
   campusShared?: true;
   customPurpose?: string;
   quantity: number;
+  purchaseAmountCents?: number | null;
   purpose: keyof typeof SUPPLY_PURPOSE_LABELS;
 };
-export type SupplyEdit = SupplyItem & Pick<SupplyDraft, "quantity" | "purpose" | "customPurpose"> & { version: number };
+export type SupplyEdit = SupplyItem & Pick<SupplyDraft, "quantity" | "purpose" | "customPurpose" | "purchaseAmountCents"> & { version: number };
 export type SupplyCommand = { version: number; action: SupplyAction };
 export type SupplyView = SupplyDraft & {
   id: string;
@@ -87,7 +90,8 @@ export function validSupplyOption(name: unknown, type: "catalog" | "purpose"): n
     !/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(name) && !labels.includes(name);
 }
 function optionKeys(v: Record<string, unknown>) {
-  return [...(v.catalog === "CUSTOM" ? ["customName"] : []), ...(own(v, "customPurpose") ? ["customPurpose"] : [])];
+  return [...(v.catalog === "CUSTOM" ? ["customName"] : []), ...(own(v, "customPurpose") ? ["customPurpose"] : []),
+    ...(own(v, "purchaseAmountCents") ? ["purchaseAmountCents"] : [])];
 }
 function validScope(v: Record<string, unknown>) {
   return !own(v, "campusShared") || (v.campusShared === true && v.classRef === SHARED_SUPPLY_LABEL);
@@ -98,6 +102,9 @@ function fields(v: Record<string, unknown>) {
     (v.catalog === "CUSTOM" ? text(v.customName) && v.customName.length <= 80 && !/[\u007f-\u009f]/u.test(v.customName) : !own(v, "customName")) &&
     own(SUPPLY_PURPOSE_LABELS, v.purpose) &&
     (!own(v, "customPurpose") || validSupplyOption(v.customPurpose, "purpose")) &&
+    (!own(v, "purchaseAmountCents") || v.purchaseAmountCents === null ||
+      (typeof v.purchaseAmountCents === "number" && Number.isSafeInteger(v.purchaseAmountCents) &&
+       v.purchaseAmountCents >= 0 && v.purchaseAmountCents <= MAX_SUPPLY_PURCHASE_CENTS)) &&
     quantity(v.quantity)
   );
 }

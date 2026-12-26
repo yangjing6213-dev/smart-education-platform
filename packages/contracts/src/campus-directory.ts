@@ -72,7 +72,7 @@ export interface DirectoryPayload {
   transfer_classes?: { name: string; display_name?: string }[];
   students: DirectoryStudent[];
   staff: DirectoryStaff[];
-  guardian_contact?: { phone: string; version: number };
+  guardian_contact?: { phone: string; version: number; emergency_contact?: DirectoryContact };
 }
 export const directoryObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -96,7 +96,7 @@ function exact(v: unknown, keys: string[]): v is Record<string, unknown> {
     keys.every((k) => Object.prototype.hasOwnProperty.call(v, k))
   );
 }
-function contact(v: unknown): v is DirectoryContact {
+export function isDirectoryContact(v: unknown): v is DirectoryContact {
   return (
     exact(v, ["name", "phone"]) &&
     text(v.name, 80, true) &&
@@ -141,7 +141,7 @@ export function parseDirectoryStudentInput(v: unknown): DirectoryStudentInput | 
     !Array.isArray(v.contacts) ||
     v.contacts.length > 6 ||
     !v.contacts.every(family) ||
-    !contact(v.emergency_contact) ||
+    !isDirectoryContact(v.emergency_contact) ||
     !["ACTIVE", "ARCHIVED"].includes(String(v.record_status)) ||
     !version(v.version)
   )
@@ -165,7 +165,7 @@ export function parseDirectoryStaffInput(v: unknown): DirectoryStaffInput | unde
     !exact(v, ["education", "phone", "emergency_contact", "work_status", "classes", "version"]) ||
     !text(v.education, 80, true) ||
     !directoryPhone(v.phone) ||
-    !contact(v.emergency_contact) ||
+    !isDirectoryContact(v.emergency_contact) ||
     !keys(WORK_STATUSES, v.work_status) ||
     !Array.isArray(v.classes) ||
     v.classes.length > 30 ||
@@ -333,10 +333,14 @@ export function parseDirectoryPayload(v: unknown): DirectoryPayload | undefined 
     if (
       !directoryObject(v.guardian_contact) ||
       !directoryPhone(v.guardian_contact.phone) ||
+      (v.guardian_contact.emergency_contact !== undefined && !isDirectoryContact(v.guardian_contact.emergency_contact)) ||
       !version(v.guardian_contact.version)
     )
       return;
-    guardian_contact = { phone: v.guardian_contact.phone, version: v.guardian_contact.version };
+    guardian_contact = {
+      phone: v.guardian_contact.phone, version: v.guardian_contact.version,
+      ...(v.guardian_contact.emergency_contact ? { emergency_contact: v.guardian_contact.emergency_contact } : {}),
+    };
   }
   if (
     v.transfer_classes !== undefined &&

@@ -153,7 +153,10 @@ test(
       const customRaces = await Promise.allSettled(Array.from({ length: 4 }, () => service.create(staff, { ...customInput, customName: "合成并发拼图" })));
       assert.equal(customRaces.filter(result => result.status === "fulfilled").length, 1);
       for (const result of customRaces) if (result.status === "rejected") assert.equal(result.reason.statusCode, 409);
-      let row = await service.create(staff, input);
+      let row = await service.create({ ...staff, includeAmount: true }, { ...input, purchaseAmountCents: 1399 });
+      assert.equal(row.purchaseAmountCents, 1399);
+      assert.equal((await service.list(manager)).records.find(r => r.id === row.id)?.purchaseAmountCents, undefined);
+      assert.equal((await service.list({ ...manager, includeAmount: true })).records.find(r => r.id === row.id)?.purchaseAmountCents, 1399);
       assert.equal(row.status, "DRAFT");
       assert.equal(row.version, 1);
       await assert.rejects(service.create(staff, input), { statusCode: 409 });
@@ -188,6 +191,7 @@ test(
         purpose: "CLASS_ACTIVITY",
       });
       assert.equal(row.status, "DRAFT");
+      assert.equal((await service.list({ ...staff, includeAmount: true })).records.find(r => r.id === row.id)?.purchaseAmountCents, 1399);
       assert.ok(Date.parse(row.updatedAt) >= ahead.updated.getTime());
       row = await service.command(staff, row.id, { version: row.version, action: "SUBMIT" });
       const stale = row.version;

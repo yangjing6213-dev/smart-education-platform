@@ -301,6 +301,7 @@ test(
       assert.equal(persisted.authorizations[0]?.id, draft.id);
       assert.equal(persisted.authorizations[0]?.status, "ACTIVE");
 
+      await prisma.membershipClass.create({ data: { tenantId, campusId, membershipId: staffMembershipId, classRef: "模拟三年级一班" } });
       const attendanceRecordId = randomUUID();
       await prisma.attendanceRecord.create({
         data: {
@@ -404,7 +405,7 @@ test(
       const confirmSecond = () => credentials.confirmCredential(staffContext, { credential: second.credential, checks });
       await assert.rejects(
         credentials.previewCredential(staffContext, { credential: second.credential }),
-        { statusCode: 409 },
+        { statusCode: 409, code: "PICKUP_ATTENDANCE_PENDING" },
       );
       await assert.rejects(confirmSecond(), { statusCode: 409 });
       await prisma.attendanceCorrection.updateMany({
@@ -525,9 +526,6 @@ test(
       assert.equal(departed.arrivalTime, "09:06");
       assert.equal(departed.departureTime, "09:06");
       assert.equal(departed.version, 2);
-      await prisma.membershipClass.create({
-        data: { tenantId, campusId, membershipId: staffMembershipId, classRef: departed.classRef },
-      });
       const attendance = new PrismaAttendanceService(prisma, () => new Date(now));
       const staff = {
         scopes: [{ scope: { tenantId, campusId, actorId: staffUserId }, capabilities: ["attendance:write"] }],
@@ -670,6 +668,27 @@ test(
       now.setTime(Date.parse("2026-10-26T16:03:00Z"));
       await assert.rejects(restarted.activate(context, pending.id, { version: 1 }), { statusCode: 409 });
       await assert.rejects(restarted.issueCredential(context, replacement.id, { version: 2 }), { statusCode: 409 });
+
+      // Both role services use the same attendance record and the first, unrotated self credential.
+      now.setTime(Date.parse("2026-10-28T01:20:00Z"));
+      const registered = await attendance.create(staff, { student_id: studentId, service_date: "2026-10-28" });
+      assert.ok(registered.ok);
+      const arrival = await attendance.transition(staff, registered.data.id, {
+        time: "09:20", version: registered.data.version,
+      }, "arrive");
+      assert.ok(arrival.ok && arrival.data.status === "ARRIVED");
+      const firstSelf = await restarted.issueSelfCredential(context, self);
+      const lookup = { credential: firstSelf.credential };
+      const firstView = await restarted.previewCredential(staffContext, lookup);
+      assert.equal(firstView.recipientLabel,"模拟监护人甲");
+      assert.deepEqual(await restarted.previewCredential(staffContext, lookup),firstView);
+      await assert.rejects(restarted.confirmCredential(staffContext, { ...lookup,
+        checks: {...automatic, recipient:false} }),{statusCode:400});
+      const verified = await restarted.confirmCredential(staffContext, { ...lookup, checks: automatic });
+      assert.equal(verified.status,"COMPLETED");
+      await assert.rejects(restarted.confirmCredential(staffContext, { ...lookup, checks: automatic }),
+        { statusCode:409, code:"PICKUP_CREDENTIAL_USED" });
+      assert.equal((await prisma.attendanceRecord.findFirstOrThrow({where:{tenantId,campusId,id:registered.data.id}})).status,"DEPARTED");
     } finally {
       await prisma?.$disconnect();
       if (databaseCreated)

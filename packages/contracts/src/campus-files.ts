@@ -4,7 +4,7 @@ export const CAMPUS_FILE_PART_BYTES = 512 * 1024;
 export const campusFileFolders = ["guides", "resources"] as const;
 export type CampusFileFolder = typeof campusFileFolders[number];
 export const campusFileHeadings: Record<CampusFileFolder, string> = {
-  guides: "校区管理规范",
+  guides: "教师培训指南",
   resources: "校区资源",
 };
 
@@ -29,7 +29,7 @@ const object = (value: unknown): value is Record<string, unknown> =>
 const exact = (v: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(v).length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(v, key));
 const safeText = (value: unknown, max: number): string | undefined => {
-  if (typeof value !== "string" || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(value)) return;
+  if (typeof value !== "string" || /[\p{Cc}\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(value)) return;
   const text = value.normalize("NFC").trim();
   return Array.from(text).length <= max ? text : undefined;
 };

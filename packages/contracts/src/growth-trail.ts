@@ -58,7 +58,13 @@ export type TrailNotification = {
   mine: boolean;
 };
 
+export const operationMessageKinds = [
+  "arrival", "homework", "monthly", "attendance", "supply", "leave", "pickup",
+  "report", "library", "binding", "care", "notice", "account", "other",
+] as const;
+export type OperationMessage = { id: string; kind: typeof operationMessageKinds[number]; title: string; at: string };
 export type TrailFeed = {
+  messages?: OperationMessage[];
   role: TrailRole;
   scope: string;
   classes: TrailClass[];
@@ -77,7 +83,7 @@ export const TRAIL_MEDIA = [
 export type TrailMime = (typeof TRAIL_MEDIA)[number];
 type Target = { scope: string; id: string };
 export type TrailInput = {
-  feed: PublicationKind & { inbox?: true; offset?: number; classRef?: string; scope?: string };
+  feed: PublicationKind & { inbox?: true | "operations"; offset?: number; classRef?: string; scope?: string };
   detail: Target & PublicationKind & { offset?: number };
   publish: Target & PublicationKind & {
     version: number;
@@ -237,7 +243,7 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
   if (v.kind !== undefined && v.kind !== "homework") return null;
   if (action === "feed") {
     return allowed(v, ["scope", "offset", "classRef", "inbox", "kind"]) &&
-      (v.inbox === undefined || (v.inbox === true && v.classRef === undefined && v.kind === undefined)) &&
+      (v.inbox === undefined || ((v.inbox === true || v.inbox === "operations") && v.classRef === undefined && v.kind === undefined)) &&
       (v.offset === undefined || natural(v.offset)) &&
       (v.scope === undefined || scope(v.scope)) &&
       (v.classRef === undefined || classRef(v.classRef))

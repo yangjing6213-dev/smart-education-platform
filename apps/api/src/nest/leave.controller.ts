@@ -380,7 +380,10 @@ export class LeaveController {
     const requestId = randomUUID();
     const context = await this.access(request, response, requestId, "leave:review");
     if (context === undefined) return;
-    const rows = await this.service.listStaff(context);
+    const history = request.headers["x-leave-history"];
+    if (history !== undefined && history !== "approved")
+      return response.status(400).json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    const rows = await this.service.listStaff(context, history === "approved");
     return response.status(200).json({ data: rows.map((row) => forClient(row, context)), request_id: requestId });
   }
 

@@ -63,12 +63,14 @@ async function requestJson(
   body?: unknown,
   intervals = false,
   notes = false,
+  approved = false,
 ): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       authorization: `Bearer ${token}`,
       ...(intervals ? { "x-leave-intervals": "1" } : {}),
+      ...(approved ? { "x-leave-history": "approved" } : {}),
       ...(notes ? { "x-leave-note": "1" } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
@@ -391,6 +393,13 @@ test(
       );
       assert.equal(confirmed.status, 200);
       assert.equal((confirmed.body.data as Record<string, unknown>).status, "CONFIRMED");
+      for (const role of ["staff", "otherclass", "othercampus"]) {
+        const history = await requestJson(api.baseUrl, "/staff/leave-requests", role, "GET", undefined, false, false, true);
+        assert.equal(history.status, 200);
+        const records = history.body.data as { id: string; status: string; actions: string[] }[];
+        assert.ok(records.every(row => row.status === "CONFIRMED" && row.actions.length === 0));
+        assert.equal(records.some(row => row.id === requestId), role === "staff");
+      }
       const acknowledged = await requestJson(
         api.baseUrl,
         `/parent/leave-requests/${requestId}/acknowledge`,

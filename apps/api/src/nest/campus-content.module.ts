@@ -162,12 +162,12 @@ class CampusContentController {
     @Inject(PUBLIC_MEAL_SCOPE_PROVIDER)
     private readonly publicScope: PublicMealScopeProvider,
   ) {}
-  private clean(r: ApiHttpRequest, publicRead = false) {
+  private clean(r: ApiHttpRequest, publicRead = false, download = false) {
     const query = Object.keys(r.query);
     if (
       (publicRead
         ? query.length !== 1 || query[0] !== "public_ref"
-        : query.length !== 0) ||
+        : query.length !== 0 && !(download && query.length === 1 && r.query.download === "1")) ||
       [
         "x-tenant-id",
         "x-campus-id",
@@ -207,8 +207,8 @@ class CampusContentController {
       capabilities: m.capabilities,
     };
   }
-  private async staffContext(r:ApiHttpRequest):Promise<CampusMediaContext>{
-    this.clean(r);
+  private async staffContext(r:ApiHttpRequest, download = false):Promise<CampusMediaContext>{
+    this.clean(r, false, download);
     const auth=resolveAuthContext(await this.trusted(r));
     if(!auth.ok)reject(401,"UNAUTHENTICATED");
     const identity=resolveWebsiteIdentity({...auth.context.identity,memberships:auth.context.memberships});
@@ -335,12 +335,30 @@ class CampusContentController {
       : text + (truncated ? "\n\n完整内容请下载原文件。" : ""));
   }
 
+  @Get("staff/library/:folder/:item/files")
+  @Header("Cache-Control", "private, no-store")
+  async publishedCampusFiles(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("item") item: string) {
+    const c = await this.staffContext(r), { service, folder } = this.files(key);
+    return { data: { files: await this.run(() => service.listPublished(c, folder, item)) } };
+  }
+
+  @Get("staff/library/:folder/:item/files/:id")
+  async publishedCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("item") item: string, @Param("id") id: string, @Res() response: ServerResponse) {
+    const c = await this.staffContext(r, true), { service, folder } = this.files(key);
+    const { file, stream } = await this.run(() => service.read(c, folder, id, item));
+    await this.sendCampusFile(file, stream, response, r.query.download === "1");
+  }
+
   @Get("admin/content/files/:folder/:id/file")
   async previewCampusFile(@Req() r: ApiHttpRequest, @Param("folder") key: string, @Param("id") id: string, @Res() response: ServerResponse) {
     const c = await this.context(r, "memberships:manage");
     const { service, folder } = this.files(key);
     const { file, stream } = await this.run(() => service.read(c, folder, id));
-    const inline = file.mime !== "application/octet-stream";
+    await this.sendCampusFile(file, stream, response);
+  }
+
+  private async sendCampusFile(file: {name: string; mime: string; sizeBytes: number}, stream: import("node:stream").Readable, response: ServerResponse, download = false) {
+    const inline = !download && file.mime !== "application/octet-stream";
     const filename = encodeURIComponent(file.name).replace(/['()*]/g, (char) => "%" + char.charCodeAt(0).toString(16));
     response.setHeader("Content-Type", file.mime);
     response.setHeader("Content-Length", file.sizeBytes.toString());

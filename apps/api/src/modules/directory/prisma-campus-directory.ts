@@ -6,6 +6,8 @@ import {
   parseDirectoryStudentInput,
   parseDirectoryStaffInput,
   CAMPUS_NAMES,
+  isDirectoryContact,
+  type DirectoryContact,
   type DirectoryPayload,
   type DirectoryClassList,
   type DirectoryStudentInput,
@@ -412,6 +414,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
               : undefined;
           output.guardian_contact = {
             phone: typeof data?.phone === "string" ? data.phone : "",
+            ...(isDirectoryContact(data?.emergency_contact) ? { emergency_contact: data.emergency_contact } : {}),
             version: own?.version ?? 0,
           };
         }
@@ -754,7 +757,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       { isolationLevel: "Serializable" },
     );
   }
-  async contact(c: DirectoryContext, phone: string, version: number) {
+  async contact(c: DirectoryContext, phone: string, version: number, emergency?: DirectoryContact) {
     if (c.role !== "parent") directoryReject(403, "FORBIDDEN_ROLE");
     await this.db.$transaction(
       async (tx) => {
@@ -762,11 +765,15 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         const old = await tx.$queryRaw<
           { version: number; private_payload: string }[]
         >`SELECT version,private_payload FROM campus_guardian_contacts WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND actor_id=${c.actorId}::uuid FOR UPDATE`;
-        if ((old[0]?.version ?? 0) !== version) directoryReject(409, "VERSION_CONFLICT");
         const previous = old[0]
           ? this.privateData.open(old[0].private_payload, aad(c, "guardian", c.actorId))
           : { relations: {} };
-        const value = this.privateData.seal({ ...previous, phone }, aad(c, "guardian", c.actorId));
+        if ((old[0]?.version ?? 0) !== version) {
+          if (old[0]?.version === version + 1 && previous.phone === phone &&
+            (emergency === undefined || isDeepStrictEqual(previous.emergency_contact, emergency))) return;
+          directoryReject(409, "VERSION_CONFLICT");
+        }
+        const value = this.privateData.seal({ ...previous, phone, ...(emergency ? { emergency_contact: emergency } : {}) }, aad(c, "guardian", c.actorId));
         await tx.$executeRaw`INSERT INTO campus_guardian_contacts(tenant_id,campus_id,actor_id,private_payload,version)
     VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${c.actorId}::uuid,${value},${version + 1})
     ON CONFLICT(tenant_id,campus_id,actor_id) DO UPDATE SET private_payload=EXCLUDED.private_payload,version=EXCLUDED.version,updated_at=now()`;

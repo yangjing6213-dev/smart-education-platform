@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  isDirectoryContact,
   parseDirectoryStudentInput,
   parseDirectoryStaffInput,
   parseGuardianLink,
@@ -70,4 +71,11 @@ test("directory responses reject malformed data instead of treating it as an emp
 test("student names reject embedded ASCII control characters without rejecting ordinary Unicode names",()=>{
  for(let code=0;code<32;code++)assert.equal(parseDirectoryStudentInput({...student,name:"虚构"+String.fromCharCode(code)+"同学"}),undefined);
  assert.ok(parseDirectoryStudentInput({...student,name:"虚构中文同学"}));
+});
+
+test("emergency contacts are a name and a valid phone together and can be cleared", () => {
+  assert.ok(isDirectoryContact({name:"模拟应急人员",phone:"00000000000"}));
+  assert.ok(isDirectoryContact({name:"",phone:""}));
+  assert.equal(isDirectoryContact({name:"模拟应急人员",phone:""}), false);
+  assert.equal(isDirectoryContact({name:"",phone:"00000000000"}), false);
 });

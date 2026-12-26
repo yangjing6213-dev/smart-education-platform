@@ -32,7 +32,7 @@ type Source = {
 };
 // Only append-event tables with an explicit historical campus. Tenant-only account events
 // and mutable health/notice snapshots are deliberately not attributed to a campus.
-const sources: readonly Source[] = [
+export const campusAuditSources: readonly Source[] = [
   {source:"ACCOUNT",table:"campus_account_security_events",target:"subject_id",version:"version",time:"occurred_at",actor:"actor_user_id",user:true,missingActorLabel:"未记录操作者"},
   {source:"ADMIN_OPERATIONS",table:"campus_admin_operation_events",target:"subject_id",version:"version",time:"occurred_at",actor:"actor_membership_id"},
   {
@@ -212,7 +212,7 @@ export class PrismaOperationAuditService {
           filters = { from, to, ...(source ? { source } : {}) };
         const context = digest(JSON.stringify([c.tenantId, c.campusId, from, to, source ?? null]));
         const cursor = filter.cursor ? readCursor(filter.cursor, context) : undefined;
-        const parts = sources
+        const parts = campusAuditSources
           .filter((s) => !source || source === s.source)
           .map((s) => this.query(s, c, filter, cursor));
         type Row = {

@@ -15,6 +15,7 @@ import {
 import type { PrivateCampusMedia } from "../campus-content/private-media.js";
 import { attachMedia, discardMedia, readMedia, startMedia, writePart } from "./media.js";
 
+import { readOperationInbox } from "./operation-inbox.js";
 import { readTrailInbox } from "./inbox.js";
 import { fail, viewer, visible, type Viewer, type TrailContext } from "./access.js";
 type Tx = Prisma.TransactionClient;
@@ -38,6 +39,7 @@ const fromNotes = Prisma.sql`FROM growth_trail_notes n LEFT JOIN campus_classes 
   ON cc.tenant_id=n.tenant_id AND cc.campus_id=n.campus_id AND cc.class_ref=n.class_ref`;
 
 async function feed(tx: Tx, v: Viewer, input: TrailInput["feed"]): Promise<TrailFeed> {
+  if (input.inbox === "operations") return readOperationInbox(tx, v, input.offset ?? 0);
   if (input.inbox) return readTrailInbox(tx, v, input.offset ?? 0);
   if (input.classRef && !v.classes.some((c) => c.ref === input.classRef)) fail(403);
   const rows = await tx.$queryRaw<TrailSummary[]>`SELECT ${fields(v)} ${fromNotes}
@@ -196,6 +198,7 @@ export class PrismaGrowthTrail {
     private readonly crypto?: PrivateCampusMedia,
   ) {}
   async execute(c: TrailContext, command: TrailCommand) {
+    if (c.role === "member" && !(command.action === "feed" && command.body.inbox === "operations")) fail(403);
     return this.prisma.$transaction(
       async (tx) => {
         const v = await viewer(tx, c);

@@ -1,3 +1,4 @@
+import { matchesCampusClass, resolveCampusClassAccess } from "../access/campus-class-access.js";
 import { knownDbConflict } from "../transaction-conflict.js";
 import { canDepart, hasLeaveConflict, isValidTime, shanghaiParts } from "../attendance/service-day.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -67,7 +68,9 @@ const CREDENTIAL_TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 class ParentPickupFailure extends Error {
   public constructor(
     public readonly code:
-      "VALIDATION_FAILED" | "FORBIDDEN_SCOPE" | "NOT_FOUND_SCOPED" | "CONFLICT_STATE",
+      "VALIDATION_FAILED" | "FORBIDDEN_SCOPE" | "NOT_FOUND_SCOPED" | "CONFLICT_STATE" |
+      "PICKUP_CREDENTIAL_USED" | "PICKUP_CREDENTIAL_EXPIRED" | "PICKUP_CREDENTIAL_REPLACED" |
+      "PICKUP_NOT_ARRIVED" | "PICKUP_ALREADY_DEPARTED" | "PICKUP_ATTENDANCE_PENDING" | "PICKUP_ARRIVAL_TIME",
     public readonly statusCode: 400 | 403 | 404 | 409,
   ) {
     super(code);
@@ -752,14 +755,16 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         tenantId: context.tenantId,
         campusId: context.campusId,
         credentialHash: credentialDigest(credential),
-        consumedAt: null,
-        invalidatedAt: null,
-        expiresAt: { gt: now },
       },
       include: credentialInclude,
     });
     if (!stored) throw conflict();
     const authorization = stored.authorization;
+    const access = await resolveCampusClassAccess(database, context);
+    if (!access || !matchesCampusClass(access, authorization.student.classRef)) throw notFound();
+    if (stored.consumedAt) throw new ParentPickupFailure("PICKUP_CREDENTIAL_USED", 409);
+    if (stored.invalidatedAt) throw new ParentPickupFailure("PICKUP_CREDENTIAL_REPLACED", 409);
+    if (stored.expiresAt <= now) throw new ParentPickupFailure("PICKUP_CREDENTIAL_EXPIRED", 409);
     const issuer = stored.issuedBy.membership;
     if (
       issuer.status !== "ACTIVE" || issuer.userId !== authorization.guardianUserId ||
@@ -791,11 +796,14 @@ export class PrismaParentPickupService implements ParentPickupOperations {
         campusId: context.campusId,
         studentId: authorization.studentId,
         serviceDate,
-        status: "ARRIVED",
-        corrections: { none: { status: "PENDING" } },
       },
+      include: { corrections: { where: { status: "PENDING" }, select: { id: true }, take: 1 } },
     });
-    if (!attendance || !canDepart(attendance.arrivalTime, current.time)) throw conflict();
+    if (attendance?.status === "DEPARTED") throw new ParentPickupFailure("PICKUP_ALREADY_DEPARTED", 409);
+    if (attendance?.corrections.length) throw new ParentPickupFailure("PICKUP_ATTENDANCE_PENDING", 409);
+    if (!attendance || attendance.status !== "ARRIVED" || !isValidTime(attendance.arrivalTime))
+      throw new ParentPickupFailure("PICKUP_NOT_ARRIVED", 409);
+    if (!canDepart(attendance.arrivalTime, current.time)) throw new ParentPickupFailure("PICKUP_ARRIVAL_TIME", 409);
     const pickupRecord = await database.pickupRecord.findFirst({
       where: {
         tenantId: context.tenantId,
@@ -805,7 +813,7 @@ export class PrismaParentPickupService implements ParentPickupOperations {
       },
       select: { id: true },
     });
-    if (pickupRecord) throw conflict();
+    if (pickupRecord) throw new ParentPickupFailure("PICKUP_ALREADY_DEPARTED", 409);
     return { credential: stored, attendance };
   }
 

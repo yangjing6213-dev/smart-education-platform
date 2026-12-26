@@ -99,6 +99,7 @@ test("shared supplies and custom purpose details must survive validation without
   const { classRef, campusShared, ...fields } = draft;
   assert.deepEqual(parseSupplyEdit({ ...fields, version: 1 }), { ...fields, version: 1 });
   assert.equal(parseSupplyEdit({ ...fields, version: 1, campusShared }), null);
+  assert.equal(parseSupplyEdit({ ...fields, version: 1, classRef }), null);
   for (const change of [{ classRef: "模拟其他班" }, { campusShared: false }, { purpose: "ANY" },
     { customPurpose: " " }, { customPurpose: "含\n换行" }, { customPurpose: "长".repeat(41) },
     { customName: "日常文具包" }, { customName: "模拟\u202e" },
@@ -110,4 +111,14 @@ test("shared supplies and custom purpose details must survive validation without
   const projection = { records: [row], classes: [], canCreate: false, canReview: true };
   assert.deepEqual(parseSupplyProjection(projection), projection);
   assert.equal(parseSupplyProjection({ ...projection, records: [{ ...row, classRef: "模拟其他班" }] }), null);
+});
+
+test("purchase amounts are cents; legacy drafts may omit the amount", () => {
+  const draft = { classRef: "模拟班", catalog: "CLEANING_SET", quantity: 1, purpose: "DAILY_OPERATION" };
+  for (const purchaseAmountCents of [0, 1234, 2147483647, null]) {
+    const data = { ...draft, purchaseAmountCents };
+    assert.deepEqual(parseSupplyDraft(data), data);
+  }
+  for (const purchaseAmountCents of [-1, 1.01, 2147483648, "100", undefined])
+    assert.equal(parseSupplyDraft({ ...draft, purchaseAmountCents }), null);
 });

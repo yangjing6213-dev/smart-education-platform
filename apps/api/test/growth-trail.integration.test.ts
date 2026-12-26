@@ -92,6 +92,8 @@ test(
       westAdmin: auth(f.admin, ["memberships:manage"], f.tenant, f.west),
       outsideAdmin: auth(outsider.admin, ["memberships:manage"], outsider.tenant, outsider.campus),
       noCare: auth(f.parent, ["binding:read"]),
+      attendanceOnly: auth(f.teacher, ["attendance:write"]),
+      libraryOnly: auth(f.teacher, ["library:read"]),
       wrongRole: auth(f.parent, ["care:write"]),
     };
     const multi = auth(f.admin, ["memberships:manage"]);
@@ -205,6 +207,17 @@ test(
         400,
       );
       assert.equal((await feed("parent")).records.length, 0);
+      await call("attendanceOnly","feed",{},403);
+      const day = new Date();
+      const record = await db.attendanceRecord.create({data:{tenantId:f.tenant,campusId:f.campus,
+        studentId:f.student,classRef,serviceDate:day,status:"ARRIVED",arrivalTime:"08:00",
+        recordedByMembershipId:f.teacherMember,updatedByMembershipId:f.teacherMember}});
+      await db.attendanceRecordRevision.create({data:{tenantId:f.tenant,campusId:f.campus,attendanceRecordId:record.id,
+        version:1,action:"ARRIVED",status:"ARRIVED",arrivalTime:"08:00",corrected:false,updatedAt:day,updatedByMembershipId:f.teacherMember}});
+      const ops = (as:string) => call<TrailFeed>(as,"feed",{inbox:"operations"});
+      assert.equal((await ops("attendanceOnly")).messages?.some(m=>m.kind==="arrival"),true);
+      assert.equal((await ops("libraryOnly")).messages?.some(m=>m.kind==="arrival"),false);
+      await call("wrongCampus","feed",{inbox:"operations"},403);
     });
     await t.test("homework reaches only the authorized class and stays out of journal feeds", async () => {
       const channel = { kind: "homework" };

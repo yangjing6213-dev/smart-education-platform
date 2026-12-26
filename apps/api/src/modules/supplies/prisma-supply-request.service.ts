@@ -17,6 +17,7 @@ export type SupplyContext = {
   actorId: string;
   capabilities: readonly string[];
   detailed?: boolean;
+  includeAmount?: boolean;
 };
 export type SupplyOperations = Pick<
   PrismaSupplyRequestService,
@@ -56,7 +57,8 @@ function adapterConflict(value: unknown): boolean {
     ["TransactionWriteConflict", "UniqueConstraintViolation"].includes(String(value.cause.kind))
   );
 }
-const view = (r: Row, detailed = true): SupplyView => ({
+const view = (r: Row, detailed = true, includeAmount = false): SupplyView => ({
+  ...(includeAmount ? { purchaseAmountCents: r.purchaseAmountCents ?? null } : {}),
   id: r.id,
   version: r.version,
   classRef: r.classRef ?? SHARED_SUPPLY_LABEL,
@@ -94,7 +96,7 @@ async function rows(
 ): Promise<Row[]> {
   return db.$queryRaw<
     Row[]
-  >`SELECT r.id,r.version,r.class_ref AS "classRef",r.catalog,r.custom_name AS "customName",r.quantity,r.purpose,r.custom_purpose AS "customPurpose",r.status,
+  >`SELECT r.id,r.version,r.class_ref AS "classRef",r.catalog,r.custom_name AS "customName",r.quantity,r.purchase_amount_cents AS "purchaseAmountCents",r.purpose,r.custom_purpose AS "customPurpose",r.status,
     r.created_by_membership_id AS "creatorId",coalesce(a.display_name,'老师') AS "authorLabel",
     CASE WHEN r.reviewed_by_membership_id IS NULL THEN NULL ELSE coalesce(b.display_name,'管理员') END AS "reviewerLabel",
     CASE WHEN r.claimed_by_membership_id IS NULL THEN NULL ELSE coalesce(d.display_name,'老师') END AS "claimerLabel",
@@ -152,7 +154,7 @@ export class PrismaSupplyRequestService {
       ? Prisma.empty
       : Prisma.sql`AND r.created_by_membership_id=${member.membershipId}::uuid AND (r.class_ref IS NULL OR r.class_ref IN (${Prisma.join(classes.length ? classes.map((x) => x.class_ref) : [""])}))`;
     return {
-      records: (await rows(this.prisma, c, filter)).map(row => view(row, c.detailed)),
+      records: (await rows(this.prisma, c, filter)).map(row => view(row, c.detailed, c.includeAmount)),
       classes: classes.map((x) => x.class_ref),
       canCreate: member.canCreate,
       canReview: member.canReview,
@@ -172,9 +174,9 @@ export class PrismaSupplyRequestService {
         if (classes.length !== 1) throw forbidden();
       }
       const id = randomUUID();
-      await db.$executeRaw`INSERT INTO supply_requests(tenant_id,campus_id,id,class_ref,catalog,custom_name,quantity,purpose,custom_purpose,created_by_membership_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${input.campusShared ? null : input.classRef},${input.catalog},${input.catalog === "CUSTOM" ? input.customName : null},${input.quantity},${input.purpose},${input.customPurpose ?? null},${member.membershipId}::uuid)`;
+      await db.$executeRaw`INSERT INTO supply_requests(tenant_id,campus_id,id,class_ref,catalog,custom_name,quantity,purchase_amount_cents,purpose,custom_purpose,created_by_membership_id) VALUES(${c.tenantId}::uuid,${c.campusId}::uuid,${id}::uuid,${input.campusShared ? null : input.classRef},${input.catalog},${input.catalog === "CUSTOM" ? input.customName : null},${input.quantity},${input.purchaseAmountCents ?? null},${input.purpose},${input.customPurpose ?? null},${member.membershipId}::uuid)`;
       await audit(db, c, member.membershipId, id, 1, "CREATED");
-      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed);
+      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed, c.includeAmount);
     });
   }
   private async existing(db: Prisma.TransactionClient, c: SupplyContext, id: string) {
@@ -206,10 +208,10 @@ export class PrismaSupplyRequestService {
       const detail = c.detailed === false && row.purpose === input.purpose
         ? row.customPurpose : input.customPurpose ?? null;
       const count =
-        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},custom_name=${input.catalog === "CUSTOM" ? input.customName : null},quantity=${input.quantity},purpose=${input.purpose},custom_purpose=${detail},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=GREATEST(updated_at,clock_timestamp()) WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
+        await db.$executeRaw`UPDATE supply_requests SET catalog=${input.catalog},custom_name=${input.catalog === "CUSTOM" ? input.customName : null},quantity=${input.quantity},purchase_amount_cents=${input.purchaseAmountCents === undefined ? row.purchaseAmountCents ?? null : input.purchaseAmountCents},purpose=${input.purpose},custom_purpose=${detail},status='DRAFT',reviewed_by_membership_id=NULL,version=version+1,updated_at=GREATEST(updated_at,clock_timestamp()) WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
       if (count !== 1) throw conflict();
       await audit(db, c, member.membershipId, id, input.version + 1, "EDITED");
-      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed);
+      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed, c.includeAmount);
     });
   }
   async command(c: SupplyContext, id: string, body: unknown): Promise<SupplyView> {
@@ -246,7 +248,7 @@ export class PrismaSupplyRequestService {
         await db.$executeRaw`UPDATE supply_requests SET status=${next},${reviewer}${claimer}version=version+1,updated_at=GREATEST(updated_at,clock_timestamp()) WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND id=${id}::uuid AND version=${input.version} AND status=${row.status}`;
       if (count !== 1) throw conflict();
       await audit(db, c, member.membershipId, id, input.version + 1, input.action);
-      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed);
+      return view((await rows(db, c, Prisma.sql`AND r.id=${id}::uuid`))[0]!, c.detailed, c.includeAmount);
     });
   }
 }

@@ -1,5 +1,5 @@
 import { resolveAuthContext } from "@student-care/auth";
-import { SUPPLY_DETAIL_FORMAT, parseSupplyDraft, parseSupplyEdit, parseSupplyCommand } from "@student-care/contracts";
+import { SUPPLY_AMOUNT_FORMAT, SUPPLY_DETAIL_FORMAT, parseSupplyDraft, parseSupplyEdit, parseSupplyCommand } from "@student-care/contracts";
 import { Body, Controller, Get, Inject, Param, Post, Req, Res } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -28,7 +28,8 @@ export class SupplyRequestController {
     };
     if (containsForgedIdentityClaim(request.query, request.headers))
       return fail(401, "UNAUTHENTICATED");
-    const detailed = request.query.format === SUPPLY_DETAIL_FORMAT;
+    const includeAmount = request.query.format === SUPPLY_AMOUNT_FORMAT;
+    const detailed = includeAmount || request.query.format === SUPPLY_DETAIL_FORMAT;
     if (
       Object.keys(request.query).length !== (detailed ? 1 : 0) ||
       request.headers["x-tenant-id"] !== undefined ||
@@ -53,7 +54,7 @@ export class SupplyRequestController {
         })),
       );
     if (scopes.length !== 1) return fail(403, "FORBIDDEN_SCOPE");
-    return { ...scopes[0]!, detailed };
+    return { ...scopes[0]!, detailed, includeAmount };
   }
   private async execute(
     request: ApiHttpRequest,
@@ -109,7 +110,7 @@ export class SupplyRequestController {
       false,
       async (c) => {
         const input = parseSupplyDraft(body);
-        if (!input || (!c.detailed && (input.campusShared || input.customPurpose)))
+        if (!input || (!c.includeAmount && input.purchaseAmountCents !== undefined) || (!c.detailed && (input.campusShared || input.customPurpose)))
           throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
         return this.service.create(c, input);
       },
@@ -125,7 +126,7 @@ export class SupplyRequestController {
   ) {
     return this.execute(r, s, false, async (c) => {
       const input = parseSupplyEdit(body);
-      if (!input || (!c.detailed && input.customPurpose)) throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
+      if (!input || (!c.includeAmount && input.purchaseAmountCents !== undefined) || (!c.detailed && input.customPurpose)) throw Object.assign(new Error(), { statusCode: 400, code: "VALIDATION_FAILED" });
       return this.service.edit(c, id, input);
     });
   }

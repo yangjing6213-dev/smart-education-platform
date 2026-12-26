@@ -140,6 +140,8 @@ test("invited library gates each method by the trusted active membership and val
     assert.equal(await request(admin, "POST", { ...create, tags: ["重复", "重复"] }), 400);
     assert.equal(await request(admin, "POST", { ...create, body: "https://outside.invalid" }), 400);
     assert.equal(await request(admin, "POST", create), 200);
+    assert.equal(await request(admin, "POST", { ...create, fileIds:[item], publicationId:item }), 200);
+    for (const fileIds of [[], [item,item], ["malformed"]]) assert.equal(await request(admin, "POST", { ...create, fileIds }), 400);
     assert.equal(
       await request(admin + "/" + item, "PATCH", {
         version: 1,
@@ -167,6 +169,7 @@ test("invited library gates each method by the trusted active membership and val
       "summary",
       "managed",
       "create",
+      "create",
       "update",
       "revoke",
     ]);
@@ -178,6 +181,7 @@ test("invited library gates each method by the trusted active membership and val
       [],
       [],
       [create],
+      [{ ...create, fileIds:[item], publicationId:item }],
       [item, { version: 1, scope: "CAMPUS", classId: null, expiresOn: create.expiresOn }],
       [item, 2],
     ]);

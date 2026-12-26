@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveWebsiteIdentity } from "../src/website-role.ts";
 
+test("operational inbox uses the feed route without changing old or class-filtered journal queries", () => {
+  const page = {inbox: "operations", offset: 50};
+  assert.deepEqual(parseTrailCommand("feed", page), {action:"feed", body:page});
+  assert.equal(parseTrailCommand("feed", {...page, kind:"homework"}), null);
+  assert.equal(parseTrailCommand("feed", {...page, classRef:"模拟班"}), null);
+  assert.equal(parseTrailCommand("feed", {...page, tenantId:"forged"}), null);
+});
+
 test("teacher and parent growth journals are offered only to the corresponding care role", () => {
   const links = (...capabilities: string[]) =>
     resolveWebsiteIdentity({

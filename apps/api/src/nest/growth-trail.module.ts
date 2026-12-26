@@ -41,7 +41,7 @@ class TrailController {
     @Inject(OPERATIONS) private readonly service: GrowthTrailOperations,
     @Inject(TRUSTED_AUTH_PROVIDER) private readonly trusted: TrustedAuthProvider,
   ) {}
-  private async context(req: ApiHttpRequest): Promise<TrailContext> {
+  private async context(req: ApiHttpRequest, operations = false): Promise<TrailContext> {
     if (
       Object.keys(req.query).length ||
       containsForgedIdentityClaim(req.query, req.headers) ||
@@ -59,14 +59,14 @@ class TrailController {
     );
     if (!auth.ok) fail(401);
     const { memberships, identity } = auth.context;
-    const role = resolveWebsiteIdentity({ ...identity, memberships })?.role;
-    if (role !== "staff" && role !== "parent" && role !== "admin") fail(403);
+    const role = operations ? "member" : resolveWebsiteIdentity({ ...identity, memberships })?.role;
+    if (role !== "member" && role !== "staff" && role !== "parent" && role !== "admin") fail(403);
     const scopes = memberships.filter(
       (m) =>
         m.status === "ACTIVE" &&
-        m.capabilities.includes(
+        (operations || m.capabilities.includes(
           role === "admin" ? "memberships:manage" : role === "staff" ? "care:write" : "care:read",
-        ),
+        )),
     );
     const selected = scopes[0];
     if (!selected || scopes.length !== 1 || selected.campus_ids.length !== 1) fail(403);
@@ -75,6 +75,7 @@ class TrailController {
       tenantId: selected.tenant_id,
       campusId: selected.campus_ids[0]!,
       role,
+      ...(operations ? {capabilities: selected.capabilities} : {}),
     };
   }
 
@@ -86,8 +87,8 @@ class TrailController {
     @Param("action") action: string,
     @Body() body: unknown,
   ) {
-    const ctx = await this.context(req);
     const parsed = parseTrailCommand(action, body);
+    const ctx = await this.context(req, parsed?.action === "feed" && parsed.body.inbox === "operations");
     if (!parsed) fail(400, "INVALID_TRAIL_INPUT");
     return { data: await this.service.execute(ctx, parsed) };
   }

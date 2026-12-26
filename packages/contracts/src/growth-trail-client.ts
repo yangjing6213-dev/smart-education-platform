@@ -2,6 +2,7 @@ import { isTrailInbox } from "./growth-trail-inbox.ts";
 import { CAMPUS_FILE_PART_BYTES } from "./campus-files.ts";
 import {
   parseTrailCommand,
+  operationMessageKinds,
   trailDayLabel,
   trailId,
   trailRecord,
@@ -62,6 +63,16 @@ export function validTrailResult<K extends TrailAction>(
   v: unknown,
 ): v is TrailResult<K> {
   if (!trailRecord(v)) return false;
+  if (action === "feed" && "messages" in v) {
+    const keys = ["role", "scope", "classes", "records", "more", "messages"];
+    return Object.keys(v).length === keys.length && keys.every(key => Object.hasOwn(v, key)) &&
+      ["parent","staff","admin"].includes(String(v.role)) && typeof v.scope === "string" && /^[a-f0-9]{32}$/u.test(v.scope) &&
+      Array.isArray(v.classes) && !v.classes.length && Array.isArray(v.records) && !v.records.length &&
+      typeof v.more === "boolean" && Array.isArray(v.messages) && v.messages.length <= 50 &&
+      v.messages.every(m => trailRecord(m) && Object.keys(m).sort().join(",") === "at,id,kind,title" &&
+        typeof m.id === "string" && /^[a-f0-9]{32}$/u.test(m.id) && operationMessageKinds.some(kind => kind === m.kind) &&
+        typeof m.title === "string" && m.title.length > 0 && m.title.length <= 100 && date(m.at));
+  }
   if (action === "feed" && "notifications" in v) return isTrailInbox(v);
   if (action === "feed")
     return (

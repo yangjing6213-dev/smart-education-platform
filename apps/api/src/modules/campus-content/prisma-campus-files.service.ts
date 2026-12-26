@@ -8,7 +8,7 @@ import {
   type parseCampusFileEdit,
   type parseCampusFileStart,
 } from "@student-care/contracts";
-import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import { resolveCampusClassAccess } from "../access/campus-class-access.js";
 import type { CampusMediaContext } from "./prisma-campus-media.service.js";
@@ -200,25 +200,58 @@ export class PrismaCampusFilesService {
     });
   }
 
-  async read(c: CampusMediaContext, folder: CampusFileFolder, id: string) {
+  private async publishedFiles(db: Db, c: CampusMediaContext, folder: CampusFileFolder, item: string, file?: string) {
+    if (!c.capabilities.includes("library:read") || !isCampusFileId(item) || (file !== undefined && !isCampusFileId(file))) return unavailable();
+    const allowed = await db.$queryRaw<{id:string}[]>`SELECT i.id FROM staff_library_items i
+      JOIN membership_campuses mc ON (mc.tenant_id,mc.campus_id)=(i.tenant_id,i.campus_id)
+      JOIN memberships m ON (m.tenant_id,m.id)=(mc.tenant_id,mc.membership_id)
+      JOIN users u ON u.id=m.user_id AND u.status='ACTIVE'
+      JOIN tenants t ON t.id=m.tenant_id AND t.status='ACTIVE'
+      JOIN campuses c ON (c.tenant_id,c.id)=(mc.tenant_id,mc.campus_id) AND c.status='ACTIVE'
+      WHERE i.tenant_id=${c.tenantId}::uuid AND i.campus_id=${c.campusId}::uuid AND i.id=${item}::uuid
+        AND i.kind=${folder === "guides" ? "GUIDE" : "RESOURCE"} AND i.status='PUBLISHED'
+        AND i.expires_on >= (now() AT TIME ZONE 'Asia/Shanghai')::date
+        AND m.user_id=${c.actorId}::uuid AND m.role='STAFF' AND m.status='ACTIVE'
+        AND (i.scope='CAMPUS' OR EXISTS (SELECT 1 FROM membership_classes a
+          LEFT JOIN campus_classes cc ON (cc.tenant_id,cc.campus_id,cc.class_ref)=(a.tenant_id,a.campus_id,a.class_ref)
+          WHERE (a.tenant_id,a.campus_id,a.membership_id,a.class_ref)=(mc.tenant_id,mc.campus_id,m.id,i.class_ref)
+            AND (cc.status IS NULL OR cc.status='ACTIVE'))) LIMIT 2`;
+    if (allowed.length !== 1) return unavailable();
+    return db.$queryRaw<{id:string; fileName:string; mime:string; sizeBytes:bigint}[]>`SELECT f.id,f.filename AS "fileName",f.mime,f.size_bytes AS "sizeBytes"
+      FROM staff_library_campus_files l JOIN campus_files f ON (f.tenant_id,f.campus_id,f.id)=(l.tenant_id,l.campus_id,l.file_id)
+      WHERE l.tenant_id=${c.tenantId}::uuid AND l.campus_id=${c.campusId}::uuid AND l.item_id=${item}::uuid
+        AND f.folder=${folder} AND f.state='READY' ${file ? Prisma.sql`AND f.id=${file}::uuid` : Prisma.empty}
+      ORDER BY f.filename,f.id LIMIT 12`;
+  }
+
+  async listPublished(c: CampusMediaContext, folder: CampusFileFolder, item: string) {
+    return readOnlyBusinessSnapshot(this.prisma, async db =>
+      (await this.publishedFiles(db, c, folder, item)).map(row => ({...row, sizeBytes:Number(row.sizeBytes)})));
+  }
+
+  async read(c: CampusMediaContext, folder: CampusFileFolder, id: string, publishedItem?: string) {
+    const canRead = async (db: Db) => {
+      if (publishedItem === undefined) return this.actor(db, c);
+      if (!(await this.publishedFiles(db, c, folder, publishedItem, id)).length) return unavailable();
+    };
     const file = await readOnlyBusinessSnapshot(this.prisma, async (db) => {
-      await this.actor(db, c);
+      await canRead(db);
       const row = await this.find(db, c, folder, id);
       if (row.state !== "READY") return unavailable();
       return project(row);
     });
-    const service = this;
+    const { prisma, crypto } = this;
     const stream = Readable.from((async function* () {
       for (let part = 0, start = 0; start < file.sizeBytes; part++, start += CAMPUS_FILE_PART_BYTES) {
-        const bytes = await readOnlyBusinessSnapshot(service.prisma, async (db) => {
-          await service.actor(db, c);
+        const bytes = await readOnlyBusinessSnapshot(prisma, async (db) => {
+          await canRead(db);
           const [chunk] = await db.$queryRaw<Chunk[]>`SELECT p.checksum,p.encrypted_payload
             FROM campus_file_parts p JOIN campus_files f
               ON (p.tenant_id,p.campus_id,p.file_id)=(f.tenant_id,f.campus_id,f.id)
             WHERE p.tenant_id=${c.tenantId}::uuid AND p.campus_id=${c.campusId}::uuid AND p.file_id=${id}::uuid
               AND f.folder=${folder} AND f.state='READY' AND p.part_number=${BigInt(part)}`;
           if (!chunk) return unavailable();
-          return service.crypto.open(chunk.encrypted_payload, { ...c, fileId: id, partNumber: part }, chunk.checksum);
+          return crypto.open(chunk.encrypted_payload, { ...c, fileId: id, partNumber: part }, chunk.checksum);
         });
         if (bytes.length !== Math.min(CAMPUS_FILE_PART_BYTES, file.sizeBytes - start))
           reject(503, "FILE_UNAVAILABLE");

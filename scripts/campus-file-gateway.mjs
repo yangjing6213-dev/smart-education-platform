@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import process from "node:process";
 import {growthPartPattern} from "./growth-trail-gateway.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -11,7 +12,7 @@ const partPath = folders + "/" + uuid + "/parts/" + index;
 const filePaths = folders + "(?:/" + uuid + "(?:/(?:finish|remove|file)|/parts/" + index + ")?)?";
 const logoLocation = "    location = /licensing/brand/logo {";
 const logoHeader = "$trial_campus_brand_logo_request";
-const fallback = /^    location \/ \{\n([\s\S]*?)^    \}$/gm;
+const fallback = /^ {4}location \/ \{\n([\s\S]*?)^ {4}\}$/gm;
 const credentialPath = "/admin/staff-credentials";
 const photoPath = credentialPath + "/" + uuid + "/photo";
 const credentialPaths = credentialPath + "(?:/" + uuid + "/photo)?";
@@ -56,7 +57,7 @@ function addMiniRoutes(config) {
   const media = 'map "$request_method:$trial_mini_shape" $trial_mini_media {';
   const legacyMedia = "map $request_method $trial_mini_media {";
   if (config.includes(legacyMedia)) {
-    config = config.replace(legacyMedia, media).replace(/^    GET "";$/m, '    "~^GET:" "";');
+    config = config.replace(legacyMedia, media).replace(/^ {4}GET "";$/m, '    "~^GET:" "";');
   }
   return insertAfter(config, media, [
     '"~^POST:' + miniPart + '$" application/octet-stream;',
@@ -122,11 +123,38 @@ function withBrandLogoRoute(config) {
     body.includes("proxy_set_header Authorization "), "Private logo upload requires the existing proxy controls.");
   const route = logoLocation + "\n" +
     body.replace("client_max_body_size 64k;", "client_max_body_size 512k;")
-      .replace(/^(        proxy_set_header Content-Type [^;]+;\n)/m, "$1" + header + "\n") +
+      .replace(/^( {8}proxy_set_header Content-Type [^;]+;\n)/m, "$1" + header + "\n") +
     "    }\n\n";
   const headerMap = "map $http_x_brand_request_id " + logoHeader + " {\n" +
     '    default "";\n    "~^' + uuid + '$" $http_x_brand_request_id;\n}\n\n';
   return headerMap + config.replace(original, () => route + original);
+}
+
+export function withDec24Routes(source, kind) {
+  const newline = source.includes("\r\n") ? "\r\n" : "\n";
+  let config = source.replaceAll("\r\n", "\n");
+  const history = "$trial_" + kind + "_dec24_leave_history";
+  if (!config.includes("map \"$request_method:$request_uri:$http_x_leave_history\" " + history)) {
+    const scoped = [...config.matchAll(fallback)];
+    assert.equal(scoped.length, 1, "Expected one authenticated fallback.");
+    const original = scoped[0][0];
+    const header = "        proxy_set_header X-Leave-History " + history + ";\n";
+    config = config.replace(original, () => original.replace("    location / {\n", "    location / {\n" + header));
+    config = 'map "$request_method:$request_uri:$http_x_leave_history" ' + history + ' {\n    default "";\n    "GET:/staff/leave-requests:approved" approved;\n}\n\n' + config;
+  }
+  if (kind === "mini") {
+    config = config.replaceAll("format=supply-v2$", "format=supply-v[23]$");
+    if (!config.includes("@published-campus-files")) {
+      const prefix = "/staff/library/(?:resources|guides)/" + uuid + "/files";
+      config = insertAfter(config, "map $request_uri $trial_mini_shape {", [
+        '"~^' + prefix + '(?:/' + uuid + '(?:\\?download=1)?)?$" @published-campus-files;',
+      ]);
+      config = insertAfter(config, 'map "$request_method:$trial_mini_shape" $trial_mini_access {', [
+        '"~^GET:@published-campus-files$" session;',
+      ]);
+    }
+  }
+  return config.replaceAll("\n", newline);
 }
 
 export function withCampusFileRoutes(source, kind) {
@@ -147,7 +175,7 @@ export function withCampusFileRoutes(source, kind) {
       "proxy_set_header X-Credential-Draft " + prefix + "_draft;",
       "proxy_set_header X-Photo-Version " + prefix + "_version;",
     ]) assert.ok(config.includes(anchor), "Partial file gateway configuration.");
-    return (kind === "web" ? withBrandLogoRoute(config) : config).replaceAll("\n", newline);
+    return withDec24Routes(kind === "web" ? withBrandLogoRoute(config) : config, kind).replaceAll("\n", newline);
   }
   assert.ok(!config.includes(prefix), "Partial file gateway configuration.");
   if (kind === "mini") config = addMiniRoutes(config);
@@ -162,7 +190,7 @@ export function withCampusFileRoutes(source, kind) {
     "        proxy_set_header X-File-Campus " + prefix + "_scope;\n" +
     "        proxy_set_header X-Credential-Draft " + prefix + "_draft;\n" +
     "        proxy_set_header X-Photo-Version " + prefix + "_version;\n";
-  const fallbackBody = body.replace(/^(        proxy_set_header Content-Type [^;]+;\n)/m, "$1" + headers);
+  const fallbackBody = body.replace(/^( {8}proxy_set_header Content-Type [^;]+;\n)/m, "$1" + headers);
   const parts = '    location ~ "^' + partPath + '$" {\n' +
     "        if (" + prefix + "_part = 0) { return 404; }\n" +
     "        if ($http_content_type != application/octet-stream) { return 415; }\n" +
@@ -174,7 +202,7 @@ export function withCampusFileRoutes(source, kind) {
     "    }\n";
   config = config.replace(fallback, () => parts + "\n" + photos + "\n    location / {\n" + fallbackBody + "    }");
   const staged = headerMaps(prefix, kind) + "\n" + config;
-  return (kind === "web" ? withBrandLogoRoute(staged) : staged).replaceAll("\n", newline);
+  return withDec24Routes(kind === "web" ? withBrandLogoRoute(staged) : staged, kind).replaceAll("\n", newline);
 }
 
 export function withPublicCredentialRoutes(source) {
@@ -192,13 +220,13 @@ export function withPublicCredentialRoutes(source) {
     return migrated.replaceAll("\n", newline);
   }
 
-  const fallback = /^(    location \^~ \/api\/admin\/ \{\n)([\s\S]*?)(^    \})/gm;
+  const fallback = /^( {4}location \^~ \/api\/admin\/ \{\n)([\s\S]*?)(^ {4}\})/gm;
   const matches = [...config.matchAll(fallback)];
   assert.equal(matches.length, 1, "Expected one public admin proxy.");
   const [, start, body, end] = matches[0];
-  assert.match(body, /^        proxy_pass http:\/\/[^\s;/]+;$/m, "The public admin proxy must retain its upstream.");
+  assert.match(body, /^ {8}proxy_pass http:\/\/[^\s;/]+;$/m, "The public admin proxy must retain its upstream.");
   assert.doesNotMatch(body, /location|client_max_body_size/, "Expected a simple public admin proxy.");
-  const nestedProxy = body.replace(/^        /gm, "            ");
+  const nestedProxy = body.replace(/^ {8}/gm, "            ");
   return config.replace(fallback, () =>
     base + "\n        client_max_body_size 10m;\n" + body + "    }\n\n" +
     start + photo + "\n            client_max_body_size 10m;\n" + nestedProxy + "        }\n" + body + end,

@@ -44,7 +44,7 @@ export type LeaveResult<T> =
 
 export interface LeaveOperations {
   listParent(context: LeaveContext): Promise<readonly LeaveRequestParentProjection[]>;
-  listStaff(context: LeaveContext): Promise<readonly LeaveRequestStaffProjection[]>;
+  listStaff(context: LeaveContext, approved?: boolean): Promise<readonly LeaveRequestStaffProjection[]>;
   create(
     context: LeaveContext,
     input: LeaveRequestCreateInput,
@@ -371,14 +371,14 @@ export class PrismaLeaveService implements LeaveOperations {
       .map(parentProjection);
   }
 
-  public async listStaff(context: LeaveContext): Promise<readonly LeaveRequestStaffProjection[]> {
+  public async listStaff(context: LeaveContext, approved = false): Promise<readonly LeaveRequestStaffProjection[]> {
     const scopes = await staffScopes(this.prisma, context);
     const where = staffWhere(scopes);
     if (where.length === 0) return [];
     const rows = await this.prisma.leaveRequest.findMany({
-      where: { status: "SUBMITTED", OR: where, requesterUserId: { notIn: scopes.map(({ access }) => access.scope.actorId) } },
+      where: { status: approved ? "CONFIRMED" : "SUBMITTED", OR: where, requesterUserId: { notIn: scopes.map(({ access }) => access.scope.actorId) } },
       include: leaveInclude,
-      orderBy: [{ startDate: "asc" }, { updatedAt: "asc" }],
+      orderBy: approved ? [{ startDate: "desc" }, { updatedAt: "desc" }, { id: "desc" }] : [{ startDate: "asc" }, { updatedAt: "asc" }],
     });
     return rows.map(staffProjection);
   }

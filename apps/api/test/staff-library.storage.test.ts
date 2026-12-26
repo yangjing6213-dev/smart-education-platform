@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PrismaCampusFilesService } from "../src/modules/campus-content/prisma-campus-files.service.js";
+import { PrivateCampusMedia } from "../src/modules/campus-content/private-media.js";
 import { PrismaStaffLibraryOperations } from "../src/modules/staff-library/prisma-staff-library.js";
 
 const url = process.env.STAFF_LIBRARY_TEST_DATABASE_URL;
@@ -65,7 +67,29 @@ test(
         tags: ["数感练习"],
         expiresOn: "2099-12-31",
       } as const;
-      const item = await library.create(owner, { ...campus, tags: [...campus.tags] });
+      const files = new PrismaCampusFilesService(db, new PrivateCampusMedia(randomBytes(32), "campus-file-v1"));
+      const fileAdmin = {...owner, capabilities:[...owner.capabilities,"memberships:manage","content:write"]};
+      const bytes = Buffer.from("模拟教学资料","utf8");
+      const upload = await files.start(fileAdmin,"resources",{name:"模拟资料.txt", sizeBytes:bytes.length});
+      await files.uploadPart(fileAdmin,"resources",upload.id,0,bytes);
+      await files.finish(fileAdmin,"resources",upload.id);
+      const draft = {...campus, tags:[...campus.tags], fileIds:[upload.id], publicationId:randomUUID()};
+      await assert.rejects(library.create(owner,{...draft,kind:"GUIDE"}),{code:"NOT_FOUND_SCOPED"});
+      const item = await library.create(owner, draft);
+      assert.deepEqual(await library.create(owner,draft), item);
+      await assert.rejects(library.create(owner,{...draft,title:"不同的模拟标题"}),{code:"CONFLICT_STATE"});
+      const guardianId = randomUUID(), guardianMembershipId = randomUUID();
+      await db.user.create({data:{id:guardianId,status:"ACTIVE"}});
+      await db.membership.create({data:{tenantId,id:guardianMembershipId,userId:guardianId,status:"ACTIVE",role:"GUARDIAN"}});
+      await db.membershipCampus.create({data:{tenantId,campusId,membershipId:guardianMembershipId}});
+      await assert.rejects(files.listPublished({...peer, actorId:guardianId},"resources",item.id),{code:"NOT_FOUND_SCOPED"});
+      const visibleFiles = await files.listPublished(peer,"resources",item.id);
+      assert.deepEqual(visibleFiles.map(row => row.fileName),["模拟资料.txt"]);
+      await assert.rejects(files.read(peer,"resources",randomUUID(),item.id),{code:"NOT_FOUND_SCOPED"});
+      const downloaded = await files.read(peer,"resources",upload.id,item.id);
+      const chunks = [];
+      for await (const chunk of downloaded.stream) chunks.push(chunk);
+      assert.deepEqual(Buffer.concat(chunks),bytes);
       assert.equal((await library.list(peer, "RESOURCE")).items.length, 1);
       const secondCampus = randomUUID();
       await db.campus.create({
@@ -131,6 +155,7 @@ test(
       assert.equal((await library.summary(owner)).expired, 1);
       await library.revoke(owner, item.id, 3);
       assert.equal((await library.summary(owner)).revoked, 1);
+      await assert.rejects(files.read(peer,"resources",upload.id,item.id),{code:"NOT_FOUND_SCOPED"});
       await assert.rejects(library.update(owner, item.id, { ...change, version: 4 }));
       await db.membership.update({
         where: { tenantId_id: { tenantId, id: membershipId } },

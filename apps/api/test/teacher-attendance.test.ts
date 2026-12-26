@@ -407,12 +407,15 @@ test(
       const defaultSchedule = (await service.read(staffA, month)) as StaffAttendanceView;
       assert.ok(defaultSchedule.days.find(row => row.date === scheduleDate)?.slots.some(slot => slot.status !== "EXEMPT"));
       await service.write(managerA, "enroll", { teacher_id: teacher, start_date: date });
-      await service.write(managerA, "exception", {
+      await assert.rejects(service.write(managerA, "exception", {
         date: "2031-06-06",
         teacher_id: null,
         slots: [],
         reason: "模拟校区休息日",
-      });
+      }), /INVALID_INPUT/);
+      // Already saved exceptions must still apply to historical attendance.
+      await db.$executeRaw`INSERT INTO teacher_attendance_exceptions(tenant_id,campus_id,teacher_id,day,slots,reason,actor_id)
+        VALUES(${tenant}::uuid,${a}::uuid,NULL,'2031-06-06','[]'::jsonb,'模拟历史休息日',${managerA.actor}::uuid)`;
       await assert.rejects(service.read({ ...staffA, actor: guardian }, month), /FORBIDDEN_SCOPE/);
       await assert.rejects(service.read({ ...restricted, campus: a }, month), /FORBIDDEN_SCOPE/);
       const pre = (await service.read(staffA, month)) as StaffAttendanceView;

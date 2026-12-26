@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { URL } from "node:url";
 
 const config = readFileSync(new URL("../docs/operations/trial-mini-api.nginx.conf", import.meta.url), "utf8");
 const uuid = "ae73791e-0134-4c60-9663-7ae76b5a2300";
@@ -19,6 +20,15 @@ function lookup(name, value) {
 function policy(method, path) {
   return lookup("$trial_mini_access", method + ":" + lookup("$trial_mini_shape", path));
 }
+
+test("only authenticated GET may fetch files explicitly published to a library item", () => {
+  const root = "/staff/library/resources/" + uuid + "/files";
+  assert.equal(policy("GET",root),"session");
+  assert.equal(policy("GET",root + "/" + uuid + "?download=1"),"session");
+  assert.equal(policy("POST",root),"");
+  assert.equal(policy("GET",root + "/" + uuid + "?download=2"),"");
+  assert.equal(policy("GET","/staff/supply-requests?format=supply-v3"),"session");
+});
 
 test("only GET with one public reference can read the campus choices", () => {
   const api = "/public/content/contact-campuses";

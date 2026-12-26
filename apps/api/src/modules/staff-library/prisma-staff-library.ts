@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
   LibraryError,
   type LibraryContext,
@@ -105,10 +105,11 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
                   AND NOT EXISTS (SELECT 1 FROM registered r WHERE r.class_ref=s.class_ref)
                 ORDER BY class_ref`
             : await tx.$queryRaw<{ class_ref: string; class_name: string }[]>`
-                SELECT class_ref, class_ref AS class_name FROM membership_classes
-                WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid
-                  AND membership_id=${membershipId}::uuid
-                ORDER BY class_ref`;
+                SELECT a.class_ref, COALESCE(cc.display_name,a.class_ref) AS class_name FROM membership_classes a
+                LEFT JOIN campus_classes cc ON (cc.tenant_id,cc.campus_id,cc.class_ref)=(a.tenant_id,a.campus_id,a.class_ref)
+                WHERE a.tenant_id=${ctx.tenantId}::uuid AND a.campus_id=${ctx.campusId}::uuid
+                  AND a.membership_id=${membershipId}::uuid AND (cc.status IS NULL OR cc.status='ACTIVE')
+                ORDER BY a.class_ref`;
           const classIds = assignments.map((row) => row.class_ref);
           return run(tx, {
             membershipId,
@@ -128,7 +129,7 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
           typeof error === "object" &&
           error !== null &&
           "code" in error &&
-          error.code === "P2034"
+          (error.code === "P2034" || error.code === "P2002")
         )
           throw new LibraryError(409, "CONFLICT_STATE");
         throw error;
@@ -208,15 +209,46 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
   create(ctx: LibraryContext, input: LibraryCreate) {
     return this.within(ctx, "library:manage", async (tx, access) => {
       assertClass(input, access);
-      return tx.staffLibraryItem.create({
+      const { fileIds = [], publicationId, ...fields } = input;
+      const folder = input.kind === "RESOURCE" ? "resources" : "guides";
+      if (fileIds.length) {
+        const available = await tx.$queryRaw<{id: string}[]>`SELECT id FROM campus_files
+          WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND folder=${folder}
+            AND state='READY' AND id IN (${Prisma.join(fileIds.map(id => Prisma.sql`${id}::uuid`))}) FOR SHARE`;
+        if (available.length !== fileIds.length) throw new LibraryError(404, "NOT_FOUND_SCOPED");
+      }
+      if (publicationId) {
+        const existing = await tx.staffLibraryItem.findUnique({
+          where: {tenantId_campusId_id: {tenantId: ctx.tenantId, campusId: ctx.campusId, id: publicationId}},
+        });
+        if (existing) {
+          const linked = await tx.$queryRaw<{id: string}[]>`SELECT file_id AS id FROM staff_library_campus_files
+            WHERE tenant_id=${ctx.tenantId}::uuid AND campus_id=${ctx.campusId}::uuid AND item_id=${publicationId}::uuid ORDER BY file_id`;
+          if (existing.status !== "PUBLISHED" || existing.version !== 1 || existing.kind !== fields.kind ||
+              existing.title !== fields.title || existing.summary !== fields.summary || existing.body !== fields.body ||
+              existing.category !== fields.category || existing.subject !== fields.subject || existing.grade !== fields.grade ||
+              existing.scope !== fields.scope || existing.classId !== fields.classId ||
+              existing.expiresOn.toISOString().slice(0,10) !== fields.expiresOn ||
+              (existing.tags.length !== fields.tags.length || existing.tags.some((tag,i) => tag !== fields.tags[i])) ||
+              linked.map(row => row.id).join() !== [...fileIds].sort().join()) throw new LibraryError(409, "CONFLICT_STATE");
+          return {id: existing.id, version: existing.version};
+        }
+      }
+      const item = await tx.staffLibraryItem.create({
         data: {
-          ...input,
+          ...fields,
+          ...(publicationId ? {id: publicationId} : {}),
           tenantId: ctx.tenantId,
           campusId: ctx.campusId,
           expiresOn: new Date(input.expiresOn + "T00:00:00Z"),
         },
         select: { id: true, version: true },
       });
+      if (fileIds.length) await tx.$executeRaw`INSERT INTO staff_library_campus_files(tenant_id,campus_id,item_id,file_id)
+        SELECT ${ctx.tenantId}::uuid,${ctx.campusId}::uuid,${item.id}::uuid,f.id FROM campus_files f
+        WHERE f.tenant_id=${ctx.tenantId}::uuid AND f.campus_id=${ctx.campusId}::uuid AND f.folder=${folder}
+          AND f.state='READY' AND f.id IN (${Prisma.join(fileIds.map(id => Prisma.sql`${id}::uuid`))})`;
+      return item;
     });
   }
   private revise(ctx: LibraryContext, id: string, version: number, input?: LibraryUpdate) {

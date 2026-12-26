@@ -20,6 +20,8 @@ import {
   parseDirectoryStudentInput,
   parseDirectoryStaffInput,
   directoryPhone,
+  isDirectoryContact,
+  type DirectoryContact,
   parseGuardianLink,
   resolveWebsiteIdentity,
   type CampusChoice,
@@ -66,7 +68,7 @@ export interface CampusDirectoryOperations {
   removeStudent?(ctx: DirectoryContext, id: string, version: number): Promise<void>;
   student(ctx: DirectoryContext, id: string, input: DirectoryStudentInput): Promise<void>;
   staff(ctx: DirectoryContext, id: string, input: DirectoryStaffInput): Promise<void>;
-  contact(ctx: DirectoryContext, phone: string, version: number): Promise<void>;
+  contact(ctx: DirectoryContext, phone: string, version: number, emergency?: DirectoryContact): Promise<void>;
 }
 function invalidDirectoryLabel(text: string) {
   return /[<>]/u.test(text) || [...text].some(character => character.charCodeAt(0) < 32);
@@ -451,14 +453,15 @@ class CampusDirectoryController {
     const c = await this.context(r, "parent");
     if (
       !directoryObject(v) ||
-      Object.keys(v).sort().join(",") !== "phone,version" ||
+      !["phone,version", "emergency_contact,phone,version"].includes(Object.keys(v).sort().join(",")) ||
+      ("emergency_contact" in v && !isDirectoryContact(v.emergency_contact)) ||
       !directoryPhone(v.phone) ||
       !v.phone ||
       !Number.isSafeInteger(v.version) ||
       Number(v.version) < 0
     )
       directoryReject(400, "INVALID_INPUT");
-    await this.run(() => this.ops.contact(c, v.phone as string, v.version as number));
+    await this.run(() => this.ops.contact(c, v.phone as string, v.version as number, v.emergency_contact as DirectoryContact | undefined));
     return { data: { saved: true } };
   }
 }

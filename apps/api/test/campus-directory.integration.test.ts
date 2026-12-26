@@ -222,7 +222,13 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
   assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.contact_order, 1);
   await store.updateProfile(parent.actorId, "虚构更新家长");
   assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.name, "虚构更新家长");
-  await ops.contact(parent, "00000000001", 1);
+  const emergency = { name: "模拟紧急联系人", phone: "00000000002" };
+  await ops.contact(parent, "00000000001", 1, emergency);
+  await ops.contact(parent, "00000000001", 1, emergency);
+  assert.deepEqual((await ops.list(parent)).guardian_contact?.emergency_contact, emergency);
+  await ops.contact(parent, "00000000001", 2);
+  assert.deepEqual((await ops.list(parent)).guardian_contact?.emergency_contact, emergency);
+  assert.ok(!JSON.stringify(await ops.list(teacher)).includes(emergency.name));
   assert.equal((await ops.list(teacher)).students[0]?.bound_guardians[0]?.phone, "00000000001");
   await denied(ops.student(parent, studentId, { ...input, version: 1 }), 403);
   const duplicateId = randomUUID();

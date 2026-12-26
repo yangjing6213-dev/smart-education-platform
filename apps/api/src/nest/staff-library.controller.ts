@@ -92,13 +92,21 @@ function createInput(body: unknown): LibraryCreate {
     "scope",
     "classId",
     "expiresOn",
+    ...(body && typeof body === "object" && "fileIds" in body ? ["fileIds"] : []),
+    ...(body && typeof body === "object" && "publicationId" in body ? ["publicationId"] : []),
   ]);
   if (data.kind !== "RESOURCE" && data.kind !== "GUIDE") invalid();
   if (!Array.isArray(data.tags) || data.tags.length > 12) invalid();
+  const files = data.fileIds;
+  if (files !== undefined && (!Array.isArray(files) || !files.length || files.length > 12 ||
+      !files.every(id => typeof id === "string" && UUID.test(id)) || new Set(files.map(id => id.toLowerCase())).size !== files.length)) invalid();
+  if (data.publicationId !== undefined && (!files || typeof data.publicationId !== "string" || !UUID.test(data.publicationId))) invalid();
   const tags = data.tags.map((tag: unknown) => text(tag, 80));
   if (new Set(tags).size !== tags.length) invalid();
   return {
     kind: data.kind,
+    ...(files ? {fileIds: files.map(id => (id as string).toLowerCase()).sort()} : {}),
+    ...(typeof data.publicationId === "string" ? {publicationId: data.publicationId.toLowerCase()} : {}),
     title: text(data.title, 120),
     summary: text(data.summary, 500),
     body: text(data.body, 8000),

@@ -32,7 +32,6 @@ import {
 import {
   effectiveRules,
   project,
-  scheduledSlots,
   slotKey,
   type Assignment,
   type Exception,
@@ -289,8 +288,10 @@ export class TeacherAttendanceService {
         await this.saveRule(tx, c, b, today);
       } else if (op === "exception" && record(b, ["action", "campus_id", "teacher_id", "month", "changes"]) && b.action === "SAVE_SCHEDULE") {
         await this.saveSchedule(tx, c, b, today);
-      } else if (op === "enroll" || op === "exception") {
-        await this.schedule(tx, c, op, b, today, now);
+      } else if (op === "exception") {
+        reject("INVALID_INPUT");
+      } else if (op === "enroll") {
+        await this.enroll(tx, c, b, today);
       } else if (op === "review") {
         if (
           !validUuid(id) ||
@@ -418,66 +419,15 @@ export class TeacherAttendanceService {
     }
   }
 
-  private async schedule(
-    tx: Tx,
-    c: TeacherAttendanceContext,
-    op: "enroll" | "exception",
-    b: unknown,
-    today: string,
-    now: Date,
-  ) {
-    if (op === "enroll") {
-      if (
-        !record(b, ["teacher_id", "start_date"]) ||
-        !validUuid(b.teacher_id) ||
-        !validDate(b.start_date) ||
-        b.start_date <= today
-      )
-        reject("INVALID_INPUT");
-    } else if (
-      !record(b, ["date", "teacher_id", "slots", "reason"]) ||
-      !validDate(b.date) ||
-      b.date < today ||
-      (b.teacher_id !== null && !validUuid(b.teacher_id)) ||
-      !Array.isArray(b.slots) ||
-      !b.slots.every(validSlot) ||
-      b.slots.length !== new Set(b.slots).size ||
-      !validText(b.reason, 300)
-    )
-      reject("INVALID_INPUT");
-    if (b.teacher_id !== null) await this.checkStaff(tx, c, String(b.teacher_id));
-    if (op === "enroll") {
-      const n =
-        await tx.$executeRaw`INSERT INTO teacher_attendance_enrollments(tenant_id,campus_id,teacher_id,start_date,actor_id)
-        VALUES(${c.tenant}::uuid,${c.campus}::uuid,${b.teacher_id}::uuid,${b.start_date}::date,${c.actor}::uuid)
-        ON CONFLICT(tenant_id,teacher_id) DO UPDATE SET start_date=excluded.start_date,campus_id=excluded.campus_id,actor_id=excluded.actor_id
-        WHERE teacher_attendance_enrollments.start_date>${today}::date`;
-      if (!n) reject("CONFLICT", 409);
-    } else {
-      const input = b as unknown as AttendanceExceptionInput;
-      const rule = (await this.campusRules(tx, c)).find(row => row.payload.effective_date <= input.date);
-      if (!rule || rule.payload.enabled === false) reject("NOT_SCHEDULED", 409);
-      validateOverride(rule.payload, input.slots);
-      if (input.date === today) {
-        // Only adjust unopened slots; a mid-day leave can still exempt the afternoon.
-        const overrides = await tx.$queryRaw<
-            Pick<Exception, "teacher_id" | "slots" | "schedule_override">[]
-          >`SELECT teacher_id,slots,schedule_override FROM teacher_attendance_exceptions
-          WHERE tenant_id=${c.tenant}::uuid AND campus_id=${c.campus}::uuid AND day=${today}::date
-          AND (teacher_id IS NULL OR teacher_id=${input.teacher_id}::uuid) ORDER BY created_at DESC,id DESC`;
-        const before = scheduledSlots(overrides, input.teacher_id, rule.payload, today);
-        if (
-          rule.payload.slots.some(
-            (s) =>
-              s.open <= businessTime(now) &&
-              before.includes(s.slot) !== input.slots.includes(s.slot),
-          )
-        )
-          reject("WINDOW_CLOSED", 409);
-      }
-      await tx.$executeRaw`INSERT INTO teacher_attendance_exceptions(tenant_id,campus_id,teacher_id,day,slots,reason,actor_id)
-        VALUES(${c.tenant}::uuid,${c.campus}::uuid,${input.teacher_id}::uuid,${input.date}::date,${JSON.stringify(input.slots)}::jsonb,${input.reason.trim()},${c.actor}::uuid)`;
-    }
+  private async enroll(tx: Tx, c: TeacherAttendanceContext, input: unknown, today: string) {
+    if (!record(input, ["teacher_id", "start_date"]) || !validUuid(input.teacher_id) ||
+        !validDate(input.start_date) || input.start_date <= today) reject("INVALID_INPUT");
+    await this.checkStaff(tx, c, input.teacher_id);
+    const saved = await tx.$executeRaw`INSERT INTO teacher_attendance_enrollments(tenant_id,campus_id,teacher_id,start_date,actor_id)
+      VALUES(${c.tenant}::uuid,${c.campus}::uuid,${input.teacher_id}::uuid,${input.start_date}::date,${c.actor}::uuid)
+      ON CONFLICT(tenant_id,teacher_id) DO UPDATE SET start_date=excluded.start_date,campus_id=excluded.campus_id,actor_id=excluded.actor_id
+      WHERE teacher_attendance_enrollments.start_date>${today}::date`;
+    if (!saved) reject("CONFLICT", 409);
   }
   private async record(
     tx: Tx,

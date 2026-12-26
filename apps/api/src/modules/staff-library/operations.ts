@@ -14,6 +14,8 @@ interface LibraryVisibility {
 }
 
 export interface LibraryCreate extends LibraryVisibility {
+  readonly fileIds?: string[];
+  readonly publicationId?: string;
   readonly kind: LibraryKind;
   readonly title: string;
   readonly summary: string;
