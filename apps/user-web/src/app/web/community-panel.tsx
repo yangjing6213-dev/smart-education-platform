@@ -9,7 +9,7 @@ import {
 const base = "/api/admin/community";
 const labels = { SUBMITTED: "待审核", APPROVED: "已通过", REJECTED: "已退回", WITHDRAWN: "已撤回" };
 class CommunityFailure extends Error {}
-const communityError=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权访问此校区或功能。":status===409?"记录版本已变化，请重新读取后核对。":"暂时无法读取或保存，请稍后重试。";
+const communityError=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权访问此校区或功能。":status===409?"记录已更新，请重新读取后核对。":"暂时无法读取或保存，请稍后重试。";
 const empty = {
   name: "",
   education: "",

@@ -261,7 +261,6 @@ export function MealsPanel() {
         <p className={styles.eyebrow}>餐食管理 · 当前负责校区</p>
         <h1 id="meals-title">餐食内容管理</h1>
         <p>维护当前校区的每日菜单。已发布的菜单需先下架，再修改内容。</p>
-        <span className={styles.syntheticBadge}></span>
       </header>
 
       <div className={styles.workspace}>
@@ -318,7 +317,6 @@ export function MealsPanel() {
                   </div>
                   {record.notes ? <p className={styles.notes}>{record.notes}</p> : null}
                   <div className={styles.rowFooter}>
-                    <span>版本 v{record.version}</span>
                     <button
                       className={styles.textButton}
                       disabled={busy || !ready}
@@ -344,7 +342,7 @@ export function MealsPanel() {
             </div>
             {selected ? (
               <span className={`${styles.status} ${styles[`status_${selected.status}`]}`}>
-                {STATUS_LABEL[selected.status]} · v{selected.version}
+                {STATUS_LABEL[selected.status]}
               </span>
             ) : null}
           </div>

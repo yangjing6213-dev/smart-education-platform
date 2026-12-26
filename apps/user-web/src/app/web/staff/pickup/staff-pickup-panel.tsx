@@ -17,6 +17,16 @@ type State = "IDLE" | "PREVIEWING" | "READY" | "CONFIRMING" | "DONE" | "ERROR";
 const TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 const noChecks: Checks = { student: false, recipient: false, authorization: false };
 
+const pickupConflicts: Record<string, string> = {
+  PICKUP_CREDENTIAL_USED: "这张接送凭证已使用，请核对离校记录。",
+  PICKUP_CREDENTIAL_EXPIRED: "这张凭证已过期，请家长重新生成接送码。",
+  PICKUP_CREDENTIAL_REPLACED: "这张凭证已更新或撤销，请家长出示当前接送码。",
+  PICKUP_NOT_ARRIVED: "还没有今天的到校记录，请先核对到校登记。",
+  PICKUP_ALREADY_DEPARTED: "今天已确认离校，请核对离校记录。",
+  PICKUP_ATTENDANCE_PENDING: "到校记录正在纠错，请待处理完成后再核验。",
+  PICKUP_ARRIVAL_TIME: "登记的到校时间还未到，请核对到校记录。",
+};
+
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -39,6 +49,8 @@ async function request(path: string, credential: string, checks?: Checks): Promi
     const code = record(payload) && record(payload.error) ? payload.error.code : undefined;
     if (response.status === 401 || response.status === 403)
       throw new Error("当前账号没有接送核验权限，请重新登录或联系机构管理员。");
+    if (response.status === 409 && typeof code === "string" && Object.hasOwn(pickupConflicts, code))
+      throw new Error(pickupConflicts[code]);
     if (response.status === 409 || code === "STATE_CONFLICT")
       throw new Error("核验未完成。请确认凭证未过期、未使用且现场信息一致，再让接送人出示有效凭证。");
     throw new Error("接送核验暂时不可用，请稍后重试。");

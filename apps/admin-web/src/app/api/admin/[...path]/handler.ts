@@ -198,7 +198,13 @@ function libraryFields(v: Record<string, unknown>) {
 }
 function libraryBody(path: readonly string[], v: Record<string, unknown>, method: string) {
   const keys = Object.keys(v);
-  if (path.length === 2) return keys.length === 11 && libraryFields(v) && libraryText(v.body, 8000);
+  if (path.length === 2) {
+    const fileIds = v.fileIds;
+    const selected = Array.isArray(fileIds) && fileIds.length > 0 && fileIds.length <= 12 &&
+      fileIds.every(id => typeof id === "string" && UUID.test(id)) && new Set(fileIds).size === fileIds.length;
+    return ((keys.length === 11 && fileIds === undefined && v.publicationId === undefined) ||
+      (selected && ((keys.length === 12 && v.publicationId === undefined) || (keys.length === 13 && typeof v.publicationId === "string" && UUID.test(v.publicationId))))) && libraryFields(v) && libraryText(v.body, 8000);
+  }
   if (!libraryVersion(v.version)) return false;
   if (method === "PATCH") return keys.length === 4 && libraryVisibility(v);
   return keys.length === 1 && path[3] === "revoke";

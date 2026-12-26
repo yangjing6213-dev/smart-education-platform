@@ -144,7 +144,6 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
         <p className="supply-review-meta">
           {row.quantity} 份 · {PURPOSE[row.purpose]} · 申请教师：{row.authorLabel}
         </p>
-        <p className="supply-review-meta">申请版本 {row.version}</p>
         {inQueue && row.status === "SUBMITTED" ? (
           <div className="supply-review-actions">
             <button
@@ -169,7 +168,7 @@ export function SupplyRequestReviewPanel({ baseUrl }: PanelProps) {
               onClick={() => void run(row, "OUT_OF_STOCK")}
               type="button"
             >
-              标记缺货
+              不通过
             </button>
           </div>
         ) : null}

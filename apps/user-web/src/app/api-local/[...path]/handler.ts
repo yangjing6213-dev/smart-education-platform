@@ -175,6 +175,8 @@ function allowed(method: string, segments: readonly string[]): boolean {
     if (segments.length === 3) return method === "GET";
     if (!UUID.test(segments[3] ?? "")) return false;
     if (segments.length === 4) return method === "GET";
+    if (segments[4] === "files") return method === "GET" && (segments.length === 5 ||
+      (segments.length === 6 && UUID.test(segments[5] ?? "")));
     return (
       segments.length === 5 &&
       segments[2] === "resources" &&
@@ -697,6 +699,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const method = request.method.toUpperCase();
   if (!allowed(method, path)) return error(404, "NOT_FOUND");
   const isLibrary = path[0] === "staff" && path[1] === "library";
+  const libraryFile = isLibrary && path[4] === "files" && path.length === 6;
   const isArrival = path[0] === "staff" && path[1] === "attendance-records";
   const isChildMonthly =
     (path[0] === "staff" && path[1] === "child-monthly-reports") ||
@@ -711,7 +714,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const requestUrl = new URL(request.url);
   if (requestUrl.hash) return error(400, "QUERY_NOT_ALLOWED");
   if (
-    requestUrl.search &&
+    requestUrl.search && !(libraryFile && requestUrl.search === "?download=1") &&
     !(
       isArrival &&
       method === "GET" &&
@@ -818,6 +821,8 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (isChildMonthly && method !== "GET" && !validChildMonthlyBody(path, body.value))
     return error(400, "INVALID_MONTHLY_INPUT");
   const headers = new Headers({ accept: "application/json" });
+  if (method === "GET" && path.join("/") === "staff/leave-requests" && request.headers.get("x-leave-history") === "approved")
+    headers.set("x-leave-history", "approved");
   if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
     request.headers.get("x-leave-intervals") === "1")
     headers.set("x-leave-intervals", "1");
@@ -829,6 +834,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   for (const [name, value] of Object.entries(websiteCampusHeaders(request.headers.get("cookie"))))
     headers.set(name, value);
   const target = new URL(`/${path.join("/")}`, upstream);
+  if (libraryFile) {
+    target.search = requestUrl.search;
+    headers.set("accept", "*/*");
+  }
   const receipts = target.pathname === "/parent/learning" && method === "GET" &&
     request.headers.get("x-contact-receipts") === "1";
   if (receipts) headers.set("x-contact-receipts", "1");
@@ -852,9 +861,23 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       headers,
       cache: "no-store",
       redirect: "error",
-      ...(isMonthly || isChildMonthly || isLibrary ? { signal: AbortSignal.timeout(8000) } : {}),
+      ...(libraryFile ? {signal:request.signal} : isMonthly || isChildMonthly || isLibrary ? { signal: AbortSignal.timeout(8000) } : {}),
       ...(body.value === undefined ? {} : { body: JSON.stringify(body.value) }),
     });
+    if (libraryFile) {
+      if (!response.ok || !response.body) return error(response.ok ? 502 : response.status, "LIBRARY_FILE_UNAVAILABLE");
+      const mime = (response.headers.get("content-type") ?? "").split(";")[0]!.toLowerCase();
+      const preview = !requestUrl.search && ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "text/plain"].includes(mime);
+      const fileHeaders = new Headers({
+        "cache-control":"private, no-store", "x-content-type-options":"nosniff",
+        "cross-origin-resource-policy":"same-origin", "content-security-policy":"sandbox; default-src 'none'; frame-ancestors 'self'",
+        "content-type":preview ? mime : "application/octet-stream",
+      });
+      const source = response.headers.get("content-disposition") || "";
+      const filename = /;\s*filename\*=UTF-8''[A-Za-z0-9.%_~!-]+/i.exec(source)?.[0] ?? "";
+      fileHeaders.set("content-disposition",(preview ? "inline" : "attachment") + filename);
+      return new Response(response.body, {headers:fileHeaders});
+    }
     const payload: unknown = await response.json().catch(() => undefined);
     if (
       response.ok &&
@@ -879,6 +902,20 @@ async function handle(request: Request, context: RouteContext): Promise<Response
     if (receipts && response.ok) {
       const data = isRecord(payload) ? parseParentLearningProjection(payload.data) : null;
       return data ? json({data}, 200, responseHeaders) : error(502, "INVALID_LEARNING_RESPONSE");
+    }
+    if (isLibrary && path[4] === "files") {
+      if (!response.ok) return error(response.status, "LIBRARY_FILE_UNAVAILABLE");
+      const rows = isRecord(payload) && isRecord(payload.data) ? payload.data.files : undefined;
+      if (!Array.isArray(rows) || rows.length > 12) return error(502, "INVALID_LIBRARY_FILES");
+      const files = [];
+      for (const row of rows) {
+        if (!isRecord(row) || typeof row.id !== "string" || !UUID.test(row.id) || !libraryText(row.fileName, 180) ||
+          typeof row.mime !== "string" || !/^[a-z]+\/[a-zA-Z0-9.+-]+$/.test(row.mime) ||
+          typeof row.sizeBytes !== "number" || !Number.isSafeInteger(row.sizeBytes) || row.sizeBytes < 1)
+          return error(502,"INVALID_LIBRARY_FILES");
+        files.push({id:row.id,fileName:row.fileName,mime:row.mime,sizeBytes:row.sizeBytes});
+      }
+      return json({data:{files}},200,responseHeaders);
     }
     if (isLibrary) {
       if (!response.ok)

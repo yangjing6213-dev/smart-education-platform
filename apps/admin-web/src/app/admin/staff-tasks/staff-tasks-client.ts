@@ -294,7 +294,7 @@ export class StaffTasksInviteClient {
       row.version !== version ||
       !row.actions.includes(permission)
     ) {
-      this.value = { ...this.value, message: "任务权限或版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "任务权限或内容已变化，请刷新后重试。" };
       return;
     }
     await this.perform(() =>
@@ -369,7 +369,7 @@ export class StaffTasksInviteClient {
         : status === 403
           ? "当前账号没有任务管理权限，记录内容已隐藏。"
           : status === 409
-            ? "任务已被更新，请重新连接后查看最新版本。"
+            ? "任务已被更新，请重新连接后查看最新内容。"
             : "暂时无法读取或保存任务，请重新连接后重试。";
     this.value = {
       ...EMPTY,

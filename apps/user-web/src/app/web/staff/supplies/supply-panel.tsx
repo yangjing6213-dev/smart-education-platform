@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
+  MAX_SUPPLY_PURCHASE_CENTS,
   SHARED_SUPPLY_LABEL,
   SUPPLY_PURPOSE_LABELS,
   SUPPLY_STATUS_LABELS,
@@ -28,6 +29,9 @@ function initialDraft(data: SupplyProjection): SupplyDraft {
     : { ...blank, campusShared: true, classRef: SHARED_SUPPLY_LABEL };
 }
 export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
+  const [amount, setAmount] = useState("");
+  const cents = /^\d+(?:\.\d{1,2})?$/.test(amount) ? Math.round(Number(amount) * 100) : NaN;
+  const validAmount = Number.isSafeInteger(cents) && cents >= 0 && cents <= MAX_SUPPLY_PURCHASE_CENTS;
   const [scope, setScope] = useState("");
   const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
@@ -88,6 +92,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
           setData(value);
           setMessage("");
           setDraft(initialDraft(value));
+          setAmount("");
         }
       })
       .catch((error) => {
@@ -112,6 +117,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       if (alive.current) {
         setData(value);
         setDraft(initialDraft(value));
+          setAmount("");
         setMessage("");
       }
     } catch (error) {
@@ -144,6 +150,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
       if (!alive.current) return;
       setData(value);
       setDraft(initialDraft(value));
+          setAmount("");
       setEditing(null);
       setChecks({});
       setSaveChecked(false);
@@ -164,7 +171,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
     event.preventDefault();
     if (!saveChecked || !data?.canCreate || !draft.classRef || busy) return;
     const input = parseSupplyDraft(draft.catalog === "CUSTOM" ? { ...draft, customName: draft.customName.trim() } : draft);
-    if (!input) return;
+    if (!input || !validAmount) return;
     void mutate(
       editing ? "/" + editing.id + "/edit" : "",
       editing
@@ -172,11 +179,12 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
             version: editing.version,
             catalog: input.catalog,
             ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
+            purchaseAmountCents: cents,
             quantity: input.quantity,
             purpose: input.purpose,
             ...(input.customPurpose && { customPurpose: input.customPurpose }),
           }
-        : input,
+        : { ...input, purchaseAmountCents: cents },
       {
         ...(editing ? { id: editing.id } : {}),
         version: editing ? editing.version + 1 : 1,
@@ -279,6 +287,10 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 }}
               />
             </label>
+            <label>采购金额（元）
+              <input name="purchaseAmount" type="number" inputMode="decimal" min="0" max={MAX_SUPPLY_PURCHASE_CENTS / 100} step="0.01" required value={amount}
+                onChange={e => { setAmount(e.currentTarget.value); setSaveChecked(false); }} />
+            </label>
             <SupplyChoices key={scope + "-purpose"} kind="purpose" scope={scope} disabled={busy}
               value={draft.purpose} selectedName={draft.customPurpose ?? ""}
               onChange={(purpose, name) => {
@@ -304,6 +316,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
               disabled={
                 busy ||
                 !saveChecked ||
+                !validAmount ||
                 !draft.classRef ||
                 !Number.isSafeInteger(draft.quantity) ||
                 draft.quantity < 1 ||
@@ -320,6 +333,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                 onClick={() => {
                   setEditing(null);
                   setDraft(initialDraft(data));
+                  setAmount("");
                   setSaveChecked(false);
                 }}
               >
@@ -359,7 +373,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                   {row.classRef === SHARED_SUPPLY_LABEL && !row.campusShared ? row.classRef + "（班级）" : row.classRef} · {row.quantity} 份 · {row.customPurpose ? row.customPurpose + "（" + SUPPLY_PURPOSE_LABELS[row.purpose] + "）" : SUPPLY_PURPOSE_LABELS[row.purpose]}
                 </p>
                 <p>
-                  申请老师：{row.authorLabel} · 版本 {row.version}
+                  申请老师：{row.authorLabel}{typeof row.purchaseAmountCents === "number" && <> · 采购金额：¥{(row.purchaseAmountCents / 100).toFixed(2)}</>}
                 </p>
                 {row.reviewerLabel ? <p>审核人：{row.reviewerLabel}</p> : null}
                 {row.claimerLabel ? <p>领取人：{row.claimerLabel}</p> : null}
@@ -370,6 +384,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
                     onClick={() => {
                       setEditing(row);
                       const item = row.catalog === "CUSTOM" ? { catalog: row.catalog, customName: row.customName } : { catalog: row.catalog };
+                      setAmount(typeof row.purchaseAmountCents === "number" ? (row.purchaseAmountCents / 100).toFixed(2) : "");
                       setDraft({
                         classRef: row.classRef,
                         ...(row.campusShared && { campusShared: true }),

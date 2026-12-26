@@ -194,7 +194,7 @@ export class MonthlyFeedbackClient {
     });
     if (!response.ok)
       throw new Error(
-        response.status === 409 ? "反馈版本已变化，请刷新后重试。" : "本机月度反馈服务暂不可用。",
+        response.status === 409 ? "反馈已变化，请刷新后重试。" : "本机月度反馈服务暂不可用。",
       );
     return response.json();
   }

@@ -287,7 +287,7 @@ export class NoticeInviteClient {
 
     const notice = this.value.notices.find((candidate) => candidate.id === id);
     if (!notice || notice.version !== version || notice.status !== expectedStatus) {
-      this.value = { ...this.value, message: "通知状态或版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "通知状态已变化，请刷新后重试。" };
       return;
     }
 

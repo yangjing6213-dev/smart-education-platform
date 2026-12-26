@@ -232,7 +232,7 @@ export function PickupReviewPanel({ baseUrl }: PanelProps) {
                       <span>{STATUS[row.status]}</span>
                     </div>
                     <p>
-                      {row.date} · {CATEGORY[row.category]} · 记录版本 {row.version}
+                      {row.date} · {CATEGORY[row.category]}
                     </p>
                     {row.outcome ? <p>处理记录：{OUTCOME[row.outcome]}</p> : null}
                     <p className="pickup-review-footnote">

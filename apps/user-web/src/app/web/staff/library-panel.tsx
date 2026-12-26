@@ -20,14 +20,8 @@ type Item = {
   version: number;
 };
 type View = "全部" | "我的收藏" | "最近使用";
-const filters = [
-  ["category", "类型"],
-  ["grade", "年级"],
-  ["subject", "学科"],
-  ["tag", "标签"],
-] as const;
-const emptyFilters = { category: "", grade: "", subject: "", tag: "" };
-const libraryTitles = { resources: "教学资源", guides: "新老师指南" };
+type PublishedFile = { id: string; fileName: string; mime: string; sizeBytes: number };
+const libraryTitles = { resources: "校区资源", guides: "教师培训指南" };
 
 async function request<T>(
   path: string,
@@ -56,9 +50,8 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
   const title = libraryTitles[collection];
   const endpoint = "/api-local/staff/library/" + collection;
   const [items, setItems] = useState<Item[]>([]);
-  const [detail, setDetail] = useState<(Item & { body: string;attachments?:CampusLibraryAttachment[];attachmentError?:string }) | null>(null);
+  const [detail, setDetail] = useState<(Item & { body: string; files?: PublishedFile[];attachments?:CampusLibraryAttachment[];attachmentError?:string }) | null>(null);
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState(emptyFilters);
   const [view, setView] = useState<View>("全部");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -83,7 +76,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       setLoginNeeded(status === 401);
       setError(
         status === 401
-          ? "请使用受邀老师账号登录。"
+          ? "请登录老师账号。"
           : status === 403
             ? "该账号没有查看权限。"
             : status === 409
@@ -117,7 +110,14 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
   function openItem(item: Item) {
     void run(async (signal) => {
       const selectedItem = await request<Item & { body: string }>(endpoint + "/" + item.id, signal);
+      let files: PublishedFile[] = [];
       let attachments:CampusLibraryAttachment[]=[],attachmentError="";
+      try {
+        files = (await request<{files: PublishedFile[]}>(endpoint + "/" + item.id + "/files", signal)).files;
+      } catch (cause) {
+        if (cause instanceof Error && "status" in cause && (cause.status === 401 || cause.status === 403)) throw cause;
+        attachmentError = "已发布文件暂时无法读取，请重试。";
+      }
       try {
         const result=await request<unknown>("/api-local/staff/content/library/"+item.id+"/attachments",signal),parsed=parseCampusLibraryAttachments(result);
         if(!parsed)throw new Error();
@@ -127,7 +127,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
         if(status===401||status===403)throw cause;
         attachmentError="附件暂时无法读取，请刷新资料后重试。";
       }
-      if (!signal.aborted) setDetail({...selectedItem,attachments,attachmentError});
+      if (!signal.aborted) setDetail({...selectedItem,files,attachments,attachmentError});
     });
   }
   function save(item: Item, action: "favorite" | "use") {
@@ -144,18 +144,10 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
     });
   }
   const keyword = search.trim().toLocaleLowerCase();
-  const availableFilters = resources
-    ? filters
-    : filters.filter(([field]) => field === "category" || field === "tag");
   const visible = items.filter(
     (item) =>
       (view !== "我的收藏" || item.favorite) &&
       (view !== "最近使用" || item.lastUsedAt) &&
-      availableFilters.every(
-        ([field]) =>
-          !selected[field] ||
-          (field === "tag" ? item.tags.includes(selected.tag) : item[field] === selected[field]),
-      ) &&
       (!keyword ||
         [item.title, item.summary, item.category, item.grade, item.subject, ...item.tags]
           .join(" ")
@@ -208,44 +200,14 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                   placeholder={resources ? "输入资源名称或关键词" : "输入指南名称或关键词"}
                 />
               </label>
-              {availableFilters.map(([field, label]) => {
-                const options = Array.from(
-                  new Set(
-                    items
-                      .flatMap((item) => (field === "tag" ? item.tags : [item[field]]))
-                      .filter(Boolean),
-                  ),
-                ).sort();
-                return (
-                  <label key={field}>
-                    {label}
-                    <select
-                      disabled={busy}
-                      value={selected[field]}
-                      onChange={(e) => {
-                        setSelected({ ...selected, [field]: e.target.value });
-                        setDetail(null);
-                      }}
-                    >
-                      <option value="">全部{label}</option>
-                      {options.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                );
-              })}
             </div>
-            {(search || Object.values(selected).some(Boolean)) && (
+            {search && (
               <button
                 type="button"
                 disabled={busy}
                 className={shared.secondaryButton}
                 onClick={() => {
                   setSearch("");
-                  setSelected(emptyFilters);
                   setDetail(null);
                 }}
               >
@@ -280,6 +242,14 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
               <article className={shared.itemCard}>
                 <h2>{detail.title}</h2>
                 <p style={{ whiteSpace: "pre-wrap" }}>{detail.body}</p>
+                {!!detail.files?.length && <section aria-label="已发布文件"><h3>已发布文件</h3>
+                  <ul>{detail.files.map(file => {
+                    const path = endpoint + "/" + detail.id + "/files/" + file.id;
+                    return <li key={file.id}><strong>{file.fileName}</strong><div className={layout.actions}>
+                      <a href={path} target="_blank" rel="noopener noreferrer">在线查看</a>
+                      <a href={path + "?download=1"} download={file.fileName}>下载文件</a>
+                    </div></li>;
+                  })}</ul></section>}
                 {detail.attachmentError?<p role="status">{detail.attachmentError}</p>:null}
                 {detail.attachments?.length?<section aria-label="资料附件"><h3>附件</h3><ul>{detail.attachments.map(file=><li key={file.id}><a download href={"/api-local/staff/content/library/"+detail.id+"/media/"+file.id}>{file.title}（{(file.sizeBytes/1024).toFixed(1)}KB）</a></li>)}</ul></section>:null}
                 <nav className="website-breadcrumb" aria-label="资料位置">

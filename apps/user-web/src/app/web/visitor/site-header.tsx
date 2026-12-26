@@ -45,13 +45,11 @@ const visitorLinks: readonly {
 const parentLinks: typeof visitorLinks = [
   { href: "/web/parent/home", label: "家长首页" },
   { href: "/web/parent/growth-trail", label: "今日成长轨迹" },
-  { href: "/web/parent/homework", label: "课后作业" },
-  { href: "/web/parent/learning", label: "学习摘要" },
-  { href: "/web/parent/binding", label: "关系绑定" },
-  { href: "/web/parent/fees", label: "费用资料" },
-  { href: "/web/parent/monthly", label: "月度反馈" },
   { href: "/web/parent/pickup", label: "接送安排" },
   { href: "/web/parent/leave", label: "请假申请" },
+  { href: "/web/parent/monthly", label: "月度反馈" },
+  { href: "/web/parent/binding", label: "关系绑定" },
+  { href: "/web/parent/fees", label: "学园缴费" },
   { href: "/web/account", label: "我的账号" },
 ];
 

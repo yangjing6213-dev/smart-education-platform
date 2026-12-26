@@ -7,6 +7,7 @@ import { teacherLeaveComponents } from "../../../../../packages/brand-assets/tea
 import { projectIdentity } from "../../local-synthetic/invite-session";
 import { InviteStaffTaskClient, type InviteStaffTaskSnapshot } from "../../local-synthetic/invite-staff-task-client";
 import { ParentNoticesPanel } from "./parent/home/parent-notices-panel";
+import { OperationMessages } from "./operation-messages";
 import { TrailMessages } from "./growth-trail/trail-messages";
 
 const { TeacherLeaveMessages } = teacherLeaveComponents(React);
@@ -15,7 +16,7 @@ function RoleMessages({ role }: { role: "staff" | "parent" }) {
   return (
     <>
       <TrailMessages key={role} role={role} />
-      {role === "staff" ? <><TeacherLeaveMessages /><TaskMessages /></> : <ParentNoticesPanel inInbox />}
+      {role === "staff" ? <><OperationMessages role="staff" /><TeacherLeaveMessages /><TaskMessages /></> : <ParentNoticesPanel inInbox />}
     </>
   );
 }
@@ -82,15 +83,15 @@ function AccountMessages() {
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
   }, []);
   if (!role) return <p role="status">正在读取账号消息…</p>;
-  if (role === "guest") return <p><a href="/web/login">请登录后查看站内信息。</a></p>;
-  if (role === "error") return <p role="alert">暂时无法读取站内信息，请稍后重新打开。</p>;
-  if (role === "admin") return <p><a href="/admin/workbench">进入机构管理工作台查看站内信息</a></p>;
+  if (role === "guest") return <p><a href="/web/login">请登录后查看站内消息。</a></p>;
+  if (role === "error") return <p role="alert">暂时无法读取站内消息，请稍后重新打开。</p>;
+  if (role === "admin") return <p><a href="/admin/workbench">进入机构管理工作台查看站内消息</a></p>;
   return <RoleMessages role={role} />;
 }
 
 export function UserInboxMessages() {
   const pathname = usePathname();
-  if (!pathname) return <p role="status">正在打开站内信息…</p>;
+  if (!pathname) return <p role="status">正在打开站内消息…</p>;
   if (pathname.startsWith("/web/staff/")) return <RoleMessages role="staff" />;
   if (pathname.startsWith("/web/parent/")) return <RoleMessages role="parent" />;
   return <AccountMessages />;

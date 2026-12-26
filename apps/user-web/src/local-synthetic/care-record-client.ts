@@ -445,7 +445,7 @@ export class CareRecordClient {
     if (this.value.profile !== "parent-alpha" || !this.handle) return;
     const record = this.value.parentRecords.find((row) => row.id === id);
     if (!record || record.version !== version) {
-      this.value = { ...this.value, message: "成长记录版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "成长记录已变化，请刷新后重试。" };
       return;
     }
     await this.mutate(
@@ -554,7 +554,7 @@ export class CareRecordClient {
       parentRecords: [],
       message:
         code === "STATE_CONFLICT"
-          ? "成长记录版本已变化，请刷新后重试。"
+          ? "成长记录已变化，请刷新后重试。"
           : code === "UNAVAILABLE"
             ? "成长记录不在当前模拟身份的授权范围内，页面不会显示其他资料。"
             : "本机共享服务未能完成操作，请确认服务已启动后刷新。",

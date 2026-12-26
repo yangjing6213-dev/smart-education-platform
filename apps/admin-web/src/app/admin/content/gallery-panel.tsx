@@ -5,7 +5,7 @@ import type {CampusMediaRow} from "../../../../../../packages/contracts/src/camp
 import {DEFAULT_CAMPUS_PHOTOS} from "../../../../../../packages/brand-assets/campus-dynamics";
 import styles from "./content-panel.module.css";
 const defaults:CampusGalleryPhoto[]=DEFAULT_CAMPUS_PHOTOS.map(([path,alt])=>({source:"preset",id:path.split("/").at(-1)!.replace(".webp",""),alt}));
-const errorText=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权管理所选校区的首页动态。":status===409?"动态版本或素材已变化，请重新读取后核对。":status===400?"请核对照片及标题。":"首页动态暂时无法读取，请检查网络后重试。";
+const errorText=(status:number)=>status===401?"登录已失效，请重新登录。":status===403?"当前账号无权管理所选校区的首页动态。":status===409?"动态或素材已变化，请重新读取后核对。":status===400?"请核对照片及标题。":"首页动态暂时无法读取，请检查网络后重试。";
 class GalleryFailure extends Error {}
 export function GalleryPanel({media}:{media:readonly CampusMediaRow[]}){
   const [row,setRow]=useState<CampusGalleryRow|null>(null),[photos,setPhotos]=useState<CampusGalleryPhoto[]>([]),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[message,setMessage]=useState(""),[confirmed,setConfirmed]=useState(false);

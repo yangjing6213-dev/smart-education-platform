@@ -1,5 +1,6 @@
 "use client";
 
+import { OperationMessages } from "../../operation-messages";
 import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -77,10 +78,11 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
       <div className={styles.sectionHeading}>
         <h2 id={sectionId + "-title"}>
           <TongxinIcon name="bell" size={21} />
-          通知与确认
+          学园消息
         </h2>
-        <p>仅显示当前关系范围内已发布的通知，阅读与确认知悉分开记录。</p>
+
       </div>
+      <OperationMessages role="parent" />
       <div className={styles.toolbar}>
         <p className={styles.status} role="status" aria-live="polite">
           {snapshot.message}

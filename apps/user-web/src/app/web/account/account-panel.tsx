@@ -5,6 +5,7 @@ import { useActiveOrganization } from "../../organization/context-panel";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./account-panel.module.css";
 import { SiteBreadcrumb } from "../visitor/site-header";
+import { ParentContactSettings } from "../directory-panel";
 import {CampusSelector} from "../campus-selector";
 import {useWebsiteIdentity} from "../website-session-context";
 
@@ -282,6 +283,11 @@ export function AccountPanel() {
                 <BoundChildren key={account.actor_id + ":" + organization?.id} />}
             </dl>
           </section>
+
+          {identity?.role === "parent" && account.account_status === "ACTIVE" &&
+            <p><a href="/web/usage-guide">使用指导</a></p>}
+          {identity?.role === "parent" && account.account_status === "ACTIVE" && identity.campusDirectory &&
+            <ParentContactSettings key={account.actor_id + ":" + organization?.id} />}
 
           <section className={styles.card} aria-labelledby="account-name-heading">
             <h2 id="account-name-heading">展示姓名</h2>

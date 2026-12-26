@@ -309,10 +309,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
                     <dt>责任岗位</dt>
                     <dd>{STAFF_CREDENTIAL_ROLE_LABELS[row.responsibleRole]}</dd>
                   </div>
-                  <div>
-                    <dt>记录版本</dt>
-                    <dd>{row.version}</dd>
-                  </div>
+
                 </dl>
                 <details className={styles.history} data-credential-history>
                   <summary>更新记录（{row.history.length}）</summary>
@@ -320,7 +317,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
                     <ul>
                       {row.history.map((event) => (
                         <li key={`${event.version}-${event.updatedAt}`}>
-                          {event.updatedAt.slice(0, 10)} · 版本 {event.version}
+                          {event.updatedAt.slice(0, 10)}
                         </li>
                       ))}
                     </ul>

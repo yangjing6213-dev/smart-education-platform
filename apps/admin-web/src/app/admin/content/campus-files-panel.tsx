@@ -24,6 +24,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
   const fileCampus = useRef<string | null>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const base = "/api/admin/content/files/" + folder;
+  const publisherLabel = folder === "resources" ? "校区资源发布" : "培训指南发布";
 
   async function request(signal: AbortSignal, path = "", method = "GET", value?: unknown) {
     const part = value instanceof Blob;
@@ -183,13 +184,13 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
             aria-controls="staff-publications"
             onClick={() => setPublishing(!publishing)}
           >
-            {publishing ? "收起发布区" : "发布给老师"}
+            {publishing ? "收起发布区" : publisherLabel}
           </button>
         </div>
       </header>
       <div id="staff-publications" hidden={!publishing}>
         {publishing !== null && (
-          <StaffLibraryPanel key={folder} kind={folder === "resources" ? "RESOURCE" : "GUIDE"} />
+          <StaffLibraryPanel key={folder + ":" + fileCampus.current} files={files ?? []} kind={folder === "resources" ? "RESOURCE" : "GUIDE"} />
         )}
       </div>
       <div className={styles.upload} role="group" aria-label="上传文件">

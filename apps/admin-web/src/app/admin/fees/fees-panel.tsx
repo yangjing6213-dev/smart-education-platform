@@ -281,7 +281,7 @@ export function FeesPanel() {
                     <div>
                       <h3>{document.title}</h3>
                       <p>{document.studentLabel} · {document.period} · {STATUS[document.status] ?? "状态未知"}</p>
-                      <p>{document.amountMinor === null ? "未单列金额" : `¥${(document.amountMinor / 100).toFixed(2)}`} · 版本 {document.version}</p>
+                      <p>{document.amountMinor === null ? "未单列金额" : `¥${(document.amountMinor / 100).toFixed(2)}`}</p>
                       {confirmed.has(document.id) ? <p className={styles.confirmed}>
                         家长已确认，待机构核对 · <time dateTime={confirmed.get(document.id)}>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Shanghai" }).format(new Date(confirmed.get(document.id)!))}</time>
                       </p> : null}

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import type { CampusFile } from "../../../../../packages/contracts/src/campus-files";
 import styles from "./resources/resources-panel.module.css";
 type Kind = "RESOURCE" | "GUIDE";
 type Managed = {
@@ -41,7 +42,7 @@ function failure(error: unknown) {
     case 403:
       return "当前账号没有此校区的资料权限。";
     case 409:
-      return "资料已被更新，请刷新后核对最新版本。";
+      return "资料已被更新，请刷新后核对最新内容。";
     case 400:
       return "请检查资料内容、班级和到期日期。";
     default:
@@ -86,8 +87,8 @@ function ScopeFields({ catalog, row }: { catalog: Catalog; row?: Managed }) {
     </>
   );
 }
-export function StaffLibraryPanel({ kind }: { kind: Kind }) {
-  const label = kind === "GUIDE" ? "新老师指南" : "教学资源";
+export function StaffLibraryPanel({ kind, files }: { kind: Kind; files: CampusFile[] }) {
+  const label = kind === "GUIDE" ? "培训指南发布" : "校区资源发布";
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("正在读取资料…");
@@ -95,6 +96,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
   const [busy, setBusy] = useState(false);
   const [confirmId, setConfirmId] = useState("");
   const pending = useRef(false);
+  const publication = useRef<{ id: string; content: string } | null>(null);
   const [retry, setRetry] = useState(0);
   const [formRevision, setFormRevision] = useState(0);
   const read = useCallback(async (signal?: AbortSignal) => {
@@ -154,7 +156,12 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
       setMessage("请选择当前校区的班级。");
       return;
     }
+    const fileIds = data.getAll("fileId").map(String);
     if (!row) {
+      if (!fileIds.length || fileIds.length > 12 || fileIds.some(id => !files.some(file => file.id === id))) {
+        setMessage("请选择 1 至 12 个已上传文件。");
+        return;
+      }
       if (["title", "summary", "body", "category"].some((field) => !value(field))) {
         setMessage("请填写标题、摘要、正文和分类。");
         return;
@@ -169,6 +176,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
       : {
           ...visibility,
           kind,
+          fileIds,
           title: value("title"),
           summary: value("summary"),
           body: value("body"),
@@ -180,12 +188,18 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
             .map((x) => x.trim())
             .filter(Boolean),
         };
+    let publicationId: string | undefined;
+    if (!row) {
+      const content = JSON.stringify(entry);
+      if (publication.current?.content !== content) publication.current = { id: crypto.randomUUID(), content };
+      publicationId = publication.current.id;
+    }
     await change(
       row ? "items/" + row.id : "items",
       row ? "PATCH" : "POST",
-      entry,
+      publicationId ? { ...entry, publicationId } : entry,
       row ? "范围和有效期已保存。" : "资料已发布。",
-      row ? undefined : () => setFormRevision((value) => value + 1),
+      row ? undefined : () => { publication.current = null; setFormRevision(value => value + 1); },
     );
   }
   async function change(
@@ -258,6 +272,12 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
         <>
           <div className={styles.card}>
             <form key={formRevision} onSubmit={(e) => void save(e)} className={styles.form}>
+              <fieldset disabled={busy}>
+                <legend>选择要发布的文件</legend>
+                {files.length ? files.map(file => <label key={file.id}>
+                  <input type="checkbox" name="fileId" value={file.id} /> {file.title}{file.title !== file.name ? " · " + file.name : ""}
+                </label>) : <p>请先上传本校区的文件。</p>}
+              </fieldset>
               <label className={styles.field}>
                 标题
                 <input name="title" required maxLength={120} />
@@ -291,8 +311,8 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                 </>
               )}
               <ScopeFields catalog={catalog} />
-              <button disabled={busy} className={styles.primaryButton}>
-                确认发布给老师
+              <button disabled={busy || files.length === 0} className={styles.primaryButton}>
+                {label}
               </button>
             </form>
           </div>
@@ -303,7 +323,7 @@ export function StaffLibraryPanel({ kind }: { kind: Kind }) {
                 <h2>{row.title}</h2>
                 <p>{row.summary}</p>
                 <p>
-                  {row.status === "REVOKED" ? "已撤回" : row.expiresOn < today ? "已到期" : "已发布"} · 第 {row.version} 版 · 到期{" "}
+                  {row.status === "REVOKED" ? "已撤回" : row.expiresOn < today ? "已到期" : "已发布"} · 到期{" "}
                   {row.expiresOn}
                 </p>
                 {row.status === "PUBLISHED" && (

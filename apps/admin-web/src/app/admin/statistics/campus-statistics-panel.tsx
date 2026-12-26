@@ -211,11 +211,11 @@ export function CampusStatisticsPanel() {
                       {STATISTICS_KIND_LABELS[group.kind]} · {states[group.status]}
                     </p>
                     <details>
-                      <summary>核对来源编号与版本</summary>
+                      <summary>核对来源编号</summary>
                       <ul className={styles.sourceList}>
                         {group.sources.map((source) => (
                           <li key={source.id} data-statistics-source={source.id}>
-                            来源编号 {source.id} · 第 {source.version} 版
+                            来源编号 {source.id}
                           </li>
                         ))}
                       </ul>

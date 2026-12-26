@@ -39,6 +39,64 @@ export async function callDirectory(base: string, path = "", body?: unknown, dra
   draft?.received?.(r.headers.get("x-directory-draft") ?? "");
   return typeof v === "object" && v !== null && "data" in v ? v.data : undefined;
 }
+export function ParentContactSettings() {
+  const base = "/api-local/parent/directory";
+  const [contact, setContact] = useState<DirectoryPayload["guardian_contact"]>();
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+  const saving = useRef(false);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    void callDirectory(base).then(value => {
+      const result = parseDirectoryPayload(value);
+      if (!result?.guardian_contact) throw new Error("暂无可编辑的联系方式。");
+      if (active) setContact(result.guardian_contact);
+    }).catch(error => {
+      if (active) {
+        setContact(undefined);
+        setMessage(error instanceof Error ? error.message : "联系方式读取失败，请重试。");
+      }
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [retry]);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!contact || loading || saving.current) return;
+    const form = new FormData(event.currentTarget);
+    const field = (key: string) => String(form.get(key) ?? "").trim();
+    const emergency_contact = { name: field("emergency_name"), phone: field("emergency_phone") };
+    if (Boolean(emergency_contact.name) !== Boolean(emergency_contact.phone)) {
+      setMessage("请同时填写紧急联系人和电话，或同时留空。");
+      return;
+    }
+    saving.current = true;
+    setLoading(true);
+    try {
+      await callDirectory(base, "/contact", { phone: field("phone"), emergency_contact, version: contact.version });
+      setMessage("联系方式已保存。");
+      setRetry(n => n + 1);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "保存失败，请重试。");
+      setLoading(false);
+    } finally { saving.current = false; }
+  }
+  return <section className="directory-panel" aria-label="我的联系电话">
+    <h2>我的联系电话</h2>
+    {message && <p role="status">{message}</p>}
+    {contact ? <form className="directory-form" key={contact.version} onSubmit={submit}>
+      <fieldset disabled={loading} className="directory-form">
+        <label>联系电话<input type="tel" name="phone" required maxLength={30} defaultValue={contact.phone} /></label>
+        <label>紧急联系人<input name="emergency_name" maxLength={80} defaultValue={contact.emergency_contact?.name ?? ""} /></label>
+        <label>紧急联系电话<input type="tel" name="emergency_phone" maxLength={30} defaultValue={contact.emergency_contact?.phone ?? ""} /></label>
+        <button type="submit">保存联系方式</button>
+      </fieldset>
+    </form> : loading && <p role="status">正在读取联系方式…</p>}
+    {message && !loading && <button type="button" onClick={() => { setMessage(""); setRetry(n => n + 1); }}>重新读取联系方式</button>}
+  </section>;
+}
+
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
   const saving = useRef(false);
   const version = useRef(0);
@@ -432,35 +490,6 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                     </p>
                   )}
                 </section>
-              ) : null}
-              {role === "parent" && data.guardian_contact ? (
-                <form
-                  className="directory-person directory-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void save("/contact", {
-                      phone: String(new FormData(e.currentTarget).get("phone") ?? "").trim(),
-                      version: data.guardian_contact!.version,
-                    });
-                  }}
-                >
-                  <h2>我的联系电话</h2>
-                  <p>修改后将同步到已绑定孩子的班级名单。</p>
-                  <label>
-                    联系电话
-                    <input
-                      name="phone"
-                      type="tel"
-                      defaultValue={data.guardian_contact.phone}
-                      required
-                      maxLength={30}
-                      disabled={busy}
-                    />
-                  </label>
-                  <button type="submit" disabled={busy}>
-                    保存联系电话
-                  </button>
-                </form>
               ) : null}
             </>
           ) : (

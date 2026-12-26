@@ -42,35 +42,33 @@ export function WelcomeFilm() {
     const video = videoRef.current;
     if (!video) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    let inView = false;
+    let inView = true;
     let active = true;
     function sync() {
       if (!active || !video) return;
       const allowed = manualChoice.current === "play" ||
-        (manualChoice.current !== "pause" && !motion.matches && !connection?.saveData &&
-          !["slow-2g","2g","3g"].includes(connection?.effectiveType ?? ""));
+        (manualChoice.current !== "pause" && !motion.matches);
       if (!inView || document.hidden || !allowed) {
         video.pause();
         return;
       }
-      if (!video.hasAttribute("src")) video.src = filmUrl;
       void video.play().catch(() => { /* The user can start it with the playback button. */ });
     }
     function motionChanged() {
       manualChoice.current = null;
       sync();
     }
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
       inView = !!entry && entry.isIntersecting && entry.intersectionRatio >= 0.2;
       sync();
     }, { threshold: [0, 0.2] });
-    observer.observe(video);
+    observer?.observe(video);
+    sync();
     motion.addEventListener("change", motionChanged);
     document.addEventListener("visibilitychange", sync);
     return () => {
       active = false;
-      observer.disconnect();
+      observer?.disconnect();
       motion.removeEventListener("change", motionChanged);
       document.removeEventListener("visibilitychange", sync);
       video.pause();
@@ -82,7 +80,6 @@ export function WelcomeFilm() {
     if (!video) return;
     if (video.paused) {
       manualChoice.current = "play";
-      if (!video.hasAttribute("src")) video.src = filmUrl;
       void video.play().catch(() => setPlaying(false));
     } else {
       manualChoice.current = "pause";
@@ -92,7 +89,7 @@ export function WelcomeFilm() {
 
   return (
     <main id="main-content" className={styles.film} aria-labelledby="welcome-title">
-      <video ref={videoRef} muted loop playsInline preload="none" poster="/assets/field-poster.jpg"
+      <video ref={videoRef} src={filmUrl} autoPlay muted loop playsInline preload="metadata" poster="/assets/field-poster.jpg"
         aria-hidden="true" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onError={() => { setFailed(true); setPlaying(false); }} />
       <div className={styles.brand}>

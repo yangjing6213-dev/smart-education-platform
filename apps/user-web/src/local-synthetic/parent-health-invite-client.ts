@@ -268,7 +268,7 @@ export class ParentHealthInviteClient {
       );
       const updated = parseRecord(responseData(payload));
       if (updated.id !== id || updated.version !== version)
-        throw new Error("健康摘要版本已变化，请刷新后重试。");
+        throw new Error("健康摘要已变化，请刷新后重试。");
       this.value = {
         status: "READY",
         records: this.value.records.map((row) =>

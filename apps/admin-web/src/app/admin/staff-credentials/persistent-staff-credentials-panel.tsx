@@ -161,7 +161,7 @@ export function PersistentStaffCredentialsPanel() {
       setMessage("请填写有效日期，到期日期不能早于签发日期。");
       return;
     }
-    if (window.confirm("确认保存修改并保留原版本？")) void run("/" + row.id + "/edit", input);
+    if (window.confirm("确认保存修改并保留修改记录？")) void run("/" + row.id + "/edit", input);
   }
   function uploadPhoto(event: FormEvent<HTMLFormElement>, row: StaffCredentialRow) {
     event.preventDefault();
@@ -212,7 +212,7 @@ export function PersistentStaffCredentialsPanel() {
             </div>
             {available.length ? (
               <details className="workspace-disclosure">
-                <summary><strong>登记资格材料</strong></summary>
+                <summary className={styles.primaryButton} data-action-kind="primary"><strong>登记资格材料</strong></summary>
                 <form className={styles.createForm} onSubmit={create} data-credential-create>
                 <label>
                   所属老师
@@ -276,10 +276,7 @@ export function PersistentStaffCredentialsPanel() {
                       <dt>责任岗位</dt>
                       <dd>{STAFF_CREDENTIAL_RESPONSIBLE_LABELS[row.responsibleRole]}</dd>
                     </div>
-                    <div>
-                      <dt>当前版本</dt>
-                      <dd>第 {row.version} 版</dd>
-                    </div>
+
                   </dl>
                   {available.some((s) => s.id === row.staffId) ? (
                     <details className={styles.edit}>
@@ -322,7 +319,7 @@ export function PersistentStaffCredentialsPanel() {
                     <ol>
                       {row.history.map((h) => (
                         <li key={h.version}>
-                          第 {h.version} 版 · {h.action === "CREATED" ? "登记" : "修改"} ·{" "}
+                          {h.action === "CREATED" ? "登记" : "修改"} ·{" "}
                           {h.issueDate} 至 {h.expiryDate} ·{" "}
                           {STAFF_CREDENTIAL_RESPONSIBLE_LABELS[h.responsibleRole]} · {h.byLabel} ·{" "}
                           {new Date(h.updatedAt).toLocaleString("zh-CN", {

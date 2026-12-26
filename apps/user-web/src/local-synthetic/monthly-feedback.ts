@@ -307,7 +307,7 @@ function staffCard(row: MonthlyFeedbackStaffRow, session: MonthlyFeedbackSession
       ? `<button class="button button-outline" type="button" data-monthly-feedback-action="source-refresh" data-monthly-feedback-id="${escape(row.id)}" data-monthly-feedback-version="${row.version}"${busy ? " disabled" : ""}>检查来源变化</button>`
       : "",
   ].join("");
-  return `<article class="field monthly-feedback-row" data-monthly-feedback-row="${escape(row.id)}"><div class="heading-row"><div><h3>${escape(row.month)} 月度反馈</h3><p>${escape(row.authorLabel)} · 版本 ${row.version} · ${escape(labels[row.status])}</p></div><span class="status">${escape(labels[row.status])}</span></div><p class="notice">来源：${sources}</p><div class="monthly-feedback-values">${values}</div>${rework}<div class="actions">${actions}</div></article>`;
+  return `<article class="field monthly-feedback-row" data-monthly-feedback-row="${escape(row.id)}"><div class="heading-row"><div><h3>${escape(row.month)} 月度反馈</h3><p>${escape(row.authorLabel)} · ${escape(labels[row.status])}</p></div><span class="status">${escape(labels[row.status])}</span></div><p class="notice">来源：${sources}</p><div class="monthly-feedback-values">${values}</div>${rework}<div class="actions">${actions}</div></article>`;
 }
 
 export function renderMonthlyFeedbackPanel(snapshot: MonthlyFeedbackSnapshot): string {

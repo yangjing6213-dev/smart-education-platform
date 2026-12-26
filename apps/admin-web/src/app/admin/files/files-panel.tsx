@@ -232,7 +232,7 @@ export function FilesPanel({
                       </span>
                     </header>
                     <p className={styles.assetMeta}>
-                      有效期至 {asset.expiresOn} · 第 {asset.version} 版
+                      有效期至 {asset.expiresOn}
                     </p>
                     <section
                       className={styles.references}

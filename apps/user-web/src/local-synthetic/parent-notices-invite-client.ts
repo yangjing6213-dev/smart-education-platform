@@ -178,7 +178,7 @@ export class ParentNoticesInviteClient {
       });
       const updated = parseNotice(responseData(payload));
       if (updated.id !== id || updated.version !== version)
-        throw new Error("通知版本已变化，请刷新后重试。");
+        throw new Error("通知已变化，请刷新后重试。");
       this.value = {
         status: "READY",
         notices: this.value.notices.map((row) => (row.id === id ? updated : row)),

@@ -5,7 +5,6 @@ import { CarePhoto } from "../../../../../../../packages/brand-assets/care-photo
 import { FamilyServices } from "./family-services";
 import { beijingDate, schoolDayLabel } from "../../staff/business-date";
 import { TongxinIcon } from "../../tongxin-icon";
-import { ParentHealthPanel } from "./parent-health-panel";
 import { ParentNoticesPanel } from "./parent-notices-panel";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -29,7 +28,7 @@ const initialInvite: InviteSessionSnapshot = {
 const initialCare: ParentCareInviteSnapshot = {
   status: "IDLE",
   records: [],
-  message: "请先使用机构邀请账号登录。",
+  message: "请先登录家长账号。",
 };
 const receiptLabels = {
   UNREAD: "未读",
@@ -122,7 +121,7 @@ export function ParentHomePanel() {
       setCareSnapshot({
         ...initialCare,
         status: "DENIED",
-        message: "当前受邀账号没有成长记录查看权限。",
+        message: "当前账号没有成长记录查看权限。",
       });
     }
     if (clientsRef.current === current) current.busy = false;
@@ -236,13 +235,13 @@ export function ParentHomePanel() {
         <div className={styles.stateCard}>
           {inviteSnapshot.status === "IDLE" ? (
             <>
-              <h3>使用受邀账号登录</h3>
+              <h3>账号登录</h3>
               <p role="status" aria-live="polite">
                 {inviteSnapshot.message}
               </p>
               <form onSubmit={(event) => void login(event)}>
                 <label>
-                  受邀账号
+                  登录账号
                   <input
                     autoComplete="username"
                     name="username"
@@ -400,11 +399,7 @@ export function ParentHomePanel() {
         </>
       )}
     </section>
-      <div className={styles.secondaryServices}>
-        {filtered && <p role="status">通知与健康摘要按账号展示，孩子筛选仅用于成长记录。</p>}
-        <ParentNoticesPanel />
-        <ParentHealthPanel />
-      </div>
+      <ParentNoticesPanel />
     </div>
     </>
   );

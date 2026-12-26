@@ -123,7 +123,7 @@ export class InviteSessionClient {
   async login(username: string, password: string, keepLogin?: boolean): Promise<void> {
     if (this.busy) return;
     if (!username.trim() || !password) {
-      this.value = { ...empty, status: "ERROR", message: "请填写受邀账号和密码。" };
+      this.value = { ...empty, status: "ERROR", message: "请填写账号和密码。" };
       return;
     }
     const generation = ++this.generation;
@@ -245,7 +245,7 @@ export class InviteSessionClient {
       message:
         status === 401
           ? restoring
-            ? "请使用受邀账号登录。"
+            ? "请使用账号登录。"
             : "账号或密码不正确，请重新填写。"
           : status === 403
             ? "此账号尚未获准使用当前已接入的服务，请联系机构。"

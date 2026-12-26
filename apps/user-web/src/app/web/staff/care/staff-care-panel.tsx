@@ -21,7 +21,7 @@ const initialSnapshot: InviteStaffCareSnapshot = {
   status: "CONNECTING",
   records: [],
   students: [],
-  message: "正在核对受邀老师身份…",
+  message: "正在核对老师身份…",
 };
 const errorSnapshot: InviteStaffCareSnapshot = {
   ...initialSnapshot,
@@ -185,7 +185,7 @@ export function StaffCarePanel() {
       <div className={styles.sectionHeading}>
         <p className={styles.kicker}>记录日常观察</p>
         <h2 id="staff-care-title">孩子的成长记录</h2>
-        <p>仅显示当前受邀账号负责范围内的记录。保存草稿后可以修改，提交后由负责人审核。</p>
+        <p>仅显示当前账号负责范围内的记录。保存草稿后可以修改，提交后由负责人审核。</p>
       </div>
       <div className={styles.toolbar}>
         <p className={styles.status} role="status" aria-live="polite">
@@ -210,7 +210,7 @@ export function StaffCarePanel() {
         <div className={styles.stateCard} role="alert">
           <h3>请先登录</h3>
           <p>{snapshot.message}</p>
-          <a href="/web/login?next=%2Fweb%2Fstaff%2Fcare">使用受邀老师账号登录</a>
+          <a href="/web/login?next=%2Fweb%2Fstaff%2Fcare">使用老师账号登录</a>
         </div>
       ) : unavailable ? (
         <div className={styles.stateCard} role="alert">

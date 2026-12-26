@@ -166,7 +166,7 @@ export function CareRecordReviewPanel() {
                     {record.studentLabel} · {record.classLabel} · {record.date} · 成长记录
                   </h2>
                   <span>
-                    {STATUS_LABEL[record.status]} · 第 {record.version} 版
+                    {STATUS_LABEL[record.status]}
                     {record.published ? " · 已发布给家长" : ""}
                   </span>
                 </div>

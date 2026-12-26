@@ -134,7 +134,7 @@ const EMPTY: ChildMonthlyReviewSnapshot = {
 function failure(status: number) {
   return Object.assign(new Error("孩子月报请求未完成"), { status });
 }
-const CONFLICT_MESSAGE = "本次操作未保存，记录或来源已变化，已刷新最新版本，请核对后重新操作。";
+const CONFLICT_MESSAGE = "本次操作未保存，记录或来源已变化，已刷新最新内容，请核对后重新操作。";
 
 export class ChildMonthlyReviewClient {
   private value: ChildMonthlyReviewSnapshot = EMPTY;
@@ -211,7 +211,7 @@ export class ChildMonthlyReviewClient {
             ? "publish"
             : null;
     if (!row || row.version !== version || !allowed || !row.actions.includes(allowed)) {
-      this.value = { ...this.value, message: "记录权限或版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "记录权限或内容已变化，请刷新后重试。" };
       return;
     }
     const generation = this.generation;

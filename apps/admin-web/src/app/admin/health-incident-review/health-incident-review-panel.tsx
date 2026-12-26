@@ -350,7 +350,7 @@ export function HealthIncidentReviewPanel() {
                   <span>{STATUS[row.status]}</span>
                 </div>
                 <p>
-                  {row.observation_label} · 记录版本 {row.version} · 当前授权范围内
+                  {row.observation_label} · 当前授权范围内
                 </p>
                 <p>固定处置项：{row.disposition_label ?? "尚未选择"}</p>
                 {row.summary_code ? (

@@ -17,7 +17,7 @@ const initialSnapshot: LeaveSnapshot = {
   displayName: "",
   bindings: [],
   requests: [],
-  message: "请使用项目提供的受邀账号登录。",
+  message: "请登录账号。",
 };
 const initialInput: LeaveInput = {
   bindingId: "",
@@ -41,13 +41,15 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [history, setHistory] = useState(false);
-  const requests = snapshot.requests.filter(row => role !== "parent" || history || row.status !== "WITHDRAWN");
+  const requests = snapshot.requests.filter(row => role === "parent" ? history || row.status !== "WITHDRAWN"
+    : history ? row.status === "CONFIRMED" : row.status !== "CONFIRMED");
   const [input, setInput] = useState(initialInput);
   const timed = input.startTime !== undefined;
   const invalidTime = !!(timed && input.startTime && input.endTime && input.startTime >= input.endTime);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
+    setHistory(false);
     const client = new LeaveClient({ role, baseUrl: window.location.origin });
     const current = { client, busy: false };
     clientRef.current = current;
@@ -141,7 +143,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               className={`${sharedStyles.secondaryButton} ${styles.actionButton}`}
               data-leave-refresh
               disabled={busy}
-              onClick={() => void perform((client) => client.refresh())}
+              onClick={() => void perform((client) => client.refresh(role === "staff" && history))}
               type="button"
             >
               {busy ? "正在更新…" : role === "parent" ? "刷新请假记录" : "刷新审核列表"}
@@ -176,7 +178,7 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
         </div>
       ) : snapshot.role === null ? (
         <div className={styles.stateCard}>
-          <h3>{busy ? "正在核对账号" : "使用受邀账号进入服务"}</h3>
+          <h3>{busy ? "正在核对账号" : "使用账号进入服务"}</h3>
           <p>登录后，系统会核对当前账号的权限，再显示可以查看的请假记录。</p>
           {!busy ? (
             <a
@@ -350,13 +352,17 @@ export function LeavePanel({ role }: { readonly role: LeaveRole }) {
               </div>
             </form>
           ) : (
-            <p className={styles.stateCard}>待审核：{pending} 项。仅待审核申请可确认或退回修改。</p>
+            <p className={styles.stateCard}>{history ? "已批准请假：" + requests.length + " 项。" : "待审核：" + pending + " 项。仅待审核申请可确认或退回修改。"}</p>
           )}
 
           <section
             aria-label={role === "parent" ? "我的请假记录" : "班级请假记录"}
             className={styles.recordList}
           >
+            {role === "staff" && <div className={styles.toolbar} aria-label="请假审核筛选">
+              <button type="button" aria-pressed={!history} disabled={busy} onClick={() => { setHistory(false); void perform(client => client.refresh(false)); }}>待审核申请</button>
+              <button type="button" data-staff-approved-leaves aria-pressed={history} disabled={busy} onClick={() => { setHistory(true); void perform(client => client.refresh(true)); }}>已批准请假记录</button>
+            </div>}
             {role === "parent" && snapshot.requests.some(row => row.status === "WITHDRAWN") && (
               <button className={sharedStyles.secondaryButton} type="button" onClick={() => setHistory(!history)}>
                 {history ? "收起撤回记录" : "查看撤回记录"}

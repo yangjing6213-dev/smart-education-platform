@@ -1,4 +1,5 @@
 "use client";
+import { OperationMessages } from "../../../user-web/src/app/web/operation-messages";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -106,13 +107,14 @@ function ContactMessages() {
 
 export function AdminInboxMessages() {
   const pathname = usePathname();
-  if (!pathname) return <p role="status">正在打开站内信息…</p>;
-  if (pathname === "/admin/login") return <p>请先在本页登录机构管理员账号，再查看站内信息。</p>;
+  if (!pathname) return <p role="status">正在打开站内消息…</p>;
+  if (pathname === "/admin/login") return <p>请先在本页登录机构管理员账号，再查看站内消息。</p>;
   if (pathname === "/admin/owner" || pathname.startsWith("/admin/owner/")) {
     return <p>机构消息请前往<a href="/admin/login">机构管理端</a>查看。</p>;
   }
   return (
     <>
+      <OperationMessages role="admin" />
       <TeacherLeaveMessages manager />
       <ContactMessages />
     </>

@@ -26,7 +26,7 @@ import styles from "./attendance.module.css";
 const { TeacherLeaves } = teacherLeaveComponents(React);
 
 type Summary = AdminAttendanceView["summary"];
-const tabs = ["今日概况", "校区月报", "异常复核", "请假审批", "考勤规则"] as const;
+const tabs = ["今日概况", "校区月报", "异常审核", "请假审批", "考勤规则"] as const;
 const numbers: [keyof Summary, string][] = [
   ["scheduled_days", "全月应勤人日"],
   ["due_days", "截至今日应勤人日"],
@@ -510,7 +510,7 @@ export function AttendancePanel() {
         <Today view={loaded.view} />
       ) : tab === "校区月报" ? (
         <Monthly key={key} view={loaded.view} />
-      ) : tab === "异常复核" ? (
+      ) : tab === "异常审核" ? (
         <Reviews view={loaded.view} save={save} busy={saving} />
       ) : (
         <AttendanceRules view={loaded.view} save={save} busy={saving} />

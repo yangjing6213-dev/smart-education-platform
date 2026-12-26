@@ -81,7 +81,6 @@ export function NoticeReviewPanel() {
           <h2>
             {notice.title} · {STATUS_LABEL[notice.status]}
           </h2>
-          <span>第 {notice.version} 版</span>
         </div>
         <p className="notice-review-meta">{notice.classLabel ?? targetLabel(notice.target)}</p>
         <p className="notice-review-body">{notice.body}</p>

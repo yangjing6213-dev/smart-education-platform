@@ -51,7 +51,7 @@ export function CampusIntroductionPanel({ media }: { media: readonly CampusMedia
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) setState(undefined);
         throw new Error(response.status === 409
-          ? "校区、版本或照片核对状态有变化。请刷新并核对后再操作。"
+          ? "校区或照片核对状态有变化。请刷新并核对后再操作。"
           : response.status === 401 || response.status === 403 ? "请登录有权限的校区管理员账号。" : "暂时无法读取或保存校区介绍。");
       }
       const data = parseCampusIntroductionState((await response.json()).data);

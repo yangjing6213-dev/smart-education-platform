@@ -1,6 +1,7 @@
 "use client";
 
 import { beijingDate } from "../business-date";
+import { ReportChoice } from "../../../select-tools";
 import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
@@ -41,7 +42,7 @@ const initialSnapshot: InviteStaffDailySnapshot = {
   status: "CONNECTING",
   records: [],
   canCreate: false,
-  message: "正在核对受邀老师身份…",
+  message: "正在核对老师身份…",
   error: null,
 };
 
@@ -155,7 +156,7 @@ export function StaffDailyPanel() {
   return (
     <div>
       <header data-page-hero>
-        <p className={styles.eyebrow}>老师任务 · 受邀账号</p>
+        <p className={styles.eyebrow}>老师任务 · 账号</p>
         <div className={styles.heading}>
           <h1>老师工作日报</h1>
           {snapshot.status === "ERROR" ? (
@@ -227,24 +228,9 @@ export function StaffDailyPanel() {
           </h3>
           <div className={styles.fields}>
             {fields.map((field) => (
-              <label className={styles.field} key={field}>
-                {labels[field]}
-                <select
-                  name={field}
-                  value={values[field]}
-                  required
-                  disabled={busy}
-                  onChange={(event) =>
-                    setValues((previous) => ({ ...previous, [field]: event.target.value }))
-                  }
-                >
-                  {STAFF_DAILY_OPTIONS[field].map(([code, label]) => (
-                    <option value={code} key={code}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ReportChoice key={field} name={field} label={labels[field]} value={values[field]} note={values.reportNote ?? ""}
+                className={styles.field} disabled={busy} options={STAFF_DAILY_OPTIONS[field]}
+                onChange={(choice, reportNote) => setValues(previous => ({ ...previous, [field]: choice, reportNote }))} />
             ))}
           </div>
           <ReportNoteField
@@ -296,7 +282,7 @@ export function StaffDailyPanel() {
               <div className={styles.cardHeading}>
                 <h4>工作日报 · {row.date}</h4>
                 <span className={styles.badge} data-staff-daily-status={row.status}>
-                  {statuses[row.status]} · 第 {row.version} 版
+                  {statuses[row.status]}
                 </span>
               </div>
               <dl className={styles.details}>

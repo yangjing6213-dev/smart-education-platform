@@ -58,7 +58,7 @@ export function StaffBindingPanel() {
       <div className={styles.sectionHeading}>
         <p className={styles.kicker}>只显示你有权处理的申请</p>
         <h2 id="staff-binding-title">待审核关系申请</h2>
-        <p>处理结果会同步到家长页面，申请版本不一致时需要先刷新。</p>
+        <p>处理结果会同步到家长页面，申请内容变化时请刷新核对。</p>
       </div>
       <div className={styles.toolbar}>
         <p className={styles.status} role="status" aria-live="polite">
@@ -78,7 +78,7 @@ export function StaffBindingPanel() {
         <div className={styles.stateCard} role="alert">
           <h3>请先登录</h3>
           <p>{snapshot.message}</p>
-          <a href="/web/login?next=%2Fweb%2Fstaff%2Fbinding">使用受邀老师账号登录</a>
+          <a href="/web/login?next=%2Fweb%2Fstaff%2Fbinding">使用老师账号登录</a>
         </div>
       ) : snapshot.status === "DENIED" || snapshot.status === "ERROR" ? (
         <div className={styles.stateCard} role="alert">

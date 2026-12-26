@@ -6,7 +6,6 @@ import { DAILY_REPORT_OPTIONS as STAFF_DAILY_REVIEW_OPTIONS } from "../../../../
 import Link from "next/link";
 import {
   StaffDailyReviewClient,
-  type StaffDailyAuditAction,
   type StaffDailyReviewAction,
   type StaffDailyReviewSnapshot,
 } from "./staff-daily-review-client";
@@ -19,16 +18,6 @@ const statusLabels = {
   CONFIRMED: "已确认",
   RETURNED: "已退回修改",
 } as const;
-const auditActionLabels: Readonly<Record<StaffDailyAuditAction, string>> = {
-  CREATED: "创建日报",
-  EDITED: "修改日报",
-  SUBMITTED: "提交审核",
-  RESUBMITTED: "重新提交审核",
-  REVIEW_CONFIRMED: "审核确认",
-  REVIEW_RETURNED: "审核退回",
-  CONFIRMATION_WITHDRAWN: "撤回审核确认",
-  SOURCES_INVALIDATED: "来源变化，系统退回重核",
-};
 const initialSnapshot: StaffDailyReviewSnapshot = {
   status: "CONNECTING",
   session: null,
@@ -42,7 +31,6 @@ export function StaffDailyReviewPanel() {
   const clientRef = useRef<StaffDailyReviewClient | null>(null);
   const mounted = useRef(false);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [expandedAuditId, setExpandedAuditId] = useState<string | null>(null);
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
 
   useEffect(() => {
@@ -146,7 +134,7 @@ export function StaffDailyReviewPanel() {
                   <h3>工作日报 · {row.date}</h3>
                 </div>
                 <span className={styles.badge} data-staff-daily-review-status={row.status}>
-                  {statusLabels[row.status]} · 第 {row.version} 版
+                  {statusLabels[row.status]}
                 </span>
               </div>
               <dl className={styles.details}>
@@ -178,7 +166,7 @@ export function StaffDailyReviewPanel() {
               </p>
               {row.learningSummary ? (
                 <p className={styles.note}>
-                  固定题学习摘要（）：2 人及以上完成练习；
+                  固定题学习摘要：2 人及以上完成练习；
                   {row.learningSummary.usedGuidance ? "使用过分步提示" : "未使用分步提示"}；
                   {row.learningSummary.needsTeacherFollowUp ? "有教师跟进提示" : "暂无教师跟进提示"}
                   。
@@ -208,59 +196,6 @@ export function StaffDailyReviewPanel() {
                   );
                 })}
               </div>
-              <div className={styles.auditActions}>
-                <button
-                  className={styles.secondaryButton}
-                  type="button"
-                  aria-expanded={expandedAuditId === row.id}
-                  aria-controls={`staff-daily-audit-${row.id}`}
-                  data-staff-daily-audit-toggle={row.id}
-                  onClick={() => {
-                    if (expandedAuditId === row.id) {
-                      setExpandedAuditId(null);
-                      return;
-                    }
-                    setExpandedAuditId(row.id);
-                    if (snapshot.auditEvents[row.id]?.status !== "READY")
-                      run((client) => client.loadAuditEvents(row.id));
-                  }}
-                >
-                  {expandedAuditId === row.id ? "收起操作记录" : "查看操作记录"}
-                </button>
-              </div>
-              {expandedAuditId === row.id ? (
-                <div
-                  className={styles.auditTrail}
-                  id={`staff-daily-audit-${row.id}`}
-                  data-staff-daily-audit-events={row.id}
-                >
-                  <h4>操作记录</h4>
-                  {snapshot.auditEvents[row.id]?.status === "LOADING" ? (
-                    <p role="status">正在读取操作记录…</p>
-                  ) : snapshot.auditEvents[row.id]?.status === "ERROR" ? (
-                    <p role="alert">{snapshot.auditEvents[row.id]?.error}</p>
-                  ) : snapshot.auditEvents[row.id]?.status === "READY" &&
-                    snapshot.auditEvents[row.id]?.events.length ? (
-                    <ol>
-                      {snapshot.auditEvents[row.id]?.events.map((event) => (
-                        <li key={event.reportVersion}>
-                          <strong>
-                            {auditActionLabels[event.action]} · 第 {event.reportVersion} 版
-                          </strong>
-                          <span>
-                            {event.actorLabel ?? `系统核验（由 ${event.initiatedByLabel} 触发）`}
-                          </span>
-                          <time dateTime={event.occurredAt}>
-                            {new Date(event.occurredAt).toLocaleString("zh-CN")}
-                          </time>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p>暂无操作记录。此功能启用前的操作不会补录。</p>
-                  )}
-                </div>
-              ) : null}
             </article>
           ))}
         </div>

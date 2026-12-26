@@ -73,7 +73,7 @@ const EMPTY: LeaveSnapshot = {
   displayName: "",
   bindings: [],
   requests: [],
-  message: "请使用项目提供的受邀账号登录。",
+  message: "请使用项目提供的账号登录。",
 };
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -210,7 +210,7 @@ function parseIdentity(value: unknown, role: LeaveRole): Identity {
     const capabilities = membership.capabilities;
     return roleCapabilities(role).every((capability) => capabilities.includes(capability));
   });
-  if (!authorized) throw error(403, "当前受邀账号没有此页面所需的请假权限。");
+  if (!authorized) throw error(403, "当前账号没有此页面所需的请假权限。");
   return value as unknown as Identity;
 }
 
@@ -381,7 +381,7 @@ export class LeaveClient {
         status: status === 401 ? "IDLE" : status === 403 ? "DENIED" : "ERROR",
         message:
           status === 401
-            ? "请先使用受邀账号登录。"
+            ? "请先使用账号登录。"
             : status === 403
               ? "当前账号没有此页面所需的权限，请切换账号。"
               : "暂时无法核对账号，请稍后重试。",
@@ -393,7 +393,7 @@ export class LeaveClient {
     const generation = ++this.generation;
     this.authenticated = false;
     this.bindingData = [];
-    this.value = { ...EMPTY, status: "CONNECTING", message: "正在验证受邀账号…" };
+    this.value = { ...EMPTY, status: "CONNECTING", message: "正在验证账号…" };
     try {
       const login = await this.request<unknown>("/api-local/identity/login", "POST", {
         username,
@@ -430,11 +430,11 @@ export class LeaveClient {
         status: status === 401 || status === 403 ? "DENIED" : "ERROR",
         message:
           status === 401
-            ? "账号或密码不正确，请检查受邀账号信息。"
+            ? "账号或密码不正确，请检查账号信息。"
             : status === 403
               ? cause instanceof Error
                 ? cause.message
-                : "当前受邀账号没有此页面所需的权限。"
+                : "当前账号没有此页面所需的权限。"
               : cause instanceof Error
                 ? cause.message
                 : "本机登录服务暂不可用，请稍后重试。",
@@ -452,7 +452,7 @@ export class LeaveClient {
       await this.request<unknown>("/api-local/identity/logout", "POST", {});
       if (generation === this.generation) {
         this.authenticated = false;
-        this.value = { ...EMPTY, message: "已退出登录。请使用受邀账号重新登录。" };
+        this.value = { ...EMPTY, message: "已退出登录。请使用账号重新登录。" };
       }
     } catch (cause) {
       if (generation === this.generation) {
@@ -469,13 +469,13 @@ export class LeaveClient {
     }
   }
 
-  async refresh(): Promise<void> {
+  async refresh(approved = false): Promise<void> {
     if (!this.ready() && !(this.authenticated && this.value.status === "ERROR")) return;
     const generation = this.generation;
     const { role, displayName } = this.value;
     this.value = { ...EMPTY, status: "BUSY", role, displayName, message: "正在刷新请假记录…" };
     try {
-      await this.load(generation);
+      await this.load(generation, approved);
     } catch (cause) {
       this.fail(generation, cause);
     }
@@ -594,7 +594,7 @@ export class LeaveClient {
     if (generation === this.generation) return true;
   }
 
-  private async load(generation: number): Promise<void> {
+  private async load(generation: number, approved = false): Promise<void> {
     const role = this.role;
     const displayName = this.value.displayName;
     const [rawBindings, rawRequests] = await Promise.all([
@@ -603,6 +603,7 @@ export class LeaveClient {
         : Promise.resolve([]),
       this.request<unknown>(
         role === "parent" ? "/api-local/parent/leave-requests" : "/api-local/staff/leave-requests",
+        "GET", undefined, role === "staff" && approved,
       ),
     ]);
     if (generation !== this.generation) return;
@@ -625,15 +626,15 @@ export class LeaveClient {
       message:
         role === "parent"
           ? "请假记录已更新，请以当前状态为准。"
-          : "请假审核列表已更新，仅显示受邀账号负责范围内的申请。",
+          : "请假审核列表已更新，仅显示账号负责范围内的申请。",
     };
   }
 
-  private async request<T>(path: string, method = "GET", body?: object): Promise<T> {
+  private async request<T>(path: string, method = "GET", body?: object, approved = false): Promise<T> {
     const response = await this.transport(path, {
       method,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      ...(body === undefined ? {} : { headers: { "content-type": "application/json" } }),
+      headers: approved ? { "x-leave-history": "approved" } : body === undefined ? {} : { "content-type": "application/json" },
     });
     let payload: unknown;
     try {

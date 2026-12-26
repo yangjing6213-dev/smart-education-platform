@@ -268,7 +268,7 @@ export function StatisticsPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
                   <ul className={styles.sourceList}>
                     {group.sources.map((source) => (
                       <li data-statistics-source={source.id} key={source.id}>
-                        来源编号 {source.id} · 第 {source.version} 版
+                        来源编号 {source.id}
                       </li>
                     ))}
                   </ul>

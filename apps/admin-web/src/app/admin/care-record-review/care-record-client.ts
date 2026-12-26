@@ -271,7 +271,7 @@ export class CareRecordReviewClient {
       return;
     const record = this.value.records.find((item) => item.id === id);
     if (!record || record.version !== version || !record.actions.includes(action)) {
-      this.value = { ...this.value, message: "记录权限或版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "记录权限或内容已变化，请刷新后重试。" };
       return;
     }
     const generation = this.generation;

@@ -286,7 +286,7 @@ export class ParentNoticeClient {
   async receipt(id: string, version: number, action: ParentNoticeAction): Promise<void> {
     const notice = this.value.notices.find((row) => row.id === id);
     if (!this.session || !notice || notice.version !== version || !Number.isSafeInteger(version)) {
-      this.value = { ...this.value, message: "通知版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "通知已变化，请刷新后重试。" };
       return;
     }
     if (
@@ -317,7 +317,7 @@ export class ParentNoticeClient {
       if (generation !== this.generation) return;
       if (error instanceof ParentNoticeError && error.code === "STATE_CONFLICT") {
         try {
-          await this.load(generation, "通知版本已更新，已刷新内容，请重新查看。");
+          await this.load(generation, "通知已更新，已刷新内容，请重新查看。");
         } catch (refreshError) {
           this.fail(refreshError);
         }

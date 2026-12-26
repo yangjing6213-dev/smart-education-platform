@@ -283,7 +283,7 @@ export function AdminBindingReviewPanel() {
       ) : null}
 
       <p className="binding-review-footnote">
-        每次处理均由服务器重新核对账号权限和申请版本；页面不保存审核身份或申请资料。
+        每次处理均由服务器重新核对账号权限和申请状态；页面不保存审核身份或申请资料。
       </p>
     </div></section>
   );

@@ -83,7 +83,7 @@ export function WebsiteInbox({
         }}
       >
         {icon}
-        <span>站内信息</span>
+        <span>站内消息</span>
       </button>
       <dialog
         className="website-inbox-dialog"
@@ -96,9 +96,9 @@ export function WebsiteInbox({
         }}
       >
         <header className="website-inbox-header">
-          <h2 id={id + "-title"}>站内信息</h2>
+          <h2 id={id + "-title"}>站内消息</h2>
           <form method="dialog">
-            <button aria-label="关闭站内信息" type="submit">×</button>
+            <button aria-label="关闭站内消息" type="submit">×</button>
           </form>
         </header>
         {open ? children : null}

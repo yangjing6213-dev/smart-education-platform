@@ -123,7 +123,6 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
           <p className={styles.eyebrow}>机构管理 · 按授权校区查看</p>
           <h1 id="resources-title">资源管理</h1>
           <p>维护已发布资源的适用范围、有效期限和学习资料来源审核。</p>
-          <span className={styles.syntheticBadge}></span>
         </div>
         <label className={styles.profileField}>
           管理身份
@@ -215,7 +214,7 @@ export function ResourcesPanel({ baseUrl }: Readonly<{ baseUrl: string }>) {
                     <p className={styles.description}>{resource.summary}</p>
                     <p className={styles.tags}>{resource.tags.join(" · ")}</p>
                     <p className={styles.version}>
-                      第 {resource.version} 版 ·{" "}
+
                       {resource.scope === "CLASS" ? "当前班级" : "当前校区"} · 到期：
                       {resource.expiresOn}
                     </p>

@@ -18,7 +18,7 @@ const STATUS_LABEL: Readonly<Record<MonthlyFeedbackReviewRow["status"], string>>
   REVIEW_REQUIRED: "来源变化，需复核",
 };
 const FIELD_LABELS = {
-  learningParticipation: "学习参与",
+  learningParticipation: "学习参与：",
   dailyHabits: "日常习惯",
   activityParticipation: "活动参与",
   familySchoolCollaboration: "家校协作",
@@ -144,14 +144,14 @@ export function MonthlyFeedbackReviewPanel() {
               <header className={styles.rowHeader}>
                 <div>
                   <p className={styles.eyebrow}>
-                    {row.month} 月度总结 · 第 {row.version} 版
+                    {row.month} 月度总结
                   </p>
                   <h3>班级：{row.classRef}</h3>
                 </div>
                 <span className={styles.status}>{STATUS_LABEL[row.status]}</span>
               </header>
               <section className={styles.sourceSection}>
-                <h4>来源数量 · 第 {row.sourceVersion} 版</h4>
+                <h4>来源数量</h4>
                 <ul>
                   {Object.entries(SOURCE_LABELS).map(([kind, label]) => (
                     <li key={kind}>

@@ -44,7 +44,7 @@ function errorMessage(status: number) {
     : status === 403
       ? "当前账号无权管理所选校区的内容。"
       : status === 409
-        ? "内容、版本或引用已变化，请刷新后核对。"
+        ? "内容或引用已变化，请刷新后核对。"
         : status === 400
           ? "请核对填写内容和文件格式。"
           : status === 413
@@ -383,7 +383,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
             ? "管理当前校区的图片与文件，核对用途后再使用。"
             : mode === "activities"
               ? "保存活动草稿，确认后再向家长和访客公开。"
-              : "核对当前校区的公开版本，单独确认发布或下架。"}
+              : "核对当前校区的公开内容，单独确认发布或下架。"}
         </p>
       </header>
       <div className={styles.toolbar}>
@@ -412,12 +412,12 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
               : confirmation.row.draft.title}
           </h2>
           <p>
-            当前记录版本 {confirmation.row.version}。
+
             {confirmation.kind === "media"
               ? confirmation.action === "APPROVE"
                 ? "请核实内容及使用授权。核对通过的图片可以被已发布内容公开引用；PDF保持私有。"
                 : "归档、撤回或软删除前，需要在相应内容中解除所有引用；恢复后仍需重新核对。"
-              : "发布使用当前保存的草稿。下架后访客不再看到这项活动，草稿和历史版本会保留。"}
+              : "发布使用当前保存的草稿。下架后访客不再看到这项活动，草稿和历史记录会保留。"}
           </p>
           {confirmation.kind === "activity" &&
           confirmation.action === "PUBLISH" ? (
@@ -517,7 +517,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                   <div className={styles.row}>
                     <h3>{row.title}</h3>
                     <span>
-                      {CAMPUS_MEDIA_STATE_LABELS[row.state]} · v{row.version}
+                      {CAMPUS_MEDIA_STATE_LABELS[row.state]}
                     </span>
                   </div>
                   <p>
@@ -539,7 +539,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                           >
                             {ref.title}
                           </a>{" "}
-                          · v{ref.version} ·{" "}
+ ·{" "}
                           {ref.usage
                             .map((u) =>
                               u === "DRAFT" ? "草稿引用" : "公开引用",
@@ -734,7 +734,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                         : row.status === "UNPUBLISHED"
                           ? "已下架"
                           : "草稿"}{" "}
-                      · v{row.version}
+
                     </span>
                   </div>
                   <p>
@@ -744,8 +744,7 @@ export function ContentPanel({ mode, heading: customHeading, embedded = false }:
                   <p>{row.draft.summary}</p>
                   <p>
                     {row.status === "PUBLISHED" && row.published
-                      ? "当前公开版本 v" +
-                        row.published.version +
+                      ? "已公开" +
                         (row.version > row.published.version
                           ? "，草稿有尚未发布的修改。"
                           : "。")

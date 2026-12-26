@@ -138,7 +138,7 @@ export function ParentBindingPanel() {
             data-parent-binding-login
             href="/web/login?next=%2Fweb%2Fparent%2Fbinding"
           >
-            使用受邀账号登录
+            使用账号登录
           </a>
           <button
             className={styles.primaryButton}
@@ -187,9 +187,7 @@ export function ParentBindingPanel() {
           <p className={styles.kicker}>关系状态 · 已解除</p>
           <h2>监护关系已结束</h2>
           <p>这项监护关系已解除。固定用途和个人信息申请入口已关闭。</p>
-          <p className={styles.syntheticNote}>
-            解除记录版本 {snapshot.relationship.version}
-          </p>
+
           {singleTarget}
           {!selectedStudent.relationshipOnly && (
             <button
@@ -304,13 +302,13 @@ export function ParentBindingPanel() {
                               留存复核周期 {consent.retentionDays} 天，下次复核 {consent.retainUntil.slice(0, 10)}
                             </p>
                             {consent.retentionOutcomeNotice && <p className={styles.muted}>{consent.retentionOutcomeNotice}</p>}
-                            {!activeConsent && <p className={styles.stateLabel}>当前状态：已撤回 · 版本 {consent.version}。留存复核不会恢复授权，本回执未更改业务资料。</p>}
+                            {!activeConsent && <p className={styles.stateLabel}>当前状态：已撤回。留存复核不会恢复授权，本回执未更改业务资料。</p>}
                           </div>
                         )}
                         {activeConsent && consent ? (
                           <>
                             <p className={styles.stateLabel}>
-                              当前状态：已同意 · 版本 {consent.version}
+                              当前状态：已同意
                             </p>
                             <label className={styles.confirmation}>
                               <input

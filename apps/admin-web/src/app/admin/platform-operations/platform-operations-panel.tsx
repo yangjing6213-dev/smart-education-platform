@@ -440,7 +440,7 @@ export function PlatformOperationsPanel({
                     </button>
                   </form>
                   <p className={styles.history}>
-                    版本 {tenant.version} · 本地变更 {tenant.history.length} 次
+                    本地变更 {tenant.history.length} 次
                   </p>
                 </article>
               ))}
@@ -500,7 +500,7 @@ export function PlatformOperationsPanel({
                       </button>
                     </form>
                     <p className={styles.history}>
-                      版本 {supportCase.version} · 本地变更 {supportCase.history.length} 次
+                      本地变更 {supportCase.history.length} 次
                     </p>
                   </article>
                 );

@@ -25,8 +25,8 @@ const staffLinks = [
   { page: "care-review", href: "/web/staff/care-review", label: "成长记录审核", icon: "check" },
   { page: "leave", href: "/web/staff/leave", label: "请假审核", icon: "calendar" },
   { page: "pickup", href: "/web/staff/pickup", label: "接送核验", icon: "pickup", access: "pickup" },
-  { page: "resources", href: "/web/staff/resources", label: "教学资源", icon: "book", access: "library" },
-  { page: "guides", href: "/web/staff/guides", label: "新老师指南", icon: "book", access: "library" },
+  { page: "resources", href: "/web/staff/resources", label: "校区资源", icon: "book", access: "library" },
+  { page: "guides", href: "/web/staff/guides", label: "教师培训指南", icon: "book", access: "library" },
 ] as const;
 
 export function StaffNavigation({

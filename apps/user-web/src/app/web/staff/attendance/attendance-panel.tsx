@@ -333,7 +333,7 @@ export function AttendancePanel() {
       {tab === "leave" && <TeacherLeaves reload={leaveReload} />}
       {tab !== "leave" && view && !loading && (
         <>
-          {tab === "today" ? (
+          {tab === "today" ? ( <>
             <section className={styles.card}>
               <h2>{view.campus_name || "当前校区"} · 今日打卡</h2>
               <p>{view.today} · 北京时间</p>
@@ -346,6 +346,8 @@ export function AttendancePanel() {
                     : "尚未确认考勤排班，请联系校区管理员。"}
                 </p>
               )}
+            </section>
+            <section className={styles.card} aria-label="现场打卡">
               {view.current_slot ? (
                 <>
                   <p>
@@ -370,6 +372,7 @@ export function AttendancePanel() {
                 </p>
               )}
             </section>
+            </>
           ) : (
             <>
               <section className={styles.card}>

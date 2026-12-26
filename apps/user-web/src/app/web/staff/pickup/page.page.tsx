@@ -5,13 +5,13 @@ import { StaffPage } from "../staff-page";
 
 export const metadata: Metadata = {
   title: "老师接送核验",
-  description: "受邀老师在已授权校区核对一次性接送凭证并确认离校。",
+  description: "老师在已授权校区核对一次性接送凭证并确认离校。",
 };
 
 export default function StaffPickupPage() {
   return (
     <StaffPage active="pickup" title="老师接送核验">
-      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>老师接送核验</h1><p className={sharedStyles.intro}>
+      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 账号</p><h1>老师接送核验</h1><p className={sharedStyles.intro}>
         核对家长出示的一次性凭证、学生和接送人信息后，再确认学生离校。
       </p></header>
       <p className={sharedStyles.notice}>

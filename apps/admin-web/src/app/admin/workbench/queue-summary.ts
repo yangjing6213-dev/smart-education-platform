@@ -2,7 +2,6 @@ import { parseTransferListing } from "../student-transfers/student-transfers-cli
 
 export const queues = [
   { href: "/admin/pickup-review", title: "接送异常处理", icon: "house", endpoint: "pickup-exceptions", urgent: true },
-  { href: "/admin/health-incident-review", title: "健康异常审核", icon: "health", endpoint: "staff/health-incidents", urgent: true },
   { href: "/admin/binding-review", title: "家长关系审核", icon: "family", endpoint: "staff/guardian-binding/applications" },
   { href: "/admin/leave-review", title: "请假审核", icon: "calendar", endpoint: "staff/leave-requests" },
   { href: "/admin/student-transfers", title: "学生转班审核", icon: "family", endpoint: "student-transfers" },
@@ -13,8 +12,6 @@ export const queues = [
   { href: "/admin/parent-reviews", title: "家长评价审核", icon: "message", endpoint: "community" },
   { href: "/admin/monthly-feedback-review", title: "班级月度总结审核", icon: "record", endpoint: "monthly-feedback" },
   { href: "/admin/child-monthly-review", title: "孩子月报审核", icon: "book", endpoint: "child-monthly-reports" },
-  { href: "/admin/privacy-requests", title: "隐私申请审核", icon: "family", endpoint: "governance/privacy-requests" },
-  { href: "/admin/consent-review", title: "数据授权复核", icon: "record", endpoint: "governance/consents" },
 ] satisfies Array<{ href: string; title: string; icon: "family" | "calendar" | "box" | "health" | "record" | "message" | "house" | "book"; endpoint: string; urgent?: boolean }>;
 
 type Row = Record<string, unknown>;

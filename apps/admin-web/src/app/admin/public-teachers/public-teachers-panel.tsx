@@ -130,10 +130,7 @@ export function PublicTeachersPanel() {
               <dt>当前状态</dt>
               <dd className="public-teacher-status">{STATUS_LABEL[view.state.status]}</dd>
             </div>
-            <div>
-              <dt>版本</dt>
-              <dd data-public-teacher-version>v{view.state.version}</dd>
-            </div>
+
           </dl>
           <div aria-label="介绍操作" className="home-content-actions public-teacher-actions">
             <button onClick={saveDraft} type="button">

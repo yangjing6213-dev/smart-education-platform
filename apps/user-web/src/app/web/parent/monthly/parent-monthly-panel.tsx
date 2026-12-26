@@ -18,7 +18,7 @@ const initialSnapshot: ParentMonthlyInviteSnapshot = {
   message: "正在确认邀请账号及孩子关系…",
 };
 const labels = {
-  learningParticipation: "学习参与",
+  learningParticipation: "学习参与：",
   dailyHabits: "日常习惯",
   activityParticipation: "活动参与",
   familySchoolCollaboration: "家校协作",

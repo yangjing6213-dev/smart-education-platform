@@ -14,7 +14,7 @@ const initialSnapshot: ParentFeesInviteSnapshot = {
   bindingStatus: "NONE",
   documents: [],
   ledger: null,
-  message: "正在读取费用资料…",
+  message: "正在读取学园缴费…",
 };
 
 const documentLabels = {
@@ -132,7 +132,7 @@ export function ParentFeesPanel() {
     const current = clientRef.current;
     if (!current || current.busy) return;
     current.busy = true;
-    setSnapshot({ ...initialSnapshot, status: "BUSY", message: "正在更新费用资料…" });
+    setSnapshot({ ...initialSnapshot, status: "BUSY", message: "正在更新学园缴费…" });
     try {
       if (current.client.snapshot.status === "READY") await current.client.refresh();
       else await current.client.connect();
@@ -143,7 +143,7 @@ export function ParentFeesPanel() {
       setSnapshot({
         ...initialSnapshot,
         status: "ERROR",
-        message: "费用资料暂不可用，请检查邀请账号或稍后重试。",
+        message: "学园缴费暂不可用，请检查登录状态或稍后重试。",
       });
     } finally {
       if (clientRef.current === current) current.busy = false;
@@ -194,17 +194,17 @@ export function ParentFeesPanel() {
 
       {snapshot.status === "SIGNED_OUT" || snapshot.status === "ERROR" || snapshot.status === "DENIED" ? (
         <div className={styles.stateCard} role="alert">
-          <h3>暂时无法查看费用资料</h3>
+          <h3>暂时无法查看学园缴费</h3>
           <p>{snapshot.message}</p>
         </div>
       ) : snapshot.status !== "READY" ? (
-        <p className={styles.stateCard}>正在读取费用资料与流水…</p>
+        <p className={styles.stateCard}>正在读取学园缴费与流水…</p>
       ) : snapshot.bindingStatus !== "APPROVED" ? (
         <div className={styles.stateCard}>
           <h3>
             {snapshot.bindingStatus === "PENDING" ? "监护关系正在审核" : "当前没有已审核的监护关系"}
           </h3>
-          <p>关系审核通过后，才能查看对应费用资料。</p>
+          <p>关系审核通过后，才能查看对应学园缴费。</p>
           <a className={sharedStyles.backLink} href="/web/parent/binding">
             查看关系绑定与授权
           </a>
@@ -213,9 +213,9 @@ export function ParentFeesPanel() {
         <>
 
           {paymentMessage ? <p className={styles.status} role="status">{paymentMessage}</p> : null}
-          <section aria-label="费用资料" className={styles.recordList}>
+          <section aria-label="学园缴费" className={styles.recordList}>
             {snapshot.documents.length === 0 ? (
-              <p className={styles.stateCard}>当前关系内暂无可查看费用资料。</p>
+              <p className={styles.stateCard}>当前关系内暂无可查看学园缴费。</p>
             ) : (
               snapshot.documents.map((document) => {
                 const payment = collections.find(row => row.id === document.id);
@@ -265,7 +265,7 @@ export function ParentFeesPanel() {
                       </div> : null}
                     </>
                   ) : (
-                    <p className={styles.body}>{document.unavailableReason ?? "当前不可查看。"}</p>
+                    <p className={styles.body}>{document.status === "EXPIRED" ? "该缴费已过期。" : document.unavailableReason ?? "当前不可查看。"}</p>
                   )}
                 </article>;
               })

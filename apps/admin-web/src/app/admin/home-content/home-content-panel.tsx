@@ -24,7 +24,7 @@ const STATUS_LABEL: Readonly<Record<HomeContentEditorState["status"], string>> =
   DRAFT: "草稿",
   PUBLISHED: "已发布",
   UNPUBLISHED: "已下架",
-  CONFLICT: "版本冲突",
+  CONFLICT: "内容已更新",
 };
 
 function draftFrom(record: HomeContentRecord): HomeContentDraft {
@@ -59,7 +59,7 @@ function stateFor(
 function errorText(mode: PanelMode, code: string): string {
   if (mode === "UNAUTHENTICATED") return "请先使用机构邀请账号登录，再管理当前校区的首页内容。";
   if (mode === "FORBIDDEN") return "当前账号没有首页内容编辑权限，内容已隐藏。";
-  if (mode === "CONFLICT") return "内容已被其他账号更新，请刷新并核对最新版本后再操作。";
+  if (mode === "CONFLICT") return "内容已被其他账号更新，请刷新并核对最新内容后再操作。";
   if (code === "INVALID_API_RESPONSE") return "首页内容服务返回的数据不完整，请刷新后重试。";
   return "首页内容服务暂不可用，请稍后刷新重试。";
 }
@@ -302,10 +302,7 @@ export function HomeContentPanel({ heading, embedded = false }: Readonly<{ headi
                 <dt>当前状态</dt>
                 <dd>{record ? STATUS_LABEL[record.status] : "未保存"}</dd>
               </div>
-              <div>
-                <dt>版本</dt>
-                <dd>v{record?.version ?? 0}</dd>
-              </div>
+
             </dl>
             <div aria-label="内容操作" className="home-content-actions">
               <button disabled={busy} onClick={() => void load("已重新读取当前校区首页内容。")} type="button">

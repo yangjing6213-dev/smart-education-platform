@@ -166,7 +166,7 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                       <h3>{record.purposeTitle}</h3>
                       <span>{STATUS[record.retentionStatus]}</span>
                     </div>
-                    <p>告知版本：{record.noticeVersion}</p>
+
                     <p>{record.necessity}</p>
                     <p>资料类别：{record.dataClasses.join("、")}</p>
                     <p>

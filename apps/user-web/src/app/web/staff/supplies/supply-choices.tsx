@@ -108,13 +108,12 @@ export function SupplyChoices(props: Props) {
     <div className={styles.choice}>
       <div className={styles.choiceTitle}>
         <label htmlFor={id}>{title}</label>
-        <button type="button" aria-label={"自定义选项 · " + title} aria-haspopup="dialog"
-          onClick={open}>自定义选项</button>
       </div>
       <select id={id} value={active} data-choice-managed="" aria-keyshortcuts="Alt+/"
         onKeyDown={event => { if (event.altKey && event.key === "/") { event.preventDefault(); open(); } }}
-        onChange={event => change(event.target.value)}>
+        disabled={disabled} onChange={event => event.target.value === "__manage" ? open() : change(event.target.value)}>
         {options.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
+        <option value="__manage">自定义选项…</option>
       </select>
       <dialog ref={dialog} className="choice-tools" aria-labelledby={id + "-title"}>
         <header>

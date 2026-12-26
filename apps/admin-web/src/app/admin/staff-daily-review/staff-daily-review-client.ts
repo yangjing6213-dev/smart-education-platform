@@ -288,7 +288,7 @@ export class StaffDailyReviewClient {
             ? "withdraw"
             : null;
     if (!row || row.version !== version || !allowed || !row.actions.includes(allowed)) {
-      this.value = { ...this.value, message: "记录权限或版本已变化，请刷新后重试。" };
+      this.value = { ...this.value, message: "记录权限或内容已变化，请刷新后重试。" };
       return;
     }
     const generation = this.generation;
@@ -357,7 +357,7 @@ export class StaffDailyReviewClient {
         : status === 403
           ? "当前账号没有日报审核权限，记录内容已隐藏。"
           : status === 409
-            ? "日报已被更新，请重新连接后查看最新版本。"
+            ? "日报已被更新，请重新连接后查看最新内容。"
             : "暂时无法读取或保存日报，请重新连接后重试。";
     this.value = {
       ...EMPTY,

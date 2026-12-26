@@ -184,7 +184,7 @@ export function NoticeAuthorPanel() {
             {row.classRef} · {classActivity.title} · {authorStatuses[row.status]}
           </h4>
           <p className={styles.recordMeta}>
-            第 {row.version} 版 · 更新于{" "}
+            更新于{" "}
             <time dateTime={row.updatedAt}>{format.format(new Date(row.updatedAt))}</time>
           </p>
           <p>{classActivity.body}</p>

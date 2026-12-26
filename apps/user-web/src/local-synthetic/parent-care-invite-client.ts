@@ -197,7 +197,7 @@ export class ParentCareInviteClient {
     this.value = {
       status: "READY",
       records,
-      message: "只显示当前受邀账号可查看的已发布记录。",
+      message: "只显示当前账号可查看的已发布记录。",
     };
   }
 

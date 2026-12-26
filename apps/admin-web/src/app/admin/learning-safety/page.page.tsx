@@ -1,30 +1,5 @@
-import type { Metadata } from "next";
-import { AdminShell } from "../../admin-shell";
-import { LearningSafetyPanel } from "./learning-safety-panel";
-import {CampusLearningSafetyPanel} from "./campus-learning-safety-panel";
-import styles from "./learning-safety.module.css";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = { title: "学习安全汇总" };
-export const dynamic = "force-dynamic";
-
-export default function LearningSafetyPage() {
-  const servicePort =
-    process.env.TASK20_NEXT_ADMIN_SERVICE_PORT === "4319" ? 4319 : null;
-
-  return (
-    <AdminShell currentPath="/admin/learning-safety">
-      <div className={styles.page}>
-        <header className={styles.header} data-page-hero>
-
-          <h1>学习安全汇总</h1>
-          <p>仅查看匿名指标，不含学生、班级或学习会话明细。</p>
-        </header>
-        {servicePort ? (
-          <LearningSafetyPanel baseUrl={`http://127.0.0.1:${servicePort}`} />
-        ) : (
-          <CampusLearningSafetyPanel />
-        )}
-      </div>
-    </AdminShell>
-  );
+export default function UnavailablePage() {
+  notFound();
 }

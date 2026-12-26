@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function StaffChildMonthlyPage() {
   return (
     <StaffPage active="child-monthly" title="孩子个人月报">
-      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 受邀账号</p><h1>孩子个人月报</h1><p className={sharedStyles.intro}>
+      <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务 · 账号</p><h1>孩子个人月报</h1><p className={sharedStyles.intro}>
         选择孩子和月份，保存四项反馈，再提交负责人审核。审核通过后仍需单独发布，家长才能查看。
       </p></header>
       <StaffChildMonthlyPanel />

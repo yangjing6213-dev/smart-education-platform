@@ -97,7 +97,7 @@ export function PersistentAuditPanel() {
     <main className={styles.panel} data-operation-audit>
       <header data-page-hero>
         <h1>审计日志</h1>
-        <p>核对当前校区的操作时间、操作者及记录版本。</p>
+        <p>核对当前校区的操作时间、操作者及记录。</p>
       </header>
       <form className={styles.filters} onSubmit={search}>
         <label className={styles.control}>
@@ -161,7 +161,7 @@ export function PersistentAuditPanel() {
                   {OPERATION_AUDIT_SOURCES[r.source]} · {OPERATION_AUDIT_ACTIONS[r.action]}
                 </strong>
                 <p>
-                  {r.actorLabel} · 版本 {r.version}
+                  {r.actorLabel}
                 </p>
                 <p>
                   记录 {r.objectRef} · 操作者 {r.actorRef}

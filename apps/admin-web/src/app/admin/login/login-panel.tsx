@@ -74,7 +74,6 @@ export function AdminLoginPanel() {
       const nextPath =
         requested === "/admin/account" ||
         requested === "/admin/accounts" ||
-        requested === "/admin/learning" ||
         requested === "/admin/licensing" ||
         requested === "/admin/home-content" ||
         requested === "/admin/institution" ||
@@ -89,7 +88,6 @@ export function AdminLoginPanel() {
         requested === "/admin/meals" ||
         requested === "/admin/fees" ||
         requested === "/admin/leave-review" ||
-        requested === "/admin/health-incident-review" ||
         requested === "/admin/resources" ||
         requested === "/admin/guides"
           ? requested

@@ -131,7 +131,7 @@ export function LoginPanel() {
             ));
           }}
         >
-          <label htmlFor="invite-username">受邀账号</label>
+          <label htmlFor="invite-username">账号</label>
           <input
             id="invite-username"
             name="username"

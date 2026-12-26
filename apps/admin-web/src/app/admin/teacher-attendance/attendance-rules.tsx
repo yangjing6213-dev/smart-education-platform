@@ -32,7 +32,7 @@ function RuleEditor({ view, save, busy }: Props) {
   const [requested, setRequested] = useState(earliest);
   const [edited, setEdited] = useState(false);
   const [editingId, setEditingId] = useState<string>();
-  const form = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLDetailsElement>(null);
   const current = history.find(rule => rule.effective_date <= view.today);
   const selected = history.find(rule => rule.id === editingId);
   const lockedDate = !!selected && selected.effective_date > view.today;
@@ -55,7 +55,7 @@ function RuleEditor({ view, save, busy }: Props) {
     setDate(targetDate);
     setRequested(targetDate);
     setEdited(false);
-    form.current?.scrollIntoView({ block: "start" });
+    if (form.current) { form.current.open = true; form.current.scrollIntoView({ block: "start" }); }
   }
   function command(action: "DISABLE" | "DELETE", rule: AdminAttendanceView["rules"][number]) {
     const disable = action === "DISABLE";
@@ -68,7 +68,8 @@ function RuleEditor({ view, save, busy }: Props) {
   }
   return (
     <>
-      <section className="workspace-card" ref={form}>
+      <details className="workspace-card workspace-disclosure" ref={form}>
+        <summary><strong>{selected ? "编辑考勤规则" : "新增考勤规则"}</strong></summary>
         <header className={styles.ruleCardHeader}>
           <div>
             <h2>{selected ? "编辑考勤规则" : view.campus_name + " · 新建考勤规则"}</h2>
@@ -104,7 +105,7 @@ function RuleEditor({ view, save, busy }: Props) {
             : save}
           onEdit={() => setEdited(true)}
         />
-      </section>
+      </details>
       <section aria-label="已保存考勤规则" className={styles.ruleCards}>
         <h2>已保存考勤规则</h2>
         {history.length === 0 && <p>当前校区暂无考勤规则。</p>}
@@ -405,122 +406,6 @@ function RuleForm({
   );
 }
 
-function Exceptions({ view, save, busy }: Props) {
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [problem, setProblem] = useState("");
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const values = new FormData(e.currentTarget),
-      reason = String(values.get("reason") || "").trim();
-    if (!reason) {
-      setProblem("请填写调休或免打原因。");
-      return;
-    }
-    setProblem("");
-    const date = String(values.get("date"));
-    await save(
-      "/exceptions",
-      {
-        date,
-        teacher_id: values.get("teacher") || null,
-        slots: order.filter((s) => slots.includes(s)),
-        reason,
-      },
-      "考勤日历例外已保存。",
-      date.slice(0, 7),
-    );
-  }
-  return (
-    <section className="workspace-card">
-      <h2>考勤日历例外</h2>
-      <p>选择当天仍需打卡的时段。全天休息或请假时，所有时段留空。</p>
-      <form className={styles.form} onSubmit={(e) => void submit(e)}>
-        <fieldset disabled={busy}>
-          <legend>调休与免打安排</legend>
-          <div className={styles.inline}>
-            <label>
-              日期
-              <input
-                type="date"
-                name="date"
-                required
-                min={view.today}
-                max="2099-12-31"
-                defaultValue={
-                  view.month > view.today.slice(0, 7) ? view.month + "-01" : addDays(view.today, 1)
-                }
-              />
-            </label>
-            <label>
-              适用老师
-              <select name="teacher" defaultValue="">
-                <option value="">校区全体老师</option>
-                {view.teachers.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className={styles.checks}>
-            {order.map((s) => (
-              <label key={s}>
-                <input
-                  type="checkbox"
-                  checked={slots.includes(s)}
-                  onChange={(e) =>
-                    setSlots(e.target.checked ? [...slots, s] : slots.filter((v) => v !== s))
-                  }
-                />
-                {slotNames[s]}
-              </label>
-            ))}
-          </div>
-          <label>
-            调整原因
-            <input
-              type="text"
-              name="reason"
-              maxLength={240}
-              required
-              placeholder="例如：校区调休或老师半日请假"
-            />
-          </label>
-          <button data-action-kind="confirm" className="workspace-primary">保存日历例外</button>
-        </fieldset>
-        {problem && <p role="alert">{problem}</p>}
-      </form>
-      <h3>{view.month} 已登记的例外</h3>
-      {view.exceptions.length ? (
-        <ul className={styles.history}>
-          {view.exceptions.map((item) => (
-            <li key={item.date + item.teacher_id}>
-              <strong>
-                {item.date} ·{" "}
-                {item.teacher_id
-                  ? view.teachers.find((t) => t.id === item.teacher_id)?.name || "该时段原校区老师"
-                  : "校区全体老师"}
-              </strong>
-              <span>
-                {item.slots.length ? item.slots.map((s) => slotNames[s]).join("、") : "全天免打"} ·{" "}
-                {item.reason}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>当前没有日历例外。</p>
-      )}
-    </section>
-  );
-}
-
 export function AttendanceRules(props: Props) {
-  return (
-    <>
-      <RuleEditor {...props} />
-      <Exceptions {...props} />
-    </>
-  );
+  return <RuleEditor {...props} />;
 }

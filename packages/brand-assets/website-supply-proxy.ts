@@ -1,5 +1,5 @@
 import {
-  SUPPLY_DETAIL_FORMAT,
+  SUPPLY_AMOUNT_FORMAT,
   parseSupplyDraft,
   parseSupplyEdit,
   parseSupplyCommand,
@@ -186,7 +186,7 @@ export async function forwardWebsiteSupply(
       "/" +
         (admin ? "admin" : "staff") +
         "/supply-requests" +
-        (tail.length ? "/" + tail.join("/") : "") + "?format=" + SUPPLY_DETAIL_FORMAT,
+        (tail.length ? "/" + tail.join("/") : "") + "?format=" + SUPPLY_AMOUNT_FORMAT,
       { method, ...(input ? { body: JSON.stringify(input) } : {}) },
     );
     if (!upstream.ok) {
@@ -212,6 +212,7 @@ export async function forwardWebsiteSupply(
           row.catalog !== draft.catalog ||
           (row.catalog === "CUSTOM" && (draft.catalog !== "CUSTOM" || row.customName !== draft.customName)) ||
           row.quantity !== draft.quantity ||
+          row.purchaseAmountCents !== draft.purchaseAmountCents ||
           row.purpose !== draft.purpose ||
           row.customPurpose !== draft.customPurpose ||
           (create && row.campusShared !== parseSupplyDraft(input)!.campusShared) ||

@@ -210,7 +210,7 @@ export function renderStaffTaskPanel(
       const resultLabel = row.result
         ? (STAFF_TASK_RESULTS.find(([value]) => value === row.result)?.[1] ?? "")
         : "";
-      return `<article class="staff-task-card" data-staff-task-item="${escape(row.id)}"><div class="staff-task-heading"><h3>${escape(row.title)}</h3><span class="staff-task-status">${STATUS_LABELS[row.status]}</span></div><p>${escape(row.targetLabel)} · 截止 ${escape(row.dueDate)} · ${row.priority === "URGENT" ? "紧急" : row.priority === "IMPORTANT" ? "重要" : "普通"}${row.overdue ? " · 已逾期" : ""}</p><p>负责人：${escape(row.creatorLabel)} · 经办：${escape(row.assigneeLabel)} · 版本 ${row.version}</p>${resultLabel ? `<p>完成结果：${resultLabel}</p>` : ""}<div class="staff-task-actions">${actions.join("")}</div></article>`;
+      return `<article class="staff-task-card" data-staff-task-item="${escape(row.id)}"><div class="staff-task-heading"><h3>${escape(row.title)}</h3><span class="staff-task-status">${STATUS_LABELS[row.status]}</span></div><p>${escape(row.targetLabel)} · 截止 ${escape(row.dueDate)} · ${row.priority === "URGENT" ? "紧急" : row.priority === "IMPORTANT" ? "重要" : "普通"}${row.overdue ? " · 已逾期" : ""}</p><p>负责人：${escape(row.creatorLabel)} · 经办：${escape(row.assigneeLabel)}</p>${resultLabel ? `<p>完成结果：${resultLabel}</p>` : ""}<div class="staff-task-actions">${actions.join("")}</div></article>`;
     })
     .join("");
   const empty = rows.length === 0 ? '<p class="staff-task-empty">当前没有分配给你的任务。</p>' : "";

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportChoice } from "../../../select-tools";
 import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
 
@@ -13,7 +14,7 @@ import {
 import styles from "../daily/staff-daily.module.css";
 
 const labels = {
-  learningParticipation: "学习参与",
+  learningParticipation: "学习参与：",
   dailyHabits: "日常习惯",
   activityParticipation: "活动参与",
   familySchoolCollaboration: "家校协作",
@@ -243,24 +244,9 @@ export function StaffChildMonthlyPanel() {
               />
             </label>
             {fields.map((field) => (
-              <label className={styles.field} key={field}>
-                {labels[field]}
-                <select
-                  name={field}
-                  value={values[field]}
-                  required
-                  disabled={busy}
-                  onChange={(event) =>
-                    setValues((previous) => ({ ...previous, [field]: event.target.value }))
-                  }
-                >
-                  {Object.entries(options).map(([code, text]) => (
-                    <option key={code} value={code}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ReportChoice key={field} name={field} label={labels[field]} value={values[field]} note={values.reportNote ?? ""}
+                className={styles.field} disabled={busy} options={Object.entries(options)}
+                onChange={(choice, reportNote) => setValues(previous => ({ ...previous, [field]: choice, reportNote }))} />
             ))}
           </div>
           <ReportNoteField
@@ -315,7 +301,7 @@ export function StaffChildMonthlyPanel() {
                   {row.studentLabel} · {row.month}
                 </h4>
                 <span className={styles.badge} data-staff-child-monthly-status={row.status}>
-                  {statuses[row.status]} · 第 {row.version} 版
+                  {statuses[row.status]}
                 </span>
               </div>
               <p className={styles.note}>{row.classRef}</p>
@@ -337,7 +323,7 @@ export function StaffChildMonthlyPanel() {
               </dl>
               <p className={styles.note}>
                 来源数量：成长记录 {row.sourceCounts.GROWTH_RECORD} · 考勤概览{" "}
-                {row.sourceCounts.ATTENDANCE_OVERVIEW}；来源第 {row.sourceVersion} 版。
+                {row.sourceCounts.ATTENDANCE_OVERVIEW}。
               </p>
               <div className={styles.actions} style={{ justifyContent: "center" }}>
                 {row.actions.includes("edit") ? (

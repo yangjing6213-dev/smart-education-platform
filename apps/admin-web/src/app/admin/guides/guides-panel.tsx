@@ -55,7 +55,7 @@ export function GuidesPanel() {
         <div>
           <p className={styles.eyebrow}>内部内容 · 模拟东校区</p>
           <h1 id="guides-title">内部指南</h1>
-          <p className={styles.description}>搜索当前校区可查看的指南，并查看版本和发布状态。</p>
+          <p className={styles.description}>搜索当前校区可查看的指南，并查看发布状态。</p>
         </div>
         <span className={styles.scope}>仅显示当前校区的虚构内部指南</span>
       </header>
@@ -88,7 +88,7 @@ export function GuidesPanel() {
                   >
                     <span className={styles.resultTitle}>{guide.title}</span>
                     <span className={styles.resultMeta}>
-                      v{guide.version} · {STATUS_LABEL[guide.status]}
+ · {STATUS_LABEL[guide.status]}
                     </span>
                   </button>
                 </li>
@@ -112,10 +112,7 @@ export function GuidesPanel() {
               <p className={styles.summary}>{selectedGuide.summary}</p>
               <p className={styles.body}>{selectedGuide.body}</p>
               <dl className={styles.metadata}>
-                <div>
-                  <dt>版本</dt>
-                  <dd>v{selectedGuide.version}</dd>
-                </div>
+
                 <div>
                   <dt>发布状态</dt>
                   <dd>{STATUS_LABEL[selectedGuide.status]}</dd>
