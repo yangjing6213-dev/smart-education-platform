@@ -314,8 +314,8 @@ CREATE scripts/maintenance/run-workbench-record-retention.py
 CREATE apps/api/test/support/disposable-workbench-database.ts
 MODIFY apps/api/test/prisma-guardian-binding.integration.test.ts
 MODIFY apps/api/test/prisma-care-record.integration.test.ts
-
-验收与上线记录保存在本次工作目录的 `artifacts/tx-dec24/verification.md`。家长名单、账号及紧急联系人使用已授权的家长范围读取；模拟班级验证老师发布、家长阅读、消息回执、接送核验和采购金额。最终小程序正式包清单为 `0e1dba76b3d6232e950f2fbaf6d6d0403ed96901d9f6e41480862801de54cb41`。记录到期方案按北京时间自然月处理，保留尚需确认的有效通知和健康消息、正在使用的资料、未结费用和历史积分余额。上线前核对新增字段、三张表和只读积分视图的最小权限、网关和生产清理范围。
+MODIFY packages/brand-assets/website-campus-content-proxy.ts
+MODIFY packages/brand-assets/website-campus-governance-proxy.ts
 
 <!-- TX-DEC24-END -->
 

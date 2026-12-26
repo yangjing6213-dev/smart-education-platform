@@ -50,7 +50,7 @@ function failure(status: number, headers?: Headers) {
               : status === 400
                 ? "请核对填写内容和文件格式。"
                 : status === 409
-                  ? "内容、版本或引用已变化，请刷新后核对。"
+                  ? "内容或引用已变化，请刷新后核对。"
                   : status === 413
                     ? "文件不能超过5MB。"
                     : status === 404
