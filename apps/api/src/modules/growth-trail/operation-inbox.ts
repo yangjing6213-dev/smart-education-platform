@@ -57,6 +57,7 @@ const actions: Record<string, string> = {
   DEPARTED: "已登记离校",
   PICKUP_DEPARTED: "已核验离校",
   PUNCH: "已打卡",
+  ENROLLED: "已登记",
   COMPLETED: "已完成",
   SUBMITTED: "已提交",
   CONFIRMED: "已通过",
@@ -206,10 +207,14 @@ export async function readOperationInbox(
   ) {
     if (!canReceive(v, source)) return;
     const when = raw(time);
+    const retention =
+      source === "FEES" || source === "FEE_ENTRY"
+        ? raw("interval '1 year'")
+        : raw("interval '6 months'");
     parts.push(sql`(SELECT md5(e.tenant_id::text || '/' || e.campus_id::text || '/' || ${source}::text || '/' || (${raw(key)})::text) id,
       ${source}::text AS source, ${kind}::text AS kind, (${raw(action)})::text AS action, ${when} AS at
       FROM ${from} WHERE e.tenant_id=${v.tenantId}::uuid AND e.campus_id=${v.campusId}::uuid
-        AND ${when} >= current_timestamp - interval '6 months' AND (${where})
+        AND ${when} >= current_timestamp - ${retention} AND (${where})
       ORDER BY at DESC,id DESC LIMIT ${offset + pageSize + 1})`);
   }
   for (const s of campusAuditSources) {
@@ -334,10 +339,17 @@ export async function readOperationInbox(
     add(
       "TEACHER_ENROLL",
       "attendance",
-      R("teacher_attendance_enrollments e"),
-      "e.teacher_id",
-      "e.created_at",
-      "'UPDATED'",
+      sql`(SELECT h.tenant_id,h.campus_id,h.entity_id AS teacher_id,h.version,h.state,h.occurred_at AS event_at
+        FROM operational_message_events h JOIN teacher_attendance_enrollments d
+          ON (d.tenant_id,d.campus_id,d.teacher_id)=(h.tenant_id,h.campus_id,h.entity_id)
+        WHERE h.source='TEACHER_ENROLL' AND h.tenant_id=${v.tenantId}::uuid AND h.campus_id=${v.campusId}::uuid
+        UNION ALL SELECT d.tenant_id,d.campus_id,d.teacher_id,1,'ENROLLED',d.created_at
+          FROM teacher_attendance_enrollments d WHERE d.tenant_id=${v.tenantId}::uuid AND d.campus_id=${v.campusId}::uuid
+            AND NOT EXISTS (SELECT 1 FROM operational_message_events h WHERE h.source='TEACHER_ENROLL'
+              AND (h.tenant_id,h.campus_id,h.entity_id)=(d.tenant_id,d.campus_id,d.teacher_id))) e`,
+      "e.teacher_id::text || '/' || e.version",
+      "e.event_at",
+      "e.state",
       own,
     );
     add(
@@ -591,13 +603,11 @@ export async function readOperationInbox(
   return {
     ...base,
     more: rows.length > pageSize,
-    messages: rows
-      .slice(0, pageSize)
-      .map((r) => ({
-        id: r.id,
-        kind: r.kind,
-        title: title(r.source, r.action),
-        at: r.at.toISOString(),
-      })),
+    messages: rows.slice(0, pageSize).map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      title: title(r.source, r.action),
+      at: r.at.toISOString(),
+    })),
   };
 }

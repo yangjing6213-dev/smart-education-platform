@@ -1,5 +1,6 @@
 import { openStayEnd, readLeaveTimes, stayOverlapsLeave } from "../attendance/service-day.js";
 import { knownDbConflict } from "../transaction-conflict.js";
+import { readOnlyBusinessSnapshot } from "../../nest/licensed-database.js";
 import type {
   IdentityCapability,
   LeaveRequestAction,
@@ -140,18 +141,19 @@ async function staffScopes(
   for (const access of staffScopesForCapability(context)) {
     const { tenantId, campusId, actorId } = access.scope;
     if (campusId === undefined) continue;
-    const memberships = await database.membershipCampus.findMany({
-      where: { tenantId, campusId, membership: { userId: actorId, status: "ACTIVE" } },
-      select: { membershipId: true, classAssignments: { select: { classRef: true } } },
-    });
-    if (memberships.length !== 1) continue;
+    const memberships = await database.$queryRaw<{membershipId: string; classRefs: string[]}[]>`
+      SELECT m.id AS "membershipId", ARRAY(SELECT a.class_ref FROM membership_classes a
+        LEFT JOIN campus_classes c ON (c.tenant_id,c.campus_id,c.class_ref)=(a.tenant_id,a.campus_id,a.class_ref)
+        WHERE (a.tenant_id,a.campus_id,a.membership_id)=(mc.tenant_id,mc.campus_id,m.id)
+          AND (c.status IS NULL OR c.status='ACTIVE')) AS "classRefs"
+      FROM membership_campuses mc JOIN memberships m ON (m.tenant_id,m.id)=(mc.tenant_id,mc.membership_id)
+      JOIN users u ON u.id=m.user_id AND u.status='ACTIVE'
+      JOIN tenants t ON t.id=m.tenant_id AND t.status='ACTIVE'
+      JOIN campuses c ON (c.tenant_id,c.id)=(mc.tenant_id,mc.campus_id) AND c.status='ACTIVE'
+      WHERE mc.tenant_id=${tenantId}::uuid AND mc.campus_id=${campusId}::uuid
+        AND m.user_id=${actorId}::uuid AND m.status='ACTIVE' LIMIT 2`;
     const membership = memberships[0];
-    if (membership === undefined) continue;
-    scopes.push({
-      access,
-      membershipId: membership.membershipId,
-      classRefs: membership.classAssignments.map(({ classRef }) => classRef),
-    });
+    if (memberships.length === 1 && membership) scopes.push({ access, ...membership });
   }
   return scopes;
 }
@@ -164,7 +166,7 @@ function staffWhere(scopes: readonly StaffScope[]) {
       {
         tenantId: access.scope.tenantId,
         campusId,
-        student: { is: { classRef: { in: [...classRefs] } } },
+        student: { is: { status: "ACTIVE", classRef: { in: [...classRefs] } } },
       },
     ];
   });
@@ -372,15 +374,21 @@ export class PrismaLeaveService implements LeaveOperations {
   }
 
   public async listStaff(context: LeaveContext, approved = false): Promise<readonly LeaveRequestStaffProjection[]> {
-    const scopes = await staffScopes(this.prisma, context);
-    const where = staffWhere(scopes);
-    if (where.length === 0) return [];
-    const rows = await this.prisma.leaveRequest.findMany({
-      where: { status: approved ? "CONFIRMED" : "SUBMITTED", OR: where, requesterUserId: { notIn: scopes.map(({ access }) => access.scope.actorId) } },
-      include: leaveInclude,
-      orderBy: approved ? [{ startDate: "desc" }, { updatedAt: "desc" }, { id: "desc" }] : [{ startDate: "asc" }, { updatedAt: "asc" }],
+    return readOnlyBusinessSnapshot(this.prisma, async tx => {
+      const scopes = await staffScopes(tx, context);
+      const where = staffWhere(scopes);
+      if (where.length === 0) return [];
+      const rows = await tx.leaveRequest.findMany({
+        where: {
+          status: approved ? "CONFIRMED" : "SUBMITTED",
+          OR: where,
+          requesterUserId: { notIn: scopes.map(({ access }) => access.scope.actorId) },
+        },
+        include: leaveInclude,
+        orderBy: approved ? [{ startDate: "desc" }, { updatedAt: "desc" }, { id: "desc" }] : [{ startDate: "asc" }, { updatedAt: "asc" }],
+      });
+      return rows.map(staffProjection);
     });
-    return rows.map(staffProjection);
   }
 
   public create(

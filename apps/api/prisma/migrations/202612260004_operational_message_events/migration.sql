@@ -6,7 +6,7 @@ SET LOCAL lock_timeout = '5s';
 CREATE TABLE operational_message_events (
   tenant_id uuid NOT NULL,
   campus_id uuid NOT NULL,
-  source varchar(24) NOT NULL CHECK (source IN ('TASK','NOTICE','HEALTH','BINDING_APPLICATION','PICKUP_AUTHORIZATION','LIBRARY')),
+  source varchar(24) NOT NULL CHECK (source IN ('TASK','NOTICE','HEALTH','BINDING_APPLICATION','PICKUP_AUTHORIZATION','LIBRARY','TEACHER_ENROLL')),
   entity_id uuid NOT NULL,
   version integer NOT NULL CHECK (version > 0),
   state varchar(32) NOT NULL,
@@ -28,6 +28,34 @@ DECLARE
   old_member uuid;
   new_member uuid;
 BEGIN
+  -- The enrollment key belongs to a teacher. Only an actual changed start date
+  -- or a campus reassignment creates a second event. The source row serializes
+  -- competing saves; a move removes access to the previous campus history.
+  IF event_source = 'TEACHER_ENROLL' THEN
+    IF TG_OP = 'DELETE' THEN
+      DELETE FROM public.operational_message_events WHERE tenant_id=OLD.tenant_id AND campus_id=OLD.campus_id
+        AND source=event_source AND entity_id=OLD.teacher_id;
+      RETURN OLD;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+      IF (NEW.campus_id,NEW.start_date) IS NOT DISTINCT FROM (OLD.campus_id,OLD.start_date) THEN RETURN NEW; END IF;
+      IF OLD.campus_id <> NEW.campus_id THEN
+        DELETE FROM public.operational_message_events WHERE tenant_id=OLD.tenant_id AND campus_id=OLD.campus_id
+          AND source=event_source AND entity_id=OLD.teacher_id;
+      ELSIF OLD.created_at >= current_timestamp - interval '6 months' THEN
+        INSERT INTO public.operational_message_events (tenant_id,campus_id,source,entity_id,version,state,occurred_at)
+        SELECT OLD.tenant_id,OLD.campus_id,event_source,OLD.teacher_id,1,'ENROLLED',OLD.created_at
+        WHERE NOT EXISTS (SELECT 1 FROM public.operational_message_events h WHERE h.tenant_id=OLD.tenant_id
+          AND h.campus_id=OLD.campus_id AND h.source=event_source AND h.entity_id=OLD.teacher_id);
+      END IF;
+    END IF;
+    INSERT INTO public.operational_message_events (tenant_id,campus_id,source,entity_id,version,state,occurred_at)
+      SELECT NEW.tenant_id,NEW.campus_id,event_source,NEW.teacher_id,COALESCE(MAX(version),0)+1,
+        CASE WHEN TG_OP='INSERT' THEN 'ENROLLED' ELSE 'UPDATED' END,clock_timestamp()
+      FROM public.operational_message_events
+      WHERE tenant_id=NEW.tenant_id AND campus_id=NEW.campus_id AND source=event_source AND entity_id=NEW.teacher_id;
+    RETURN NEW;
+  END IF;
   IF TG_OP = 'DELETE' THEN
     DELETE FROM public.operational_message_events
       WHERE tenant_id=OLD.tenant_id AND campus_id=OLD.campus_id AND source=event_source AND entity_id=OLD.id;
@@ -60,6 +88,8 @@ END
 $$;
 REVOKE ALL ON FUNCTION record_operational_message() FROM PUBLIC;
 
+CREATE TRIGGER teacher_enrollment_message AFTER INSERT OR UPDATE OF start_date,campus_id OR DELETE ON teacher_attendance_enrollments
+  FOR EACH ROW EXECUTE FUNCTION record_operational_message('TEACHER_ENROLL');
 CREATE TRIGGER work_task_message AFTER INSERT OR UPDATE OF version,status OR DELETE ON work_tasks
   FOR EACH ROW EXECUTE FUNCTION record_operational_message('TASK');
 CREATE TRIGGER notice_message AFTER INSERT OR UPDATE OF version,status OR DELETE ON notices

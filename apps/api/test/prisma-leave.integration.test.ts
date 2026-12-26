@@ -400,6 +400,20 @@ test(
         assert.ok(records.every(row => row.status === "CONFIRMED" && row.actions.length === 0));
         assert.equal(records.some(row => row.id === requestId), role === "staff");
       }
+      const approvedHistory = async () => (await requestJson(api!.baseUrl, "/staff/leave-requests", "staff",
+        "GET", undefined, false, true, true)).body.data;
+      const studentScope = {tenantId_campusId_id: {tenantId, campusId, id: studentId}};
+      await prisma.student.update({where: studentScope, data: {status: "ARCHIVED"}});
+      assert.deepEqual(await approvedHistory(), []);
+      await prisma.student.update({where: studentScope, data: {status: "ACTIVE"}});
+      await prisma.$executeRaw`INSERT INTO campus_classes(tenant_id,campus_id,class_ref,status)
+        VALUES(${tenantId}::uuid,${campusId}::uuid,'合成一班','ARCHIVED')`;
+      try { assert.deepEqual(await approvedHistory(), []); }
+      finally {
+        await prisma.$executeRaw`DELETE FROM campus_classes WHERE tenant_id=${tenantId}::uuid
+          AND campus_id=${campusId}::uuid AND class_ref='合成一班'`;
+      }
+      assert.equal((await approvedHistory() as unknown[]).length, 1);
       const acknowledged = await requestJson(
         api.baseUrl,
         `/parent/leave-requests/${requestId}/acknowledge`,

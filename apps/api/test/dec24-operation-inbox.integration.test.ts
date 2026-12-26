@@ -25,6 +25,7 @@ test(
       admin = randomUUID(),
       parent = randomUUID(),
       other = randomUUID(),
+      secondTeacher = randomUUID(),
       teacherMember = randomUUID();
     try {
       await db.tenant.create({
@@ -35,6 +36,7 @@ test(
       });
       for (const [actor, role] of [
         [teacher, "STAFF"],
+        [secondTeacher, "STAFF"],
         [admin, "INSTITUTION_ADMIN"],
         [parent, "GUARDIAN"],
         [other, "GUARDIAN"],
@@ -150,13 +152,14 @@ test(
         role: TrailRole,
         offset = 0,
         extra: IdentityCapability[] = [],
+        selectedCampus = campusId,
       ) =>
         db.$transaction(async (tx) =>
           readOperationInbox(
             tx,
             await viewer(tx, {
               tenantId,
-              campusId,
+              campusId: selectedCampus,
               actorId,
               role,
               capabilities: [
@@ -180,6 +183,120 @@ test(
       assert.equal((await read(other, "parent")).messages?.length, 0);
       assert.ok(kinds(await read(teacher, "staff")).has("arrival"));
       assert.ok(kinds(await read(admin, "admin")).has("monthly"));
+      // A change before the enrollment begins is a new event; retrying the same date is not.
+      const setEnrollment = async (
+        days: number,
+        selectedCampus = campusId,
+      ) => db.$executeRaw`INSERT INTO teacher_attendance_enrollments
+        (tenant_id,campus_id,teacher_id,start_date,actor_id)
+        VALUES (${tenantId}::uuid,${selectedCampus}::uuid,${teacher}::uuid,CURRENT_DATE+${days}::int,${admin}::uuid)
+        ON CONFLICT(tenant_id,teacher_id) DO UPDATE SET start_date=excluded.start_date,campus_id=excluded.campus_id`;
+      const enrollmentMessages = async (
+        actor: string,
+        role: TrailRole,
+        selectedCampus = campusId,
+      ) =>
+        (await read(actor, role, 0, [], selectedCampus)).messages!.filter((m) =>
+          m.title.startsWith("教师考勤 · "),
+        );
+      await setEnrollment(2);
+      await setEnrollment(3);
+      await setEnrollment(3);
+      assert.deepEqual(
+        (await enrollmentMessages(teacher, "staff")).map((m) => m.title),
+        ["教师考勤 · 已更新", "教师考勤 · 已登记"],
+      );
+      assert.equal((await enrollmentMessages(admin, "admin")).length, 2);
+      assert.equal((await enrollmentMessages(parent, "parent")).length, 0);
+      assert.equal((await enrollmentMessages(secondTeacher, "staff")).length, 0);
+      const transferCampus = randomUUID();
+      await db.campus.create({
+        data: { id: transferCampus, tenantId, name: "模拟乙校区", status: "ACTIVE" },
+      });
+      await db.membershipCampus.create({
+        data: { tenantId, campusId: transferCampus, membershipId: teacherMember },
+      });
+      await setEnrollment(4, transferCampus);
+      await setEnrollment(5, transferCampus);
+      assert.equal((await enrollmentMessages(admin, "admin")).length, 0);
+      assert.deepEqual(
+        (await enrollmentMessages(teacher, "staff", transferCampus)).map((m) => m.title),
+        ["教师考勤 · 已更新", "教师考勤 · 已更新"],
+      );
+      await db.$executeRaw`DELETE FROM teacher_attendance_enrollments WHERE tenant_id=${tenantId}::uuid AND teacher_id=${teacher}::uuid`;
+      assert.equal((await enrollmentMessages(teacher, "staff")).length, 0);
+      assert.equal(
+        (
+          await db.$queryRaw<
+            { count: bigint }[]
+          >`SELECT count(*) AS count FROM operational_message_events
+        WHERE tenant_id=${tenantId}::uuid AND source='TEACHER_ENROLL' AND entity_id=${teacher}::uuid`
+        )[0]?.count,
+        0n,
+      );
+
+      const monthsAgo = (n: number) =>
+        new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() - n, 15, 12));
+      const at7 = monthsAgo(7),
+        at11 = monthsAgo(11),
+        at13 = monthsAgo(13);
+      const fee = await db.feeDocument.create({
+        data: {
+          tenantId,
+          campusId,
+          studentId,
+          documentType: "BILL",
+          title: "模拟缴费",
+          summary: "模拟测试",
+          period: at11.toISOString().slice(0, 7),
+          validFrom: at13,
+          validTo: day,
+          createdByMembershipId: teacherMember,
+        },
+      });
+      for (const [index, occurred] of [at7, at11, at13].entries()) {
+        await db.feeLedgerEntry.create({
+          data: {
+            tenantId,
+            campusId,
+            documentId: fee.id,
+            studentId,
+            entryType: "PAYMENT",
+            amountMinor: 1n,
+            period: occurred.toISOString().slice(0, 7),
+            occurredOn: occurred,
+            createdByMembershipId: teacherMember,
+            createdAt: occurred,
+          },
+        });
+        await db.feeDocumentAuditEvent.create({
+          data: {
+            tenantId,
+            campusId,
+            documentId: fee.id,
+            actorMembershipId: teacherMember,
+            action: "UPDATED",
+            documentVersion: index + 1,
+            occurredAt: occurred,
+          },
+        });
+      }
+      await db.$executeRaw`INSERT INTO campus_account_security_events(tenant_id,campus_id,id,source,subject_id,actor_user_id,action,outcome,occurred_at)
+        VALUES (${tenantId}::uuid,${campusId}::uuid,gen_random_uuid(),'SESSION',${parent}::uuid,${parent}::uuid,'SESSION_STARTED','SUCCESS',${at7})`;
+      const olderMessages = async (actor: string, role: TrailRole) =>
+        (await read(actor, role))
+          .messages!.filter((m) => m.at <= at7.toISOString())
+          .map((m) => m.at);
+      for (const [actor, role] of [
+        [parent, "parent"],
+        [admin, "admin"],
+      ] as const)
+        assert.deepEqual(
+          await olderMessages(actor, role),
+          [at7, at7, at11, at11].map((d) => d.toISOString()),
+        );
+      assert.deepEqual(await olderMessages(other, "parent"), []);
+      assert.deepEqual(await olderMessages(teacher, "staff"), []);
       const supplies = new PrismaSupplyRequestService(db);
       const staffSupply = {
         tenantId,
