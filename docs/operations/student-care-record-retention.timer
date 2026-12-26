@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily retention of completed student-care records
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Shanghai
+Persistent=true
+Unit=student-care-record-retention.service
+
+[Install]
+WantedBy=timers.target

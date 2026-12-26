@@ -9,10 +9,11 @@ export async function campusPointState(tx: Tx, c: DirectoryContext): Promise<Cam
     FROM campus_point_options WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND archived_at IS NULL ORDER BY kind,label,id`;
   const ranking = await tx.$queryRaw<{ student_id: string; class_ref: string; score: bigint; balance: bigint }[]>`
     SELECT s.id AS student_id,s.class_ref,
-      COALESCE(sum(e.delta) FILTER (WHERE e.kind<>'REDEEM'),0) AS score,COALESCE(sum(e.delta),0) AS balance
-    FROM students s LEFT JOIN campus_effective_point_events e ON (e.tenant_id,e.campus_id,e.student_id)=(s.tenant_id,s.campus_id,s.id)
+      COALESCE(totals.score,0) AS score,COALESCE(totals.balance,0) AS balance
+    FROM students s LEFT JOIN public.campus_point_totals totals
+      ON (totals.tenant_id,totals.campus_id,totals.student_id)=(s.tenant_id,s.campus_id,s.id)
     WHERE s.tenant_id=${c.tenantId}::uuid AND s.campus_id=${c.campusId}::uuid AND s.status='ACTIVE'
-    GROUP BY s.id,s.class_ref ORDER BY score DESC,balance DESC,s.id`;
+    ORDER BY score DESC,balance DESC,s.id`;
   const history = await tx.$queryRaw<(Omit<CampusPointState["history"][number], "at"> & { created_at: Date })[]>`
     SELECT id,student_id,kind,label,delta,revision,created_at FROM campus_effective_point_events
     WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid ORDER BY created_at DESC,id LIMIT 200`;
@@ -79,10 +80,10 @@ export async function applyCampusPointCommand(tx: Tx, c: DirectoryContext, actor
 }
 
 async function studentBalance(tx: Tx, c: DirectoryContext, student: string) {
-  const [balance] = await tx.$queryRaw<{ total: bigint }[]>`SELECT COALESCE(sum(delta),0) AS total
-    FROM campus_effective_point_events WHERE tenant_id=${c.tenantId}::uuid
+  const [balance] = await tx.$queryRaw<{ total: bigint }[]>`SELECT balance AS total
+    FROM public.campus_point_totals WHERE tenant_id=${c.tenantId}::uuid
       AND campus_id=${c.campusId}::uuid AND student_id=${student}::uuid`;
-  return balance!.total;
+  return balance?.total ?? 0n;
 }
 
 async function correctRecord(
