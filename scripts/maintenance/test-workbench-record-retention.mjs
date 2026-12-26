@@ -77,14 +77,28 @@ export function testRetention({db, sql}) {
   assert.equal(roleTotals(), "7|4");
   assert.equal(query("SELECT has_table_privilege('txqa_runtime','campus_point_opening_totals','UPDATE')"), "f");
 
+  const expiredStarred=id(), expiredUnstarred=id(), activeStarred=id(), recentUsage=id();
+  for (const [item, favorite, expired, used] of [
+    [expiredStarred, true, true, false], [expiredUnstarred, false, true, false],
+    [activeStarred, true, false, false], [recentUsage, true, true, true],
+  ]) {
+    const endDate = expired ? aged(9) : "(current_date + 20)";
+    query(`INSERT INTO staff_library_items(tenant_id,campus_id,id,kind,title,summary,body,category,grade,subject,tags,scope,expires_on)
+      VALUES(${tenant},${campus},${item},'RESOURCE','模拟资料','模拟摘要','模拟正文','','','',ARRAY[]::text[],'CAMPUS',${endDate}::date);
+      INSERT INTO staff_library_activity(tenant_id,campus_id,item_id,membership_id,favorite,last_used_at)
+      VALUES(${tenant},${campus},${item},${staff},${favorite},${used ? aged(1) : "NULL"});
+      UPDATE operational_message_events SET occurred_at=${aged(9)} WHERE source='LIBRARY' AND entity_id=${item};`);
+  }
+
   const oldBill=id(), freshBill=id(), unpaidBill=id(), noLedger=id(), recentPayment=id(), refundPending=id();
-  for (const [bill,status,months] of [[oldBill,"PAID",15],[freshBill,"PAID",8],[unpaidBill,"AVAILABLE",15],
+  const expiredSettled=id(), expiredAvailable=id(), expiredUnpaid=id();
+  for (const [bill,status,months] of [[expiredSettled,"EXPIRED",15],[expiredAvailable,"AVAILABLE",15],[expiredUnpaid,"EXPIRED",15],[oldBill,"PAID",15],[freshBill,"PAID",8],[unpaidBill,"AVAILABLE",15],
                                       [noLedger,"PAID",15],[recentPayment,"PAID",15],[refundPending,"PAID",15]]) {
     query(`INSERT INTO fee_documents(tenant_id,campus_id,id,student_id,document_type,title,period,amount_minor,
       valid_from,valid_to,status,summary,created_by_membership_id,created_at,updated_at)
       VALUES(${tenant},${campus},${bill},${student},'BILL','模拟缴费',to_char(${aged(months)},'YYYY-MM'),100,
       ${aged(months)}::date,${aged(months)}::date,'${status}','模拟缴费测试',${staff},${aged(months)},${aged(months)})`);
-    if (bill === noLedger) continue;
+    if (bill === noLedger || bill === expiredUnpaid) continue;
     const entries = [["CHARGE",100,months]];
     if (bill !== unpaidBill) entries.push(["PAYMENT",100,bill === recentPayment ? 1 : months]);
     if (bill === refundPending) entries.push(["REFUND",10,months]);
@@ -96,11 +110,11 @@ export function testRetention({db, sql}) {
     }
   }
   assert.equal(query("SELECT (date '2025-08-31' + interval '6 months')::date = date '2026-02-28'"), "t");
-  const snapshot = () => [list("growth_trail_notes"),list("growth_trail_media"),list("fee_documents"),list("campus_point_events"),total()];
+  const snapshot = () => [list("growth_trail_notes"),list("growth_trail_media"),list("fee_documents"),list("staff_library_activity"),list("staff_library_items"),list("campus_point_events"),total()];
   const before = snapshot();
   const preview = query(maintenance);
   assert.match(preview, /(?:public\.)?growth_trail_notes\|1(?:\r?\n|$)/);
-  assert.match(preview, /(?:public\.)?fee_documents\|1(?:\r?\n|$)/);
+  assert.match(preview, /(?:public\.)?fee_documents\|3(?:\r?\n|$)/);
   assert.deepEqual(snapshot(), before, "preview must leave every row intact");
   assert.throws(() => query(maintenance, ["-v","apply_retention=true","-v","expected_database=unrelated_test"]));
   assert.throws(() => query(`DELETE FROM campus_point_events WHERE id=${award}`), /append-only/);
@@ -117,7 +131,13 @@ export function testRetention({db, sql}) {
   assert.equal(list("supply_requests","status='CANCELLED'"), "0");
   assert.equal(list("supply_requests","status='DRAFT'"), "1");
   assert.equal(list("fee_documents",`id=${oldBill}`), "0");
-  assert.equal(list("fee_documents"), "5");
+  assert.equal(list("fee_documents"), "6");
+  assert.equal(list("fee_documents",`id IN (${expiredSettled},${expiredAvailable})`), "0");
+  assert.equal(list("fee_documents",`id=${expiredUnpaid}`), "1", "expiry alone cannot settle a billed amount");
+  assert.equal(list("staff_library_items",`id IN (${expiredStarred},${expiredUnstarred})`), "0");
+  assert.equal(list("staff_library_activity",`item_id IN (${expiredStarred},${expiredUnstarred})`), "0");
+  assert.equal(list("staff_library_items",`id IN (${activeStarred},${recentUsage})`), "2");
+  assert.equal(list("staff_library_activity",`item_id IN (${activeStarred},${recentUsage})`), "2");
   assert.equal(list("fee_ledger_entries",`document_id=${oldBill}`), "0");
   assert.equal(list("campus_point_events"), "1");
   assert.equal(list("campus_point_event_corrections"), "0");

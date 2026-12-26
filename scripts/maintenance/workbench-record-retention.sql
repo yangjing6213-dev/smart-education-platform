@@ -33,6 +33,20 @@ CREATE TEMP TABLE retention_edges (
   child regclass, parent regclass, matches text NOT NULL, owned boolean NOT NULL
 ) ON COMMIT DROP;
 
+-- Favorites remain available while the publication is readable. An expired or
+-- withdrawn item and its obsolete favorites share the last known closure time.
+CREATE TEMP VIEW closed_library_items AS
+SELECT i.tenant_id,i.campus_id,i.id,
+       CASE WHEN i.status='REVOKED' THEN coalesce(history.latest,(i.expires_on+1)::timestamptz)
+            ELSE greatest((i.expires_on+1)::timestamptz,history.latest) END AS closed_at
+FROM public.staff_library_items i
+CROSS JOIN LATERAL (SELECT greatest(
+  (SELECT max(e.occurred_at) FROM public.operational_message_events e
+   WHERE (e.tenant_id,e.campus_id,e.entity_id)=(i.tenant_id,i.campus_id,i.id) AND e.source='LIBRARY'),
+  (SELECT max(e.occurred_at) FROM public.campus_content_events e
+   WHERE (e.tenant_id,e.campus_id,e.library_id)=(i.tenant_id,i.campus_id,i.id))) AS latest) history
+WHERE i.status='REVOKED' OR i.expires_on<current_date;
+
 INSERT INTO retention_families VALUES
 ('public.attendance_records', '6 months', $$r.status IN ('DEPARTED','NOT_ARRIVED')$$, $$greatest(r.service_date,r.updated_at)$$),
 ('public.attendance_corrections','6 months', $$r.status IN ('APPROVED','RETURNED')$$, $$greatest(r.service_date,r.updated_at,r.reviewed_at)$$),
@@ -78,20 +92,22 @@ INSERT INTO retention_families VALUES
 ('public.campus_files','6 months', $$r.state='DELETED'$$, $$r.updated_at$$),
 ('public.institution_content_records','6 months', $$r.status IN ('ARCHIVED','UNPUBLISHED')$$, $$r.updated_at$$),
 ('public.staff_library_items','6 months', $$r.status='REVOKED' OR r.expires_on<current_date$$,
- $$greatest(r.expires_on,(SELECT max(e.occurred_at) FROM public.operational_message_events e
-   WHERE (e.tenant_id,e.campus_id,e.entity_id)=(r.tenant_id,r.campus_id,r.id) AND e.source='LIBRARY'),
-   (SELECT max(e.occurred_at) FROM public.campus_content_events e
-   WHERE (e.tenant_id,e.campus_id,e.library_id)=(r.tenant_id,r.campus_id,r.id)))$$),
-('public.staff_library_activity','6 months', $$NOT r.favorite$$, $$r.last_used_at$$),
+ $$(SELECT c.closed_at FROM closed_library_items c WHERE (c.tenant_id,c.campus_id,c.id)=(r.tenant_id,r.campus_id,r.id))$$),
+('public.staff_library_activity','6 months',
+ $$NOT r.favorite OR EXISTS (SELECT FROM closed_library_items c
+     WHERE (c.tenant_id,c.campus_id,c.id)=(r.tenant_id,r.campus_id,r.item_id))$$,
+ $$greatest(r.last_used_at,(SELECT c.closed_at FROM closed_library_items c
+     WHERE (c.tenant_id,c.campus_id,c.id)=(r.tenant_id,r.campus_id,r.item_id)))$$),
 ('public.fee_documents','1 year',
- $$r.status IN ('PAID','VOIDED','REVOKED') AND (
+ $$(r.status IN ('PAID','VOIDED','REVOKED','EXPIRED') OR (r.status='AVAILABLE' AND r.valid_to<current_date)) AND (
    SELECT coalesce(sum(e.amount_minor) FILTER (WHERE e.entry_type='CHARGE'),
-                   CASE WHEN r.status='PAID' THEN coalesce(r.amount_minor,0) ELSE 0 END)
+                   CASE WHEN r.status='PAID' OR (r.status IN ('EXPIRED','AVAILABLE') AND r.document_type IN ('BILL','FEE_ITEM'))
+                        THEN coalesce(r.amount_minor,0) ELSE 0 END)
         + coalesce(sum(e.amount_minor) FILTER (WHERE e.entry_type='REFUND'),0)
         = coalesce(sum(e.amount_minor) FILTER (WHERE e.entry_type='PAYMENT'),0)
    FROM public.fee_ledger_entries e
    WHERE (e.tenant_id,e.campus_id,e.document_id)=(r.tenant_id,r.campus_id,r.id))$$,
- $$greatest(r.updated_at,r.valid_to)$$),
+ $$greatest(r.updated_at,r.valid_to+1)$$),
 ('public.fee_issuances','1 year','true', $$r.created_at$$),
 ('public.operational_message_events','6 months','true', $$r.occurred_at$$),
 ('public.campus_directory_events','6 months','true', $$r.occurred_at$$),
@@ -271,6 +287,8 @@ BEGIN
   END LOOP;
 END
 $plan$;
+
+DROP VIEW pg_temp.closed_library_items;
 
 -- The only output is per-table totals. Preview rolls the entire transaction back.
 SELECT rel::regclass::text AS record_table,count(*) AS eligible FROM retention_rows GROUP BY rel ORDER BY 1;
