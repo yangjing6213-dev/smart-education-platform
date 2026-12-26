@@ -48,6 +48,8 @@ export function staffEntries(services: string[], canAuthorNotice: boolean, canRe
     ["/web/staff/monthly","/pages/staff/monthly/index","班级月度总结"],
     ["/web/staff/child-monthly","/pages/staff/child-monthly/index","孩子个人月报"],
     ["/web/staff/pickup","/pages/staff/pickup/index","接送核验"],
+    ["/web/staff/resources","/library/index?collection=resources","校区资源"],
+    ["/web/staff/guides","/library/index?collection=guides","教师培训指南"],
     ["/web/staff/leave","/pages/staff/leave/index","请假审核"],
   ];
   for (const [service, url, label] of shortcuts) {

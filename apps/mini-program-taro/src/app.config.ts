@@ -39,7 +39,6 @@ export default defineAppConfig({
     "pages/admin/statistics/index",
     "pages/admin/staff-credentials/index",
     "pages/admin/campus-files/index",
-    "pages/admin/learning/index",
     "pages/admin/audit/index",
     "pages/staff/pickup/index",
     "pages/staff/care-record/index",
@@ -50,7 +49,7 @@ export default defineAppConfig({
     "pages/staff/notices/index",
     "pages/staff/health-report/index",
   ],
-  subPackages: [{ root: "trail", pages: ["index", "homework"] }],
+  subPackages: [{ root: "trail", pages: ["index", "homework"] }, { root: "library", pages: ["index"] }],
   window: {
     navigationBarBackgroundColor: "#FBFAF3",
     navigationBarTextStyle: "black",

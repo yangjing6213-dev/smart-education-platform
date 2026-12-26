@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: "通知与确认" });
+export default definePageConfig({ navigationBarTitleText: "学园消息" });

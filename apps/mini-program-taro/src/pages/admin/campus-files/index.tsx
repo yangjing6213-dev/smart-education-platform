@@ -1,11 +1,13 @@
 import Taro, { useDidShow, useRouter } from "@tarojs/taro";
-import { Button, Input, Text, View } from "@tarojs/components";
+import { Button, Checkbox, CheckboxGroup, Input, Label, Picker, Text, Textarea, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
 import {
-  CAMPUS_FILE_PART_BYTES, campusFileHeadings, isCampusFileFolder, isCampusFileId, parseCampusFile,
+  CAMPUS_FILE_PART_BYTES, isCampusFileFolder, isCampusFileId, parseCampusFile,
   parseCampusFileEdit, parseCampusFileStart, type CampusFile,
 } from "../../../../../../packages/contracts/src/campus-files";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
+import { communityId } from "../../../community/client";
+import { selectedCampus } from "../../../campus/current-campus";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import "./index.css";
 
@@ -27,9 +29,16 @@ const sizeLabel = (size: number) =>
 export default function CampusFilesPage() {
   const route = useRouter();
   const folder = isCampusFileFolder(route.params.folder) ? route.params.folder : "guides";
+  const heading = folder === "guides" ? "教师培训指南" : "校区资源";
+  const publishLabel = folder === "guides" ? "培训指南发布" : "校区资源发布";
   const base = "/admin/content/files/" + folder;
   const session = useOrganizationPageSession();
   const [files, setFiles] = useState<CampusFile[] | null>(null);
+  const [fileIds, setFileIds] = useState<string[]>([]);
+  const publicationIntent = useRef<{ payload: string; id: string }>();
+  const [publishing, setPublishing] = useState(false);
+  const [publication, setPublication] = useState({title: "", summary: "", body: "", expiresOn: "", classId: ""});
+  const [classes, setClasses] = useState<{id:string; name:string}[]>([]);
   const [opened, setOpened] = useState<string>();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
@@ -40,8 +49,10 @@ export default function CampusFilesPage() {
   const mounted = useRef(false);
   const working = useRef(false);
   const campus = useRef("");
+  const owner = useRef("");
+  const scope = useRef<{snapshot:typeof session.snapshot; selected?:string}>();
   const previewPath = useRef<string>();
-  const isCurrent = () => mounted.current && hasRoleAccess(session.snapshot, "ADMIN");
+  const isCurrent = () => mounted.current && scope.current?.snapshot === session.snapshot && scope.current?.selected === selectedCampus() && hasRoleAccess(session.snapshot, "ADMIN");
   const clearPreview = () => {
     if (previewPath.current) {
       Taro.getFileSystemManager().unlink({ filePath: previewPath.current, fail: () => {} });
@@ -64,28 +75,39 @@ export default function CampusFilesPage() {
   }
 
   async function load() {
+    setFiles(null);
     const snapshot = await session.restore();
     if (!hasRoleAccess(snapshot, "ADMIN")) {
       if (mounted.current) setFiles(null);
       return;
     }
-    const result = await session.getAuthenticated(base) as { campusId?: string; files?: unknown } | null;
+    scope.current = {snapshot:session.snapshot,selected:selectedCampus()};
+    const [me, response] = await Promise.all([session.getAuthenticated("/me"),session.getAuthenticated(base)]);
+    if (!isCurrent()) return;
+    if (!me || typeof me !== "object" || !("actor_id" in me) || !isCampusFileId(me.actor_id)) throw new Error("无法核实账号，请重新登录。");
+    const result = response as { campusId?: string; files?: unknown } | null;
     if (!isCampusFileId(result?.campusId) || !Array.isArray(result.files)) throw new Error("无法读取文件列表，请刷新。");
-    if (isCurrent() && campus.current !== result.campusId) {
+    if (campus.current !== result.campusId || owner.current !== me.actor_id) {
       clearPreview();
       setOpened(undefined);
       setEditing(false);
       setText(undefined);
+      publicationIntent.current = undefined;
+      setFileIds([]); setClasses([]); setPublishing(false);
+      setPublication({title:"",summary:"",body:"",expiresOn:"",classId:""});
     }
-    campus.current = result.campusId;
+    owner.current = me.actor_id; campus.current = result.campusId;
     const parsed = result.files.map(parseCampusFile);
     if (parsed.some(file => !file)) throw new Error("无法读取文件列表，请刷新。");
-    if (isCurrent()) setFiles(parsed.filter((file): file is CampusFile => file !== null));
+    if (isCurrent()) {
+      const valid = parsed.filter((file): file is CampusFile => file !== null);
+      setFiles(valid); setFileIds(ids => ids.filter(id => valid.some(file => file.id === id)));
+    }
   }
 
   useEffect(() => {
     mounted.current = true;
-    void Taro.setNavigationBarTitle({ title: campusFileHeadings[folder] });
+    void Taro.setNavigationBarTitle({ title: heading });
     return () => {
       mounted.current = false;
       clearPreview();
@@ -193,15 +215,55 @@ export default function CampusFilesPage() {
       if (!isCurrent()) return;
       clearPreview();
       setFiles(previous => previous?.filter(item => item.id !== file.id) ?? null);
+      setFileIds(ids => ids.filter(id => id !== file.id));
       setOpened(undefined);
       setMessage("文件已删除。");
+    });
+  }
+
+  function selectPublication() {
+    void run(async () => {
+      if (publishing) { setPublishing(false); return; }
+      const scope = selectedCampus(), snapshot = session.snapshot;
+      const catalog = await session.getAuthenticated("/admin/library/items") as {classIds?: unknown; classNames?: unknown} | null;
+      if (!isCurrent() || session.snapshot !== snapshot || selectedCampus() !== scope) return;
+      if (!catalog || !Array.isArray(catalog.classIds) || !catalog.classIds.every(isCampusFileId)) throw new Error("无法确认可发布范围。");
+      const names = Array.isArray(catalog.classNames) ? catalog.classNames : [];
+      setClasses(catalog.classIds.map((id,index) => ({id, name: typeof names[index] === "string" ? names[index] : "班级 " + (index + 1)})));
+      setPublishing(true);
+    });
+  }
+  function publish() {
+    void run(async () => {
+      const scope = selectedCampus(), snapshot = session.snapshot, campusId = campus.current;
+      const current = () => isCurrent() && session.snapshot === snapshot && selectedCampus() === scope && campus.current === campusId;
+      const day = new Date(Date.now() + 28800000).toISOString().slice(0,10);
+      if (!fileIds.length || fileIds.length > 12 || !fileIds.every(id => files?.some(f => f.id === id))) throw new Error("请选择 1 至 12 个当前校区文件。");
+      const {title, summary, body, expiresOn, classId} = publication;
+      if (!title.trim() || !summary.trim() || !body.trim() || expiresOn < day) throw new Error("请填写标题、摘要、正文，并选择有效的到期日期。");
+      if (classId && !classes.some(c => c.id === classId)) throw new Error("请重新选择班级。");
+      const audience = classId ? classes.find(c => c.id === classId)!.name : "全校区老师";
+      const answer = await Taro.showModal({title:publishLabel,content:"确认将《" + title.trim() + "》和 " + fileIds.length + " 个文件发布给" + audience + "？"});
+      if (!answer.confirm || !current()) return;
+      const input = {
+        kind:folder === "guides" ? "GUIDE" : "RESOURCE",title:title.trim(),summary:summary.trim(),body:body.trim(),
+        category:heading, grade:"",subject:"",tags:[],scope:classId ? "CLASS" : "CAMPUS", classId:classId || null,expiresOn,fileIds,
+      };
+      const payload = JSON.stringify([campusId, input]);
+      if (publicationIntent.current?.payload !== payload) publicationIntent.current = {payload, id:await communityId()};
+      if (!current()) return;
+      const saved = await session.postAuthenticated("/admin/library/items", {...input,publicationId:publicationIntent.current.id}) as {id?:unknown;version?:unknown} | null;
+      if (!current()) return;
+      if (!isCampusFileId(saved?.id) || saved?.version !== 1) throw new Error("发布回执未确认，请刷新后核对。");
+      publicationIntent.current = undefined;
+      setFileIds([]);setPublishing(false);setPublication({title:"",summary:"",body:"",expiresOn:"",classId:""});setMessage("资料已发布给所选范围的老师。");
     });
   }
 
   return (
     <View className="campus-files-page">
       <View className="campus-files-heading">
-        <Text className="campus-files-title">{campusFileHeadings[folder]}</Text>
+        <Text className="campus-files-title">{heading}</Text>
         <Button className="mini-refresh-button" disabled={busy} onClick={() => void run(load)}>刷新</Button>
       </View>
       {message && <Text className="campus-files-message">{message}</Text>}
@@ -209,6 +271,26 @@ export default function CampusFilesPage() {
         <Text>从微信聊天选取当前校区的文件。</Text>
         <Button className="campus-files-primary mini-upload" disabled={busy || files === null} onClick={() => upload()}>上传文件</Button>
       </View>
+      {!!files?.length && <View className="campus-files-upload">
+        <Button className="mini-primary" disabled={busy} onClick={selectPublication}>{publishing ? "收起发布表单" : publishLabel}</Button>
+        {publishing && <>
+          <Text>选择要发布的文件（最多 12 个）</Text>
+          <CheckboxGroup onChange={e=>setFileIds(e.detail.value.filter(id=>files.some(f=>f.id===id)))}>
+            {files.map(f=><Label key={f.id} className="campus-files-meta"><Checkbox value={f.id} checked={fileIds.includes(f.id)}
+              disabled={busy || (fileIds.length >= 12 && !fileIds.includes(f.id))}/>{f.title}{f.name !== f.title && " · " + f.name}</Label>)}
+          </CheckboxGroup>
+          <Input className="mini-field" ariaLabel="发布标题" placeholder="标题" maxlength={120} value={publication.title} disabled={busy} onInput={e=>setPublication({...publication,title:e.detail.value})}/>
+          <Input className="mini-field" ariaLabel="发布摘要" placeholder="摘要" maxlength={500} value={publication.summary} disabled={busy} onInput={e=>setPublication({...publication,summary:e.detail.value})}/>
+          <Textarea className="mini-field" ariaLabel="发布正文" placeholder="填写使用说明或正文" maxlength={8000} value={publication.body} disabled={busy} onInput={e=>setPublication({...publication,body:e.detail.value})}/>
+          <Picker mode="selector" disabled={busy} range={["全校区老师",...classes.map(c=>c.name)]} value={classes.findIndex(c=>c.id===publication.classId)+1}
+            onChange={e=>setPublication({...publication,classId:classes[Number(e.detail.value)-1]?.id ?? ""})}>
+            <View className="mini-field">可见范围：{classes.find(c=>c.id===publication.classId)?.name ?? "全校区老师"}</View>
+          </Picker>
+          <Picker mode="date" disabled={busy} start={new Date(Date.now()+28800000).toISOString().slice(0,10)} value={publication.expiresOn}
+            onChange={e=>setPublication({...publication,expiresOn:String(e.detail.value)})}><View className="mini-field">到期日期：{publication.expiresOn || "请选择"}</View></Picker>
+          <Button className="mini-primary" disabled={busy || !fileIds.length || !publication.title.trim() || !publication.summary.trim() || !publication.body.trim() || !publication.expiresOn} onClick={publish}>{publishLabel}</Button>
+        </>}
+      </View>}
       {files?.length === 0 && <Text className="campus-files-message">当前校区暂无文件。</Text>}
       {files?.map(file => {
         const expanded = opened === file.id;

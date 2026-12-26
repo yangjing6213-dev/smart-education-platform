@@ -42,7 +42,7 @@ export function operationsMessage(error: unknown): string {
       : code === 404
         ? "记录不存在或不在当前范围。"
         : code === 409
-          ? "资料或版本已变化，请刷新后再处理。"
+          ? "资料已更新，请刷新后再处理。"
           : "资料暂不可用，请刷新后重试。";
 }
 export async function loadLearningSafety(get: Get, input: unknown) {

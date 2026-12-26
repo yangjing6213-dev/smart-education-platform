@@ -2,13 +2,15 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import { Button, Input, Picker, Text, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../auth/runtime-session";
+import { menuKey } from "./staff-menu";
+import { selectedCampus } from "../campus/current-campus";
 import { hasRoleAccess } from "../auth/role-gate";
 import { loadSupplies, saveSupply, actSupply } from "../supplies/supply-workflow";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role";
 import {
+  validSupplyOption,
   SUPPLY_ACTION_LABELS,
   SHARED_SUPPLY_LABEL,
-  validSupplyOption,
   SUPPLY_CATALOG_LABELS,
   SUPPLY_PURPOSE_LABELS,
   SUPPLY_STATUS_LABELS,
@@ -19,50 +21,18 @@ import {
   type SupplyProjection,
   type SupplyView,
 } from "../../../../packages/contracts/src/supply-workflow";
+import { CustomChoicePicker } from "./custom-choice-picker";
+import { purchaseCents } from "../supplies/supply-workflow";
 import "./supply-panel.css";
 const catalogs = Object.keys(SUPPLY_CATALOG_LABELS) as SupplyDraft["catalog"][],
   purposes = Object.keys(SUPPLY_PURPOSE_LABELS) as SupplyDraft["purpose"][];
-function ChoiceEditor({ label, items, disabled, select, remove, add }: {
-  label: "物资" | "用途";
-  items: string[];
-  disabled: boolean;
-  select: (index: number) => void;
-  remove: (index: number) => void;
-  add: (name: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  function create() {
-    const key = name.trim();
-    if (!validSupplyOption(key, label === "用途" ? "purpose" : "catalog")) return setError("请填写有效名称，不能与内置选项重名。");
-    if (items.length >= 40) return setError("最多添加 40 个自定义项。");
-    if (items.some(x => x.toLowerCase() === key.toLowerCase())) return setError("名称已存在。");
-    add(key);
-    setOpen(false);
-    setError("");
-    setName("");
-  }
-  return <View className="mini-choice-editor">
-    <Button size="mini" disabled={disabled} onClick={() => setOpen(!open)}>{open ? "收起" : "自定义"}{label}选项</Button>
-    {open && <>
-      <Text>仅本页常用，删除不影响已保存的申请。{label === "用途" ? "新增时使用上方的用途分类。" : ""}请勿填写个人信息。</Text>
-      <Input className="mini-field" ariaLabel={"新增" + label} placeholder={"输入" + label + "名称"} value={name}
-        maxlength={label === "用途" ? 40 : 80} disabled={disabled} onInput={e => setName(e.detail.value)} />
-      {error && <Text>{error}</Text>}
-      <Button disabled={disabled} onClick={create}>添加</Button>
-      {items.map((item, i) => <View className="mini-choice-row" key={item}>
-        <Button disabled={disabled} onClick={() => { select(i); setOpen(false); }}>{item}</Button>
-        <Button disabled={disabled} className="mini-danger" onClick={() => remove(i)}>删除</Button>
-      </View>)}
-    </>}
-  </View>;
-}
 function className(ref: string, shared?: boolean) {
   return ref === SHARED_SUPPLY_LABEL && !shared ? ref + "（班级）" : ref;
 }
 export function SupplyPanel({ admin = false }: { admin?: boolean }) {
   const inviteSession = useOrganizationPageSession();
+  const preference = useRef("");
+  const campus = useRef(selectedCampus());
   const [history, setHistory] = useState(false);
   const [data, setData] = useState<SupplyProjection | null>(null),
     [message, setMessage] = useState("正在核对账号和物资记录…"),
@@ -75,6 +45,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     [catalog, setCatalog] = useState(0),
     [customName, setCustomName] = useState(""),
     [purpose, setPurpose] = useState(0),
+    [amount, setAmount] = useState(""),
     [quantity, setQuantity] = useState("1"),
     [editing, setEditing] = useState<SupplyView | null>(null);
   const active = useRef(false),
@@ -82,7 +53,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     shown = useRef(false),
     session = useRef(inviteSession.snapshot);
   const current = () =>
-    active.current &&
+    active.current && campus.current === selectedCampus() &&
     session.current === inviteSession.snapshot &&
     hasRoleAccess(inviteSession.snapshot, admin ? "ADMIN" : "STAFF");
   function errorMessage(error: unknown) {
@@ -106,6 +77,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     setCatalog(0);
     setCustomName("");
     setPurpose(0);
+    setAmount("");
     setQuantity("1");
     setEditing(null);
   }
@@ -117,12 +89,40 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return null;
     }
-    if (session.current !== inviteSession.snapshot) { setSavedItems([]); setSavedPurposes([]); }
     session.current = inviteSession.snapshot;
-    const identity = resolveWebsiteIdentity(await inviteSession.getAuthenticated("/me"));
+    campus.current = selectedCampus();
+    const me = await inviteSession.getAuthenticated("/me");
+    const identity = resolveWebsiteIdentity(me);
     if (identity?.role !== (admin ? "admin" : "staff"))
       throw Object.assign(new Error(), { statusCode: 403 });
+    if (!current()) return null;
+    const organization = inviteSession.organization?.selected?.id;
+    const actor = me && typeof me === "object" && "actor_id" in me && typeof me.actor_id === "string" ? me.actor_id : "";
+    const key = !admin && actor && organization ? menuKey(actor, organization + "/" + (campus.current ?? "default")) + ".supply" : "";
+    preference.current = key;
+    let saved: {items?: unknown; purposes?: unknown} = {};
+    try { saved = (key && Taro.getStorageSync(key)) || {}; } catch { /* Device storage is optional. */ }
+    const items: string[] = [];
+    const groups: {label:string;group:number}[] = [];
+    if (Array.isArray(saved.items)) {
+      for (const value of saved.items.slice(0,40)) if (typeof value === "string" && validSupplyOption(value,"catalog") && !items.includes(value)) items.push(value);
+    }
+    if (Array.isArray(saved.purposes)) {
+      for (const value of saved.purposes.slice(0,40)) {
+        if (typeof value?.label === "string" && validSupplyOption(value.label,"purpose") && Number.isInteger(value.group) && purposes[value.group] && !groups.some(x=>x.label===value.label))
+          groups.push({label:value.label,group:value.group});
+      }
+    }
+    setSavedItems(items); setSavedPurposes(groups);
     return loadSupplies((path) => inviteSession.getAuthenticated(path), admin);
+  }
+  function saveOptions(items: string[], groups: {label:string;group:number}[]) {
+    if (!current()) return;
+    setSavedItems(items); setSavedPurposes(groups);
+    if (preference.current) {
+      try { Taro.setStorageSync(preference.current, {items,purposes:groups}); }
+      catch { setMessage("设备空间不足，选项仅在本页生效。"); }
+    }
   }
   async function refresh() {
     if (inFlight.current) return;
@@ -173,6 +173,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       ...(catalogs[catalog] === "CUSTOM" ? { customName: customName.trim() } : {}),
       purpose: purposes[purpose]!,
       quantity: Number(quantity),
+      ...(amount.trim() ? { purchaseAmountCents: purchaseCents(amount) } : editing?.purchaseAmountCents != null ? { purchaseAmountCents: null } : {}),
     });
     if (!draft) return;
     inFlight.current = true;
@@ -186,7 +187,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           supplyItemLabel(draft) +
           " · " +
           draft.quantity +
-          "份。保存草稿后需要另行提交审核。",
+          "份" + (draft.purchaseAmountCents == null ? "" : " · 采购金额 " + (draft.purchaseAmountCents / 100).toFixed(2) + " 元") + "。保存草稿后需要另行提交审核。",
         confirmText: "确认保存",
       });
       if (!answer.confirm || !current()) return;
@@ -224,7 +225,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           supplyItemLabel(row) +
           " · " +
           row.quantity +
-          "份。请确认已核对申请及本次操作。",
+          "份" + (row.purchaseAmountCents == null ? "" : " · 采购金额 " + (row.purchaseAmountCents / 100).toFixed(2) + " 元") + "。请确认已核对申请及本次操作。",
         confirmText: "确认操作",
       });
       if (!answer.confirm || !current()) return;
@@ -254,6 +255,9 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 1 && Number(quantity) <= 20;
   const validName = catalogs[catalog] !== "CUSTOM" ||
     !!parseSupplyDraft({ classRef, catalog: "CUSTOM", customName: customName.trim(), quantity: 1, purpose: purposes[purpose]! });
+  const standardItems = catalogs.filter(key => key !== "CUSTOM").map(key => SUPPLY_CATALOG_LABELS[key]);
+  const standardPurposes = purposes.map(key => SUPPLY_PURPOSE_LABELS[key]);
+  const validAmount = !amount.trim() || purchaseCents(amount) !== undefined;
   return (
     <View className="mini-supply-page">
       {admin && <View className="mini-home-header">
@@ -265,7 +269,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
         <Text className="mini-supply-title">{admin ? "物资申请审核" : "物资申请"}</Text>
         <Text>
           {admin
-            ? "核对当前校区申请，人工确认、退回或标记缺货。"
+            ? "核对当前校区申请，选择通过、不通过或退回补充。"
             : "为负责班级或所在校区申请物资，审核通过后由申请老师领取。"}
         </Text>
       </View>
@@ -291,41 +295,18 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           >
             <View className="mini-field">班级：{className(classRef, shared)}</View>
           </Picker>
-          <Picker
-            mode="selector"
-            range={catalogs.map((k) => SUPPLY_CATALOG_LABELS[k])}
-            value={catalog}
-            disabled={busy}
-            onChange={(e) => {
-              const next = Number(e.detail.value);
-              setCatalog(next);
-              if (catalogs[next] !== "CUSTOM") setCustomName("");
+          <CustomChoicePicker label="物资" standard={standardItems} custom={savedItems} disabled={busy}
+            value={catalogs[catalog] === "CUSTOM" ? customName : SUPPLY_CATALOG_LABELS[catalogs[catalog]!]}
+            choose={name => {
+              const index = catalogs.findIndex(key => key !== "CUSTOM" && SUPPLY_CATALOG_LABELS[key] === name);
+              setCatalog(index < 0 ? catalogs.indexOf("CUSTOM") : index);
+              setCustomName(index < 0 ? name : "");
             }}
-          >
-            <View className="mini-field">物资：{SUPPLY_CATALOG_LABELS[catalogs[catalog]!]}</View>
-          </Picker>
-          <ChoiceEditor label="物资" items={savedItems} disabled={busy}
-            add={name => { setSavedItems([...savedItems, name]); setCatalog(catalogs.indexOf("CUSTOM")); setCustomName(name); }}
-            select={i => { setCatalog(catalogs.indexOf("CUSTOM")); setCustomName(savedItems[i]!); }}
-            remove={i => {
-              if (customName === savedItems[i]) { setCatalog(0); setCustomName(""); }
-              setSavedItems(savedItems.filter((_, n) => n !== i));
+            add={name => { saveOptions([...savedItems, name], savedPurposes); setCatalog(catalogs.indexOf("CUSTOM")); setCustomName(name); }}
+            remove={name => {
+              if (customName === name) { setCatalog(0); setCustomName(""); }
+              saveOptions(savedItems.filter(item => item !== name),savedPurposes);
             }} />
-          {catalogs[catalog] === "CUSTOM" ? (
-            <>
-              <Text>自定义物资名称（1至80字）</Text>
-              <Input
-                className="mini-field"
-                ariaLabel="自定义物资名称"
-                maxlength={80}
-                placeholder="例如彩色卡纸"
-                placeholderStyle="color:#53685a;text-align:left"
-                value={customName}
-                disabled={busy}
-                onInput={(e) => setCustomName(e.detail.value)}
-              />
-            </>
-          ) : null}
           <Text>数量（1至20份）</Text>
           <Input
             className="mini-field"
@@ -335,25 +316,24 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             disabled={busy}
             onInput={(e) => setQuantity(e.detail.value)}
           />
-          <Picker
-            mode="selector"
-            range={purposes.map((k) => SUPPLY_PURPOSE_LABELS[k])}
-            value={purpose}
-            disabled={busy}
-            onChange={(e) => { setPurpose(Number(e.detail.value)); setCustomPurpose(""); }}
-          >
-            <View className="mini-field">用途：{customPurpose ? customPurpose + " · " : ""}{SUPPLY_PURPOSE_LABELS[purposes[purpose]!]}</View>
-          </Picker>
-          <ChoiceEditor label="用途" disabled={busy} items={savedPurposes.map(item => item.label)}
-            add={label => { setSavedPurposes([...savedPurposes, { label, group: purpose }]); setCustomPurpose(label); }}
-            select={i => { setPurpose(savedPurposes[i]!.group); setCustomPurpose(savedPurposes[i]!.label); }}
-            remove={i => {
-              if (customPurpose === savedPurposes[i]?.label && savedPurposes[i]?.group === purpose) setCustomPurpose("");
-              setSavedPurposes(savedPurposes.filter((_, n) => n !== i));
+          <Text>采购金额（元，可选）</Text>
+          <Input className="mini-field" ariaLabel="采购金额" type="digit" value={amount} disabled={busy}
+            placeholder="请填写金额，最多两位小数" onInput={e => setAmount(e.detail.value)} />
+          {!validAmount && <Text aria-live="polite">请输入 0 至 21474836.47 元的金额，最多两位小数。</Text>}
+          <CustomChoicePicker label="用途" standard={standardPurposes} custom={savedPurposes.map(item => item.label)}
+            value={customPurpose || standardPurposes[purpose]!} disabled={busy}
+            choose={label => {
+              const saved = savedPurposes.find(item => item.label === label);
+              setPurpose(saved?.group ?? standardPurposes.findIndex(item => item === label)); setCustomPurpose(saved ? label : "");
+            }}
+            add={label => { saveOptions(savedItems, [...savedPurposes, { label, group: purpose }]); setCustomPurpose(label); }}
+            remove={label => {
+              if (customPurpose === label) setCustomPurpose("");
+              saveOptions(savedItems, savedPurposes.filter(item => item.label !== label));
             }} />
           <Button
             className="mini-supply-primary"
-            disabled={busy || !classRef || !validQuantity || !validName}
+            disabled={busy || !classRef || !validQuantity || !validName || !validAmount}
             onClick={() => void save()}
           >
             {editing ? "保存修改" : "保存草稿"}
@@ -394,8 +374,9 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
               {className(row.classRef, row.campusShared)} · {row.quantity}份 · {row.customPurpose ? row.customPurpose + " · " : ""}{SUPPLY_PURPOSE_LABELS[row.purpose]}
             </Text>
             <Text>
-              申请老师：{row.authorLabel} · 版本{row.version}
+              申请老师：{row.authorLabel}
             </Text>
+            {row.purchaseAmountCents != null && <Text>采购金额：{(row.purchaseAmountCents / 100).toFixed(2)} 元</Text>}
             {row.reviewerLabel ? <Text>审核人：{row.reviewerLabel}</Text> : null}
             {row.claimerLabel ? <Text>领取人：{row.claimerLabel}</Text> : null}
             {!admin && ["DRAFT", "RETURNED"].includes(row.status) ? (
@@ -409,6 +390,10 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
                   setCatalog(catalogs.indexOf(row.catalog));
                   setCustomName(row.catalog === "CUSTOM" ? row.customName : "");
                   setPurpose(purposes.indexOf(row.purpose));
+                  if (row.catalog === "CUSTOM" && !savedItems.includes(row.customName)) setSavedItems([...savedItems, row.customName]);
+                  if (row.customPurpose && !savedPurposes.some(item => item.label === row.customPurpose))
+                    setSavedPurposes([...savedPurposes, { label: row.customPurpose, group: purposes.indexOf(row.purpose) }]);
+                  setAmount(row.purchaseAmountCents == null ? "" : (row.purchaseAmountCents / 100).toFixed(2));
                   setQuantity(String(row.quantity));
                   void Taro.pageScrollTo({ scrollTop: 0, duration: 180 });
                 }}

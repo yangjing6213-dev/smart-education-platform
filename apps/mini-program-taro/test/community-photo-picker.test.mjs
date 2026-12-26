@@ -105,6 +105,7 @@ async function mount({ unavailable = false, cancel = false, size = pngBytes.leng
     "@tarojs/taro": taro,
     "../assets/tongxin-reading.png": "tongxin-reading.png",
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Picker", "Switch", "Text", "Textarea", "View"].map(type => [type, type])),
+    "../components/operation-inbox": {OperationInbox:"OperationInbox"},
     "../directory/people-search": { MiniPeopleSearch: "MiniPeopleSearch" },
     "../auth/runtime-session": { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) },
     "../auth/role-gate": roles,

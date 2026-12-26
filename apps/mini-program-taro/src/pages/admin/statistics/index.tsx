@@ -179,7 +179,7 @@ export default function Page() {
         </>
       ) : null}
       <Text className="mini-statistics-message">
-        任务按到期日、考勤与接送按业务日期、健康按北京时间最近更新时间及当前班级归集。完整来源编号和版本可在网站运营统计查看。
+        任务按到期日、考勤与接送按业务日期、健康按北京时间最近更新时间及当前班级归集。详细记录可在网站运营统计中查看。
       </Text>
       <View className="mini-statistics-footer">
         <Button onClick={() => void Taro.redirectTo({ url: "/pages/admin/community/index" })}>

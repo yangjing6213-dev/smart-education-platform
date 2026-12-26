@@ -78,7 +78,7 @@ export async function reviewStaffBinding(
   action: StaffBindingDecision,
 ): Promise<StaffBindingReviewReceipt> {
   if (!UUID.test(target.id)) throw new Error("申请编号无效。");
-  if (!Number.isSafeInteger(target.version) || target.version < 1) throw new Error("申请版本无效。");
+  if (!Number.isSafeInteger(target.version) || target.version < 1) throw new Error("申请已变化，请刷新后重试。");
   const data = await post(`/staff/guardian-binding/applications/${target.id}/review`, {
     version: target.version,
     action,

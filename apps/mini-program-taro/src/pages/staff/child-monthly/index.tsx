@@ -218,7 +218,7 @@ export default function StaffChildMonthlyPage() {
           }
         } catch (error) {
           if (statusCode(error) !== 409) throw error;
-          resultMessage = "记录或来源已变化，本次没有重复提交。已刷新最新版本，请重新核对。";
+          resultMessage = "记录或来源已变化，本次没有重复提交。已重新读取，请重新核对。";
         }
         if (!sameSession()) return;
       }
@@ -392,7 +392,7 @@ export default function StaffChildMonthlyPage() {
           </Picker>
           {CHILD_MONTHLY_FIELDS.map((field) => (
             <View className="child-monthly-field" key={field.key}>
-              <Text className="child-monthly-label">{field.label}</Text>
+              <Text className="child-monthly-label">{field.label}：</Text>
               <Picker
                 data-child-monthly-field={field.key}
                 mode="selector"
@@ -460,7 +460,7 @@ export default function StaffChildMonthlyPage() {
         ? view.records.map((record) => (
             <View className="child-monthly-card" key={record.id} data-child-monthly-row={record.id}>
               <Text className="child-monthly-heading">{record.studentLabel} · {record.month}</Text>
-              <Text className="child-monthly-status">{statusLabels[record.status]} · 第 {record.version} 版</Text>
+              <Text className="child-monthly-status">{statusLabels[record.status]}</Text>
               {CHILD_MONTHLY_FIELDS.map((field) => (
                 <Text className="child-monthly-copy" key={field.key}>
                   {field.label}：{childMonthlyValueLabel(record.supplements[field.key])}

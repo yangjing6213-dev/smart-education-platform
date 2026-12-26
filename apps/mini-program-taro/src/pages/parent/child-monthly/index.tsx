@@ -133,7 +133,7 @@ export default function ParentChildMonthlyPage() {
           resultMessage = "已确认，并已读取最新报告状态。";
         } catch (error) {
           if (statusCode(error) !== 409) throw error;
-          resultMessage = "报告或关系版本已变化，未重复确认。最新状态已刷新，请重新查看。";
+          resultMessage = "报告或绑定关系已变化，未重复确认。最新状态已刷新，请重新查看。";
         }
         if (!sameSession()) return;
       }

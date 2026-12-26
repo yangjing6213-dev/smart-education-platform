@@ -1,0 +1,386 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+import { setImmediate } from "node:timers/promises";
+import test from "node:test";
+import { purchaseCents, saveSupply } from "../src/supplies/supply-workflow.ts";
+
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+const uuid = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const src = (file) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+// Run the actual page with an isolated platform transport and native UI callbacks.
+async function page(file, exportName, props, fixture) {
+  let cursor = 0,
+    tree;
+  const slots = [],
+    effects = [],
+    life = {};
+  const hooks = {
+    useState(initial) {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial;
+      return [
+        slots[i],
+        (value) => {
+          slots[i] = typeof value === "function" ? value(slots[i]) : value;
+        },
+      ];
+    },
+    useRef(initial) {
+      const i = cursor++;
+      return (slots[i] ??= { current: initial });
+    },
+    useEffect(fn) {
+      const i = cursor++;
+      if (!(i in slots)) {
+        slots[i] = true;
+        effects.push(fn);
+      }
+    },
+  };
+  const tag = (type, props) => ({ type, props: props ?? {} });
+  const exported = {};
+  vm.runInNewContext(
+    ts.transpileModule(src(file), {
+      compilerOptions: {
+        jsx: ts.JsxEmit.ReactJSX,
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    }).outputText,
+    {
+      exports: exported,
+      setInterval(fn) {
+        fixture.poll = fn;
+        return 1;
+      },
+      clearInterval() {
+        fixture.poll = undefined;
+      },
+      require: (name) => {
+        if (name === "react") return hooks;
+        if (name === "react/jsx-runtime") return { jsx: tag, jsxs: tag, Fragment: "fragment" };
+        if (name === "@tarojs/components")
+          return new Proxy({}, { get: (_, property) => String(property) });
+        if (name === "@tarojs/taro")
+          return {
+            __esModule: true,
+            default: fixture.native,
+            useDidShow(fn) {
+              life.show = fn;
+            },
+            useDidHide(fn) {
+              life.hide = fn;
+            },
+            useRouter: () => ({ params: fixture.params ?? {} }),
+          };
+        if (name.endsWith("auth/runtime-session"))
+          return { useOrganizationPageSession: () => fixture.session };
+        if (name.endsWith("auth/role-gate"))
+          return { hasRoleAccess: (s, r) => s.status === "READY" && s.roles.includes(r) };
+        if (name.endsWith("campus/current-campus")) return { selectedCampus: () => fixture.campus };
+        if (name.endsWith("community/client")) return { communityId: async () => uuid(910) };
+        if (name.endsWith("components/staff-jobs")) return { StaffJobs: "StaffJobs" };
+        if (name.includes("contracts/src/"))
+          return require("../../../packages/contracts/src/" + name.split("/").pop() + ".ts");
+        if (name.endsWith(".css")) return {};
+        throw Error("Unmapped host: " + name);
+      },
+    },
+  );
+  const render = () => {
+    cursor = 0;
+    tree = exported[exportName](props);
+  };
+  const flush = async () => {
+    await setImmediate();
+    await setImmediate();
+    render();
+  };
+  function nodes(n) {
+    return Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : [];
+  }
+  function text(n) {
+    return Array.isArray(n)
+      ? n.map(text).join("")
+      : n?.props
+        ? text(n.props.children)
+        : ["number", "string"].includes(typeof n)
+          ? String(n)
+          : "";
+  }
+  const find = (type, predicate = () => true) =>
+    nodes(tree).find((n) => n.type === type && predicate(n));
+  const click = async (label) => {
+    const b = find("Button", (n) => text(n) === label);
+    assert(b && !b.props.disabled, label + " · " + text(tree));
+    await b.props.onClick();
+    await flush();
+  };
+  const input = async (type, label, value) => {
+    const field = find(type, (n) => n.props.ariaLabel === label);
+    assert(field, label);
+    field.props.onInput({ detail: { value } });
+    await flush();
+  };
+  render();
+  effects.forEach((fn) => fn());
+  life.show?.();
+  await flush();
+  return { find, click, input, flush, life, text: () => text(tree) };
+}
+
+const article = {
+  id: uuid(2),
+  title: "模拟教师资料",
+  summary: "模拟使用说明",
+  body: "模拟培训正文",
+};
+const files = [{ id: uuid(3), fileName: "模拟说明.pdf", mime: "application/pdf", sizeBytes: 1024 }];
+const identity = (role) => ({ status: "READY", roles: [role] });
+function fixture(role) {
+  const state = identity(role),
+    calls = [];
+  const session = { snapshot: state, restore: async () => state };
+  const native = {
+    setNavigationBarTitle: async () => {},
+    showModal: async () => ({ confirm: true }),
+    getSystemInfoSync: () => ({ platform: "ios" }),
+    getFileSystemManager: () => ({ unlink() {} }),
+    openDocument: async (args) => {
+      calls.push(["document", plain(args)]);
+    },
+  };
+  return { campus: uuid(1), session, native, calls };
+}
+
+test("three roles receive scoped operation messages and a switched campus drops delayed replies", async () => {
+  for (const [role, kind] of [
+    ["parent", "monthly"],
+    ["staff", "attendance"],
+    ["admin", "supply"],
+  ]) {
+    const f = fixture(role.toUpperCase()),
+      pending = [];
+    f.session.postAuthenticated = (path, body) =>
+      new Promise((resolve) => pending.push({ path, body: plain(body), resolve }));
+    const widget = await page("components/operation-inbox.tsx", "OperationInbox", { role }, f);
+    assert.deepEqual(pending[0].body, { inbox: "operations", offset: 0 });
+    assert.equal(pending[0].path, "/growth-trail/feed");
+    const row = { id: "opaque-1", kind, title: "模拟专属操作消息", at: "2026-12-24T16:30:00.000Z" };
+    pending[0].resolve({ messages: [row], more: true });
+    await widget.flush();
+    assert.match(widget.text(), /模拟专属操作消息.*2026-12-25 00:30/);
+    await widget.click("下一页");
+    assert.deepEqual(pending[1].body, { inbox: "operations", offset: 1 });
+    f.campus = uuid(80);
+    pending[1].resolve({ messages: [{ ...row, title: "模拟旧校区回包" }], more: false });
+    await widget.flush();
+    assert.doesNotMatch(widget.text(), /旧校区回包|专属操作/);
+  }
+});
+
+test("native custom picker appends and removes a named option without renaming built-ins", async () => {
+  const f = fixture("STAFF"),
+    props = {
+      label: "物资",
+      standard: ["内置物资"],
+      custom: [],
+      value: "内置物资",
+      disabled: false,
+      choose(n) {
+        props.value = n;
+      },
+      add(n) {
+        props.custom.push(n);
+        props.value = n;
+      },
+      remove(n) {
+        props.custom = props.custom.filter((x) => x !== n);
+        props.value = "内置物资";
+      },
+    };
+  const widget = await page("components/custom-choice-picker.tsx", "CustomChoicePicker", props, f);
+  const change = async (i) => {
+    widget.find("Picker").props.onChange({ detail: { value: i } });
+    await widget.flush();
+  };
+  assert.deepEqual(plain(widget.find("Picker").props.range), ["内置物资", "自定义选项"]);
+  await change(1);
+  await widget.input("Input", "新增物资名称", "模拟绘图卡");
+  await widget.click("添加并选用");
+  assert.deepEqual(plain(widget.find("Picker").props.range), [
+    "内置物资",
+    "模拟绘图卡",
+    "自定义选项",
+  ]);
+  await change(2);
+  await widget.click("删除");
+  await widget.click("关闭");
+  assert.deepEqual(plain(widget.find("Picker").props.range), ["内置物资", "自定义选项"]);
+});
+
+test("teacher reads and downloads the actual selected files for either publication, preserving legacy attachments", async () => {
+  for (const collection of ["guides", "resources"]) {
+    const f = fixture("STAFF");
+    f.params = { collection };
+    const prefix = "/staff/library/" + collection;
+    f.session.getAuthenticated = async (path) => {
+      if (path === prefix) return { items: [article] };
+      if (path === prefix + "/" + article.id) return article;
+      if (path === prefix + "/" + article.id + "/files") return { files };
+      assert.equal(path, "/staff/content/library/" + article.id + "/attachments");
+      return {
+        attachments: [{ id: uuid(4), title: "模拟旧资料", mime: "image/png", sizeBytes: 600 }],
+      };
+    };
+    f.session.downloadLibraryFile = async (...args) => {
+      f.calls.push(["download", ...args]);
+      return "/synthetic/file.pdf";
+    };
+    const screen = await page("library/index.tsx", "default", {}, f);
+    assert.match(screen.text(), /模拟教师资料/);
+    await screen.click("查看资料");
+    assert.match(screen.text(), /模拟培训正文.*模拟说明\.pdf.*模拟旧资料/);
+    await screen.click("在线查看");
+    await screen.click("下载文件");
+    assert.deepEqual(
+      f.calls.map((x) => x[0]),
+      ["download", "document", "download", "document"],
+    );
+    assert.deepEqual(f.calls[0], ["download", collection, article.id, files[0].id, false]);
+    assert.equal(f.calls[1][1].showMenu, false);
+    assert.equal(f.calls[3][1].showMenu, true);
+    f.campus = uuid(99);
+    await screen.flush();
+    assert.doesNotMatch(screen.text(), /模拟说明|模拟教师资料/);
+  }
+});
+
+test("administrator confirms publication only for checked files, retaining one submission id on retry", async () => {
+  for (const folder of ["resources", "guides"]) {
+    const f = fixture("ADMIN");
+    f.params = { folder };
+    const posts = [];
+    f.session.getAuthenticated = async (path) =>
+      path === "/me"
+        ? { actor_id: uuid(30) }
+        : path === "/admin/library/items"
+          ? { classIds: [uuid(6)], classNames: ["模拟班"] }
+          : {
+              campusId: f.campus,
+              files: files.map((x) => ({
+                id: x.id,
+                name: x.fileName,
+                title: x.fileName,
+                description: "",
+                sizeBytes: x.sizeBytes,
+                mime: x.mime,
+                version: 1,
+                updatedAt: "2026-12-24T00:00:00Z",
+              })),
+            };
+    f.session.postAuthenticated = async (path, body) => {
+      assert.equal(path, "/admin/library/items");
+      posts.push(plain(body));
+      if (posts.length === 1) throw Error("模拟回执丢失");
+      return { id: article.id, version: 1 };
+    };
+    const screen = await page("pages/admin/campus-files/index.tsx", "default", {}, f);
+    const label = folder === "resources" ? "校区资源发布" : "培训指南发布";
+    await screen.click(label);
+    assert(screen.find("Button", (n) => n.props.children === label).props.disabled);
+    screen.find("CheckboxGroup").props.onChange({ detail: { value: [files[0].id] } });
+    await screen.flush();
+    await screen.input("Input", "发布标题", article.title);
+    await screen.input("Input", "发布摘要", article.summary);
+    await screen.input("Textarea", "发布正文", article.body);
+    screen
+      .find("Picker", (n) => n.props.mode === "selector")
+      .props.onChange({ detail: { value: 1 } });
+    await screen.flush();
+    screen
+      .find("Picker", (n) => n.props.mode === "date")
+      .props.onChange({ detail: { value: "2029-12-30" } });
+    await screen.flush();
+    await screen.click(label);
+    await screen.click(label);
+    assert.deepEqual(posts[0], posts[1]);
+    assert.deepEqual(posts[0].fileIds, [files[0].id]);
+    assert.equal(posts[0].publicationId, uuid(910));
+    assert.equal(posts[0].classId, uuid(6));
+    assert.equal(posts[0].kind, folder === "guides" ? "GUIDE" : "RESOURCE");
+    assert.match(screen.text(), /已发布给所选范围/);
+  }
+});
+
+test("purchase amounts use exact integer cents and can be removed on an edit", async () => {
+  for (const [input, expected] of [
+    ["0", 0],
+    ["17.03", 1703],
+    ["0.1", 10],
+    ["21474836.47", 2147483647],
+    ["21474836.48", undefined],
+    ["1.001", undefined],
+    ["-1", undefined],
+  ])
+    assert.equal(purchaseCents(input), expected);
+  const draft = {
+    classRef: "模拟一班",
+    catalog: "STATIONERY_SET",
+    quantity: 1,
+    purpose: "CLASS_ACTIVITY",
+    purchaseAmountCents: 1703,
+  };
+  const row = {
+    ...draft,
+    id: uuid(16),
+    version: 1,
+    status: "DRAFT",
+    authorLabel: "模拟老师",
+    reviewerLabel: null,
+    claimerLabel: null,
+    createdAt: "2026-12-24T08:00:00.000Z",
+    updatedAt: "2026-12-24T08:00:00.000Z",
+  };
+  await saveSupply(async (path, body) => {
+    assert.equal(path, "/staff/supply-requests?format=supply-v3");
+    assert.equal(body.purchaseAmountCents, 1703);
+    return row;
+  }, draft);
+  await assert.rejects(
+    saveSupply(async () => ({ ...row, purchaseAmountCents: 703 }), draft),
+    /回执/,
+  );
+  await saveSupply(
+    async (path, body) => {
+      assert.equal(body.purchaseAmountCents, null);
+      const { purchaseAmountCents, ...clean } = row;
+      return { ...clean, version: 2 };
+    },
+    { ...draft, purchaseAmountCents: null },
+    { id: row.id, version: 1 },
+  );
+});
+
+test("removed administrative services have neither routes nor selectable or query-driven tabs; valid operations remain", () => {
+  assert.doesNotMatch(src("app.config.ts"), /pages\/admin\/learning\/index/);
+  const dashboard = src("community/panel.tsx"),
+    operations = src("pages/admin/operations/index.tsx");
+  assert.doesNotMatch(
+    dashboard,
+    /pages\/admin\/learning\/index|老师工作管理|数据授权复核|隐私申请审核|健康异常审核/,
+  );
+  assert.doesNotMatch(
+    operations,
+    /loadLearningSafety|loadGovernance|loadStaffOperations|useRouter|隐私申请审核|授权复核/,
+  );
+  assert.match(operations, /TeacherLeaves mode="admin"/);
+  assert.match(operations, /loadPlatformOperations/);
+  assert.match(src("app.config.ts"), /pages\/parent\/privacy\/index/);
+});

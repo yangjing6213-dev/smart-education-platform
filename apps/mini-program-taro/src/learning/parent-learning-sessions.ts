@@ -203,7 +203,7 @@ export function resolveParentFixedLearningContext(input: {
     (item) => record(item) && item.key === "LEARNING_SUPPORT",
   );
   const policy = learningPolicies.length === 1 ? parsePolicy(learningPolicies[0]) : null;
-  if (!policy) throw new Error("学习支持说明版本暂不可用，请稍后重新读取。");
+  if (!policy) throw new Error("学习支持说明暂不可用，请稍后重新读取。");
 
   if (!Array.isArray(input.consents) || input.consents.length > 100)
     throw new Error("学习授权记录暂不可用，请稍后重新读取。");
@@ -414,7 +414,7 @@ export async function grantLearningSupportConsent(
   if (!confirmed) throw new Error("请先阅读并确认学习支持说明。");
   if (!UUID.test(bindingId)) throw new Error("当前监护关系无效，请刷新后重试。");
   const policy = parsePolicy(policyValue);
-  if (!policy) throw new Error("学习支持说明版本暂不可用，请重新读取。");
+  if (!policy) throw new Error("学习支持说明暂不可用，请重新读取。");
   const result = await post("/consents", {
     bindingId,
     purposeKey: "LEARNING_SUPPORT",

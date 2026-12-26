@@ -52,5 +52,5 @@ test("staff queue and review reject malformed scope, status, and sensitive respo
   await assert.rejects(reviewModule.loadStaffBindingQueue(async () => [{ ...queue[0], submitted_at: "bad-date" }]), /格式/u);
   await assert.rejects(reviewModule.reviewStaffBinding(async () => ({ id, status: "PENDING", version: 1, reviewed_at: null }), { id, version: 1 }, "approve"), /格式/u);
   await assert.rejects(reviewModule.reviewStaffBinding(async () => ({}), { id: "../../outside", version: 1 }, "approve"), /申请/u);
-  await assert.rejects(reviewModule.reviewStaffBinding(async () => ({}), { id, version: 0 }, "reject"), /版本/u);
+  await assert.rejects(reviewModule.reviewStaffBinding(async () => ({}), { id, version: 0 }, "reject"), /申请已变化/u);
 });

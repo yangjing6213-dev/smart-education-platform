@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { TrailInboxCard } from "../../../components/trail-inbox";
+import { OperationInbox } from "../../../components/operation-inbox";
 import {
   loadParentNotices,
   recordParentNoticeReceipt,
@@ -145,7 +146,7 @@ export default function ParentNoticesPage() {
       </View>
       <View className="parent-notices-intro">
         <Text className="parent-notices-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
-        <Text className="parent-notices-title">通知与确认</Text>
+        <Text className="parent-notices-title">学园消息</Text>
         <Text className="parent-notices-copy">查看机构和班级通知，阅读后确认收到。</Text>
       </View>
       <View className="parent-notices-state" aria-live="polite">
@@ -181,6 +182,7 @@ export default function ParentNoticesPage() {
           </Button>
         </View>
       </View>
+      {hasRoleAccess(inviteSession.snapshot, "PARENT") && <OperationInbox role="parent" />}
       {view.status === "READY" && <TrailInboxCard role="parent" />}
       {view.status === "READY" && view.notices.length === 0 ? (
         <View className="parent-notices-card">

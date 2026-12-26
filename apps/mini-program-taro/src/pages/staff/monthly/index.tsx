@@ -219,7 +219,7 @@ export default function StaffMonthlyPage() {
         } catch (error) {
           if (statusCode(error) !== 409) throw error;
           focusedRecordId = operation.action === "create" ? undefined : operation.record.id;
-          message = "本次操作未保存，记录或来源已变化，已刷新最新版本，请重新核对后操作。";
+          message = "本次操作未保存，记录或来源已变化，已重新读取，请重新核对后操作。";
         }
         if (!sameSession()) return;
       }
@@ -372,7 +372,7 @@ export default function StaffMonthlyPage() {
           {showFields &&
             STAFF_MONTHLY_FIELDS.map((field) => (
               <View className="staff-monthly-field" key={field.key}>
-                <Text className="staff-monthly-label">{field.label}</Text>
+                <Text className="staff-monthly-label">{field.label}：</Text>
                 <Picker
                   data-monthly-field={field.key}
                   mode="selector"
@@ -396,7 +396,7 @@ export default function StaffMonthlyPage() {
             <View className="staff-monthly-field">
               <Text className="staff-monthly-label">补充说明</Text>
               <Textarea className="mini-report-note" maxlength={500} value={form.supplements.reportNote ?? ""}
-                placeholder="填写本月工作内容或自定义选项说明，最多500字" disabled={context.current.busy}
+                placeholder="填写本月工作内容或补充说明，最多500字" disabled={context.current.busy}
                 onInput={event => {
                   if (context.current.busy || !context.current.active) return;
                   updateForm({ ...formRef.current, supplements: { ...formRef.current.supplements, reportNote: event.detail.value } });
@@ -448,7 +448,7 @@ export default function StaffMonthlyPage() {
                 {record.month} · {record.classRef}
               </Text>
               <Text className="staff-monthly-status">
-                {statusLabels[record.status]} · 第 {record.version} 版
+                {statusLabels[record.status]}
               </Text>
               {STAFF_MONTHLY_FIELDS.map((field) => (
                 <Text className="staff-monthly-copy" key={field.key}>

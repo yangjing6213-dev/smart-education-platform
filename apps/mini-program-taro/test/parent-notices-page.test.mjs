@@ -111,7 +111,8 @@ async function mount(options = {}) {
         if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(session, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("parent-notices")) return client;
-        if (name.endsWith("components/trail-inbox")) return { TrailInboxCard: "TrailInboxCard" };
+        if (name.endsWith("components/operation-inbox")) return { OperationInbox:"OperationInbox" };
+      if (name.endsWith("components/trail-inbox")) return { TrailInboxCard: "TrailInboxCard" };
         if (name.endsWith(".css")) return {};
         throw new Error(`Unexpected import: ${name}`);
       },
@@ -162,7 +163,7 @@ test("home route opens the notice page and real buttons complete read then ackno
   );
   assert.match(app, /pages\/parent\/notices\/index/u);
   assert.match(home, /pages\/parent\/notices\/index/u);
-  assert.match(home, /\["通知与确认", "\/pages\/parent\/notices\/index"\]/u);
+  assert.match(home, /\["学园消息", "\/pages\/parent\/notices\/index"\]/u);
   let status = "UNREAD";
   const page = await mount({
     get: async () => [notice(status)],

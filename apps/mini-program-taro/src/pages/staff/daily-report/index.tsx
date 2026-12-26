@@ -324,7 +324,7 @@ export default function StaffDailyReportPage() {
         })}
         <Text className="daily-field-label">补充说明</Text>
         <Textarea className="mini-report-note" maxlength={500} value={values.reportNote ?? ""}
-          disabled={busy} placeholder="填写工作内容或自定义选项说明，最多500字"
+          disabled={busy} placeholder="填写工作内容或补充说明，最多500字"
           onInput={event => {
             const reportNote = event.detail.value;
             setValues(current => ({ ...current, reportNote }));

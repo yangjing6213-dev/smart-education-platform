@@ -386,7 +386,7 @@ export default function ParentFixedLearningPage() {
               <View className="parent-fixed-learning-consent-state">
                 <Text className="parent-fixed-learning-consent-label">学习支持已授权</Text>
                 <Text className="parent-fixed-learning-muted">
-                  说明版本：{context.policy.noticeVersion} · 方案：{context.policy.policyVersion}
+                  学习支持说明
                 </Text>
                 <Button
                   className="parent-fixed-learning-button parent-fixed-learning-button-secondary mini-danger"

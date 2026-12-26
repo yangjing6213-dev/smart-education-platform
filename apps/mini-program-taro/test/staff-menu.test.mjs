@@ -49,7 +49,7 @@ test("工作进度只读取获准的服务，保留真实物资申请和任务�
   const result = await loadStaffProgress(async path => {
     paths.push(path);
     if (path === "/staff/tasks") return { tasks: [task, { ...task, status: "CHECKED" }] };
-    if (path === "/staff/supply-requests?format=supply-v2")
+    if (path === "/staff/supply-requests?format=supply-v3")
       return { records: [row], classes: ["模拟一班"], canCreate: true, canReview: false };
     throw new Error();
   }, ["/web/staff/workbench", "/web/staff/supplies", "/web/staff/daily"]);

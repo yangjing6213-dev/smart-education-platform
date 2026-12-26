@@ -308,11 +308,11 @@ export default function Page() {
                 </View>
               ) : <Text>支持 PNG、JPEG、WebP，最大 10 MB。</Text>}
               <Button
-                className="mini-primary"
+                className="org-primary mini-primary"
                 disabled={busy || !staffId || (!!selected && !!photo)}
                 onClick={() => void save()}
               >
-                {selected ? "保存修改" : "登记材料"}
+                {selected ? "保存修改" : "登记资格材料"}
               </Button>
               {selected ? (
                 <Button disabled={busy} onClick={() => project(data)}>
@@ -329,7 +329,7 @@ export default function Page() {
                 {row.staffLabel} · {STAFF_CREDENTIAL_CATEGORY_LABELS[row.category]}
               </Text>
               <Text>
-                {STAFF_CREDENTIAL_EXPIRY_LABELS[row.expiryStatus]} · 第{row.version}版
+                {STAFF_CREDENTIAL_EXPIRY_LABELS[row.expiryStatus]}
               </Text>
               <Text>
                 签发：{row.issueDate} · 到期：{row.expiryDate}
@@ -346,7 +346,7 @@ export default function Page() {
               <Text>修改历史</Text>
               {row.history.map((h) => (
                 <Text key={h.version}>
-                  第{h.version}版 · {h.issueDate} 至 {h.expiryDate} ·{" "}
+                  {h.issueDate} 至 {h.expiryDate} ·{" "}
                   {STAFF_CREDENTIAL_RESPONSIBLE_LABELS[h.responsibleRole]} · {h.byLabel}
                 </Text>
               ))}

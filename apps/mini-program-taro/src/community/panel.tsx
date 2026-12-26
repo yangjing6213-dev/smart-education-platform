@@ -1,3 +1,4 @@
+import { OperationInbox } from "../components/operation-inbox";
 import adminScene from "../assets/tongxin-reading.png";
 import { MiniPeopleSearch } from "../directory/people-search";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
@@ -418,6 +419,7 @@ export function CommunityPanel() {
           )}
         </>
       )}
+        {mode === "overview" && hasRoleAccess(inviteSession.snapshot, "ADMIN") && <OperationInbox role="admin" compact />}
         <Text id="campus-menu" className="mini-section-title">常用工作</Text>
         <View className="campus-shortcuts">
           <Button onClick={() => void Taro.navigateTo({ url: "/pages/admin/campus-people/index" })}>校区名单与账号管理</Button>
@@ -425,9 +427,8 @@ export function CommunityPanel() {
           <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/operations/index"})}>管理与复核</Button>
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/supplies/index"})}>物资申请审核</Button>
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/staff-credentials/index"})}>资格证管理</Button>
-        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/campus-files/index?folder=guides"})}>校区管理规范</Button>
+        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/campus-files/index?folder=guides"})}>教师培训指南</Button>
         <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/campus-files/index?folder=resources"})}>校区资源</Button>
-        <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/learning/index"})}>学习辅助</Button>
           <Button onClick={() => void Taro.navigateTo({url:"/pages/admin/audit/index"})}>审计日志</Button></> : null}
           <Button onClick={()=>void Taro.reLaunch({url:"/pages/organization/index"})}>授权码管理</Button>
         </View>

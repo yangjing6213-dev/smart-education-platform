@@ -108,7 +108,7 @@ export default function Page() {
       </View>
       <View className="mini-audit-card">
         <Text className="mini-audit-title">审计日志</Text>
-        <Text>核对当前校区的操作者、时间和记录版本。</Text>
+        <Text>核对当前校区的操作人和操作时间。</Text>
       </View>
       <View className="mini-audit-card">
         <Picker mode="date" value={from} disabled={busy} onChange={(e) => setFrom(e.detail.value)}>
@@ -147,7 +147,7 @@ export default function Page() {
                 {OPERATION_AUDIT_SOURCES[r.source]} · {OPERATION_AUDIT_ACTIONS[r.action]}
               </Text>
               <Text>
-                {r.actorLabel} · 版本 {r.version}
+                {r.actorLabel}
               </Text>
               <Text>记录 {r.objectRef}</Text>
               <Text>操作者 {r.actorRef}</Text>

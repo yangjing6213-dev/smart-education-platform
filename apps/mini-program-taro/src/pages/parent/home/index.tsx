@@ -6,6 +6,7 @@ import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { familyAttendance } from "../../../components/family-today";
 import { TrailInboxCard } from "../../../components/trail-inbox";
+import { OperationInbox } from "../../../components/operation-inbox";
 import { attendanceClock } from "../../../directory/arrivals";
 import { loadParentNotices } from "../../../notices/parent-notices";
 import "./index.css";
@@ -15,7 +16,7 @@ const entries = [
   ["请假申请", "/pages/parent/leave/index"],
   ["今日成长轨迹", "/trail/index"],
   ["课后作业", "/trail/homework"],
-  ["通知与确认", "/pages/parent/notices/index"],
+  ["学园消息", "/pages/parent/notices/index"],
   ["查看成长记录", "/pages/parent/care-record/index"],
   ["孩子月报", "/pages/parent/child-monthly/index"],
   ["孩子学习摘要", "/pages/parent/learning-summary/index"],
@@ -99,6 +100,7 @@ export default function ParentHomePage() {
               </Button>
             ))}
           </View>
+          <OperationInbox role="parent" compact />
           <TrailInboxCard role="parent" compact />
         </>
       ) : (

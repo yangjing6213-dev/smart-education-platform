@@ -4,13 +4,20 @@ import {
   parseSupplyProjection,
   type SupplyView,
 } from "../../../../packages/contracts/src/supply-workflow.ts";
+/** Parse yuan into integer cents without rounding a floating-point amount. */
+export function purchaseCents(value: string): number | undefined {
+  const match = /^(0|[1-9]\d{0,7})(?:\.(\d{1,2}))?$/u.exec(value.trim());
+  if (!match) return;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents <= 2147483647 ? cents : undefined;
+}
 type Get = (path: string) => Promise<unknown>;
 type Post = (path: string, body: unknown) => Promise<unknown>;
 const uuid = (v: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(v);
 export async function loadSupplies(get: Get, admin = false) {
   const data = parseSupplyProjection(
-    await get("/" + (admin ? "admin" : "staff") + "/supply-requests?format=supply-v2"),
+    await get("/" + (admin ? "admin" : "staff") + "/supply-requests?format=supply-v3"),
   );
   if (!data || data.canCreate === admin || data.canReview !== admin)
     throw new Error("物资记录无法核对。");
@@ -44,16 +51,17 @@ export async function saveSupply(
           catalog: input.catalog,
           ...(input.catalog === "CUSTOM" ? { customName: input.customName } : {}),
           quantity: input.quantity,
+          ...(input.purchaseAmountCents !== undefined && { purchaseAmountCents: input.purchaseAmountCents }),
           purpose: input.purpose,
           ...(input.customPurpose && { customPurpose: input.customPurpose }),
           version: editing.version,
         }
       : input;
-  const result = row(await post(path + "?format=supply-v2", body));
+  const result = row(await post(path + "?format=supply-v3", body));
   if (
     result.catalog !== input.catalog ||
     (result.catalog === "CUSTOM" && (input.catalog !== "CUSTOM" || result.customName !== input.customName)) ||
-    result.quantity !== input.quantity ||
+    (result.purchaseAmountCents ?? null) !== (input.purchaseAmountCents ?? null) || result.quantity !== input.quantity ||
     result.purpose !== input.purpose ||
     result.classRef !== input.classRef ||
     result.campusShared !== input.campusShared || result.customPurpose !== input.customPurpose ||
@@ -80,7 +88,7 @@ export async function actSupply(post: Post, id: string, value: unknown, admin = 
         (admin ? "admin" : "staff") +
         "/supply-requests/" +
         id +
-        (admin ? "/review" : "/command") + "?format=supply-v2",
+        (admin ? "/review" : "/command") + "?format=supply-v3",
       input,
     ),
     admin,

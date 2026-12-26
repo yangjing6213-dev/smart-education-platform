@@ -192,3 +192,5 @@
 
 .att-sections { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .att-tabs button { min-width: 0; padding: 8rpx 4rpx; font-size: 26rpx; }
+
+.att-punch-card .att-note { display: block; }

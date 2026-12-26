@@ -303,6 +303,10 @@ export class InviteSession {
       headers["x-pickup-contract"] = "2";
     }
     if (options.method === "GET" && path === "/parent/learning") headers["x-contact-receipts"] = "1";
+    if (options.method === "GET" && path === "/staff/leave-requests?history=approved") {
+      headers["x-leave-history"] = "approved";
+      path = "/staff/leave-requests";
+    }
     if (/^\/(parent|staff)\/leave-requests(?:\/|$)/.test(path)) {
       headers["x-leave-intervals"] = "1";
       headers["x-leave-note"] = "1";
@@ -357,12 +361,12 @@ export class InviteSession {
       (accounts[1] ? method === "PATCH" && directoryUuid(accounts[1]) : method === "GET"));
     const careDetails = method === "GET" && /^\/(staff|parent)\/care-records\?format=care-v2$/u.test(path);
     const supplyDetails =
-      ((method === "GET" && /^\/(staff|admin)\/supply-requests\?format=supply-v2$/u.test(path)) ||
-       (method === "POST" && (path === "/staff/supply-requests?format=supply-v2" ||
-        (/^\/(?:staff\/supply-requests\/[0-9a-f-]+\/(?:command|edit)|admin\/supply-requests\/[0-9a-f-]+\/review)\?format=supply-v2$/iu.test(path)
+      ((method === "GET" && /^\/(staff|admin)\/supply-requests\?format=supply-v[23]$/u.test(path)) ||
+       (method === "POST" && (/^\/staff\/supply-requests\?format=supply-v[23]$/u.test(path) ||
+        (/^\/(?:staff\/supply-requests\/[0-9a-f-]+\/(?:command|edit)|admin\/supply-requests\/[0-9a-f-]+\/review)\?format=supply-v[23]$/iu.test(path)
           && directoryUuid(path.split("/")[3])))));
     const guardianDisplay = method === "GET" && path === "/guardian-relationships?include=display";
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !careDetails && !supplyDetails && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !careDetails && !supplyDetails && !(method === "GET" && path === "/staff/leave-requests?history=approved") && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const epoch = this.organizations?.generation;
     this.organizations?.guard(path);
@@ -422,7 +426,7 @@ export class InviteSession {
     if (existing) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(existing.id) ||
         !Number.isSafeInteger(existing.version) || existing.version < 1 || existing.version >= 2147483647)
-        return Promise.reject(new Error("资格材料版本无效，请刷新后重试。"));
+        return Promise.reject(new Error("资格材料已变化，请刷新后重试。"));
       return this.authenticated("/admin/staff-credentials/" + existing.id + "/photo", "POST", bytes, {
         contentType: mime,
         headers: { "X-Photo-Version": String(existing.version) },
@@ -459,6 +463,14 @@ export class InviteSession {
     const result = await this.authenticated("/growth-trail/media/" + id,"GET",undefined,undefined,true);
     if (!object(result) || typeof result.path !== "string" || !result.path)
       throw new Error("笔记附件暂时无法打开。");
+    return result.path;
+  }
+
+  public async downloadLibraryFile(collection: "resources" | "guides", item: string, file: string, legacy = false) {
+    if (!isCampusFileFolder(collection) || !isCampusFileId(item) || !isCampusFileId(file)) throw new Error("资料附件无效。");
+    const path = legacy ? "/staff/content/library/" + item + "/media/" + file : "/staff/library/" + collection + "/" + item + "/files/" + file;
+    const result = await this.authenticated(path, "GET", undefined, undefined, true);
+    if (!object(result) || typeof result.path !== "string" || !result.path) throw new Error("附件下载失败，请重试。");
     return result.path;
   }
 
@@ -580,6 +592,7 @@ export class InviteSession {
       saveCredentialPhoto:(...args:Parameters<InviteSession["saveCredentialPhoto"]>)=>guarded(()=>this.saveCredentialPhoto(...args)),
       campusFileCommand:(...args:Parameters<InviteSession["campusFileCommand"]>)=>guarded(()=>this.campusFileCommand(...args)),
       postTrailPart:(...args:Parameters<InviteSession["postTrailPart"]>)=>guarded(()=>this.postTrailPart(...args)),
+      downloadLibraryFile:(...args:Parameters<InviteSession["downloadLibraryFile"]>)=>guarded(()=>this.downloadLibraryFile(...args)),
       downloadTrailMedia:(id:string)=>guarded(()=>this.downloadTrailMedia(id)),
       postCampusFilePart:(...args:Parameters<InviteSession["postCampusFilePart"]>)=>guarded(()=>this.postCampusFilePart(...args)),
       downloadCampusFile:(...args:Parameters<InviteSession["downloadCampusFile"]>)=>guarded(()=>this.downloadCampusFile(...args)),
@@ -590,11 +603,11 @@ export class InviteSession {
     if (this.busy) return this.current;
     this.clearStoredSession();
     if (!username.trim() || !password) {
-      this.current = { ...signedOut("请填写受邀账号和密码。"), status: "ERROR" };
+      this.current = { ...signedOut("请填写账号和密码。"), status: "ERROR" };
       return this.current;
     }
     this.busy = true;
-    this.current = { ...signedOut("正在核对受邀账号…"), status: "BUSY" };
+    this.current = { ...signedOut("正在登录…"), status: "BUSY" };
     let verifyingIdentity = false;
     try {
       const result = await this.send("/identity/login", {

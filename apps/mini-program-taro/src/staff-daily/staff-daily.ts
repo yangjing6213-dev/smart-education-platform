@@ -243,7 +243,7 @@ function reportId(value: string): string {
 }
 
 function version(value: number): number {
-  if (!Number.isSafeInteger(value) || value < 1) throw new Error("工作日报版本不正确。");
+  if (!Number.isSafeInteger(value) || value < 1) throw new Error("工作日报已变化，请重新读取。");
   return value;
 }
 

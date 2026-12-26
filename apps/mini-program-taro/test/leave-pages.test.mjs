@@ -117,6 +117,7 @@ async function leavePage(role, data) {
     brand: {name:"模拟机构"}, snapshot, restore: async () => snapshot,
     getAuthenticated: async path => {
       if (path === "/guardian-relationships?include=display") return data.children;
+      if (role === "staff" && path === "/staff/leave-requests?history=approved") return data.history ?? [];
       assert.equal(path, "/" + role + "/leave-requests");
       return data.records ?? [];
     },
@@ -350,4 +351,18 @@ test("家长事由仅留在当前孩子，老师在审核记录中看到事由",
   assert.match(parent.text(),/模拟请假事由/u);
   const teacher=await leavePage("staff",{children:[],records:[{...leaveRecords("staff")[0],reason_note:"模拟请假事由"}]});
   assert.match(teacher.text(),/模拟请假事由/u);
+});
+
+test("老师可在已批准请假记录中核对学生和时段，历史中不能再次审核", async () => {
+  const pending = leaveRecords("staff")[0];
+  const approved = {...pending, id:id(450), student_display_ref:"模拟已批准学生",status:"CONFIRMED",actions:[],acknowledged:true};
+  const page = await leavePage("staff",{records:[pending],history:[approved]});
+  assert.ok(page.button("同意请假"));
+  await page.click("请假记录");
+  assert.match(page.text(), /模拟已批准学生/);
+  assert.match(page.text(), /2026-01-01 全天/);
+  assert.equal(page.button("同意请假"), undefined);
+  await page.click("待审核申请");
+  assert.ok(page.button("同意请假"));
+  assert.doesNotMatch(page.text(), /模拟已批准学生/);
 });

@@ -316,24 +316,13 @@ export default function StaffAttendancePage() {
           <Button className={tab === "leave" ? "att-selected" : ""} disabled={busy}
             onClick={() => void load(undefined, "leave")}>我的请假</Button>
         </View>
-        {message && <Text className="att-note">{message}</Text>}
-        {offerSettings && (
-          <Button
-            className="att-action"
-            onClick={() =>
-              void Taro.openSetting({}).catch(() =>
-                setMessage("请在微信的小程序设置中开启定位权限。"),
-              )
-            }
-          >
-            查看定位权限
-          </Button>
-        )}
+        {tab !== "today" && message && <Text className="att-note">{message}</Text>}
       </View>
+      {!report && tab === "today" && message && <Text className="att-note">{message}</Text>}
       {report && tab === "leave" && <TeacherLeaves mode="teacher" />}
       {report && tab === "today" && (
         <>
-          <View className="att-panel">
+          <View className="att-panel att-punch-card">
             <Text className="att-heading">
               {openSlot
                 ? slotNames[openSlot.slot] + "打卡"
@@ -361,6 +350,20 @@ export default function StaffAttendancePage() {
                       ? "今天没有应打的班次。"
                       : "当前尚未启用个人排班，请联系校区管理员。"}
               </Text>
+            )}
+
+            {message && <Text className="att-note">{message}</Text>}
+            {offerSettings && (
+              <Button
+                className="att-action"
+                onClick={() =>
+                  void Taro.openSetting({}).catch(() =>
+                    setMessage("请在微信的小程序设置中开启定位权限。"),
+                  )
+                }
+              >
+                查看定位权限
+              </Button>
             )}
           </View>
           {today && today.slots.length > 0 && (

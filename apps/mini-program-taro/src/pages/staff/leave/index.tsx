@@ -10,6 +10,7 @@ import {
   leavePage,
   leavePeriod,
   loadStaffLeaveRequests,
+  loadApprovedStaffLeaves,
   reviewStaffLeaveRequest,
   type StaffLeaveAction,
   type StaffLeaveRequest,
@@ -38,6 +39,8 @@ export default function StaffLeavePage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可审核的请假申请…");
   const [requests, setRequests] = useState<StaffLeaveRequest[]>([]);
+  const [approved, setApproved] = useState(false);
+  const reading = useRef(0);
   const [busyId, setBusyId] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   const [studentId, setStudentId] = useState("");
@@ -55,6 +58,7 @@ export default function StaffLeavePage() {
     void loadInitial();
     return () => {
       mounted.current = false;
+      reading.current++;
     };
   }, []);
 
@@ -75,7 +79,8 @@ export default function StaffLeavePage() {
     }
   }
 
-  async function refreshQueue(resultMessage?: string, conflictId?: string) {
+  async function refreshQueue(resultMessage?: string, conflictId?: string, history = approved) {
+    const generation = ++reading.current;
     const session = inviteSession.snapshot;
     const campus = selectedCampus();
     if (!hasRoleAccess(session, "STAFF")) {
@@ -84,7 +89,9 @@ export default function StaffLeavePage() {
     }
     setStatus("LOADING");
     try {
-      const next = await loadStaffLeaveRequests((path) => inviteSession.getAuthenticated(path));
+      const load = history ? loadApprovedStaffLeaves : loadStaffLeaveRequests;
+      const next = await load(path => inviteSession.getAuthenticated(path));
+      if (generation !== reading.current) return;
       if (!mounted.current) return;
       if (session !== inviteSession.snapshot || !hasRoleAccess(session, "STAFF") || campus !== selectedCampus()) {
         setRequests([]);
@@ -101,12 +108,12 @@ export default function StaffLeavePage() {
       setMessage(conflictId ? next.some(row => row.id === conflictId)
         ? "申请状态或考勤有冲突，已刷新，请核实后再处理。"
         : "这条申请已处理或已移出待审范围，列表已更新。"
-        : resultMessage ?? (next.length
+        : resultMessage ?? (history ? (next.length ? "已读取本班审批通过的请假记录。" : "暂无审批通过的请假记录。") : next.length
         ? "仅显示当前账号授权范围内的待审核申请。"
         : "当前账号范围内暂无待审核申请。"));
       setStatus("READY");
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || generation !== reading.current) return;
       setRequests([]);
       if ((error as { statusCode?: number })?.statusCode === 401) void Taro.redirectTo({ url: "/pages/auth/login/index" });
       setMessage(errorMessage(error));
@@ -183,13 +190,19 @@ export default function StaffLeavePage() {
       <View className="staff-leave-card">
         <Text className="staff-leave-eyebrow">老师端 · 请假服务</Text>
         <Text className="staff-leave-title">请假审核</Text>
+        <View className="staff-leave-action-row">
+          {[false, true].map(history => <Button key={String(history)} className="staff-leave-button"
+            disabled={approved === history || !!busyId || status === "LOADING"} onClick={() => {
+              setApproved(history); setStudentId(""); setRequests([]); void refreshQueue(undefined, undefined, history);
+            }}>{history ? "请假记录" : "待审核申请"}</Button>)}
+        </View>
         <Text className={`staff-leave-message${status === "ERROR" ? " staff-leave-error" : ""}`}>{message}</Text>
         <Button
           className="staff-leave-button staff-leave-wide-button mini-refresh-button"
           disabled={status === "LOADING" || !!busyId}
           onClick={() => void refreshQueue("请假审核列表已更新。")}
         >
-          刷新申请
+          {approved ? "刷新请假记录" : "刷新申请"}
         </Button>
       </View>
 
@@ -208,8 +221,8 @@ export default function StaffLeavePage() {
 
       {status === "READY" && requests.length === 0 ? (
         <View className="staff-leave-card">
-          <Text className="staff-leave-section-title">暂无待审核申请</Text>
-          <Text className="staff-leave-empty">家长提交申请后，会按当前老师账号的校区和班级范围显示在这里。</Text>
+          <Text className="staff-leave-section-title">{approved ? "暂无审批通过的请假记录" : "暂无待审核申请"}</Text>
+          <Text className="staff-leave-empty">{approved ? "审批通过后，可在这里查看孩子、班级和请假日期。" : "家长提交申请后，会按当前老师账号的校区和班级范围显示在这里。"}</Text>
         </View>
       ) : null}
 
@@ -228,7 +241,7 @@ export default function StaffLeavePage() {
 
       {status === "READY" ? rows.map((request) => (
         <View className="staff-leave-card" key={request.id}>
-          <Text className="staff-leave-eyebrow">请假申请 · 待审核</Text>
+          <Text className="staff-leave-eyebrow">{approved ? "请假记录 · 已通过" : "请假申请 · 待审核"}</Text>
           <Text className="staff-leave-request-title">{request.studentLabel}</Text>
           <Text className="staff-leave-meta">班级：{request.classLabel}</Text>
           <Text className="staff-leave-meta">请假时段：{leavePeriod(request)}</Text>

@@ -47,6 +47,6 @@ test("free relation fields stay in the staff and administrator parts of the shar
   assert.match(main, /role === "admin" \? \([\s\S]{0,1900}<NewAccount\b/u);
   assert.match(main, /role !== "parent" \? \([\s\S]{0,420}<StudentForm\b/u);
   const supplies = read("components/supply-panel.tsx");
-  assert.match(supplies, /<ChoiceEditor label="物资"/u);
-  assert.match(supplies, /"自定义"\}\{label\}选项/u);
+  assert.match(supplies, /<CustomChoicePicker label="物资"/u);
+  assert.match(read("components/custom-choice-picker.tsx"), /range=\{\[\.\.\.options, "自定义选项"\]/u);
 });

@@ -29,7 +29,7 @@ export function saveRememberedInviteUsername(username: string): void {
 function showOrganizationBlock() {
   const pages = Taro.getCurrentPages();
   const route = pages[pages.length - 1]?.route ?? "";
-  if (/^pages\/(admin|staff|parent)\//u.test(route) || route === "pages/account/index" || (route === "trail/index" || route === "trail/homework"))
+  if (/^pages\/(admin|staff|parent)\//u.test(route) || route === "pages/account/index" || (route === "trail/index" || route === "trail/homework" || route === "library/index"))
     void Taro.reLaunch({
       url:
         organizationPage +
@@ -42,6 +42,7 @@ function clearPrivateData() {
   } catch {
     /* All API access still requires a verified organization. */
   }
+  try { Taro.getFileSystemManager().unlinkSync(Taro.env.USER_DATA_PATH + "/tongxin-library-download"); } catch { /* No saved teacher file. */ }
   // Only the two filenames previously used by the payment-code viewer belong to this app.
   for (const extension of ["png", "jpg"]) {
     try {

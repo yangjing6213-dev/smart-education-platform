@@ -1194,3 +1194,28 @@ test("成长记录与物资请求只能使用对应版本的精确路径", async
  await assert.rejects(session.getAuthenticated("/staff/supply-requests?format=supply-v2"),e=>e.statusCode===403);
  assert.deepEqual(calls,["/me",path]);
 });
+
+test("approved leave requests send only the fixed history header; teacher file downloads use scoped routes",async()=>{
+  const calls=[];
+  const staff={...parentIdentity,memberships:[{status:"ACTIVE",capabilities:["daily:read","daily:create"]}]};
+  const {session}=createHarness({storedSession:{accessToken:token,expiresAt},request:async(url,options)=>{
+    const path = new URL(url).pathname;
+    calls.push({path,options});
+    return {statusCode:200,data:{data:path==="/me"?staff:options.download?{path:"/temporary/synthetic.pdf"}:[]}};
+  }});
+  await session.restore();
+  await session.getAuthenticated("/staff/leave-requests?history=approved");
+  assert.equal(calls.at(-1).path,"/staff/leave-requests");
+  assert.equal(calls.at(-1).options.headers["x-leave-history"],"approved");
+  assert.equal(calls.at(-1).options.headers["x-leave-intervals"],"1");
+  await session.getAuthenticated("/staff/leave-requests");
+  assert.equal(calls.at(-1).options.headers["x-leave-history"],undefined);
+  await assert.rejects(session.getAuthenticated("/staff/leave-requests?history=anything"),/路径/);
+  const id=staff.actor_id, file="00000000-0000-4000-8000-000000000310";
+  assert.equal(await session.downloadLibraryFile("guides",id,file),"/temporary/synthetic.pdf");
+  assert.equal(calls.at(-1).path,"/staff/library/guides/"+id+"/files/"+file);
+  assert.equal(calls.at(-1).options.download,true);
+  assert.equal(await session.downloadLibraryFile("resources",id,file,true),"/temporary/synthetic.pdf");
+  assert.equal(calls.at(-1).path,"/staff/content/library/"+id+"/media/"+file);
+  assert.equal(calls.at(-1).options.download,true);
+});

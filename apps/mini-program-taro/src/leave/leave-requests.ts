@@ -330,6 +330,12 @@ export async function loadStaffLeaveRequests(get: AuthenticatedGet): Promise<Sta
   return parseList(await get("/staff/leave-requests"), parseStaffRequest, "请假审核列表格式不正确。");
 }
 
+export async function loadApprovedStaffLeaves(get: AuthenticatedGet): Promise<StaffLeaveRequest[]> {
+  const records = parseList(await get("/staff/leave-requests?history=approved"), value => parseStaffRequest(value, false), "请假记录格式不正确。");
+  if (records.some(row => row.status !== "CONFIRMED" || row.actions.length)) throw new Error("请假记录状态不正确。");
+  return records;
+}
+
 export async function reviewStaffLeaveRequest(
   post: AuthenticatedPost,
   request: StaffLeaveRequest,

@@ -363,7 +363,7 @@ function validateInput(input: ParentPickupInput): ParentPickupInput {
 
 function validateActionTarget(id: string, version: number): void {
   if (!validId(id)) throw new Error("接送授权编号不正确。");
-  if (!validVersion(version)) throw new Error("接送授权版本不正确。");
+  if (!validVersion(version)) throw new Error("接送授权已变化，请重新读取。");
 }
 
 export async function loadParentPickup(get: AuthenticatedGet): Promise<ParentPickupProjection> {

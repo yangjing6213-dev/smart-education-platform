@@ -1,5 +1,6 @@
 import { TeacherLeaves } from "../../../components/teacher-leaves";
 import { TrailInboxCard } from "../../../components/trail-inbox";
+import { OperationInbox } from "../../../components/operation-inbox";
 import { menuKey, moveMenu, orderMenu, staffEntries } from "../../../components/staff-menu";
 import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
 import welcome from "../../../assets/tongxin-welcome.png";
@@ -30,7 +31,7 @@ function errorMessage(error: unknown): string {
     const statusCode = Number(error.statusCode);
     if (statusCode === 401) return "登录状态已过期，请重新登录后查看。";
     if (statusCode === 403) return "当前账号没有关系审核权限。";
-    if (statusCode === 409) return "申请已被处理或版本已变化，请刷新列表后再试。";
+    if (statusCode === 409) return "申请已处理或内容已变化，请刷新列表后再试。";
     if (statusCode === 503) return "机构服务暂未连接，请稍后再试。";
   }
   return "待审核申请暂时无法读取，请稍后重试。";
@@ -308,6 +309,7 @@ export default function StaffWorkbenchPage() {
         </View>
       </View> : null}
 
+      {hasRoleAccess(inviteSession.snapshot, "STAFF") && <OperationInbox role="staff" compact />}
       {services.includes("/web/staff/growth-trail") && <TrailInboxCard role="staff" compact />}
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <TeacherLeaves mode="messages" />}
       {attendanceEnabled() && services.includes("/web/staff/attendance") && <View className="staff-attendance-summary">

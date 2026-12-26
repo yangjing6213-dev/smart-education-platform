@@ -73,7 +73,7 @@ function mountHome(route, introError = "", props = {}) {
         },
       }; return { rememberedInviteUsername: () => "old-account", saveRememberedInviteUsername: () => {},
         publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => props.session ?? fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
-      if (name.endsWith("role-gate")) return { hasRoleAccess: props.hasRoleAccess ?? unused };
+      if (name.endsWith("role-gate")) return { hasRoleAccess: props.hasRoleAccess ?? ((s,r) => s?.status === "READY" && s.roles.includes(r)) };
       if (name.endsWith("auth/invite-session") || name.endsWith("components/campus-selector")) return {};
       if (name.endsWith("campus/current-campus")) return { selectedCampus: () => props.campus };
       if (name.endsWith("attendance/teacher-leaves")) return { fetchLeaves: props.fetchLeaves };
@@ -84,6 +84,7 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("teacher-attendance-calendar")) return { staffAttendanceSummary: unused };
       if (name.endsWith("attendance/staff-attendance")) return { readAttendance: unused };
       if (name.endsWith("components/teacher-leaves")) return { TeacherLeaves: "TeacherLeaves" };
+      if (name.endsWith("components/operation-inbox")) return { OperationInbox:"OperationInbox" };
       if (name.endsWith("components/trail-inbox")) return { TrailInboxCard: "TrailInboxCard" };
       if (name.endsWith("contracts/src/growth-trail-inbox")) return {
         isTrailInbox: value => Array.isArray(value?.notifications),
@@ -417,7 +418,7 @@ test("parent home keeps all destinations in its top menu and opens the correct p
   assert.equal(p.findClass("mini-dock-space"), undefined);
   const menu = p.findClass("parent-task-actions");
   assert.deepEqual(p.within(menu, "Button").map(p.text), [
-    "接送授权", "请假申请", "今日成长轨迹", "课后作业", "通知与确认", "查看成长记录",
+    "接送授权", "请假申请", "今日成长轨迹", "课后作业", "学园消息", "查看成长记录",
     "孩子月报", "孩子学习摘要", "孩子资料", "申请关联学生", "费用信息", "使用指导", "账号设置",
   ]);
   await p.click(p.button("返回首页", p.findClass("parent-brand")));

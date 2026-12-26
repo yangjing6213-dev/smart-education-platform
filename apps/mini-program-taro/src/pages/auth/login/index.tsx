@@ -144,7 +144,7 @@ export default function InviteLoginPage() {
               name="username"
               value={username}
               maxlength={-1}
-              placeholder="受邀账号"
+              placeholder="请输入账号"
               placeholderClass="auth-placeholder"
               onInput={(event) => setUsername(event.detail.value)}
               disabled={busy}

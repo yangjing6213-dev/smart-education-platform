@@ -65,7 +65,7 @@ export function ClassDirectory() {
       setCreating(false);
       setMessage("已保存，班级清单与名单已同步。");
     } catch {
-      setMessage("未能保存，名称可能已使用或版本已更新，请刷新后重试。");
+      setMessage("未能保存，名称可能已使用或记录已更新，请刷新后重试。");
     } finally {
       setBusy(false);
     }

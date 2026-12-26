@@ -124,7 +124,7 @@ test("员工页遇到版本冲突只刷新记录，不自动重复提交", async
   });
   await page.click("提交负责人审核");
   assert.equal(submitCalls, 1);
-  assert.match(page.text(), /已刷新最新版本，请重新核对/u);
+  assert.match(page.text(), /已重新读取，请重新核对/u);
   assert.equal(page.calls.filter((call) => call[0] === "GET" && call[1] === "/staff/child-monthly-reports").length, 2);
 });
 

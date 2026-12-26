@@ -124,7 +124,7 @@ export default function ParentHealthNoticesPage() {
         session,
         notices,
         message: conflict
-          ? "消息版本已变化，请重新阅读当前内容。"
+          ? "消息内容已更新，请重新阅读当前内容。"
           : notices.length
             ? `已发布 ${notices.length} 条健康消息。`
             : "暂无已发布的健康消息。",

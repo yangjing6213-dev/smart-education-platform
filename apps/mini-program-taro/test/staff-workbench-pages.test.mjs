@@ -91,6 +91,7 @@ async function renderStaff(route, session, taro, role = "staff") {
     "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {}, useDidHide() {} },
     "community/client": { communityId: taro.communityId }, "tongxin-welcome.png": "tongxin-welcome.png",
     "auth/runtime-session": { useOrganizationPageSession: () => session },
+    "components/operation-inbox": { OperationInbox:"OperationInbox" },
     "components/trail-inbox": { TrailInboxCard:"TrailInboxCard" },
     "auth/role-gate": roles, "contracts/src/website-role": website,
     "contracts/src/campus-directory": directory, "contracts/src/attendance": attendance,

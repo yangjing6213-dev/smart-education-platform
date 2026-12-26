@@ -1,0 +1,201 @@
+import { Button, Text, View } from "@tarojs/components";
+import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
+import { useEffect, useRef, useState } from "react";
+import { useOrganizationPageSession } from "../auth/runtime-session";
+import { hasRoleAccess } from "../auth/role-gate";
+import { selectedCampus } from "../campus/current-campus";
+
+type Role = "parent" | "staff" | "admin";
+type Message = { id: string; kind: string; title: string; at: string };
+type Batch = { messages: Message[]; more: boolean };
+function isMessage(value: unknown): value is Message {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Partial<Message>;
+  return (
+    typeof row.id === "string" &&
+    row.id.length > 0 &&
+    typeof row.kind === "string" &&
+    typeof row.title === "string" &&
+    !!row.title.trim() &&
+    typeof row.at === "string" &&
+    Number.isFinite(Date.parse(row.at))
+  );
+}
+const destinations: Record<Role, Record<string, string>> = {
+  parent: {
+    homework: "/trail/homework",
+    monthly: "/pages/parent/child-monthly/index",
+    leave: "/pages/parent/leave/index",
+    care: "/pages/parent/care-record/index",
+  },
+  staff: {
+    attendance: "/pages/staff/attendance/index",
+    supply: "/pages/staff/supplies/index",
+    leave: "/pages/staff/leave/index",
+    homework: "/trail/homework",
+  },
+  admin: { supply: "/pages/admin/supplies/index" },
+};
+export function OperationInbox({ role, compact = false }: { role: Role; compact?: boolean }) {
+  const session = useOrganizationPageSession();
+  const snapshot = session.snapshot;
+  const [batch, setBatch] = useState<Batch>();
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState(!compact);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = useRef(0);
+  const visible = useRef(false);
+  const scope = useRef<{ snapshot: typeof session.snapshot; campus?: string }>();
+  const previous = useRef<number[]>([]);
+  const offsetShown = useRef(0);
+  const loading = useRef(false);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  function current() {
+    return (
+      scope.current?.snapshot === session.snapshot && scope.current?.campus === selectedCampus()
+    );
+  }
+  async function load(offset = 0, background = false) {
+    const id = ++run.current;
+    loading.current = true;
+    if (!background) {
+      setBatch(undefined);
+      setError("");
+      setBusy(true);
+    }
+    try {
+      const active = session.snapshot;
+      if (!visible.current || id !== run.current) return;
+      if (
+        !hasRoleAccess(active, role === "parent" ? "PARENT" : role === "staff" ? "STAFF" : "ADMIN")
+      )
+        return;
+      scope.current = { snapshot: active, campus: selectedCampus() };
+      const result = (await session.postAuthenticated("/growth-trail/feed", {
+        inbox: "operations",
+        offset,
+      })) as Partial<Batch> | null;
+      if (!visible.current || id !== run.current || !current()) return;
+      if (
+        !result ||
+        !Array.isArray(result.messages) ||
+        !result.messages.every(isMessage) ||
+        typeof result.more !== "boolean" ||
+        (result.more && !result.messages.length)
+      )
+        throw new Error();
+      setBatch({ messages: result.messages, more: result.more });
+      setPage(offset);
+      offsetShown.current = offset;
+      setError("");
+    } catch {
+      if (visible.current && run.current === id) setError("暂时无法读取消息，请重新读取。");
+    } finally {
+      if (visible.current && run.current === id) {
+        loading.current = false;
+        setBusy(false);
+      }
+    }
+  }
+  function show() {
+    if (visible.current) return;
+    visible.current = true;
+    previous.current = [];
+    offsetShown.current = 0;
+    setExpanded(!compact);
+    void load();
+    timer.current = setInterval(() => {
+      if (!loading.current && offsetShown.current === 0) void load(0, true);
+    }, 60000);
+  }
+  function hide() {
+    visible.current = false;
+    run.current++;
+    scope.current = undefined;
+    loading.current = false;
+    if (timer.current !== undefined) clearInterval(timer.current);
+    timer.current = undefined;
+    setBatch(undefined);
+    setPage(0);
+    setError("");
+  }
+  useEffect(() => {
+    show();
+    return hide;
+  }, [role]);
+  useEffect(() => {
+    if (visible.current && snapshot.status === "READY" && scope.current?.snapshot !== snapshot)
+      void load();
+  }, [snapshot]);
+  useDidShow(show);
+  useDidHide(hide);
+  const rows = current() && batch ? batch.messages : [];
+  return (
+    <View className="mini-leave">
+      <Text className="mini-section-title">
+        {role === "parent" && compact ? "学园消息" : "站内消息"}
+      </Text>
+      {busy && <Text className="mini-status">正在读取消息…</Text>}
+      {error && (
+        <Text className="mini-status" aria-live="polite">
+          {error}
+        </Text>
+      )}
+      {!busy && !error && batch && !rows.length && <Text className="mini-status">暂无消息。</Text>}
+      {(expanded ? rows : rows.slice(0, 3)).map((row) => (
+        <View className="mini-community-row" key={row.id}>
+          <Text>{row.title}</Text>
+          <Text className="mini-status">
+            {new Date(Date.parse(row.at) + 28800000).toISOString().slice(0, 16).replace("T", " ")}
+            （北京时间）
+          </Text>
+          {!!destinations[role][row.kind] && (
+            <Button
+              size="mini"
+              onClick={() => {
+                if (visible.current && current())
+                  void Taro.navigateTo({ url: destinations[role][row.kind]! });
+              }}
+            >
+              查看相关记录
+            </Button>
+          )}
+        </View>
+      ))}
+      {!expanded && (rows.length > 3 || batch?.more) && (
+        <Button size="mini" onClick={() => setExpanded(true)}>
+          展开更多消息
+        </Button>
+      )}
+      {expanded && page > 0 && (
+        <Button size="mini" disabled={busy} onClick={() => void load(previous.current.pop() ?? 0)}>
+          上一页
+        </Button>
+      )}
+      {expanded && batch?.more && (
+        <Button
+          size="mini"
+          disabled={busy}
+          onClick={() => {
+            previous.current.push(page);
+            void load(page + rows.length);
+          }}
+        >
+          下一页
+        </Button>
+      )}
+      <Button
+        className="mini-refresh-button"
+        size="mini"
+        disabled={busy}
+        onClick={() => {
+          previous.current = [];
+          void load();
+        }}
+      >
+        刷新消息
+      </Button>
+    </View>
+  );
+}

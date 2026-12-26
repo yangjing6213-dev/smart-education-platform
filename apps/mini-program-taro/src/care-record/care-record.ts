@@ -412,7 +412,7 @@ export async function runStaffCareAction(
   } else if (action === "review") {
     const verify = target.has_photo && decision === "confirm";
     if (verify && (reviewed?.id !== target.id || reviewed.version !== target.version))
-      throw new Error("请先打开并核对当前版本的成长照片。");
+      throw new Error("请先打开并核对最新的成长照片。");
     result = parseStaffRecord(
       await post(`${path}/review`, { version: target.version, action: decision, ...(verify ? { photo_reviewed: true } : {}) }),
     );

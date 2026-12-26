@@ -196,7 +196,7 @@ function mountPickup({
         path,
         body: options.data,
         contract: options.headers["x-pickup-contract"],
-        reply: (value, statusCode = 200) => queued.resolve({ statusCode, data: { data: value } }),
+        reply: (value, statusCode = 200, errorCode) => queued.resolve({ statusCode, data: errorCode ? {error:{code:errorCode}} : { data: value } }),
       });
       return queued.promise;
     },
@@ -1150,4 +1150,24 @@ test("a preview expiring while the confirmation dialog is open cannot be sent", 
   assert.equal(p.writes.length, 1);
   assert.match(p.text(), /已过期/u);
   assert.doesNotMatch(p.text(), /已核对|合成学生甲/u);
+});
+
+test("首次扫码的具体考勤条件直接显示，补录后可用同一个未使用的凭证继续核验", async () => {
+  for (const [code, label] of [
+    ["PICKUP_NOT_ARRIVED","尚无今日到校记录"],["PICKUP_ALREADY_DEPARTED","已登记离校"],
+    ["PICKUP_ATTENDANCE_PENDING","考勤正在纠错"],["PICKUP_ARRIVAL_TIME","到校时间尚未到"],
+    ["PICKUP_CREDENTIAL_USED","已完成核验"],["PICKUP_CREDENTIAL_EXPIRED","已过期"],["PICKUP_CREDENTIAL_REPLACED","已更新或撤销"],
+  ]) {
+    const p=await staffReady(), credential=syntheticCode("F");
+    p.click("扫描接送二维码");p.scans[0].resolve({result:credential});await p.flush();
+    p.click("查询接送信息");
+    p.writes[0].reply({},409,code);await p.flush();
+    assert.ok(p.text().includes(label),code);
+    assert.equal(p.button("确认离校"),undefined);
+    if(code==="PICKUP_NOT_ARRIVED"){
+      await preview(p,"甲",credential);check(p);
+      assert.equal(p.button("确认离校").props.disabled,false);
+      assert.equal(p.writes.filter(w=>w.path.endsWith("/confirm")).length,0);
+    }
+  }
 });

@@ -31,8 +31,19 @@ function errorMessage(error: unknown): string {
     const statusCode = Number(error.statusCode);
     if (statusCode === 401) return "登录已过期，请重新登录。";
     if (statusCode === 403) return "当前老师账号没有接送核验权限。";
-    if (statusCode === 404) return "凭证无效或已过期，请家长重新生成。";
-    if (statusCode === 409) return "凭证已使用或授权状态变化，请刷新后重新核对。";
+    if (statusCode === 409 || statusCode === 404) {
+      const code = "code" in error && typeof error.code === "string" ? error.code : "";
+      const reasons: Record<string, string> = {
+        PICKUP_CREDENTIAL_USED: "此凭证已完成核验，请查看核验记录。",
+        PICKUP_CREDENTIAL_EXPIRED: "此凭证已过期，请家长重新生成。",
+        PICKUP_CREDENTIAL_REPLACED: "此凭证已更新或撤销，请家长出示当前有效的二维码。",
+        PICKUP_NOT_ARRIVED: "尚无今日到校记录，请先核对并登记到校，再扫描有效凭证。",
+        PICKUP_ALREADY_DEPARTED: "学生今天已登记离校，请核对离校记录。",
+        PICKUP_ATTENDANCE_PENDING: "今天的考勤正在纠错，请处理完成后重新核验。",
+        PICKUP_ARRIVAL_TIME: "登记的到校时间尚未到，请先核对今日到校时间。",
+      };
+      return reasons[code] ?? (statusCode === 404 ? "未找到有效凭证，请核对二维码。" : "授权或考勤状态有变化，请刷新并核对当前记录。");
+    }
     if (statusCode === 503) return "机构服务暂未连接，请稍后重试。";
   }
   return "接送核验暂时无法处理，请重新扫码或手动输入。";
