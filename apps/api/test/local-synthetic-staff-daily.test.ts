@@ -131,6 +131,42 @@ const values = {
   followUp: "NONE",
 };
 
+test("daily report notes follow the production contract on create, edit and read", async () => {
+  const app = await buildLocalSyntheticServer({ mode: "local-synthetic" });
+  try {
+    const teacher = await session(app, "teacher-east");
+    const route = "/local/staff-daily-reports";
+    const date = "2026-10-04";
+    const fields = { ...values, activity: "NONE", followUp: "SEE_NOTE" };
+
+    const created = await call(app, teacher, "POST", route, {
+      date,
+      values: { ...fields, reportNote: "  模拟记录：整理教具。  " },
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    const row = created.json() as Row;
+    assert.deepEqual(row.values, { ...fields, reportNote: "模拟记录：整理教具。" });
+
+    const url = `${route}/${row.id}`;
+    for (const invalid of [
+      { ...fields, reportNote: " " },
+      { ...fields, reportNote: "字".repeat(501) },
+      { ...values, unrecognized: "模拟数据" },
+    ]) {
+      const rejected = await call(app, teacher, "PATCH", url, { version: row.version, values: invalid });
+      assert.equal(rejected.statusCode, 400, rejected.body);
+    }
+    const updatedValues = { ...values, homework: "CUSTOM", reportNote: "模拟记录：复查练习。" };
+    const edited = await call(app, teacher, "PATCH", url, { version: row.version, values: updatedValues });
+    assert.equal(edited.statusCode, 200, edited.body);
+    const read = await call(app, teacher, "GET", url);
+    assert.equal(read.statusCode, 200, read.body);
+    assert.deepEqual((read.json() as Row).values, updatedValues);
+  } finally {
+    await app.close();
+  }
+});
+
 test("staff daily report supports fixed-option submit, return, resubmit and confirm", async () => {
   const app = await buildLocalSyntheticServer({ mode: "local-synthetic" });
   try {

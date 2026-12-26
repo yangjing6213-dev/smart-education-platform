@@ -1,3 +1,14 @@
+import type { StaffDailyValues } from "@student-care/contracts";
+
+export type {
+  StaffDailyActivityCode,
+  StaffDailyArrivalCode,
+  StaffDailyClassroomCode,
+  StaffDailyFollowUpCode,
+  StaffDailyHomeworkCode,
+  StaffDailyValues,
+} from "@student-care/contracts";
+
 export interface ScopedRow {
   id: string;
   version: number;
@@ -283,18 +294,6 @@ export interface HealthIncidentReceipt {
   incidentId: string;
   version: number;
   status: "READ" | "ACKNOWLEDGED";
-}
-export type StaffDailyArrivalCode = "ARRIVED_AS_PLANNED" | "LATE" | "ABSENT";
-export type StaffDailyHomeworkCode = "COMPLETED" | "IN_PROGRESS" | "NEEDS_SUPPORT";
-export type StaffDailyActivityCode = "PARTICIPATED" | "OBSERVED" | "NOT_RECORDED";
-export type StaffDailyClassroomCode = "ROUTINE" | "NEEDS_ATTENTION" | "NEEDS_FOLLOW_UP";
-export type StaffDailyFollowUpCode = "NONE" | "OBSERVE_TOMORROW" | "OWNER_ATTENTION";
-export interface StaffDailyValues {
-  arrival: StaffDailyArrivalCode;
-  homework: StaffDailyHomeworkCode;
-  activity: StaffDailyActivityCode;
-  classroom: StaffDailyClassroomCode;
-  followUp: StaffDailyFollowUpCode;
 }
 export type StaffDailySourceKind =
   "TASK" | "ATTENDANCE" | "CARE_RECORD" | "PICKUP" | "PICKUP_EXCEPTION";

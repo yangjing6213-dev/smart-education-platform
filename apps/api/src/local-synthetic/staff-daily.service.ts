@@ -9,19 +9,12 @@ import {
 } from "./repository.js";
 import { memberForActor, type LocalAction, type LocalMember } from "./sessions.js";
 import type { StaffDailyLearningSummary } from "./learning-session.service.js";
-import type { StaffDailyAuditEvent } from "@student-care/contracts";
+import { parseDailyReportFields, type StaffDailyAuditEvent } from "@student-care/contracts";
 
 const unavailable = () => new LocalError(403, "UNAVAILABLE");
 const invalid = () => new LocalError(400, "INVALID_REQUEST");
 const conflict = () => new LocalError(409, "STATE_CONFLICT");
 
-const OPTIONS = {
-  arrival: ["ARRIVED_AS_PLANNED", "LATE", "ABSENT"],
-  homework: ["COMPLETED", "IN_PROGRESS", "NEEDS_SUPPORT"],
-  activity: ["PARTICIPATED", "OBSERVED", "NOT_RECORDED"],
-  classroom: ["ROUTINE", "NEEDS_ATTENTION", "NEEDS_FOLLOW_UP"],
-  followUp: ["NONE", "OBSERVE_TOMORROW", "OWNER_ATTENTION"],
-} as const;
 const SOURCE_ORDER: Readonly<Record<StaffDailySourceKind, number>> = {
   TASK: 0,
   ATTENDANCE: 1,
@@ -69,10 +62,9 @@ function validDate(value: unknown): value is string {
 }
 
 function values(value: unknown): StaffDailyValues {
-  const data = exactBody(value, ["arrival", "homework", "activity", "classroom", "followUp"]);
-  const fields = Object.keys(OPTIONS) as (keyof StaffDailyValues)[];
-  if (fields.some((field) => !OPTIONS[field].includes(data[field] as never))) throw invalid();
-  return structuredClone(data) as unknown as StaffDailyValues;
+  const fields = parseDailyReportFields(value);
+  if (!fields) throw invalid();
+  return fields;
 }
 
 function staffView(row: StaffDailyReport) {
