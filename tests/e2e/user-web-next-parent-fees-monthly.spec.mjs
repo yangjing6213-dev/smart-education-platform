@@ -36,7 +36,7 @@ const supplements = {
   familySchoolCollaboration: "FOLLOW_UP",
 };
 const valueLabels = { PROGRESSING: "已有进步", KEEP_WATCHING: "保持关注", FOLLOW_UP: "需要跟进" };
-const itemLabels = ["学习参与", "日常习惯", "活动参与", "家校协作"];
+const itemLabels = ["学习参与：", "日常习惯", "活动参与", "家校协作"];
 
 // This legacy regression keeps its shared synthetic fee fixtures. Only the monthly
 // transport is projected into the current child/relationship contract; the real
@@ -187,6 +187,14 @@ async function assertMonthlyProjection(page, rows) {
     );
     assert.ok(!row.html.includes(expected.id), "月报内部 ID 不能进入 DOM。");
   }
+}
+
+async function openParentMenuLink(page, name) {
+  const link = "#site-navigation a[href='/web/parent/" + name + "']";
+  if (!await evaluate(page, "document.querySelector(" + JSON.stringify(link) + ")?.getBoundingClientRect().width > 0")) {
+    await clickParentControl(page, "button[aria-controls='site-navigation']");
+  }
+  await clickParentControl(page, link);
 }
 
 async function assertLayout(page, width) {
@@ -378,6 +386,11 @@ test("Next parent fees and monthly feedback use shared local data and current pe
     "真实邀请登录应进入家长首页。",
   );
   await waitForPanel(page, "care");
+  assert.deepEqual(
+    await evaluate(page, "Array.from(document.querySelectorAll('#site-navigation a'), a => a.textContent.trim())"),
+    ["家长首页", "今日成长轨迹", "接送安排", "请假申请", "月度反馈", "关系绑定", "学园缴费", "我的账号"],
+    "已登录家长的八个导航入口按规定顺序展示",
+  );
   const parent = await createLocalProfile(apiBaseUrl, "parent-alpha");
   const owner = await createLocalProfile(apiBaseUrl, "owner-east");
   const teacher = await createLocalProfile(apiBaseUrl, "teacher-east");
@@ -414,8 +427,8 @@ test("Next parent fees and monthly feedback use shared local data and current pe
     ["monthly", "孩子个人月报"],
   ]) {
     navigationPhase = `home entry to ${panel}`;
-    await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] details:not([open]) > summary');
-    await clickParentControl(page, `main a[href='/web/parent/${panel}']`);
+    assert.equal(await evaluate(page, "!!document.querySelector('main nav details > summary')"), false, "家长首页不再需要更多服务菜单");
+    await openParentMenuLink(page, panel);
     await waitForExpression(
       page,
       `document.querySelector('h1')?.textContent === '${title}' && !!document.querySelector('[data-testid="parent-${panel}-panel"]')`,
@@ -678,7 +691,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
       if (document.amount !== null)
         assert.ok(row.text.includes("¥" + document.amount.toFixed(2)), "资料金额单位为元。");
     } else {
-      assert.ok(row.text.includes(document.unavailableReason));
+      assert.ok(row.text.includes(document.status === "EXPIRED" ? "该缴费已过期。" : document.unavailableReason));
       assert.doesNotMatch(row.text, /¥|￥|2026-|合成历史协议正文|合成撤回资料/u);
       assert.doesNotMatch(row.html, /data-amount|data-summary|data-period|data-record-id/u);
     }
@@ -1086,8 +1099,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "月报页返回链应可达。");
   await waitForPanel(page, "care");
   navigationPhase = "final home to fees";
-  await clickParentControl(page, 'nav[aria-labelledby="parent-services-title"] details:not([open]) > summary');
-  await clickParentControl(page, "main a[href='/web/parent/fees']");
+  await openParentMenuLink(page, "fees");
   await assertEmpty(page, "fees");
   assert.deepEqual(await localApiRequest(apiBaseUrl, "/local/fees", parent), []);
   assert.deepEqual((await localApiRequest(apiBaseUrl, "/local/fee-ledger", parent)).entries, []);
