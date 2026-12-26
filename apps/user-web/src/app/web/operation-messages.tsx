@@ -15,9 +15,15 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
   const offset = pages[pages.length - 1]!;
   useEffect(() => {
     let current: AbortController | undefined;
+    let leftDuringRead = false;
+    let checkAgain = false;
     const base = role === "admin" ? "/api/admin" : "/api-local";
     async function read() {
-      current?.abort();
+      if (current) {
+        if (leftDuringRead) checkAgain = true;
+        return;
+      }
+      leftDuringRead = false;
       const controller = new AbortController();
       current = controller;
       try {
@@ -30,7 +36,7 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
         if (result?.role !== role || !Array.isArray(result.messages) || typeof result.more !== "boolean" ||
           !result.messages.every((m: Message) => m && typeof m.id === "string" && typeof m.title === "string" && Number.isFinite(Date.parse(m.at))))
           throw new Error("业务消息无法核对，请重新读取。");
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || checkAgain) return;
         const identity = JSON.stringify([role, result.scope]);
         if (scope.current !== identity && offset > 0) {
           scope.current = identity;
@@ -40,14 +46,27 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
         scope.current = identity;
         setError(""); setFeed(result);
       } catch (reason) {
-        if (!controller.signal.aborted) { setFeed(undefined); setError(reason instanceof Error ? reason.message : "消息读取失败。"); }
+        if (!controller.signal.aborted && !checkAgain) { setFeed(undefined); setError(reason instanceof Error ? reason.message : "消息读取失败。"); }
+      } finally {
+        current = undefined;
+        if (checkAgain && !controller.signal.aborted) {
+          checkAgain = false;
+          void read();
+        }
       }
     }
     const refresh = () => { if (!document.hidden) void read(); };
+    const markAway = () => { if (current) leftDuringRead = true; };
     void read();
     const timer = window.setInterval(refresh, 60000);
     window.addEventListener("focus", refresh);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); current?.abort(); };
+    window.addEventListener("blur", markAway);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("blur", markAway);
+      current?.abort();
+    };
   }, [role, offset, retry]);
   function change(next: number[]) { setError(""); setFeed(undefined); setPages(next); }
   return <section aria-label="业务消息">
