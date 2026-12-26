@@ -28,7 +28,6 @@
 
 .auth-eyebrow,
 .auth-title,
-.auth-description,
 .auth-ready-name,
 .auth-ready-role,
 .auth-status-copy,
@@ -48,13 +47,6 @@
   color: #244b32;
   font-size: 42rpx;
   font-weight: 800;
-}
-
-.auth-description {
-  margin-top: 12rpx;
-  color: #53685a;
-  font-size: 28rpx;
-  line-height: 1.6;
 }
 
 .auth-form,
@@ -180,7 +172,5 @@
 
 .auth-welcome { display:flex; align-items:center; justify-content:space-between; padding:16rpx 8rpx 0; }
 .auth-scene { width: 228rpx; height: 180rpx; flex:none; }
-.auth-welcome .auth-title, .auth-welcome .auth-description {display:block;}
 .auth-welcome .auth-title {font-size:54rpx; line-height:1.5; margin-bottom:12rpx; color:#153f34;}
-.auth-welcome .auth-description {font-size:28rpx; color:#4d665f; line-height:1.55;}
 .auth-page .auth-card { border:0; box-shadow:none; padding:32rpx; }

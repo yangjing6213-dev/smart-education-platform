@@ -107,7 +107,6 @@ export default function InviteLoginPage() {
       <View className="auth-welcome">
         <View>
           <Text className="auth-title">欢迎回来</Text>
-          <Text className="auth-description">请使用机构邀请账号登录</Text>
         </View>
         {brand.original && <Image mode="aspectFit" aria-hidden className="auth-scene" src={snack}/>}
       </View>
