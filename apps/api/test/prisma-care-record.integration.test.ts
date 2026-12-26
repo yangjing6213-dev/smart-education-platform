@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import type { TrustedAuthResult } from "@student-care/auth";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import { disposableWorkbenchDatabase } from "./support/disposable-workbench-database.js";
+import type { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaGuardianBindingService } from "../src/modules/guardian-bindings/prisma-guardian-binding.service.js";
 import { PrismaCareRecordService } from "../src/modules/care-records/prisma-care-record.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
@@ -12,11 +12,6 @@ import type { ApiHttpRequest } from "../src/nest/api-tokens.js";
 import { listenOnFetchSafePort } from "./support/fetch-safe-port.js";
 
 const databaseUrl = process.env.DATABASE_URL;
-
-function createClient(): PrismaClient {
-  if (databaseUrl === undefined) throw new Error("DATABASE_URL is required for this test.");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
-}
 
 function trustedAuth(
   actorId: string,
@@ -82,11 +77,8 @@ async function requestJson(
 test(
   "care records persist the full staff review and parent acknowledgement flow within assigned scope",
   { skip: databaseUrl === undefined },
-  async () => {
-    const parsedUrl = new URL(databaseUrl!);
-    assert.equal(parsedUrl.hostname, "127.0.0.1");
-    assert.equal(parsedUrl.port, "55433");
-
+  async (t) => {
+    const createClient = await disposableWorkbenchDatabase(t, databaseUrl!, "55433");
     const prisma = createClient();
     const tenantId = randomUUID();
     const otherTenantId = randomUUID();
@@ -830,47 +822,6 @@ test(
       if (restartedApi !== undefined) await restartedApi.close();
       if (connected) await prisma.$disconnect();
       if (restartedConnected && restartedClient !== undefined) await restartedClient.$disconnect();
-      const cleanup = createClient();
-      try {
-        await cleanup.$connect();
-        await cleanup.careRecordAuditEvent.deleteMany({ where: { tenantId } });
-        await cleanup.careRecordReceipt.deleteMany({ where: { tenantId } });
-        await cleanup.careRecordRevision.deleteMany({ where: { tenantId } });
-        await cleanup.careRecord.deleteMany({ where: { tenantId } });
-        await cleanup.$executeRawUnsafe(
-          'DROP TRIGGER IF EXISTS "guardian_relationship_audit_events_append_only" ON "guardian_relationship_audit_events"',
-        );
-        await cleanup.guardianRelationshipAuditEvent.deleteMany({ where: { tenantId } });
-        await cleanup.$executeRawUnsafe(
-          'CREATE TRIGGER "guardian_relationship_audit_events_append_only" BEFORE UPDATE OR DELETE OR TRUNCATE ON "guardian_relationship_audit_events" FOR EACH STATEMENT EXECUTE FUNCTION "prevent_guardian_relationship_audit_event_mutation"()',
-        );
-        await cleanup.guardianRelationship.deleteMany({ where: { tenantId } });
-        await cleanup.bindingApplication.deleteMany({ where: { tenantId } });
-        await cleanup.student.deleteMany({ where: { tenantId } });
-        const tenantIds = [tenantId, otherTenantId];
-        await cleanup.membershipClass.deleteMany({ where: { tenantId: { in: tenantIds } } });
-        await cleanup.membershipCampus.deleteMany({ where: { tenantId: { in: tenantIds } } });
-        await cleanup.membership.deleteMany({ where: { tenantId: { in: tenantIds } } });
-        await cleanup.user.deleteMany({
-          where: {
-            id: {
-              in: [
-                writerId,
-                reviewerId,
-                otherClassReviewerId,
-                otherCampusReviewerId,
-                otherTenantReviewerId,
-                publisherId,
-                guardianId,
-              ],
-            },
-          },
-        });
-        await cleanup.campus.deleteMany({ where: { tenantId: { in: tenantIds } } });
-        await cleanup.tenant.deleteMany({ where: { id: { in: tenantIds } } });
-      } finally {
-        await cleanup.$disconnect();
-      }
     }
   },
 );

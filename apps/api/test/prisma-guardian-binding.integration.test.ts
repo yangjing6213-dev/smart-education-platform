@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import { disposableWorkbenchDatabase } from "./support/disposable-workbench-database.js";
+import type { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaGuardianBindingService } from "../src/modules/guardian-bindings/prisma-guardian-binding.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
 
@@ -23,19 +23,11 @@ test("Nest application shutdown disconnects the Prisma binding client", async ()
   assert.equal(disconnectCount, 1);
 });
 
-function createClient() {
-  if (databaseUrl === undefined) throw new Error("DATABASE_URL is required for this test.");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
-}
-
 test(
   "guardian binding persists approvals and isolates campus scope",
   { skip: databaseUrl === undefined },
-  async () => {
-    const parsedUrl = new URL(databaseUrl!);
-    assert.equal(parsedUrl.hostname, "127.0.0.1");
-    assert.equal(parsedUrl.port, "55432");
-
+  async (t) => {
+    const createClient = await disposableWorkbenchDatabase(t, databaseUrl!, "55432");
     const prisma = createClient();
     const tenantId = randomUUID();
     const eastCampusId = randomUUID();
@@ -314,29 +306,7 @@ test(
       );
     } finally {
       if (restartedClient === undefined) await prisma.$disconnect();
-      const cleanup = restartedClient ?? createClient();
-      try {
-        await cleanup.$connect();
-        await cleanup.$executeRawUnsafe(
-          'DROP TRIGGER IF EXISTS "guardian_relationship_audit_events_append_only" ON "guardian_relationship_audit_events"',
-        );
-        await cleanup.guardianRelationshipAuditEvent.deleteMany({ where: { tenantId } });
-        await cleanup.$executeRawUnsafe(
-          'CREATE TRIGGER "guardian_relationship_audit_events_append_only" BEFORE UPDATE OR DELETE OR TRUNCATE ON "guardian_relationship_audit_events" FOR EACH STATEMENT EXECUTE FUNCTION "prevent_guardian_relationship_audit_event_mutation"()',
-        );
-        await cleanup.guardianRelationship.deleteMany({ where: { tenantId } });
-        await cleanup.bindingApplication.deleteMany({ where: { tenantId } });
-        await cleanup.student.deleteMany({ where: { tenantId } });
-        await cleanup.membershipCampus.deleteMany({ where: { tenantId } });
-        await cleanup.membership.deleteMany({ where: { tenantId } });
-        await cleanup.user.deleteMany({
-          where: { id: { in: [guardianUserId, eastReviewerUserId, westReviewerUserId] } },
-        });
-        await cleanup.campus.deleteMany({ where: { tenantId } });
-        await cleanup.tenant.deleteMany({ where: { id: tenantId } });
-      } finally {
-        await cleanup.$disconnect();
-      }
+      else await restartedClient.$disconnect();
     }
   },
 );
