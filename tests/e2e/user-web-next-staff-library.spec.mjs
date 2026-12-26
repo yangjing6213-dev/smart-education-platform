@@ -1,4 +1,4 @@
-/* global Request */
+/* global Headers, Request, Response */
 import assert from "node:assert/strict";
 import { GET, POST } from "../../apps/user-web/src/app/api-local/[...path]/handler.ts";
 import test from "node:test";
@@ -34,13 +34,20 @@ test("invited staff can reach both library routes only with active library acces
   assert.throws(() => projectIdentity(identity(["library:read"], "SUSPENDED")));
 });
 
-test("library proxy accepts only explicit routes and never forwards client scope or arbitrary mutation fields", async () => {
+test("library proxy accepts only explicit routes and never forwards client scope or arbitrary mutation fields", async (t) => {
   const rootPath = ["staff", "library", "resources"];
   const path = [...rootPath, randomUUID(), "favorite"];
   const origin = "http://127.0.0.1:3000";
   const ctx = (path) => ({ params: Promise.resolve({ path }) });
   const environment = process.env.USER_WEB_LOCAL_NEST_API;
   process.env.USER_WEB_LOCAL_NEST_API = "http://127.0.0.1:1";
+  const forwarded = [];
+  t.mock.method(globalThis, "fetch", async target => {
+    const pathname = new URL(target).pathname;
+    forwarded.push(pathname);
+    assert.equal(pathname, "/me");
+    return Response.json({ data: identity(["task:read", "library:read"]) });
+  });
   try {
     const request = (parts, init = {}) =>
       new Request(origin + "/api-local/" + parts.join("/"), init);
@@ -62,10 +69,47 @@ test("library proxy accepts only explicit routes and never forwards client scope
     };
     assert.equal((await POST(request(guideMutation, payload), ctx(guideMutation))).status, 404);
     assert.equal((await POST(request(path, payload), ctx(path))).status, 400);
+    assert.deepEqual(forwarded, ["/me"], "认证读取之后不应转发无效业务操作。");
   } finally {
     if (environment === undefined) delete process.env.USER_WEB_LOCAL_NEST_API;
     else process.env.USER_WEB_LOCAL_NEST_API = environment;
   }
+});
+
+test("published file preview and download use the authorized file stream and preserve revocation", async t => {
+  const unmodified = process.env.USER_WEB_LOCAL_NEST_API;
+  process.env.USER_WEB_LOCAL_NEST_API = "http://127.0.0.1:1";
+  t.after(() => { if (unmodified === undefined) delete process.env.USER_WEB_LOCAL_NEST_API;
+    else process.env.USER_WEB_LOCAL_NEST_API = unmodified; });
+  const path = ["staff", "library", "resources", randomUUID(), "files", randomUUID()];
+  let allowed = true;
+  const business = [];
+  t.mock.method(globalThis, "fetch", async (target, init) => {
+    const url = new URL(target);
+    if (url.pathname === "/me") return Response.json({data: identity(["task:read", "library:read"])});
+    assert.equal(url.pathname, "/" + path.join("/"));
+    assert.equal(new Headers(init.headers).get("accept"), "*/*");
+    business.push(url.search);
+    if (!allowed) return Response.json({error:{code:"RESOURCE_NOT_AVAILABLE"}}, {status:403});
+    return new Response("synthetic text", { headers: { "content-type": "text/plain" } });
+  });
+  const rootUrl = "http://127.0.0.1:3000/api-local/" + path.join("/");
+  const call = suffix => GET(new Request(rootUrl + suffix, {
+    headers: {cookie:"student_care_session=" + "s".repeat(43)},
+  }), {params:Promise.resolve({path})});
+  const inline = await call("");
+  assert.equal(inline.status, 200);
+  assert.match(inline.headers.get("content-disposition"), /^inline/u);
+  assert.equal(inline.headers.get("content-type"), "text/plain");
+  assert.equal(await inline.text(), "synthetic text");
+  const download = await call("?download=1");
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get("content-disposition"), /^attachment/u);
+  assert.equal(await download.text(), "synthetic text");
+  assert.equal((await call("?scope=all")).status, 400);
+  allowed = false;
+  assert.equal((await call("")).status, 403);
+  assert.deepEqual(business, ["", "?download=1", ""]);
 });
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
