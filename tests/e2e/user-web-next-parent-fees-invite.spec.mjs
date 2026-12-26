@@ -213,8 +213,11 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
   );
   assert.deepEqual(
     failedResponses.map(({ url, status }) => ({ url, status })),
-    [{ url: `${runtime.baseUrl}/api-local/me`, status: 401 }],
-    "登录前只允许一次读取当前会话的预期 401。",
+    [
+      { url: `${runtime.baseUrl}/api-local/me`, status: 401 },
+      { url: `${runtime.baseUrl}/api/admin/me`, status: 404 },
+    ],
+    "登录前先核对用户身份，此独立用户网页未挂载管理端。",
   );
   failedResponses.length = 0;
   async function loginAndReturn() {
@@ -223,6 +226,8 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
       `(() => { const set=(selector,value)=>{const el=document.querySelector(selector);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));};set('[name=username]','parent-fees-demo');set('[name=password]','synthetic-only');})()`,
     );
     await clickParentControl(page, "[data-invite-submit]");
+    await waitForExpression(page, "!!document.querySelector('[data-invite-state=READY] [data-invite-service]')", "家长登录后须显示已获授权的入口。");
+    await navigate(page, runtime.baseUrl + "/web/parent/fees", "!!document.querySelector('[data-testid=parent-fees-panel]')");
     await waitForExpression(
       page,
       "location.pathname === '/web/parent/fees' && document.querySelector('[data-parent-fees-state=READY]')",
@@ -297,6 +302,7 @@ test("invited parent opens the fees page and reads only synthetic same-origin da
     { url: `${runtime.baseUrl}/api-local/parent/fees`, status: 503 },
     { url: `${runtime.baseUrl}/api-local/parent/fees`, status: 401 },
     { url: `${runtime.baseUrl}/api-local/me`, status: 401 },
+    { url: `${runtime.baseUrl}/api/admin/me`, status: 404 },
   ]);
   assert.ok(browserRequests.every((request) => new URL(request.url).origin === runtime.baseUrl));
   assert.ok(

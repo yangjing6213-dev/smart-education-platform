@@ -3648,7 +3648,7 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       await page.getByRole("button", { name: "考勤规则", exact: true }).click();
       const createRule = page.locator("details").filter({has:page.locator("summary", {hasText:"新增考勤规则"})}).first();
       assert.equal(await createRule.getAttribute("open"), null);
-      await createRule.locator("summary").click();
+      await createRule.locator(":scope > summary").click();
       await page.getByRole("button", { name: "在当前位置采点" }).waitFor();
       const scheduleLink = page.getByRole("link", { name: "老师排班", exact: true });
       assert.equal(await scheduleLink.getAttribute("href"), "/admin/teacher-attendance/schedule");

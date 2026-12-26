@@ -148,6 +148,14 @@ async function waitForPanel(page, panel, status = "READY") {
     `document.querySelector('[data-parent-${panel}-state]')?.getAttribute('data-parent-${panel}-state') === '${status}'`,
     `${panel} 面板未进入 ${status}`,
   );
+  if (panel === "care") {
+    await waitForExpression(
+      page,
+      `(() => { const inbox = document.querySelector('section[aria-label="业务消息"]'); return !!inbox &&
+        (inbox.innerText.includes('暂无业务消息。') || !!inbox.querySelector('li time[datetime]')); })()`,
+      "家长首页的业务消息请求须正常完成并显示结果后再离开。",
+    );
+  }
 }
 
 async function assertEmpty(page, panel) {
