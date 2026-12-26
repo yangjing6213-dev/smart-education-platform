@@ -1,6 +1,7 @@
 import { enterInvitedWorkspace } from "./helpers/user-web-next-browser.mjs";
 /* global fetch */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -246,6 +247,26 @@ test("Next parent fees and monthly feedback use shared local data and current pe
         parentGovernanceOperations: local.parentGovernanceOperations,
         careRecordOperations: local.careRecordOperations,
         childMonthlyOperations: childMonthlyFixture(local),
+        growthTrailOperations: {
+          async execute(context, command) {
+            assert.equal(context.actorId, "00000000-0000-4000-8000-000000000001");
+            assert.equal(context.tenantId, "00000000-0000-4000-8000-000000000064");
+            assert.equal(context.campusId, "00000000-0000-4000-8000-000000000065");
+            assert.equal(command.action, "feed");
+            assert.equal(command.body.inbox, "operations");
+            const parent = local.parentGovernanceOperations.resolveMember(context);
+            assert.ok(parent);
+            const messages = local.parentGovernanceOperations.parentMonthlyFeedback(parent)
+              .filter(row => row.status === "PUBLISHED")
+              .map(row => ({
+                id: createHash("sha256").update(row.id).digest("hex").slice(0, 32),
+                kind: "monthly",
+                title: "孩子月报已发布",
+                at: fixedNow,
+              }));
+            return { role: "parent", scope: "a".repeat(32), classes: [], records: [], messages, more: false };
+          },
+        },
       });
       t.after(() => api.close());
       await api.listen(0, "127.0.0.1");
@@ -519,6 +540,13 @@ test("Next parent fees and monthly feedback use shared local data and current pe
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+  async function monthlyInbox() {
+    const response = await inviteProxy("/api-local/growth-trail/feed", "POST", { inbox: "operations" });
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    assert.equal(data.role, "parent");
+    return data.messages;
+  }
   let relationship = (
     await (await inviteProxy("/api-local/guardian-relationships")).json()
   ).data.find((row) => row.status === "ACTIVE");
@@ -1006,6 +1034,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   assert.equal(monthly.status, "REVIEW_REQUIRED");
   await clickParentControl(page, "[data-parent-monthly-refresh]");
   summaries = await localApiRequest(apiBaseUrl, "/local/monthly-feedback-parent", parent);
+  assert.deepEqual((await monthlyInbox()).map(row => row.title), ["孩子月报已发布"]);
   assert.equal(summaries[0].status, "REVIEW_REQUIRED");
   assert.deepEqual(summaries[0].items, []);
   assert.equal(summaries[0].acknowledged, false);
@@ -1095,6 +1124,7 @@ test("Next parent fees and monthly feedback use shared local data and current pe
   await assertEmpty(page, "monthly");
   assert.deepEqual(await localApiRequest(apiBaseUrl, "/local/monthly-feedback-parent", parent), []);
   navigationPhase = "final monthly return to home";
+  assert.deepEqual(await monthlyInbox(), [], "解除绑定后，原孩子的月报消息不可见。");
   await clickParentControl(page, "main a[href='/web/parent/home']");
   await waitForExpression(page, "location.pathname === '/web/parent/home'", "月报页返回链应可达。");
   await waitForPanel(page, "care");
