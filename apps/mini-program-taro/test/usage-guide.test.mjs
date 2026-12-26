@@ -10,7 +10,7 @@ test("each authenticated workbench can reach its usage guide", () => {
   assert.match(source("apps/user-web/src/app/web/parent/home/page.page.tsx"), /<ParentHomePanel\s*\/>/u);
   assert.match(source("apps/user-web/src/app/web/parent/home/parent-home-panel.tsx"), /<FamilyServices>/u);
   const links = [
-    ["apps/user-web/src/app/web/parent/home/family-services.tsx", "/web/usage-guide"],
+    ["apps/user-web/src/app/web/account/account-panel.tsx", "/web/usage-guide"],
     ["apps/user-web/src/app/web/staff/staff-navigation.tsx", "/web/usage-guide"],
     ["apps/admin-web/src/app/admin-routes.ts", "/admin/usage-guide"],
     ["apps/mini-program-taro/src/pages/parent/home/index.tsx", "/pages/usage-guide/index"],

@@ -20,7 +20,7 @@ export function renderUsageGuideMarkdown(surface: "网站" | "微信小程序", 
   const screenshots = surface === "网站" ? "website" : "mini-program";
   const lines = [
     "# 同芯学园" + surface + "操作指导", "",
-    "使用机构邀请的账号登录后，在工作台打开「使用指导」。本手册按家长、老师和机构管理员分别说明。页面入口和数据由当前账号、校区权限及已启用功能决定。截图使用模拟资料。", "",
+    "使用机构提供的账号登录。在网站中，家长可从「我的账号」打开「使用指导」。其他角色和小程序用户可从工作台进入。各项操作取决于当前账号和校区权限。截图使用模拟资料。", "",
   ];
   for (const role of Object.keys(USAGE_GUIDE_ROLES) as UsageGuideRole[]) {
     lines.push("## " + USAGE_GUIDE_ROLES[role], "");

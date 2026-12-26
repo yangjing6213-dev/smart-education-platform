@@ -16,7 +16,7 @@ export const WEBSITE_SERVICES = [
     label: "月度反馈",
     capabilities: ["binding:read"],
   },
-  { role: "parent", href: "/web/parent/fees", label: "费用与流水", capabilities: ["binding:read"] },
+  { role: "parent", href: "/web/parent/fees", label: "学园缴费", capabilities: ["binding:read"] },
   {
     role: "parent",
     href: "/web/parent/leave",
@@ -49,10 +49,10 @@ export const WEBSITE_SERVICES = [
   {
     role: "staff",
     href: "/web/staff/resources",
-    label: "教学资源",
+    label: "校区资源",
     capabilities: ["library:read"],
   },
-  { role: "staff", href: "/web/staff/guides", label: "新老师指南", capabilities: ["library:read"] },
+  { role: "staff", href: "/web/staff/guides", label: "教师培训指南", capabilities: ["library:read"] },
   {
     role: "staff",
     href: "/web/staff/binding",
