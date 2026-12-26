@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import test from "node:test";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
+import { browserApiModuleUrl, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
+const builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined;
 const database = process.env.TEST_TEACHER_ATTENDANCE_DATABASE_URL;
 const dayAt = (date) => new Date(date.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
 test(
@@ -21,14 +23,14 @@ test(
     const { PrismaPg } = createRequire(resolve(root, "apps/api/package.json"))(
       "@prisma/adapter-pg",
     );
-    const { PrismaClient } = await import("../../apps/api/dist/src/generated/prisma/client.js");
+    const { PrismaClient } = await import(browserApiModuleUrl(root, "generated/prisma/client.js"));
     const { TeacherAttendanceService } =
-      await import("../../apps/api/dist/src/modules/teacher-attendance/service.js");
-    const { createApiApp } = await import("../../apps/api/dist/src/nest/api-app.js");
+      await import(browserApiModuleUrl(root, "modules/teacher-attendance/service.js"));
+    const { createApiApp } = await import(browserApiModuleUrl(root, "nest/api-app.js"));
     const { createInvitePasswordHash } =
-      await import("../../apps/api/dist/src/nest/invite-auth.service.js");
+      await import(browserApiModuleUrl(root, "nest/invite-auth.service.js"));
     const { managedAccountCapabilities } =
-      await import("../../apps/api/dist/src/nest/invite-account.store.js");
+      await import(browserApiModuleUrl(root, "nest/invite-account.store.js"));
     const { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
     const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: database }) });
     t.after(() => db.$disconnect());
@@ -102,7 +104,7 @@ test(
       data: { tenantId: tenant, features: ["core", "fees", "attendance"],
         startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + 3_600_000) },
     });
-    const { createProductionApiOptions } = await import("../../apps/api/dist/src/nest/production-api-options.js");
+    const { createProductionApiOptions } = await import(browserApiModuleUrl(root, "nest/production-api-options.js"));
     const accounts = actors.map(([id, username, role]) => ({
       username,
       password_hash: hash,
@@ -122,7 +124,8 @@ test(
     const api = "http://127.0.0.1:" + app.getHttpServer().address().port;
     const site = await startRoleSites(t, api, {
       root,
-      run: resolve(root, "artifacts/rc-a1652/run"),
+      run: builds?.artifactRoot ?? resolve(root, "artifacts/rc-a1652/run"),
+      ...(builds ? {adminTsconfig: "next.tsconfig.json"} : {}),
       distDirs: {
         user: process.env.TASK20_NEXT_DIST_DIR ?? ".next-attendance",
         admin: process.env.TASK20_NEXT_ADMIN_DIST_DIR ?? ".next-attendance",

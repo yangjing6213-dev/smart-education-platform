@@ -271,8 +271,8 @@ test(
         const path = new URL(url).pathname;
         const expectedAnonymous =
           !signedIn &&
-          status === 401 &&
-          ["/api-local/me", "/api-local/staff/library/resources"].includes(path);
+          ((status === 401 && ["/api-local/me", "/api-local/staff/library/resources"].includes(path)) ||
+           (status === 404 && path === "/api/admin/me")); // The standalone user site has no legacy admin login endpoint.
         const expectedFault = status === 503 && path === "/api-local/staff/library/guides";
         if (!(expectedAnonymous || expectedFault)) failedResponses.push({ status, path });
       }

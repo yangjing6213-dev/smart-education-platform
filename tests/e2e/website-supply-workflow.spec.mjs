@@ -8,11 +8,13 @@ import { dirname, resolve } from "node:path";
 import { URL, fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
+import { browserApiModuleUrl, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/rc-a1652/run/supplies");
+  builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined,
+  run = builds ? resolve(builds.artifactRoot, "supplies") : resolve(root, "artifacts/rc-a1652/run/supplies");
 const load = (name) =>
-  import(pathToFileURL(resolve(root, "apps/api/.dist-a1652-supplies/src/" + name + ".js")).href);
+  import(builds ? browserApiModuleUrl(root, name + ".js") : pathToFileURL(resolve(root, "apps/api/.dist-a1652-supplies/src/" + name + ".js")).href);
 const requireApi = createRequire(resolve(root, "apps/api/package.json"));
 const { PrismaPg } = requireApi("@prisma/adapter-pg"),
   { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
@@ -44,7 +46,7 @@ test(
     assert(privateRoot);
     assert.equal(
       dirname(resolve(privateRoot)),
-      resolve(root, "artifacts/rc-a1652/run/supplies-private"),
+      resolve(builds?.artifactRoot ?? resolve(root, "artifacts/rc-a1652/run"), "supplies-private"),
     );
     const keyFile = resolve(privateRoot, "directory.key");
     await writeFile(keyFile, randomBytes(32).toString("base64") + "\n", { flag: "wx" });
@@ -149,8 +151,10 @@ test(
       "http://127.0.0.1:" + api.getHttpServer().address().port,
       {
         root,
-        run,
-        distDirs: { user: ".next-a1652-supplies-user", admin: ".next-a1652-supplies-admin" },
+        run: builds?.artifactRoot ?? run,
+        distDirs: builds ? { user: builds.userDistDirectory, admin: builds.adminDistDirectory }
+          : { user: ".next-a1652-supplies-user", admin: ".next-a1652-supplies-admin" },
+        ...(builds ? {adminTsconfig: "next.tsconfig.json"} : {}),
       },
     );
     const browser = await chromium.launch({

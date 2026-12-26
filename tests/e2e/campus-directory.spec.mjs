@@ -191,6 +191,7 @@ test(
       p.setDefaultTimeout(12000);
       p.on("pageerror", (e) => errors.push(e.message));
     }
+    assert.equal((await parent.request.get(origin + "/api/admin/me")).status(), 401);
     const login = async (p, username) => {
       await p.goto(origin + "/web/login");
       await p.getByLabel("账号", { exact: true }).fill(username);
