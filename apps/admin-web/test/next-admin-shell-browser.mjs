@@ -3690,6 +3690,8 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
       for (const label of ["编辑规则", "停用规则", "删除规则"])
         assert.equal(await savedCard.getByRole("button", { name: label }).isEnabled(), true);
       assert.match(await savedCard.innerText(), /上午上班.+09:00/su);
+      await savedCard.getByRole("button", { name: "编辑规则", exact: true }).click();
+      await page.locator("summary").getByText("编辑考勤规则", { exact: true }).waitFor();
       const enabled = page.getByRole("checkbox", { name: "启用考勤", exact: true });
       await enabled.uncheck();
       await page.getByText(/校区考勤将从.+起停用/u).waitFor();
