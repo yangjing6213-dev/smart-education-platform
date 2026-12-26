@@ -1,13 +1,23 @@
 import { Button, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
+import { directoryUuid } from "../../../../packages/contracts/src/campus-directory";
+import type { InviteSessionSnapshot } from "../auth/invite-session";
 import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { selectedCampus } from "../campus/current-campus";
 
 type Role = "parent" | "staff" | "admin";
 type Message = { id: string; kind: string; title: string; at: string };
-type Batch = { messages: Message[]; more: boolean };
+type Scope = {
+  snapshot: InviteSessionSnapshot;
+  role: Role;
+  campus?: string;
+  resolvedCampus?: string;
+  serverScope?: string;
+};
+type Response = { messages: Message[]; more: boolean; role: Role; scope: string; campusId: string };
+type Batch = { messages: Message[]; more: boolean; owner: Scope };
 function isMessage(value: unknown): value is Message {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<Message>;
@@ -39,58 +49,91 @@ const destinations: Record<Role, Record<string, string>> = {
 export function OperationInbox({ role, compact = false }: { role: Role; compact?: boolean }) {
   const session = useOrganizationPageSession();
   const snapshot = session.snapshot;
-  const [batch, setBatch] = useState<Batch>();
+  const [loaded, setBatch] = useState<Batch>();
   const [page, setPage] = useState(0);
   const [expanded, setExpanded] = useState(!compact);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
   const visible = useRef(false);
-  const scope = useRef<{ snapshot: typeof session.snapshot; campus?: string }>();
+  const scope = useRef<Scope>();
   const previous = useRef<number[]>([]);
   const offsetShown = useRef(0);
   const loading = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval>>();
-  function current() {
+  function current(owner?: Scope): owner is Scope {
     return (
-      scope.current?.snapshot === session.snapshot && scope.current?.campus === selectedCampus()
+      !!owner &&
+      owner.snapshot === session.snapshot &&
+      owner.campus === selectedCampus() &&
+      owner.role === role
     );
   }
+  function resetPage() {
+    setBatch(undefined);
+    setPage(0);
+    previous.current = [];
+    offsetShown.current = 0;
+  }
   async function load(offset = 0, background = false) {
+    if (!visible.current) return;
     const id = ++run.current;
+    const changed = !current(scope.current);
+    if (changed || !scope.current) {
+      scope.current = { snapshot: session.snapshot, campus: selectedCampus(), role };
+      resetPage();
+      setExpanded(!compact);
+      offset = 0;
+    }
+    const owner = scope.current;
     loading.current = true;
-    if (!background) {
+    if (!background || changed) {
       setBatch(undefined);
       setError("");
       setBusy(true);
     }
     try {
-      const active = session.snapshot;
-      if (!visible.current || id !== run.current) return;
       if (
-        !hasRoleAccess(active, role === "parent" ? "PARENT" : role === "staff" ? "STAFF" : "ADMIN")
-      )
+        !hasRoleAccess(
+          owner.snapshot,
+          role === "parent" ? "PARENT" : role === "staff" ? "STAFF" : "ADMIN",
+        )
+      ) {
+        resetPage();
         return;
-      scope.current = { snapshot: active, campus: selectedCampus() };
+      }
       const result = (await session.postAuthenticated("/growth-trail/feed", {
         inbox: "operations",
+        includeCampus: true,
         offset,
-      })) as Partial<Batch> | null;
-      if (!visible.current || id !== run.current || !current()) return;
+      })) as Partial<Response> | null;
+      if (!visible.current || id !== run.current || !current(owner)) return;
       if (
         !result ||
+        result.role !== role ||
+        !directoryUuid(result.campusId) ||
+        (owner.campus !== undefined && result.campusId !== owner.campus) ||
+        (owner.resolvedCampus !== undefined && result.campusId !== owner.resolvedCampus) ||
+        typeof result.scope !== "string" ||
+        !/^[a-f0-9]{32}$/u.test(result.scope) ||
+        (owner.serverScope !== undefined && result.scope !== owner.serverScope) ||
         !Array.isArray(result.messages) ||
         !result.messages.every(isMessage) ||
         typeof result.more !== "boolean" ||
         (result.more && !result.messages.length)
       )
         throw new Error();
-      setBatch({ messages: result.messages, more: result.more });
+      owner.serverScope = result.scope;
+      owner.resolvedCampus = result.campusId;
+      setBatch({ messages: result.messages, more: result.more, owner });
       setPage(offset);
       offsetShown.current = offset;
       setError("");
     } catch {
-      if (visible.current && run.current === id) setError("暂时无法读取消息，请重新读取。");
+      if (visible.current && run.current === id) {
+        resetPage();
+        setError("暂时无法读取消息，请重新读取。");
+      }
     } finally {
       if (visible.current && run.current === id) {
         loading.current = false;
@@ -106,7 +149,8 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
     setExpanded(!compact);
     void load();
     timer.current = setInterval(() => {
-      if (!loading.current && offsetShown.current === 0) void load(0, true);
+      if (!loading.current && (offsetShown.current === 0 || !current(scope.current)))
+        void load(0, true);
     }, 60000);
   }
   function hide() {
@@ -130,7 +174,8 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
   }, [snapshot]);
   useDidShow(show);
   useDidHide(hide);
-  const rows = current() && batch ? batch.messages : [];
+  const batch = loaded && current(loaded.owner) ? loaded : undefined;
+  const rows = batch?.messages ?? [];
   return (
     <View className="mini-leave">
       <Text className="mini-section-title">
@@ -154,7 +199,7 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
             <Button
               size="mini"
               onClick={() => {
-                if (visible.current && current())
+                if (visible.current && current(batch?.owner))
                   void Taro.navigateTo({ url: destinations[role][row.kind]! });
               }}
             >
@@ -168,7 +213,7 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
           展开更多消息
         </Button>
       )}
-      {expanded && page > 0 && (
+      {expanded && batch && page > 0 && (
         <Button size="mini" disabled={busy} onClick={() => void load(previous.current.pop() ?? 0)}>
           上一页
         </Button>

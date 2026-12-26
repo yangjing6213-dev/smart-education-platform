@@ -168,21 +168,102 @@ test("three roles receive scoped operation messages and a switched campus drops 
     const f = fixture(role.toUpperCase()),
       pending = [];
     f.session.postAuthenticated = (path, body) =>
-      new Promise((resolve) => pending.push({ path, body: plain(body), resolve }));
+      new Promise((resolve, reject) => pending.push({ path, body: plain(body), resolve, reject }));
     const widget = await page("components/operation-inbox.tsx", "OperationInbox", { role }, f);
-    assert.deepEqual(pending[0].body, { inbox: "operations", offset: 0 });
+    assert.deepEqual(pending[0].body, { inbox: "operations", includeCampus: true, offset: 0 });
     assert.equal(pending[0].path, "/growth-trail/feed");
     const row = { id: "opaque-1", kind, title: "模拟专属操作消息", at: "2026-12-24T16:30:00.000Z" };
-    pending[0].resolve({ messages: [row], more: true });
+    const envelope = { role, campusId: f.campus, scope: "a".repeat(32) };
+    pending[0].resolve({ ...envelope, messages: [row], more: true });
     await widget.flush();
     assert.match(widget.text(), /模拟专属操作消息.*2026-12-25 00:30/);
     await widget.click("下一页");
-    assert.deepEqual(pending[1].body, { inbox: "operations", offset: 1 });
+    assert.deepEqual(pending[1].body, { inbox: "operations", includeCampus: true, offset: 1 });
     f.campus = uuid(80);
-    pending[1].resolve({ messages: [{ ...row, title: "模拟旧校区回包" }], more: false });
+    pending[1].resolve({
+      ...envelope,
+      messages: [{ ...row, title: "模拟旧校区回包" }],
+      more: false,
+    });
     await widget.flush();
     assert.doesNotMatch(widget.text(), /旧校区回包|专属操作/);
   }
+});
+
+test("background inbox refresh cannot associate a prior response with another campus, login or role", async () => {
+  const f = fixture("STAFF"),
+    pending = [];
+  f.session.postAuthenticated = () =>
+    new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  const widget = await page(
+    "components/operation-inbox.tsx",
+    "OperationInbox",
+    { role: "staff" },
+    f,
+  );
+  const first = f.campus,
+    second = uuid(80);
+  const envelope = (campusId, title, override = {}) => ({
+    campusId,
+    role: "staff",
+    scope: (campusId === first ? "a" : "b").repeat(32),
+    more: true,
+    messages: [{ id: "opaque", kind: "supply", title, at: "2026-12-24T09:00:00.000Z" }],
+    ...override,
+  });
+  pending.shift().resolve(envelope(first, "模拟甲校区"));
+  await widget.flush();
+  assert.match(widget.text(), /模拟甲校区/);
+  f.campus = second;
+  f.poll();
+  await widget.flush();
+  assert.doesNotMatch(widget.text(), /模拟甲校区|下一页|展开更多/);
+  pending.shift().reject(new Error("模拟网络中断"));
+  await widget.flush();
+  assert.match(widget.text(), /暂时无法读取消息/);
+  assert.doesNotMatch(widget.text(), /模拟甲校区|下一页/);
+
+  for (const reply of [
+    envelope(first, "错误校区"),
+    envelope(second, "错误角色", { role: "parent" }),
+    envelope(second, "错误范围", { scope: "" }),
+  ]) {
+    await widget.click("刷新消息");
+    pending.shift().resolve(reply);
+    await widget.flush();
+    assert.doesNotMatch(widget.text(), /错误校区|错误角色|错误范围|下一页/);
+    assert.match(widget.text(), /暂时无法读取消息/);
+  }
+  await widget.click("刷新消息");
+  pending.shift().resolve(envelope(second, "模拟乙校区"));
+  await widget.flush();
+  assert.match(widget.text(), /模拟乙校区/);
+  await widget.click("下一页");
+  pending.shift().resolve(envelope(second, "错误分页", { scope: "c".repeat(32) }));
+  await widget.flush();
+  assert.doesNotMatch(widget.text(), /模拟乙校区|错误分页|上一页|下一页/);
+
+  await widget.click("刷新消息");
+  pending.shift().resolve(envelope(second, "乙区旧登录"));
+  await widget.flush();
+  assert.match(widget.text(), /乙区旧登录/);
+  f.session.snapshot = identity("STAFF");
+  f.poll();
+  pending.shift().reject(new Error("模拟新登录请求失败"));
+  await widget.flush();
+  assert.doesNotMatch(widget.text(), /乙区旧登录|下一页/);
+  f.campus = undefined;
+  const denied = pending.length;
+  f.session.snapshot = identity("PARENT");
+  f.poll();
+  await widget.flush();
+  assert.equal(pending.length, denied);
+  assert.doesNotMatch(widget.text(), /乙区旧登录|下一页/);
+  f.session.snapshot = identity("STAFF");
+  f.poll();
+  pending.shift().resolve(envelope(second, "服务端指定的有效校区"));
+  await widget.flush();
+  assert.match(widget.text(), /服务端指定的有效校区/);
 });
 
 test("native custom picker appends and removes a named option without renaming built-ins", async () => {
