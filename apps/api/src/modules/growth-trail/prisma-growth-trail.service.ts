@@ -39,7 +39,7 @@ const fromNotes = Prisma.sql`FROM growth_trail_notes n LEFT JOIN campus_classes 
   ON cc.tenant_id=n.tenant_id AND cc.campus_id=n.campus_id AND cc.class_ref=n.class_ref`;
 
 async function feed(tx: Tx, v: Viewer, input: TrailInput["feed"]): Promise<TrailFeed> {
-  if (input.inbox === "operations") return readOperationInbox(tx, v, input.offset ?? 0);
+  if (input.inbox === "operations") return readOperationInbox(tx, v, input.offset ?? 0, input.includeCampus === true);
   if (input.inbox) return readTrailInbox(tx, v, input.offset ?? 0);
   if (input.classRef && !v.classes.some((c) => c.ref === input.classRef)) fail(403);
   const rows = await tx.$queryRaw<TrailSummary[]>`SELECT ${fields(v)} ${fromNotes}

@@ -174,6 +174,7 @@ export async function readOperationInbox(
   tx: Prisma.TransactionClient,
   v: Viewer,
   offset: number,
+  includeCampus = false,
 ): Promise<TrailFeed> {
   const admin = v.role === "admin",
     staff = v.role === "staff",
@@ -594,7 +595,7 @@ export async function readOperationInbox(
             : no
     }`,
   );
-  const base = { role: v.role, scope: v.scope, classes: [], records: [] };
+  const base = { role: v.role, scope: v.scope, ...(includeCampus ? { campusId: v.campusId } : {}), classes: [], records: [] };
   if (!parts.length) return { ...base, more: false, messages: [] };
   const rows = await tx.$queryRaw<
     { id: string; kind: Kind; source: string; action: string; at: Date }[]

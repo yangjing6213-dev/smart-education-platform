@@ -217,7 +217,13 @@ test(
       const ops = (as:string) => call<TrailFeed>(as,"feed",{inbox:"operations"});
       assert.equal((await ops("attendanceOnly")).messages?.some(m=>m.kind==="arrival"),true);
       assert.equal((await ops("libraryOnly")).messages?.some(m=>m.kind==="arrival"),false);
-      await call("wrongCampus","feed",{inbox:"operations"},403);
+      assert.equal("campusId" in await ops("parent"), false);
+      for(const as of ["parent","staff","admin"]) {
+        const scoped = await call<TrailFeed>(as,"feed",{inbox:"operations",includeCampus:true});
+        assert.equal(scoped.campusId,f.campus);
+      }
+      await call("parent","feed",{inbox:"operations",includeCampus:true,campusId:f.campus},400);
+      await call("wrongCampus","feed",{inbox:"operations",includeCampus:true},403);
     });
     await t.test("homework reaches only the authorized class and stays out of journal feeds", async () => {
       const channel = { kind: "homework" };

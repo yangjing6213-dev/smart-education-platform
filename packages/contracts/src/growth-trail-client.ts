@@ -65,6 +65,10 @@ export function validTrailResult<K extends TrailAction>(
   if (!trailRecord(v)) return false;
   if (action === "feed" && "messages" in v) {
     const keys = ["role", "scope", "classes", "records", "more", "messages"];
+    if ("campusId" in v) {
+      if (typeof v.campusId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(v.campusId)) return false;
+      keys.push("campusId");
+    }
     return Object.keys(v).length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(v, key)) &&
       ["parent","staff","admin"].includes(String(v.role)) && typeof v.scope === "string" && /^[a-f0-9]{32}$/u.test(v.scope) &&
       Array.isArray(v.classes) && !v.classes.length && Array.isArray(v.records) && !v.records.length &&
@@ -108,10 +112,15 @@ export function trailClient(
     const data = await post("/growth-trail/" + action, payload);
     if (
       !validTrailResult(action, data) ||
-      (action === "feed" && ("inbox" in body) !== ("notifications" in data)) ||
       (action === "detail" && "id" in body && "id" in data && data.id !== body.id)
     )
       throw new Error("笔记暂时无法读取。");
+    if (action === "feed") {
+      const expected = "inbox" in body ? body.inbox : undefined;
+      const actual = "messages" in data ? "operations" : "notifications" in data ? true : undefined;
+      if (expected !== actual || ("includeCampus" in body && !("campusId" in data)))
+        throw new Error("笔记暂时无法读取。");
+    }
     return data;
   };
 }

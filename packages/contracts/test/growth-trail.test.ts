@@ -10,6 +10,19 @@ test("operational inbox uses the feed route without changing old or class-filter
   assert.equal(parseTrailCommand("feed", {...page, tenantId:"forged"}), null);
 });
 
+test("only the school inbox can request its verified campus; the legacy response stays valid", async () => {
+  const legacy = {role:"parent", scope, classes:[], records:[], more:false, messages:[]};
+  const request = {inbox:"operations" as const, includeCampus:true as const};
+  assert.ok(parseTrailCommand("feed",request));
+  assert.equal(parseTrailCommand("feed",{includeCampus:true}),null);
+  assert.equal(parseTrailCommand("feed",{inbox:true,includeCampus:true}),null);
+  assert.equal(parseTrailCommand("feed",{...request,campusId:id}),null);
+  assert.deepEqual(await trailClient(async()=>legacy)("feed",{inbox:"operations"}),legacy);
+  assert.equal((await trailClient(async()=>({...legacy,campusId:id}))("feed",request)).campusId,id);
+  await assert.rejects(trailClient(async()=>legacy)("feed",request));
+  await assert.rejects(trailClient(async()=>({...legacy,campusId:"invalid"}))("feed",request));
+  await assert.rejects(trailClient(async()=>({...legacy,campusId:id,otherAccount:id}))("feed",request));
+});
 test("teacher and parent growth journals are offered only to the corresponding care role", () => {
   const links = (...capabilities: string[]) =>
     resolveWebsiteIdentity({
