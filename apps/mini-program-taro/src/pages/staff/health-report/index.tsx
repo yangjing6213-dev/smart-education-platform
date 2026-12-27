@@ -328,7 +328,7 @@ export default function StaffHealthReportPage() {
       </View>
 
       <Text className="health-report-footnote">
-        页面只显示服务端授权范围内的合成记录；不会向家长发送外部通知。
+        如需及时告知家长，请直接联系。
       </Text>
     </View>
   );

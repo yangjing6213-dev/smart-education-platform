@@ -13,8 +13,7 @@
 .staff-leave-message,
 .staff-leave-request-title,
 .staff-leave-meta,
-.staff-leave-empty,
-.staff-leave-footnote {
+.staff-leave-empty {
   display: block;
 }
 
@@ -58,8 +57,7 @@
 .staff-leave-copy,
 .staff-leave-message,
 .staff-leave-meta,
-.staff-leave-empty,
-.staff-leave-footnote {
+.staff-leave-empty {
   overflow-wrap: anywhere;
   color: #53685a;
   font-size: 28rpx;
@@ -126,10 +124,4 @@
 .staff-leave-wide-button {
   width: 100%;
   margin-top: 14rpx;
-}
-
-.staff-leave-footnote {
-  padding: 8rpx 10rpx;
-  text-align: center;
-  font-size: 24rpx;
 }

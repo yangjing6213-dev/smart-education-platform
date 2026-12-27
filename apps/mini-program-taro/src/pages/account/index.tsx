@@ -74,7 +74,7 @@ export default function AccountPage() {
         if (!isAccount(value)) throw new Error("账号资料格式不正确。");
         setAccount(value);
         setDisplayName(value.display_name);
-        setMessage("账号已确认；角色、机构和校区范围由服务端管理。");
+        setMessage("");
       } catch (error) {
         if (mounted) setMessage(errorMessage(error));
       }
@@ -163,7 +163,7 @@ export default function AccountPage() {
       <View className="account-brand">{inviteSession.brand.logo ? <Image className="account-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}</View>
       <View className="account-card account-heading">
         <Text className="account-title">我的账号</Text>
-        <Text className="account-message" aria-live="polite">{message}</Text>
+        {message && <Text className="account-message" aria-live="polite">{message}</Text>}
       </View>
       {account ? <>
         <View className="account-card">

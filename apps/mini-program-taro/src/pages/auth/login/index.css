@@ -30,9 +30,7 @@
 .auth-title,
 .auth-ready-name,
 .auth-ready-role,
-.auth-status-copy,
-.auth-message,
-.auth-footnote {
+.auth-message {
   display: block;
 }
 
@@ -127,30 +125,15 @@
   font-weight: 700;
 }
 
-.auth-status-copy,
-.auth-message,
-.auth-footnote {
+.auth-message {
+  margin-top: 22rpx;
   color: #53685a;
   font-size: 24rpx;
   line-height: 1.6;
 }
 
-.auth-status-copy {
-  margin-top: 20rpx;
-}
-
-.auth-message {
-  margin-top: 22rpx;
-}
-
 .auth-message-error {
   color: #a24b37;
-}
-
-.auth-footnote {
-  margin-top: 10rpx;
-  color: #53685a;
-  font-size: 24rpx;
 }
 
 .auth-page .auth-back {

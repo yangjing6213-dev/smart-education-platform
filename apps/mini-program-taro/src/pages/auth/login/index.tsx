@@ -118,9 +118,6 @@ export default function InviteLoginPage() {
             <Text className="auth-ready-role">
               {snapshot.roles.map((role) => roleNames[role]).join(" · ")}
             </Text>
-            <Text className="auth-status-copy">
-              已按您的账号权限显示可用服务入口。
-            </Text>
             <View className="auth-role-actions">
               {snapshot.roles.map((role) => (
                 <Button
@@ -179,7 +176,6 @@ export default function InviteLoginPage() {
         <Text className={`auth-message ${snapshot.status === "ERROR" ? "auth-message-error" : ""}`}>
           {snapshot.message}
         </Text>
-        <Text className="auth-footnote">账号由机构邀请开通；本页面不提供自行注册。</Text>
       </View>
 
     </View>

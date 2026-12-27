@@ -104,7 +104,7 @@ function isLearningReviewRead(path:string,method:InviteRequestOptions["method"])
  const m=method==="GET"?/^\/staff\/learning-review\?date=(\d{4}-\d{2}-\d{2})$/u.exec(path):null;
  if(!m)return false;const d=new Date(m[1]+"T00:00:00.000Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===m[1];
 }
-const signedOut = (message = "使用机构邀请的账号登录。"): InviteSessionSnapshot => ({
+const signedOut = (message = "请输入账号和密码。"): InviteSessionSnapshot => ({
   status: "SIGNED_OUT",
   displayName: "",
   roles: [],
@@ -715,7 +715,7 @@ export class InviteSession {
         roles: verified.roles,
         canWriteCareRecords: verified.canWriteCareRecords,
         canReadMonthlyFeedback: verified.canReadMonthlyFeedback,
-        message: "已登录，账号权限由机构统一管理。",
+        message: "登录成功。",
       };
     } catch (cause) {
       if (!this.matchesStorage(expected)) return this.current;

@@ -119,8 +119,8 @@ export default function StaffDailyReportPage() {
       setCanCreate(listing.canCreate);
       setMessage(
         listing.records.length
-          ? "仅显示当前老师账号有权处理的日报。"
-          : "还没有工作日报，可以从下方新建。 ",
+          ? `日报共 ${listing.records.length} 条`
+          : listing.canCreate ? "暂无日报，可在下方新建。" : "暂无日报。",
       );
       setStatus("READY");
     } catch (error) {
@@ -281,7 +281,7 @@ export default function StaffDailyReportPage() {
           </Button>
         </View>
         <Text className="daily-copy">
-          可选择常用选项，也可在补充说明中记录具体工作。提交后由机构审核，日报只按账号授权范围读取。
+          选择当日工作情况，可在补充说明中记录细节。提交后由机构审核。
         </Text>
       </View>
 

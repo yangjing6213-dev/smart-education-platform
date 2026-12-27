@@ -108,9 +108,7 @@ export default function StaffLeavePage() {
       setMessage(conflictId ? next.some(row => row.id === conflictId)
         ? "申请状态或考勤有冲突，已刷新，请核实后再处理。"
         : "这条申请已处理或已移出待审范围，列表已更新。"
-        : resultMessage ?? (history ? (next.length ? "已读取本班审批通过的请假记录。" : "暂无审批通过的请假记录。") : next.length
-        ? "仅显示当前账号授权范围内的待审核申请。"
-        : "当前账号范围内暂无待审核申请。"));
+        : resultMessage ?? (history ? (next.length ? "已读取本班审批通过的请假记录。" : "暂无审批通过的请假记录。") : `待审核申请：${next.length} 条`));
       setStatus("READY");
     } catch (error) {
       if (!mounted.current || generation !== reading.current) return;
@@ -222,7 +220,7 @@ export default function StaffLeavePage() {
       {status === "READY" && requests.length === 0 ? (
         <View className="staff-leave-card">
           <Text className="staff-leave-section-title">{approved ? "暂无审批通过的请假记录" : "暂无待审核申请"}</Text>
-          <Text className="staff-leave-empty">{approved ? "审批通过后，可在这里查看孩子、班级和请假日期。" : "家长提交申请后，会按当前老师账号的校区和班级范围显示在这里。"}</Text>
+          <Text className="staff-leave-empty">{approved ? "审批通过后，可在这里查看孩子、班级和请假日期。" : "家长提交申请后，可在这里审核。"}</Text>
         </View>
       ) : null}
 
@@ -282,7 +280,6 @@ export default function StaffLeavePage() {
         </View>
       </View>}
 
-      <Text className="staff-leave-footnote">审核范围由机构服务根据当前老师账号确定。</Text>
     </View>
   );
 }
