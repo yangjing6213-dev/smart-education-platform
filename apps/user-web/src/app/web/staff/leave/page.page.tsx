@@ -12,7 +12,7 @@ export default function StaffLeavePage() {
   return (
     <StaffPage active="leave" title="请假审核">
       <header data-page-hero><p className={sharedStyles.eyebrow}>老师任务</p><h1>请假审核</h1><p className={sharedStyles.intro}>
-        使用机构邀请的老师账号登录后，查看服务端按授权校区和班级筛选的申请，再逐项确认或退回。
+        核对日期和原因后，确认请假或退回修改。可切换到「已批准请假记录」查看已通过的申请。
       </p></header>
       <LeavePanel key="staff" role="staff" />
     </StaffPage>

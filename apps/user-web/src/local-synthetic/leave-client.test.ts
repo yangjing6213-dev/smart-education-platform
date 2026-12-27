@@ -522,6 +522,42 @@ test("leave choices follow active relationships, never positional indices or reu
   assert.deepEqual(posts, [b.student_id], "撤销绑定、缺称呼和同名同班都不能误提交");
 });
 
+for (const [version, code] of [[1, "CONFLICT_STATE"], [3, "VERSION_MISMATCH"]] as const) {
+  test(`staff approval reports ${code} without replaying a pending request`, async () => {
+    const api = createApi();
+    const staff = api.fetcher("staff");
+    api.rows.push({
+      id: LEAVE_ID, student_id: STUDENT_ID, start_date: input.startDate, end_date: input.endDate,
+      reason_category: input.reason, status: "SUBMITTED", version: 1, acknowledged: false,
+    });
+    let posts = 0;
+    const client = new LeaveClient({
+      role: "staff", baseUrl: "http://127.0.0.1:3000",
+      fetcher: async (url, init) => {
+        if (init?.method !== "POST") return staff(url, init);
+        posts++;
+        api.rows[0]!.version = version;
+        return Response.json({ error: { code } }, { status: 409 });
+      },
+    });
+    await client.restore();
+    await client.review(LEAVE_ID, 1, "confirm");
+    assert.equal(posts, 1);
+    const { status, requests, message } = client.snapshot;
+    assert.equal(status, "READY");
+    assert.equal(requests[0]?.status, "SUBMITTED");
+    assert.equal(requests[0]?.version, version);
+    if (code === "CONFLICT_STATE") {
+      assert.match(message, /仍待审核/);
+      assert.match(message, /考勤/);
+      assert.doesNotMatch(message, /已变更|已处理|已撤回/);
+    } else {
+      assert.match(message, /已变更/);
+      assert.doesNotMatch(message, /考勤/);
+    }
+  });
+}
+
 test("a competing staff review reloads the pending list once without replaying the change", async () => {
   const api = createApi();
   const staff = api.fetcher("staff");

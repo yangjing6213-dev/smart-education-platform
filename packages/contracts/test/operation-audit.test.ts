@@ -28,6 +28,18 @@ const row = {
   objectRef: "c".repeat(16),
   occurredAt: "2026-11-30T16:00:00.123456Z",
 };
+test("a campus creation is readable in both the directory and the full audit feed", () => {
+  const campus = { ...row, source: "DIRECTORY", action: "CAMPUS_CREATED" };
+  for (const filters of [filter, { ...filter, source: "DIRECTORY" }]) {
+    const page = { filters, records: [campus], nextCursor: null };
+    assert.deepEqual(parseOperationAuditPage(page), page);
+    assert.equal(
+      parseOperationAuditPage({ ...page, records: [{ ...campus, action: "UNKNOWN_ACTION" }] }),
+      null,
+    );
+  }
+});
+
 test("audit pages retain precise microseconds, calendar scope and a bounded redacted ordered projection", () => {
   const page = { filters: filter, records: [row], nextCursor: null };
   assert.deepEqual(parseOperationAuditPage(page), page);

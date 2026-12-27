@@ -157,7 +157,7 @@ export function StaffPickupPanel() {
       const result = await request("confirm", preview.credential, checks);
       if (!record(result) || result.status !== "COMPLETED" || typeof result.id !== "string" || !result.id.trim())
         throw new Error();
-      reset("DONE", "核验完成，服务端已记录学生离校。一次性凭证已清除。");
+      reset("DONE", "核验完成，已登记离校。一次性凭证已清除。");
     } catch {
       reset("ERROR", "离校结果待核实。请先刷新到校名单核对状态，勿重复提交。");
     } finally {

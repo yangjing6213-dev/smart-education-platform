@@ -569,17 +569,22 @@ export class LeaveClient {
       try {
         await this.load(generation);
         if (generation !== this.generation) return;
-        const stillPending = this.value.requests.some(row =>
+        const pending = this.value.requests.find(row =>
           path.endsWith(`/${row.id}/review`) && row.status === "SUBMITTED",
         );
-        this.value = {
-          ...this.value,
-          message: role === "parent"
-            ? "申请状态已变更或日期重叠，已刷新记录。请核对孩子和日期后再操作。"
-            : stillPending
-              ? "申请状态已变更，已刷新列表，请核对后再审核。"
-              : "该申请已处理或已撤回，已刷新审核列表。",
-        };
+        let message = "申请状态已变更或日期重叠，已刷新记录。请核对孩子和日期后再操作。";
+        if (role === "staff") {
+          if (!pending) {
+            message = "该申请已处理或已撤回，已刷新审核列表。";
+          } else if ("version" in body && pending.version !== body.version) {
+            message = "申请内容已变更，已刷新列表，请核对后再审核。";
+          } else if ("action" in body && body.action === "confirm") {
+            message = "申请仍待审核，列表已刷新。请核对请假时段、到离校记录和待处理的考勤更正。";
+          } else {
+            message = "申请仍待审核，已刷新列表，请核对后再处理。";
+          }
+        }
+        this.value = { ...this.value, message };
       } catch (readError) {
         this.fail(generation, readError);
       }

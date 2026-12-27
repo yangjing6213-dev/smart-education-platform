@@ -183,6 +183,27 @@ test(
       assert.equal((await read(other, "parent")).messages?.length, 0);
       assert.ok(kinds(await read(teacher, "staff")).has("arrival"));
       assert.ok(kinds(await read(admin, "admin")).has("monthly"));
+      await db.attendanceRecordRevision.create({
+        data: {
+          tenantId,
+          campusId,
+          attendanceRecordId: att.id,
+          version: 2,
+          action: "CORRECTION_REQUESTED",
+          status: "ARRIVED",
+          arrivalTime: "09:00",
+          corrected: false,
+          updatedByMembershipId: teacherMember,
+          updatedAt: day,
+        },
+      });
+      for (const [actor, role] of [[teacher, "staff"], [admin, "admin"]] as const) {
+        assert.ok((await read(actor, role)).messages!.some((m) => m.title === "学生考勤 · 已申请纠错"));
+      }
+      assert.equal(
+        (await read(parent, "parent")).messages!.filter((m) => m.kind === "arrival").length,
+        1,
+      );
       // A change before the enrollment begins is a new event; retrying the same date is not.
       const setEnrollment = async (
         days: number,
@@ -388,6 +409,13 @@ test(
         (await read(admin, "admin")).messages!.filter((m) => m.kind === "notice").length,
         5,
       );
+      // Its original author no longer holds the class assignment.
+      const assignment = { tenantId, campusId, membershipId: teacherMember, classRef: "模拟甲班" };
+      await db.membershipClass.deleteMany({ where: assignment });
+      assert.ok(
+        !(await read(teacher, "staff", 0, ["notice:create"])).messages!.some((m) => m.kind === "notice"),
+      );
+      await db.membershipClass.create({ data: assignment });
       await db.notice.delete({ where: noticeKey });
       assert.equal(
         (

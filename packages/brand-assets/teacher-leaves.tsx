@@ -125,7 +125,7 @@ export function teacherLeaveComponents({ useEffect, useRef, useState }: Hooks) {
       <>
         {!manager && (
           <section className="workspace-card">
-            <h2>申请请假</h2>
+            <h2>请假申请</h2>
             <p>按北京时间填写实际起止时间。审批通过后，假期内应打的班次免打，已有打卡记录保留。</p>
             <form className="workspace-edit-form" onSubmit={submit}>
               <div className="workspace-actions">

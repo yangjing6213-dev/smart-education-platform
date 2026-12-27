@@ -225,7 +225,7 @@ test("parent reads and acknowledges the same published notice version in the sha
     client.snapshot.notices.find((row) => row.id === notice.id)?.receiptStatus,
     "UNREAD",
   );
-  assert.match(client.snapshot.message, /版本已更新/u);
+  assert.equal(client.snapshot.message, "通知已更新，已刷新内容，请重新查看。");
 
   await client.receipt(notice.id, Number(firstRepublish.version), "read");
   assert.equal(client.snapshot.notices.find((row) => row.id === notice.id)?.receiptStatus, "READ");

@@ -320,7 +320,19 @@ test(
     }
     let reviewed = admin.locator('[data-supply-request="' + recordId + '"]');
     await reviewed.getByText("待审核", { exact: true }).waitFor();
-    await admin.locator('[data-supply-request="' + sharedId + '"]').getByText("校区共用 · 1 份 · 模拟用途（日常运营）").waitFor();
+    const sharedReview = admin.locator('[data-supply-request="' + sharedId + '"]');
+    await sharedReview.getByText("校区共用 · 1 份 · 模拟用途（日常运营）").waitFor();
+    await click(admin, sharedReview, "不通过", "/" + sharedId + "/review");
+    await sharedReview.getByText("待审核", { exact: true }).waitFor({ state: "hidden" });
+    await panel.getByRole("button", { name: "刷新物资申请", exact: true }).click();
+    await shared.getByText("待审核", { exact: true }).waitFor({ state: "hidden" });
+    assert.deepEqual(
+      [await sharedReview.locator("strong").innerText(), await shared.locator("strong").innerText()],
+      ["审核未通过", "审核未通过"],
+      "管理端和老师端都应显示审核结果，不能把不通过一律解释为缺货。",
+    );
+    assert.doesNotMatch(await admin.locator("[data-supply-panel] header").first().innerText(), /标记缺货/);
+    assert.equal(await shared.getByRole("button", { name: "确认领取" }).count(), 0);
     await click(admin, reviewed, "退回修改", "/" + recordId + "/review");
     await reviewed.getByText("已退回", { exact: true }).waitFor();
     await panel.getByRole("button", { name: "刷新物资申请", exact: true }).click();
@@ -401,6 +413,16 @@ test(
       }
       await page.screenshot({ path: resolve(out, name + "-390.png"), fullPage: true });
     }
+    await admin.setViewportSize({ width: 1366, height: 900 });
+    await admin.goto(origin + "/admin/audit-logs");
+    await campus.waitFor();
+    if ((await campus.inputValue()) !== campusId) await campus.selectOption(campusId);
+    const supplyActions = admin.locator("[data-audit-record] strong").filter({ hasText: "物资申请" });
+    await supplyActions.filter({ hasText: "领取" }).first().waitFor();
+    const labels = await supplyActions.allTextContents();
+    assert.equal(labels.filter((label) => label === "物资申请 · 审核未通过").length, 1);
+    assert.doesNotMatch(labels.join("\n"), /缺货/);
+    assert.deepEqual(errors, []);
     await writeFile(
       resolve(out, "result.json"),
       JSON.stringify(

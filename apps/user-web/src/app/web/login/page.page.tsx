@@ -5,7 +5,7 @@ import styles from "./login-panel.module.css";
 
 export const metadata: Metadata = {
   title: "账号登录",
-  description: "使用机构邀请的账号登录，进入当前已授权的服务。",
+  description: "登录同芯学园，查看可用服务。",
 };
 
 export default function LoginPage() {

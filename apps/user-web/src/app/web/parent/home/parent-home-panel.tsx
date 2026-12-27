@@ -280,7 +280,7 @@ export function ParentHomePanel() {
               <h3>当前账号无法查看成长记录</h3>
               <p role="status" aria-live="polite">
                 {inviteSnapshot.status === "READY"
-                  ? "此账号未开通成长记录查看权限。请使用机构邀请的家长账号。"
+                  ? "此账号暂时无法查看成长记录，请联系老师。"
                   : inviteSnapshot.message}
               </p>
               {retryableInvite ? (

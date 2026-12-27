@@ -254,7 +254,7 @@ export function CareRecordReviewPanel() {
       </ul>
 
       <p className="care-record-review-footnote">
-        只有审核通过并单独发布的记录会显示给已绑定的家长；记录范围由服务端校区权限控制。
+        审核通过后还需发布，已绑定的家长才能查看。
       </p>
     </div></section>
   );

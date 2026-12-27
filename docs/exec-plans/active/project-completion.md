@@ -1,3 +1,87 @@
+### TX-QA33 · 2026-12-27 补测与条件发布
+
+负责人要求补齐 Notion 第 13、22、27 条及两个仓库级失败项，在 1.0.32 审核期间仅本地保留小程序 1.0.33。延续下方 TX-QA32 精确写集和同一隔离工作树，基线 d98388331ff334b2237c06f9b038d3a7d4f9812c。
+
+1. 修复依赖方向检查与当前结构入口。现行检查核对完整准入包版本、锁文件、V42、冻结证据及公开教师边界。历史检查仅在原历史提交的隔离副本以原脚本重放，获准只读核验的 04、05 ZIP 不入库。
+2. 仅用合成数据验证三角色消息、页面文案和摄像头接送，保留首次确认和重扫断言。新测试、隔离包和脱敏回执在所属工作区 artifacts/tx-dec27-qa33/，不进入部署。若发现产品问题，先在此追加精确文件。
+3. 复核仓库测试、15 项发布矩阵、同一小程序产物与真机，全部通过才推送指定分支及部署既有网站后端。上线仅匿名只读复核。无新增迁移、权限、依赖或审核版本变更。回退保留既有发布版本和构建，按本次显式差异撤销。
+
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY package.json
+MODIFY tests/contracts/package-boundaries.test.mjs
+CREATE scripts/verify-workspace-structure.mjs
+
+第 22 条二次扫描补充网页登录初始状态和请假用语，核对三端请假入口及登录状态，保留受邀注册流程。
+
+MODIFY apps/user-web/src/local-synthetic/invite-session.ts
+MODIFY packages/brand-assets/teacher-leaves.tsx
+MODIFY apps/user-web/src/app/web/staff/attendance/page.page.tsx
+
+
+第 22 条按页面和组件检查正式界面。去掉重复的授权范围说明、受邀账号引导及误用的合成数据提示，保留真实示例说明、必要的隐私提示和出错原因。清理仅属于已删除说明的样式。验证网站、Taro 编译产物、业务提示及使用指导。
+
+MODIFY apps/admin-web/src/app/admin/binding-review/binding-review-panel.tsx
+MODIFY apps/admin-web/src/app/admin/care-record-review/care-record-review-panel.tsx
+MODIFY apps/admin-web/src/app/admin/leave-review/leave-review-panel.tsx
+MODIFY apps/admin-web/src/app/admin/notice-review/notice-invite-client.ts
+MODIFY apps/admin-web/src/app/admin/notice-review/notice-review-panel.tsx
+MODIFY apps/user-web/src/app/web/login/page.page.tsx
+MODIFY apps/user-web/src/app/web/parent/home/parent-home-panel.tsx
+MODIFY apps/user-web/src/app/web/staff/leave/page.page.tsx
+MODIFY apps/user-web/src/app/web/staff/pickup/staff-pickup-panel.tsx
+MODIFY apps/mini-program-taro/src/auth/invite-session.ts
+MODIFY apps/mini-program-taro/src/pages/auth/login/index.tsx
+MODIFY apps/mini-program-taro/src/pages/account/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/health-report/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/leave/index.tsx
+MODIFY apps/mini-program-taro/src/pages/staff/daily-report/index.tsx
+MODIFY apps/mini-program-taro/src/pages/auth/login/index.css
+MODIFY apps/mini-program-taro/src/pages/staff/leave/index.css
+MODIFY apps/admin-web/src/app/admin-shell.css
+MODIFY packages/contracts/src/mini-usage-guide.ts
+
+
+第 13、22 条追加验证与最小修复。补测发现原发布教师调离后仍会看到原班通知状态，按现有通知服务班级范围收紧站内信息查询，不扩大账号权限。按业务已经记录的动作补齐创建校区、考勤纠错、任务等状态的对应中文提示，核实授权角色、同班和未关联范围，仅调整确证的问题。使用合成 PostgreSQL 复现事件、分页与权限边界，回归合同及集成测试。
+
+MODIFY packages/contracts/src/operation-audit.ts
+MODIFY packages/contracts/test/operation-audit.test.ts
+MODIFY apps/api/src/modules/growth-trail/operation-inbox.ts
+MODIFY apps/api/test/dec24-operation-inbox.integration.test.ts
+
+
+### TX-QA32 · 2026-12-27 网站及 iPhone 复核
+
+根据负责人要求，对照 d98388331ff334b2237c06f9b038d3a7d4f9812c 和审核中的 1.0.32 复核。线上只做匿名读取，业务写入仅使用本机隔离库与模拟班级。iPhone 已复现考勤冲突导致老师审批请假返回 409 但同版申请仍在待审列表，网页不能误报申请已变更。
+
+1. 用老师网页控制器测试覆盖同版冲突、已重新提交和已移出待审三种情况，验证不自动重试。
+2. 仅修正网页老师审核提示，复查网页测试、类型、构建及浏览器流程。保留现有服务端权限、考勤校验与小程序审核包。
+3. 在既有 tx-dec24 独立工作树本地验证，测试产物留在所属工作区的 artifacts/tx-dec27-qa32/ 及原测试输出目录。无生产数据写入，无微信提审变更。回退仅移除此批差异。
+
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY apps/user-web/src/local-synthetic/leave-client.test.ts
+MODIFY apps/user-web/src/local-synthetic/leave-client.ts
+
+同一轮复核对照 Notion 第 18、22 条。补测机构管理员“不通过”及老师重读同一笔申请，统一网页审核说明和网站、小程序共用的结果标签。仅更改面向用户的名称，不改数据库取值、审批能力、历史记录、已上传的小程序包或服务器。复测两端网页、合成数据库、Taro 构建与隔离终端。
+
+MODIFY tests/e2e/website-supply-workflow.spec.mjs
+MODIFY apps/user-web/src/app/web/staff/supplies/supply-panel.tsx
+MODIFY packages/contracts/src/supply-workflow.ts
+
+全量测试复查第 5、9、21 条，旧断言仍期待“费用与流水”、遗漏老师与家长作业路径并要求提醒里显示“版本”。同步精确路径、顺序、文案断言，保留原权限和过期回执校验，不改登录或消息逻辑。
+
+MODIFY apps/user-web/src/local-synthetic/invite-session.test.ts
+MODIFY apps/user-web/src/local-synthetic/parent-notices.test.ts
+
+本轮小程序增加 dec24-workflows.test.mjs 后，发布检查仍固定在 65 份测试。与 a086ade73 对比确认仅新增该文件，在保留精确数量校验及原必测项的同时要求新文件也存在。只改发布检查测试，不改发布命令、冻结校验或依赖。
+
+MODIFY scripts/local-release-preflight.test.mjs
+
+继续核查第 18、22 条，物资审核拒绝后，管理网站和小程序共用的操作记录仍把结果写作“登记缺货”。在上述物资跨角色测试补验同班同校区的操作记录，统一该项显示，不改事件名、存储及权限。复测网页和小程序，调试回执按实际平台分别记录。
+
+MODIFY packages/contracts/src/operation-audit.ts
+
 ### TX-DEC24 · 12 月 24 日网站和小程序优化
 
 需求来源 https://app.notion.com/p/440a6ddae8bd80d5a527eb0083d83005 。逐条验收原记录第 1 至 37 项。基线 a086ade734ebabd6e895e0e42198623758c25627。仅使用合成数据。已发布小程序 1.0.31，本轮全部验证通过后一起上传 1.0.32。

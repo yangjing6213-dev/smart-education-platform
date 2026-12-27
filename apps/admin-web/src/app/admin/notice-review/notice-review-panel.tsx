@@ -151,11 +151,7 @@ export function NoticeReviewPanel() {
       <header className="notice-review-header" data-page-hero>
         <p className="notice-review-eyebrow">机构管理 · 通知协作</p>
         <h1 id="notice-review-title">通知审核与发布</h1>
-        <p>
-          {snapshot.displayName
-            ? `当前账号：${snapshot.displayName}。审核范围由服务端校区和班级权限确定。`
-            : "使用机构发放的账号登录；审核范围由服务端校区和班级权限确定。"}
-        </p>
+        {snapshot.displayName && <p>审核账号：{snapshot.displayName}</p>}
         <p>校区负责人独立审核。审核通过后需另行发布，指定范围内的家长才可查看并确认。</p>
       </header>
 <div className="workspace-card workspace-panel-body">

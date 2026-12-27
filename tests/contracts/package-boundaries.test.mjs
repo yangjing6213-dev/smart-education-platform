@@ -13,6 +13,8 @@ import {
 } from "../../scripts/verify_task_05.mjs";
 import { frozenTask01To05Evidence as task06FrozenTask01To05Evidence } from "../../scripts/verify_task_06.mjs";
 
+import { verifyWorkspace } from "../../scripts/verify-workspace-structure.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function json(relativePath) {
@@ -93,29 +95,48 @@ test("workspace package manifests preserve the approved dependency direction", (
     "@student-care/validation": "workspace:*",
   });
   assert.deepEqual(api.dependencies, {
+    "@nestjs/common": "12.0.3",
+    "@nestjs/core": "12.0.3",
+    "@nestjs/platform-express": "12.0.3",
+    "@prisma/adapter-pg": "7.10.0",
+    "@prisma/client": "7.10.0",
     "@student-care/auth": "workspace:*",
     "@student-care/contracts": "workspace:*",
     "@student-care/tenant": "workspace:*",
     "@student-care/validation": "workspace:*",
     fastify: "5.12.1",
+    "reflect-metadata": "0.2.2",
+    rxjs: "7.8.2",
   });
 
   const expectedExports = {
     ".": { types: "./src/index.ts", import: "./dist/src/index.js" },
   };
-  assert.deepEqual(contracts.exports, expectedExports);
+  assert.deepEqual(contracts.exports, {
+    ...expectedExports,
+    "./openapi/v1.json": {
+      types: "./openapi/v1.json",
+      import: "./openapi/v1.json",
+      default: "./openapi/v1.json",
+    },
+  });
+  assert.equal(json("packages/contracts/openapi/v1.json").openapi, "3.1.0");
   assert.deepEqual(auth.exports, expectedExports);
   assert.deepEqual(validation.exports, expectedExports);
   assert.deepEqual(tenant.exports, expectedExports);
 });
 
-test("root scripts use the active Task 06 verifier and include admin-web", () => {
+test("root scripts separate current and archival verification and include admin-web", () => {
   const rootPackage = json("package.json");
 
   for (const script of ["typecheck", "lint", "test", "test:coverage", "build"]) {
     assert.match(rootPackage.scripts[script], /@student-care\/auth/, script);
   }
-  assert.match(rootPackage.scripts.verify, /scripts\/verify_task_06\.mjs --mode=structure/);
+  assert.match(rootPackage.scripts.verify, /node scripts\/verify-workspace-structure\.mjs$/);
+  assert.match(
+    rootPackage.scripts["verify:task06"],
+    /scripts\/verify_task_06\.mjs --mode=structure/,
+  );
   assert.doesNotMatch(rootPackage.scripts.verify, /verify_task_03|verify_task_04/);
   assert.match(rootPackage.scripts.typecheck, /@student-care\/admin-web/);
   assert.match(rootPackage.scripts.lint, /@student-care\/admin-web/);
@@ -183,14 +204,43 @@ test("API workspace can resolve and use all explicit package exports", () => {
   assert.equal(output, "");
 });
 
-test("Task 06 verifier structure mode accepts the active implementation boundary", () => {
-  const output = execFileSync(
-    process.execPath,
-    ["scripts/verify_task_06.mjs", "--mode=structure"],
-    {
-      cwd: root,
-      encoding: "utf8",
-    },
-  );
-  assert.match(output, /TASK_06_STRUCTURE_VERIFY=PASS/);
+test("current structure verifies the frozen evidence, lockfile and active teacher routes", () => {
+  const output = execFileSync(process.execPath, ["scripts/verify-workspace-structure.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.match(output, /^WORKSPACE_STRUCTURE_VERIFY=PASS$/m);
+});
+
+test("the active gate rejects changed pins, extra packages and public version leaks", () => {
+  for (const [target, mutate] of [
+    ["SHA256SUMS_PHASE_1B_TASK_06.txt", (value) => value + "changed"],
+    ["pnpm-lock.yaml", (value) => value + "changed"],
+    [
+      "apps/admin-web/package.json",
+      (value) => {
+        const manifest = JSON.parse(value);
+        manifest.dependencies["unapproved"] = "1.0.0";
+        return JSON.stringify(manifest);
+      },
+    ],
+    [
+      "apps/api/src/modules/teachers/public-profile.service.ts",
+      (value) =>
+        value.replace(
+          "interface PublicTeacherCard {",
+          "interface PublicTeacherCard {\n  readonly version: number;",
+        ),
+    ],
+  ]) {
+    assert.throws(
+      () =>
+        verifyWorkspace((file) => {
+          const bytes = readFileSync(path.join(root, file));
+          return file === target ? mutate(bytes.toString("utf8")) : bytes;
+        }),
+      { code: "ERR_ASSERTION" },
+      target,
+    );
+  }
 });

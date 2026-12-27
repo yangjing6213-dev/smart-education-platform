@@ -214,7 +214,7 @@ export function WebsiteSupplyPanel({ admin = false }: { admin?: boolean }) {
         <h1 id={id + "-title"}>{admin ? "物资申请审核" : "物资申请"}</h1>
         <p>
           {admin
-            ? "查看当前校区申请，核对后人工确认、退回或标记缺货。"
+            ? "核对当前校区申请，选择通过、不通过或退回修改。"
             : "为负责班级或校区申请物资，审核通过后由申请老师确认领取。"}
         </p>
       </header>

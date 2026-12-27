@@ -16,7 +16,7 @@ const empty: InviteSessionSnapshot = {
   status: "IDLE",
   displayName: "",
   services: [],
-  message: "使用机构邀请的账号登录。",
+  message: "请输入账号和密码。",
 };
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

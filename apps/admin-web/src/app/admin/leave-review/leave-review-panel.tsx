@@ -192,7 +192,7 @@ export function LeaveReviewPanel() {
         status: "READY",
         displayName: me.display_name,
         rows,
-        message: successMessage ?? "已按当前账号授权范围读取待审核申请。",
+        message: successMessage ?? `待审核申请：${rows.length} 条`,
       });
     } catch {
       setSnapshot({
@@ -295,11 +295,8 @@ export function LeaveReviewPanel() {
       <header className="pickup-review-header" data-page-hero>
         <p className="pickup-review-eyebrow">请假申请 · 老师审核 · 家长查看</p>
         <h1 id="leave-review-title">请假审核</h1>
-        <p>只显示当前登录账号有权限处理的待审核申请，审核后家长可在页面查看结果。</p>
-        <p className="pickup-review-scope">
-          {snapshot.displayName ? "审核账号：" + snapshot.displayName + " · " : ""}
-          审核范围由服务端权限确定 · 合成数据
-        </p>
+        <p>核对请假日期和原因后，确认或退回申请。家长可查看处理结果。</p>
+        {snapshot.displayName && <p className="pickup-review-scope">审核账号：{snapshot.displayName}</p>}
       </header>
 <div className="workspace-card workspace-panel-body">
 
@@ -394,7 +391,7 @@ export function LeaveReviewPanel() {
               })}
             </div>
           ) : (
-            <p className="pickup-review-empty">当前账号授权范围内暂无待审核申请。</p>
+            <p className="pickup-review-empty">暂无待审核申请。</p>
           )}
         </section>
       ) : null}

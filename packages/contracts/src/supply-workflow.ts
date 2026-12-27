@@ -19,7 +19,7 @@ export const SUPPLY_STATUS_LABELS = {
   SUBMITTED: "待审核",
   RETURNED: "已退回",
   READY: "可领取",
-  OUT_OF_STOCK: "缺货",
+  OUT_OF_STOCK: "审核未通过",
   CANCELLED: "已取消",
   CLAIMED: "已领取",
 } as const;

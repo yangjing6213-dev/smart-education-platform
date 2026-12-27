@@ -53,7 +53,12 @@ const captions: Record<string, string> = {
   BINDING_APPLICATION: "关系申请",
 };
 const actions: Record<string, string> = {
+  MIGRATED: "已导入历史记录",
   ARRIVED: "已登记到校",
+  ARRIVAL_WITHDRAWN: "已撤销到校登记",
+  CORRECTION_REQUESTED: "已申请纠错",
+  CORRECTION_APPROVED: "纠错申请已通过",
+  CORRECTION_RETURNED: "纠错申请已退回",
   DEPARTED: "已登记离校",
   PICKUP_DEPARTED: "已核验离校",
   PUNCH: "已打卡",
@@ -67,6 +72,11 @@ const actions: Record<string, string> = {
   REVOKED: "已撤销",
   PUBLISHED: "已发布",
   ASSIGNED: "已分配",
+  CLAIMED: "已领取",
+  IN_PROGRESS: "进行中",
+  CANCELLED: "已取消",
+  EXCEPTION_PENDING: "异常待处理",
+  EXPIRED: "已过期",
   UPDATED: "已更新",
   ACKNOWLEDGED: "已知悉",
   CHARGE: "已登记应缴",
@@ -478,8 +488,9 @@ export async function readOperationInbox(
         : sql`e.state='PUBLISHED' AND d.published AND d.status='PUBLISHED' AND
       d.guardian_user_id=${v.actorId}::uuid AND ${bound("d.student_id", "d.guardian_relationship_id")}`,
   );
-  const publishedNotice = sql`e.state='PUBLISHED' AND d.published AND d.status='PUBLISHED' AND
-    (e.event_class IS NULL OR ${assigned("e.event_class")}) AND (d.target='INSTITUTION' OR ${assigned("d.class_ref")})`;
+  const noticeScope = sql`(e.event_class IS NULL OR ${assigned("e.event_class")})
+    AND (d.target='INSTITUTION' OR ${assigned("d.class_ref")})`;
+  const publishedNotice = sql`e.state='PUBLISHED' AND d.published AND d.status='PUBLISHED'`;
   add(
     "NOTICE",
     "notice",
@@ -490,9 +501,9 @@ export async function readOperationInbox(
     admin
       ? yes
       : staff
-        ? sql`d.created_by_membership_id=${v.member}::uuid OR ${publishedNotice}`
+        ? sql`${noticeScope} AND (d.created_by_membership_id=${v.member}::uuid OR (${publishedNotice}))`
         : v.classes.length
-          ? publishedNotice
+          ? sql`${noticeScope} AND ${publishedNotice}`
           : no,
   );
   add(

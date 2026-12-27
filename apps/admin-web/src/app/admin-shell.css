@@ -644,8 +644,7 @@ a {
 }
 
 .binding-review-header > p:last-child,
-.binding-review-row p,
-.binding-review-footnote {
+.binding-review-row p {
   color: #5c6f62;
   line-height: 1.65;
 }
@@ -770,8 +769,7 @@ a {
 }
 
 .binding-review-row-heading span,
-.binding-review-audit,
-.binding-review-footnote {
+.binding-review-audit {
   font-size: 13px;
 }
 
@@ -785,10 +783,6 @@ a {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
-}
-
-.binding-review-footnote {
-  margin: 20px 0 0;
 }
 
 .mobile-navigation-bar,

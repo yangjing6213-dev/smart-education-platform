@@ -42,7 +42,7 @@ test("invite login sends credentials only to its same-origin cookie proxy and ex
   assert.deepEqual(client.snapshot.services, [
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
-    { href: "/web/parent/fees", label: "费用与流水" },
+    { href: "/web/parent/fees", label: "学园缴费" },
     { href: "/web/parent/leave", label: "请假申请" },
   ]);
   assert.doesNotMatch(JSON.stringify(client.snapshot), /secret|password|token|00000000/u);
@@ -81,7 +81,7 @@ test("inactive or split membership grants never unlock a service", async () => {
       expectedServices: [
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
-        { href: "/web/parent/fees", label: "费用与流水" },
+        { href: "/web/parent/fees", label: "学园缴费" },
       ],
     },
   ] as const;
@@ -111,7 +111,7 @@ test("an active binding:read membership receives parent read-only destinations",
   assert.deepEqual(client.snapshot.services, [
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
-    { href: "/web/parent/fees", label: "费用与流水" },
+    { href: "/web/parent/fees", label: "学园缴费" },
   ]);
 });
 
@@ -126,7 +126,7 @@ test("an active binding:read membership receives the monthly summary invitation 
   assert.deepEqual(client.snapshot.services, [
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
-    { href: "/web/parent/fees", label: "费用与流水" },
+    { href: "/web/parent/fees", label: "学园缴费" },
   ]);
   assert.equal(inviteNextPath("/web/parent/monthly"), "/web/parent/monthly");
 });
@@ -143,7 +143,7 @@ test("an active binding:read membership receives the parent fees invitation dest
   assert.deepEqual(client.snapshot.services, [
     { href: "/web/parent/learning", label: "学习摘要" },
     { href: "/web/parent/monthly", label: "月度反馈" },
-    { href: "/web/parent/fees", label: "费用与流水" },
+    { href: "/web/parent/fees", label: "学园缴费" },
   ]);
   assert.equal(inviteNextPath("/web/parent/fees" as never), "/web/parent/fees");
 });
@@ -157,7 +157,7 @@ test("a parent identity with active care:read receives the parent growth-record 
   await client.restore();
 
   assert.equal(client.snapshot.status, "READY");
-  assert.deepEqual(client.snapshot.services, [{ href: "/web/parent/home", label: "成长记录" }, { href: "/web/parent/growth-trail", label: "今日成长轨迹" }]);
+  assert.deepEqual(client.snapshot.services, [{ href: "/web/parent/home", label: "成长记录" }, { href: "/web/parent/growth-trail", label: "今日成长轨迹" }, { href: "/web/parent/homework", label: "课后作业" }]);
   assert.equal(inviteNextPath("/web/parent/home"), "/web/parent/home");
 });
 
@@ -180,7 +180,7 @@ test("a binding destination requires apply and read capabilities in one active m
       assert.deepEqual(client.snapshot.services, [
         { href: "/web/parent/learning", label: "学习摘要" },
         { href: "/web/parent/monthly", label: "月度反馈" },
-        { href: "/web/parent/fees", label: "费用与流水" },
+        { href: "/web/parent/fees", label: "学园缴费" },
         { href: "/web/parent/binding", label: "关系绑定与授权" },
         { href: "/web/parent/pickup", label: "接送授权" },
       ]);
@@ -265,7 +265,7 @@ test("staff care destination requires an active care:write membership and an exa
   const cases = [
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }, { href: "/web/staff/homework", label: "发布作业" }],
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["task:read"] }],
@@ -295,7 +295,7 @@ test("staff care review destination requires an active care:review membership", 
     },
     {
       memberships: [{ status: "ACTIVE", capabilities: ["care:write"] }],
-      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }],
+      expected: [{ href: "/web/staff/students", label: "班级名单" }, teacherClock, { href: "/web/staff/care", label: "发布成长记录" }, { href: "/web/staff/growth-trail", label: "今日成长轨迹" }, { href: "/web/staff/homework", label: "发布作业" }],
     },
     {
       memberships: [{ status: "INACTIVE", capabilities: ["care:review"] }],

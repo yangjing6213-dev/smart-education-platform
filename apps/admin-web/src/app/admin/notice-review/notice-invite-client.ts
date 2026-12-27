@@ -150,7 +150,7 @@ function parseNotice(value: unknown): AdminNotice {
     value.title !== template.title ||
     value.body !== template.body
   )
-    throw failure(502, "通知模板内容与服务端约定不一致，已隐藏当前列表。");
+    throw failure(502, "通知模板内容不一致，已隐藏列表。请刷新后重试。");
 
   return {
     id: value.id,

@@ -85,7 +85,7 @@ const PANEL_STATE_TEXT: Record<ViewState, string> = {
   CHECKING: "正在确认当前账号权限…",
   UNAUTHENTICATED: "请登录机构账号后查看待审核申请。",
   FORBIDDEN: "当前账号没有关系审核权限，申请详情已隐藏。",
-  READY: "审核范围由当前账号的服务端权限确定。",
+  READY: "待审核申请已更新。",
   ERROR: "暂时无法读取审核信息，请稍后重试。",
   BUSY: "正在处理，请稍候…",
 };
@@ -188,7 +188,7 @@ export function AdminBindingReviewPanel() {
       <header className="binding-review-header" data-page-hero>
         <p className="binding-review-eyebrow">机构管理 · 家长关系</p>
         <h1 id="binding-review-title">家长关系审核</h1>
-        <p>审核范围由当前账号的校区权限决定，不显示学生内部编号或其他校区申请。</p>
+        <p>请核对申请人和孩子的关系后再审核。</p>
       </header>
 <div className="workspace-card workspace-panel-body">
 
@@ -244,7 +244,7 @@ export function AdminBindingReviewPanel() {
           </label>
 
           {applications.length === 0 ? (
-            <p className="binding-review-empty">当前权限范围内没有待审核的关系申请。</p>
+            <p className="binding-review-empty">暂无待审核的关系申请。</p>
           ) : (
             <ul className="binding-review-list">
               {applications.map((application) => (
@@ -282,9 +282,6 @@ export function AdminBindingReviewPanel() {
         </>
       ) : null}
 
-      <p className="binding-review-footnote">
-        每次处理均由服务器重新核对账号权限和申请状态；页面不保存审核身份或申请资料。
-      </p>
     </div></section>
   );
 }
