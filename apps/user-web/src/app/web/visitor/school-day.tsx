@@ -1,12 +1,24 @@
 "use client";
 
 import { CoverLettering } from "./cover-lettering";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { currentClip, dayClips, finishClip, initialPlayback, playClip } from "../../../../../../packages/brand-assets/school-day";
 
 export function SchoolDay() {
   const [selection, setSelection] = useState(initialPlayback);
   const { clip, automatic, failed } = currentClip(selection);
+  const attachPlayer = useCallback((node: HTMLVideoElement | null) => {
+    if (!node) return;
+    // A server-rendered clip may finish or fail before hydration.
+    if (node.error) setSelection(finishClip(selection, true));
+    else if (automatic && node.ended) setSelection(finishClip(selection));
+    else if (automatic && node.muted && node.paused && node.currentTime === 0) {
+      // Native autoplay can wait for a full buffer on slow networks. Only
+      // request playback on attachment, never on a rebuffer or user pause.
+      void node.play().catch(() => { /* Native controls remain available. */ });
+    }
+  }, [automatic, selection]);
+
   function play(index: number | null) {
     setSelection(playClip(index));
   }
@@ -32,11 +44,7 @@ export function SchoolDay() {
             ) : (
               <video key={selection.attempt} src={clip.src} aria-label={clip.label} autoPlay playsInline controls poster="/assets/tongxin/garden-walk.webp"
                 muted={automatic} onEnded={() => setSelection(finishClip(selection))}
-                // The server-rendered video can finish or fail before React attaches listeners.
-                ref={node => {
-                  if (node?.error) setSelection(finishClip(selection, true));
-                  else if (automatic && node?.ended) setSelection(finishClip(selection));
-                }}
+                ref={attachPlayer}
                 onError={() => setSelection(finishClip(selection, true))} />
             )}
           </div>

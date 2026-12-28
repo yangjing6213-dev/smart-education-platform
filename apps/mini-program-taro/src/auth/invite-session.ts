@@ -206,6 +206,8 @@ export class InviteSession {
   public readonly organizations?: OrganizationAccess;
   private credential: StoredInviteSession | null = null;
   private temporarySession: StoredInviteSession | null = null;
+  // Opaque in-memory UI scope, never an account identifier or a stored credential.
+  private preferenceOwner = {};
   private current: InviteSessionSnapshot = signedOut();
   private busy = false;
   private restoring: Promise<InviteSessionSnapshot> | null = null;
@@ -573,6 +575,7 @@ export class InviteSession {
     };
     return {
       get snapshot(){return valid()?readSession():signedOut("机构已变化。");},
+      preferenceScope: () => valid() && readSession().status === "READY" ? this.preferenceOwner : null,
       get organization(){return valid()?readOrganization():undefined;},
       restore:()=>valid()?this.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
       logout: async () => {
@@ -643,6 +646,7 @@ export class InviteSession {
         if (this.matchesStorage(credential)) this.clearStoredSession();
         throw cause;
       }
+      this.preferenceOwner = {};
       this.credential = credential;
       this.current = {
         status: "READY",
@@ -704,6 +708,8 @@ export class InviteSession {
     }
     this.busy = true;
     const expected = { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
+    if (this.credential?.accessToken !== expected.accessToken || this.credential.expiresAt !== expected.expiresAt)
+      this.preferenceOwner = {};
     this.credential = expected;
     this.current = { ...signedOut("正在核对登录状态…"), status: "CHECKING" };
     try {

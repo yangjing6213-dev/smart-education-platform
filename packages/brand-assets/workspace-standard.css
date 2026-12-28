@@ -710,7 +710,7 @@ body[data-tongxin-web] :is(button, a, input, summary, [role="button"]):focus-vis
   outline-offset: 3px;
 }
 @media (hover: hover) and (pointer: fine) {
-  body[data-tongxin-web] :is(button, a.button, a[class*="button" i], [data-welcome-entry], .workspace-actions a, [role="button"]):hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-status]) {
+  body[data-tongxin-web] :is(button, summary[data-action-kind="primary"], a.button, a[class*="button" i], [data-welcome-entry], .workspace-actions a, [role="button"]):hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"], [data-status]) {
     filter: brightness(.95);
   }
   body[data-tongxin-web] :is(
@@ -729,7 +729,7 @@ body[data-tongxin-web] :is(button, a, input, summary, [role="button"]):focus-vis
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body[data-tongxin-web] :is(button:not(.drawer-backdrop), .button, a[class*="button" i], [role="button"], .workspace-actions a, [data-welcome-entry], input[type="submit"]):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  body[data-tongxin-web] :is(button:not(.drawer-backdrop), summary[data-action-kind="primary"], .button, a[class*="button" i], [role="button"], .workspace-actions a, [data-welcome-entry], input[type="submit"]):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
     scale: .98;
   }
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { reportChoiceHost } from "./report-choice-host.mjs";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { setImmediate } from "node:timers";
@@ -57,6 +58,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
     },
   };
   const facade = {
+    preferenceScope: () => session.snapshot.status === "READY" ? session.snapshot : null,
     get snapshot() {
       return session.snapshot;
     },
@@ -134,6 +136,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
         if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
         if (name.endsWith("runtime-session")) return { useOrganizationPageSession: () => Object.assign(facade, {brand:{name:"模拟机构",logo:""}}) };
         if (name.endsWith("staff-jobs")) return { StaffJobs: "StaffJobs" };
+        if (name.endsWith("report-choices")) return reportChoiceHost(hooks, jsx, session);
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("website-role")) return websiteRoles;
         if (name.endsWith("child-monthly")) return client;

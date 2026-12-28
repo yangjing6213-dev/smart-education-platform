@@ -2,6 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
+import { useReportChoices } from "../../../components/report-choices";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -293,17 +294,6 @@ export default function StaffMonthlyPage() {
         : { action: "create", form: formRef.current },
     );
   }
-  function choose(key: keyof MonthlySupplements, rawIndex: string | number) {
-    if (context.current.busy || viewRef.current.status !== "READY") return;
-    const index = Number(rawIndex);
-    if (!Number.isSafeInteger(index) || index < 0) return;
-    const option = STAFF_MONTHLY_FIELDS.find((field) => field.key === key)?.options[index];
-    if (option)
-      updateForm({
-        ...formRef.current,
-        supplements: { ...formRef.current.supplements, [key]: option.value },
-      });
-  }
   function back() {
     clearPage();
     void Taro.redirectTo({ url: "/pages/staff/workbench/index" });
@@ -311,6 +301,7 @@ export default function StaffMonthlyPage() {
   const selectedRecords = view.records.filter((record) => record.month === form.month);
   const focusedRecord = selectedRecords.find((record) => record.id === view.focusedRecordId);
   const showFields = !!editing || (view.canCreate && selectedRecords.length === 0);
+  const reportPicker = useReportChoices(inviteSession, "monthly", view.status !== "READY" || context.current.busy || !showFields);
   const records = [
     ...(focusedRecord ? [focusedRecord] : []),
     ...selectedRecords.filter((record) => record !== focusedRecord),
@@ -373,23 +364,13 @@ export default function StaffMonthlyPage() {
             STAFF_MONTHLY_FIELDS.map((field) => (
               <View className="staff-monthly-field" key={field.key}>
                 <Text className="staff-monthly-label">{field.label}：</Text>
-                <Picker
-                  data-monthly-field={field.key}
-                  mode="selector"
-                  range={field.options.map((option) => option.label)}
-                  value={Math.max(
-                    0,
-                    field.options.findIndex(
-                      (option) => option.value === form.supplements[field.key],
-                    ),
-                  )}
-                  onChange={(event) => choose(field.key, event.detail.value)}
-                >
-                  <View className="staff-monthly-picker">
-                    <Text>{staffMonthlyValueLabel(field.key, form.supplements[field.key])}</Text>
-                    <Text>⌄</Text>
-                  </View>
-                </Picker>
+                {reportPicker(field, field.options, form.supplements[field.key], form.supplements.reportNote, (code, reportNote) => {
+                  if (context.current.busy || !context.current.active || viewRef.current.status !== "READY") return;
+                  updateForm({
+                    ...formRef.current,
+                    supplements: { ...formRef.current.supplements, [field.key]: code, reportNote },
+                  });
+                })}
               </View>
             ))}
           {showFields && (

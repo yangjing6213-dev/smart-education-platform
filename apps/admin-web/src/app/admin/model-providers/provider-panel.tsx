@@ -71,12 +71,14 @@ export function ProviderPanel() {
   const [message, setMessage] = useState("正在读取供应商配置…");
   const [busy, setBusy] = useState(true);
   const [load, setLoad] = useState(0);
+  const [customByProvider, setCustomByProvider] = useState<Record<string, string[]>>({});
   const [needsLogin, setNeedsLogin] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setBusy(true);
     setNeedsLogin(false);
     setRows([]);
+    setCustomByProvider({});
     setMessage("正在读取供应商配置…");
     void request("GET", undefined, controller.signal).then(readProviders).then((providers) => {
       if (controller.signal.aborted) return;
@@ -93,6 +95,7 @@ export function ProviderPanel() {
   function failed(error: unknown) {
     if (error instanceof ApiError && [401,403].includes(error.status)) {
       setRows([]);
+      setCustomByProvider({});
       setNeedsLogin(error.status === 401);
     }
     setMessage(errorMessage(error));
@@ -129,6 +132,8 @@ export function ProviderPanel() {
         <button type="button" disabled={busy} onClick={() => setLoad(n => n+1)}>重新读取</button>
       </div>
       {current && <ProviderEditor key={current.id + ":" + current.revision} row={current} busy={busy}
+        choices={customByProvider[current.id]}
+        onChoices={items => setCustomByProvider(previous => ({ ...previous, [current.id]: items }))}
         setBusy={setBusy} setMessage={setMessage} onSaved={setRows} onFailure={failed} />}
       <p role="status" aria-live="polite" className={styles.status}>{message}</p>
       {needsLogin && <a className="workspace-button" href="/admin/login">前往登录</a>}
@@ -137,19 +142,53 @@ export function ProviderPanel() {
   </section>;
 }
 
-function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: {
+function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure, choices, onChoices }: {
+  choices: string[] | undefined; onChoices(items: string[]): void;
   row: Provider; busy: boolean; setBusy(value: boolean): void; setMessage(value: string): void;
   onSaved(rows: Provider[]): void; onFailure(error: unknown): void;
 }) {
   const secret = useRef<HTMLInputElement>(null);
   const running = useRef(false);
   const [enabled, setEnabled] = useState(row.enabled);
-  const [dirty, setDirty] = useState(false);
+  const [fieldsChanged, setFieldsChanged] = useState(false);
   const [stale, setStale] = useState(false);
   const isBailian = row.id === "bailian";
   const [choice, setChoice] = useState(row.chatModel);
+  const dirty = fieldsChanged || choice !== row.chatModel;
   const preset = row.models.find(m => m.id === choice);
   const savedCustom = row.chatModel && !row.models.some(m => m.id === row.chatModel) ? row.chatModel : "";
+  const customModels = choices ?? (savedCustom ? [savedCustom] : []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+
+  function choose(id: string) {
+    setChoice(id);
+    setMessage("");
+  }
+  function addModel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const id = draft.trim();
+    const segments = row.id === "siliconflow" ? id.split("/") : [id];
+    if (id.length > 128 || !segments.every(part => /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(part))) {
+      setError("请按供应商提供的格式填写模型编号，最多 128 个字符。");
+      return;
+    }
+    if (row.models.some(model => model.id === id) || customModels.includes(id)) {
+      setError("已有这个模型编号，请直接在下拉菜单中选用。");
+      return;
+    }
+    onChoices([...customModels, id]);
+    choose(id);
+    dialog.current?.close();
+  }
+  function removeModel(id: string) {
+    const remaining = customModels.filter(item => item !== id);
+    onChoices(remaining);
+    if (choice === id) choose(!savedCustom || remaining.includes(savedCustom) ? row.chatModel : "");
+    setError("");
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (running.current || stale) return;
@@ -168,7 +207,7 @@ function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: 
     setMessage("正在保存…");
     try {
       onSaved(readProviders(await request("PUT", body)));
-      setDirty(false);
+      setFieldsChanged(false);
       setMessage("配置已保存。");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) setStale(true);
@@ -192,7 +231,8 @@ function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: 
       onFailure(error);
     } finally { running.current = false; setBusy(false); }
   }
-  return <form onSubmit={save} onChange={() => { setDirty(true); setMessage(""); }}>
+  return <>
+  <form onSubmit={save} onChange={() => { setFieldsChanged(true); setMessage(""); }}>
     <fieldset disabled={busy || stale} className={styles.fields}>
       <legend>{row.name}</legend>
       {isBailian && <label>北京地域 Workspace ID
@@ -202,16 +242,22 @@ function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: 
       {row.capabilities.includes("chat") && <>
         <div className={styles.selector}>
           <label htmlFor="chat-model">对话模型</label>
-          <select id="chat-model" name={choice === "custom" ? undefined : "chatModel"}
-            value={choice} onChange={event => setChoice(event.target.value)}
+          <select id="chat-model" name="chatModel" value={choice} onChange={event => {
+              event.stopPropagation();
+              if (event.target.value !== "__manage") return choose(event.target.value);
+              setDraft("");
+              setError("");
+              dialog.current?.showModal();
+            }}
             required={enabled && !row.capabilities.includes("image")} aria-describedby="model-purpose">
             <option value="">请选择对话模型</option>
             {row.models.map(model => <option value={model.id} key={model.id}>
               {model.id} · {model.purpose}
             </option>)}
-            {savedCustom && savedCustom !== "custom" &&
-              <option value={savedCustom}>{savedCustom} · 已保存的自定义模型</option>}
-            <option value="custom">自定义模型编号</option>
+            {customModels.map(id => <option value={id} key={id}>
+              {id} · {id === savedCustom ? "已保存的自定义模型" : "自定义模型"}
+            </option>)}
+            <option value="__manage">自定义模型编号</option>
           </select>
         </div>
         <p className={styles.purpose} id="model-purpose" aria-live="polite">
@@ -219,10 +265,6 @@ function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: 
             choice ? "自定义模型的用途和可用范围以供应商控制台为准。" :
             "请选择已开通的模型，或填写供应商提供的模型编号。"}
         </p>
-        {choice === "custom" && <label>自定义模型编号
-          <input name="chatModel" defaultValue={savedCustom} required maxLength={128}
-            spellCheck={false} autoCapitalize="none" autoComplete="off" />
-        </label>}
       </>}
       {row.capabilities.includes("image") && <label>图片模型
         <input name="imageModel" defaultValue={row.imageModel} maxLength={128} spellCheck={false} autoCapitalize="none" />
@@ -240,5 +282,29 @@ function ProviderEditor({ row, busy, setBusy, setMessage, onSaved, onFailure }: 
           onClick={() => void probe(capability)}>{capability === "chat" ? "测试对话" : "测试图片"}</button>)}
       </div>
     </fieldset>
-  </form>;
+  </form>
+  {row.capabilities.includes("chat") &&
+    <dialog ref={dialog} className={styles.modelDialog} aria-labelledby="custom-model-title">
+      <form onSubmit={addModel}>
+        <h2 id="custom-model-title">自定义模型编号</h2>
+        <p>候选项只在当前页面保留。只有点击「保存配置」才会更改 {row.name} 的配置。</p>
+        <label>自定义模型编号
+          <input value={draft} maxLength={128} spellCheck={false} autoCapitalize="none" autoComplete="off"
+            placeholder="请填写模型编号，请勿填写密钥" aria-invalid={!!error}
+            onChange={event => { setDraft(event.target.value); setError(""); }} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.primary} disabled={!draft.trim()}>添加并选用</button>
+          <button type="button" onClick={() => dialog.current?.close()}>关闭</button>
+        </div>
+        {customModels.length > 0 && <ul aria-label="自定义候选项">
+          {customModels.map(id => <li key={id}>
+            <span>{id}{id === savedCustom && "（已保存）"}</span>
+            <button type="button" aria-label={"删除 " + id} onClick={() => removeModel(id)}>删除</button>
+          </li>)}
+        </ul>}
+      </form>
+    </dialog>}
+  </>;
 }

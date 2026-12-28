@@ -2,6 +2,7 @@ import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
+import { useReportChoices } from "../../../components/report-choices";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -75,6 +76,7 @@ export default function StaffDailyReportPage() {
   const mounted = useRef(false);
   const initialLoadDone = useRef(false);
   const inFlight = useRef(false);
+  const reportPicker = useReportChoices(inviteSession, "daily", busy || status !== "READY");
 
   useEffect(() => {
     mounted.current = true;
@@ -154,13 +156,6 @@ export default function StaffDailyReportPage() {
     setValues(INITIAL_VALUES);
     setDate(next);
     setMessage(records.some(row => row.date === next) ? "已将当天日报置顶。" : "请选择当天的工作内容。");
-  }
-
-  function chooseValue(key: keyof StaffDailyValues, rawIndex: string | number) {
-    const field = STAFF_DAILY_FIELDS.find((item) => item.key === key);
-    const option = field?.options[Number(rawIndex)];
-    if (!option) return;
-    setValues((current) => ({ ...current, [key]: option.value }) as StaffDailyValues);
   }
 
   function startEditing(record: StaffDailyRecord) {
@@ -303,25 +298,15 @@ export default function StaffDailyReportPage() {
       {status === "READY" && (editing || !selected) ? (
       <View className="daily-form-card">
         <Text className="daily-form-title">{editing ? "修改日报" : "新建日报"}</Text>
-        {STAFF_DAILY_FIELDS.map((field) => {
-          const selected = field.options.findIndex((option) => option.value === values[field.key]);
-          return (
-            <View className="daily-field" key={field.key}>
-              <Text className="daily-field-label">{field.label}</Text>
-              <Picker
-                mode="selector" disabled={busy}
-                range={field.options.map((option) => option.label)}
-                value={Math.max(selected, 0)}
-                onChange={(event) => chooseValue(field.key, event.detail.value)}
-              >
-                <View className="daily-picker-value">
-                  <Text>{staffDailyValueLabel(field.key, values[field.key])}</Text>
-                  <Text className="daily-picker-chevron">⌄</Text>
-                </View>
-              </Picker>
-            </View>
-          );
-        })}
+        {STAFF_DAILY_FIELDS.map((field) => (
+          <View className="daily-field" key={field.key}>
+            <Text className="daily-field-label">{field.label}</Text>
+            {reportPicker(field, field.options, values[field.key], values.reportNote, (code, reportNote) => {
+              if (!mounted.current || inFlight.current) return;
+              setValues(current => ({ ...current, [field.key]: code, reportNote }) as StaffDailyValues);
+            })}
+          </View>
+        ))}
         <Text className="daily-field-label">补充说明</Text>
         <Textarea className="mini-report-note" maxlength={500} value={values.reportNote ?? ""}
           disabled={busy} placeholder="填写工作内容或补充说明，最多500字"

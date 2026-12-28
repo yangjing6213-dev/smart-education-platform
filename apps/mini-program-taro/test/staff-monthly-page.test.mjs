@@ -38,6 +38,138 @@ const deferred = () => {
 const listing = (records = [], canCreate = true) => ({ records, canCreate });
 const state = (page) => page.nodes()[0].props["data-monthly-state"];
 
+test("report option settings add, reselect and delete by field without overwriting a manual note", async () => {
+  const page = await mount();
+  const picker = (field = "activityParticipation") => page.nodes().find(n => n.props?.["data-monthly-field"] === field);
+  const note = () => page.nodes().find(n => n.type === "Textarea");
+  const input = (node, value) => { node.props.onInput({ detail: { value } }); page.render(); };
+  const settings = () => {
+    const menu = picker().props.range;
+    assert.equal(menu.at(-1), "自定义选项");
+    page.change("activityParticipation", menu.length - 1);
+    assert.match(page.text(), /活动参与.*自定义选项/u);
+  };
+  const add = (value) => {
+    input(page.nodes().find(n => n.type === "Input"), value);
+    page.click("添加并选用");
+  };
+  const old = "模拟说明\n学习参与：保留手写内容";
+  input(note(), old);
+  const original = [...picker().props.range];
+  settings();
+  add("模拟分组活动");
+  assert.equal(note().props.value, old + "\n活动参与：模拟分组活动");
+  assert.equal(picker().props.range.at(-2), "模拟分组活动");
+  assert.ok(!picker("dailyHabits").props.range.includes("模拟分组活动"));
+  settings();
+  add(" 模拟分组活动 ");
+  assert.match(page.text(), /已存在|重复/u);
+  add("保持关注");
+  assert.match(page.text(), /内置|重复/u);
+  add("模拟小组协作");
+  assert.equal(note().props.value, old + "\n活动参与：模拟小组协作");
+  page.change("activityParticipation", 1);
+  assert.equal(note().props.value, old);
+  page.change("activityParticipation", picker().props.range.indexOf("模拟分组活动"));
+  assert.equal(note().props.value, old + "\n活动参与：模拟分组活动");
+  settings();
+  page.click("删除");
+  assert.equal(note().props.value, old);
+  page.click("删除");
+  page.click("关闭");
+  assert.deepEqual([...picker().props.range], original);
+  input(note(), "文".repeat(500));
+  settings();
+  add("模拟越界");
+  assert.match(page.text(), /500/u);
+  assert.equal(note().props.value.length, 500);
+  page.click("关闭");
+  assert.deepEqual([...picker().props.range], original);
+});
+
+test("report options round-trip CUSTOM plus text and do not alter the original saved draft when removed", async () => {
+  let records = [];
+  const page = await mount({
+    get: async () => listing(records),
+    post: async (_path, body) => {
+      records = [row({ month: body.month, supplements: body.supplements })];
+      return records[0];
+    },
+  });
+  const picker = () => page.nodes().find(n => n.props?.["data-monthly-field"] === "dailyHabits");
+  const open = () => page.change("dailyHabits", picker().props.range.length - 1);
+  page.change("month", "2026-10");
+  assert.equal(picker().props.range.at(-1), "自定义选项");
+  open();
+  page.nodes().find(n => n.type === "Input").props.onInput({detail:{value:"模拟归纳整理"}});
+  page.click("添加并选用");
+  page.click("保存总结草稿");
+  await settle();
+  page.render();
+  assert.equal(records[0].supplements.dailyHabits, "CUSTOM");
+  const original = "日常习惯：模拟归纳整理";
+  assert.equal(records[0].supplements.reportNote, original);
+  page.click("编辑草稿");
+  assert.match(page.text(picker()), /模拟归纳整理/u);
+  open();
+  page.click("删除");
+  page.click("关闭");
+  assert.ok(!picker().props.range.includes("模拟归纳整理"));
+  assert.equal(records[0].supplements.reportNote, original);
+});
+
+test("report menus reject stale callbacks and isolate added labels by account, school and campus", async () => {
+  const page = await mount();
+  const key = "activityParticipation";
+  const menu = () => page.nodes().find(n => n.props?.["data-monthly-field"] === key).props.range;
+  const open = () => page.change(key, menu().length - 1);
+  const input = value => {
+    page.nodes().find(n => n.type === "Input").props.onInput({ detail: { value } });
+    page.render();
+  };
+  const added = "模拟互动记录";
+  const original = page.session.snapshot;
+  page.session.organization = { selected: { id: "demo-1" } };
+  page.session.campus = "demo-campus-1";
+  page.render();
+  open();
+  for (const text of ["   ", "https://invalid.example", "多行\n内容", "测".repeat(49)]) {
+    input(text);
+    page.click("添加并选用");
+    assert.match(page.text(), /请输入/u);
+    assert.ok(!menu().includes(text));
+  }
+  input("模拟失效操作");
+  const pending = page.button("添加并选用");
+  page.session.campus = "demo-campus-2";
+  pending.props.onClick();
+  page.render();
+  assert.equal(page.button("添加并选用"), undefined);
+  assert.ok(!menu().includes("模拟失效操作"));
+  page.session.campus = "demo-campus-1";
+  page.render();
+  assert.ok(!menu().includes("模拟失效操作"));
+  open();
+  input(added);
+  page.click("添加并选用");
+  page.change(key, 0);
+  assert.ok(menu().includes(added));
+  page.session.campus = "demo-campus-2";
+  page.render();
+  assert.ok(!menu().includes(added));
+  page.session.campus = "demo-campus-1";
+  page.session.organization.selected.id = "demo-2";
+  page.render();
+  assert.ok(!menu().includes(added));
+  page.session.organization.selected.id = "demo-1";
+  page.session.snapshot = { ...original };
+  page.render();
+  assert.ok(!menu().includes(added));
+  page.session.snapshot = original;
+  page.render();
+  assert.ok(menu().includes(added));
+});
+
 test("monthly route preserves every existing route and provides a permission-gated workbench entry", () => {
   const config = fs.readFileSync(new URL("../src/app.config.ts", import.meta.url), "utf8");
   const paths = [...config.matchAll(/"(pages\/[^"]+)"/gu)].map((match) => match[1]);

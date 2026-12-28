@@ -23,6 +23,21 @@
 .card :disabled { opacity: .62; cursor: default; }
 .card :focus-visible { outline: 3px solid #447046; outline-offset: 3px; }
 .status { margin: 0; min-height: 1.5em; line-height: 1.5; }
+.modelDialog {
+  box-sizing: border-box; width: min(30rem, 100% - 2rem); max-height: 85vh; overflow: auto;
+  margin: auto; padding: clamp(1rem, 4vw, 1.5rem); color: #173b2d; background: white;
+  border: 1px solid #dce7d3; border-radius: var(--tongxin-card-radius);
+}
+.modelDialog::backdrop { background: rgb(16 45 34 / 42%); }
+.modelDialog form, .modelDialog ul { display: grid; gap: .875rem; grid-template-columns: minmax(0, 1fr); }
+.modelDialog h2, .modelDialog p, .modelDialog ul { margin: 0; padding: 0; }
+.modelDialog h2 { font-size: 1.15rem; }
+.modelDialog p { color: #445d50; line-height: 1.6; }
+.modelDialog [role="alert"] { color: #9a301e; }
+.modelDialog li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+  padding-top: .75rem; border-top: 1px solid #dce7d3; overflow-wrap: anywhere;
+}
 @media (max-width: 480px) {
   .actions { align-items: stretch; }
   .actions button { flex: 1 1 7rem; }

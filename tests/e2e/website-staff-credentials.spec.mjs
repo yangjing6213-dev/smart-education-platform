@@ -15,7 +15,7 @@ const load = (name) =>
   import(pathToFileURL(resolve(root, "apps/api/.dist-a1652-credentials/src/" + name + ".js")).href);
 const requireApi = createRequire(resolve(root, "apps/api/package.json"));
 const { PrismaPg } = requireApi("@prisma/adapter-pg"),
-  { chromium } = createRequire(resolve(root, "package.json"))("playwright");
+  { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
 const { PrismaClient } = await load("generated/prisma/client"),
   { createApiApp } = await load("nest/api-app"),
   { createProductionApiOptions } = await load("nest/production-api-options");
@@ -146,6 +146,14 @@ test(
     const membershipsBefore = JSON.stringify(
       await db.membership.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
     );
+    await db.organizationLicense.create({
+      data: {
+        tenantId,
+        features: ["core", "fees", "attendance"],
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt: new Date(Date.now() + 3_600_000),
+      },
+    });
     const options = createProductionApiOptions(db, accounts, {
         tenant_id: tenantId,
         actor_id: roleData.admin.actor,
@@ -216,7 +224,12 @@ test(
         (await admin.locator('[data-credential-count="' + status + '"]').innerText()).trim(),
         "1",
       );
+    const register = admin.locator('summary[data-action-kind="primary"]').filter({ hasText: "登记资格材料" });
     const create = admin.locator("[data-credential-create]");
+    await register.waitFor();
+    assert.equal(await create.isVisible(), false);
+    await register.press("Enter");
+    await create.waitFor();
     await create.getByRole("combobox", { name: "所属老师", exact: true }).selectOption(roleData.admin.member);
     await create.getByLabel("签发日期", { exact: true }).fill(shift(-30));
     await create.getByLabel("到期日期", { exact: true }).fill(shift(90));
@@ -236,13 +249,29 @@ test(
     await stale.goto(origin + "/admin/staff-credentials");
     const staleRow = stale.locator('[data-credential-id="' + record.id + '"]');
     await staleRow.waitFor();
+    await staleRow.locator(":scope > details > summary").click();
+    await row.locator(":scope > details > summary").click();
     await staleRow.locator("summary").filter({ hasText: "编辑资格材料" }).click();
     await row.locator("summary").filter({ hasText: "编辑资格材料" }).click();
     await row.getByLabel("到期日期", { exact: true }).fill(shift(120));
     const editResponse = admin.waitForResponse((r) => r.url().endsWith("/" + record.id + "/edit"));
     await row.getByRole("button", { name: "保存修改", exact: true }).click();
     assert.equal((await editResponse).status(), 200);
-    await row.getByText("第 2 版", { exact: true }).waitFor();
+    async function checkHistory() {
+      const summary = row.locator("summary").filter({ hasText: "修改历史（2）" });
+      await summary.waitFor({ state: "attached" });
+      await row.locator(":scope > details > summary").click();
+      await summary.click();
+      const entries = await row.locator("ol li").allInnerTexts();
+      assert.equal(entries.length, 2);
+      assert.ok(entries.some((entry) => entry.includes("登记") && entry.includes(shift(90))));
+      assert.ok(entries.some((entry) => entry.includes("修改") && entry.includes(shift(120))));
+      assert.doesNotMatch(await row.innerText(), /第\s*\d+\s*版|版本\s*\d+/u);
+    }
+    const updated = (await service.list(context)).records.find((r) => r.id === record.id);
+    assert.equal(updated.version, 2);
+    assert.equal(updated.expiryDate, shift(120));
+    await checkHistory();
     const duplicate = stale.waitForResponse((r) => r.url().endsWith("/" + record.id + "/edit"));
     await staleRow.getByRole("button", { name: "保存修改", exact: true }).click();
     assert.equal((await duplicate).status(), 409);
@@ -250,20 +279,14 @@ test(
       .getByText("材料已更新或已有同类材料，请刷新后编辑现有记录。", { exact: true })
       .waitFor();
     await admin.reload();
-    await admin
-      .locator('[data-credential-id="' + record.id + '"] summary')
-      .filter({ hasText: "修改历史（2）" })
-      .waitFor();
+    await checkHistory();
     await admin.getByLabel("当前校区", { exact: true }).selectOption(west);
     await admin.waitForFunction(
       () => document.querySelectorAll("[data-credential-id]").length === 1,
     );
     assert.equal(await admin.locator('[data-credential-id="' + record.id + '"]').count(), 0);
     await admin.getByLabel("当前校区", { exact: true }).selectOption(campusId);
-    await admin
-      .locator('[data-credential-id="' + record.id + '"] summary')
-      .filter({ hasText: "修改历史（2）" })
-      .waitFor();
+    await checkHistory();
     for (const [page, key] of [
       [teacher, "teacher"],
       [parent, "parent"],

@@ -211,8 +211,8 @@ export function PersistentStaffCredentialsPanel() {
               ))}
             </div>
             {available.length ? (
-              <details className="workspace-disclosure">
-                <summary className={styles.primaryButton} data-action-kind="primary"><strong>登记资格材料</strong></summary>
+              <details>
+                <summary data-action-kind="primary">登记资格材料</summary>
                 <form className={styles.createForm} onSubmit={create} data-credential-create>
                 <label>
                   所属老师

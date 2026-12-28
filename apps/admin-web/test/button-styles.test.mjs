@@ -73,6 +73,41 @@ test("shared web actions preserve intent, keyboard focus and narrow layouts", as
           await page.locator(".banner-home-button").click({ trial: true, timeout: 1800 });
         }
       }
+      if (app.includes("admin-web")) {
+        await page.locator("body").evaluate((body) => {
+          body.innerHTML = '<div class="workspace-standard"><details>' +
+            '<summary data-action-kind="primary">登记资格材料</summary><form>材料</form></details>' +
+            '<button data-action-kind="primary">提交授权码</button></div>';
+        });
+        for (const width of [320, 390, 1365]) {
+          await page.setViewportSize({ width, height: 800 });
+          const [register, redeem] = await page.locator("summary, button").evaluateAll((controls) =>
+            controls.map((control) => {
+              const s = globalThis.getComputedStyle(control);
+              const rect = control.getBoundingClientRect();
+              const text = globalThis.document.createRange();
+              text.selectNodeContents(control);
+              return {
+                height: rect.height, inset: Math.round(rect.width - text.getBoundingClientRect().width),
+                font: s.font, padding: s.padding, radius: s.borderRadius,
+                border: s.border, color: s.color, background: s.backgroundColor,
+              };
+            }));
+          assert.deepEqual(register, redeem);
+          assert.ok(register.height >= 44);
+        }
+        for (const control of ["summary", "button"]) {
+          const action = page.locator(control);
+          await action.hover();
+          assert.equal(await action.evaluate((el) => globalThis.getComputedStyle(el).filter), "brightness(0.95)");
+          await page.mouse.move(0, 0);
+        }
+        await page.locator("summary").focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await page.locator("form").isVisible(), true);
+        await page.keyboard.press("Space");
+        assert.equal(await page.locator("form").isVisible(), false);
+      }
       await page.close();
     }
   } finally { await browser.close(); }

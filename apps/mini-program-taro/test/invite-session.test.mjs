@@ -797,6 +797,27 @@ const replacement = { accessToken: "b".repeat(43), expiresAt };
 const secondParent = { ...parentIdentity, display_name: "合成家长乙" };
 const identityResponse = (who = parentIdentity) => ({ statusCode: 200, data: { data: who } });
 
+test("page preference scopes follow a verified session, never another login on this device", async () => {
+  const { session, storage } = createHarness({
+    storedSession: { accessToken: token, expiresAt },
+    request: async () => identityResponse(),
+  });
+  const page = session.bindOrganizationPage();
+  assert.equal(page.preferenceScope(), null);
+  await session.restore();
+  const scope = page.preferenceScope();
+  assert.ok(scope);
+  assert.deepEqual(Object.keys(scope), []);
+  await session.restore();
+  assert.equal(session.bindOrganizationPage().preferenceScope(), scope);
+  storage.value = replacement;
+  await session.restore();
+  assert.ok(page.preferenceScope());
+  assert.notEqual(page.preferenceScope(), scope);
+  storage.value = null;
+  assert.equal(page.preferenceScope(), null);
+});
+
 test("a late /me never revives or erases a replaced or removed credential; a new restore verifies it", async () => {
   for (const code of [200, 401, 403]) {
     for (const changed of [

@@ -148,8 +148,59 @@ test("model provider choices and records protect keys, confirm diagnostics, hide
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   await page.getByLabel("供应商",{exact:true}).selectOption("deepseek");
-  await menu.selectOption("custom");
-  await page.getByRole("textbox", {name:"自定义模型编号",exact:true}).fill("mock-edited");
+  const modal = page.getByRole("dialog", {name:"自定义模型编号"});
+  const configSave = page.getByRole("button", {name:"保存配置",exact:true});
+  const manage = async () => {
+    await menu.selectOption({label:"自定义模型编号"});
+    assert.equal(await modal.isVisible(), true, "the custom entry opens a settings dialog");
+  };
+  const addModel = async id => {
+    await modal.getByRole("textbox", {name:"自定义模型编号",exact:true}).fill(id);
+    await modal.getByRole("button", {name:"添加并选用"}).click();
+  };
+  const initial = await menu.locator("option").allTextContents();
+  await manage();
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.inputValue(),"mock-chat");
+  assert.equal(await configSave.isEnabled(),false);
+  await manage();
+  for (const id of ["mock-chat","deepseek-v4-pro","bad/id","bad id"]) {
+    await addModel(id);
+    assert.equal(await modal.getByRole("alert").isVisible(),true);
+    assert.equal(calls.length,0);
+  }
+  await addModel("mock-local");
+  assert.equal(await menu.inputValue(), "mock-local");
+  assert.equal(await menu.locator("option").count(),initial.length + 1);
+  assert.equal(calls.length,0);
+  await page.getByLabel("供应商",{exact:true}).selectOption("bailian");
+  assert.equal(await menu.locator('option[value="mock-local"]').count(),0);
+  await page.getByLabel("供应商",{exact:true}).selectOption("deepseek");
+  assert.equal(await menu.locator('option[value="mock-local"]').count(),1);
+  await manage();
+  await modal.getByRole("button",{name:"删除 mock-local"}).click();
+  await modal.getByRole("button",{name:"关闭",exact:true}).click();
+  assert.deepEqual(await menu.locator("option").allTextContents(),initial);
+  assert.equal(await configSave.isEnabled(),false);
+  await manage();
+  const longId = "m".repeat(128);
+  await addModel(longId);
+  await manage();
+  for (const width of [1280,390,320]) {
+    await page.setViewportSize({width,height:720});
+    assert.equal(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await modal.getByRole("button",{name:"删除 " + longId}).click();
+  await modal.getByRole("button",{name:"关闭",exact:true}).click();
+  assert.equal(await menu.inputValue(),"mock-chat");
+  assert.equal(calls.length,0);
+  await manage();
+  await page.setViewportSize({width:390,height:844});
+  await addModel("mock-edited");
+  assert.equal(await menu.inputValue(), "mock-edited");
+  assert.equal(await menu.locator('option[value="mock-chat"]').count(),1);
+  assert.equal(calls.length,0);
   await page.getByRole("button",{name:"保存配置"}).click();
   await page.getByText("配置已保存。").waitFor();
   assert.equal(calls[0].body.revision,3);

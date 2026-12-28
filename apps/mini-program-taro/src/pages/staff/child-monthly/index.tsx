@@ -2,6 +2,7 @@ import { resolveWebsiteIdentity, staffClassAssignmentMissing, STAFF_CLASS_REQUIR
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
+import { useReportChoices } from "../../../components/report-choices";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -278,13 +279,6 @@ export default function StaffChildMonthlyPage() {
       if (student && !editingRef.current) updateForm({ ...formRef.current, studentId: student.id });
       return;
     }
-    const definition = CHILD_MONTHLY_FIELDS.find((item) => item.key === field);
-    const option = CHILD_MONTHLY_OPTIONS[index];
-    if (definition && option)
-      updateForm({
-        ...formRef.current,
-        supplements: { ...formRef.current.supplements, [definition.key]: option.value },
-      });
   }
 
   function startEditing(record: ChildMonthlyStaffReport) {
@@ -336,6 +330,7 @@ export default function StaffChildMonthlyPage() {
   const monthExists = view.records.some(
     (record) => record.studentId === form.studentId && record.month === form.month,
   );
+  const reportPicker = useReportChoices(inviteSession, "child", view.status !== "READY" || context.current.busy || (!editing && monthExists));
 
   return (
     <View className="child-monthly-page staff-surface" data-child-monthly-state={view.status}>
@@ -393,24 +388,13 @@ export default function StaffChildMonthlyPage() {
           {CHILD_MONTHLY_FIELDS.map((field) => (
             <View className="child-monthly-field" key={field.key}>
               <Text className="child-monthly-label">{field.label}：</Text>
-              <Picker
-                data-child-monthly-field={field.key}
-                mode="selector"
-                range={CHILD_MONTHLY_OPTIONS.map((option) => option.label)}
-                value={Math.max(
-                  0,
-                  CHILD_MONTHLY_OPTIONS.findIndex(
-                    (option) => option.value === form.supplements[field.key],
-                  ),
-                )}
-                disabled={context.current.busy}
-                onChange={(event) => choose(field.key, event.detail.value)}
-              >
-                <View className="child-monthly-picker">
-                  <Text>{childMonthlyValueLabel(form.supplements[field.key])}</Text>
-                  <Text>⌄</Text>
-                </View>
-              </Picker>
+              {reportPicker(field, CHILD_MONTHLY_OPTIONS, form.supplements[field.key], form.supplements.reportNote, (code, reportNote) => {
+                if (context.current.busy || !context.current.active || viewRef.current.status !== "READY") return;
+                updateForm({
+                  ...formRef.current,
+                  supplements: { ...formRef.current.supplements, [field.key]: code, reportNote },
+                });
+              })}
             </View>
           ))}
           {(!!editing || !monthExists) && (

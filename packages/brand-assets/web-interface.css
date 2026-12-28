@@ -470,7 +470,7 @@ body[data-tongxin-web]:not(:has(.site-footer, .admin-layout, #welcome-title)) {
   a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
   a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a[download],
   :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
-  input[type="submit"], input[type="button"], input[type="reset"]
+  input[type="submit"], input[type="button"], input[type="reset"], summary[data-action-kind="primary"]
 ) {
   box-sizing: border-box;
   min-block-size: 44px;
@@ -491,11 +491,20 @@ body[data-tongxin-web]:not(:has(.site-footer, .admin-layout, #welcome-title)) {
 
 [data-tongxin-web] :is(a[class*="button" i], a[class*="primary" i], a[class*="secondary" i],
   a[class*="actionLink"], a[class*="backLink"], a[class*="__toggle"], a[class*="__login"], a[download],
-  :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a):not([hidden]) {
+  :where(.workspace-standard) a[href^="/web/login?"], :where(.workspace-standard) a[href^="/admin/login?"], .workspace-actions > a,
+  summary[data-action-kind="primary"]):not([hidden]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+[data-tongxin-web] summary[data-action-kind="primary"]::after {
+  content: none;
+}
+
+[data-tongxin-web] details[open] > summary[data-action-kind="primary"] {
+  margin-block-end: 12px;
 }
 
 [data-tongxin-web] input::file-selector-button {

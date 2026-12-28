@@ -1,3 +1,69 @@
+### TX-SHIP34 · 2026-12-28 网站部署与小程序 1.0.34 提审
+
+负责人要求推送部署网站，上传小程序并提交审核。基于已发布的小程序 1.0.33 源提交 b858b8b4bef33c623eaa44dce25c4ec907cf1391，整合网站基线 bac5c2a0bfdbeae9246ceb73c4a8afa8fd166c79 之后的提交和以下两端复核写集。只向原仓库的 feature/phase-1b-task-19-final-delivery-acceptance 做快进推送。下方两段仅记录发布授权之前的本地复测情况。
+
+1. 在独立工作树按校验清单整合下方文件。保留 1.0.33 登录、请假、健康记录与使用指导修正。仅合并计划文件 PLANS.md 和 docs/exec-plans/active/project-completion.md 的增量。正式包不带模拟服务或测试账户。
+2. 运行 15 项发布检查和微信开发者工具同包验证。核对构建、目标、发布文件与回退版本。业务写入测试只用隔离数据。无数据库、权限、网关、生产数据或依赖变更。
+3. 全部通过后，推送指定分支、切换既有腾讯云两端网站，保留后端和旧版回退路径。复核线上页面与资源。微信以 1.0.34 上传，按实际改动提交审核，核对后台。若网站读回失败，恢复先前网站。发布记录保存在 artifacts/tx-ship34/。
+
+#### TX-VERIFY33 · 网站复核阶段记录（已结束）
+
+负责人确认小程序 1.0.33 已发布，要求重新复核 37 条并修复、复测发现的问题。网站基线 bac5c2a0bfdbeae9246ceb73c4a8afa8fd166c79，真机包基线 b858b8b4bef33c623eaa44dce25c4ec907cf1391。仅使用独立工作树、匿名只读线上检查和合成业务数据。此次不操作生产数据、远端部署和微信审核。
+
+1. 对照 Notion 原文和已发布文件，复核网站、后台和 iPhone 实际操作。验收证据单独存放在工作区 artifacts/tx-dec28-verify33/。
+2. 第 7 条复核发现 /home「学园的一天」缓冲可用而播放进度仍为零。使用浏览器限制首段视频传输速度，先证明问题，再仅修正自动模式的首次起播。保留静音、手动暂停、点播、轮换、重试与用户播放设置。
+3. 复测慢网、普通网速、三端关联操作和受影响的网站用例，核对差异。仅回退下列精确文件的本轮修改即可撤销，依赖与数据不变。
+
+MODIFY PLANS.md
+MODIFY docs/exec-plans/active/project-completion.md
+MODIFY tests/e2e/user-web-next-visitor-public.spec.mjs
+MODIFY apps/user-web/src/app/web/visitor/school-day.tsx
+
+第 30 条增补。实测网页「登记资格材料」为整行、粗体且高度偏大。仅为主操作的原生展开控件复用按钮样式并保留键盘展开，核对与「提交授权码」一致。补测三档宽度、折叠开合及登记和编辑，按第 21 条检查页面不出现版本号、两次修改历史和过期提交保护不受影响。第 6 条按本轮授权仅查线上清理定时器状态、上次结果和下次执行时间，不读取生产库或触发任务。
+
+MODIFY apps/admin-web/src/app/admin/staff-credentials/persistent-staff-credentials-panel.tsx
+MODIFY packages/brand-assets/web-interface.css
+MODIFY apps/admin-web/test/button-styles.test.mjs
+MODIFY tests/e2e/website-staff-credentials.spec.mjs
+MODIFY packages/brand-assets/workspace-standard.css
+
+实页补充核对。静止状态相同后，再对齐主按钮悬停的明暗反馈与按下时的缩放，保留减少动态效果偏好与键盘焦点。
+
+第 23、24 条补充核对。模型供应商页的自定义编号仍在行内临时填写。改为选择下拉末项后打开弹窗，在当前配置页分供应商添加、选择、移除临时编号，预置型号不可更改。保留已保存值，只有显式保存才更新配置。弹窗操作不请求服务器，不接入真实模型、密钥或付费服务。使用模拟浏览器用例验证输入、删除、切换、取消与原有保存、权限流程，复测管理端。
+
+MODIFY apps/admin-web/src/app/admin/model-providers/provider-panel.tsx
+MODIFY apps/admin-web/src/app/admin/model-providers/providers.module.css
+MODIFY apps/admin-web/test/model-providers-ui.test.mjs
+
+本轮本地复测结果（2026-12-28）：用户端 65 项、管理端 21 项、补充流程与契约 54 项均通过。慢网视频、两种构建下的模型配置弹窗、三档宽度的资格按钮与键盘操作复测通过。根测试 1,278 项直接通过，15 项有条件跳过的测试在隔离数据库或已构建的网页中分别补测通过。生产站点只做匿名检查，六个已停用地址仍返回 404。基线和本地修复的区别见 artifacts/tx-dec28-verify33/evidence-37.json。未推送或部署。
+
+
+#### TX-VERIFY33 · 小程序复核阶段记录（已结束）
+
+按负责人要求对照 37 条复核网站与发布包并修复、复测。小程序基线 b858b8b4bef33c623eaa44dce25c4ec907cf1391。网站在独立工作树核对。使用合成班级和本机隔离服务。此次不操作生产数据、推送、上传或提审。
+
+1. 第 23、24 条，复现工作日报、班级月度总结、孩子月报的自定义入口只能填写说明，先增加失败测试。
+2. 在各表单保留内置值和原说明，增加下拉末项弹窗、添加、选择及删除。沿用 CUSTOM 和说明字段，按登录会话、机构、校区、表单及字段隔离内存中的自定义项，不保存凭据和儿童资料。无接口、权限、依赖或数据库变更。
+3. 复查旧草稿，切换用户、校区，校验无效值及超长内容，运行小程序测试、类型检查、构建、微信模拟器和 iPhone 隔离复测。记录存放于工作区 artifacts/tx-dec28-verify33/。撤销本次精确差异即可回退。
+
+本次小程序精确写集
+- MODIFY `PLANS.md`
+- MODIFY `docs/exec-plans/active/project-completion.md`
+- MODIFY `apps/mini-program-taro/src/auth/invite-session.ts`
+- MODIFY `apps/mini-program-taro/src/pages/staff/daily-report/index.tsx`
+- MODIFY `apps/mini-program-taro/src/pages/staff/monthly/index.tsx`
+- MODIFY `apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx`
+- MODIFY `apps/mini-program-taro/test/helpers/staff-monthly-page-harness.mjs`
+- MODIFY `apps/mini-program-taro/test/helpers/child-monthly-page-harness.mjs`
+- MODIFY `apps/mini-program-taro/test/staff-monthly-page.test.mjs`
+- MODIFY `apps/mini-program-taro/test/invite-session.test.mjs`
+- CREATE `apps/mini-program-taro/src/components/report-choices.tsx`
+- CREATE `apps/mini-program-taro/src/components/report-choices.css`
+- CREATE `apps/mini-program-taro/test/helpers/report-choice-host.mjs`
+
+本轮本地复测结果（2026-12-28）：基线发布清单逐一匹配 236 个文件，真机验证 9 个公开页面和隔离项目中 42 个不同的业务页面。报表修复后类型检查、505 项测试、本地正式构建、微信模拟器及 iPhone 复测通过。真机检查 13 个原生下拉框和三类报表的新增、重开、删除选项与保存修改，补测异常考勤回执刷新、独立打卡卡片及家长不可见。证据见 artifacts/tx-dec28-verify33/evidence-37.json。未上传、提审或发布新版本。
+
+
 ### TX-QA33 · 2026-12-27 补测与条件发布
 
 本地小程序 1.0.33 使用指导的源文件已变，补齐同一份手册中的登录、请假和到校登记说明。仅在小程序本地候选提交中同步，验证使用指导一致性和小程序全套测试。

@@ -386,7 +386,34 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   assert.match(film, /id="welcome-title"/u);
   assert.match(film, /<video\b/u);
   assert.doesNotMatch(opening, /id="visitor-home-heading"/u);
-  await navigate(page, baseUrl + "/home", "location.pathname === '/home' && document.querySelector('#visitor-home-heading')");
+  // Give only the first clip a slow connection. An autoplay attribute alone
+  // can leave a muted video paused until the entire file is buffered.
+  await page.send("Network.emulateNetworkConditionsByRule", {
+    offline: false,
+    matchedNetworkConditions: [{
+      urlPattern: baseUrl + "/assets/campus-enrich.mp4",
+      latency: 30, downloadThroughput: 96 * 1024, uploadThroughput: -1,
+    }],
+  });
+  try {
+    await navigate(page, baseUrl + "/home", "location.pathname === '/home' && document.querySelector('#visitor-home-heading')");
+    await evaluate(page, "document.querySelector('.school-day video').scrollIntoView({ block: 'center' })");
+    await waitForExpression(page,
+      "(() => { const v = document.querySelector('.school-day video'); return v.readyState >= 3 && v.muted; })()",
+      "限速短片需要先缓冲到可播放");
+    await waitForExpression(page,
+      "(() => { const v = document.querySelector('.school-day video'); return !v.paused && v.currentTime > 0.1; })()",
+      "静音短片可播放后应自动起播，无需等到全部载入");
+    assert.equal(await evaluate(page, `(async () => {
+      const v = document.querySelector('.school-day video');
+      v.pause();
+      v.dispatchEvent(new Event('canplay'));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return v.paused;
+    })()`), true, "重新缓冲不能撤销手动暂停");
+  } finally {
+    await page.send("Network.emulateNetworkConditionsByRule", { offline: false, matchedNetworkConditions: [] });
+  }
   for (const [username, root] of [
     ["parent-a1582", "/web/parent/home"],
     ["staff-a1582", "/web/staff/workbench"],
