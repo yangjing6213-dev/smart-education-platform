@@ -227,7 +227,14 @@ export default function CampusFilesPage() {
       const scope = selectedCampus(), snapshot = session.snapshot;
       const catalog = await session.getAuthenticated("/admin/library/items") as {classIds?: unknown; classNames?: unknown} | null;
       if (!isCurrent() || session.snapshot !== snapshot || selectedCampus() !== scope) return;
-      if (!catalog || !Array.isArray(catalog.classIds) || !catalog.classIds.every(isCampusFileId)) throw new Error("无法确认可发布范围。");
+      // A class reference is a campus-local code, unlike a file UUID.
+      const validClass = (value: unknown): value is string =>
+        typeof value === "string" && value.length <= 80 && !!value.trim() && value.trim() === value;
+      if (!catalog || !Array.isArray(catalog.classIds) || !catalog.classIds.every(validClass) ||
+          new Set(catalog.classIds).size !== catalog.classIds.length ||
+          (catalog.classNames !== undefined && (!Array.isArray(catalog.classNames) ||
+            catalog.classNames.length !== catalog.classIds.length || !catalog.classNames.every(validClass))))
+        throw new Error("无法确认可发布范围。");
       const names = Array.isArray(catalog.classNames) ? catalog.classNames : [];
       setClasses(catalog.classIds.map((id,index) => ({id, name: typeof names[index] === "string" ? names[index] : "班级 " + (index + 1)})));
       setPublishing(true);
@@ -268,7 +275,7 @@ export default function CampusFilesPage() {
       </View>
       {message && <Text className="campus-files-message">{message}</Text>}
       <View className="campus-files-upload">
-        <Text>从微信聊天选取当前校区的文件。</Text>
+        <Text>从微信聊天选择文件。上传后仅管理员可见，请在「{publishLabel}」中勾选文件、确认范围并发布给老师。</Text>
         <Button className="campus-files-primary mini-upload" disabled={busy || files === null} onClick={() => upload()}>上传文件</Button>
       </View>
       {!!files?.length && <View className="campus-files-upload">

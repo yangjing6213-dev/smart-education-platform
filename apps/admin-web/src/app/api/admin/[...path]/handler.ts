@@ -1,5 +1,6 @@
 import { queueSummary } from "../../../admin/workbench/queue-summary.ts";
 import { workbenchSummary } from "./workbench-proxy.ts";
+import { isPublishedFileNames } from "../../../../../../../packages/contracts/src/campus-files.ts";
 import { parseDailyReportFields } from "../../../../../../../packages/contracts/src/report-fields.ts";
 import { isStaffStartDate } from "../../../../../../../packages/contracts/src/identity.ts";
 import { forwardTrail } from "../../../../../../user-web/src/app/api-local/growth-trail-proxy.ts";
@@ -240,6 +241,7 @@ function projectLibraryResponse(v: unknown, method: string, endpoint: string | u
     if (
       !isRecord(row) ||
       !libraryFields(row) ||
+      (row.fileNames !== undefined && !isPublishedFileNames(row.fileNames)) ||
       !libraryVersion(row.version) ||
       typeof row.id !== "string" ||
       !UUID.test(row.id) ||
@@ -275,6 +277,7 @@ function projectLibraryResponse(v: unknown, method: string, endpoint: string | u
       expiresOn,
       version,
       status,
+      ...(row.fileNames !== undefined ? { fileNames: row.fileNames } : {}),
     });
   }
   return { items, classIds: v.classIds, classNames: v.classNames };

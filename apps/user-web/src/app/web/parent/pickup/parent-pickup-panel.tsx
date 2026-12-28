@@ -62,12 +62,12 @@ function CredentialCard({ credential, row, onHide }: {
   const path = useMemo(() => matrix.map((line, y) =>
     line.map((dark, x) => dark ? `M${x} ${y}h1v1h-1z` : "").join(""),
   ).join(""), [matrix]);
-  const [now, setNow] = useState(Date.now);
-  const seconds = Math.ceil((Date.parse(credential.expiresAt) - now) / 1000);
+  const [now, setNow] = useState(() => performance.now());
+  const seconds = Math.ceil((credential.deadline - now) / 1000);
   useEffect(() => {
     card.current?.focus({ preventScroll: true });
     card.current?.scrollIntoView({ block: "center" });
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(performance.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   if (seconds <= 0) return null;

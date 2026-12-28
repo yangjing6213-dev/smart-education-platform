@@ -50,6 +50,14 @@ export function parseCampusFileStart(value: unknown) {
   return { name, sizeBytes: value.sizeBytes, ...(replace ? { replace } : {}) };
 }
 
+export function isPublishedFileName(value: unknown): value is string {
+  return typeof value === "string" && parseCampusFileStart({ name: value, sizeBytes: 1 })?.name === value;
+}
+
+export function isPublishedFileNames(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length <= 12 && value.every(isPublishedFileName);
+}
+
 export function parseCampusFileEdit(value: unknown) {
   if (!object(value) || !exact(value, ["title", "description", "version"]) || !validVersion(value.version)) return null;
   const title = safeText(value.title, 180);

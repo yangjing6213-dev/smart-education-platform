@@ -245,7 +245,7 @@ test(
     await login(parent, "directory.parent");
     await parent.goto(origin + "/web/parent/home");
     await parent.getByRole("heading", {name:"学园消息", exact:true}).waitFor();
-    assert.equal(await parent.getByRole("heading",{name:"我的联系电话"}).count(), 0);
+    assert.equal(await parent.getByRole("heading",{name:/^(我的)?联系电话$/}).count(), 0);
     assert.equal(await parent.locator("[data-directory-state]").count(), 0);
     await parent.goto(origin + "/web/account");
     await parent.getByText(/虚构同名学生/).first().waitFor();
@@ -253,9 +253,17 @@ test(
       await parent.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
       0,
     );
-    const contact = parent
-      .getByRole("heading", { name: "我的联系电话", exact: true })
-      .locator("..");
+    const contact = parent.getByRole("region", { name: "联系电话", exact: true });
+    await contact.getByRole("heading", { name: "联系电话", exact: true }).waitFor();
+    assert.equal(await parent.getByRole("heading", { name: "我的联系电话" }).count(), 0);
+    const cardStyle = (el) => {
+      const s = el.ownerDocument.defaultView.getComputedStyle(el);
+      return [s.backgroundColor, s.borderRadius, s.borderTopWidth, s.paddingLeft];
+    };
+    const profileCard = parent.getByRole("region", { name: "账号资料", exact: true });
+    const style = await contact.evaluate(cardStyle);
+    assert.deepEqual(style, await profileCard.evaluate(cardStyle));
+    assert.ok(parseFloat(style[2]) > 0 && parseFloat(style[3]) >= 12);
     const phoneInput = contact.getByLabel("联系电话", { exact: true });
     const savePhone = contact.getByRole("button", { name: "保存联系方式", exact: true });
     async function checkStackedControls(page, input) {
@@ -281,6 +289,7 @@ test(
       await page.setViewportSize(viewport);
     }
     await checkStackedControls(parent, phoneInput);
+    await checkStackedControls(parent, contact.getByLabel("紧急联系电话", {exact:true}));
     const originalSize = parent.viewportSize();
     await parent.setViewportSize({ width: 390, height: 660 });
     const clearance = await phoneInput.evaluate((input) => {
@@ -307,6 +316,27 @@ test(
     await contact.getByLabel("紧急联系电话", {exact:true}).waitFor();
     assert.equal(await contact.getByLabel("紧急联系人", {exact:true}).inputValue(), "虚构应急联系人");
     assert.equal(await contact.getByLabel("紧急联系电话", {exact:true}).inputValue(), "00000000002");
+    // Exercise the real invite, session proxy and approved directory binding with the isolated API.
+    await parent.goto(origin + "/web/parent/pickup");
+    const direct = parent.locator("[data-parent-pickup-self]");
+    await direct.waitFor();
+    const displayed = parent.locator("[data-parent-pickup-credential]");
+    for (const count of [1, 2]) {
+      const issuance = parent.waitForResponse(r =>
+        r.request().method() === "POST" && r.url() === origin + "/api-local/parent/pickup/self-credential");
+      await direct.click();
+      assert.equal((await issuance).status(), 200);
+      await displayed.locator("svg path").waitFor();
+      const seconds = Number((await displayed.getByRole("timer").innerText()).match(/[0-9]+/)[0]);
+      assert.ok(seconds > 0 && seconds <= 300);
+      assert.equal(await db.pickupCredential.count({ where: {tenantId: tenant, campusId: campus} }), count);
+      assert.equal(await db.pickupCredential.count({ where: {
+        tenantId: tenant, campusId: campus, consumedAt: null, invalidatedAt: null,
+      }}), 1);
+      await displayed.locator("[data-parent-pickup-hide-credential]").click();
+      await displayed.waitFor({state: "detached"});
+    }
+    await parent.goto(origin + "/web/account");
     await login(teacher, "directory.teacher");
     await teacher.setViewportSize({ width: 1365, height: 850 });
     await teacher.goto(origin + "/web/staff/workbench");

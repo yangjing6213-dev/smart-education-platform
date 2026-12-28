@@ -67,7 +67,7 @@ const authorization = {
   endTime: "18:00",
 };
 
-function pickupClient() {
+function pickupClient(serverOffset?: number) {
   const calls: {
     path: string;
     method: string;
@@ -78,6 +78,8 @@ function pickupClient() {
   let rows: Record<string, unknown>[] = [authorization];
   let credentialLifetime = 5 * 60 * 1000;
   let revokeAfterCredentialIssue = false;
+  let failNextRead = 0;
+  let issueFailure = 0;
   const fetcher: typeof fetch = async (input, init = {}) => {
     const url = new URL(String(input));
     const method = init.method ?? "GET";
@@ -91,6 +93,11 @@ function pickupClient() {
       authorization: authorizationHeader,
     });
 
+    if (url.pathname === "/api-local/parent/pickup" && method === "GET" && failNextRead) {
+      const status = failNextRead;
+      failNextRead = 0;
+      return Response.json({}, { status });
+    }
     if (url.pathname === "/api-local/parent/pickup" && method === "GET")
       return Response.json({
         data: {
@@ -130,6 +137,7 @@ function pickupClient() {
       );
     if ((action?.[1] === authorizationId && action[2] === "credential") ||
       (url.pathname === "/api-local/parent/pickup/self-credential" && method === "POST")) {
+      if (issueFailure) return Response.json({}, { status: issueFailure });
       const authorizationVersion = rows[0]?.version;
       if (revokeAfterCredentialIssue)
         rows = [{ ...authorization, status: "REVOKED", currentlyValid: false, version: 2 }];
@@ -137,9 +145,11 @@ function pickupClient() {
         data: {
           authorizationId,
           authorizationVersion,
-          expiresAt: new Date(Date.now() + credentialLifetime).toISOString(),
+          expiresAt: new Date(Date.now() + (serverOffset ?? 0) + credentialLifetime).toISOString(),
           credential: "b".repeat(43),
         },
+      }, serverOffset === undefined ? undefined : {
+        headers: { Date: new Date(Date.now() + serverOffset).toUTCString() },
       });
     }
     if (action?.[1] && action[2] !== "credential") {
@@ -161,6 +171,8 @@ function pickupClient() {
   return {
     calls,
     client: new ParentPickupClient({ baseUrl: "http://127.0.0.1:7215", fetcher }),
+    failRead(status: number) { failNextRead = status; },
+    failIssue(status: number) { issueFailure = status; },
     setRows(next: Record<string, unknown>[]) {
       rows = next;
     },
@@ -187,6 +199,59 @@ test("self pickup posts only the approved binding, rechecks the guardian and cle
   await client.issueSelfCredential(bindingId);
   assert.equal(client.snapshot.credential, null);
   client.disconnect();
+});
+
+test("only a transient confirmation read may retry, never a credential POST or denied read", async () => {
+  for (const status of [503, 403, 401]) {
+    const { client, calls, failRead, failIssue } = pickupClient();
+    try {
+      await client.connect();
+      failRead(status);
+      await client.issueSelfCredential(bindingId);
+      assert.equal(calls.filter(call => call.method === "POST").length, 1);
+      assert.equal(calls.filter(call => call.method === "GET").length, status === 503 ? 3 : 2);
+      assert.equal(!!client.snapshot.credential, status === 503);
+      if (status !== 503) assert.equal(client.snapshot.bindings.length, 0);
+
+      await client.connect();
+      failIssue(status);
+      await client.issueSelfCredential(bindingId);
+      assert.equal(calls.filter(call => call.method === "POST").length, 2);
+      assert.equal(client.snapshot.credential, null);
+      assert.match(client.snapshot.message, status === 401 ? /重新登录/ : status === 403 ? /授权/ : /服务/);
+    } finally {
+      client.disconnect();
+    }
+  }
+});
+
+test("the server clock bounds self and delegate codes despite a fast or slow device", async () => {
+  for (const offset of [-600000, 60000, 600000]) {
+    const { client, setRows, setCredentialLifetime, revokeAfterCredentialIssue } = pickupClient(offset);
+    try {
+      await client.connect();
+      await client.issueSelfCredential(bindingId);
+      assert.equal(client.snapshot.credential?.authorizationId, authorizationId);
+      setRows([{ ...authorization, recipient: "delegate", recipientLabel: "模拟代接人" }]);
+      await client.refresh();
+      await client.issueCredential(authorizationId, 1);
+      assert.equal(client.snapshot.credential?.authorizationId, authorizationId);
+      setCredentialLifetime(360000);
+      await client.issueCredential(authorizationId, 1);
+      assert.equal(client.snapshot.credential, null);
+      await client.connect();
+      setCredentialLifetime(-500);
+      await client.issueCredential(authorizationId, 1);
+      assert.equal(client.snapshot.credential, null);
+      await client.connect();
+      setCredentialLifetime(300000);
+      revokeAfterCredentialIssue();
+      await client.issueCredential(authorizationId, 1);
+      assert.equal(client.snapshot.credential, null);
+    } finally {
+      client.disconnect();
+    }
+  }
 });
 
 test("delegate pickup requires same-day valid details, then supports activation, code and revocation", async () => {

@@ -40,6 +40,7 @@ export interface ParentPickupRecord {
 export interface ParentPickupCredential {
   readonly authorizationId: string;
   readonly expiresAt: string;
+  readonly deadline: number;
   readonly value: string;
 }
 
@@ -75,7 +76,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 const MAX_PICKUP_WINDOW_DAYS = 90;
-const MAX_CREDENTIAL_LIFETIME_MS = 5 * 60 * 1000 + 30 * 1000;
+const MAX_CREDENTIAL_LIFETIME_MS = 5 * 60 * 1000;
 const EMPTY: ParentPickupSnapshot = {
   status: "IDLE",
   bindings: [],
@@ -431,16 +432,24 @@ export class ParentPickupClient {
       message: "正在生成当前页面凭证…",
     };
     try {
+      const started = performance.now();
+      let serverTime = Number.NaN;
       const result = await this.request(
         row
           ? `/api-local/parent/pickup/authorizations/${encodeURIComponent(row.id)}/credential`
           : "/api-local/parent/pickup/self-credential",
         { method: "POST", body: JSON.stringify(row ? { version: row.version } : { bindingId }) },
+        (date) => { serverTime = Date.parse(date ?? ""); },
       );
       const expiresAt =
         object(result) && typeof result.expiresAt === "string"
           ? Date.parse(result.expiresAt)
           : Number.NaN;
+      // HTTP Date has second precision. Start before the POST and round down the
+      // lifetime so network delays and a slow device clock cannot extend a code.
+      const lifetime = Number.isFinite(serverTime)
+        ? expiresAt - serverTime - 999
+        : expiresAt - Date.now();
       if (
         !object(result) ||
         typeof result.authorizationId !== "string" ||
@@ -450,14 +459,25 @@ export class ParentPickupClient {
         (row && result.authorizationVersion !== undefined && result.authorizationVersion !== row.version) ||
         typeof result.expiresAt !== "string" ||
         !Number.isFinite(expiresAt) ||
-        expiresAt <= Date.now() ||
-        expiresAt - Date.now() > MAX_CREDENTIAL_LIFETIME_MS ||
+        lifetime > MAX_CREDENTIAL_LIFETIME_MS ||
         typeof result.credential !== "string" ||
         !/^[A-Za-z0-9_-]{43}$/u.test(result.credential)
       )
         throw new Error("INVALID_CREDENTIAL");
+      if (lifetime <= 0) throw new Error("EXPIRED_CREDENTIAL");
+      const deadline = started + lifetime;
       const id = result.authorizationId;
-      await this.load(generation);
+      try {
+        await this.load(generation);
+      } catch (cause) {
+        // Retry only the read. Replaying the issue request would invalidate the first code.
+        const transient = cause instanceof Error && (
+          cause.name === "TimeoutError" || cause instanceof TypeError ||
+          ["HTTP_502", "HTTP_503", "HTTP_504"].includes(cause.message)
+        );
+        if (!transient || generation !== this.generation || performance.now() >= deadline) throw cause;
+        await this.load(generation);
+      }
       if (generation !== this.generation) return;
       const currentAuthorization = this.value.authorizations.find((entry) => entry.id === id);
       if (
@@ -475,7 +495,7 @@ export class ParentPickupClient {
         };
         return;
       }
-      const remainingLifetime = expiresAt - Date.now();
+      const remainingLifetime = deadline - performance.now();
       if (remainingLifetime <= 0) throw new Error("EXPIRED_CREDENTIAL");
       const credentialValue = result.credential;
       this.value = {
@@ -483,6 +503,7 @@ export class ParentPickupClient {
         credential: {
           authorizationId: id,
           expiresAt: result.expiresAt,
+          deadline,
           value: result.credential,
         },
         message: "凭证只在当前页面临时显示；离开页面后需要重新生成。",
@@ -501,8 +522,18 @@ export class ParentPickupClient {
         };
         this.credentialExpiryListener?.();
       }, remainingLifetime);
-    } catch {
-      this.fail(generation, "凭证生成失败或授权已变化；请刷新后重新核对。");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      if (code === "HTTP_401") this.fail(generation, "登录已失效，请重新登录后生成接送码。");
+      else if (["HTTP_403", "HTTP_404", "HTTP_409"].includes(code))
+        this.fail(generation, "接送授权或绑定关系已变化，请重新连接并核对接送安排。");
+      else if (code === "EXPIRED_CREDENTIAL")
+        this.fail(generation, "接送码已过期，请重新连接后生成新码。");
+      else if (code === "INVALID_CREDENTIAL")
+        this.fail(generation, "接送码信息无效，请重新连接后再试。");
+      else if (/^HTTP_5\d\d$/u.test(code))
+        this.fail(generation, "接送服务暂时不可用，请稍后重新连接。");
+      else this.fail(generation, "暂时无法核实接送码，请检查网络后重新连接。");
     }
   }
 
@@ -565,7 +596,11 @@ export class ParentPickupClient {
     this.value = { ...EMPTY, status: "ERROR", message };
   }
 
-  private async request(path: string, init: RequestInit): Promise<unknown> {
+  private async request(
+    path: string,
+    init: RequestInit,
+    onDate?: (value: string | null) => void,
+  ): Promise<unknown> {
     const headers = new Headers(init.headers);
     headers.set("Accept", "application/json");
     if (init.body !== undefined) headers.set("Content-Type", "application/json");
@@ -578,6 +613,7 @@ export class ParentPickupClient {
       headers,
     });
     if (!response.ok) throw new Error(`HTTP_${response.status}`);
+    onDate?.(response.headers.get("date"));
     const envelope: unknown = await response.json();
     if (!object(envelope) || !("data" in envelope)) throw new Error("INVALID_RESPONSE");
     return envelope.data;

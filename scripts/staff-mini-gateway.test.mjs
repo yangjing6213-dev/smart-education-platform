@@ -30,6 +30,27 @@ test("only authenticated GET may fetch files explicitly published to a library i
   assert.equal(policy("GET","/staff/supply-requests?format=supply-v3"),"session");
 });
 
+test("teacher library requires the exact session route for lists, articles and older attachments", () => {
+  const paths = ["/staff/content/library/" + uuid + "/attachments",
+    "/staff/content/library/" + uuid + "/media/" + uuid];
+  for (const group of ["resources", "guides"]) {
+    const list = "/staff/library/" + group;
+    paths.push(list, list + "/" + uuid, list + "/" + uuid + "/files", list + "/" + uuid + "/files/" + uuid);
+  }
+  const publish = "/admin/library/items";
+  for (const path of [...paths, publish]) {
+    assert.equal(policy("GET", path), "session", path);
+    assert.equal(policy("POST", path), path === publish ? "session" : "");
+    for (const method of ["PATCH", "DELETE", "PUT"]) assert.equal(policy(method, path), "");
+    for (const suffix of ["?campus_id=x", "/", "/extra"])
+      assert.equal(policy("GET", path + suffix), "");
+  }
+  for (const path of ["/admin/library/items/" + uuid, "/staff/library/other",
+    "/staff/content/library/" + uuid + "/media/fake", "/staff/library/resources/name",
+    "/staff/library/resources/" + uuid + "/attachments", "/staff/library/guides%2F" + uuid])
+    assert.equal(policy("GET", path), "");
+});
+
 test("only GET with one public reference can read the campus choices", () => {
   const api = "/public/content/contact-campuses";
   assert.equal(policy("GET", api + "?public_ref=local-demo"), "public");

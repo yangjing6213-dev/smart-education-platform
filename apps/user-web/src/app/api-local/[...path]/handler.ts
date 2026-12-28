@@ -1,3 +1,4 @@
+import { isPublishedFileName, isPublishedFileNames } from "../../../../../../packages/contracts/src/campus-files.ts";
 import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
 import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
@@ -909,7 +910,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
       if (!Array.isArray(rows) || rows.length > 12) return error(502, "INVALID_LIBRARY_FILES");
       const files = [];
       for (const row of rows) {
-        if (!isRecord(row) || typeof row.id !== "string" || !UUID.test(row.id) || !libraryText(row.fileName, 180) ||
+        if (!isRecord(row) || typeof row.id !== "string" || !UUID.test(row.id) || !isPublishedFileName(row.fileName) ||
           typeof row.mime !== "string" || !/^[a-z]+\/[a-zA-Z0-9.+-]+$/.test(row.mime) ||
           typeof row.sizeBytes !== "number" || !Number.isSafeInteger(row.sizeBytes) || row.sizeBytes < 1)
           return error(502,"INVALID_LIBRARY_FILES");
@@ -943,6 +944,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
           !libraryText(row.title, 120) ||
           !libraryText(row.summary, 500) ||
           !libraryText(row.category, 80) ||
+          (row.fileNames !== undefined && !isPublishedFileNames(row.fileNames)) ||
           !libraryText(row.subject, 80, true) ||
           !libraryText(row.grade, 80, true) ||
           !Array.isArray(row.tags) ||
@@ -990,6 +992,7 @@ async function handle(request: Request, context: RouteContext): Promise<Response
           version,
           favorite,
           lastUsedAt,
+          ...(row.fileNames !== undefined ? { fileNames: row.fileNames } : {}),
           ...(detail ? { body: row.body } : {}),
         });
       }

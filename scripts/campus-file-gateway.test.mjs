@@ -24,6 +24,17 @@ for (const kind of ["mini", "web"]) {
     assert.match(output, /proxy_set_header X-Photo-Version \$trial_campus_\w+_version;/);
   });
 }
+test("existing Mini gateway receives just the missing library rules exactly once", () => {
+  const expected = template("mini");
+  const before = expected.split("\n").filter(line => !line.includes("@library-") &&
+    !line.includes("/staff/library/(?:resources|guides)(?:/@)?") &&
+    !line.includes("/staff/content/library/@/attachments") &&
+    !line.includes("/admin/library/items")).join("\n");
+  assert.notEqual(before, expected);
+  assert.equal(withCampusFileRoutes(before, "mini"), expected);
+  assert.equal(withCampusFileRoutes(expected, "mini"), expected);
+});
+
 test("Mini restricts access by method, literal path, and MIME", () => {
   const mini = template("mini");
   assert.match(mini, /GET:@campus-managed-accounts session;/);

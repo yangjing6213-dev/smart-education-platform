@@ -220,7 +220,8 @@ test(
                   ? []
                   : rows
                       .filter((row) => row.kind === kind)
-                      .map((row) => ({ ...row, internal: "MUST_BE_REMOVED" })),
+                      .map((row) => ({ ...row, internal: "MUST_BE_REMOVED",
+                        fileNames: row.id === resource.id || row.id === guide.id ? [fileName] : [] })),
               };
             },
             async detail(ctx, kind, id) {
@@ -358,6 +359,13 @@ test(
         projected.data.items.every((item) => !("internal" in item) && !("body" in item)),
     );
     assert.equal(await evaluate(page, "document.querySelectorAll(\'section[aria-label=校区资源目录] select\').length"), 0);
+    assert.deepEqual(projected.data.items.find((item) => item.id === resource.id).fileNames, [fileName]);
+    await wait(contains(fileName));
+    await type("input[type=search]", "备课说明.TXT");
+    await wait("!" + contains("合成阅读教案"));
+    assert.ok(await evaluate(page, contains(resource.title)));
+    await button("清除筛选");
+    await wait(contains("合成阅读教案"));
     await type("input[type=search]", "数学");
     await wait("!" + contains("合成阅读教案"));
     await button("查看正文");

@@ -54,6 +54,23 @@ function personal<
     lastUsedAt: activities[0]?.lastUsedAt?.toISOString() ?? null,
   };
 }
+// Only use the IDs selected for this viewer in the same transaction. A private
+// upload without an explicit publication link must never enter a staff list.
+async function listedFiles<T extends { id: string }>(tx: Tx, ctx: LibraryContext, rows: T[]) {
+  if (!rows.length) return [];
+  const links = await tx.$queryRaw<{ itemId: string; names: string[] }[]>`
+    SELECT l.item_id AS "itemId", array_agg(f.filename ORDER BY f.filename, f.id) AS names
+    FROM staff_library_campus_files l
+    JOIN staff_library_items i ON (i.tenant_id,i.campus_id,i.id)=(l.tenant_id,l.campus_id,l.item_id)
+    JOIN campus_files f ON (f.tenant_id,f.campus_id,f.id)=(l.tenant_id,l.campus_id,l.file_id)
+    WHERE l.tenant_id=${ctx.tenantId}::uuid AND l.campus_id=${ctx.campusId}::uuid
+      AND l.item_id = ANY(${rows.map(row => row.id)}::uuid[]) AND f.state='READY'
+      AND ((i.kind='GUIDE' AND f.folder='guides') OR (i.kind='RESOURCE' AND f.folder='resources'))
+    GROUP BY l.item_id`;
+  const byItem = new Map(links.map(link => [link.itemId, link.names]));
+  return rows.map(row => ({ ...row, fileNames: byItem.get(row.id) ?? [] }));
+}
+
 function published(access: Access, kind: LibraryKind): Prisma.StaffLibraryItemWhereInput {
   return { ...access.where, kind, status: "PUBLISHED", expiresOn: { gte: today() } };
 }
@@ -143,7 +160,7 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
         select: staffFields(access.membershipId),
         orderBy: [{ title: "asc" }, { id: "asc" }],
       });
-      return { items: rows.map(personal) };
+      return { items: await listedFiles(tx, ctx, rows.map(personal)) };
     });
   }
   detail(ctx: LibraryContext, kind: LibraryKind, id: string) {
@@ -202,7 +219,9 @@ export class PrismaStaffLibraryOperations implements StaffLibraryOperations {
       return {
         classIds: access.classIds,
         classNames: access.classNames,
-        items: rows.map((row) => ({ ...row, expiresOn: row.expiresOn.toISOString().slice(0, 10) })),
+        items: await listedFiles(tx, ctx, rows.map((row) => ({
+          ...row, expiresOn: row.expiresOn.toISOString().slice(0, 10),
+        }))),
       };
     });
   }

@@ -82,8 +82,7 @@ export function ParentContactSettings() {
       setLoading(false);
     } finally { saving.current = false; }
   }
-  return <section className="directory-panel" aria-label="我的联系电话">
-    <h2>我的联系电话</h2>
+  return <div className="directory-panel">
     {message && <p role="status">{message}</p>}
     {contact ? <form className="directory-form" key={contact.version} onSubmit={submit}>
       <fieldset disabled={loading} className="directory-form">
@@ -94,7 +93,7 @@ export function ParentContactSettings() {
       </fieldset>
     </form> : loading && <p role="status">正在读取联系方式…</p>}
     {message && !loading && <button type="button" onClick={() => { setMessage(""); setRetry(n => n + 1); }}>重新读取联系方式</button>}
-  </section>;
+  </div>;
 }
 
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {

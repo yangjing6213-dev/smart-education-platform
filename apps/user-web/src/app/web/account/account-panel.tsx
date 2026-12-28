@@ -287,7 +287,10 @@ export function AccountPanel() {
           {identity?.role === "parent" && account.account_status === "ACTIVE" &&
             <p><a href="/web/usage-guide">使用指导</a></p>}
           {identity?.role === "parent" && account.account_status === "ACTIVE" && identity.campusDirectory &&
-            <ParentContactSettings key={account.actor_id + ":" + organization?.id} />}
+            <section className={styles.card} aria-labelledby="account-contact-heading">
+              <h2 id="account-contact-heading">联系电话</h2>
+              <ParentContactSettings key={account.actor_id + ":" + organization?.id} />
+            </section>}
 
           <section className={styles.card} aria-labelledby="account-name-heading">
             <h2 id="account-name-heading">展示姓名</h2>

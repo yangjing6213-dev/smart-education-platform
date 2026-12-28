@@ -306,13 +306,36 @@ test("native custom picker appends and removes a named option without renaming b
   assert.deepEqual(plain(widget.find("Picker").props.range), ["内置物资", "自定义选项"]);
 });
 
+test("an unavailable legacy attachment list cannot hide published files or bypass a role denial", async () => {
+  for (const statusCode of [503, 403]) {
+    const f = fixture("STAFF");
+    f.params = { collection: "resources" };
+    const prefix = "/staff/library/resources";
+    f.session.getAuthenticated = async (path) => {
+      if (path === prefix) return { items: [article] };
+      if (path === prefix + "/" + article.id) return article;
+      if (path === prefix + "/" + article.id + "/files") return { files };
+      assert.equal(path, "/staff/content/library/" + article.id + "/attachments");
+      throw Object.assign(new Error("模拟附件服务错误"), { statusCode });
+    };
+    const screen = await page("library/index.tsx", "default", {}, f);
+    await screen.click("查看资料");
+    if (statusCode === 503) {
+      assert.match(screen.text(), /附件暂时无法读取/);
+      assert.match(screen.text(), /模拟培训正文.*模拟说明\.pdf/);
+    } else {
+      assert.doesNotMatch(screen.text(), /模拟培训正文|模拟说明\.pdf/);
+    }
+  }
+});
+
 test("teacher reads and downloads the actual selected files for either publication, preserving legacy attachments", async () => {
   for (const collection of ["guides", "resources"]) {
     const f = fixture("STAFF");
     f.params = { collection };
     const prefix = "/staff/library/" + collection;
     f.session.getAuthenticated = async (path) => {
-      if (path === prefix) return { items: [article] };
+      if (path === prefix) return { items: [{ ...article, fileNames: [files[0].fileName] }] };
       if (path === prefix + "/" + article.id) return article;
       if (path === prefix + "/" + article.id + "/files") return { files };
       assert.equal(path, "/staff/content/library/" + article.id + "/attachments");
@@ -325,6 +348,9 @@ test("teacher reads and downloads the actual selected files for either publicati
       return "/synthetic/file.pdf";
     };
     const screen = await page("library/index.tsx", "default", {}, f);
+    assert.match(screen.text(), /模拟教师资料/);
+    assert.match(screen.text(), /模拟说明\.pdf/);
+    await screen.input("Input", "搜索资料", "说明.PDF");
     assert.match(screen.text(), /模拟教师资料/);
     await screen.click("查看资料");
     assert.match(screen.text(), /模拟培训正文.*模拟说明\.pdf.*模拟旧资料/);
@@ -352,7 +378,7 @@ test("administrator confirms publication only for checked files, retaining one s
       path === "/me"
         ? { actor_id: uuid(30) }
         : path === "/admin/library/items"
-          ? { classIds: [uuid(6)], classNames: ["模拟班"] }
+          ? { classIds: ["class-a", uuid(6)], classNames: ["模拟班", "模拟乙班"] }
           : {
               campusId: f.campus,
               files: files.map((x) => ({
@@ -394,7 +420,7 @@ test("administrator confirms publication only for checked files, retaining one s
     assert.deepEqual(posts[0], posts[1]);
     assert.deepEqual(posts[0].fileIds, [files[0].id]);
     assert.equal(posts[0].publicationId, uuid(910));
-    assert.equal(posts[0].classId, uuid(6));
+    assert.equal(posts[0].classId, "class-a");
     assert.equal(posts[0].kind, folder === "guides" ? "GUIDE" : "RESOURCE");
     assert.match(screen.text(), /已发布给所选范围/);
   }

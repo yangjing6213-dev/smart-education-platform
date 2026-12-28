@@ -1,3 +1,40 @@
+### TX-SHIP35 · 2026-12-28 联系电话、接送码与校区资料
+
+依据负责人 12 月 28 日 Notion 清单 444a6ddae8bd803ea9a9e72e2de79f93 及修复、验证、上传审核和部署要求。基线 619a94224838d43d4e833db278ff94edae198f67（负责人确认小程序 1.0.34 已发布）。工作和核验记录位于 artifacts/tx-ship35/ 。不变更 V42、依赖、数据库结构、账号和角色权限。保留管理员明确发布及校区、班级、有效期、撤回和接送授权校验。
+
+1. 用合成数据在独立工作树复现。家长账号使用同款卡片和“联系电话”标题；核对本人和委托接送码、时钟、发码后授权变化及过期处理；核对管理员发布、老师查看、班级编号、授权过滤和小程序网关。
+2. 先补回归断言，修复后跑隔离数据库、网页浏览器、网关、15 项发布检查和微信开发者工具同包检查。仅使用模拟身份与测试文件，不查生产数据库或处理真实人员资料。
+3. 通过后核对原分支、现网、产物和应用身份，快进推送并部署到既有目标。仅在得到本轮网关确认后补齐已登录资料接口，异常则恢复原配置与版本。部署后复查入口与资源，再以 1.0.35 上传提审并核对审核状态，禁止自动发布。
+
+允许 MODIFY（未实际改动的路径不提交），无新增产品文件。
+- PLANS.md
+- docs/exec-plans/active/project-completion.md
+- packages/contracts/src/campus-files.ts
+- apps/user-web/src/app/web/account/account-panel.tsx
+- apps/user-web/src/app/web/directory-panel.tsx
+- apps/user-web/src/app/web/account/account-panel.module.css
+- tests/e2e/campus-directory.spec.mjs
+- apps/user-web/src/local-synthetic/parent-pickup.ts
+- apps/user-web/src/local-synthetic/parent-pickup.test.ts
+- apps/user-web/src/app/web/parent/pickup/parent-pickup-panel.tsx
+- tests/e2e/user-web-next-parent-pickup.spec.mjs
+- apps/user-web/src/app/api-local/[...path]/handler.ts
+- apps/user-web/src/app/web/staff/library-panel.tsx
+- tests/e2e/user-web-next-staff-library.spec.mjs
+- apps/admin-web/src/app/admin/content/campus-files-panel.tsx
+- apps/admin-web/src/app/admin/staff-library-panel.tsx
+- apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- tests/e2e/website-community.spec.mjs
+- apps/api/src/modules/staff-library/prisma-staff-library.ts
+- apps/api/test/staff-library.storage.test.ts
+- docs/operations/trial-mini-api.nginx.conf
+- scripts/campus-file-gateway.mjs
+- scripts/campus-file-gateway.test.mjs
+- scripts/staff-mini-gateway.test.mjs
+- apps/mini-program-taro/src/pages/admin/campus-files/index.tsx
+- apps/mini-program-taro/src/library/index.tsx
+- apps/mini-program-taro/test/dec24-workflows.test.mjs
+
 ### TX-SHIP34 · 2026-12-28 网站部署与小程序 1.0.34 提审
 
 负责人要求推送部署网站，上传小程序并提交审核。基于已发布的小程序 1.0.33 源提交 b858b8b4bef33c623eaa44dce25c4ec907cf1391，整合网站基线 bac5c2a0bfdbeae9246ceb73c4a8afa8fd166c79 之后的提交和以下两端复核写集。只向原仓库的 feature/phase-1b-task-19-final-delivery-acceptance 做快进推送。下方两段仅记录发布授权之前的本地复测情况。

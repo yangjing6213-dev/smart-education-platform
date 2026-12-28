@@ -129,6 +129,13 @@ test(
       data: { id: membershipId, tenantId: tenant, userId: actorId, role: "INSTITUTION_ADMIN", status: "ACTIVE" },
     });
     await db.membershipCampus.create({ data: { tenantId: tenant, membershipId, campusId: campus } });
+    const teacherIdForLibrary = actors.find(a => a.key === "teacher").id;
+    const teacherMembershipId = randomUUID();
+    await db.user.create({data: {id: teacherIdForLibrary, status: "ACTIVE"}});
+    await db.membership.create({data: {
+      id: teacherMembershipId, tenantId: tenant, userId: teacherIdForLibrary, role: "STAFF", status: "ACTIVE",
+    }});
+    await db.membershipCampus.create({data: {tenantId: tenant, membershipId: teacherMembershipId, campusId: campus}});
     const scope = { tenantId: tenant, campusId: campus, actorId, capabilities: managedAccountCapabilities("INSTITUTION_ADMIN") };
     const assets = syntheticGalleryMedia();
     const photos = assets.map(({ photo }) => photo);
@@ -178,8 +185,9 @@ test(
       await p.locator("[data-invite-submit]").click();
       await p.locator("[data-invite-state=READY]").waitFor();
     };
-    // Exercise the same continuation links rendered by the accounts and learning pages.
-    for (const next of ["/admin/accounts", "/admin/learning"]) {
+    assert.equal((await admin.request.get(origin + "/admin/learning")).status(), 404);
+    // Only active administration routes can be login continuations.
+    for (const next of ["/admin/accounts", "/admin/resources", "/admin/guides"]) {
       const loginPage = await browser.newPage();
       try {
         await loginPage.goto(origin + "/admin/login?next=" + encodeURIComponent(next));
@@ -263,13 +271,25 @@ test(
     }
     await admin.getByText("文件内容已替换。", { exact: true }).waitFor();
     await preview().filter({ hasText: "模拟数据第二版" }).waitFor();
+    await login(teacher, "teacher");
     for (const [folder, kind] of [["resources", "RESOURCE"], ["guides", "GUIDE"]]) {
       const where = { tenantId: tenant, campusId: campus, kind };
       assert.equal(await db.staffLibraryItem.count({ where }), 0, "内部文件不得自动发布给老师。");
       await admin.goto(origin + "/admin/" + folder);
-      await admin.getByRole("button", { name: "发布给老师", exact: true }).click();
+      const publish = folder === "resources" ? "校区资源发布" : "培训指南发布";
+      const name = folder === "resources" ? "demo.txt" : "模拟培训.txt";
+      if (folder === "guides") {
+        await admin.getByLabel("选择文件", {exact: true}).setInputFiles({...originalFile, name});
+        await admin.getByRole("button", { name: "上传文件", exact: true }).click();
+        await admin.getByText("文件已上传。", {exact: true}).waitFor();
+      }
+      await teacher.goto(origin + "/web/staff/" + folder);
+      await teacher.getByText(/暂无可查看的/).waitFor();
+      assert.equal(await teacher.getByText(name, {exact: false}).count(), 0);
+      await admin.getByRole("button", { name: publish, exact: true }).click();
       const panel = admin.locator("#staff-publications");
       const title = "模拟数据课堂资料";
+      await panel.getByRole("checkbox", {name, exact: true}).check();
       await panel.getByLabel("标题", { exact: true }).fill(title);
       await panel.getByLabel("摘要", { exact: true }).fill("模拟数据摘要");
       await panel.getByLabel("正文", { exact: true }).fill("模拟数据示例正文");
@@ -277,10 +297,11 @@ test(
       await panel.getByLabel("到期日期", { exact: true }).fill(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
       for (const accept of [false, true]) {
         const dialog = admin.waitForEvent("dialog", { timeout: 5000 });
-        const submit = panel.getByRole("button", { name: "确认发布给老师", exact: true }).click();
+        const submit = panel.getByRole("button", { name: publish, exact: true }).click();
         const question = await dialog;
         assert.equal(question.type(), "confirm");
         assert.ok(question.message().includes(title));
+        assert.ok(question.message().includes(name));
         assert.match(question.message(), /当前校区的所有老师/u);
         if (accept) await question.accept();
         else await question.dismiss();
@@ -289,9 +310,25 @@ test(
       }
       await panel.getByText("资料已发布。", { exact: true }).waitFor();
       assert.equal(await db.staffLibraryItem.count({ where: { ...where, title, status: "PUBLISHED" } }), 1);
+      await panel.locator("article").getByText(name, {exact: false}).waitFor();
+      await teacher.getByRole("button", { name: "刷新资料" }).click();
+      await teacher.getByText(name, { exact: false }).waitFor();
+      await teacher.getByRole("searchbox").fill(name);
+      await teacher.getByRole("heading", {name: title}).waitFor();
+      await teacher.getByRole("button", { name: "查看正文" }).click();
+      await teacher.getByText("模拟数据示例正文", { exact: true }).waitFor();
+      const href = await teacher.getByRole("link", {name: "下载文件", exact: true}).getAttribute("href");
+      assert.ok(href.startsWith("/api-local/staff/library/" + folder + "/"));
+      const download = await teacher.request.get(origin + href);
+      assert.equal(download.status(), 200);
+      assert.equal(await download.text(), folder === "resources" ? "模拟数据第二版" : "模拟数据初版");
       await panel.getByRole("button", { name: "撤回", exact: true }).click();
       await panel.getByRole("button", { name: "确认撤回", exact: true }).click();
       await panel.getByText("资料已撤回。", { exact: true }).waitFor();
+      assert.equal((await teacher.request.get(origin + href)).status(), 404);
+      await teacher.reload();
+      await teacher.getByText(/暂无可查看的/).waitFor();
+      assert.equal(await teacher.getByText(name, { exact: false }).count(), 0);
       assert.equal(await db.staffLibraryItem.count({ where: { ...where, status: "REVOKED" } }), 1);
     }
     assert.deepEqual(loopbackCalls, [], "管理页面只访问同源服务，不能访问用户电脑上的旧本机接口");
@@ -433,7 +470,6 @@ test(
     for (const url of mediaUrls) {
       assert.equal((await publicPage.request.get(origin + url)).status(), 404, "撤下后不可继续读取相册照片。");
     }
-    await login(teacher, "teacher");
     for (const [path, status] of [
       ["/api-local/parent/community", 404],
       ["/api/admin/community", 403],

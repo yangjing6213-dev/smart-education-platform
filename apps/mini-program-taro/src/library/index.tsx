@@ -2,29 +2,29 @@ import Taro, { useDidShow, useDidHide, useRouter } from "@tarojs/taro";
 import { Button, Input, Text, Video, View } from "@tarojs/components";
 import { useEffect, useRef, useState } from "react";
 import { parseCampusLibraryAttachments } from "../../../../packages/contracts/src/campus-content";
-import { isCampusFileId } from "../../../../packages/contracts/src/campus-files";
+import { isCampusFileId, isPublishedFileName, isPublishedFileNames } from "../../../../packages/contracts/src/campus-files";
 import { useOrganizationPageSession } from "../auth/runtime-session";
 import { hasRoleAccess } from "../auth/role-gate";
 import { selectedCampus } from "../campus/current-campus";
 import { StaffJobs } from "../components/staff-jobs";
 import "./index.css";
 
-type Item = { id: string; title: string; summary: string };
+type Item = { id: string; title: string; summary: string; fileNames?: string[] };
 type File = { id: string; fileName: string; mime: string; sizeBytes: number; legacy?: boolean };
 type Article = Item & { body: string; files: File[] };
 const documents = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx"] as const;
 function item(value: unknown): value is Item {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<Item>;
-  return isCampusFileId(row.id) && typeof row.title === "string" && typeof row.summary === "string";
+  return isCampusFileId(row.id) && typeof row.title === "string" && typeof row.summary === "string" &&
+    (row.fileNames === undefined || isPublishedFileNames(row.fileNames));
 }
 function attachment(value: unknown): value is File {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<File>;
   return (
     isCampusFileId(row.id) &&
-    typeof row.fileName === "string" &&
-    !!row.fileName.trim() &&
+    isPublishedFileName(row.fileName) &&
     typeof row.mime === "string" &&
     Number.isSafeInteger(row.sizeBytes) &&
     Number(row.sizeBytes) > 0
@@ -133,13 +133,18 @@ export default function TeacherLibrary() {
   useDidHide(hide);
   function open(row: Item) {
     void action(async (valid) => {
+      const legacyOffline = Symbol();
       const [article, linked, legacy] = await Promise.all([
         session.getAuthenticated(base + "/" + row.id),
         session.getAuthenticated(base + "/" + row.id + "/files"),
-        session.getAuthenticated("/staff/content/library/" + row.id + "/attachments"),
+        session.getAuthenticated("/staff/content/library/" + row.id + "/attachments").catch((error: unknown) => {
+          const status = Number((error as { statusCode?: number })?.statusCode);
+          if (![502, 503, 504].includes(status)) throw error;
+          return legacyOffline;
+        }),
       ]);
       const files = (linked as { files?: unknown[] })?.files;
-      const old = parseCampusLibraryAttachments(legacy);
+      const old = legacy === legacyOffline ? [] : parseCampusLibraryAttachments(legacy);
       if (
         !item(article) ||
         article.id !== row.id ||
@@ -151,6 +156,7 @@ export default function TeacherLibrary() {
       )
         throw new Error();
       if (valid()) {
+        if (legacy === legacyOffline) setMessage("部分附件暂时无法读取，请稍后刷新资料。");
         setDetail({
           ...article,
           body: article.body,
@@ -234,7 +240,7 @@ export default function TeacherLibrary() {
   }
   const visibleItems = current()
     ? items.filter((i) =>
-        (i.title + " " + i.summary).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+        [i.title, i.summary, ...(i.fileNames ?? [])].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
       )
     : [];
   const article = current() ? detail : undefined;
@@ -247,7 +253,7 @@ export default function TeacherLibrary() {
           className="library-input"
           value={search}
           ariaLabel="搜索资料"
-          placeholder="输入标题或关键词"
+          placeholder="输入标题、文件名或关键词"
           onInput={(e) => setSearch(e.detail.value)}
         />
         <Button className="mini-refresh-button" disabled={busy} onClick={list}>
@@ -297,13 +303,16 @@ export default function TeacherLibrary() {
           <View className="library-card" key={row.id}>
             <Text className="library-title">{row.title}</Text>
             <Text>{row.summary}</Text>
+            {!!row.fileNames?.length && <Text className="library-detail">文件　{row.fileNames.join("、")}</Text>}
             <Button disabled={busy} onClick={() => open(row)}>
               查看资料
             </Button>
           </View>
         ))
       )}
-      {!article && !busy && !message && !visibleItems.length && <Text>暂无相关资料。</Text>}
+      {!article && !busy && !message && !visibleItems.length && (
+        <Text>{search.trim() ? "没有匹配的资料，请更换关键词。" : "当前校区或班级暂无已发布的有效资料。文件上传后须由管理员发布给老师。"}</Text>
+      )}
     </View>
   );
 }

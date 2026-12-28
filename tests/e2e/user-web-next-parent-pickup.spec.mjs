@@ -312,12 +312,16 @@ test("invited parent reads approved pickup data, creates an authorization and hi
       await capture(page, join(evidenceRoot, "pickup-direct-invite-return.png"), true);
   }
 
+  await evaluate(page, "window.pickupOriginalNow = Date.now; Date.now = () => window.pickupOriginalNow() + 600000; true");
   await clickPickupControl(page, "[data-parent-pickup-self]");
   await waitForExpression(
     page,
     "document.querySelector('[data-parent-pickup-credential] svg path') && document.querySelector('[data-parent-pickup-credential] [role=timer]')",
     "选择本人应直接给出本地二维码和倒计时。",
   );
+  const seconds = await evaluate(page, "Number(document.querySelector('[data-parent-pickup-credential] [role=timer]').textContent.match(/[0-9]+/)[0])");
+  assert.ok(seconds > 0 && seconds <= 60, "设备快十分钟时仍按服务器的剩余时间倒计时");
+  await evaluate(page, "Date.now = window.pickupOriginalNow; delete window.pickupOriginalNow; true");
   assert.deepEqual(api.requests.filter(({ method, path }) => method === "POST" && path.startsWith("/parent/pickup"))
     .map(({ path }) => path), ["/parent/pickup/self-credential"]);
   assert.equal(await evaluate(page, "document.querySelector('[data-parent-pickup-credential]').innerText.includes('请勿转发')"), true);

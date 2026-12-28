@@ -12,6 +12,7 @@ type Item = {
   id: string;
   title: string;
   summary: string;
+  fileNames?: string[];
   category: string;
   grade: string;
   subject: string;
@@ -150,7 +151,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
       (view !== "我的收藏" || item.favorite) &&
       (view !== "最近使用" || item.lastUsedAt) &&
       (!keyword ||
-        [item.title, item.summary, item.category, item.grade, item.subject, ...item.tags]
+        [item.title, item.summary, item.category, item.grade, item.subject, ...item.tags, ...(item.fileNames ?? [])]
           .join(" ")
           .toLocaleLowerCase()
           .includes(keyword)),
@@ -198,10 +199,15 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                     setSearch(e.target.value);
                     setDetail(null);
                   }}
-                  placeholder={resources ? "输入资源名称或关键词" : "输入指南名称或关键词"}
+                  placeholder="输入资料名称、文件名或关键词"
                 />
               </label>
             </div>
+            {!detail && (
+              <button type="button" disabled={busy} className={shared.secondaryButton} onClick={() => void run(readList)}>
+                刷新资料
+              </button>
+            )}
             {search && (
               <button
                 type="button"
@@ -263,6 +269,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                   <article key={item.id} className={shared.itemCard}>
                     <h2>{item.title}</h2>
                     <p>{item.summary}</p>
+                    {!!item.fileNames?.length && <p>文件　{item.fileNames.join("、")}</p>}
                     <p className={shared.muted}>
                       {[item.category, item.grade, item.subject, ...item.tags]
                         .filter(Boolean)
@@ -304,7 +311,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                 {!busy && !visible.length && (
                   <p role="status" className={shared.stateCard}>
                     {!items.length
-                      ? "暂无可查看的" + title + "。"
+                      ? "暂无可查看的" + title + "。管理员发布到你的校区或班级后，资料才会显示在这里。"
                       : "当前条件下没有匹配内容。"}
                   </p>
                 )}

@@ -8,6 +8,7 @@ type Managed = {
   kind: Kind;
   title: string;
   summary: string;
+  fileNames?: string[];
   status: "PUBLISHED" | "REVOKED";
   scope: "CAMPUS" | "CLASS";
   classId: string | null;
@@ -169,7 +170,8 @@ export function StaffLibraryPanel({ kind, files }: { kind: Kind; files: CampusFi
       const audience = visibility.classId
         ? (catalog.classNames?.[classIndex] ?? "班级 " + (classIndex + 1)) + "的老师"
         : "当前校区的所有老师";
-      if (!window.confirm("确认将《" + value("title") + "》发布给" + audience + "？")) return;
+      const names = files.filter(file => fileIds.includes(file.id)).map(file => file.name).join("、");
+      if (!window.confirm("确认将《" + value("title") + "》发布给" + audience + "？\n文件（" + fileIds.length + "）" + names + "\n有效期至 " + visibility.expiresOn)) return;
     }
     const entry = row
       ? { ...visibility, version: row.version }
@@ -322,6 +324,9 @@ export function StaffLibraryPanel({ kind, files }: { kind: Kind; files: CampusFi
               <article key={row.id + "-" + row.version} className={styles.card}>
                 <h2>{row.title}</h2>
                 <p>{row.summary}</p>
+                {!!row.fileNames?.length && <p>文件　{row.fileNames.join("、")}</p>}
+                <p>可见范围　{row.scope === "CAMPUS" ? "本校区" :
+                  catalog?.classNames?.[catalog.classIds.indexOf(row.classId ?? "")] ?? "指定班级"}</p>
                 <p>
                   {row.status === "REVOKED" ? "已撤回" : row.expiresOn < today ? "已到期" : "已发布"} · 到期{" "}
                   {row.expiresOn}

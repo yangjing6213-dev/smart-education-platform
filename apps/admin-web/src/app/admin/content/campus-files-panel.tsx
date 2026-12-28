@@ -173,7 +173,7 @@ export function CampusFilesPanel({ folder }: { folder: CampusFileFolder }) {
       <header className={styles.heading} data-page-hero>
         <div>
           <h1 id="campus-files-title">{campusFileHeadings[folder]}</h1>
-          <p>上传的文件仅供管理员使用。老师只能阅读单独发布的资料。</p>
+          <p>上传的文件仅供管理员使用。点击「{publisherLabel}」，选择文件、可见范围和有效期并确认发布，老师才能查看。</p>
         </div>
         <div className={styles.actions}>
           <button type="button" disabled={pending} onClick={() => void run(load)}>刷新文件</button>

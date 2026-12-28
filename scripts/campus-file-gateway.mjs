@@ -130,6 +130,25 @@ function withBrandLogoRoute(config) {
   return headerMap + config.replace(original, () => route + original);
 }
 
+// Keep the Mini directory and legacy attachments as narrow as the file streams.
+// Upload is private. Publishing is a separate authenticated admin operation.
+function withLibraryRoutes(config) {
+  const media = '"~^/staff/content/library/' + uuid + '/media/' + uuid + '$" @library-media;';
+  const access = [
+    '"~^GET:/staff/library/(?:resources|guides)(?:/@)?$" session;',
+    '"~^GET:/staff/content/library/@/attachments$" session;',
+    '"~^GET:@library-media$" session;',
+    '"~^(?:GET|POST):/admin/library/items$" session;',
+  ];
+  if (config.includes("@library-media") || access.some(rule => config.includes(rule))) {
+    for (const rule of [media, ...access])
+      assert.equal(config.split(rule).length, 2, "Unexpected or incomplete Mini library rules.");
+    return config;
+  }
+  const mapped = insertAfter(config, "map $request_uri $trial_mini_shape {", [media]);
+  return insertAfter(mapped, 'map "$request_method:$trial_mini_shape" $trial_mini_access {', access);
+}
+
 export function withDec24Routes(source, kind) {
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
   let config = source.replaceAll("\r\n", "\n");
@@ -143,7 +162,7 @@ export function withDec24Routes(source, kind) {
     config = 'map "$request_method:$request_uri:$http_x_leave_history" ' + history + ' {\n    default "";\n    "GET:/staff/leave-requests:approved" approved;\n}\n\n' + config;
   }
   if (kind === "mini") {
-    config = config.replaceAll("format=supply-v2$", "format=supply-v[23]$");
+    config = withLibraryRoutes(config.replaceAll("format=supply-v2$", "format=supply-v[23]$"));
     if (!config.includes("@published-campus-files")) {
       const prefix = "/staff/library/(?:resources|guides)/" + uuid + "/files";
       config = insertAfter(config, "map $request_uri $trial_mini_shape {", [

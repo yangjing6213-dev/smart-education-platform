@@ -75,6 +75,7 @@ test(
       await files.finish(fileAdmin,"resources",upload.id);
       const draft = {...campus, tags:[...campus.tags], fileIds:[upload.id], publicationId:randomUUID()};
       await assert.rejects(library.create(owner,{...draft,kind:"GUIDE"}),{code:"NOT_FOUND_SCOPED"});
+      assert.deepEqual((await library.list(peer, "RESOURCE")).items, []);
       const item = await library.create(owner, draft);
       assert.deepEqual(await library.create(owner,draft), item);
       await assert.rejects(library.create(owner,{...draft,title:"不同的模拟标题"}),{code:"CONFLICT_STATE"});
@@ -90,7 +91,12 @@ test(
       const chunks = [];
       for await (const chunk of downloaded.stream) chunks.push(chunk);
       assert.deepEqual(Buffer.concat(chunks),bytes);
-      assert.equal((await library.list(peer, "RESOURCE")).items.length, 1);
+      const directory = (await library.list(peer, "RESOURCE")).items;
+      assert.equal(directory.length, 1);
+      assert.deepEqual(directory[0]?.fileNames, ["模拟资料.txt"]);
+      assert.deepEqual((await library.managed(owner)).items[0]?.fileNames, ["模拟资料.txt"]);
+      assert.deepEqual((await library.list(peer, "GUIDE")).items, []);
+      assert.equal("fileIds" in directory[0]!, false);
       const secondCampus = randomUUID();
       await db.campus.create({
         data: { tenantId, id: secondCampus, name: "合成第二校区", status: "ACTIVE" },
