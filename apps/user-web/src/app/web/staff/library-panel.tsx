@@ -269,7 +269,7 @@ export function StaffLibraryPanel({ collection }: { readonly collection: Collect
                   <article key={item.id} className={shared.itemCard}>
                     <h2>{item.title}</h2>
                     <p>{item.summary}</p>
-                    {!!item.fileNames?.length && <p>文件　{item.fileNames.join("、")}</p>}
+                    {!!item.fileNames?.length && <p>文件 {item.fileNames.join("、")}</p>}
                     <p className={shared.muted}>
                       {[item.category, item.grade, item.subject, ...item.tags]
                         .filter(Boolean)

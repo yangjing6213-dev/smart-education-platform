@@ -324,8 +324,8 @@ export function StaffLibraryPanel({ kind, files }: { kind: Kind; files: CampusFi
               <article key={row.id + "-" + row.version} className={styles.card}>
                 <h2>{row.title}</h2>
                 <p>{row.summary}</p>
-                {!!row.fileNames?.length && <p>文件　{row.fileNames.join("、")}</p>}
-                <p>可见范围　{row.scope === "CAMPUS" ? "本校区" :
+                {!!row.fileNames?.length && <p>文件 {row.fileNames.join("、")}</p>}
+                <p>可见范围 {row.scope === "CAMPUS" ? "本校区" :
                   catalog?.classNames?.[catalog.classIds.indexOf(row.classId ?? "")] ?? "指定班级"}</p>
                 <p>
                   {row.status === "REVOKED" ? "已撤回" : row.expiresOn < today ? "已到期" : "已发布"} · 到期{" "}

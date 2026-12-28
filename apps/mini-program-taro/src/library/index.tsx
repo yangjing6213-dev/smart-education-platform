@@ -303,7 +303,7 @@ export default function TeacherLibrary() {
           <View className="library-card" key={row.id}>
             <Text className="library-title">{row.title}</Text>
             <Text>{row.summary}</Text>
-            {!!row.fileNames?.length && <Text className="library-detail">文件　{row.fileNames.join("、")}</Text>}
+            {!!row.fileNames?.length && <Text className="library-detail">文件 {row.fileNames.join("、")}</Text>}
             <Button disabled={busy} onClick={() => open(row)}>
               查看资料
             </Button>
