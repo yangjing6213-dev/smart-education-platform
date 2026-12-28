@@ -3,7 +3,6 @@ import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession, type inviteSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { navigateBackOrRedirect } from "../../../navigation";
 import {
   activateParentPickupAuthorization,
   createParentPickupAuthorization,
@@ -30,8 +29,12 @@ type IssuedCredential = {
   readonly showManual?: boolean;
   readonly credential: string;
   readonly expiresAt: string;
+  readonly deadline: number;
 };
 
+function elapsedTime() {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
 const typeLabels = ["临时接送", "常规接送"] as const;
 
 function beijingTime(minutes = 0): string {
@@ -55,8 +58,8 @@ function errorMessage(error: unknown): string {
     const statusCode = Number(error.statusCode);
     if (statusCode === 401) return "登录已过期，请重新登录。";
     if (statusCode === 403) return "当前家长账号没有接送授权权限。";
-    if (statusCode === 404) return "关联关系已变化，请刷新后重试。";
-    if (statusCode === 409) return "授权状态已变化或凭证已过期，请刷新后重试。";
+    if (statusCode === 404) return "关联关系已变化，请重新进入页面后重试。";
+    if (statusCode === 409) return "授权状态已变化或凭证已过期，请重新进入页面后重试。";
     if (statusCode === 503) return "机构服务暂未连接，请稍后重试。";
   }
   return "接送安排暂时无法处理，请稍后重试。";
@@ -160,7 +163,7 @@ export default function ParentPickupPage() {
 
   useEffect(() => {
     if (!issuedCredential) return undefined;
-    const delay = Date.parse(issuedCredential.expiresAt) - Date.now();
+    const delay = issuedCredential.deadline - elapsedTime();
     if (delay <= 0) {
       setIssuedCredential(null);
       setMessage("接送二维码已过期，请重新生成。");
@@ -169,7 +172,7 @@ export default function ParentPickupPage() {
     let active = true;
     const tick = setInterval(() => {
       if (active && displayed && current(displayed))
-        setRemaining(Math.max(0, Math.ceil((Date.parse(issuedCredential.expiresAt) - Date.now()) / 1000)));
+        setRemaining(Math.max(0, Math.ceil((issuedCredential.deadline - elapsedTime()) / 1000)));
     }, 1000);
     const timer = setTimeout(() => {
       if (!active || !displayed || visit.current !== displayed) return;
@@ -188,7 +191,7 @@ export default function ParentPickupPage() {
       !issuedCredential ||
       !displayed ||
       !current(displayed) ||
-      Date.parse(issuedCredential.expiresAt) <= Date.now()
+      issuedCredential.deadline <= elapsedTime()
     )
       return;
     try {
@@ -348,18 +351,23 @@ export default function ParentPickupPage() {
     return perform(authorizationId, async (owner) => {
       setIssuedCredential(null);
       const post = (path: string, body: unknown) => inviteSession.postAuthenticated(path, body);
+      const started = elapsedTime();
       const issued = item
         ? await issueParentPickupCredential(post, item.id, item.version)
         : await issueSelfPickupCredential(post, selectedBinding.id);
       if (!current(owner)) return;
-      const seconds = Math.ceil((Date.parse(issued.expiresAt) - Date.now()) / 1000);
+      // The server determines validity. Count from before the request so a slow network
+      // cannot prolong a code. Old servers are still capped at five minutes.
+      const lifetime = Date.parse(issued.expiresAt) - (issued.serverTime ? Date.parse(issued.serverTime) : Date.now());
+      const deadline = started + Math.min(300_000, lifetime);
+      const seconds = Math.ceil((deadline - elapsedTime()) / 1000);
       if (seconds <= 0) {
         setMessage("接送二维码已过期，请重新生成。");
         return;
       }
       setRemaining(seconds);
-      setIssuedCredential({ ...issued, authorizationId, delegate: item?.recipient === "delegate" });
-      setMessage(item ? "重新生成同一授权的二维码后，原码失效。" : "本人旧码已失效。如需撤销，请刷新查看接送授权记录。");
+      setIssuedCredential({ ...issued, deadline, authorizationId, delegate: item?.recipient === "delegate" });
+      setMessage(item ? "重新生成同一授权的二维码后，原码失效。" : "本人旧码已失效。如需撤销，请重新进入本页查看接送授权记录。");
     });
   }
 
@@ -391,7 +399,7 @@ export default function ParentPickupPage() {
         className="pickup-secondary-button"
         disabled={creating || !!busyId}
         onClick={() => {
-          if (!displayed || displayed.busy || !current(displayed) || Date.parse(issuedCredential.expiresAt) <= Date.now()) return;
+          if (!displayed || displayed.busy || !current(displayed) || issuedCredential.deadline <= elapsedTime()) return;
           setIssuedCredential((value) => value === issuedCredential ? { ...value, showManual: !value.showManual } : value);
         }}
       >
@@ -408,16 +416,7 @@ export default function ParentPickupPage() {
 
   return (
     <View className="pickup-page">
-      <Button className="pickup-back-button" onClick={() =>
-        navigateBackOrRedirect(
-          Taro.getCurrentPages().length,
-          "/pages/parent/home/index",
-          () => void Taro.navigateBack(),
-          (url) => void Taro.redirectTo({ url }),
-        )
-      }>
-        返回首页
-      </Button>
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
 
       <View className="pickup-intro">
         <Text className="pickup-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
@@ -429,13 +428,6 @@ export default function ParentPickupPage() {
 
       <View className="pickup-status-line">
         <Text className="pickup-muted">{notice}</Text>
-        <Button
-          className="pickup-refresh-button mini-refresh-button"
-          disabled={viewStatus === "LOADING" || creating || !!busyId}
-          onClick={refreshFromPage}
-        >
-          刷新
-        </Button>
       </View>
 
       {viewStatus === "LOADING" ? (
@@ -656,7 +648,7 @@ export default function ParentPickupPage() {
                     : item.status === "ACTIVE"
                       ? item.currentlyValid
                         ? "有效"
-                        : "已启用，进入授权时段后请刷新出码"
+                        : "已启用，进入授权时段后请重新打开本页出码"
                       : "已撤销"}
                 </Text>
                 <View className="pickup-action-row">

@@ -1,7 +1,8 @@
+import { parseNoticeSource, type NoticeSource } from "@student-care/contracts";
 export type ParentNoticesInviteReceipt = "UNREAD" | "READ" | "ACKNOWLEDGED";
 export type ParentNoticesInviteAction = "read" | "ack";
 
-export type ParentNoticesInviteNotice = {
+export type ParentNoticesInviteNotice = Partial<NoticeSource> & {
   readonly id: string;
   readonly version: number;
   readonly status: "PUBLISHED";
@@ -62,7 +63,8 @@ function validBase(baseUrl: string): URL {
 function parseNotice(value: unknown): ParentNoticesInviteNotice {
   if (
     !object(value) ||
-    Object.keys(value).sort().join("\u0000") !== NOTICE_KEYS.join("\u0000") ||
+    Object.keys(value).sort().join("\u0000") !== (parseNoticeSource(value)
+      ? [...NOTICE_KEYS, "publishedAt", "sourceLabel"].sort() : NOTICE_KEYS).join("\u0000") ||
     typeof value.id !== "string" ||
     !UUID.test(value.id) ||
     !Number.isSafeInteger(value.version) ||
@@ -177,11 +179,12 @@ export class ParentNoticesInviteClient {
         version,
       });
       const updated = parseNotice(responseData(payload));
-      if (updated.id !== id || updated.version !== version)
+      if (updated.id !== id || updated.version !== version || updated.receiptStatus === "UNREAD" ||
+        (action === "ack" && updated.receiptStatus !== "ACKNOWLEDGED"))
         throw new Error("通知已变化，请刷新后重试。");
       this.value = {
         status: "READY",
-        notices: this.value.notices.map((row) => (row.id === id ? updated : row)),
+        notices: this.value.notices.map((row) => (row.id === id ? { ...row, ...updated } : row)),
         message: action === "read" ? "通知已阅读，可以继续确认知悉。" : "已确认知悉这条通知。",
       };
     } catch (error) {
@@ -207,6 +210,7 @@ export class ParentNoticesInviteClient {
       redirect: "error",
       headers: {
         accept: "application/json",
+        ...(method === "GET" ? { "x-notice-details": "1" } : {}),
         ...(body ? { "content-type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),

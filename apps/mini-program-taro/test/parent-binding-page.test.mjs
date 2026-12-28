@@ -36,6 +36,7 @@ async function setup(t, initialApplications = []) {
     gate: null,
   };
   const page = await mountParentBindingPage({
+    showModal: async () => { if (server.modal) await server.modal.promise; return {confirm:true}; },
     get: async (path) => {
       if (server.gate) await server.gate.promise;
       if (server.failReads) throw Object.assign(new Error("Synthetic unavailable"), { statusCode: 503 });
@@ -88,7 +89,8 @@ test("directory-only bindings show the current name and class without a second a
   flow.approve();
   flow.server.options = [];
   Object.assign(flow.server.relationships[0], {student_display_ref: "模拟学生乙", class_ref: "模拟二班"});
-  flow.page.click("刷新状态");
+  flow.page.hide();
+  flow.page.show();
   await flow.page.settle();
   flow.assertApproved();
   assert.match(flow.page.text(), /模拟学生乙 · 模拟二班/u);
@@ -96,7 +98,8 @@ test("directory-only bindings show the current name and class without a second a
   assert.equal(flow.page.button("提交关系申请"), undefined);
   assert.equal(flow.page.byClass("binding-consent-control").length, 0);
   flow.server.failReads = true;
-  flow.page.click("刷新状态");
+  flow.page.hide();
+  flow.page.show();
   await flow.page.settle();
   assert.doesNotMatch(flow.page.text(), /模拟学生乙|模拟二班|监护关系已建立/u);
   flow.server.failReads = false;
@@ -119,7 +122,8 @@ test("a relationship for a different student cannot supply a name or release act
     student_id: "00000000-0000-4000-8000-000000000302",
     student_display_ref: "不可展示",
   });
-  flow.page.click("刷新状态");
+  flow.page.hide();
+  flow.page.show();
   await flow.page.settle();
   assert.doesNotMatch(flow.page.text(), /不可展示|监护关系已建立|合成学生甲/u);
   assert.ok(flow.page.button("重新读取"));
@@ -152,7 +156,8 @@ test("manual refresh after this page submits clears the local PENDING receipt on
   const flow = await setup(t);
   await flow.submit();
   flow.approve();
-  flow.page.click("刷新状态");
+  flow.page.hide();
+  flow.page.show();
   await flow.page.settle();
   flow.assertApproved();
   assert.equal(flow.writeCalls().length, 1, "reading approval must not resubmit the application");
@@ -163,7 +168,8 @@ test("failed refresh preserves the successful submission receipt and a successfu
   await flow.submit();
   flow.approve();
   flow.server.failReads = true;
-  flow.page.click("刷新状态");
+  flow.page.hide();
+  flow.page.show();
   await flow.page.settle();
   assert.equal(flow.page.byClass("binding-receipt").length, 1,
     "a failed read must not discard a known successful submission receipt");
@@ -177,19 +183,16 @@ test("failed refresh preserves the successful submission receipt and a successfu
   assert.equal(flow.writeCalls().length, 1, "retry only reads and does not repeat submission");
 });
 
-test("overlapping refresh clicks and page-show events share one in-flight group of GETs", async (t) => {
+test("repeated page-show events share one in-flight group of GETs", async (t) => {
   const flow = await setup(t, [{ ...pending }]);
-  const refresh = flow.page.button("刷新状态");
-  assert.ok(refresh, "binding page provides an explicit refresh control");
-  const staleClick = refresh.props.onClick;
+  assert.equal(flow.page.button("刷新状态"), undefined);
   const gate = deferred();
   flow.server.gate = gate;
   const before = flow.getCalls().length;
   try {
-    flow.page.click("刷新状态");
-    staleClick();
+    flow.page.hide();
     flow.page.show();
-    staleClick();
+    flow.page.show();
     flow.page.show();
     await flow.page.settle();
     assert.deepEqual(flow.getCalls().slice(before).map(([, path]) => path).sort(), [...paths].sort(),
@@ -202,4 +205,23 @@ test("overlapping refresh clicks and page-show events share one in-flight group 
     await flow.page.settle();
   }
   flow.assertApproved();
+});
+
+test("切后台后不提交旧的撤回或解除关系弹窗，返回重新核对申请和关系", async t => {
+  for (const button of ["撤回申请","解除关系"]) {
+    const flow = await setup(t,[{...pending}]);
+    if (button === "解除关系") {
+      flow.approve();
+      flow.page.hide();flow.page.show();
+      await flow.page.settle();
+    }
+    const before=flow.getCalls().length;
+    const gate = flow.server.modal = deferred();
+    flow.page.click(button);
+    flow.page.hide();flow.page.show();
+    gate.resolve();
+    await flow.page.settle();
+    assert.equal(flow.writeCalls().length,0);
+    assert.deepEqual(flow.getCalls().slice(before).map(([,path]) => path).sort(), [...paths].sort());
+  }
 });

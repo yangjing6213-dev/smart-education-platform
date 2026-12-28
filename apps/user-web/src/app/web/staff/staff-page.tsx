@@ -12,12 +12,14 @@ export function StaffPage({ active, title, children }: {
   return (
     <>
       <SiteHeader active={active === "account" ? "account" : "staff-workbench"} />
-      <main className={shared.main} id="main-content">
+      <main className={shared.main} data-staff-page={active}>
         <div className={shared.container + " " + layout.staffContainer}>
           <SiteBreadcrumb current={title} />
           <div className={layout.staffLayout}>
             <StaffNavigation active={active} />
-            {children}
+            <div id="main-content" className="staff-task-content" tabIndex={-1} aria-label={title} role="region">
+              {children}
+            </div>
           </div>
         </div>
       </main>

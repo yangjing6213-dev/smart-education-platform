@@ -1,5 +1,5 @@
 import { Button, Image, Picker, Text, Textarea, View } from "@tarojs/components";
-import Taro from "@tarojs/taro";
+import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
@@ -41,7 +41,7 @@ function errorMessage(error: unknown): string {
     if (statusCode === 401) return "登录状态已过期，请重新登录后查看。";
     if (statusCode === 403) return "当前账号没有查看或提交请假申请的权限，请联系机构负责人。";
     if (statusCode === 404) return "没有找到当前账号已确认关联的学生，请先完成家长关系审核。";
-    if (statusCode === 409) return "申请状态已变化，请刷新列表后再操作。";
+    if (statusCode === 409) return "申请状态已变化，请重新进入本页核对申请。";
     if (statusCode === 503) return "机构服务暂未连接，请稍后再试。";
   }
   return error instanceof Error && error.message.includes("请假")
@@ -64,11 +64,15 @@ export default function ParentLeavePage() {
   const [pageNumber, setPageNumber] = useState(1);
   const [selectedRelationId, setSelectedRelationId] = useState("");
   const selectedStudent = students.find(item => item.id === selectedRelationId && item.selectable);
-  const loadedScope = useRef<{ campus?: string; session: typeof inviteSession.snapshot } | null>(null);
+  const loadedScope = useRef<{
+    campus?: string; session: typeof inviteSession.snapshot; owner: object; actor?: string; org?: string;
+  } | null>(null);
   function currentScope() {
     const session = inviteSession.snapshot;
     return hasRoleAccess(session, "PARENT") && session === loadedScope.current?.session &&
-      selectedCampus() === loadedScope.current.campus;
+      selectedCampus() === loadedScope.current.campus &&
+      inviteSession.organization?.selected?.id === loadedScope.current.org &&
+      inviteSession.preferenceActor?.() === loadedScope.current.actor;
   }
   const [startDate, setStartDate] = useState(currentDate());
   const [endDate, setEndDate] = useState(currentDate());
@@ -98,6 +102,31 @@ export default function ParentLeavePage() {
     };
   }, []);
 
+  const readId = useRef(0);
+  const hidden = useRef(false);
+  const reload = useRef(false);
+  useDidHide(() => {
+    hidden.current = true;
+    reload.current = true;
+    readId.current++;
+    setStatus("LOADING");
+  });
+  useDidShow(() => {
+    hidden.current = false;
+    resume();
+  });
+  function resume() {
+    if (!mounted.current || hidden.current || !reload.current || inFlight.current) return;
+    reload.current = false;
+    void loadInitial();
+  }
+  function finishWrite() {
+    inFlight.current = false;
+    if (!mounted.current) return;
+    setBusyId("");
+    resume();
+  }
+
   function handleReadError(error: unknown) {
     const code = (error as { statusCode?: number })?.statusCode;
     if (code === 401 || code === 403) {
@@ -116,6 +145,7 @@ export default function ParentLeavePage() {
   }
 
   async function loadData(resultMessage?: string, finishedEdit = false) {
+    const requestId = ++readId.current;
     const session = inviteSession.snapshot;
     if (!hasRoleAccess(session, "PARENT")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
@@ -128,9 +158,9 @@ export default function ParentLeavePage() {
         loadParentGuardianRelationships((path) => inviteSession.getAuthenticated(path), true),
         loadParentLeaveRequests((path) => inviteSession.getAuthenticated(path)),
       ]);
-      if (!mounted.current) return;
+      if (!mounted.current || requestId !== readId.current) return;
       if (session !== inviteSession.snapshot || !hasRoleAccess(session, "PARENT")) return handleReadError({ statusCode: 403 });
-      if (campus !== selectedCampus()) throw new Error("请假校区已变化，请重新读取。");
+      if (campus !== selectedCampus()) return handleReadError({ statusCode: 403 });
       const active = relations.filter(row => row.status === "ACTIVE");
       const approvedStudents = active.map(row => {
         const selectable = !!row.studentLabel && !active.some(other =>
@@ -141,14 +171,19 @@ export default function ParentLeavePage() {
           studentLabel: selectable ? name : (name ? name + " · " : "") + "请联系校区核实" };
       });
       const initial = !loadedScope.current;
-      const changedScope = !initial && (campus !== loadedScope.current?.campus || session !== loadedScope.current?.session);
+      // restore() refreshes the snapshot object even when the login is unchanged.
+      const owner = inviteSession.preferenceScope?.() ?? session;
+      const actor = inviteSession.preferenceActor?.();
+      const org = inviteSession.organization?.selected?.id;
+      const changedScope = !initial && (campus !== loadedScope.current?.campus ||
+        owner !== loadedScope.current?.owner || actor !== loadedScope.current?.actor || org !== loadedScope.current?.org);
       const retained = !changedScope && approvedStudents.find(student => student.selectable &&
         student.id === selectedRelationId && student.studentId === selectedStudent?.studentId);
       const reset = changedScope || (!!selectedRelationId && !retained);
       const staleEdit = !finishedEdit && editingRequest && !leaveRequests.some(row =>
         row.id === editingRequest.id && row.studentId === editingRequest.studentId &&
         row.version === editingRequest.version && row.actions.includes("resubmit"));
-      loadedScope.current = { campus, session };
+      loadedScope.current = { campus, session, owner, actor, org };
       setStudents(approvedStudents);
       const activeIds = new Set(approvedStudents.map(student => student.studentId));
       setRequests(leaveRequests.filter(row => activeIds.has(row.studentId)));
@@ -169,22 +204,24 @@ export default function ParentLeavePage() {
         : "暂无已确认关联的学生，请先完成关系审核。"));
       setStatus("READY");
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || requestId !== readId.current) return;
       handleReadError(error);
     }
   }
 
   async function loadInitial() {
+    const attempt = ++readId.current;
+    setStatus("LOADING");
     try {
       const session = await inviteSession.restore();
-      if (!mounted.current) return;
+      if (!mounted.current || attempt !== readId.current) return;
       if (!hasRoleAccess(session, "PARENT")) {
         void Taro.redirectTo({ url: "/pages/auth/login/index" });
         return;
       }
       await loadData();
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || attempt !== readId.current) return;
       setMessage(errorMessage(error));
       setStatus("ERROR");
     }
@@ -234,24 +271,25 @@ export default function ParentLeavePage() {
           "resubmit",
           { ...period, reasonCategory, reasonNote },
         );
-        if (!mounted.current) return;
+        if (!mounted.current || !currentScope()) return;
         setEditingRequest(null);
         setReasonNote("");
+        if (hidden.current || reload.current) return;
         await loadData("申请已重新提交，当前状态已更新。", true);
       } else {
         await createParentLeaveRequest(
           (path, body) => inviteSession.postAuthenticated(path, body),
           { studentId: student.studentId, ...period, reasonCategory, reasonNote },
         );
-        if (!mounted.current) return;
+        if (!mounted.current || !currentScope()) return;
         setReasonNote("");
+        if (hidden.current || reload.current) return;
         await loadData("申请已提交，当前状态已更新。");
       }
     } catch (error) {
-      await handleActionError(error);
+      if (!hidden.current && !reload.current) await handleActionError(error);
     } finally {
-      inFlight.current = false;
-      if (mounted.current) setBusyId("");
+      finishWrite();
     }
   }
 
@@ -287,6 +325,7 @@ export default function ParentLeavePage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const beforeConfirm = readId.current;
     const actionName = action === "withdraw" ? "删除申请" : "确认已查看";
     const confirmation = await Taro.showModal({
       title: `确认${actionName}`,
@@ -294,7 +333,7 @@ export default function ParentLeavePage() {
       confirmText: actionName,
       cancelText: "再看看",
     });
-    if (!confirmation.confirm || inFlight.current || !mounted.current) return;
+    if (!confirmation.confirm || inFlight.current || !mounted.current || beforeConfirm !== readId.current) return;
     if (!currentScope()) return loadData();
     inFlight.current = true;
     setBusyId(request.id);
@@ -304,18 +343,18 @@ export default function ParentLeavePage() {
         request,
         action,
       );
-      if (!mounted.current) return;
+      if (!mounted.current || !currentScope() || hidden.current || reload.current) return;
       await loadData(action === "withdraw" ? "申请已撤回，状态已更新。" : "已确认查看申请结果。 ");
     } catch (error) {
-      await handleActionError(error);
+      if (!hidden.current && !reload.current) await handleActionError(error);
     } finally {
-      inFlight.current = false;
-      if (mounted.current) setBusyId("");
+      finishWrite();
     }
   }
 
   if (status === "READY" && !currentScope()) {
-    return <View className="leave-card">
+    return <View className="parent-leave-page">
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <Text className="leave-message">账号或校区已变化，请重新读取申请。</Text>
       <Button className="leave-button mini-refresh-button" onClick={() => void refresh()}>重新读取</Button>
     </View>;
@@ -336,6 +375,7 @@ export default function ParentLeavePage() {
 
   return (
     <View className="parent-leave-page">
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <View className="leave-brand">
         {inviteSession.brand.logo ? <Image className="leave-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
@@ -483,9 +523,6 @@ export default function ParentLeavePage() {
         <View>
           <View className="leave-card" id="leave-records">
             <Text className="leave-section-title">申请记录</Text>
-            <Button className="leave-button leave-button-secondary mini-refresh-button" disabled={!!busyId} onClick={() => void refresh()}>
-              刷新申请
-            </Button>
           </View>
           {studentRequests.some(row => row.status === "WITHDRAWN") && (
             <Button className="leave-button leave-button-secondary" disabled={!!busyId}

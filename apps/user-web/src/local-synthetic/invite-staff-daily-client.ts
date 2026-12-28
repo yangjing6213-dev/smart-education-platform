@@ -1,4 +1,4 @@
-import { parseDailyReportFields } from "@student-care/contracts";
+import { DAILY_CONFLICT_HELP, parseDailyReportFields, sameDailyValues } from "@student-care/contracts";
 import type { StaffDailyValues } from "./staff-daily.js";
 
 export type InviteStaffDailyStatus = "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED";
@@ -170,6 +170,7 @@ function inviteError(error: unknown): string {
   const status = (error as ClientError | null)?.status;
   if (status === 401) return "登录已失效，请重新登录。";
   if (status === 403) return "当前账号没有工作日报权限。";
+  if (status === 409) return DAILY_CONFLICT_HELP;
   return error instanceof Error ? error.message : "工作日报暂时无法读取，请重试。";
 }
 
@@ -246,34 +247,41 @@ export class InviteStaffDailyClient {
     ]);
   }
 
-  public async edit(reportId: string, version: number, values: StaffDailyValues): Promise<void> {
+  public async edit(reportId: string, version: number, values: StaffDailyValues, send = false): Promise<void> {
     const current = this.value.records.find((record) => record.id === reportId);
     if (
       !current ||
-      !current.actions.includes("edit") ||
+      !current.actions.includes("edit") || current.version !== version || this.busy ||
       !uuid.test(reportId) ||
       !Number.isSafeInteger(version) ||
       version < 1
     )
       return;
-    await this.mutate(`/staff/daily-reports/${reportId}`, "PATCH", { version, values }, (row) =>
-      this.replace(row),
-    );
+    await this.mutate(`/staff/daily-reports/${reportId}`, "PATCH", { version, values }, (row) => {
+      if (row.id !== reportId || row.version !== version + 1 || row.status !== "DRAFT" ||
+          row.date !== current.date || !sameDailyValues(values, row.values) ||
+          (send && !row.actions.includes("submit"))) throw new Error("草稿回执不匹配，未送审。请重新核对。");
+      return this.replace(row);
+    });
+    if (send && this.value.status === "READY") await this.submit(reportId, version + 1);
   }
 
   public async submit(reportId: string, version: number): Promise<void> {
     const current = this.value.records.find((record) => record.id === reportId);
     if (
       !current ||
-      !current.actions.includes("submit") ||
+      !current.actions.includes("submit") || current.version !== version ||
       !uuid.test(reportId) ||
       !Number.isSafeInteger(version) ||
       version < 1
     )
       return;
-    await this.mutate(`/staff/daily-reports/${reportId}/submit`, "POST", { version }, (row) =>
-      this.replace(row),
-    );
+    await this.mutate(`/staff/daily-reports/${reportId}/submit`, "POST", { version }, (row) => {
+      if (row.id !== reportId || row.version !== version + 1 || row.status !== "SUBMITTED" ||
+          row.date !== current.date || !sameDailyValues(current.values, row.values))
+        throw new Error("日报送审回执不匹配，请刷新核对。");
+      return this.replace(row);
+    });
   }
 
   public async resubmit(
@@ -284,7 +292,7 @@ export class InviteStaffDailyClient {
     const current = this.value.records.find((record) => record.id === reportId);
     if (
       !current ||
-      !current.actions.includes("resubmit") ||
+      !current.actions.includes("resubmit") || current.version !== version ||
       !uuid.test(reportId) ||
       !Number.isSafeInteger(version) ||
       version < 1
@@ -294,7 +302,12 @@ export class InviteStaffDailyClient {
       `/staff/daily-reports/${reportId}/resubmit`,
       "POST",
       { version, values },
-      (row) => this.replace(row),
+      (row) => {
+        if (row.id !== reportId || row.version !== version + 1 || row.status !== "SUBMITTED" ||
+            row.date !== current.date || !sameDailyValues(values, row.values))
+          throw new Error("日报送审回执不匹配，请刷新核对。");
+        return this.replace(row);
+      },
     );
   }
 
@@ -319,7 +332,7 @@ export class InviteStaffDailyClient {
         ...this.value,
         status: "READY",
         records: update(row),
-        message: "工作日报已保存。",
+        message: row.status === "SUBMITTED" ? "工作日报已提交审核。" : "工作日报已保存。",
         error: null,
       };
     } catch (error) {

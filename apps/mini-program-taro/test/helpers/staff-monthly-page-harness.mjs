@@ -46,7 +46,7 @@ export async function mountStaffMonthlyPage(options = {}) {
       throw Error(`Unexpected ${method} request`);
     };
   const facade = {
-    preferenceScope: () => session.snapshot.status === "READY" ? session.snapshot : null,
+    preferenceScope: () => session.snapshot.status === "READY" ? options.owner?.() ?? session.snapshot : null,
     get organization() { return session.organization; },
     get snapshot() {
       return session.snapshot;
@@ -74,6 +74,7 @@ export async function mountStaffMonthlyPage(options = {}) {
     },
   };
   const taro = {
+    showModal: options.modal ?? (async () => ({ confirm: true })),
     redirectTo: ({ url }) => {
       routes.push(url);
       return Promise.resolve();
@@ -114,6 +115,7 @@ export async function mountStaffMonthlyPage(options = {}) {
         if (name.endsWith("report-choices")) return reportChoiceHost(hooks, jsx, session);
         if (name.endsWith("role-gate")) return roles;
         if (name.endsWith("website-role")) return websiteRoles;
+        if (name.endsWith("current-campus")) return { selectedCampus: () => session.campus };
         if (name.endsWith("staff-monthly")) return client;
         if (name === "../../../components/discard-draft-button") return { DiscardDraftButton: "DiscardDraftButton" };
         if (name.endsWith(".css")) return {};

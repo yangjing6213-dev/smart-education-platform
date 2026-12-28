@@ -100,14 +100,15 @@ function createBody(value: unknown) {
   }
   if (value.templateCode === "CLASS_ACTIVITY") {
     if (
-      !exactBody(value, ["templateCode", "classRef"]) ||
+      !exactBody(value, "draftId" in value ? ["templateCode", "classRef", "draftId"] : ["templateCode", "classRef"]) ||
+      ("draftId" in value && (typeof value.draftId !== "string" || !UUID.test(value.draftId))) ||
       typeof value.classRef !== "string" ||
       value.classRef.trim() !== value.classRef ||
       value.classRef.length < 1 ||
       value.classRef.length > 80
     )
       throw invalid();
-    return { templateCode: value.templateCode as NoticeTemplateCode, classRef: value.classRef };
+    return { templateCode: value.templateCode as NoticeTemplateCode, classRef: value.classRef, draftId: value.draftId as string | undefined };
   }
   throw invalid();
 }
@@ -178,7 +179,9 @@ async function resolveParent(
       campusId: context.campusId,
       guardianUserId: context.actorId,
       status: "ACTIVE",
-      sourceApplication: { is: { status: "APPROVED" } },
+      releasedAt: null,
+      student: { is: { status: "ACTIVE" } },
+      sourceApplication: { is: { status: "APPROVED", applicantUserId: context.actorId } },
     },
     select: { student: { select: { classRef: true } } },
   });
@@ -352,19 +355,23 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
       if (input.classRef === null && context.capabilities.includes("care:write")) throw forbidden();
       if (input.classRef !== null && !matchesCampusClass(scope, input.classRef)) throw notFound();
       const target = TEMPLATES[input.templateCode].target;
-      const notice = await transaction.notice.create({
-        data: {
-          tenantId: scope.tenantId,
-          campusId: scope.campusId,
-          templateCode: input.templateCode,
-          target,
-          classRef: input.classRef,
-          status: "DRAFT",
-          published: false,
-          version: 1,
-          createdByMembershipId: scope.membershipId,
-        },
-      });
+      const data = {
+        tenantId: scope.tenantId,
+        campusId: scope.campusId,
+        templateCode: input.templateCode,
+        target,
+        classRef: input.classRef,
+        status: "DRAFT" as const,
+        published: false,
+        version: 1,
+        createdByMembershipId: scope.membershipId,
+      };
+      if (!input.draftId) return authorView(await transaction.notice.create({ data }));
+      const id = input.draftId;
+      // Retries share the scoped primary key. Never reuse another author's record or overwrite a submission.
+      await transaction.notice.createMany({ data: [{ ...data, id }], skipDuplicates: true });
+      const notice = await transaction.notice.findFirst({ where: { ...data, id } });
+      if (!notice) throw conflict();
       return authorView(notice);
     });
   }
@@ -484,7 +491,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
     });
   }
 
-  public async listParent(context: ParentNoticeContext): Promise<readonly unknown[]> {
+  public async listParent(context: ParentNoticeContext, details = false): Promise<readonly unknown[]> {
     return this.prisma.$transaction(async (transaction) => {
       const scope = await resolveParent(transaction, context);
       if (!scope.hasApprovedRelationship) return [];
@@ -501,7 +508,7 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
               : [{ target: "CLASS" as const, classRef: { in: [...scope.classRefs] } }]),
           ],
         },
-        orderBy: { publishedAt: "desc" },
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
       });
       if (notices.length === 0) return [];
       const receipts = await transaction.noticeReceipt.findMany({
@@ -516,14 +523,27 @@ export class PrismaNoticeService implements StaffNoticeOperations, ParentNoticeO
       const receiptByVersion = new Map(
         receipts.map((receipt) => [`${receipt.noticeId}:${receipt.version}`, receipt.status]),
       );
-      return notices.map((notice) =>
-        parentView(notice, receiptByVersion.get(`${notice.id}:${notice.version}`) ?? "UNREAD"),
-      );
+      const names = new Map<string, string>();
+      if (details && scope.classRefs.length) {
+        const classes = await transaction.$queryRaw<{ ref: string; name: string }[]>`
+          SELECT class_ref AS ref, display_name AS name FROM campus_classes
+          WHERE tenant_id=${scope.tenantId}::uuid AND campus_id=${scope.campusId}::uuid
+            AND class_ref IN (${Prisma.join([...scope.classRefs])})`;
+        for (const row of classes) names.set(row.ref, row.name);
+      }
+      return notices.map((notice) => {
+        const result = parentView(notice, receiptByVersion.get(`${notice.id}:${notice.version}`) ?? "UNREAD");
+        if (!details) return result;
+        const ref = notice.classRef ?? "";
+        const sourceLabel = notice.target === "INSTITUTION" ? "全校区" :
+          names.get(ref) ?? (ref && !UUID.test(ref) ? ref : "所在班级");
+        return { ...result, sourceLabel, publishedAt: notice.publishedAt?.toISOString() ?? null };
+      });
     });
   }
 
-  public list(context: ParentNoticeContext): Promise<readonly unknown[]> {
-    return this.listParent(context);
+  public list(context: ParentNoticeContext, details = false): Promise<readonly unknown[]> {
+    return this.listParent(context, details);
   }
 
   public read(context: ParentNoticeContext, noticeId: string, value: unknown): Promise<unknown> {

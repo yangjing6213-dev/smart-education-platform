@@ -1,3 +1,5 @@
+import { FEE_COLLECTION_LIMIT } from "@student-care/contracts";
+
 export type ParentFeeDocument = {
   readonly id: string;
   readonly title: string;
@@ -6,6 +8,8 @@ export type ParentFeeDocument = {
   readonly studentAlias: string;
   readonly studentLabel: string;
   readonly period: string;
+  readonly validFrom: string;
+  readonly validTo: string;
   readonly amount: number | null;
   readonly currency: "CNY" | null;
   readonly status: "AVAILABLE" | "PAID" | "VOIDED" | "EXPIRED" | "REVOKED";
@@ -80,8 +84,8 @@ function safeText(value: unknown, max = 240): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max;
 }
 
-export function projectBinding(value: unknown): ParentFeesSnapshot["bindingStatus"] {
-  if (!Array.isArray(value) || value.length > 50) throw new ParentFeesError("INVALID_BINDINGS");
+export function projectBinding(value: unknown, paged = false): ParentFeesSnapshot["bindingStatus"] {
+  if (!Array.isArray(value) || value.length > (paged ? 2 * FEE_COLLECTION_LIMIT : 50)) throw new ParentFeesError("INVALID_BINDINGS");
   if (
     !value.every(
       (row) =>
@@ -114,8 +118,8 @@ export function approvedStudentAliases(value: unknown): ReadonlySet<string> {
   );
 }
 
-export function approvedStudentLabels(value: unknown): ReadonlyMap<string, string> {
-  projectBinding(value);
+export function approvedStudentLabels(value: unknown, paged = false): ReadonlyMap<string, string> {
+  projectBinding(value, paged);
   if (!Array.isArray(value)) return new Map();
   return new Map(
     value
@@ -147,7 +151,7 @@ export function projectDocuments(value: unknown): ParentFeeDocument[] {
       !FEE_STATUSES.includes(row.status as (typeof FEE_STATUSES)[number]) ||
       !Number.isSafeInteger(row.sourceVersion) ||
       !validDate(row.validFrom) ||
-      !validDate(row.validTo) ||
+      !validDate(row.validTo) || row.validTo < row.validFrom ||
       typeof row.available !== "boolean" ||
       row.synthetic !== true ||
       (row.summary !== undefined && !safeText(row.summary, 500)) ||
@@ -166,6 +170,7 @@ export function projectDocuments(value: unknown): ParentFeeDocument[] {
       studentAlias: row.studentAlias,
       studentLabel: row.studentLabel as string,
       period: row.period,
+      validFrom: row.validFrom, validTo: row.validTo,
       amount: row.amount as number | null,
       currency: row.currency as "CNY" | null,
       status: row.status as ParentFeeDocument["status"],

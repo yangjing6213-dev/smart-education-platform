@@ -7,6 +7,7 @@ import {
   publicEntry,
 } from "../auth/runtime-session";
 import { entryFromQuery, sharePath, type PublicOrganization } from "./public-entry";
+import { loadPublicCommunity } from "../community/client";
 import "./organization.css";
 
 export type PublicProps = {
@@ -23,11 +24,13 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
       error: "",
     });
     // Only a public picker choice survives revalidation of this page instance.
+    const [showTeachers, setShowTeachers] = useState(false);
     const [choice, setChoice] = useState<{ scope: string; name: string } | null>(null);
     const generation = useRef(0),
       shown = useRef(false);
     async function refresh(background = false) {
       const attempt = ++generation.current;
+      setShowTeachers(false);
       const explicit = entryFromQuery(params);
       const next = explicit.kind === "legacy" ? publicEntry.entry : explicit;
       // Keep drafts, reading position and playback mounted only while revalidating the same public entry.
@@ -54,6 +57,14 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
           ? previous : null);
       }
       setState(result);
+      if (current?.available && current.publicRef && !hasOriginalBrand(current.publicRef) &&
+        !["teachers", "activities", "activity-detail", "meals"].includes(route)) {
+        void loadPublicCommunity().then(({ teachers }) => {
+          const active = publicEntry.state.organization;
+          if (attempt === generation.current && shown.current && active?.id === current.id &&
+            active.publicRef === current.publicRef && active.available) setShowTeachers(teachers.length > 0);
+        }).catch(() => { /* 公开资料不可用时不提供空入口。 */ });
+      }
       if (route === "home") {
         const title = current?.available && hasOriginalBrand(current.publicRef)
           ? "同芯智慧学园"
@@ -170,7 +181,7 @@ export function withPublicOrganization(Page: ComponentType<PublicProps>, route: 
           {org.publicRef && (
             <>
               <Button onClick={() => go("activities")}>机构活动</Button>
-              <Button onClick={() => go("teachers")}>教师团队</Button>
+              {showTeachers && <Button onClick={() => go("teachers")}>教师团队</Button>}
               <Button onClick={() => go("meals")}>餐食安排</Button>
             </>
           )}

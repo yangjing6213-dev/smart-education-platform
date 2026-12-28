@@ -6,6 +6,7 @@ import { hasRoleAccess } from "../../../auth/role-gate";
 import { TrailInboxCard } from "../../../components/trail-inbox";
 import { OperationInbox } from "../../../components/operation-inbox";
 import {
+  noticeSourceLabel,
   loadParentNotices,
   recordParentNoticeReceipt,
   type ParentNotice,
@@ -28,10 +29,22 @@ export default function ParentNoticesPage() {
     message: string;
     notices: readonly ParentNotice[];
   }>({ status: "LOADING", message: "正在读取通知…", notices: [] });
+  const identity = () => ({
+    scope: inviteSession.preferenceScope?.() ?? inviteSession.snapshot,
+    actor: inviteSession.preferenceActor?.(),
+    org: inviteSession.organization?.selected?.id,
+  });
+  const loaded = useRef<ReturnType<typeof identity> | null>(null);
+  function stillOwner() {
+    const owner = loaded.current;
+    const current = identity();
+    return owner && current.scope === owner.scope && current.actor === owner.actor && current.org === owner.org;
+  }
   const context = useRef({ active: false, generation: 0, busy: false });
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
 
   function clearPage() {
+    loaded.current = null;
     context.current.active = false;
     context.current.generation += 1;
     context.current.busy = false;
@@ -48,6 +61,10 @@ export default function ParentNoticesPage() {
   async function perform(selected?: ParentNotice, action?: "read" | "ack") {
     const state = context.current;
     if (!state.active || state.busy) return;
+    if (selected && !stillOwner()) {
+      setView({ status: "ERROR", message: "账号或机构已变化，请重新读取后再确认。", notices: [] });
+      return;
+    }
     state.busy = true;
     const generation = ++state.generation;
     const isCurrent = () => state.active && state.generation === generation;
@@ -91,6 +108,10 @@ export default function ParentNoticesPage() {
       if (!hasSameSession()) return;
       let message = "阅读后请确认收到，方便机构了解送达情况。";
       if (selected && action) {
+        if (!stillOwner()) {
+          setView({ status: "ERROR", message: "账号或机构已变化，请重新读取后再确认。", notices: [] });
+          return;
+        }
         try {
           await recordParentNoticeReceipt(
             (path, body) => inviteSession.postAuthenticated(path, body),
@@ -107,6 +128,7 @@ export default function ParentNoticesPage() {
       // Re-read the server's current scope/version instead of trusting a cached card.
       const notices = await loadParentNotices((path) => inviteSession.getAuthenticated(path));
       if (!hasSameSession()) return;
+      loaded.current = identity();
       setView({
         status: "READY",
         message: notices.length ? message : "当前没有需要确认的机构或班级通知。",
@@ -115,7 +137,7 @@ export default function ParentNoticesPage() {
     } catch (error) {
       if (!isCurrent()) return;
       const code = statusCode(error);
-      const denied = code === 401 || code === 403 || code === 404;
+      const denied = code === 401;
       setView({
         status: denied ? "DENIED" : "ERROR",
         notices: [],
@@ -133,17 +155,12 @@ export default function ParentNoticesPage() {
 
   function back() {
     clearPage();
-    void Taro.redirectTo({ url: "/pages/parent/home/index" });
+    void Taro.reLaunch({ url: "/pages/parent/home/index" });
   }
 
   return (
     <View className="parent-notices-page">
-      <View className="parent-notices-topbar">
-        <Button className="parent-notices-back" onClick={back}>
-          返回首页
-        </Button>
-        <Text className="parent-notices-role">家长端</Text>
-      </View>
+      <Button className="parent-return" onClick={back}>返回首页</Button>
       <View className="parent-notices-intro">
         <Text className="parent-notices-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="parent-notices-title">学园消息</Text>
@@ -169,17 +186,9 @@ export default function ParentNoticesPage() {
               重新登录
             </Button>
           ) : null}
-          <Button
-            className="parent-notices-button mini-refresh-button"
-            disabled={view.status === "LOADING"}
-            onClick={() => void perform()}
-          >
-            {view.status === "LOADING"
-              ? "正在读取…"
-              : view.status === "READY"
-                ? "刷新通知"
-                : "重新读取"}
-          </Button>
+          {view.status === "ERROR" && (
+            <Button className="parent-notices-button mini-refresh-button" onClick={() => void perform()}>重新读取</Button>
+          )}
         </View>
       </View>
       {hasRoleAccess(inviteSession.snapshot, "PARENT") && <OperationInbox role="parent" />}
@@ -200,7 +209,7 @@ export default function ParentNoticesPage() {
                 <Text className="parent-notices-receipt">{labels[notice.receiptStatus]}</Text>
               </View>
               <Text className="parent-notices-meta">
-                {notice.target === "CLASS" ? "班级通知" : "机构通知"}
+                {noticeSourceLabel(notice)}
               </Text>
               <Text className="parent-notices-body">{notice.body}</Text>
               {notice.receiptStatus === "UNREAD" ? (

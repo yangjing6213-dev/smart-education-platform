@@ -39,22 +39,28 @@ function RuleEditor({ view, save, busy }: Props) {
   const versionAt = (day: string) => history.find((rule) => rule.effective_date <= day);
   const base = selected ?? versionAt(date);
   const switching = requested !== date;
+  const [formVersion, setFormVersion] = useState(0);
+  const duplicate = history.find(rule => rule.effective_date === requested && rule.id !== editingId);
+  const stale = !!editingId && !selected;
   const valid = (day: string) => /^20\d\d-\d\d-\d\d$/.test(day) && day >= earliest;
   function choose(next: string) {
     setRequested(next);
     if (!valid(next)) return;
     const changed = !selected && versionAt(next)?.id !== base?.id;
     if (changed && edited) return;
-    if (changed) setEdited(false);
+    if (changed) { setEdited(false); setFormVersion(n => n + 1); }
     setDate(next);
   }
   function select(rule?: AdminAttendanceView["rules"][number]) {
-    if (edited && rule?.id !== selected?.id && !window.confirm("放弃当前未保存的修改？")) return;
-    const targetDate = rule && rule.effective_date > view.today ? rule.effective_date : earliest;
-    setEditingId(rule?.id);
-    setDate(targetDate);
-    setRequested(targetDate);
-    setEdited(false);
+    if (!rule || rule.id !== editingId) {
+      if (edited && !window.confirm("放弃当前未保存的修改？")) return;
+      const targetDate = rule && rule.effective_date > view.today ? rule.effective_date : earliest;
+      setEditingId(rule?.id);
+      setFormVersion(n => n + 1);
+      setDate(targetDate);
+      setRequested(targetDate);
+      setEdited(false);
+    }
     if (form.current) { form.current.open = true; form.current.scrollIntoView({ block: "start" }); }
   }
   function command(action: "DISABLE" | "DELETE", rule: AdminAttendanceView["rules"][number]) {
@@ -89,14 +95,20 @@ function RuleEditor({ view, save, busy }: Props) {
             <div className={styles.preview}>
               <p>{date} 的班表有未保存的修改。载入 {requested} 的规则会放弃这份草稿。</p>
               <div className="workspace-actions">
-                <button type="button" onClick={() => { setEdited(false); setDate(requested); }}>载入所选日期的规则</button>
+                <button type="button" onClick={() => { setEdited(false); setFormVersion(n => n + 1); setDate(requested); }}>载入所选日期的规则</button>
                 <button type="button" onClick={() => setRequested(date)}>继续编辑原日期</button>
               </div>
             </div>
           )}
         </div>
+        {duplicate ? <div className={styles.preview} role="alert">
+          <p>{requested} 已有规则「{duplicate.point_name}」，范围 {duplicate.radius_m} 米。
+            如需新建，请换一个生效日。修改原规则需先进入编辑。</p>
+          <button type="button" disabled={busy} onClick={() => select(duplicate)}>编辑已有规则</button>
+        </div> : stale ? <p role="alert">这条规则已被更改或删除，请重新选择规则。</p> : null}
         <RuleForm
-          key={(base?.id ?? "new") + (selected ? "-edit" : "-new")}
+          key={formVersion}
+          blocked={!!duplicate || stale}
           base={base}
           date={date}
           busy={busy || switching}
@@ -155,12 +167,14 @@ function RuleForm({
   busy,
   save,
   onEdit,
+  blocked,
 }: {
   base: AdminAttendanceView["rules"][number] | undefined;
   date: string;
   busy: boolean;
   save: SaveAction;
   onEdit: () => void;
+  blocked: boolean;
 }) {
   const [enabled, setEnabled] = useState(base?.enabled !== false);
   const [point, setPoint] = useState<Point | null>(
@@ -240,7 +254,7 @@ function RuleForm({
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const issue = ruleIssue(slots, weekdays);
-    if (busy) return;
+    if (busy || blocked) return;
     if (!point || !pointName.trim() || issue) {
       setMessage(
         issue || (!point ? "请定位或在地图上选择校区考勤点后再保存。" : "请核对考勤点名称及生效日期。"),
@@ -399,7 +413,7 @@ function RuleForm({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      <button data-action-kind="confirm" type="submit" className="workspace-primary" disabled={locating || busy}>
+      <button data-action-kind="confirm" type="submit" className="workspace-primary" disabled={locating || busy || blocked}>
         保存规则
       </button>
     </form>
@@ -407,5 +421,5 @@ function RuleForm({
 }
 
 export function AttendanceRules(props: Props) {
-  return <RuleEditor {...props} />;
+  return <RuleEditor key={props.view.campus_id} {...props} />;
 }

@@ -71,7 +71,7 @@ export function ClassDirectory() {
     }
   }
   async function archive(row: DirectoryClassRow) {
-    if (busy || !data) return;
+    if (busy || !data || row.withdrawn) return;
     setBusy(true);
     try {
       const confirm = await Taro.showModal({ title: "删除班级", content: "该班将从当前清单移除，历史记录保留。" });
@@ -83,7 +83,7 @@ export function ClassDirectory() {
       await refresh();
       setEditing(undefined);
       setMessage("班级已归档。");
-    } catch { setMessage("请核对班级是否还有学生或负责老师，再刷新清单。"); }
+    } catch { setMessage("请核对班级是否还有学生、退园档案或负责老师，再刷新清单。"); }
     finally { setBusy(false); }
   }
   return (
@@ -184,7 +184,8 @@ export function ClassDirectory() {
                 >
                   查看名单
                 </Button>
-                {c.students === 0 && c.teachers.length === 0 && <Button className="mini-danger" disabled={busy}
+                {c.withdrawn > 0 && <Text>有 {c.withdrawn} 份退园档案，暂不能删除该班。</Text>}
+                      {c.students === 0 && c.withdrawn === 0 && c.teachers.length === 0 && <Button className="mini-danger" disabled={busy}
                   onClick={() => void archive(c)}>删除班级</Button>}
               </View>
             ))}

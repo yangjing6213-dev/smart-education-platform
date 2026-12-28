@@ -131,3 +131,16 @@
     font-size: 1rem;
   }
 }
+
+[data-tongxin-web] .workspace-standard [data-staff-page] .website-breadcrumb :is(li, a) {
+  line-height: 1.5;
+}
+.staff-task-content { min-width: 0; scroll-margin-top: 5rem; }
+.staff-task-content:focus-visible { outline: 2px solid #106149; outline-offset: 3px; }
+@media (max-width: 860px) {
+  .workspace-standard [data-staff-page]:not([data-staff-page="workbench"]) [class*="_staffLayout__"] { gap: 12px; }
+}
+@media (max-width: 610px) {
+  [data-staff-page="homework"] .site-page-breadcrumb,
+  [data-staff-page="growth-trail"] .site-page-breadcrumb { display: none; }
+}

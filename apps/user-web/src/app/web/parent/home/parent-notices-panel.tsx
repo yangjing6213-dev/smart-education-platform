@@ -1,5 +1,6 @@
 "use client";
 
+import { noticeSourceLabel } from "@student-care/contracts";
 import { OperationMessages } from "../../operation-messages";
 import { TongxinIcon } from "../../tongxin-icon";
 import { useEffect, useRef, useState } from "react";
@@ -24,44 +25,50 @@ const receiptLabels = {
 
 export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boolean }) {
   const sectionId = inInbox ? "inbox-parent-notices" : "parent-notices";
-  const clientRef = useRef<{ client: ParentNoticesInviteClient; busy: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-
-  useEffect(() => {
-    const client = new ParentNoticesInviteClient({ baseUrl: window.location.origin });
-    const current = { client, busy: true };
-    clientRef.current = current;
-    void client.connect().then(() => {
-      if (clientRef.current !== current) return;
-      current.busy = false;
-      setSnapshot(client.snapshot);
-    });
-    return () => {
-      client.disconnect();
-      if (clientRef.current === current) clientRef.current = null;
-    };
-  }, []);
-
-  const perform = async (action: (client: ParentNoticesInviteClient) => Promise<void>) => {
+  type Panel = { client: ParentNoticesInviteClient; busy: boolean; pending: boolean };
+  const clientRef = useRef<Panel | null>(null);
+  const perform = async (action: (client: ParentNoticesInviteClient) => Promise<void>, broadcast = true) => {
     const current = clientRef.current;
     if (!current || current.busy) return;
     current.busy = true;
     setSnapshot({ ...initialSnapshot, status: "BUSY", message: "正在更新通知…" });
     try {
       await action(current.client);
-      if (clientRef.current === current) setSnapshot(current.client.snapshot);
+      if (clientRef.current !== current) return;
+      setSnapshot(current.client.snapshot);
+      if (broadcast && current.client.snapshot.status === "READY")
+        window.dispatchEvent(new CustomEvent("parent-notices-changed", { detail: sectionId }));
     } catch {
       if (clientRef.current !== current) return;
-      current.client.disconnect();
-      setSnapshot({
-        ...initialSnapshot,
-        status: "ERROR",
-        message: "通知服务暂不可用，请重新连接。",
-      });
+      setSnapshot({ ...initialSnapshot, status: "ERROR", message: "通知服务暂不可用，请重新连接。" });
     } finally {
-      if (clientRef.current === current) current.busy = false;
+      current.busy = false;
+      if (clientRef.current === current && current.pending) {
+        current.pending = false;
+        void perform(client => client.refresh(), false);
+      }
     }
   };
+
+  useEffect(() => {
+    const client = new ParentNoticesInviteClient({ baseUrl: window.location.origin });
+    const current: Panel = { client, busy: false, pending: false };
+    clientRef.current = current;
+    // Only signal invalidation. Each panel must verify the current family and campus itself.
+    function reload(event: Event) {
+      if (!(event instanceof CustomEvent) || event.detail === sectionId) return;
+      if (current.busy) current.pending = true;
+      else void perform(c => c.refresh(), false);
+    }
+    window.addEventListener("parent-notices-changed", reload);
+    void perform(c => c.connect(), false);
+    return () => {
+      window.removeEventListener("parent-notices-changed", reload);
+      client.disconnect();
+      if (clientRef.current === current) clientRef.current = null;
+    };
+  }, [sectionId]);
 
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
   const unavailable = snapshot.status === "ERROR" || snapshot.status === "DENIED";
@@ -129,7 +136,7 @@ export function ParentNoticesPanel({ inInbox = false }: { readonly inInbox?: boo
                 <span className={styles.receipt}>{receiptLabels[notice.receiptStatus]}</span>
               </div>
               <p className={styles.recordMeta}>
-                {notice.target === "CLASS" ? "班级通知" : "机构通知"}
+                {noticeSourceLabel(notice)}
               </p>
               <p className={styles.body}>{notice.body}</p>
               {notice.receiptStatus === "UNREAD" ? (

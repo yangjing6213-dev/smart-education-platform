@@ -107,6 +107,7 @@ function renderModule(file, dependencies, build, query = {}) {
           return { View: "View", Text: "Text", Button: "Button", Image: "Image", Input: "Input" };
         if (n.endsWith(".css")) return {};
         if (n.endsWith("/public-entry")) return entryModule;
+        if (n === "../community/client" && !dependencies[n]) return { loadPublicCommunity: async () => ({ teachers: [] }) };
         if (n.endsWith("/access")) return accessModule;
         if (n.startsWith(".") && dependencies[n]) return dependencies[n];
         throw Error("Unexpected import " + n);
@@ -432,4 +433,34 @@ test("首页重验仅恢复本次同机构的校区选择，隐藏不渲染，�
     await page.show();
     assert.equal(home().homeCampus, "");
   }
+});
+
+test("S04 其他机构的教师团队入口只跟随本次已公开的教师资料", async () => {
+  const runtime = {
+    hasOriginalBrand: ref => ref === cardA.publicRef,
+    publicBrandImage: () => "",
+    publicEntry: new entryModule.PublicEntry(async () => ({ ...cardB, brand: {}, available: true })),
+  };
+  let load = async () => ({ teachers: [] });
+  const page = renderModule("organization/public-boundary.tsx", {
+    "../auth/runtime-session": runtime,
+    "../community/client": { loadPublicCommunity: () => load() },
+  }, exports => exports.withPublicOrganization(() => null, "home"), { slug: cardB.slug });
+  await page.show();
+  assert.ok(page.button("机构活动"));
+  assert.equal(page.button("教师团队"), undefined);
+  load = async () => ({ teachers: [{ name: "模拟公开老师" }] });
+  await page.show();
+  page.button("教师团队").props.onClick();
+  assert.equal(page.routes.at(-1), "PUSH /pages/visitor/teachers/index?slug=" + cardB.slug);
+  let deliver;
+  load = () => new Promise(resolve => { deliver = resolve; });
+  await page.show();
+  page.hide();
+  load = async () => { throw Error("模拟服务中断"); };
+  await page.show();
+  deliver({ teachers: [{ name: "旧响应" }] });
+  await page.settle();
+  assert.equal(page.button("教师团队"), undefined);
+  assert.ok(page.button("登录账号"));
 });

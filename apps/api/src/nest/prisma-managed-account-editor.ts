@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { parseManagedAccountEditInput, type ManagedAccountEditDetail } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import type { PrivateDirectory } from "../modules/directory/private-directory.js";
+import { activeDirectoryClasses } from "../modules/directory/prisma-campus-directory.js";
 import type { AccountUpdateFailure, ManagedAccountAccessScope, ManagedAccountDetailResult, ManagedAccountEditCommand, ManagedAccountEditResult } from "./api-tokens.js";
 type Tx = Prisma.TransactionClient;
 class EditFailure extends Error {
@@ -29,9 +30,8 @@ async function load(tx: Tx, scope: ManagedAccountAccessScope, targetActorId: str
   const campuses = await tx.campus.findMany({ where: { tenantId: scope.tenant_id, status: "ACTIVE", id: { in: role === "GUARDIAN" ? [campusId] : allowed } }, orderBy: { createdAt: "asc" } });
   const choices: ManagedAccountEditDetail["campus_choices"] = [];
   for (const campus of campuses) {
-    const registered = await tx.$queryRaw<{ class_ref: string; display_name: string | null }[]>`SELECT class_ref,display_name FROM campus_classes WHERE tenant_id=${scope.tenant_id}::uuid AND campus_id=${campus.id}::uuid AND status='ACTIVE' ORDER BY class_ref LIMIT 1001`;
-    const legacy = await tx.student.findMany({ where: { tenantId: scope.tenant_id, campusId: campus.id, status: "ACTIVE" }, select: { classRef: true }, distinct: ["classRef"], take: 1001 });
-    const refs = [...new Set([...registered.map(c => c.class_ref), ...legacy.map(c => c.classRef)])].sort();
+    const registered = await activeDirectoryClasses(tx, scope.tenant_id, campus.id, 1001);
+    const refs = registered.map(c => c.class_ref).sort();
     if (refs.length > 1000) reject("ACCOUNT_SCOPE_CONFLICT");
     choices.push({ id: campus.id, name: campus.name, class_refs: refs, class_labels:Object.fromEntries(registered.map(c=>[c.class_ref,c.display_name??c.class_ref])) });
   }

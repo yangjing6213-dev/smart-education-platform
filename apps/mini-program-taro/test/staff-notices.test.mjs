@@ -45,3 +45,8 @@ test("只起草当前班级固定活动模板，提交仅带版本，越权、�
   await assert.rejects(submitDraft(async () => ({...pending,version:1}), classes, draft));
   await assert.rejects(submitDraft(async () => ({...sample,status:"SUBMITTED",version:2,classRef:"模拟乙班"}), classes, draft));
 });
+test("通知重试沿用原始编号，禁止用另一个草稿回执代替", async () => {
+  const post = async (_, data) => { assert.equal(data.draftId, sample.id); return sample; };
+  assert.equal((await createDraft(post, classes, classes[0], sample.id)).id, sample.id);
+  await assert.rejects(createDraft(async () => sample, classes, classes[0], "00000000-0000-4000-8000-000000000099"));
+});

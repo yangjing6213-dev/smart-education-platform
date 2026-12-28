@@ -1,7 +1,8 @@
+import { parseParentFeePage, type ParentFeePage } from "../../../../packages/contracts/src/fee-collections.ts";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const PERIOD = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const STUDENT_ALIAS = /^student-[0-9a-f]{8}$/u;
+const STUDENT_ALIAS = /^student-(?:[0-9a-f]{8}|[0-9a-f]{24})$/u;
 const PRIVATE_IDENTIFIER =
   /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/iu;
 const DOCUMENT_TYPES = new Set(["FEE_ITEM", "BILL", "RECEIPT", "AGREEMENT"]);
@@ -30,7 +31,10 @@ export type ParentFeeDocument = {
   readonly summary: string;
 };
 
+type FeeLine = { label: string; amount: string };
 export type ParentFeesProjection = {
+  readonly paging?: ParentFeePage;
+  readonly lines?: FeeLine[];
   readonly documents: readonly ParentFeeDocument[];
   readonly reconciliation: {
     readonly chargeMinor: number;
@@ -42,6 +46,8 @@ export type ParentFeesProjection = {
 };
 
 export type ParentFeesPageModel = {
+  readonly paging?: ParentFeePage;
+  readonly lines?: FeeLine[];
   readonly empty: boolean;
   readonly balanceText: string;
   readonly documents: readonly {
@@ -203,7 +209,7 @@ function parseDocuments(value: unknown): ParentFeeDocument[] {
   return documents;
 }
 
-function parseLedger(value: unknown): ParentFeesProjection["reconciliation"] {
+function parseLedger(value: unknown, lines?: FeeLine[]): ParentFeesProjection["reconciliation"] {
   if (
     !exactKeys(value, ["scope", "synthetic", "entries", "reconciliation"]) ||
     value.scope !== "parent" ||
@@ -251,6 +257,8 @@ function parseLedger(value: unknown): ParentFeesProjection["reconciliation"] {
     const nextTotal = entryTotals[entry.type as keyof typeof entryTotals] + entry.amountMinor;
     if (!Number.isSafeInteger(nextTotal)) throw invalidFees();
     entryTotals[entry.type as keyof typeof entryTotals] = nextTotal;
+    const type = entry.type === "CHARGE" ? "收费" : entry.type === "PAYMENT" ? "入账" : "退款";
+    lines?.push({ label: `${entry.occurredOn} · ${entry.studentLabel} · ${type}`, amount: formatMinor(entry.amountMinor) });
   }
 
   const totals = value.reconciliation;
@@ -293,14 +301,24 @@ function parseLedger(value: unknown): ParentFeesProjection["reconciliation"] {
 }
 
 export async function loadParentFees(
-  read: (path: string) => Promise<unknown>,
+  read: (path: string) => Promise<unknown>, docs = 1, rows = 1,
 ): Promise<ParentFeesProjection> {
-  const response = await read("/parent/fees");
-  if (!exactKeys(response, ["bindingApplications", "documents", "ledger"])) throw invalidFees();
+  const response = await read(docs === 1 && rows === 1 ? "/parent/fees" : `/parent/fees?view=${docs}.${rows}`);
+  const paged = isRecord(response) && Object.prototype.hasOwnProperty.call(response, "paging");
+  if (!exactKeys(response, ["bindingApplications", "documents", "ledger", ...(paged ? ["paging"] : [])])) throw invalidFees();
   parseBindings(response.bindingApplications);
   const documents = parseDocuments(response.documents);
-  const reconciliation = parseLedger(response.ledger);
-  return { documents, reconciliation };
+  if (paged) {
+    const paging = parseParentFeePage(response.paging, response.documents, response.ledger);
+    if (!paging || !isRecord(response.ledger) || !Array.isArray(response.bindingApplications)) throw invalidFees();
+    const allowed = new Map(response.bindingApplications.filter(b => b.status === "APPROVED").map(b => [b.studentAlias, b.studentLabel]));
+    if (![...(response.documents as Record<string, unknown>[]), ...(response.ledger.entries as Record<string, unknown>[])]
+      .every(row => isRecord(row) && allowed.get(row.studentAlias) === row.studentLabel)) throw invalidFees();
+    const lines: FeeLine[] = [];
+    parseLedger({ ...response.ledger, reconciliation: paging.subtotal }, lines);
+    return { documents, reconciliation: paging.total, paging, lines };
+  }
+  return { documents, reconciliation: parseLedger(response.ledger) };
 }
 
 function formatMinor(minor: number): string {
@@ -329,12 +347,14 @@ export function buildParentFeesPageModel(projection: ParentFeesProjection): Pare
     title: document.title,
     studentLabel: document.studentLabel,
     period: document.period,
-    statusText: statusText(document.status),
+    statusText: projection.paging && document.status === "AVAILABLE" && document.validFrom > projection.paging.asOf
+      ? "尚未开始" : document.status === "PAID" ? "已结清" : statusText(document.status),
     amountText: formatAmount(document.amount),
-    validityText: `有效期至 ${document.validTo}`,
+    validityText: projection.paging ? `有效期 ${document.validFrom} 至 ${document.validTo}` : `有效期至 ${document.validTo}`,
     summary: document.summary,
   }));
   return {
+    ...(projection.paging ? { paging: projection.paging, lines: projection.lines ?? [] } : {}),
     empty: documents.length === 0,
     balanceText: formatMinor(projection.reconciliation.balanceDueMinor),
     documents,

@@ -161,13 +161,133 @@ test(
       `;
       assert.equal(Number(audit[0]?.count), 4);
       await assert.rejects(
-        prisma.$executeRaw`TRUNCATE fee_ledger_entries`,
+        prisma.$executeRaw`TRUNCATE fee_ledger_entries, fee_settlement_events`,
         /fee history is append-only/u,
       );
       await assert.rejects(
         prisma.$executeRaw`TRUNCATE fee_document_audit_events`,
         /fee history is append-only/u,
       );
+
+      const first = { documents: 1, rows: 1, name: "", classroom: "" };
+      const issue = {
+        request_id: randomUUID(), campus_id: campusId, student_ids: [studentId], class_refs: [],
+        document_type: "BILL", title: "模拟待核对", period: "2026-10", amount_minor: 500,
+        valid_from: "2026-10-24", valid_to: "2026-10-25", summary: "模拟数据", qr_image: null,
+      };
+      await service.issueFees(manager, issue);
+      const bill = (await service.adminFees(manager, first)).documents.find(item => item.title === issue.title)!;
+      const parentView = (day: number) => new PrismaFeesService(prisma, () => new Date(`2026-10-${day}T08:00:00Z`));
+      const totals = async (day: number) => (await parentView(day).parentFees(parent, first)).paging!;
+      assert.equal((await totals(23)).future, 500);
+      assert.equal((await totals(24)).payable, 500);
+      assert.equal((await totals(25)).payable, 500);
+      assert.equal((await totals(26)).overdue, 500);
+    const atTime = async (stamp: string) => (await new PrismaFeesService(prisma, () => new Date(stamp))
+      .parentFees(parent, first)).paging!;
+    const beforeMidnight = await atTime("2026-10-25T15:59:59.999Z");
+    assert.equal(beforeMidnight.refreshAfterMs, 1);
+    assert.equal(beforeMidnight.payable, 500);
+    const afterMidnight = await atTime("2026-10-25T16:00:00Z");
+    assert.equal(afterMidnight.refreshAfterMs, 86_400_000);
+    assert.equal(afterMidnight.overdue, 500);
+    assert.equal(afterMidnight.collections.length, 0);
+      for (const day of [23, 26]) await assert.rejects(parentView(day).confirmPayment(parent, bill.id, { expected_version: 1 }), /NOT_FOUND_SCOPED/u);
+      const settlement = { expected_version: 1, action: "SETTLE" };
+      await assert.rejects(service.registerPayment(manager, bill.id, settlement), /CONFLICT_STATE/u);
+      await Promise.all([1, 2].map(() => service.confirmPayment(parent, bill.id, { expected_version: 1 })));
+      assert.equal((await totals(24)).payable, 0);
+      assert.equal((await totals(24)).pending, 500);
+      await assert.rejects(service.registerPayment(parent, bill.id, settlement), /FORBIDDEN_SCOPE/u);
+      await assert.rejects(service.registerPayment({ ...manager, campusId: otherCampusId }, bill.id, settlement), /FORBIDDEN_SCOPE/u);
+      const receipts = await Promise.all([1, 2].map(() => service.registerPayment(manager, bill.id, settlement)));
+      assert.deepEqual(receipts[0], receipts[1]);
+      const paid = await service.parentFees(parent, first);
+      assert.equal(paid.ledger.reconciliation.balanceDueMinor, 0);
+      assert.equal(paid.ledger.entries.filter(e => e.type === "PAYMENT").length, 1);
+      assert.equal(paid.documents.find(d => d.id === bill.id)?.status, "PAID");
+      await assert.rejects(service.registerPayment(manager, bill.id, { expected_version: 2, action: "CORRECT", reason: " " }), /VALIDATION_FAILED/u);
+      const correction = { expected_version: 2, action: "CORRECT", reason: "模拟重复核对" };
+      await service.registerPayment(manager, bill.id, correction);
+      await service.registerPayment(manager, bill.id, correction);
+      await assert.rejects(service.registerPayment(manager, bill.id, settlement), /CONFLICT_STATE/u);
+      assert.equal((await service.parentFees(parent)).ledger.reconciliation.balanceDueMinor, 500);
+      await service.confirmPayment(parent, bill.id, { expected_version: 3 });
+      await parentView(26).registerPayment(manager, bill.id, { ...settlement, expected_version: 3 });
+      const history = (await service.adminFees(manager, first)).paging!.reports.find(item => item.id === bill.id)!.history;
+      assert.deepEqual(history.map(row => row.action), ["SETTLED", "CORRECTED", "SETTLED"]);
+      assert.equal(history[1]!.reason, correction.reason);
+      assert.ok(history[2]!.actor.includes(managerMembershipId.slice(0, 8)));
+      await assert.rejects(prisma.$executeRaw`DELETE FROM fee_settlement_events WHERE document_id=${bill.id}::uuid`, /append-only/u);
+      assert.equal((await service.parentFees(parent, first)).ledger.reconciliation.balanceDueMinor, 0);
+
+      await prisma.$executeRaw`INSERT INTO students (tenant_id,campus_id,id,class_ref,status,display_ref)
+        SELECT ${tenantId}::uuid,${campusId}::uuid,('aa110000-a001-4000-8000-' || lpad(n::text,12,'0'))::uuid,CASE WHEN n=198 THEN '模拟二班' ELSE '模拟一班' END,
+          'ACTIVE',CASE WHEN n>=197 THEN '模拟同名' ELSE '模拟学生' || n::text END FROM generate_series(1,199) n`;
+      const second = await service.adminFees(manager, { ...first, rows: 2 });
+      assert.equal(second.paging!.studentsTotal, 201);
+      assert.equal(second.students.length, 1);
+      const last = second.students[0]!;
+      assert.equal((await service.adminFees(manager, { ...first, classroom: second.paging!.classes[0]!.ref,
+        name: last.label.split(" · ")[0]! })).students.some(s => s.id === last.id), true);
+      const same = await service.adminFees(manager, { ...first, name: "模拟同名" });
+      assert.equal(new Set(same.students.map(s => s.label)).size, 3);
+      assert.equal((await service.adminFees(manager, { ...first, name: "模拟同名", classroom: "模拟一班" })).students.length, 2);
+      const lastBill = { ...issue, request_id: randomUUID(), student_ids: [last.id], title: "模拟末位" };
+      await assert.rejects(service.issueFees(manager, { ...lastBill, expected_count: 2 }), /CONFLICT_STATE/u);
+      assert.equal((await service.issueFees(manager, { ...lastBill, expected_count: 1 })).count, 1);
+      assert.equal((await service.adminFees(manager, first)).documents.find(s => s.title === lastBill.title)?.studentId, last.id);
+      if (last.id === studentId) {
+        const lastRow = (await service.adminFees(manager, first)).documents.find(s => s.title === lastBill.title)!;
+        await service.revokeFee(manager, lastRow.id, { expected_version: lastRow.version });
+      }
+      // Two effective rows after correction, the original revoked bill and the reversed payment stay out.
+      let written = 2, amount = 0;
+      for (const target of [199, 200, 201, 401]) {
+        await prisma.$executeRaw`INSERT INTO fee_ledger_entries
+          (tenant_id, campus_id, document_id, student_id, entry_type, amount_minor, currency, period, occurred_on, created_by_membership_id)
+          SELECT ${tenantId}::uuid,${campusId}::uuid,${bill.id}::uuid,${studentId}::uuid,
+          (CASE n%3 WHEN 0 THEN 'CHARGE' WHEN 1 THEN 'PAYMENT' ELSE 'REFUND' END)::fee_ledger_entry_type,
+          CASE n%3 WHEN 0 THEN 3 ELSE 1 END,'CNY','2026-10','2026-10-24',${managerMembershipId}::uuid
+          FROM generate_series(${written + 1}::int,${target}::int) n`;
+        for (let i = written + 1; i <= target; i++) amount += [3, -1, 1][i % 3]!;
+        written = target;
+        const collected = new Set<string>();
+        for (let rows = 1; rows <= Math.ceil(target / 200); rows++) {
+          const result = await service.parentFees(parent, { ...first, rows });
+          assert.equal(result.paging!.ledgerTotal, target);
+          assert.equal(result.ledger.reconciliation.balanceDueMinor, amount);
+          result.ledger.entries.forEach(entry => collected.add(entry.id));
+        }
+        assert.equal(collected.size, target);
+        assert.equal((await service.parentFees(parent)).ledger.reconciliation.balanceDueMinor, amount);
+        assert.equal((await service.parentFees({ ...parent, actorId: randomUUID() }, first)).paging!.ledgerTotal, 0);
+      }
+      // The documents and ledger may be for a student outside the first 50 relationships.
+      // Use equal UUID prefixes to make a truncated alias deterministically ambiguous.
+      await prisma.$executeRaw`WITH linked AS (
+        INSERT INTO binding_applications
+          (tenant_id,campus_id,id,applicant_user_id,onboarding_scope_ref,student_candidate_ref,status,version,reviewed_by_membership_id,reviewed_at,updated_at)
+        SELECT tenant_id,campus_id,gen_random_uuid(),${parentId}::uuid,gen_random_uuid(),id,'APPROVED',2,
+               ${managerMembershipId}::uuid,now(),now()
+        FROM students WHERE tenant_id=${tenantId}::uuid AND campus_id=${campusId}::uuid AND id::text LIKE 'aa110000-%'
+        RETURNING *
+      )
+      INSERT INTO guardian_relationships
+        (tenant_id,campus_id,id,binding_application_id,guardian_user_id,student_id,status,version,approved_by_membership_id,approved_at,updated_at)
+      SELECT tenant_id,campus_id,gen_random_uuid(),id,applicant_user_id,student_candidate_ref,'ACTIVE',1,
+             reviewed_by_membership_id,now(),now() FROM linked`;
+      await service.issueFees(manager, {
+        ...issue, request_id: randomUUID(), title: "模拟同名学生收费",
+        student_ids: same.students.map(student => student.id),
+      });
+      const many = await service.parentFees(parent, first);
+      const labels = new Map(many.bindingApplications.filter(row => row.status === "APPROVED")
+        .map(row => [row.studentAlias, row.studentLabel]));
+      for (const row of [...many.documents, ...many.ledger.entries]) assert.equal(labels.get(row.studentAlias), row.studentLabel);
+      const namesakes = many.documents.filter(row => row.title === "模拟同名学生收费");
+      assert.equal(namesakes.length, 3);
+      assert.equal(new Set(namesakes.map(row => row.studentAlias)).size, 3);
     } finally {
       await prisma.$disconnect();
     }

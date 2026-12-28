@@ -1,9 +1,8 @@
 import { Button, Image, Checkbox, CheckboxGroup, Picker, Text, View } from "@tarojs/components";
-import Taro, { useDidShow } from "@tarojs/taro";
+import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { navigateBackOrRedirect } from "../../../navigation";
 import {
   loadParentBindingApplications,
   loadParentBindingOptions,
@@ -40,36 +39,69 @@ export default function ParentBindingPage() {
   const [applications, setApplications] = useState<ParentBindingApplication[]>([]);
   const [relationships, setRelationships] = useState<ParentGuardianRelationship[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [receipt, setReceipt] = useState<ParentBindingReceipt | null>(null);
+  const [submitted, setReceipt] = useState<ParentBindingReceipt | null>(null);
+  const receiptOwner = useRef<object | null>(null);
+  const identity = () => inviteSession.preferenceScope?.() ?? inviteSession.snapshot;
+  const receipt = status !== "LOADING" && hasRoleAccess(inviteSession.snapshot, "PARENT") &&
+    identity() === receiptOwner.current ? submitted : null;
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(false);
-  const hasShown = useRef(false);
-  const initialLoadDone = useRef(false);
+  const generation = useRef(0);
   const operationInFlight = useRef(false);
+  const owner = useRef<typeof inviteSession.snapshot | null>(null);
+  const hidden = useRef(false);
+  const refreshOnReturn = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
     void loadOptions();
-    return () => {
-      mounted.current = false;
-      initialLoadDone.current = false;
-    };
+    return () => { mounted.current = false; generation.current++; };
   }, []);
 
+  useDidHide(() => {
+    hidden.current = true;
+    generation.current++;
+    refreshOnReturn.current = true;
+    owner.current = null;
+    setOptions([]);
+    setApplications([]);
+    setRelationships([]);
+    setSelectedId("");
+    setConsent(false);
+    setStatus("LOADING");
+  });
   useDidShow(() => {
-    if (hasShown.current && initialLoadDone.current) void loadOptions();
-    hasShown.current = true;
+    hidden.current = false;
+    if (refreshOnReturn.current) void loadOptions();
   });
 
+  function sameVisit(epoch: number) {
+    return mounted.current && !hidden.current && generation.current === epoch;
+  }
+  function finish(changed = false) {
+    operationInFlight.current = false;
+    if (!mounted.current) return;
+    setBusy(false);
+    if (!hidden.current && (changed || refreshOnReturn.current)) void loadOptions();
+  }
+  function actionGuard() {
+    const epoch = generation.current;
+    const session = owner.current;
+    return () => sameVisit(epoch) && !!session && inviteSession.snapshot === session && hasRoleAccess(session, "PARENT");
+  }
+
   async function loadOptions() {
-    if (operationInFlight.current) return;
+    if (operationInFlight.current || hidden.current) return;
+    const epoch = ++generation.current;
+    refreshOnReturn.current = false;
+    owner.current = null;
     operationInFlight.current = true;
     setBusy(true);
     setStatus("LOADING");
     try {
       const session = await inviteSession.restore();
-      if (!mounted.current) return;
+      if (!sameVisit(epoch)) return;
       if (!hasRoleAccess(session, "PARENT")) {
         void Taro.redirectTo({ url: "/pages/auth/login/index" });
         return;
@@ -80,7 +112,9 @@ export default function ParentBindingPage() {
         loadParentBindingApplications(get),
         loadParentGuardianRelationships(get, true),
       ]);
-      if (!mounted.current) return;
+      if (!sameVisit(epoch)) return;
+      if (session !== inviteSession.snapshot) throw new Error("账号已变化，请重新进入。");
+      owner.current = session;
       const active = new Set<string>();
       for (const link of existingRelationships) {
         const source = existing.find((item) => item.id === link.sourceApplicationId);
@@ -110,7 +144,7 @@ export default function ParentBindingPage() {
       );
       setStatus("READY");
     } catch (error) {
-      if (!mounted.current) return;
+      if (!sameVisit(epoch)) return;
       setOptions([]);
       setApplications([]);
       setRelationships([]);
@@ -119,11 +153,7 @@ export default function ParentBindingPage() {
       setMessage(errorMessage(error));
       setStatus("ERROR");
     } finally {
-      operationInFlight.current = false;
-      if (mounted.current) {
-        initialLoadDone.current = true;
-        setBusy(false);
-      }
+      finish();
     }
   }
 
@@ -133,6 +163,8 @@ export default function ParentBindingPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const canApply = actionGuard();
+    if (!canApply()) return void loadOptions();
     operationInFlight.current = true;
     setBusy(true);
     try {
@@ -141,7 +173,8 @@ export default function ParentBindingPage() {
         selectedId,
         consent,
       );
-      if (!mounted.current) return;
+      if (!canApply()) return;
+      receiptOwner.current = identity();
       setReceipt(next);
       setApplications((current) => [
         ...current,
@@ -156,35 +189,36 @@ export default function ParentBindingPage() {
       ]);
       setMessage("申请已提交，等待机构审核。审核完成后可在家长首页查看结果。");
     } catch (error) {
-      if (!mounted.current) return;
+      if (!canApply()) return;
       setMessage(errorMessage(error));
     } finally {
-      operationInFlight.current = false;
-      if (mounted.current) setBusy(false);
+      finish(!canApply());
     }
   }
 
   async function withdraw(application: ParentBindingApplication) {
     if (busy || operationInFlight.current || application.status !== "PENDING") return;
+    const canApply = actionGuard();
+    if (!canApply()) return void loadOptions();
     operationInFlight.current = true;
     setBusy(true);
     try {
       const choice = await Taro.showModal({ title: "撤回绑定申请", content: "撤回后可重新发起申请。" });
-      if (!choice.confirm || !mounted.current) return;
+      if (!choice.confirm || !canApply()) return;
       await inviteSession.postAuthenticated("/guardian-binding/applications/" + application.id + "/withdraw", { version: application.version });
+      if (!canApply()) return;
       const rows = await loadParentBindingApplications(path => inviteSession.getAuthenticated(path));
       if (!rows.some(row => row.id === application.id && row.status === "WITHDRAWN" && row.version === application.version + 1))
-        throw new Error("暂时无法确认撤回状态，请刷新。");
-      if (mounted.current) {
+        throw new Error("暂时无法确认撤回状态，请重新进入页面核对。");
+      if (canApply()) {
         setApplications(rows);
         setReceipt(null);
         setMessage("绑定申请已撤回。");
       }
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      if (canApply()) setMessage(errorMessage(error));
     } finally {
-      operationInFlight.current = false;
-      if (mounted.current) setBusy(false);
+      finish(!canApply());
     }
   }
 
@@ -194,6 +228,8 @@ export default function ParentBindingPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const canApply = actionGuard();
+    if (!canApply()) return void loadOptions();
     operationInFlight.current = true;
     setBusy(true);
     try {
@@ -206,7 +242,7 @@ export default function ParentBindingPage() {
         confirmColor: "#82B435",
         cancelText: "再想一想",
       });
-      if (!confirmation.confirm || !mounted.current) return;
+      if (!confirmation.confirm || !canApply()) return;
       const updated = await releaseParentGuardianRelationship(
         (path) => inviteSession.getAuthenticated(path),
         (path, body) => inviteSession.postAuthenticated(path, body),
@@ -214,26 +250,20 @@ export default function ParentBindingPage() {
         relationship.version,
         true,
       );
-      if (!mounted.current) return;
+      if (!canApply()) return;
       setRelationships((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
       setMessage("监护关系已解除，并已核对最新状态。");
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      if (canApply()) setMessage(errorMessage(error));
     } finally {
-      operationInFlight.current = false;
-      if (mounted.current) setBusy(false);
+      finish(!canApply());
     }
   }
 
   function returnToParent() {
-    navigateBackOrRedirect(
-      Taro.getCurrentPages().length,
-      "/pages/parent/home/index",
-      () => void Taro.navigateBack(),
-      (url) => void Taro.redirectTo({ url }),
-    );
+    void Taro.reLaunch({ url: "/pages/parent/home/index" });
   }
 
   const selectedLabel = options.find((option) => option.id === selectedId)?.label ?? "请选择学生";
@@ -268,7 +298,7 @@ export default function ParentBindingPage() {
 
   return (
     <View className="parent-binding-page">
-      <Button className="binding-back-button" onClick={returnToParent}>
+      <Button className="parent-return" onClick={returnToParent}>
         返回首页
       </Button>
       <View className="binding-brand">
@@ -285,13 +315,6 @@ export default function ParentBindingPage() {
 
       <View className="binding-card binding-relationships">
         <Text className="binding-section-title">监护关系</Text>
-        <Button
-          className="binding-secondary-button mini-refresh-button"
-          disabled={busy}
-          onClick={() => void loadOptions()}
-        >
-          刷新状态
-        </Button>
         {status === "LOADING" ? (
           <Text className="binding-message">正在读取已审核的关系…</Text>
         ) : null}

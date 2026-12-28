@@ -1,4 +1,4 @@
-import { FEE_COLLECTION_UUID, parseAdminFeeCollections } from "../../../../../../packages/contracts/src/fee-collections.ts";
+import { FEE_COLLECTION_UUID, parseAdminFeeCollections, parseAdminFeePage, parseFeeRegistration, type AdminFeePage, type FeeView, type FeeRegistration } from "../../../../../../packages/contracts/src/fee-collections.ts";
 
 export type FeeStudent = { readonly id: string; readonly label: string };
 export type FeeDocument = {
@@ -17,6 +17,7 @@ export type FeeDocument = {
   readonly synthetic: true;
 };
 export type FeeAdminSnapshot = {
+  readonly paging?: AdminFeePage;
   readonly students: readonly FeeStudent[];
   readonly documents: readonly FeeDocument[];
 };
@@ -31,13 +32,13 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function safeLabel(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0 && value.length <= 80;
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 180;
 }
 
 function parseSnapshot(value: unknown): FeeAdminSnapshot {
   if (
     !record(value) ||
-    Object.keys(value).sort().join(",") !== "documents,students,synthetic" ||
+    Object.keys(value).sort().join(",") !== (Object.hasOwn(value, "paging") ? "documents,paging,students,synthetic" : "documents,students,synthetic") ||
     value.synthetic !== true ||
     !Array.isArray(value.students) ||
     !Array.isArray(value.documents) ||
@@ -87,7 +88,9 @@ function parseSnapshot(value: unknown): FeeAdminSnapshot {
       throw new Error("费用记录格式不正确。");
     return item as FeeDocument;
   });
-  return { students, documents };
+  const paging = parseAdminFeePage(value.paging, students, documents);
+  if (Object.hasOwn(value, "paging") && !paging) throw new Error("费用分页信息不完整。");
+  return { students, documents, ...(paging ? { paging } : {}) };
 }
 
 export class FeeAccessError extends Error {
@@ -101,8 +104,20 @@ export type FeeCollectionOptions = NonNullable<ReturnType<typeof parseAdminFeeCo
 export class FeesAdminClient {
   constructor(private readonly fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {}
 
-  async list(): Promise<FeeAdminSnapshot> {
-    return parseSnapshot(await this.request("/api/admin/fees"));
+  async list(view: FeeView = { documents: 1, rows: 1, name: "", classroom: "" }): Promise<FeeAdminSnapshot> {
+    return parseSnapshot(await this.request("/api/admin/fees", { headers: {
+      "x-fees-view": `${view.documents}.${view.rows}`,
+      ...(view.name ? { "x-fees-name": encodeURIComponent(view.name) } : {}),
+      ...(view.classroom ? { "x-fees-class": encodeURIComponent(view.classroom) } : {}),
+    } }));
+  }
+
+  async register(id: string, value: FeeRegistration): Promise<void> {
+    if (!UUID.test(id) || !parseFeeRegistration(value)) throw new Error("请核对账单和更正原因。");
+    const result = await this.request(`/api/admin/fees/${id}/settlement`, { method: "POST", body: JSON.stringify(value) });
+    if (!record(result) || result.id !== id || result.version !== value.expected_version + 1 ||
+      result.status !== (value.action === "SETTLE" ? "PAID" : "AVAILABLE"))
+      throw new Error("未能确认登记结果，请先查看最新记录。");
   }
 
   async create(value: {

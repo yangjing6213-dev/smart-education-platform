@@ -1,4 +1,5 @@
 import { isPublishedFileName, isPublishedFileNames } from "../../../../../../packages/contracts/src/campus-files.ts";
+import { monthlyWriter, validMonthlyTarget } from "../../../../../../packages/contracts/src/monthly-feedback.ts";
 import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
 import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
@@ -370,11 +371,9 @@ function validMonthlyBody(path: readonly string[], value: unknown): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
   if (path.length === 4) return keys.length === 1 && positiveVersion(value.version);
-  return (
-    keys.length === 2 &&
+  return (keys.length === 2 || (path.length === 2 && keys.length === 4 && validMonthlyTarget(value))) &&
     validSupplements(value.supplements) &&
-    (path.length === 2 ? validMonth(value.month) : positiveVersion(value.version))
-  );
+    (path.length === 2 ? validMonth(value.month) : positiveVersion(value.version));
 }
 
 function monthlyRecord(value: unknown) {
@@ -432,7 +431,9 @@ function monthlyPayload(value: unknown, listing: boolean) {
     new Set(records.map((record) => record?.id)).size !== records.length
   )
     return undefined;
-  return { records, canCreate: value.canCreate };
+  const writer = monthlyWriter(value.writer);
+  if ("writer" in value && !writer) return undefined;
+  return { records, canCreate: value.canCreate, ...(writer ? { writer } : {}) };
 }
 
 function validChildMonthlyBody(path: readonly string[], value: unknown): boolean {
@@ -842,6 +843,13 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   const receipts = target.pathname === "/parent/learning" && method === "GET" &&
     request.headers.get("x-contact-receipts") === "1";
   if (receipts) headers.set("x-contact-receipts", "1");
+  if (method === "GET" && target.pathname === "/parent/notices" && request.headers.get("x-notice-details") === "1")
+    headers.set("x-notice-details", "1");
+  if (method === "GET" && target.pathname === "/parent/fees" && request.headers.has("x-fees-view")) {
+    const page = request.headers.get("x-fees-view")!;
+    if (!/^[1-9]\d{0,5}\.[1-9]\d{0,5}$/u.test(page)) return json({ error: { code: "VALIDATION_FAILED" } }, 400);
+    headers.set("x-fees-view", page);
+  }
   const pickupContract = request.headers.get("x-pickup-contract");
   if (
     (method === "GET" && target.pathname === "/parent/pickup" &&

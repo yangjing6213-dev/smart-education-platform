@@ -675,6 +675,50 @@ test(
         /staff daily report audit events are append-only/u,
       );
 
+      // One report for both classes. Only a reviewer covering both may approve it.
+      const sharedDate = "2026-10-21";
+      const beforeExpansion = await requestJson(api.baseUrl, "/staff/daily-reports", "writer", "POST", {
+        date: "2026-10-22", values,
+      });
+      assert.equal(beforeExpansion.status, 201);
+      const earlierId = (beforeExpansion.body.data as { id: string }).id;
+      const second = { tenantId, campusId, classRef: "class-synthetic-b" };
+      await prisma.membershipClass.create({ data: { ...second, membershipId: writerMembershipId } });
+      const earlierPath = `/staff/daily-reports/${earlierId}`;
+      assert.equal((await requestJson(api.baseUrl, earlierPath + "/submit", "writer", "POST", { version: 1 })).status, 409);
+      assert.equal((await requestJson(api.baseUrl, earlierPath, "writer", "PATCH", { version: 1, values })).status, 200);
+      const refreshed = await prisma.staffDailyReport.findFirstOrThrow({ where: { tenantId, campusId, id: earlierId } });
+      assert.deepEqual(refreshed.coveredClassRefs, ["class-synthetic-a", second.classRef]);
+      await prisma.workTask.create({
+        data: { ...sourceTask, ...second, id: randomUUID(), targetRef: second.classRef, dueDate: new Date(sharedDate) },
+      });
+      const multi = await requestJson(api.baseUrl, "/staff/daily-reports", "writer", "POST", { date: sharedDate, values });
+      assert.equal(multi.status, 201);
+      const multiId = (multi.body.data as { id: string }).id;
+      const snapshot = await prisma.staffDailyReport.findFirstOrThrow({
+        where: { tenantId, campusId, id: multiId }, include: { workTaskSources: true },
+      });
+      assert.deepEqual(snapshot.coveredClassRefs, ["class-synthetic-a", second.classRef]);
+      assert.equal(snapshot.workTaskSources.length, 1);
+      assert.equal((await requestJson(api.baseUrl, "/staff/daily-reports", "writer", "POST", { date: sharedDate, values })).status, 409);
+      assert.equal((await requestJson(api.baseUrl, `/staff/daily-reports/${multiId}/submit`, "writer", "POST", { version: 1 })).status, 200);
+      assert.equal(recordsOf((await queue()).body).some((r) => r.id === multiId), false);
+      const reviewMulti = () => requestJson(api!.baseUrl, `/admin/daily-reports/${multiId}/review`, "reviewer", "POST", {
+        version: 2, action: "CONFIRM",
+      });
+      assert.equal((await reviewMulti()).status, 404);
+      await prisma.membershipClass.create({ data: { ...second, membershipId: reviewerMembershipId } });
+      assert.equal((await reviewMulti()).status, 200);
+      const { loadFreshMonthlySources } = await import("../src/modules/monthly-feedback/monthly-source-freshness.js");
+      const monthlyFor = (classRef: string) => loadFreshMonthlySources(prisma, { tenantId, campusId, classRef, month: "2026-10" });
+      for (const ref of snapshot.coveredClassRefs) {
+        assert.equal((await monthlyFor(ref)).daily.filter((r) => r.id === multiId).length, 1);
+      }
+      await prisma.membershipClass.deleteMany({ where: { ...second, membershipId: writerMembershipId } });
+      assert.equal(recordsOf((await requestJson(api.baseUrl, "/staff/daily-reports", "writer")).body).some((r) => r.id === multiId), false);
+      await prisma.workTask.updateMany({ where: { ...second, dueDate: new Date(sharedDate) }, data: { version: { increment: 1 } } });
+      assert.equal((await monthlyFor("class-synthetic-a")).daily.some((r) => r.id === multiId), false);
+
       await api.close();
       api = undefined;
       await prisma.$disconnect();

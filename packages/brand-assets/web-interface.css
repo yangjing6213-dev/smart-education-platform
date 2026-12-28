@@ -555,3 +555,36 @@ body[data-tongxin-web]:not(:has(.site-footer, .admin-layout, #welcome-title)) {
 }
 .tx-recovery h1 { font-size: 24px; }
 .tx-recovery button { min-height: 48px; padding: 10px 24px; background: var(--tx-action); color: white; border: 0; cursor: pointer; }
+
+/* Member pages reserve space for messages, including on a narrow or zoomed screen. */
+.site-header-inner:has(> [data-member-inbox]) { flex-wrap: wrap; }
+.site-header-inner > [data-member-inbox] { margin-inline-start: auto; }
+[data-member-inbox] .website-inbox-trigger {
+  position: static;
+  min-block-size: 44px;
+  box-shadow: none;
+}
+.site-header-inner > [data-member-inbox] + .menu-toggle { margin-inline-start: 0; }
+@media (max-width: 540px) {
+  .site-header-inner:has(> [data-member-inbox]) .brand-logo { inline-size: min(32vw, 126px); }
+  .site-header-inner:has(> [data-member-inbox]) .menu-toggle { min-inline-size: 44px; padding-inline: 4px; }
+}
+
+.directory-person[data-editing] { grid-column: 1 / -1; overflow: visible; }
+.directory-person summary { scroll-margin-top: 5rem; }
+.directory-edit-context {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  color: #184637;
+  background: #edf6ef;
+  border-bottom: 1px solid #b5d1bf;
+}
+.directory-edit-context strong { overflow-wrap: anywhere; }
+.directory-person[data-editing] :is(input,select,button) { scroll-margin-top: 8rem; }

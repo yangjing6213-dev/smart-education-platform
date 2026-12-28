@@ -11,6 +11,15 @@ test("shared web actions preserve intent, keyboard focus and narrow layouts", as
   try {
     for (const app of ["apps/user-web/src/styles/user-web.css", "apps/admin-web/src/app/admin-shell.css"]) {
       const page = await browser.newPage({ offline: true, reducedMotion: "reduce" });
+      // Some Windows hosts take longer to start the renderer than the click budget.
+      // Check readiness on about:blank, before loading the fixture or its styles.
+      await page.evaluate(() => new Promise((resolve, reject) => {
+        const timeout = globalThis.setTimeout(() => reject(new Error("Blank page did not paint")), 16000);
+        globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => {
+          globalThis.clearTimeout(timeout);
+          resolve();
+        }));
+      }));
       await page.setContent('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><body data-tongxin-web>' +
         '<a href="#profile" class="button banner-home-button">走进同芯</a>' +
         '<div class="workspace-standard"><div class="workspace-actions">' +

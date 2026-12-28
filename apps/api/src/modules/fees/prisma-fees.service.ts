@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { FEE_COLLECTION_LIMIT, FEE_QR_IMAGE_BYTES, parseFeeCode } from "@student-care/contracts";
+import { FEE_COLLECTION_LIMIT, FEE_QR_IMAGE_BYTES, parseFeeCode, parseFeeRegistration, type FeeView } from "@student-care/contracts";
+import { parentDocuments, parentSummary, adminReports, effectiveEntries, pageNumber, pageWindow, checkedTotals } from "./fee-view.js";
 import { inspectCampusMedia, type PrivateCampusMedia } from "../campus-content/private-media.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import type { FeesContext, FeesOperations } from "../../nest/api-tokens.js";
@@ -21,7 +22,6 @@ type RawDocument = {
   documentType: string;
   title: string;
   studentId: string;
-  studentAlias: string;
   studentLabel: string;
   status: string;
   amountMinor: bigint | number | string | null;
@@ -40,7 +40,7 @@ type RawLedger = {
   occurredOn: Date | string;
   documentId: string;
   documentVersion: number;
-  studentAlias: string;
+  studentId: string;
   studentLabel: string;
 };
 
@@ -94,9 +94,6 @@ function safeMinor(value: bigint | number | string | null): number | null {
   return amount;
 }
 
-function aliasFor(studentId: string): string {
-  return `student-${studentId.slice(0, 8).toLowerCase()}`;
-}
 
 function assertContext(context: FeesContext, capability: "binding:read" | "fees:manage") {
   if (
@@ -179,6 +176,8 @@ function collectibleFees(context: FeesContext, today: string) {
       AND s.status='ACTIVE' AND g.status='ACTIVE' AND a.status='APPROVED'
       AND d.status='AVAILABLE' AND d.amount_minor>0 AND d.document_type IN ('FEE_ITEM','BILL')
       AND d.valid_from<=${today}::date AND d.valid_to>=${today}::date
+      AND (SELECT sum(CASE WHEN l.entry_type='PAYMENT' THEN -l.amount_minor ELSE l.amount_minor END)
+        ${effectiveEntries})=d.amount_minor
   `;
 }
 
@@ -189,22 +188,84 @@ export class PrismaFeesService implements FeesOperations {
     private readonly collectionMedia?: PrivateCampusMedia,
   ) {}
 
-  private today(): string {
-    return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(this.now());
+  private today(at = this.now()): string {
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   }
 
-  public async parentFees(context: FeesContext) {
+  public async parentFees(context: FeesContext, view?: FeeView) {
     assertContext(context, "binding:read");
-    const today = this.today();
+    const now = this.now();
+    const today = this.today(now);
+    // An open code must expire on the server's Beijing day boundary, regardless of the device clock.
+    const refreshAfterMs = Date.parse(today + "T00:00:00+08:00") + 86_400_000 - now.getTime();
     return this.prisma.$transaction(
       async (tx) => {
-        const bindings = await tx.$queryRaw<
-          { id: string; relationship: string; studentAlias: string; studentLabel: string | null; status: string }[]
-        >`
+        // Keep the legacy response format. The paged clients use a scoped opaque key instead of a UUID prefix.
+        const studentAlias = (id: string) => "student-" + createHash("sha256")
+          .update([context.tenantId, context.campusId, context.actorId, id].join(":"))
+          .digest("hex").slice(0, view ? 24 : 8);
+        const scope = parentDocuments(context);
+        const { total, ...breakdown } = await parentSummary(tx, scope, today);
+        const documentsPage = pageNumber(view?.documents, breakdown.documentsTotal);
+        const ledgerPage = pageNumber(view?.rows, breakdown.ledgerTotal);
+        const documents = await tx.$queryRaw<RawDocument[]>`
           SELECT
+            d.id::text AS "id",
+            d.version AS "version",
+            d.document_type::text AS "documentType",
+            d.title AS "title",
+            d.student_id::text AS "studentId",
+            s.display_ref AS "studentLabel",
+            CASE
+              WHEN d.status::text = 'AVAILABLE' AND d.valid_to < ${today}::date THEN 'EXPIRED'
+              ELSE d.status::text
+            END AS "status",
+            CASE
+              WHEN d.status='PAID' OR (d.status='AVAILABLE' AND d.valid_to>=${today}::date) THEN d.amount_minor
+              ELSE NULL
+            END AS "amountMinor",
+            d.currency AS "currency",
+            d.period AS "period",
+            d.valid_from AS "validFrom",
+            d.valid_to AS "validTo",
+            d.summary AS "summary"
+          ${scope}
+          ORDER BY d.created_at DESC, d.id
+          ${pageWindow(documentsPage)}
+        `;
+
+        const ledgerRows = await tx.$queryRaw<RawLedger[]>`
+          SELECT
+            l.id::text AS "id",
+            l.entry_type::text AS "entryType",
+            l.amount_minor AS "amountMinor",
+            l.period AS "period",
+            l.occurred_on AS "occurredOn",
+            d.id::text AS "documentId",
+            d.version AS "documentVersion",
+            l.student_id::text AS "studentId",
+            d.display_ref AS "studentLabel"
+          FROM (
+            SELECT d.tenant_id, d.campus_id, d.id, d.version, d.student_id, s.display_ref
+            ${scope} AND d.status IN ('AVAILABLE','PAID','EXPIRED')
+          ) d
+          CROSS JOIN LATERAL (
+            SELECT l.id, l.entry_type, l.amount_minor, l.period, l.occurred_on, l.student_id, l.created_at
+            ${effectiveEntries}
+          ) l
+          ORDER BY l.occurred_on DESC, l.created_at DESC, l.id
+          ${view ? pageWindow(ledgerPage) : Prisma.empty}
+        `;
+
+        // Fetch the approved relationships for both visible pages, including ledger-only students.
+        const pageIds = view ? [...new Set([...documents, ...ledgerRows].map(row => row.studentId))] : [];
+        const bindings = await tx.$queryRaw<
+          { id: string; relationship: string; studentId: string; studentLabel: string | null; status: string }[]
+        >`
+          SELECT ${pageIds.length ? Prisma.sql`DISTINCT ON (ba.student_candidate_ref)` : Prisma.empty}
             ba.id::text AS "id",
             'GUARDIAN'::text AS "relationship",
-            'student-' || substr(COALESCE(gr.student_id, ba.student_candidate_ref)::text, 1, 8) AS "studentAlias",
+            ba.student_candidate_ref::text AS "studentId",
             s.display_ref AS "studentLabel",
             CASE
               WHEN gr.status::text = 'ACTIVE' THEN 'APPROVED'
@@ -229,86 +290,12 @@ export class PrismaFeesService implements FeesOperations {
           WHERE ba.tenant_id = ${context.tenantId}::uuid
             AND ba.campus_id = ${context.campusId}::uuid
             AND ba.applicant_user_id = ${context.actorId}::uuid
-          ORDER BY ba.created_at DESC, ba.id
-          LIMIT 50
+          ${pageIds.length ? Prisma.sql`
+            AND gr.status='ACTIVE' AND ba.status='APPROVED'
+            AND ba.student_candidate_ref IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(pageIds)}::jsonb))
+            ORDER BY ba.student_candidate_ref, ba.created_at DESC, ba.id`
+          : Prisma.sql`ORDER BY (gr.status IS NOT DISTINCT FROM 'ACTIVE') DESC, ba.created_at DESC, ba.id LIMIT 50`}
         `;
-
-        const documents = await tx.$queryRaw<RawDocument[]>`
-          SELECT
-            d.id::text AS "id",
-            d.version AS "version",
-            d.document_type::text AS "documentType",
-            d.title AS "title",
-            d.student_id::text AS "studentId",
-            'student-' || substr(d.student_id::text, 1, 8) AS "studentAlias",
-            s.display_ref AS "studentLabel",
-            CASE
-              WHEN d.status::text = 'AVAILABLE' AND d.valid_to < ${today}::date THEN 'EXPIRED'
-              ELSE d.status::text
-            END AS "status",
-            CASE
-              WHEN d.status::text IN ('AVAILABLE', 'PAID') AND d.valid_to >= ${today}::date THEN d.amount_minor
-              ELSE NULL
-            END AS "amountMinor",
-            d.currency AS "currency",
-            d.period AS "period",
-            d.valid_from AS "validFrom",
-            d.valid_to AS "validTo",
-            d.summary AS "summary"
-          FROM fee_documents d
-          JOIN students s
-            ON s.tenant_id = d.tenant_id
-            AND s.campus_id = d.campus_id
-            AND s.id = d.student_id
-          WHERE d.tenant_id = ${context.tenantId}::uuid
-            AND d.campus_id = ${context.campusId}::uuid
-            AND EXISTS (
-              SELECT 1 FROM guardian_relationships gr
-              WHERE gr.tenant_id = d.tenant_id
-                AND gr.campus_id = d.campus_id
-                AND gr.student_id = d.student_id
-                AND gr.guardian_user_id = ${context.actorId}::uuid
-                AND gr.status::text = 'ACTIVE'
-            )
-          ORDER BY d.created_at DESC, d.id
-          LIMIT 200
-        `;
-
-        const ledgerRows = await tx.$queryRaw<RawLedger[]>`
-          SELECT
-            l.id::text AS "id",
-            l.entry_type::text AS "entryType",
-            l.amount_minor AS "amountMinor",
-            l.period AS "period",
-            l.occurred_on AS "occurredOn",
-            d.id::text AS "documentId",
-            d.version AS "documentVersion",
-            'student-' || substr(l.student_id::text, 1, 8) AS "studentAlias",
-            s.display_ref AS "studentLabel"
-          FROM fee_ledger_entries l
-          JOIN fee_documents d
-            ON d.tenant_id = l.tenant_id
-            AND d.campus_id = l.campus_id
-            AND d.id = l.document_id
-          JOIN students s
-            ON s.tenant_id = l.tenant_id
-            AND s.campus_id = l.campus_id
-            AND s.id = l.student_id
-          WHERE l.tenant_id = ${context.tenantId}::uuid
-            AND l.campus_id = ${context.campusId}::uuid
-            AND d.status::text IN ('AVAILABLE', 'PAID')
-            AND EXISTS (
-              SELECT 1 FROM guardian_relationships gr
-              WHERE gr.tenant_id = l.tenant_id
-                AND gr.campus_id = l.campus_id
-                AND gr.student_id = l.student_id
-                AND gr.guardian_user_id = ${context.actorId}::uuid
-                AND gr.status::text = 'ACTIVE'
-            )
-          ORDER BY l.occurred_on DESC, l.created_at DESC, l.id
-          LIMIT 200
-        `;
-
         const entries = ledgerRows.map((row) => ({
           id: row.id,
           type: row.entryType,
@@ -318,7 +305,7 @@ export class PrismaFeesService implements FeesOperations {
           occurredOn: dateOnly(row.occurredOn),
           documentId: row.documentId,
           documentVersion: row.documentVersion,
-          studentAlias: row.studentAlias,
+          studentAlias: studentAlias(row.studentId),
           studentLabel: row.studentLabel,
           synthetic: true as const,
         }));
@@ -329,6 +316,16 @@ export class PrismaFeesService implements FeesOperations {
           },
           { CHARGE: 0, PAYMENT: 0, REFUND: 0 },
         );
+        const subtotal = checkedTotals(totals.CHARGE, totals.PAYMENT, totals.REFUND);
+        const collections = !view || !documents.length ? [] :
+          await tx.$queryRaw<{ id: string; version: number; has_qr: boolean; confirmed: boolean }[]>`
+            SELECT DISTINCT d.id::text AS id, d.version, i.qr_mime IS NOT NULL AS has_qr, EXISTS (
+              SELECT FROM fee_payment_confirmations p
+              WHERE (p.tenant_id,p.campus_id,p.document_id,p.document_version)=(d.tenant_id,d.campus_id,d.id,d.version)
+            ) AS confirmed
+            ${collectibleFees(context, today)}
+            AND d.id IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(documents.map(d => d.id))}::jsonb))
+          `;
         const documentsView = documents.map((row) => {
           const status = row.status;
           const available = status === "AVAILABLE" || status === "PAID";
@@ -338,7 +335,7 @@ export class PrismaFeesService implements FeesOperations {
             documentType: row.documentType,
             title: row.title,
             studentId: row.studentId,
-            studentAlias: row.studentAlias,
+            studentAlias: studentAlias(row.studentId),
             studentLabel: row.studentLabel,
             status,
             amount: available && row.amountMinor !== null ? safeMinor(row.amountMinor)! / 100 : null,
@@ -359,7 +356,7 @@ export class PrismaFeesService implements FeesOperations {
           bindingApplications: bindings.map((row) => ({
             id: row.id,
             relationship: row.relationship,
-            studentAlias: row.studentAlias,
+            studentAlias: studentAlias(row.studentId),
             studentLabel: row.studentLabel,
             status: row.status,
           })),
@@ -368,42 +365,45 @@ export class PrismaFeesService implements FeesOperations {
             scope: "parent" as const,
             synthetic: true as const,
             entries,
-            reconciliation: {
-              chargeMinor: totals.CHARGE,
-              paymentMinor: totals.PAYMENT,
-              refundMinor: totals.REFUND,
-              balanceDueMinor: Math.max(totals.CHARGE - totals.PAYMENT + totals.REFUND, 0),
-              currency: "CNY" as const,
-            },
+            reconciliation: total,
           },
+          ...(view ? { paging: { ...breakdown, documentsPage, ledgerPage, asOf: today, refreshAfterMs, subtotal, collections } } : {}),
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
 
-  public async adminFees(context: FeesContext) {
+  public async adminFees(context: FeesContext, view?: FeeView) {
     assertContext(context, "fees:manage");
-    await this.actorMembership(context);
-    const [students, documents] = await Promise.all([
-      this.prisma.$queryRaw<{ id: string; label: string }[]>`
-        SELECT id::text AS "id", display_ref AS "label"
-        FROM students
-        WHERE tenant_id = ${context.tenantId}::uuid
-          AND campus_id = ${context.campusId}::uuid
-          AND status = 'ACTIVE'
-        ORDER BY display_ref, id
-        LIMIT 200
-      `,
-      this.prisma.$queryRaw<RawDocument[]>`
+    return this.prisma.$transaction(async tx => {
+      await this.actorMembership(context, tx);
+      const studentClass = Prisma.sql`LEFT JOIN campus_classes c
+        ON (c.tenant_id,c.campus_id,c.class_ref)=(s.tenant_id,s.campus_id,s.class_ref)`;
+      const label = view ? Prisma.sql`s.display_ref || ' · ' || coalesce(c.display_name,s.class_ref) || ' · ' || left(s.id::text,4) || '-' || right(s.id::text,6)`
+        : Prisma.sql`s.display_ref`;
+      const studentScope = Prisma.sql`FROM students s ${studentClass}
+        WHERE s.tenant_id=${context.tenantId}::uuid AND s.campus_id=${context.campusId}::uuid AND s.status='ACTIVE'
+        ${view?.name ? Prisma.sql`AND strpos(lower(s.display_ref),lower(${view.name}))>0` : Prisma.empty}
+        ${view?.classroom ? Prisma.sql`AND s.class_ref=${view.classroom}` : Prisma.empty}`;
+      const scope = Prisma.sql`FROM fee_documents d
+        JOIN students s ON (s.tenant_id,s.campus_id,s.id)=(d.tenant_id,d.campus_id,d.student_id) ${studentClass}
+        WHERE d.tenant_id=${context.tenantId}::uuid AND d.campus_id=${context.campusId}::uuid`;
+      const [counts] = await tx.$queryRaw<{ students: number; documents: number }[]>`
+        SELECT (SELECT count(*) ${studentScope})::int AS students,(SELECT count(*) ${scope})::int AS documents`;
+      const studentsTotal = counts!.students, documentsTotal = counts!.documents;
+      const studentsPage = pageNumber(view?.rows, studentsTotal), documentsPage = pageNumber(view?.documents, documentsTotal);
+      const students = await tx.$queryRaw<{ id: string; label: string; ref: string }[]>`
+        SELECT s.id::text AS id, ${label} AS label, s.class_ref AS ref ${studentScope}
+        ORDER BY s.display_ref, s.id ${pageWindow(studentsPage)}`;
+      const documents = await tx.$queryRaw<RawDocument[]>`
         SELECT
           d.id::text AS "id",
           d.version AS "version",
           d.document_type::text AS "documentType",
           d.title AS "title",
           d.student_id::text AS "studentId",
-          'student-' || substr(d.student_id::text, 1, 8) AS "studentAlias",
-          s.display_ref AS "studentLabel",
+          ${label} AS "studentLabel",
           d.status::text AS "status",
           d.amount_minor AS "amountMinor",
           d.currency AS "currency",
@@ -411,33 +411,32 @@ export class PrismaFeesService implements FeesOperations {
           d.valid_from AS "validFrom",
           d.valid_to AS "validTo",
           d.summary AS "summary"
-        FROM fee_documents d
-        JOIN students s ON s.tenant_id = d.tenant_id AND s.campus_id = d.campus_id AND s.id = d.student_id
-        WHERE d.tenant_id = ${context.tenantId}::uuid AND d.campus_id = ${context.campusId}::uuid
-        ORDER BY d.created_at DESC, d.id
-        LIMIT 200
-      `,
-    ]);
-
-    return {
-      synthetic: true as const,
-      students,
-      documents: documents.map((row) => ({
-        id: row.id,
-        version: row.version,
-        documentType: row.documentType,
-        title: row.title,
-        studentId: row.studentId,
-        studentLabel: row.studentLabel,
-        period: row.period,
-        amountMinor: safeMinor(row.amountMinor),
-        status: row.status,
-        validFrom: dateOnly(row.validFrom),
-        validTo: dateOnly(row.validTo),
-        summary: row.summary,
+        ${scope}
+        ORDER BY d.created_at DESC, d.id ${pageWindow(documentsPage)}
+      `;
+      const reports = view ? await adminReports(tx, scope, documents) : [];
+      return {
         synthetic: true as const,
-      })),
-    };
+        students: students.map(({ id, label }) => ({ id, label })),
+        ...(view ? { paging: { campus: context.campusId, studentsTotal, studentsPage, documentsTotal, documentsPage,
+          classes: students.map(({ id, ref }) => ({ id, ref })), reports } } : {}),
+        documents: documents.map((row) => ({
+          id: row.id,
+          version: row.version,
+          documentType: row.documentType,
+          title: row.title,
+          studentId: row.studentId,
+          studentLabel: row.studentLabel,
+          period: row.period,
+          amountMinor: safeMinor(row.amountMinor),
+          status: row.status,
+          validFrom: dateOnly(row.validFrom),
+          validTo: dateOnly(row.validTo),
+          summary: row.summary,
+          synthetic: true as const,
+        })),
+      };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 
   public async createFee(context: FeesContext, value: unknown) {
@@ -474,7 +473,7 @@ export class PrismaFeesService implements FeesOperations {
         )
         RETURNING
           id::text AS "id", version AS "version", document_type::text AS "documentType",
-          title AS "title", student_id::text AS "studentId", ${aliasFor(input.studentId)}::text AS "studentAlias",
+          title AS "title", student_id::text AS "studentId",
           ${student[0]!.label}::text AS "studentLabel", status::text AS "status",
           amount_minor AS "amountMinor", currency AS "currency", period AS "period",
           valid_from AS "validFrom", valid_to AS "validTo", summary AS "summary"
@@ -534,8 +533,11 @@ export class PrismaFeesService implements FeesOperations {
     if (!exactKeys(value, [
       "request_id", "campus_id", "student_ids", "class_refs", "document_type", "title",
       "period", "amount_minor", "valid_from", "valid_to", "summary", "qr_image",
+      ...(isRecord(value) && Object.hasOwn(value, "expected_count") ? ["expected_count"] : []),
     ])) throw invalid();
-    const { request_id, campus_id, student_ids, class_refs, qr_image, ...details } = value;
+    const { request_id, campus_id, student_ids, class_refs, qr_image, expected_count, ...details } = value;
+    if (Object.hasOwn(value, "expected_count") && (typeof expected_count !== "number" ||
+      !Number.isInteger(expected_count) || expected_count < 1 || expected_count > FEE_COLLECTION_LIMIT)) throw invalid();
     if (typeof request_id !== "string" || !UUID.test(request_id) ||
       !Array.isArray(student_ids) || student_ids.length > FEE_COLLECTION_LIMIT ||
       !student_ids.every((id) => typeof id === "string" && UUID.test(id)) ||
@@ -575,7 +577,7 @@ export class PrismaFeesService implements FeesOperations {
         WHERE tenant_id=${context.tenantId}::uuid AND campus_id=${context.campusId}::uuid AND id=${id}::uuid
       `)[0];
       if (prior) {
-        if (prior.request_hash !== digest) throw conflict();
+        if (prior.request_hash !== digest || (expected_count !== undefined && prior.count !== expected_count)) throw conflict();
         return { count: prior.count };
       }
 
@@ -596,6 +598,7 @@ export class PrismaFeesService implements FeesOperations {
       const recipientIds = new Set(recipients.map(row => row.id));
       const recipientClasses = new Set(recipients.map(row => row.ref));
       if (!students.every(student => recipientIds.has(student)) || !classes.every(cls => recipientClasses.has(cls))) throw notFound();
+      if (expected_count !== undefined && recipients.length !== expected_count) throw conflict();
       if (recipients.length < 1 || recipients.length > FEE_COLLECTION_LIMIT) throw invalid();
 
       await tx.$executeRaw`
@@ -645,7 +648,10 @@ export class PrismaFeesService implements FeesOperations {
     const row = (await this.prisma.$queryRaw<{ issuance_id: string; mime: string; checksum: string; bytes: Uint8Array }[]>`
       SELECT i.id::text AS issuance_id,i.qr_mime AS mime,i.qr_hash AS checksum,i.qr_encrypted AS bytes
       ${collectibleFees(context, today)}
-      AND d.id=${id}::uuid AND i.qr_mime IS NOT NULL LIMIT 1
+      AND d.id=${id}::uuid AND i.qr_mime IS NOT NULL
+      AND NOT EXISTS (SELECT FROM fee_payment_confirmations p
+        WHERE (p.tenant_id,p.campus_id,p.document_id,p.document_version)=(d.tenant_id,d.campus_id,d.id,d.version))
+      LIMIT 1
     `)[0];
     if (!row || !this.collectionMedia) throw notFound();
     const bytes = this.collectionMedia.open(row.bytes, { ...context, fileId: row.issuance_id }, row.checksum);
@@ -671,6 +677,58 @@ export class PrismaFeesService implements FeesOperations {
         ON CONFLICT (tenant_id,campus_id,document_id,document_version) DO NOTHING
       `;
       return { confirmed: true };
+    });
+  }
+
+  public async registerPayment(context: FeesContext, id: string, value: unknown) {
+    assertContext(context, "fees:manage");
+    const input = parseFeeRegistration(value);
+    if (!UUID.test(id) || !input) throw invalid();
+    const expected = input.expected_version;
+    const settle = input.action === "SETTLE";
+    const action = settle ? "SETTLED" : "CORRECTED";
+    const status = settle ? "PAID" : "AVAILABLE";
+    const next = expected + 1;
+    const key = Prisma.sql`tenant_id=${context.tenantId}::uuid AND campus_id=${context.campusId}::uuid`;
+    return this.prisma.$transaction(async tx => {
+      const actor = await this.actorMembership(context, tx, true);
+      const [doc] = await tx.$queryRaw<{ version: number; status: string; amount: bigint | null }[]>`
+        SELECT version,status::text,amount_minor AS amount FROM fee_documents
+        WHERE ${key} AND id=${id}::uuid AND document_type IN ('BILL','FEE_ITEM') AND issuance_id IS NOT NULL
+        FOR UPDATE`;
+      if (!doc) throw notFound();
+      const receipt = { id: id.toLowerCase(), version: next, status };
+      const [event] = await tx.$queryRaw<{ payment: string; action: string; actor: string; reason: string | null }[]>`
+        SELECT payment_id::text AS payment,action,actor_membership_id::text AS actor,reason FROM fee_settlement_events
+        WHERE ${key} AND document_id=${id}::uuid AND document_version=${doc.version}`;
+      if (doc.version === next && doc.status === status && event?.action === action &&
+        event.actor === actor && event.reason === (input.reason ?? null)) return receipt;
+      if (doc.version !== expected || !doc.amount || doc.status !== (settle ? "AVAILABLE" : "PAID")) throw conflict();
+      const payment = settle ? randomUUID() : event?.payment;
+      if (!payment || (!settle && event?.action !== "SETTLED")) throw conflict();
+      if (settle) {
+        // Require the family report for this exact version, even if the administrator checks it later.
+        const count = await tx.$executeRaw`INSERT INTO fee_ledger_entries
+          (tenant_id,campus_id,id,document_id,student_id,entry_type,amount_minor,currency,period,occurred_on,created_by_membership_id)
+          SELECT tenant_id,campus_id,${payment}::uuid,id,student_id,'PAYMENT',amount_minor,currency,period,${this.today()}::date,${actor}::uuid
+          FROM fee_documents d WHERE ${key} AND id=${id}::uuid
+          AND EXISTS (SELECT FROM fee_payment_confirmations p WHERE
+            (p.tenant_id,p.campus_id,p.document_id,p.document_version)=(d.tenant_id,d.campus_id,d.id,d.version))
+          AND (SELECT sum(CASE WHEN l.entry_type='PAYMENT' THEN -l.amount_minor ELSE l.amount_minor END)
+            ${effectiveEntries})=d.amount_minor`;
+        if (count !== 1) throw conflict();
+      }
+      await tx.$executeRaw`INSERT INTO fee_settlement_events
+        (tenant_id,campus_id,document_id,document_version,payment_id,actor_membership_id,action,reason)
+        VALUES (${context.tenantId}::uuid,${context.campusId}::uuid,${id}::uuid,${next},
+          ${payment}::uuid,${actor}::uuid,${action},${input.reason ?? null})`;
+      const updated = await tx.$executeRaw`UPDATE fee_documents SET status=${status}::fee_document_status,
+        version=${next}, updated_at=CURRENT_TIMESTAMP WHERE ${key} AND id=${id}::uuid AND version=${expected}`;
+      if (updated !== 1) throw conflict();
+      await tx.$executeRaw`INSERT INTO fee_document_audit_events
+        (tenant_id,campus_id,document_id,actor_membership_id,action,document_version)
+        VALUES (${context.tenantId}::uuid,${context.campusId}::uuid,${id}::uuid,${actor}::uuid,'UPDATED',${next})`;
+      return receipt;
     });
   }
 

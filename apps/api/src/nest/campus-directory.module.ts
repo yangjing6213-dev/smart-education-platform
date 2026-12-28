@@ -88,6 +88,8 @@ export function directoryReject(status: number, code: string): never {
       error: {
         code,
         message:
+          code === "GUARDIAN_REVIEW_REQUIRED" ? "请使用新版网页或新版小程序重新核对家长与学生资料。" :
+          code === "CLASS_IN_USE" ? "班级仍有关联的在园学生、退园档案或负责人，请先核对名单。" :
           code === "STUDENT_IN_USE"
             ? "学生仍有有效绑定或待处理业务，请先核对并处理。"
             : status === 409
@@ -268,10 +270,11 @@ class CampusDirectoryController {
           !v.class_refs.every(
             (s) => typeof s === "string" && s.trim() === s && s.length > 0 && s.length <= 80,
           ))) ||
-      (v.guardian !== undefined && !parseGuardianLink(v.guardian)) ||
       (v.staff_start_date !== undefined && (v.role !== "STAFF" || !isStaffStartDate(v.staff_start_date)))
     )
       directoryReject(400, "INVALID_INPUT");
+    if ((v.role === "GUARDIAN" || v.guardian !== undefined) && !parseGuardianLink(v.guardian, v))
+      directoryReject(409, "GUARDIAN_REVIEW_REQUIRED");
     const result = await this.accounts.createManagedAccount({
       scope: {
         actor_id: c.actorId,
@@ -285,7 +288,7 @@ class CampusDirectoryController {
       role: v.role as "GUARDIAN" | "STAFF" | "INSTITUTION_ADMIN",
       campus_id: c.campusId,
       class_refs: Array.isArray(v.class_refs) ? (v.class_refs as string[]) : undefined,
-      guardian: v.guardian === undefined ? undefined : parseGuardianLink(v.guardian),
+      guardian: v.guardian === undefined ? undefined : parseGuardianLink(v.guardian, v),
       staff_start_date: isStaffStartDate(v.staff_start_date) ? v.staff_start_date : undefined,
     });
     if (!result.result.ok)

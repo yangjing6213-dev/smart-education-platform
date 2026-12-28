@@ -1,7 +1,7 @@
 import { CampusSelector } from "../../components/campus-selector";
 import { Button, Image, Input, Text, View } from "@tarojs/components";
-import Taro from "@tarojs/taro";
-import { useEffect, useMemo, useState } from "react";
+import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../auth/runtime-session";
 import { isNewPasswordValid, isNewUsernameValid } from "../../auth/invite-session";
 import { hasRoleAccess } from "../../auth/role-gate";
@@ -34,7 +34,7 @@ function errorMessage(error: unknown): string {
   if (isRecord(error) && typeof error.statusCode === "number") {
     if (error.statusCode === 401) return "登录已过期，请重新登录。";
     if (error.statusCode === 403) return "当前账号没有此项账号管理权限。";
-    if (error.statusCode === 409) return "账号或申请状态已变化，请刷新后重试。";
+    if (error.statusCode === 409) return "账号或申请状态已变化，请重新进入本页核对后重试。";
     if (error.statusCode === 429) return "验证次数过多，请稍后再试。";
   }
   return "账号服务暂时无法完成请求，请稍后重试。";
@@ -59,28 +59,46 @@ export default function AccountPage() {
   ));
   const canEditOwnName = roles.includes("PARENT") && !hasOrganizationRole;
 
-  useEffect(() => {
-    let mounted = true;
-    void (async () => {
+  const generation = useRef(0);
+  const returning = useRef(false);
+  async function loadAccount() {
+    const request = ++generation.current;
+    try {
       const session = await inviteSession.restore();
-      if (!mounted) return;
+      if (request !== generation.current) return;
       if (!hasRoleAccess(session, "PARENT") && !hasRoleAccess(session, "STAFF") && !hasRoleAccess(session, "ADMIN")) {
         void Taro.reLaunch({ url: "/pages/auth/login/index" });
         return;
       }
-      try {
-        const value = await inviteSession.getAuthenticated("/identity/account");
-        if (!mounted) return;
-        if (!isAccount(value)) throw new Error("账号资料格式不正确。");
-        setAccount(value);
-        setDisplayName(value.display_name);
-        setMessage("");
-      } catch (error) {
-        if (mounted) setMessage(errorMessage(error));
-      }
-    })();
-    return () => { mounted = false; };
+      const value = await inviteSession.getAuthenticated("/identity/account");
+      if (request !== generation.current || session !== inviteSession.snapshot) return;
+      if (!isAccount(value)) throw new Error("账号资料格式不正确。");
+      setAccount(value);
+      setDisplayName(value.display_name);
+      setMessage("");
+    } catch (error) {
+      if (request === generation.current) setMessage(errorMessage(error));
+    }
+  }
+  useEffect(() => {
+    void loadAccount();
+    return () => { generation.current++; };
   }, []);
+  useDidHide(() => {
+    returning.current = true;
+    generation.current++;
+    setAccount(null);
+    setDisplayName("");
+    setNewUsername("");
+    setUsernameCurrentPassword("");
+    setNewPassword("");
+    setPasswordCurrentPassword("");
+    setMessage("正在核对当前登录账号…");
+  });
+  useDidShow(() => {
+    if (returning.current) void loadAccount();
+    returning.current = false;
+  });
 
   async function updateName() {
     if (!displayName.trim() || (!canEditOwnName && !tenantId)) return;
@@ -154,6 +172,9 @@ export default function AccountPage() {
 
   return (
     <View className={roles[0] === "STAFF" ? "account-page staff-surface" : "account-page"} aria-busy={busy}>
+      {roles[0] === "PARENT" && (
+        <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
+      )}
       {roles[0] === "STAFF" && (
         <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: "/pages/staff/workbench/index" })}>返回工作台</Button>
       )}
@@ -206,7 +227,7 @@ export default function AccountPage() {
           </View>
         </View>
       </> : <View className="account-card"><Text className="account-copy">正在读取或无法读取账号资料，请重新登录后再试。</Text><Button className="account-secondary" onClick={() => void Taro.redirectTo({ url: "/pages/auth/login/index" })}>前往登录</Button></View>}
-      {roles[0] !== "STAFF" && <Button className="account-secondary account-home" onClick={() =>
+      {roles[0] !== "PARENT" && roles[0] !== "STAFF" && <Button className="account-secondary account-home" onClick={() =>
         navigateBackOrRedirect(
           Taro.getCurrentPages().length,
           accountHomeForRoles(roles),

@@ -17,7 +17,7 @@ type PageView = {
   session?: HealthSession;
 };
 const loading: PageView = { status: "LOADING", message: "正在读取已发布的健康消息…", notices: [] };
-const changedMessage = "账号信息已变化，请刷新健康消息。";
+const changedMessage = "账号信息已变化，请重试读取健康消息。";
 const deniedMessage = "当前账号暂无权查看这些健康消息。";
 
 function statusCode(error: unknown) {
@@ -83,7 +83,7 @@ export default function ParentHealthNoticesPage() {
       const current = inviteSession.snapshot;
       if (current.status === "SIGNED_OUT") fail("请重新登录后查看健康消息。", "LOGIN");
       else if (session !== current) fail(changedMessage);
-      else if (session.status !== "READY") fail("登录状态暂时无法核对，请稍后刷新。");
+      else if (session.status !== "READY") fail("登录状态暂时无法核对，请稍后重试。");
       else if (!hasRoleAccess(session, "PARENT")) fail(deniedMessage);
       else return true;
       return false;
@@ -148,6 +148,7 @@ export default function ParentHealthNoticesPage() {
 
   return (
     <View className="parent-health-page">
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <View className="parent-health-brand">
         {inviteSession.brand.logo ? <Image className="parent-health-brand-logo" src={inviteSession.brand.logo} mode="aspectFit" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
       </View>
@@ -175,14 +176,8 @@ export default function ParentHealthNoticesPage() {
           >
             重新登录
           </Button>
-        ) : (
-          <Button
-            className="parent-health-button mini-refresh-button"
-            disabled={view.status === "LOADING"}
-            onClick={() => void refreshNotices()}
-          >
-            {view.status === "LOADING" ? "正在刷新…" : "刷新消息"}
-          </Button>
+        ) : (view.status === "ERROR" || accountChanged) && (
+          <Button className="parent-health-button mini-refresh-button" onClick={() => void refreshNotices()}>重试</Button>
         )}
         {view.status === "READY" && !accountChanged && notices.length === 0 ? (
           <Text className="parent-health-empty">有新内容发布后，会显示在这里。</Text>

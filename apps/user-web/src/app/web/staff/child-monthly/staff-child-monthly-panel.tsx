@@ -1,5 +1,7 @@
 "use client";
 
+import { schoolMonth } from "../../../../../../../packages/contracts/src/monthly-feedback.ts";
+
 import { ReportChoice } from "../../../select-tools";
 import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
@@ -56,7 +58,7 @@ export function StaffChildMonthlyPanel() {
   const editorTitleRef = useRef<HTMLHeadingElement | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [studentId, setStudentId] = useState("");
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(() => schoolMonth());
   const [values, setValues] = useState<MonthlyFeedbackSupplements>(initialValues);
   const [editor, setEditor] = useState<{
     id: string;

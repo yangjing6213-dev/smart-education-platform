@@ -94,9 +94,10 @@ export function testRetention({db, sql}) {
   }
 
   const oldBill=id(), freshBill=id(), unpaidBill=id(), noLedger=id(), recentPayment=id(), refundPending=id();
+  const correctedBill=id();
   const expiredSettled=id(), expiredAvailable=id(), expiredUnpaid=id();
   for (const [bill,status,months] of [[expiredSettled,"EXPIRED",15],[expiredAvailable,"AVAILABLE",15],[expiredUnpaid,"EXPIRED",15],[oldBill,"PAID",15],[freshBill,"PAID",8],[unpaidBill,"AVAILABLE",15],
-                                      [noLedger,"PAID",15],[recentPayment,"PAID",15],[refundPending,"PAID",15]]) {
+                                      [noLedger,"PAID",15],[recentPayment,"PAID",15],[refundPending,"PAID",15], [correctedBill,"EXPIRED",16]]) {
     query(`INSERT INTO fee_documents(tenant_id,campus_id,id,student_id,document_type,title,period,amount_minor,
       valid_from,valid_to,status,summary,created_by_membership_id,created_at,updated_at)
       VALUES(${tenant},${campus},${bill},${student},'BILL','模拟缴费',to_char(${aged(months)},'YYYY-MM'),100,
@@ -111,9 +112,21 @@ export function testRetention({db, sql}) {
         VALUES(${tenant},${campus},${bill},${student},'${type}',${amount},to_char(${aged(entryAge)},'YYYY-MM'),
         ${aged(entryAge)}::date,${staff},${aged(entryAge)})`);
     }
+    if ([oldBill, freshBill, correctedBill].includes(bill)) {
+      query(`INSERT INTO fee_settlement_events (tenant_id,campus_id,document_id,document_version,payment_id,
+        actor_membership_id,action,occurred_at)
+        SELECT tenant_id,campus_id,document_id,2,id,${staff},'SETTLED',${aged(months)}
+        FROM fee_ledger_entries WHERE document_id=${bill} AND entry_type='PAYMENT'`);
+      if (bill === correctedBill) {
+        query(`INSERT INTO fee_settlement_events (tenant_id,campus_id,document_id,document_version,payment_id,
+          actor_membership_id,action,reason,occurred_at)
+          SELECT tenant_id,campus_id,document_id,3,id,${staff},'CORRECTED','模拟更正',${aged(15)}
+          FROM fee_ledger_entries WHERE document_id=${bill} AND entry_type='PAYMENT'`);
+      }
+    }
   }
   assert.equal(query("SELECT (date '2025-08-31' + interval '6 months')::date = date '2026-02-28'"), "t");
-  const snapshot = () => [list("growth_trail_notes"),list("growth_trail_media"),list("fee_documents"),list("staff_library_activity"),list("staff_library_items"),list("campus_point_events"),total()];
+  const snapshot = () => [list("growth_trail_notes"),list("growth_trail_media"),list("fee_documents"),list("fee_settlement_events"),list("staff_library_activity"),list("staff_library_items"),list("campus_point_events"),total()];
   const before = snapshot();
   const preview = query(maintenance);
   assert.match(preview, /(?:public\.)?growth_trail_notes\|1(?:\r?\n|$)/);
@@ -124,6 +137,10 @@ export function testRetention({db, sql}) {
   // A normal application role must still meet the original append-only guards, even with ordinary row grants.
   query("GRANT SELECT,DELETE ON fee_ledger_entries TO txqa_runtime");
   assert.throws(() => query(`SET ROLE txqa_runtime; DELETE FROM fee_ledger_entries WHERE document_id=${oldBill}`), /append-only/);
+  assert.equal(list("fee_settlement_events"), "4");
+  assert.throws(() => query(`DELETE FROM fee_settlement_events WHERE document_id=${oldBill}`), /append-only/);
+  assert.throws(() => query("UPDATE fee_settlement_events SET actor_membership_id=actor_membership_id"), /append-only/);
+  assert.throws(() => query("TRUNCATE fee_settlement_events"), /append-only/);
   assert.deepEqual(snapshot(), before);
 
   query(maintenance, apply);
@@ -134,7 +151,11 @@ export function testRetention({db, sql}) {
   assert.equal(list("supply_requests","status='CANCELLED'"), "0");
   assert.equal(list("supply_requests","status='DRAFT'"), "1");
   assert.equal(list("fee_documents",`id=${oldBill}`), "0");
-  assert.equal(list("fee_documents"), "6");
+  assert.equal(list("fee_documents"), "7");
+  assert.equal(list("fee_documents", `id=${correctedBill}`), "1", "a corrected payment no longer settles the expired bill");
+  assert.equal(list("fee_settlement_events", `document_id=${oldBill}`), "0");
+  assert.equal(list("fee_settlement_events", `document_id=${freshBill}`), "1");
+  assert.equal(list("fee_settlement_events", `document_id=${correctedBill}`), "2");
   assert.equal(list("fee_documents",`id IN (${expiredSettled},${expiredAvailable})`), "0");
   assert.equal(list("fee_documents",`id=${expiredUnpaid}`), "1", "expiry alone cannot settle a billed amount");
   assert.equal(list("staff_library_items",`id IN (${expiredStarred},${expiredUnstarred})`), "0");

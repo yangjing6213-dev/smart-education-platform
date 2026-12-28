@@ -23,6 +23,7 @@ export default function UsageGuidePage() {
   const [view, setView] = useState<UsageGuideRole | "loading" | "error" | "login">("loading");
   const [expanded, setExpanded] = useState<number | null>(0);
   const request = useRef(0);
+  const lastReader = useRef("");
 
   async function checkSession() {
     const current = ++request.current;
@@ -32,9 +33,12 @@ export default function UsageGuidePage() {
       if (current !== request.current) return;
       const role = session.roles[0];
       if (session.status === "READY" && role) {
-        setExpanded(0);
+        const reader = [role, inviteSession.preferenceActor?.(), inviteSession.organization?.selected?.id].join("/");
+        if (lastReader.current !== reader) setExpanded(0);
+        lastReader.current = reader;
         setView(guideRoles[role]);
       } else if (session.status === "SIGNED_OUT") {
+        lastReader.current = "";
         setView("login");
         await Taro.redirectTo({ url: "/pages/auth/login/index" });
       } else {
@@ -58,10 +62,10 @@ export default function UsageGuidePage() {
         <View className="usage-guide-intro">
           <Text className="usage-guide-title">使用指导</Text>
           <Text className="usage-guide-label" aria-live="polite">
-            {view === "loading" ? "正在核对登录状态…" : view === "login" ? "请先登录。" : "暂时无法核对账号身份，请重新读取。"}
+            {view === "loading" ? "正在核对登录状态…" : view === "login" ? "请先登录。" : "暂时无法核对账号身份，请重试。"}
           </Text>
           {view === "error" ? (
-            <Button className="mini-refresh-button" onClick={() => void checkSession()}>重新读取</Button>
+            <Button className="mini-refresh-button" onClick={() => void checkSession()}>重试</Button>
           ) : null}
         </View>
       </View>
@@ -70,6 +74,9 @@ export default function UsageGuidePage() {
 
   return (
     <View className={view === "staff" ? "usage-guide-page staff-surface" : "usage-guide-page"}>
+      {view === "parent" && (
+        <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
+      )}
       {view === "staff" && (
         <Button className="staff-return" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>
       )}
@@ -80,7 +87,7 @@ export default function UsageGuidePage() {
       {MINI_USAGE_GUIDES[view].map((section, index) => {
         const open = expanded === index;
         const screenshot = section.screenshot;
-        const screenshotUrl = screenshot ? "/assets/usage-guide/" + screenshot.file : "";
+        const screenshotUrl = screenshot ? "/pages/usage-guide/assets/" + screenshot.file : "";
         return (
           <View className="usage-guide-chapter" key={section.title}>
             <Button
@@ -118,7 +125,7 @@ export default function UsageGuidePage() {
           </View>
         );
       })}
-      {view !== "staff" && <Button className="usage-guide-back" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>}
+      {view === "admin" && <Button className="usage-guide-back" onClick={() => void Taro.redirectTo({ url: workbenches[view] })}>返回工作台</Button>}
     </View>
   );
 }

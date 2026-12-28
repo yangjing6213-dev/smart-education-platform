@@ -15,6 +15,8 @@ function mountHome(route, introError = "", props = {}) {
   const taro = Object.fromEntries(["navigateTo", "redirectTo", "reLaunch"].map(method => [
     method, ({ url }) => { routes.push({ method, url }); return Promise.resolve(); },
   ]));
+  taro.getStorageSync = key => props.storage?.get(key);
+  taro.setStorageSync = (key, value) => props.storage?.set(key, Array.from(value));
   taro.getCurrentInstance = () => ({ router: { params: props.query ?? {} } });
   taro.getCurrentPages = () => props.stack ?? [];
   taro.setNavigationBarTitle = async ({ title }) => { props.titles?.push(title); };
@@ -95,7 +97,7 @@ function mountHome(route, introError = "", props = {}) {
       if (name.endsWith("staff-binding-review")) return { loadStaffBindingQueue: unused, reviewStaffBinding: unused };
       if (name.endsWith("directory/people-search")) return { MiniPeopleSearch: "MiniPeopleSearch" };
       if (name.endsWith("directory/panel")) return { DirectoryPanel: "DirectoryPanel" };
-      if (name.endsWith("notices/parent-notices")) return { loadParentNotices: async () => [] };
+      if (name.endsWith("notices/parent-notices")) return { loadParentNotices: props.loadNotices ?? (async () => []) };
       if (name.endsWith("components/family-today") || name.endsWith("leave/leave-requests")) return {};
       if (name.endsWith("care-record/care-record")) return { loadParentCareRecords: unused };
       if (name.endsWith("parent-learning-summary")) return {
@@ -413,25 +415,76 @@ test("parent home keeps all destinations in its top menu and opens the correct p
   p.renderAgain();
   assert.deepEqual(titles, ["同芯智慧学园"]);
   assert.match(p.text(p.tree), /2026-12-13 · 星期日/u);
-  assert.doesNotMatch(p.text(p.tree), /全家今日|到校记录暂不可用|今日动态|申请记录|健康消息|切换账号|固定题目练习|学习辅助设置/u);
+  assert.doesNotMatch(p.text(p.tree), /全家今日|到校记录暂不可用|今日动态|申请记录|健康消息|切换账号|固定题目练习|学习辅助设置|孩子学习摘要/u);
   assert.equal(p.findClass("mini-dock"), undefined);
   assert.equal(p.findClass("mini-dock-space"), undefined);
   const menu = p.findClass("parent-task-actions");
   assert.deepEqual(p.within(menu, "Button").map(p.text), [
-    "接送授权", "请假申请", "今日成长轨迹", "课后作业", "学园消息", "查看成长记录",
-    "孩子月报", "孩子学习摘要", "孩子资料", "申请关联学生", "费用信息", "使用指导", "账号设置",
+    "学园消息0 条待确认", "课后作业", "接送授权", "请假申请", "今日成长轨迹", "查看成长记录",
+    "孩子月报", "孩子资料", "申请关联学生", "费用信息", "使用指导", "账号设置",
   ]);
   await p.click(p.button("返回首页", p.findClass("parent-brand")));
-  for (const label of ["课后作业", "孩子学习摘要", "孩子资料", "账号设置"]) {
+  for (const label of ["课后作业", "孩子资料", "账号设置"]) {
     await p.click(p.button(label, menu));
   }
   assert.deepEqual(p.routes, [
     { method: "redirectTo", url: "/pages/visitor/home/index" },
     { method: "navigateTo", url: "/trail/homework" },
-    { method: "navigateTo", url: "/pages/parent/learning-summary/index" },
     { method: "navigateTo", url: "/pages/parent/children/index" },
     { method: "navigateTo", url: "/pages/account/index" },
   ]);
+});
+
+test("家长首页长按只调整个人入口，换账号或机构后不沿用，通知失败可重试且不显示为零", async () => {
+  const storage = new Map(), org = { id: "模拟校区甲" };
+  let actor = "模拟家长甲", requests = 0;
+  const session = {
+    snapshot: { status: "READY", roles: ["PARENT"] },
+    brand: { name: "示例学园", original: false },
+    restore: async () => session.snapshot,
+    organization: { selected: org },
+    preferenceActor: () => actor,
+    getAuthenticated: async () => [],
+  };
+  const p = mountHome("parent/home", "", { session, storage,
+    loadNotices: async () => {
+      if (!requests++) throw new Error("offline");
+      return [{ receiptStatus: "ACKNOWLEDGED" }, { receiptStatus: "PENDING" }];
+    },
+  });
+  const show = async () => {
+    p.lifecycle.hide();
+    p.lifecycle.show();
+    await setImmediate();
+    p.renderAgain();
+  };
+  const labels = () => p.within(p.findClass("parent-task-actions"), "Button").map(p.text);
+  await show();
+  assert.match(labels()[0], /待确认数读取失败/u);
+  assert.doesNotMatch(labels()[0], /0 条待确认/u);
+  await p.click(p.button("重试读取待确认数"));
+  p.renderAgain();
+  assert.equal(labels()[0], "学园消息1 条待确认");
+  const account = p.button("账号设置");
+  account.props.onLongPress();
+  await p.click(account);
+  p.renderAgain();
+  assert.equal(p.routes.length, 0);
+  assert.equal(labels()[0], "★ 账号设置");
+  assert.deepEqual([...storage.values()], [["/pages/account/index"]]);
+  actor = "模拟家长乙";
+  await show();
+  assert.equal(labels()[0], "学园消息1 条待确认");
+  actor = "模拟家长甲";
+  org.id = "模拟校区乙";
+  await show();
+  assert.equal(labels()[0], "学园消息1 条待确认");
+  org.id = "模拟校区甲";
+  await show();
+  assert.equal(labels()[0], "★ 账号设置");
+  await p.click(p.button("恢复默认"));
+  await show();
+  assert.deepEqual(labels().slice(0, 4), ["学园消息1 条待确认", "课后作业", "接送授权", "请假申请"]);
 });
 
 test("visitor login is last in the four full-width actions after all home content", async () => {
@@ -988,4 +1041,18 @@ test("首页不展示旧选项，且不会把已撤下的校区带入联系页",
   assert.doesNotMatch(stale.text(stale.tree), /已撤下校区|模拟校区服务与费用/);
   await stale.click(stale.button("联系我们"));
   assert.equal(stale.routes[0].url, "/pages/visitor/contact/index");
+});
+
+test("家长首页读取待确认数时登录失效，清空账号数据并仅返回一次登录页", async () => {
+  const session={snapshot:{status:"READY",roles:["PARENT"]},brand:{name:"模拟机构"},
+    restore:async()=>session.snapshot,getAuthenticated:async()=>[]};
+  const page=mountHome("parent/home","",{session,loadNotices:async()=>{
+    session.snapshot={status:"SIGNED_OUT",roles:[]};
+    throw Object.assign(Error("mock"),{statusCode:401});
+  }});
+  page.lifecycle.show();
+  await setImmediate();
+  page.renderAgain();
+  assert.deepEqual(page.routes,[{method:"redirectTo",url:"/pages/auth/login/index"}]);
+  assert.doesNotMatch(page.text(page.tree),/待确认|孩子资料|常用入口/u);
 });

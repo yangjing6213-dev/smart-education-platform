@@ -831,6 +831,39 @@ test(
         },
       );
 
+      await t.test("B16 two classes can each have one monthly report, never using a stale or unassigned class", async () => {
+        const newLabel = "模拟数据·新班名";
+        await db.$executeRaw`INSERT INTO campus_classes (tenant_id, campus_id, class_ref, display_name)
+          VALUES (${tenantId}::uuid, ${campusId}::uuid, ${secondClassRef}, ${newLabel})`;
+        const assigned = dataOf(await service.list(reviewer)).writer;
+        assert.ok(assigned);
+        assert.deepEqual(assigned.classes, [classRef, secondClassRef]);
+        assert.deepEqual("labels" in assigned && assigned.labels, [classRef, newLabel]);
+        const { readOperationInbox } = await import("../src/modules/growth-trail/operation-inbox.js");
+        const messages = async (person: Person) => (await readOperationInbox(db, {
+          actorId: person.userId, tenantId, campusId, role: "staff", member: person.membershipId,
+          capabilities: ["feedback:read"], scope: "synthetic",
+          classes: person.classes.map(ref => ({ ref, name: ref })),
+        }, 0)).messages!.map(item => item.id);
+        const others = await messages(people.otherClass);
+        const target = { month: "2028-03", supplements, scope: assigned.scope };
+        assert.equal(errorOf(await service.create(reviewer, { ...target, classRef: "unassigned" })), "FORBIDDEN_SCOPE");
+        assert.equal(errorOf(await service.create(writer, { ...target, classRef })), "FORBIDDEN_SCOPE");
+        const a = dataOf(await service.create(reviewer, { ...target, classRef }));
+        const prior = await messages(people.reviewer);
+        const b = dataOf(await service.create(reviewer, { ...target, classRef: secondClassRef }));
+        assert.notEqual(a.id, b.id);
+        assert.equal(a.classRef, classRef);
+        assert.equal(b.classRef, secondClassRef);
+        assert.equal(errorOf(await service.create(reviewer, { ...target, classRef })), "CONFLICT_STATE");
+        assert.deepEqual(await messages(people.otherClass), others);
+        const own = await messages(people.reviewer);
+        const added = own.filter(id => !prior.includes(id));
+        assert.equal(added.length, 1);
+        assert.ok((await service.discard(reviewer, b.id, b.version)).ok);
+        assert.equal((await messages(people.reviewer)).includes(added[0]!), false);
+      });
+
       await t.test(
         "concurrent writers cannot duplicate a class-month or overwrite the same version",
         async () => {

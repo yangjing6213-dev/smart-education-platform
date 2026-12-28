@@ -61,10 +61,16 @@ export function staffEntries(services: string[], canAuthorNotice: boolean, canRe
   if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
   if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
   entries.push(["/pages/usage-guide/index", "使用指导"]);
-  // Keep the two on-site actions together on first use. An explicit saved order always wins.
-  if (services.includes("/web/staff/pickup") && services.includes("/web/staff/arrivals")) {
-    const rank = ([url]: StaffEntry) => url.includes("/arrivals/") ? 0 : url.includes("/pickup/") ? 1 : 2;
-    entries.sort((a,b) => rank(a) - rank(b));
-  }
+  // Preserve long-press preferences while grouping on-site and daily actions on first use.
+  const priority = ["/arrivals/", "/pickup/", "/trail/homework", "/leave/"];
+  const rank = ([url]: StaffEntry) => priority.findIndex(path => url.includes(path)) < 0 ? priority.length : priority.findIndex(path => url.includes(path));
+  entries.sort((a,b) => rank(a) - rank(b));
   return entries;
+}
+
+export function familyMenuKey(actor: string, organization: string) {
+  return "tongxin.parent.menu.v1." + menuKey(actor, organization).split(".").pop();
+}
+export function familyOrder(entries: ReadonlyArray<readonly [title:string, url:string]>, saved: unknown) {
+  return orderMenu(entries.map(([title, url]) => [url, title] as const), saved);
 }

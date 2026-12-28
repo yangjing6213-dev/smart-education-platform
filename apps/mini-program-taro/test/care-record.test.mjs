@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountParentPage } from "./helpers/parent-binding-page-harness.mjs";
 
 const care = await import("../src/care-record/care-record.ts").catch((error) => {
   if (error?.code === "ERR_MODULE_NOT_FOUND") return null;
@@ -458,4 +459,27 @@ test("只有当前带图的已核对版本才能确认通过，退回与无图�
  await care.runStaffCareAction(post,record,"review","return",undefined,undefined,record);
  await care.runStaffCareAction(post,staffRecord({status:"SUBMITTED",version:2,actions:["review"]}),"review","confirm",undefined,undefined,record);
  assert.deepEqual(sent,[{version:2,action:"confirm",photo_reviewed:true},{version:2,action:"return"},{version:2,action:"confirm"}]);
+});
+
+test("隐藏后的成长记录弹窗不能向新访问提交已读或知悉回执", async t => {
+  for (const [receipt,button] of [["UNREAD","打开成长记录"],["READ","确认知悉"]]){
+    const modal=Promise.withResolvers();
+    let student="模拟学生甲";
+    const page=await mountParentPage("care-record",{
+      get:async()=>[parentRecord({student_display_ref:student,receipt_status:receipt})],
+      showModal:()=>modal.promise,
+    });
+    t.after(page.unmount);
+    page.click(button);
+    page.hide();
+    student="模拟学生乙";
+    page.show();
+    await page.settle();
+    modal.resolve({confirm:true});
+    await page.settle();
+    assert.equal(page.calls.filter(([method])=>method==="POST").length,0);
+    assert.match(page.text(),/模拟学生乙/u);
+    assert.doesNotMatch(page.text(),/模拟学生甲/u);
+    assert.ok(!page.button(button).props.disabled);
+  }
 });

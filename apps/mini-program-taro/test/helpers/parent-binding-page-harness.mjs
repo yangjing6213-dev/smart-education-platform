@@ -8,14 +8,17 @@ import vm from "node:vm";
 
 // Runs the real TSX, binding helpers and role gate. Only the React/Taro host,
 // invited session and transport are replaced. No filesystem or network writes.
-export async function mountParentBindingPage(options = {}) {
+export const mountParentBindingPage = (options = {}) => mountParentPage("binding", options);
+export async function mountParentPage(route, options = {}) {
+  assert.ok(["binding", "care-record"].includes(route));
+  const care = route === "care-record" ? await import("../../src/care-record/care-record.ts") : null;
   const rootDir = path.resolve(
     options.rootDir ?? process.env.PARENT_BINDING_SOURCE_ROOT ?? fileURLToPath(new URL("../../../../", import.meta.url)),
   );
   const appDir = path.join(rootDir, "apps/mini-program-taro");
   const require = createRequire(path.join(appDir, "package.json"));
   const ts = require("typescript");
-  const pagePath = path.join(appDir, "src/pages/parent/binding/index.tsx");
+  const pagePath = path.join(appDir, `src/pages/parent/${route}/index.tsx`);
   const binding = await import(pathToFileURL(path.join(appDir, "src/binding/parent-binding.ts")));
   const roleGate = await import(pathToFileURL(path.join(appDir, "src/auth/role-gate.ts")));
   const navigation = await import(pathToFileURL(path.join(appDir, "src/navigation.ts")));
@@ -79,9 +82,10 @@ export async function mountParentBindingPage(options = {}) {
   const taro = {
     redirectTo: async ({ url }) => { routes.push(url); },
     navigateTo: async ({ url }) => { routes.push(url); },
+    reLaunch: async ({ url }) => { routes.push(url); },
     navigateBack: async () => { routes.push("BACK"); },
     getCurrentPages: () => [{ route: "pages/parent/home/index" }, { route: "pages/parent/binding/index" }],
-    showModal: async () => ({ confirm: options.confirm ?? true }),
+    showModal: options.showModal ?? (async () => ({ confirm: options.confirm ?? true })),
     useDidShow: (handler) => { events.show = handler; },
     useDidHide: (handler) => { events.hide = handler; },
     useUnload: (handler) => { events.unload = handler; },
@@ -112,6 +116,8 @@ export async function mountParentBindingPage(options = {}) {
       if (name.endsWith("role-gate")) return roleGate;
       if (name === "../../../navigation") return navigation;
       if (name.endsWith("parent-binding")) return binding;
+      if (name.endsWith("care-record/care-record")) return care;
+      if (name.endsWith("components/care-photo")) return { CarePhoto: "CarePhoto" };
       if (name === "../../../assets/brand-logo.png") return { __esModule: true, default: "brand-logo.png" };
       if (name.endsWith(".css")) return {};
       throw new Error(`Unexpected page import: ${name}`);

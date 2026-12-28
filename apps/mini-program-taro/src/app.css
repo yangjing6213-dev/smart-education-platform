@@ -127,6 +127,8 @@ page picker view {
 .community-mini button { margin:0; }
 .mini-community-row { display:flex; flex-direction:column; gap:16px; padding:28px 0; border-top:1px solid #d2ddc9; line-height:1.7; }
 .mini-community-row text { display:block; overflow-wrap:anywhere; }
+.mini-action-grid { display: flex; flex-wrap: wrap; gap: 16rpx; }
+page .mini-action-grid button:not([size="mini"]) { flex: 1 1 220rpx; width: auto; margin: 0; }
 .mini-actions { display:flex; flex-wrap:wrap; gap:16px; }
 .community-mini .mini-actions button { flex:1 1 220rpx; width:auto; margin:0; }
 .mini-teacher-photo { width:360px; height:480px; }
@@ -414,6 +416,12 @@ page .staff-surface button:not([hidden]) {
   padding-top: 7rpx;
   padding-bottom: 7rpx;
 }
+page .staff-surface.arrivals-page button:not([hidden]),
+page .staff-surface.notice-author button:not([hidden]) {
+  min-width: 44PX;
+  min-height: max(44PX, 96rpx);
+}
+
 page .staff-surface button.staff-return:not([size="mini"]) {
   width: 100%;
   margin: 0 0 18rpx;
@@ -429,3 +437,23 @@ page .mini-directory .mini-roster-control { width: 100%; min-width: 0; box-sizin
 .mini-leave .mini-field { width: 100%; font-size: 27rpx; }
 .mini-leave textarea.mini-field { height: 156rpx; }
 .mini-leave button { width: 100%; }
+
+/* Parent home action and task headers share the homework page geometry. */
+page button.parent-return:not([size="mini"]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: calc(100vw - 52rpx);
+  max-width: none;
+  min-width: 0;
+  min-height: 96rpx;
+  min-height: max(44PX, 96rpx);
+  height: auto;
+  flex: none;
+  margin: 0 calc(50% - 50vw + 26rpx) 18rpx;
+  padding: 7rpx 18rpx;
+  line-height: 1.35;
+  text-align: center;
+  font-size: 28rpx;
+}

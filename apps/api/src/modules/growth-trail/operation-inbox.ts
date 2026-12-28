@@ -147,9 +147,10 @@ function canReceive(v: Viewer, source: string): boolean {
     case "HOMEWORK":
       return has(parent ? "care:read" : "care:write");
     case "CHILD_MONTHLY":
-    case "CLASS_MONTHLY":
     case "MONTHLY_RECEIPT":
       return parent ? has("binding:read") : has("feedback:read", "feedback:review");
+    case "CLASS_MONTHLY":
+      return staff && has("feedback:read");
     case "LEARNING_SUMMARY":
       return parent ? has("learning:summary") : has("care:write");
     case "HEALTH":
@@ -223,7 +224,8 @@ export async function readOperationInbox(
         ? raw("interval '1 year'")
         : raw("interval '6 months'");
     parts.push(sql`(SELECT md5(e.tenant_id::text || '/' || e.campus_id::text || '/' || ${source}::text || '/' || (${raw(key)})::text) id,
-      ${source}::text AS source, ${kind}::text AS kind, (${raw(action)})::text AS action, ${when} AS at
+      ${source}::text AS source, ${kind}::text AS kind, (${raw(action)})::text AS action, ${when} AS at,
+      ${source === "HOMEWORK" ? raw("e.id::text") : raw("NULL::text")} AS target
       FROM ${from} WHERE e.tenant_id=${v.tenantId}::uuid AND e.campus_id=${v.campusId}::uuid
         AND ${when} >= current_timestamp - ${retention} AND (${where})
       ORDER BY at DESC,id DESC LIMIT ${offset + pageSize + 1})`);
@@ -238,7 +240,9 @@ export async function readOperationInbox(
       AND d.created_by_membership_id=${v.member}::uuid AND (d.class_ref IS NULL OR ${assigned("d.class_ref")}))`;
     if (staff && s.source === "DAILY")
       recipient = sql`EXISTS (SELECT 1 FROM staff_daily_reports d WHERE ${compound("d", s.target)}
-      AND d.created_by_membership_id=${v.member}::uuid AND ${assigned("d.class_ref")})`;
+      AND d.discarded_at IS NULL AND d.created_by_membership_id=${v.member}::uuid AND ${assigned("d.class_ref")}
+      AND NOT EXISTS (SELECT 1 FROM unnest(d.covered_class_refs) AS covered(ref)
+        WHERE NOT (${assigned("covered.ref")})))`;
     if (s.source === "CHILD_MONTHLY" && (parent || staff))
       recipient = sql`EXISTS (SELECT 1 FROM child_monthly_reports d WHERE ${compound("d", s.target)}
       AND d.discarded_at IS NULL AND ${
@@ -247,8 +251,12 @@ export async function readOperationInbox(
         AND d.reviewed_by_membership_id IS NOT NULL AND ${bound("d.student_id")}`
           : teacherStudent("d.student_id")
       })`;
-    if (s.source === "CLASS_MONTHLY" && staff)
-      recipient = sql`EXISTS (SELECT 1 FROM monthly_feedback_reports d WHERE ${compound("d", s.target)} AND ${assigned("d.class_ref")})`;
+    if (s.source === "CLASS_MONTHLY" && staff) {
+      const canReview = v.capabilities?.some(cap => cap === "feedback:review" || cap === "feedback:publish");
+      recipient = sql`EXISTS (SELECT 1 FROM monthly_feedback_reports d WHERE ${compound("d", s.target)}
+        AND d.discarded_at IS NULL AND ${assigned("d.class_ref")}
+        AND ${canReview ? yes : sql`d.created_by_membership_id=${v.member}::uuid`})`;
+    }
     if (s.source === "BINDING" && !admin)
       recipient = sql`EXISTS (SELECT 1 FROM guardian_relationships d
       WHERE ${compound("d", s.target)} AND ${parent ? sql`d.guardian_user_id=${v.actorId}::uuid` : teacherStudent("d.student_id")})`;
@@ -323,9 +331,7 @@ export async function readOperationInbox(
     "e.id",
     "e.published_at",
     "'PUBLISH'",
-    admin
-      ? R("e.kind='homework'")
-      : sql`EXISTS (SELECT 1 FROM growth_trail_notes n WHERE n.id=e.id AND ${visible(v, "homework")})`,
+    sql`EXISTS (SELECT 1 FROM growth_trail_notes n WHERE n.id=e.id AND ${visible(v, "homework")})`,
   );
   if (!parent) {
     const own = admin ? yes : sql`e.teacher_id=${v.actorId}::uuid`;
@@ -383,7 +389,7 @@ export async function readOperationInbox(
     );
     add(
       "TEACHER_LEAVE",
-      "leave",
+      "teacherLeave",
       R("teacher_leave_requests e"),
       "e.id::text || '/create'",
       "e.created_at",
@@ -392,7 +398,7 @@ export async function readOperationInbox(
     );
     add(
       "TEACHER_LEAVE",
-      "leave",
+      "teacherLeave",
       R("teacher_leave_requests e"),
       "e.id::text || '/decision'",
       "e.reviewed_at",
@@ -476,7 +482,7 @@ export async function readOperationInbox(
     );
   add(
     "HEALTH",
-    "care",
+    "health",
     history("HEALTH", "health_incidents"),
     historyId,
     "e.event_at",
@@ -572,7 +578,7 @@ export async function readOperationInbox(
   );
   add(
     "HEALTH_RECEIPT",
-    "care",
+    "health",
     R(
       "health_incident_receipts e JOIN health_incidents d ON (d.tenant_id,d.campus_id,d.id)=(e.tenant_id,e.campus_id,e.incident_id)",
     ),
@@ -609,7 +615,7 @@ export async function readOperationInbox(
   const base = { role: v.role, scope: v.scope, ...(includeCampus ? { campusId: v.campusId } : {}), classes: [], records: [] };
   if (!parts.length) return { ...base, more: false, messages: [] };
   const rows = await tx.$queryRaw<
-    { id: string; kind: Kind; source: string; action: string; at: Date }[]
+    { id: string; kind: Kind; source: string; action: string; at: Date; target: string | null }[]
   >`SELECT * FROM
     (${Prisma.join(parts, " UNION ALL ")}) events ORDER BY at DESC,id DESC OFFSET ${offset} LIMIT ${pageSize + 1}`;
   return {
@@ -618,6 +624,7 @@ export async function readOperationInbox(
     messages: rows.slice(0, pageSize).map((r) => ({
       id: r.id,
       kind: r.kind,
+      ...(r.source === "HOMEWORK" && r.target ? { target: r.target } : {}),
       title: title(r.source, r.action),
       at: r.at.toISOString(),
     })),

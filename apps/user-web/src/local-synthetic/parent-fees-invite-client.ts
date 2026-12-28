@@ -1,3 +1,4 @@
+import { parseParentFeePage, type ParentFeePage } from "@student-care/contracts";
 import {
   approvedStudentLabels,
   projectBinding,
@@ -7,6 +8,8 @@ import {
 } from "../pages/parent-fees.js";
 
 export type ParentFeesInviteSnapshot = Omit<ParentFeesSnapshot, "status"> & {
+  readonly paging?: ParentFeePage;
+  readonly refreshBy?: number;
   readonly status: ParentFeesSnapshot["status"] | "SIGNED_OUT";
 };
 
@@ -83,13 +86,13 @@ export class ParentFeesInviteClient {
     }
   }
 
-  async refresh(): Promise<void> {
+  async refresh(documentsPage = 1, ledgerPage = 1): Promise<void> {
     if (this.busy || this.value.status !== "READY") return;
     const generation = this.generation;
     this.busy = true;
     this.value = { ...EMPTY, status: "BUSY", message: "正在更新费用资料…" };
     try {
-      await this.load(generation);
+      await this.load(generation, documentsPage, ledgerPage);
     } catch (cause) {
       if (generation === this.generation) this.fail(cause);
     } finally {
@@ -97,17 +100,24 @@ export class ParentFeesInviteClient {
     }
   }
 
-  private async load(generation: number): Promise<void> {
-    const payload = await this.request();
+  private async load(generation: number, documentsPage = 1, ledgerPage = 1): Promise<void> {
+    const requestedAt = Date.now();
+    const payload = await this.request(documentsPage, ledgerPage);
     if (
       !object(payload) ||
-      Object.keys(payload).sort().join(",") !== "bindingApplications,documents,ledger"
+      Object.keys(payload).sort().join(",") !== (Object.hasOwn(payload, "paging") ? "bindingApplications,documents,ledger,paging" : "bindingApplications,documents,ledger")
     )
       throw failure(502);
-    const bindingStatus = projectBinding(payload.bindingApplications);
+    const bindingStatus = projectBinding(payload.bindingApplications, Object.hasOwn(payload, "paging"));
     const documents = projectDocuments(payload.documents);
-    const ledger = projectLedger(payload.ledger);
-    const approvedLabels = approvedStudentLabels(payload.bindingApplications);
+    const paging = parseParentFeePage(payload.paging, payload.documents, payload.ledger);
+    if (Object.hasOwn(payload, "paging") && !paging) throw failure(502);
+    const elapsed = Date.now() - requestedAt;
+    if (paging && (elapsed < 0 || elapsed >= paging.refreshAfterMs)) throw failure(503);
+    const page = projectLedger(paging && object(payload.ledger)
+      ? { ...payload.ledger, reconciliation: paging.subtotal } : payload.ledger);
+    const ledger = paging ? { ...page, reconciliation: paging.total } : page;
+    const approvedLabels = approvedStudentLabels(payload.bindingApplications, !!paging);
     if (
       documents.some((row) => approvedLabels.get(row.studentAlias) !== row.studentLabel) ||
       ledger.entries.some((row) => approvedLabels.get(row.studentAlias) !== row.studentLabel)
@@ -133,13 +143,15 @@ export class ParentFeesInviteClient {
       bindingStatus,
       documents,
       ledger,
+      ...(paging ? { paging, refreshBy: requestedAt + paging.refreshAfterMs } : {}),
       message: "仅显示已通过绑定审核的孩子的费用资料。提交付款确认后，仍需机构核对收款。",
     };
   }
 
-  private async request(): Promise<unknown> {
+  private async request(documents: number, ledger: number): Promise<unknown> {
     const response = await this.fetcher(new URL("/api-local/parent/fees", this.base).href, {
       method: "GET",
+      headers: { "x-fees-view": String(documents) + "." + ledger },
       credentials: "same-origin",
       cache: "no-store",
       redirect: "error",

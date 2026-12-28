@@ -73,7 +73,9 @@ export function validTrailResult<K extends TrailAction>(
       ["parent","staff","admin"].includes(String(v.role)) && typeof v.scope === "string" && /^[a-f0-9]{32}$/u.test(v.scope) &&
       Array.isArray(v.classes) && !v.classes.length && Array.isArray(v.records) && !v.records.length &&
       typeof v.more === "boolean" && Array.isArray(v.messages) && v.messages.length <= 50 &&
-      v.messages.every(m => trailRecord(m) && Object.keys(m).sort().join(",") === "at,id,kind,title" &&
+      v.messages.every(m => trailRecord(m) &&
+        (Object.keys(m).sort().join(",") === "at,id,kind,title" ||
+          (m.kind === "homework" && trailId(m.target) && Object.keys(m).sort().join(",") === "at,id,kind,target,title")) &&
         typeof m.id === "string" && /^[a-f0-9]{32}$/u.test(m.id) && operationMessageKinds.some(kind => kind === m.kind) &&
         typeof m.title === "string" && m.title.length > 0 && m.title.length <= 100 && date(m.at));
   }
@@ -84,6 +86,7 @@ export function validTrailResult<K extends TrailAction>(
       typeof v.scope === "string" &&
       /^[a-f0-9]{32}$/u.test(v.scope) &&
       Array.isArray(v.classes) &&
+      (v.recipientCount === undefined || (v.role === "staff" && count(v.recipientCount))) &&
       v.classes.every((c) => trailRecord(c) && ref(c.ref) && ref(c.name)) &&
       typeof v.more === "boolean" &&
       Array.isArray(v.records) &&
@@ -136,6 +139,8 @@ export function trailError(e: unknown) {
         return "附件未上传完成或已失效，请重新添加。";
       case "MEDIA_NOT_CONFIGURED":
         return "当前校区的附件服务尚未配置，可以先发布文字。";
+      case "AUDIENCE_CHANGED":
+        return "接收家庭有变化，请重新预览并确认接收范围。";
       case "SCOPE_CHANGED":
         return "登录账号或校区已变化，请重新进入今日成长轨迹。";
     }
@@ -323,6 +328,13 @@ export class TrailBoard {
         records: feed.records.map((item) => (item.id === note.id ? summary : item)),
       },
     });
+  }
+  async countRecipients(classRef: string) {
+    const scope = this.scope;
+    const result = await this.call("feed", { classRef, scope, checkRecipients: true });
+    if (!this.alive || result.scope !== scope || scope !== this.scope || result.role !== "staff" ||
+      result.recipientCount === undefined || !count(result.recipientCount)) throw new Error("接收家庭暂时无法核对");
+    return result.recipientCount;
   }
   start(id = "", filter = "") {
     return this.run(async () => {

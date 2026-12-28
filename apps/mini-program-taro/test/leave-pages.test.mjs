@@ -102,6 +102,7 @@ const relation = n => ({
 
 async function leavePage(role, data) {
   const slots = [], effects = [], posts = [], routes = [];
+  const events = {};
   let tree, cursor;
   const hooks = {
     useEffect(fn) { effects.push(fn); },
@@ -114,9 +115,18 @@ async function leavePage(role, data) {
   };
   const snapshot = {status:"READY", roles:[role.toUpperCase()]};
   const session = {
-    brand: {name:"模拟机构"}, snapshot, restore: async () => snapshot,
+    brand: {name:"模拟机构"}, snapshot, restore: async () => {
+      if (data.scope) session.snapshot = {...session.snapshot};
+      return session.snapshot;
+    },
+    preferenceActor: () => data.actor,
+    preferenceScope: () => data.scope,
     getAuthenticated: async path => {
-      if (path === "/guardian-relationships?include=display") return data.children;
+      if (path === "/guardian-relationships?include=display") {
+        data.reads = (data.reads ?? 0) + 1;
+        if (data.reads === 2 && data.gate) await data.gate;
+        return data.children;
+      }
       if (role === "staff" && path === "/staff/leave-requests?history=approved") return data.history ?? [];
       assert.equal(path, "/" + role + "/leave-requests");
       return data.records ?? [];
@@ -132,7 +142,7 @@ async function leavePage(role, data) {
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@tarojs/components": Object.fromEntries(["Button","Image","Picker","Text","Textarea","View"].map(k => [k,k])),
-    "@tarojs/taro": { __esModule: true, default: {
+    "@tarojs/taro": { __esModule: true, useDidShow: fn => { events.show = fn; }, useDidHide: fn => { events.hide = fn; }, default: {
       redirectTo: ({url}) => routes.push(url), pageScrollTo() {}, showModal: async options => { data.modal = options.content; return {confirm:true}; },
     } },
     "components/staff-jobs": { StaffJobs: "StaffJobs" },
@@ -165,10 +175,17 @@ async function leavePage(role, data) {
   effects.forEach(mount => mount());
   await tick();
   render();
-  return { posts, routes, button, click, picker, text: () => text(tree),
+  return { posts, routes, button, click, picker, settle: async () => {await tick(); render();}, text: () => text(tree),
+    async reenter() {
+      assert.equal(button("刷新申请"), undefined);
+      events.hide();
+      events.show();
+      await tick();
+      render();
+    },
     note() { return nodes(tree).find(n => n.type === "Textarea")?.props; },
     typeNote(value) { this.note().onInput({ detail: {value} }); render(); },
-    changeRole(next) { snapshot.roles = [next]; render(); },
+    changeRole(next) { session.snapshot.roles = [next]; render(); },
     choose(i, value) { picker(i).props.onChange({ detail: {value} }); render(); } };
 }
 
@@ -207,7 +224,7 @@ test("两端 101 条每页只显示 20 条，末条可见，换学生、刷新�
     await page.click("下一页");
     assert.match(page.text(), /2026-01-21 全天/);
     data.records = data.records.slice(0, 1);
-    await page.click("刷新申请");
+    if (role === "parent") await page.reenter(); else await page.click("刷新申请");
     assert.match(page.text(), /2026-01-01 全天/);
     assert.equal(page.button("上一页"), undefined);
     page.changeRole(role === "parent" ? "STAFF" : "PARENT");
@@ -229,7 +246,7 @@ test("家长先按关联与撤回状态过滤，再分页；撤销关联后不�
   await page.click("收起撤回记录");
   assert.equal(page.text().match(/全天/g)?.length, 20);
   data.children = [relation(2)];
-  await page.click("刷新申请");
+  await page.reenter();
   assert.doesNotMatch(page.text(), /全天|模拟学生1/);
 });
 
@@ -242,7 +259,7 @@ test("多孩主动选择，重排、冲突保留原孩子与日期，撤销和�
   page.choose(1, "2026-12-15");
   page.choose(2, "2026-12-17");
   data.children = [2,3].map(relation);
-  await page.click("刷新申请");
+  await page.reenter();
   assert.equal(page.picker(0).props.value, 0);
   await page.click("提交请假申请");
   assert.equal(page.posts[0].body.student_id, id(12));
@@ -251,7 +268,7 @@ test("多孩主动选择，重排、冲突保留原孩子与日期，撤销和�
   assert.match(page.text(), /模拟学生2.*模拟班2/);
   assert.doesNotMatch(page.text(), /00000000-/);
   data.children = [relation(3)];
-  await page.click("刷新申请");
+  await page.reenter();
   assert.ok(page.button("提交请假申请").props.disabled);
   page.choose(0, 0);
   data.campus = id(91);
@@ -365,4 +382,35 @@ test("老师可在已批准请假记录中核对学生和时段，历史中不�
   await page.click("待审核申请");
   assert.ok(page.button("同意请假"));
   assert.doesNotMatch(page.text(), /模拟已批准学生/);
+});
+
+test("请假返回后按同一登录及监护关系保留草稿，新会话不能沿用", async () => {
+  const data = {children:[relation(1), relation(2)], actor:id(81), scope:{}, campus:id(71)};
+  const page = await leavePage("parent", data);
+  page.choose(0,1);
+  page.choose(1,"2026-12-18");
+  page.choose(2,"2026-12-19");
+  page.typeNote("模拟请假说明");
+  await page.reenter();
+  assert.equal(page.note().value, "模拟请假说明");
+  assert.equal(page.picker(0).props.value,1);
+  assert.equal(page.picker(2).props.value,"2026-12-19");
+  data.scope = {};
+  await page.reenter();
+  assert.equal(page.note().value,"");
+  assert.ok(page.button("提交请假申请").props.disabled);
+  assert.equal(page.posts.length,0);
+});
+test("提交遇到冲突正在重读时切后台，返回会再取一次当前结果，无自动重交",async()=>{
+  const {promise,resolve} = Promise.withResolvers();
+  const data={children:[relation(1)], gate:promise};
+  const page=await leavePage("parent",data);
+  await page.click("提交请假申请");
+  assert.equal(data.reads,2);
+  await page.reenter();
+  resolve();
+  await page.settle();
+  assert.equal(data.reads,3);
+  assert.equal(page.posts.length,1);
+  assert.ok(page.button("提交请假申请"));
 });

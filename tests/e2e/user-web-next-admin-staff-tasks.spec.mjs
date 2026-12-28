@@ -324,11 +324,14 @@ async function screenshots(view, name) {
           headerMenu: !!document.querySelector('.site-header nav, .site-header a:not(.brand)'),
           workspaceLinks: links.filter(a => ['/web/staff/workbench', '/web/account'].includes(a.getAttribute('href'))).map(a => a.textContent.trim()).sort(),
           beforeTitle: !document.querySelector('main [data-page-hero]') || bounds.bottom <= document.querySelector('main [data-page-hero]').getBoundingClientRect().top,
-          toggle: !!document.querySelector('[aria-controls=staff-task-links],.site-header button'),
-          inbox: messages.length === 1 && !messages[0].closest('main, header')
-            && getComputedStyle(messages[0]).position === 'fixed'
-            && innerWidth - box.right >= 8 && innerWidth - box.right <= 32
-            && innerHeight - box.bottom >= 8 && innerHeight - box.bottom <= 32,
+          toggle: !!document.querySelector('button[aria-controls=staff-task-links], [data-task-menu]'),
+          inbox: messages.length === 1 && !!messages[0].closest('.site-header [data-member-inbox]')
+            && document.querySelectorAll('.site-header button:not(dialog:not([open]) button)').length === 1
+            && document.querySelector('.site-header dialog:not([open]) button[aria-label="关闭站内消息"]')?.offsetHeight === 0
+            && getComputedStyle(messages[0]).position === 'static'
+            && box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth
+            && box.top >= 0 && box.bottom <= bounds.top + 1
+            && messages[0].contains(document.elementFromPoint(box.left + box.width/2, box.top + box.height/2)),
           visible: links.length > 2 && links.every(a => {
             const r = a.getBoundingClientRect();
             return r.width > 0 && r.height >= 44 && r.left >= bounds.left-1 && r.right <= bounds.right+1 && r.bottom <= bounds.bottom+1;

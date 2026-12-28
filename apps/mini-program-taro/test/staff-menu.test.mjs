@@ -61,3 +61,21 @@ test("工作进度只读取获准的服务，保留真实物资申请和任务�
   assert.match(result[2].detail, /暂时无法读取/);
   assert.deepEqual(await loadStaffProgress(() => assert.fail(), []), []);
 });
+
+test("家长固定入口按人、按机构、按角色分开，默认四个任务可达", async () => {
+  const { familyOrder, familyMenuKey } = await import("../src/components/staff-menu.ts");
+  const { readFileSync } = await import("node:fs");
+  const parentEntries = [...readFileSync(new URL("../src/pages/parent/home/index.tsx",import.meta.url),"utf8").matchAll(/\["([^"]+)", "(\/[^"]+)"\]/g)].map(([,name,path])=>[name,path]);
+  assert.equal(parentEntries.length,12);
+  const labels = rows => rows.map(([,title]) => title);
+  assert.deepEqual(labels(familyOrder(parentEntries,null)).slice(0,4), ["学园消息","课后作业","接送授权","请假申请"]);
+  const path = parentEntries.at(-1)[1];
+  const fixed = familyOrder(parentEntries,[path, path, "/pages/admin/index"]);
+  assert.equal(fixed.length, parentEntries.length);
+  assert.equal(fixed[0][0], path);
+  const key = familyMenuKey("actor","org");
+  assert.notEqual(key,menuKey("actor","org"));
+  assert.notEqual(key,familyMenuKey("actor2","org"));
+  assert.notEqual(key,familyMenuKey("actor","org2"));
+  assert.doesNotMatch(key,/actor|org/);
+});

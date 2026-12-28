@@ -335,7 +335,7 @@ export class IdentityController {
       !["GUARDIAN", "STAFF", "INSTITUTION_ADMIN"].includes(String(input.role)) ||
       (input.campus_id !== undefined && (!directoryUuid(input.campus_id) || !scope.campus_ids.includes(input.campus_id))) ||
       (input.class_refs !== undefined && (!Array.isArray(input.class_refs) || input.class_refs.length>30 || !input.class_refs.every(c=>typeof c==="string"&&c.trim()===c&&c.length>0&&c.length<=80))) ||
-      (input.guardian !== undefined && !parseGuardianLink(input.guardian)) ||
+      (input.guardian !== undefined && !parseGuardianLink(input.guardian, input)) ||
       (input.staff_start_date !== undefined && (input.role !== "STAFF" || !isStaffStartDate(input.staff_start_date)))
     ) {
       return response.status(400).json({
@@ -351,7 +351,7 @@ export class IdentityController {
       password: input.password,
       campus_id: typeof input.campus_id==="string"?input.campus_id:undefined,
       class_refs: Array.isArray(input.class_refs)?input.class_refs as string[]:undefined,
-      guardian: input.guardian===undefined?undefined:parseGuardianLink(input.guardian),
+      guardian: input.guardian===undefined?undefined:parseGuardianLink(input.guardian, input),
       staff_start_date: isStaffStartDate(input.staff_start_date) ? input.staff_start_date : undefined,
     });
     if (!created.result.ok) return sendAccountFailure(response, requestId, created.result.reason);

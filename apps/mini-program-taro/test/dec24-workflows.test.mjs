@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
 import { purchaseCents, saveSupply } from "../src/supplies/supply-workflow.ts";
+import * as blocks from "../src/trail/blocks.ts";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -34,11 +35,17 @@ async function page(file, exportName, props, fixture) {
       const i = cursor++;
       return (slots[i] ??= { current: initial });
     },
-    useEffect(fn) {
+    useEffect(fn, deps) {
       const i = cursor++;
-      if (!(i in slots)) {
-        slots[i] = true;
-        effects.push(fn);
+      const prior = slots[i];
+      if (!prior || !deps || deps.length !== prior.deps?.length ||
+          deps.some((v, key) => !Object.is(v, prior.deps[key]))) {
+        const next = { deps };
+        slots[i] = next;
+        effects.push(() => {
+          prior?.dispose?.();
+          next.dispose = fn();
+        });
       }
     },
   };
@@ -64,6 +71,9 @@ async function page(file, exportName, props, fixture) {
       },
       require: (name) => {
         if (name === "react") return hooks;
+        if (name === "./reader") return { JournalContent: "JournalContent" };
+        if (name === "./blocks") return blocks;
+        if (name === "./files") return fixture.files;
         if (name === "react/jsx-runtime") return { jsx: tag, jsxs: tag, Fragment: "fragment" };
         if (name === "@tarojs/components")
           return new Proxy({}, { get: (_, property) => String(property) });
@@ -96,6 +106,7 @@ async function page(file, exportName, props, fixture) {
   const render = () => {
     cursor = 0;
     tree = exported[exportName](props);
+    effects.splice(0).forEach((fn) => fn());
   };
   const flush = async () => {
     await setImmediate();
@@ -129,7 +140,6 @@ async function page(file, exportName, props, fixture) {
     await flush();
   };
   render();
-  effects.forEach((fn) => fn());
   life.show?.();
   await flush();
   return { find, click, input, flush, life, text: () => text(tree) };
@@ -490,4 +500,67 @@ test("removed administrative services have neither routes nor selectable or quer
   assert.match(operations, /TeacherLeaves mode="admin"/);
   assert.match(operations, /loadPlatformOperations/);
   assert.match(src("app.config.ts"), /pages\/parent\/privacy\/index/);
+});
+
+test("pasted images use the final native editor order, text and removals in preview and publication", async () => {
+  const images = ["wxfile://tmp/first.png", "wxfile://tmp/second.png"];
+  const one = { insert: { image: images[0] } };
+  const two = { insert: { image: images[1] } };
+  const intro = { insert: "首页文字" };
+  let delta = { ops: [intro, one, two, { insert: "\n" }] };
+  let submitted;
+  const uploads = [];
+  const finish = [];
+  const native = {
+    createSelectorQuery: () => ({
+      select(id) { assert.equal(id, "#journal-editor"); return this; },
+      context(callback) {
+        callback({ context: { getContents: ({ success }) => success({ delta }) } });
+        return this;
+      },
+      exec() {},
+    }),
+    pageScrollTo() {},
+    showToast({ title }) { assert.equal(title, "已发布"); },
+  };
+  const files = {
+    pastedAttachment: async (path) => ({ path }),
+    attach: ({ path }) => new Promise((resolve) => {
+      uploads.push(path);
+      finish.push(() => resolve({ type: "image", id: uuid(801 + images.indexOf(path)) }));
+    }),
+  };
+  const board = {
+    countRecipients: async () => 2,
+    publish: async (data) => { submitted = plain(data); return true; },
+  };
+  const view = await page("trail/editor.tsx", "JournalEditor", {
+    board, session: {}, busy: false, item: "作业", dirty: { current: false },
+    feed: { scope: uuid(604), classes: [{ name: "模拟班", ref: "模拟班" }] },
+  }, { native, files });
+  const editor = () => view.find("Editor").props;
+  editor().onReady();
+  await view.flush();
+  editor().onInput({ detail: { delta } });
+  await view.click("发布");
+  assert.deepEqual(uploads, [images[0]]);
+  assert.equal(editor().readOnly, false);
+  delta = { ops: [two, intro, { insert: "上传时补充\n" }] };
+  editor().onInput({ detail: { delta } });
+  finish.shift()();
+  await view.flush();
+  assert.deepEqual(uploads, images);
+  finish.shift()();
+  await view.flush();
+  await view.flush();
+  const preview = plain(view.find("JournalContent").props.content);
+  assert.deepEqual(preview.map((part) => part.id ?? part.text), [uuid(802), intro.insert, "上传时补充"]);
+  assert.equal(submitted, undefined);
+  view.find("CheckboxGroup").props.onChange({ detail: { value: ["granted"] } });
+  await view.flush();
+  await view.click("确认发布");
+  assert.deepEqual(submitted.content, preview);
+  assert.equal(submitted.expectedRecipients, 2);
+  assert.equal(submitted.confirmed, true);
+  assert.deepEqual(uploads, images);
 });

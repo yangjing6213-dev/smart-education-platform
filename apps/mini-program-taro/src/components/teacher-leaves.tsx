@@ -22,7 +22,7 @@ function TimeField({ name, value, change, disabled }: { name:string; value:strin
     </View>
   </View>;
 }
-export function TeacherLeaves({ mode }: { mode:"admin"|"teacher"|"messages" }) {
+export function TeacherLeaves({ mode, reload = 0 }: { mode:"admin"|"teacher"|"messages"; reload?: number }) {
   const session = useOrganizationPageSession();
   const manager = mode === "admin";
   const summary = mode === "messages";
@@ -82,8 +82,8 @@ export function TeacherLeaves({ mode }: { mode:"admin"|"teacher"|"messages" }) {
   }
   useEffect(() => {
     void load();
-    return () => { generation.current++; };
-  }, []);
+  }, [reload]);
+  useEffect(() => () => { generation.current++; locked.current = false; }, []);
   useDidHide(() => {
     generation.current++;
     locked.current = false;

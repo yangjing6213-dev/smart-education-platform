@@ -38,10 +38,31 @@ function fields(v: Viewer) {
 const fromNotes = Prisma.sql`FROM growth_trail_notes n LEFT JOIN campus_classes cc
   ON cc.tenant_id=n.tenant_id AND cc.campus_id=n.campus_id AND cc.class_ref=n.class_ref`;
 
+function recipients(v: Viewer, classRef: string) {
+  return Prisma.sql`SELECT g.id, g.guardian_user_id FROM guardian_relationships g
+    JOIN students s ON s.tenant_id=g.tenant_id AND s.campus_id=g.campus_id AND s.id=g.student_id
+    JOIN binding_applications b ON b.tenant_id=g.tenant_id AND b.campus_id=g.campus_id AND b.id=g.binding_application_id AND b.applicant_user_id=g.guardian_user_id
+    WHERE g.tenant_id=${v.tenantId}::uuid AND g.campus_id=${v.campusId}::uuid AND g.status='ACTIVE'
+    AND g.released_at IS NULL AND b.status='APPROVED' AND s.class_ref=${classRef} AND s.status='ACTIVE'
+    AND EXISTS (
+      SELECT 1 FROM memberships m
+      JOIN membership_campuses mc ON mc.tenant_id=m.tenant_id AND mc.membership_id=m.id
+      JOIN users u ON u.id=m.user_id AND u.status='ACTIVE'
+      WHERE m.tenant_id=g.tenant_id AND mc.campus_id=g.campus_id
+        AND m.user_id=g.guardian_user_id AND m.status='ACTIVE'
+      HAVING COUNT(*)=1 AND COUNT(*) FILTER (WHERE m.role='GUARDIAN')=1
+    )`;
+}
 async function feed(tx: Tx, v: Viewer, input: TrailInput["feed"]): Promise<TrailFeed> {
   if (input.inbox === "operations") return readOperationInbox(tx, v, input.offset ?? 0, input.includeCampus === true);
   if (input.inbox) return readTrailInbox(tx, v, input.offset ?? 0);
   if (input.classRef && !v.classes.some((c) => c.ref === input.classRef)) fail(403);
+  if (input.checkRecipients) {
+    if (v.role !== "staff" || !input.classRef) fail(403);
+    const [row] = await tx.$queryRaw<{ total: number }[]>`
+      SELECT COUNT(DISTINCT guardian_user_id)::int AS total FROM (${recipients(v, input.classRef)}) eligible`;
+    return { role: v.role, scope: v.scope, classes: [], records: [], more: false, recipientCount: row!.total };
+  }
   const rows = await tx.$queryRaw<TrailSummary[]>`SELECT ${fields(v)} ${fromNotes}
     WHERE ${visible(v, input.kind)} ${input.classRef ? Prisma.sql`AND n.class_ref=${input.classRef}` : Prisma.empty}
     ORDER BY n.day DESC,n.published_at DESC,n.id LIMIT 21 OFFSET ${input.offset ?? 0}`;
@@ -105,12 +126,17 @@ async function publish(tx: Tx, v: Viewer, p: TrailInput["publish"]) {
         WHERE tenant_id=${v.tenantId}::uuid AND campus_id=${v.campusId}::uuid AND note_id=${p.id}::uuid AND action='publish'
       ) ON CONFLICT DO NOTHING`;
     if (!count) fail(409);
-    await tx.$executeRaw`INSERT INTO growth_trail_audience (tenant_id,campus_id,note_id,relationship_id)
-      SELECT g.tenant_id,g.campus_id,${p.id}::uuid,g.id FROM guardian_relationships g
-      JOIN students s ON s.tenant_id=g.tenant_id AND s.campus_id=g.campus_id AND s.id=g.student_id
-      JOIN binding_applications b ON b.tenant_id=g.tenant_id AND b.campus_id=g.campus_id AND b.id=g.binding_application_id AND b.applicant_user_id=g.guardian_user_id
-      WHERE g.tenant_id=${v.tenantId}::uuid AND g.campus_id=${v.campusId}::uuid AND g.status='ACTIVE' AND b.status='APPROVED'
-        AND s.class_ref=${p.classRef} AND s.status='ACTIVE'`;
+    // Count the exact relationships frozen by this statement, even when bindings change after preview.
+    const [audience] = await tx.$queryRaw<{ total: number }[]>`WITH eligible AS (${recipients(v, p.classRef)}),
+      added AS (
+        INSERT INTO growth_trail_audience (tenant_id,campus_id,note_id,relationship_id)
+        SELECT ${v.tenantId}::uuid,${v.campusId}::uuid,${p.id}::uuid,id FROM eligible
+        RETURNING relationship_id
+      )
+      SELECT COUNT(DISTINCT eligible.guardian_user_id)::int AS total
+      FROM added JOIN eligible ON eligible.id=added.relationship_id`;
+    if (!audience || (p.expectedRecipients === undefined ? audience.total === 0 : p.expectedRecipients !== audience.total))
+      fail(409, "AUDIENCE_CHANGED");
   } else {
     const n = await currentNote(tx, v, p.id, p.kind);
     if (!n.mine) fail(403);
@@ -202,9 +228,7 @@ export class PrismaGrowthTrail {
     return this.prisma.$transaction(
       async (tx) => {
         const v = await viewer(tx, c);
-        if (v.role === "admin" &&
-          (("kind" in command.body && command.body.kind === "homework") ||
-            (command.action !== "feed" && command.action !== "detail")))
+        if (v.role === "admin" && command.action !== "feed" && command.action !== "detail")
           fail(403);
         if (command.body.scope !== undefined && v.scope !== command.body.scope)
           fail(409, "SCOPE_CHANGED");

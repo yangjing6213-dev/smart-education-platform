@@ -1,3 +1,5 @@
+import { DAILY_CONFLICT_HELP, sameDailyValues } from "../../../../../../packages/contracts/src/workbench-draft";
+import { selectedCampus } from "../../../campus/current-campus";
 import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
@@ -53,7 +55,7 @@ function errorMessage(error: unknown): string {
     const statusCode = Number(error.statusCode);
     if (statusCode === 401) return "登录状态已过期，请重新登录后继续。";
     if (statusCode === 403) return "当前账号没有工作日报权限，请联系机构负责人。";
-    if (statusCode === 409) return "日报状态已变化，请刷新后再试。";
+    if (statusCode === 409) return DAILY_CONFLICT_HELP;
     if (statusCode === 503) return "机构服务暂未连接，请稍后重试。";
   }
   return error instanceof Error && error.message.includes("工作日报")
@@ -74,6 +76,9 @@ export default function StaffDailyReportPage() {
   const selected = records.find(row => row.date === date);
   const ordered = selected ? [selected, ...records.filter(row => row.id !== selected.id)] : records;
   const mounted = useRef(false);
+  const owner = useRef(inviteSession.snapshot);
+  const campus = useRef(selectedCampus());
+  const staleEdit = !!editing && (selected?.id !== editing.id || selected.version !== editing.version);
   const initialLoadDone = useRef(false);
   const inFlight = useRef(false);
   const reportPicker = useReportChoices(inviteSession, "daily", busy || status !== "READY");
@@ -110,14 +115,17 @@ export default function StaffDailyReportPage() {
     }
     inFlight.current = true;
     setStatus("LOADING");
+    if (owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) {
+      owner.current = inviteSession.snapshot;
+      campus.current = selectedCampus();
+      setEditing(null);
+      setValues(INITIAL_VALUES);
+      setRecords([]);
+    }
     try {
       const listing = await loadStaffDailyReports((path) => inviteSession.getAuthenticated(path));
-      if (!mounted.current) return;
+      if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
       setRecords([...listing.records]);
-      if (editing && !listing.records.some(row => row.id === editing.id && row.version === editing.version)) {
-        setEditing(null);
-        setValues(INITIAL_VALUES);
-      }
       setCanCreate(listing.canCreate);
       setMessage(
         listing.records.length
@@ -174,9 +182,9 @@ export default function StaffDailyReportPage() {
     setMessage("已退出修改；表单可用于新建日报。");
   }
 
-  async function saveDraft() {
-    if (inFlight.current || busy || status !== "READY") return;
-    if (editing ? editing.date !== date || editing.id !== selected?.id : !!selected) {
+  async function saveDraft(send = false) {
+    if (inFlight.current || busy || status !== "READY" || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+    if (editing ? editing.date !== date || staleEdit : !!selected) {
       setMessage("该日期已有日报，请核对记录后再操作。");
       return;
     }
@@ -189,6 +197,15 @@ export default function StaffDailyReportPage() {
     inFlight.current = true;
     setBusy(true);
     try {
+      if (send || editing?.actions.includes("resubmit")) {
+        const result = await Taro.showModal({
+          title: "保存并提交审核",
+          content: [date, "按当前负责的全部班级汇总。", ...STAFF_DAILY_FIELDS.map(f => f.label + "：" + staffDailyValueLabel(f.key, values[f.key])),
+            "补充说明：" + (values.reportNote?.trim() || "无")].join("\n"),
+          confirmText: "确认送审", cancelText: "再检查",
+        });
+        if (!result.confirm || !mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+      }
       let saved: StaffDailyRecord;
       if (editing?.actions.includes("resubmit")) {
         saved = await resubmitStaffDailyDraft(
@@ -205,7 +222,21 @@ export default function StaffDailyReportPage() {
           editing.version,
           values,
         );
-        setMessage("草稿修改已保存，请核对后提交审核。");
+        if (saved.id !== editing.id || saved.version !== editing.version + 1 ||
+            saved.date !== date || saved.status !== "DRAFT" || !sameDailyValues(values, saved.values))
+          throw new Error("工作日报草稿回执不匹配，请刷新核对。");
+        if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+        if (send) {
+          if (!saved.actions.includes("submit")) throw new Error("工作日报当前无法送审，请刷新核对。");
+          const draft = saved;
+          setEditing(draft);
+          setRecords(current => current.map(row => row.id === draft.id ? draft : row));
+          saved = await submitStaffDailyDraft((path, body) => inviteSession.postAuthenticated(path, body), draft.id, draft.version);
+          if (saved.id !== draft.id || saved.version !== draft.version + 1 || saved.status !== "SUBMITTED" ||
+              saved.date !== date || !sameDailyValues(values, saved.values))
+            throw new Error("工作日报送审回执不匹配，请刷新核对。");
+          setMessage("工作日报已提交审核。");
+        } else setMessage("草稿修改已保存，请核对后提交审核。");
       } else {
         if (!canCreate) {
           setMessage("当前账号没有新建日报权限。");
@@ -218,7 +249,7 @@ export default function StaffDailyReportPage() {
         );
         setMessage("日报草稿已保存。请核对后提交审核。");
       }
-      if (!mounted.current) return;
+      if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
       setRecords((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
       setEditing(null);
       setValues(INITIAL_VALUES);
@@ -232,7 +263,7 @@ export default function StaffDailyReportPage() {
   }
 
   async function submit(record: StaffDailyRecord) {
-    if (inFlight.current || !record.actions.includes("submit")) return;
+    if (inFlight.current || editing || !record.actions.includes("submit")) return;
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -276,7 +307,7 @@ export default function StaffDailyReportPage() {
           </Button>
         </View>
         <Text className="daily-copy">
-          选择当日工作情况，可在补充说明中记录细节。提交后由机构审核。
+          每人每天一份日报，覆盖本人负责的班级。新接班级后，请编辑并重新保存草稿，再提交审核。
         </Text>
       </View>
 
@@ -314,10 +345,16 @@ export default function StaffDailyReportPage() {
             const reportNote = event.detail.value;
             setValues(current => ({ ...current, reportNote }));
           }} />
-        <View className="daily-form-actions">
+          {staleEdit && <Text>这份日报已变化，不能覆盖新版。请保留需要的文字，取消修改后重新核对。</Text>}
+          {editing?.status === "DRAFT" && (
+            <Button className="daily-primary-button" disabled={busy || staleEdit} onClick={() => void saveDraft(true)}>
+              保存并提交审核
+            </Button>
+          )}
+          <View className="daily-form-actions">
           <Button
             className="daily-primary-button"
-            disabled={busy || status !== "READY" || (!editing && !canCreate)}
+              disabled={busy || staleEdit || status !== "READY" || (!editing && !canCreate)}
             loading={busy}
             onClick={() => void saveDraft()}
           >
@@ -395,7 +432,7 @@ export default function StaffDailyReportPage() {
                 {record.actions.includes("edit") || record.actions.includes("resubmit") ? (
                   <Button
                     className="daily-secondary-button"
-                    disabled={busy}
+                  disabled={busy || !!editing}
                     onClick={() => void changeDate(record.date, record)}
                   >
                     修改内容

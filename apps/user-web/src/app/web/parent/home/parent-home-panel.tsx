@@ -5,6 +5,7 @@ import { CarePhoto } from "../../../../../../../packages/brand-assets/care-photo
 import { FamilyServices } from "./family-services";
 import { beijingDate, schoolDayLabel } from "../../staff/business-date";
 import { TongxinIcon } from "../../tongxin-icon";
+import { ParentHealthPanel } from "./parent-health-panel";
 import { ParentNoticesPanel } from "./parent-notices-panel";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -57,6 +58,18 @@ function canReadCare(snapshot: InviteSessionSnapshot): boolean {
 }
 
 export function ParentHomePanel() {
+  const [showHealth, setShowHealth] = useState(false);
+  useEffect(() => {
+    function showTarget() {
+      if (location.hash === "#parent-health") setShowHealth(true);
+    }
+    showTarget();
+    window.addEventListener("hashchange", showTarget);
+    return () => window.removeEventListener("hashchange", showTarget);
+  }, []);
+  useEffect(() => {
+    if (showHealth) document.getElementById("parent-health")?.focus();
+  }, [showHealth]);
   const clientsRef = useRef<CurrentClients | null>(null);
   const [inviteSnapshot, setInviteSnapshot] = useState(initialInvite);
   const [careSnapshot, setCareSnapshot] = useState(initialCare);
@@ -400,6 +413,7 @@ export function ParentHomePanel() {
       )}
     </section>
       <ParentNoticesPanel />
+        {showHealth && <ParentHealthPanel />}
     </div>
     </>
   );

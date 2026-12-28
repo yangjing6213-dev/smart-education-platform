@@ -36,6 +36,7 @@ type Tab = "today" | "history" | "leave";
 export default function StaffAttendancePage() {
   const inviteSession = useOrganizationPageSession();
   const [tab, setTab] = useState<Tab>(Taro.getCurrentInstance?.().router?.params.leave === "1" ? "leave" : "today");
+  const [leaveReload, setLeaveReload] = useState(0);
   const [locationFailed, setLocationFailed] = useState(false);
   const [report, setReport] = useState<StaffAttendanceView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -288,7 +289,7 @@ export default function StaffAttendancePage() {
           <Button
             className="att-action mini-refresh-button"
             disabled={busy}
-            onClick={() => void load(tab === "history" ? report?.month : undefined)}
+            onClick={() => tab === "leave" ? setLeaveReload(n => n + 1) : void load(tab === "history" ? report?.month : undefined)}
           >
             刷新
           </Button>
@@ -319,7 +320,7 @@ export default function StaffAttendancePage() {
         {tab !== "today" && message && <Text className="att-note">{message}</Text>}
       </View>
       {!report && tab === "today" && message && <Text className="att-note">{message}</Text>}
-      {report && tab === "leave" && <TeacherLeaves mode="teacher" />}
+      {report && tab === "leave" && <TeacherLeaves mode="teacher" reload={leaveReload} />}
       {report && tab === "today" && (
         <>
           <View className="att-panel att-punch-card">

@@ -94,7 +94,8 @@ async function managedNoticeSessions(
       role, username, password, scope, campus_id: campusId, display_name: "模拟通知参与者",
       class_refs: role === "STAFF" ? ["synthetic-class-a"] : undefined,
       guardian: role === "GUARDIAN"
-        ? { student_id: studentId, relation: "监护人", phone: "00000000000", confirmed: true }
+        ? { student_id: studentId, relation: "监护人", phone: "00000000000", confirmed: true,
+          review: { campus_id:campusId,student_id:studentId,student_name:"模拟学生甲",student_version:0,class_ref:"synthetic-class-a",username,display_name:"模拟通知参与者",relation:"监护人",phone:"00000000000" } }
         : undefined,
     });
     assert.ok(result.ok);
@@ -616,10 +617,17 @@ test(
       assert.equal((await requestJson(api.baseUrl, `${path}/revoke`, "owner", "POST", { version: 6 })).status, 200);
       assert.deepEqual((await requestJson(api.baseUrl, "/parent/notices", "managedparent")).body.data, []);
 
-      const created = await requestJson(api.baseUrl, "/staff/notices", "author", "POST", {
-        templateCode: "CLASS_ACTIVITY",
-        classRef: "synthetic-class-a",
-      });
+      const draftId = randomUUID();
+      const newDraft = { templateCode: "CLASS_ACTIVITY", classRef: "synthetic-class-a", draftId };
+      const noticeOrigin = api.baseUrl;
+      const save = () => requestJson(noticeOrigin, "/staff/notices", "author", "POST", newDraft);
+      const [created, retried] = await Promise.all([save(), save()]);
+      assert.equal(retried.status, 201);
+      assert.deepEqual(retried.body.data, created.body.data);
+      assert.equal((created.body.data as { id: string }).id, draftId);
+      assert.equal(await prisma.notice.count({ where: { tenantId, campusId, id: draftId } }), 1);
+      assert.equal((await requestJson(api.baseUrl, "/staff/notices", "author", "POST",
+        { ...newDraft, draftId: "not-a-draft" })).status, 400);
       assert.equal(created.status, 201, JSON.stringify(created.body));
       const notice = created.body.data as { id: string; version: number; status: string };
       assert.equal(notice.version, 1);
@@ -749,6 +757,13 @@ test(
       const parentNotice = visibleNotices[0];
       assert.ok(parentNotice);
       assert.equal(parentNotice.id, notice.id);
+      const detailed = await requestJson(api.baseUrl, "/parent/notices", "parent", "GET", undefined, { "x-notice-details": "1" });
+      assert.equal(detailed.status, 200);
+      const delivery = (detailed.body.data as Record<string, unknown>[])[0]!;
+      assert.equal(delivery.id, notice.id);
+      assert.equal(delivery.sourceLabel, "synthetic-class-a");
+      assert.equal(new Date(String(delivery.publishedAt)).toISOString(), delivery.publishedAt);
+      assert.deepEqual(Object.keys(delivery).sort(), [...Object.keys(parentNotice), "sourceLabel", "publishedAt"].sort());
       assert.deepEqual(Object.keys(parentNotice).sort(), [
         "body",
         "id",

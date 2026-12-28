@@ -1,3 +1,4 @@
+import { parseFeeView } from "@student-care/contracts";
 import { resolveAuthContext } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Header, Inject, Param, Post, Req, Res } from "@nestjs/common";
@@ -105,6 +106,15 @@ function sendError(response: ApiHttpResponse, requestId: string, status: number,
   return response.status(status).json({ error: { code, message }, request_id: requestId });
 }
 
+function feeView(request: ApiHttpRequest, admin: boolean) {
+  const page = request.headers["x-fees-view"], name = request.headers["x-fees-name"], ref = request.headers["x-fees-class"];
+  if (page === undefined && name === undefined && ref === undefined) return undefined;
+  const view = parseFeeView(page, name, ref);
+  if (!view || (!admin && (name !== undefined || ref !== undefined)))
+    throw Object.assign(new Error("Invalid fee page"), { code: "VALIDATION_FAILED", statusCode: 400 });
+  return view;
+}
+
 @Controller()
 export class FeesController {
   public constructor(
@@ -164,7 +174,7 @@ export class FeesController {
     if (!access.ok) return this.accessFailure(response, requestId, access);
     try {
       return response.status(200).json({
-        data: await this.service.parentFees(access.context),
+        data: await this.service.parentFees(access.context, feeView(request, false)),
         request_id: requestId,
       });
     } catch (cause) {
@@ -179,7 +189,7 @@ export class FeesController {
     if (!access.ok) return this.accessFailure(response, requestId, access);
     try {
       return response.status(200).json({
-        data: await this.service.adminFees(access.context),
+        data: await this.service.adminFees(access.context, feeView(request, true)),
         request_id: requestId,
       });
     } catch (cause) {
@@ -250,6 +260,13 @@ export class FeesController {
     } catch (cause) {
       return sendError(response, requestId, statusCode(cause), codeFor(cause));
     }
+  }
+
+  @Post("admin/fees/:id/settlement")
+  @Header("Cache-Control", "private, no-store")
+  public registerPayment(@Req() req: ApiHttpRequest, @Res() res: ApiHttpResponse, @Param("id") id: string, @Body() body: unknown) {
+    return this.collectionRequest(req, res, "fees:manage", this.service.registerPayment && ((context) =>
+      this.service.registerPayment!(context, id, body)));
   }
 
   @Post("admin/fees/:id/revoke")

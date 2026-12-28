@@ -1,16 +1,11 @@
 import {
   parseSupplyDraft,
+  sameSupplyDraft,
   parseSupplyCommand,
   parseSupplyProjection,
   type SupplyView,
 } from "../../../../packages/contracts/src/supply-workflow.ts";
-/** Parse yuan into integer cents without rounding a floating-point amount. */
-export function purchaseCents(value: string): number | undefined {
-  const match = /^(0|[1-9]\d{0,7})(?:\.(\d{1,2}))?$/u.exec(value.trim());
-  if (!match) return;
-  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return cents <= 2147483647 ? cents : undefined;
-}
+export { purchaseCents } from "../../../../packages/contracts/src/supply-workflow.ts";
 type Get = (path: string) => Promise<unknown>;
 type Post = (path: string, body: unknown) => Promise<unknown>;
 const uuid = (v: string) =>
@@ -59,12 +54,7 @@ export async function saveSupply(
       : input;
   const result = row(await post(path + "?format=supply-v3", body));
   if (
-    result.catalog !== input.catalog ||
-    (result.catalog === "CUSTOM" && (input.catalog !== "CUSTOM" || result.customName !== input.customName)) ||
-    (result.purchaseAmountCents ?? null) !== (input.purchaseAmountCents ?? null) || result.quantity !== input.quantity ||
-    result.purpose !== input.purpose ||
-    result.classRef !== input.classRef ||
-    result.campusShared !== input.campusShared || result.customPurpose !== input.customPurpose ||
+    !sameSupplyDraft(input, result) ||
     result.status !== "DRAFT" ||
     result.version !== (editing ? editing.version + 1 : 1) ||
     (editing && result.id !== editing.id)

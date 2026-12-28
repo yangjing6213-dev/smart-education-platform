@@ -1,5 +1,5 @@
 import { Button, Image, Text, View } from "@tarojs/components";
-import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../packages/contracts/src/fee-collections";
+import { feePageCount, parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../packages/contracts/src/fee-collections";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
@@ -25,6 +25,7 @@ export default function ParentFeesPage() {
   const [activeCode, setActiveCode] = useState<{ id: string; src: string } | null>(null);
   const [paying, setPaying] = useState(false);
   const context = useRef({ active: false, generation: 0, busy: false, paymentBusy: false, qrFile: "" });
+  const dayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoring = useRef<ReturnType<typeof inviteSession.restore> | null>(null);
   const displaySession = useRef<typeof inviteSession.snapshot | null>(null);
 
@@ -38,6 +39,8 @@ export default function ParentFeesPage() {
   }
 
   function clearView(next: PageStatus, text: string) {
+    if (dayTimer.current !== null) clearTimeout(dayTimer.current);
+    dayTimer.current = null;
     clearCode();
     setCollections([]);
     context.current.paymentBusy = false;
@@ -62,7 +65,7 @@ export default function ParentFeesPage() {
   useDidHide(clearPage);
   useUnload(clearPage);
 
-  async function refresh() {
+  async function refresh(documents = 1, ledger = 1) {
     const state = context.current;
     if (!state.active || state.busy || state.paymentBusy) return;
     state.busy = true;
@@ -105,11 +108,22 @@ export default function ParentFeesPage() {
         if (restoring.current === pending) restoring.current = null;
       }
       if (!checkSession()) return;
-      const projection = await loadParentFees((path) => inviteSession.getAuthenticated(path));
+      const requestedAt = Date.now();
+      const projection = await loadParentFees((path) => inviteSession.getAuthenticated(path), documents, ledger);
       if (!checkSession()) return;
       let rows: ParentFeeCollection[] = [];
       let collectionsUnavailable = false;
-      try {
+      if (projection.paging) {
+        const { documentsPage, ledgerPage, collections, refreshAfterMs } = projection.paging;
+        const elapsed = Date.now() - requestedAt;
+        if (elapsed < 0 || elapsed >= refreshAfterMs) throw new Error();
+        dayTimer.current = setTimeout(() => {
+          if (!checkSession()) return;
+          state.paymentBusy = false;
+          void refresh(documentsPage, ledgerPage);
+        }, refreshAfterMs - elapsed);
+        rows = collections;
+      } else try {
         const parsed = parseParentFeeCollections(await inviteSession.getAuthenticated("/parent/fees/collections"));
         if (!parsed) throw new Error();
         rows = parsed;
@@ -160,6 +174,10 @@ export default function ParentFeesPage() {
         setCollections(items => items.map(item => item.id === row.id ? { ...item, confirmed: true } : item));
         clearCode();
         setMessage("付款确认已提交，等待机构核对。");
+        if (model?.paging) {
+          state.paymentBusy = false;
+          await refresh(model.paging.documentsPage, model.paging.ledgerPage);
+        }
       } else {
         const image = parseFeeCode(await inviteSession.getAuthenticated(`/parent/fees/${row.id}/collection-code`));
         if (!current()) return;
@@ -173,7 +191,7 @@ export default function ParentFeesPage() {
     } catch {
       if (current()) {
         clearCode();
-        setMessage("费用操作未完成，请重新读取费用后重试。");
+        setMessage("费用操作未完成，请返回首页后重新进入费用信息核对。");
       }
     } finally {
       if (generation === state.generation) {
@@ -186,18 +204,16 @@ export default function ParentFeesPage() {
 
   function returnToParentHome() {
     clearPage();
-    void Taro.redirectTo({ url: "/pages/parent/home/index" });
+    void Taro.reLaunch({ url: "/pages/parent/home/index" });
   }
 
+  const paging = model?.paging;
+  const money = (value: number) => "¥" + (value / 100).toFixed(2);
+  const [expanded, setExpanded] = useState(false);
   const accountChanged = status === "READY" && displaySession.current !== inviteSession.snapshot;
   return (
     <View className="parent-fees-page">
-      <View className="parent-fees-topbar">
-        <Button className="parent-fees-back" onClick={returnToParentHome}>
-          <Text>返回首页</Text>
-        </Button>
-        <Text className="parent-fees-role">家长端</Text>
-      </View>
+      <Button className="parent-return" onClick={returnToParentHome}>返回首页</Button>
 
       <View className="parent-fees-intro">
         <Text className="parent-fees-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
@@ -209,7 +225,7 @@ export default function ParentFeesPage() {
 
       <View className="parent-fees-state" aria-live="polite">
         <Text className="parent-fees-message">{accountChanged ? changedMessage : message}</Text>
-        {status === "ERROR" || status === "READY" ? (
+        {status === "ERROR" || accountChanged ? (
           <Button className="parent-fees-button mini-refresh-button" disabled={paying} onClick={() => void refresh()}>
             重新读取
           </Button>
@@ -233,13 +249,34 @@ export default function ParentFeesPage() {
             <Text className="parent-fees-eyebrow">只读汇总</Text>
             <Text className="parent-fees-balance-label">待结余额</Text>
             <Text className="parent-fees-balance-value">{model.balanceText}</Text>
+            {paging ? <View className="parent-fees-list">
+              <Text className="parent-fees-card-title">当前可付 {money(paging.payable)}</Text>
+              <Text className="parent-fees-muted">尚未开始 {money(paging.future)} · 待机构核对 {money(paging.pending)}</Text>
+              <Text className="parent-fees-muted">过期待核对 {money(paging.overdue)}</Text>
+              <Text className="parent-fees-muted">已反馈付款请勿重复支付。过期后请联系机构核对和安排补缴。</Text>
+            </View> : null}
             <Text className="parent-fees-muted">金额以机构正式发布资料为准。</Text>
           </View>
 
+          {paging && feePageCount(paging.documentsTotal) > 1 ? <View className="parent-fees-card">
+            <Text className="parent-fees-muted">费用资料 · 第 {paging.documentsPage} / {feePageCount(paging.documentsTotal)} 页</Text>
+            <View className="parent-fees-payment-actions">
+              <Button className="parent-fees-button" disabled={paying || paging.documentsPage === 1}
+                onClick={() => void refresh(paging.documentsPage - 1, paging.ledgerPage)}>上一页</Button>
+              <Button className="parent-fees-button" disabled={paying || paging.documentsPage >= feePageCount(paging.documentsTotal)}
+                onClick={() => void refresh(paging.documentsPage + 1, paging.ledgerPage)}>下一页</Button>
+            </View>
+          </View> : null}
           {model.empty ? (
             <View className="parent-fees-empty">
-              <Text className="parent-fees-card-title">暂无可查看的费用资料</Text>
-              <Text className="parent-fees-muted">如需了解费用安排，请联系机构工作人员。</Text>
+              <Text className="parent-fees-card-title">
+                {paging && paging.overdue > 0 ? "仍有过期账单待核对" : "本页暂无可查看的费用资料"}
+              </Text>
+              <Text className="parent-fees-muted">
+                {paging && paging.overdue > 0
+                  ? "请在下方查看费用流水，并联系机构核对余额。过期账单不能直接付款。"
+                  : "如需了解费用安排，请联系机构工作人员。"}
+              </Text>
             </View>
           ) : (
             <View className="parent-fees-list">
@@ -274,9 +311,26 @@ export default function ParentFeesPage() {
               })}
             </View>
           )}
+          {paging && paging.ledgerTotal > 0 ? <View className="parent-fees-card">
+            <Text className="parent-fees-card-title">费用流水 · 共 {paging.ledgerTotal} 笔</Text>
+            <Text className="parent-fees-muted">全部合计 · 收费 {money(paging.total.chargeMinor)} · 入账 {money(paging.total.paymentMinor)} · 退款 {money(paging.total.refundMinor)}</Text>
+            <Text className="parent-fees-muted">本页小计 · 收费 {money(paging.subtotal.chargeMinor)} · 入账 {money(paging.subtotal.paymentMinor)} · 退款 {money(paging.subtotal.refundMinor)}</Text>
+            <Button className="parent-fees-button" onClick={() => setExpanded(!expanded)}>{expanded ? "收起明细" : "查看明细"}</Button>
+            {expanded ? <>
+              {feePageCount(paging.ledgerTotal) > 1 ? <View className="parent-fees-payment-actions">
+                <Button className="parent-fees-button" disabled={paying || paging.ledgerPage === 1}
+                  onClick={() => void refresh(paging.documentsPage, paging.ledgerPage - 1)}>上一页</Button>
+                <Text>{paging.ledgerPage} / {feePageCount(paging.ledgerTotal)}</Text>
+                <Button className="parent-fees-button" disabled={paying || paging.ledgerPage >= feePageCount(paging.ledgerTotal)}
+                  onClick={() => void refresh(paging.documentsPage, paging.ledgerPage + 1)}>下一页</Button>
+              </View> : null}
+              {model.lines?.map((line, i) => <View key={i} className="parent-fees-card-heading">
+                <Text className="parent-fees-muted">{line.label}</Text><Text>{line.amount}</Text>
+              </View>)}
+            </> : null}
+          </View> : null}
         </>
       ) : null}
-
       <Text className="parent-fees-footnote">
         付款确认提交后，由机构核对实际收款。
       </Text>

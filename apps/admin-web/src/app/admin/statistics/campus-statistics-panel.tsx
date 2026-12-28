@@ -37,11 +37,14 @@ export function CampusStatisticsPanel() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("正在读取当前校区统计…"),
     [visible, setVisible] = useState(50);
+  const [classes, setClasses] = useState<readonly string[]>([]);
+  const [chooseAgain, setChooseAgain] = useState(false);
   const active = useRef(false),
     inFlight = useRef(false);
   async function load(raw: unknown, signal?: AbortSignal) {
     if (inFlight.current) return;
     const filter = parseStatisticsFilter(raw);
+    if (chooseAgain) { setMessage("请重新选择有权查看的班级。"); return; }
     setData(null);
     setVisible(50);
     if (!filter) {
@@ -56,6 +59,12 @@ export function CampusStatisticsPanel() {
         "/api/admin/campus-statistics?" + new URLSearchParams({ ...filter }),
         { cache: "no-store", ...(signal ? { signal } : {}) },
       );
+      if ((response.status === 401 || response.status === 403) && active.current && !signal?.aborted) {
+        setClasses([]);
+        if (filter.classRef) setChooseAgain(true);
+        throw new Error(response.status === 401 ? "登录已过期，请重新登录。" :
+          filter.classRef ? "当前班级已不可选，请重新选择范围。" : "当前账号没有此校区统计权限。");
+      }
       if (!response.ok)
         throw new Error(
           response.status === 401
@@ -78,6 +87,12 @@ export function CampusStatisticsPanel() {
       )
         throw new Error("统计响应与筛选条件不一致，请刷新核对。");
       if (active.current) {
+        setClasses(value.classes);
+        if (filter.classRef && !value.classes.includes(filter.classRef)) {
+          setChooseAgain(true);
+          setMessage("当前班级已不可选，请重新选择范围。");
+          return;
+        }
         setData(value);
         setMessage("");
       }
@@ -143,12 +158,13 @@ export function CampusStatisticsPanel() {
           班级
           <select
             aria-label="班级筛选"
-            value={input.classRef}
+            value={chooseAgain ? "__unavailable__" : input.classRef}
             disabled={busy}
-            onChange={(e) => setInput({ ...input, classRef: e.target.value })}
+            onChange={(e) => { setChooseAgain(false); setInput({ ...input, classRef: e.target.value }); }}
           >
+            {chooseAgain && <option value="__unavailable__" disabled>请选择班级</option>}
             <option value="">全部班级</option>
-            {data?.classes.map((c) => (
+            {classes.map((c) => (
               <option value={c} key={c}>
                 {c}
               </option>

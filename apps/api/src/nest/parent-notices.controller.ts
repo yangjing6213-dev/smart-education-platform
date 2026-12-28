@@ -105,7 +105,7 @@ export class ParentNoticesController {
       return responseError(response, 400, "VALIDATION_FAILED", requestId);
     try {
       return response.status(200).json({
-        data: await this.operations.list(allowed.context),
+        data: await this.operations.list(allowed.context, request.headers["x-notice-details"] === "1"),
         request_id: requestId,
       });
     } catch (error) {

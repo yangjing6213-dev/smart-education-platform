@@ -59,7 +59,8 @@ test("invited notice client uses only same-origin cookies and acknowledges after
       const url = input instanceof URL ? input : new URL(String(input));
       calls.push({ url, init });
       if (url.pathname === "/api-local/parent/notices" && init.method !== "POST") {
-        return response(rows.map((row) => ({ ...row, receiptStatus })));
+        assert.equal(new Headers(init.headers).get("x-notice-details"), "1");
+        return response(rows.map((row) => ({ ...row, receiptStatus, sourceLabel: "模拟甲班", publishedAt: "2026-12-28T18:21:00.000Z" })));
       }
       const action = url.pathname.endsWith("/read") ? "read" : "ack";
       receiptStatus = action === "read" ? "READ" : "ACKNOWLEDGED";
@@ -80,6 +81,8 @@ test("invited notice client uses only same-origin cookies and acknowledges after
   assert.equal(client.snapshot.notices[0]?.receiptStatus, "READ");
   await client.receipt(noticeId, 2, "ack");
   assert.equal(client.snapshot.notices[0]?.receiptStatus, "ACKNOWLEDGED");
+  assert.ok(client.snapshot.notices[0] && "sourceLabel" in client.snapshot.notices[0]);
+  assert.equal(client.snapshot.notices[0].sourceLabel, "模拟甲班");
   await client.refresh();
   assert.equal(client.snapshot.notices[0]?.receiptStatus, "ACKNOWLEDGED");
   assert.ok(calls.every(({ url }) => url.origin === "http://127.0.0.1:3000"));
@@ -153,6 +156,8 @@ test("invited notice client rejects unsafe or over-broad notice rows", async () 
   const Client = await clientConstructor();
   for (const invalid of [
     { ...rows[0], classId: "00000000-0000-4000-8000-000000000201" },
+    { ...rows[0], sourceLabel: "模拟甲班" },
+    { ...rows[0], sourceLabel: "模拟甲班", publishedAt: "bad" },
     { ...rows[0], status: "DRAFT" },
     { ...rows[0], synthetic: false },
     { ...rows[0], receiptStatus: "UNKNOWN" },

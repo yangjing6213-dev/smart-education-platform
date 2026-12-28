@@ -6,11 +6,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { browserApiModuleUrl, resolveLocalTestDatabase } from "./helpers/release-browser-paths.mjs";
+import { browserApiModuleUrl, resolveLocalTestDatabase, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
+import { startOrganizationFixture } from "./helpers/user-web-organization-fixture.mjs";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const run = resolve(root, "artifacts/rc-a1652/run");
+const dirs = resolveReleaseBrowserPaths(root);
+const run = dirs.artifactRoot;
 const config = resolveLocalTestDatabase();
 assert.equal(config.port, "56452");
 assert.equal(config.username, "a1652_web_e2e");
@@ -214,11 +216,14 @@ test(
     });
     await api.listen(0, "127.0.0.1");
     t.after(() => api.close());
-    const origin = await startRoleSites(
-      t,
-      "http://127.0.0.1:" + api.getHttpServer().address().port,
-      { root, run },
-    );
+    const publicRef = "role-browser";
+    const org = await startOrganizationFixture(t, {
+      memberApi: "http://127.0.0.1:" + api.getHttpServer().address().port, publicRef,
+    });
+    const origin = await startRoleSites(t, org.origin, {
+      root, run, publicRef, adminTsconfig: "next.tsconfig.json",
+      distDirs: { user: dirs.userDistDirectory, admin: dirs.adminDistDirectory },
+    });
     const browser = await chromium.launch({
       headless: true,
       executablePath: process.env.USER_WEB_BROWSER,
@@ -266,10 +271,10 @@ test(
       return current.value;
     };
     await t.test(
-      "five-width public navigation, enlarged original badge, expanded FAQ and exact login copy",
+      "five-width public navigation, current badge, interactive FAQ and exact login copy",
       async () => {
         const expectedHash = createHash("sha256")
-          .update(await readFile(resolve(root, "apps/user-web/public/assets/footer-badge.png")))
+          .update(await readFile(resolve(root, "apps/user-web/public/assets/footer-badge.webp")))
           .digest("hex");
         for (const width of [320, 390, 768, 1365, 1920]) {
           await page.setViewportSize({ width, height: 900 });
@@ -291,8 +296,12 @@ test(
               path + " overflow " + width,
             );
             const badge = page.locator(".site-footer .footer-badge");
-            const size = await badge.evaluate((node) => node.getBoundingClientRect().width);
-            assert.ok(size >= 144 && size <= 193);
+            await badge.scrollIntoViewIfNeeded();
+            await badge.evaluate((node) => node.decode());
+            assert.equal(await badge.getAttribute("src"), "/assets/footer-badge.webp");
+            assert.deepEqual(await badge.evaluate(node => [
+              node.getBoundingClientRect().width, node.getBoundingClientRect().height, node.naturalWidth,
+            ]), [44, 44, 128]);
             const image = await context.request.get(origin + (await badge.getAttribute("src")));
             assert.equal(
               createHash("sha256")
@@ -308,10 +317,17 @@ test(
             if (path === "/web/login")
               assert.match(
                 body,
-                /同芯学园智能管理系统，拉近学园与家长的距离，共同呵护孩子的每一个时刻。/u,
+                /每一步成长，\s*都值得看见。/u,
               );
             if (path.endsWith("/contact")) {
-              assert.equal(await page.locator("#faq details[open]").count(), 5);
+              const questions = page.locator("#faq details");
+              assert.equal(await questions.count(), 6);
+              assert.equal(await page.locator("#faq details[open]").count(), 0);
+              for (const question of await questions.all()) {
+                await question.locator("summary").click();
+                assert.ok(await question.locator("p").first().isVisible());
+              }
+              assert.equal(await page.locator("#faq details[open]").count(), 6);
               assert.equal(await page.locator("#faq .tongxin-direction").count(), 0);
               const decoration = await page
                 .locator("#faq summary")
@@ -329,7 +345,9 @@ test(
       async () => {
         await page.setViewportSize({ width: 1365, height: 900 });
         await login(teacher);
-        assert.equal(await page.locator("#site-navigation a").last().innerText(), "我的账号");
+        const accountLink = page.locator('#staff-task-links a[href="/web/account"]');
+        assert.ok(await accountLink.isVisible());
+        assert.equal((await accountLink.innerText()).trim(), "我的账号");
         assert.equal(await page.locator('a[href^="/web/parent/"]').count(), 0);
         assert.equal(await page.locator('a[href^="/admin/"]').count(), 0);
         assert.ok(await page.locator('a[href="/web/staff/care"]').first().isVisible());
@@ -369,7 +387,8 @@ test(
         await page.waitForURL(origin + teacher.home, { waitUntil: "domcontentloaded" });
         const me = await context.request.get(origin + "/api/admin/me");
         assert.equal((await me.json()).data.actor_id, teacher.actor);
-        await goto("/web/account");
+        await accountLink.click();
+        await page.waitForURL(origin + "/web/account");
         await page.locator("#main-content h1").waitFor();
         assert.equal(
           await page
@@ -379,11 +398,16 @@ test(
             .getAttribute("href"),
           teacher.home,
         );
-        assert.equal(await page.locator("#site-navigation a").last().innerText(), "我的账号");
+        assert.equal(await accountLink.getAttribute("aria-current"), "page");
         assert.equal(await page.locator(".header-action").count(), 0);
         await goto("/web/login");
         await page.locator('[data-invite-state="READY"]').waitFor();
+        const loggedOut = page.waitForResponse(response =>
+          response.url() === origin + "/api-local/identity/logout" && response.request().method() === "POST");
         await page.getByRole("button", { name: "退出登录", exact: true }).click();
+        const response = await loggedOut;
+        assert.equal(response.status(), 200);
+        assert.equal(await response.finished(), null);
         await page.locator("[data-invite-login]").waitFor();
         assert.ok(
           !(await context.cookies()).some((cookie) => cookie.name.startsWith("student_care_")),
@@ -488,8 +512,15 @@ test(
           .waitFor();
         assert.equal(await page.getByRole("link", { name: "前往账号登录" }).count(), 0);
         await login(accounts[2]);
-        assert.equal(await page.locator("#admin-navigation a").last().innerText(), "我的账号");
-        assert.equal(await page.locator(".admin-brand a").getAttribute("href"), "/home");
+        const account = page.getByRole("navigation", { name: "管理快捷入口" })
+          .getByRole("link", { name: "我的账号", exact: true });
+        await account.waitFor({ state: "visible" });
+        assert.ok(await account.isVisible());
+        assert.equal(await account.getAttribute("href"), "/admin/account");
+        assert.equal(await page.locator(".admin-brand a").getAttribute("href"), "/web/org/synthetic-school");
+        await account.click();
+        await page.waitForURL(origin + "/admin/account");
+        assert.equal(await account.getAttribute("aria-current"), "page");
         assert.equal(
           (await context.request.get(origin + "/api-local/parent/leave-requests")).status(),
           403,

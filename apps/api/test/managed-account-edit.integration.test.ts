@@ -222,6 +222,7 @@ test("persisted account editor changes campus/classes atomically, revokes old se
     assert.equal((await request("POST", confirmPath, { expected_version: 2 }, parent)).status, 409);
     assert.equal((await request("POST", confirmPath, { expected_version: 1 }, parent)).status, 200);
     assert.equal((await request("POST", confirmPath, { expected_version: 1 }, parent)).status, 200);
+    assert.equal((await request("GET", codePath, undefined, parent)).status, 404);
     assert.deepEqual((await request("GET", parentFees, undefined, parent)).body.data, [
       { id: document.id, version: 1, has_qr: true, confirmed: true },
     ]);

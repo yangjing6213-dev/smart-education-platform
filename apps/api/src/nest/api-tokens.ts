@@ -1,3 +1,4 @@
+import type { FeeView } from "@student-care/contracts";
 import type { ManagedAccountEditInput, ManagedAccountEditDetail, ManagedAccountEditReceipt } from "@student-care/contracts";
 import type {CampusOperations} from "../modules/campus-operations/prisma-campus-operations.service.js";
 import type {CampusGovernanceOperations} from "../modules/campus-operations/prisma-campus-governance.service.js";
@@ -525,9 +526,10 @@ export interface FeesContext {
 }
 
 export interface FeesOperations {
-  parentFees(context: FeesContext): Promise<unknown>;
-  adminFees(context: FeesContext): Promise<unknown>;
+  parentFees(context: FeesContext, view?: FeeView): Promise<unknown>;
+  adminFees(context: FeesContext, view?: FeeView): Promise<unknown>;
   createFee(context: FeesContext, value: unknown): Promise<unknown>;
+  registerPayment?(context: FeesContext, id: string, value: unknown): Promise<unknown>;
   revokeFee(context: FeesContext, id: string, value: unknown): Promise<unknown>;
   adminCollections?(context: FeesContext): Promise<unknown>;
   issueFees?(context: FeesContext, value: unknown): Promise<unknown>;
@@ -699,7 +701,7 @@ export interface ParentNoticeContext {
 }
 
 export interface ParentNoticeOperations {
-  list(context: ParentNoticeContext): unknown;
+  list(context: ParentNoticeContext, details?: boolean): unknown;
   read(context: ParentNoticeContext, noticeId: string, body: unknown): unknown;
   acknowledge(context: ParentNoticeContext, noticeId: string, body: unknown): unknown;
 }

@@ -60,7 +60,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
             : hasRoleAccess(auth, "PARENT")
               ? "parent"
               : null;
-        if (!role || (homework && role === "admin") || session.snapshot !== auth) {
+        if (!role || session.snapshot !== auth) {
           hide(false);
           if (auth.status === "SIGNED_OUT")
             void Taro.redirectTo({ url: "/pages/auth/login/index" });
@@ -70,7 +70,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
               error:
                 auth.status === "READY"
                   ? homework
-                    ? "请使用有权限的老师或家长账号查看班级作业。"
+                    ? "请使用有权限的老师、家长或机构管理员账号查看班级作业。"
                     : "请用有权限的家长、老师或机构管理员账号打开班级笔记。"
                   : "登录状态暂时无法读取，请重试。",
             });
@@ -135,10 +135,14 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
   return (
     <View className="journal" style={{ visibility: hidden ? "hidden" : "visible" }}>
       <Button
-        className="journal-back"
+        className={teacher || admin ? "journal-back" : "parent-return"}
         disabled={busy}
         onClick={() =>
           void change(() => {
+            if (!teacher && !admin) {
+              void Taro.reLaunch({ url: "/pages/parent/home/index" });
+              return;
+            }
             if (Taro.getCurrentPages().length > 1) {
               void Taro.navigateBack();
               return;
@@ -159,7 +163,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
         <View className="journal-heading-text">{homework ? (teacher ? "发布作业" : "课后作业") : "今日成长轨迹"}</View>
         <Text className="journal-muted">
           {homework
-            ? (teacher ? "选择班级和日期，发布当天的作业内容。" : "查看老师发布的日期和作业内容。")
+            ? (teacher ? "选择班级和日期，发布当天的作业内容。" : admin ? "只读查看当前校区已发布的作业。" : "查看老师发布的日期和作业内容。")
             : admin
             ? "只读查看当前校区已发布的班级笔记。"
             : teacher
@@ -221,7 +225,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
             <View className="journal-card">
               {!feed.classes.length
                 ? admin
-                  ? "当前校区还没有已发布的班级笔记"
+                  ? "当前校区还没有已发布的班级" + item
                   : teacher
                     ? "暂无负责的班级"
                     : "暂无已绑定的班级"

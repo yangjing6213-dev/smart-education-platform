@@ -36,6 +36,7 @@ export function StaffNavigation({
   const allowed = new Set(identity?.services.map(service => service.href) ?? []);
   const key = identity?.menuKey ? "staff-nav:v1:" + identity.menuKey : "";
   const [order, setOrder] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState(false);
   const [moving, setMoving] = useState("");
   const [notice, setNotice] = useState("");
   const press = useRef<{ timer: number; x: number; y: number; held: boolean } | null>(null);
@@ -93,7 +94,16 @@ export function StaffNavigation({
   }
   const selected = links.find(item => item.page === moving);
   return (
-    <div className={stylesOrder.menu}>
+    <div className={stylesOrder.menu} data-task-menu={active !== "workbench" ? (expanded ? "open" : "closed") : undefined}>
+      {active !== "workbench" && (
+        <div className={stylesOrder.compactMenu}>
+          <Link href="/web/staff/workbench" prefetch={false}>返回工作台</Link>
+          <button type="button" aria-expanded={expanded} aria-controls="staff-task-links"
+            onClick={() => { setExpanded(!expanded); setMoving(""); }}>
+            {expanded ? "收起任务" : "全部任务"} <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
+          </button>
+        </div>
+      )}
       <nav id="staff-task-links" className={styles.sidebar} aria-label="老师任务"
         onKeyDown={event => { if (event.key === "Escape") setMoving(""); }}>
         <p>老师任务</p>

@@ -26,7 +26,7 @@ import {
   emptyBoard,
   TrailBoard,
 } from "../../../../../../packages/contracts/src/growth-trail-client";
-import { request, adminRequest, homeworkRequest } from "./trail-dom";
+import { request, adminRequest, adminHomeworkRequest, homeworkRequest } from "./trail-dom";
 import { TrailEditor } from "./trail-editor";
 import { Sheet, TrailContent } from "./trail-content";
 import s from "./trail.module.css";
@@ -371,7 +371,9 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
   const canLeave = () =>
     !dirty.current || window.confirm("尚有未发布的内容，确认离开并放弃这次编辑？");
   useEffect(() => {
-    const call = homework ? homeworkRequest : role === "admin" ? adminRequest : request;
+    const call = role === "admin"
+      ? homework ? adminHomeworkRequest : adminRequest
+      : homework ? homeworkRequest : request;
     const board = new TrailBoard(call, role, changed);
     boardRef.current = board;
     const id = location.hash.slice(1);
@@ -383,7 +385,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
       if (!(event instanceof CustomEvent) || !(event.target instanceof HTMLAnchorElement)) return;
       const dialog = event.target.closest("dialog");
       const target = event.detail?.id;
-      if (!dialog?.open || !trailId(target) || !board.scope || board.scope !== event.detail.scope) return;
+      if (homework !== (event.detail?.kind === "homework") || !dialog?.open || !trailId(target) || !board.scope || board.scope !== event.detail.scope) return;
       event.preventDefault();
       if (board.state.busy || !canLeave()) return;
       dirty.current = false;
@@ -396,7 +398,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
     const timer = window.setInterval(refresh, 30000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
-    if (!homework && role !== "admin") window.addEventListener("trail-inbox-open", openMessage);
+    if (homework || role !== "admin") window.addEventListener("trail-inbox-open", openMessage);
     return () => {
       board.close();
       window.clearInterval(timer);
@@ -422,7 +424,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
           <h1>{homework ? (staff ? "发布作业" : "课后作业") : "今日成长轨迹"}</h1>
           <p>
             {homework
-              ? (staff ? "选择班级和日期，发布当天的作业内容。" : "查看老师发布的日期和作业内容。")
+              ? (staff ? "选择班级和日期，发布当天的作业内容。" : role === "admin" ? "只读查看当前校区已发布的作业。" : "查看老师发布的日期和作业内容。")
               : role === "admin"
               ? "只读查看当前校区已发布的班级笔记与互动。"
               : staff
@@ -489,7 +491,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 <h2>
                   {!feed.classes.length
                     ? role === "admin"
-                      ? "当前校区还没有已发布的班级笔记"
+                      ? "当前校区还没有已发布的班级" + item
                       : staff
                         ? "暂无负责的班级"
                         : "暂无已绑定的班级"

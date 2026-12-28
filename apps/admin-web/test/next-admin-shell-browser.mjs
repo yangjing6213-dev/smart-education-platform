@@ -58,6 +58,7 @@ const expectedRoutes = [
   ["/admin/statistics", "运营统计"],
   ["/admin/classes", "班级清单"],
   ["/admin/growth-trail", "今日成长轨迹"],
+  ["/admin/homework", "课后作业"],
   ["/admin/points", "积分管理"],
   ["/admin/teacher-attendance", "考勤管理"],
   ["/admin/campus-people", "校区名单"],
@@ -90,6 +91,7 @@ const expectedNavigationGroups = [
       "/admin/staff-tasks",
       "/admin/classes",
       "/admin/growth-trail",
+      "/admin/homework",
       "/admin/points",
       "/admin/teacher-attendance",
       "/admin/campus-people",
@@ -733,7 +735,9 @@ test("institution administrators can create, suspend, and restore managed accoun
       return route.fulfill({json:{data:{campuses:[{id:campusId,tenant_id:tenantId,name:"虚构校区"}],selected_id:campusId}}});
     if (url.pathname === "/api/admin/directory")
       return route.fulfill({json:{data:{campus:{id:campusId,tenant_id:tenantId,name:"虚构校区"},classes:[{name:"虚构一班",status:"ACTIVE",version:1}],staff:[],students:[{
-        id:"00000000-0000-4000-8000-000000000069",name:"虚构绑定学生",age:9,gender:"UNDISCLOSED",school:"虚构学校",grade:"三年级",class_ref:"虚构一班",care_type:"LUNCH",contacts:[],emergency_contact:{name:"",phone:""},record_status:"ACTIVE",version:1,attendance_status:"NORMAL",bound_guardians:[]
+        id:"00000000-0000-4000-8000-000000000069",name:"虚构绑定学生",age:9,gender:"UNDISCLOSED",school:"虚构学校",grade:"三年级",class_ref:"虚构一班",care_type:"LUNCH",contacts:[],emergency_contact:{name:"",phone:""},record_status:"ACTIVE",version:1,attendance_status:"NORMAL",bound_guardians:rows.filter(row => row.actor_id.endsWith("0068")).map(row => ({
+          actor_id: row.actor_id, name: row.display_name, phone: "00000000000", relation: "母亲", account_status: row.account_status,
+        }))
       }]}}});
     if (url.pathname === "/api/admin/identity/account")
       return route.fulfill({ json: { data: {
@@ -751,7 +755,14 @@ test("institution administrators can create, suspend, and restore managed accoun
       if (calls.filter(call => call.method === "POST" && call.path === url.pathname).length === 1)
         return route.fulfill({ status: 409, json: { error: { code: "USERNAME_UNAVAILABLE" } } });
       assert.equal(body.campus_id,campusId);
-      assert.deepEqual(body.guardian,{student_id:"00000000-0000-4000-8000-000000000069",relation:"母亲",phone:"00000000000",confirmed:true});
+      assert.deepEqual(body.guardian, {
+        student_id: "00000000-0000-4000-8000-000000000069", relation: "母亲", phone: "00000000000", confirmed: true,
+        review: {
+          campus_id: campusId, student_id: "00000000-0000-4000-8000-000000000069", student_name: "虚构绑定学生",
+          student_version: 1, class_ref: "虚构一班", display_name: "合成家长", username: "parent.demo",
+          relation: "母亲", phone: "00000000000",
+        },
+      });
       const created = { actor_id: "00000000-0000-4000-8000-000000000068", username: body.username, display_name: body.display_name, account_status: "ACTIVE", role: body.role };
       rows = [...rows, created];
       return route.fulfill({ status: 201, json: { data: { ...created, password_hash: "must-not-render" } } });
@@ -817,10 +828,16 @@ test("institution administrators can create, suspend, and restore managed accoun
     const create = createRegion.getByRole("button", { name: "创建账号", exact: true });
     const error = createRegion.getByRole("alert");
     await page.getByLabel("登录用户名").fill("short");
+    assert.equal(await consent.isChecked(), false, "修改家长用户名必须取消上次核对");
+    assert.ok(await create.isDisabled());
+    await consentLabel.click();
     await create.click();
     await error.getByText("用户名至少 6 个字符", { exact: true }).waitFor();
     assert.equal(calls.filter(call => call.method === "POST").length, 0);
     await page.getByLabel("登录用户名").fill("parent.demo");
+    assert.equal(await consent.isChecked(), false, "修改家长用户名必须取消上次核对");
+    assert.ok(await create.isDisabled());
+    await consentLabel.click();
     await create.click();
     await error.getByText("这个用户名已被使用，请换一个用户名。", { exact: true }).waitFor();
     const buttonBox = await create.boundingBox();
@@ -837,6 +854,7 @@ test("institution administrators can create, suspend, and restore managed accoun
     assert.doesNotMatch(await page.locator("body").innerText(), /must-not-render|trial-123/u);
 
     const newRow = page.locator('[data-managed-account="00000000-0000-4000-8000-000000000068"]');
+    await newRow.getByText("虚构绑定学生（虚构一班）", { exact: true }).waitFor();
     await newRow.getByRole("button", { name: "停用", exact: true }).click();
     await newRow.getByText("已停用", { exact: true }).waitFor();
     await newRow.getByRole("button", { name: "恢复", exact: true }).click();
@@ -2782,6 +2800,9 @@ test("Next admin serves the left navigation, right content, and mobile drawer", 
     } else if (href === "/admin/growth-trail") {
       await page.getByText("当前校区还没有已发布的班级笔记", { exact: true }).waitFor();
       assert.equal(await page.getByRole("button", { name: "写笔记" }).count(), 0);
+      } else if (href === "/admin/homework") {
+        await page.getByText("当前校区还没有已发布的班级作业", { exact: true }).waitFor();
+        assert.equal(await page.getByRole("button", { name: "新建作业" }).count(), 0);
     } else if (href === "/admin/points") {
       await page.getByRole("heading", { name: "积分排行榜", exact: true }).waitFor();
       const ranking = page.getByRole("region", { name: "积分排行榜" });

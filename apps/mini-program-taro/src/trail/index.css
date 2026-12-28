@@ -20,7 +20,7 @@
 }
 .journal .journal-back:not([size="mini"]) {
   width: 100%;
-  min-height: 96rpx;
+  min-height: max(44PX, 96rpx);
   padding: 16rpx;
 }
 .journal-heading {
@@ -79,7 +79,7 @@
   gap: 8rpx;
   line-height: 1.35;
   min-width: 0;
-  min-height: 84rpx;
+  min-height: max(44PX, 84rpx);
   width: auto;
   margin: 0;
   padding: 12rpx 18rpx;
@@ -90,6 +90,7 @@
 }
 .journal .journal-toolbar button[size="mini"],
 .journal .journal-secondary button[size="mini"] {
+  min-width: 44PX;
   padding: 10rpx 13rpx;
 }
 .journal .journal-toolbar button[size="mini"] {
@@ -224,14 +225,14 @@
 .journal button[disabled] {
   opacity: 0.62;
 }
-@media (max-width: 360px) {
+@media (max-width: 360PX) {
   .journal {
     padding-inline: 20rpx;
   }
   .journal .journal-card {
     padding: 20rpx;
   }
-  .journal .journal-card button[size="mini"] {
-    min-height: 44px;
+  .journal .journal-card .journal-emojis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }

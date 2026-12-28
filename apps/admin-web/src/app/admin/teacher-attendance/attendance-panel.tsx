@@ -442,7 +442,15 @@ export function AttendancePanel() {
       setNotice(message);
       setReload((n) => n + 1);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : "操作未完成，请刷新后重试。");
+      if (path === "/rules" && (e as { status?: number })?.status === 409) {
+        setNotice("考勤规则已变化。当前草稿仍保留，请核对最新规则。");
+        try {
+          const view = await loadAttendance(selectedMonth, all, AbortSignal.timeout(8000));
+          setResponse(previous => previous?.key === key ? { key, view } : previous);
+        } catch {
+          setNotice("保存冲突，草稿仍保留。暂时无法读取最新规则，请稍后重试。");
+        }
+      } else setNotice(e instanceof Error ? e.message : "操作未完成，请刷新后重试。");
     } finally {
       submitting.current = false;
       setSaving(false);

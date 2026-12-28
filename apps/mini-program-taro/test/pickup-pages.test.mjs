@@ -237,6 +237,7 @@ function mountPickup({
     useUnload: (fn) => {
       events.unload = fn;
     },
+    reLaunch: ({ url }) => redirects.push(url),
     redirectTo: ({ url }) => redirects.push(url),
     navigateBack: () => redirects.push("back"),
     getCurrentPages: () => staff
@@ -412,7 +413,8 @@ test("a late business 401 from the previous parent cannot require the new parent
   assert.equal(p.button("重新登录"), undefined);
   assert.doesNotMatch(p.text(), /登录已过期|合成接送孩子A/u);
   assert.equal(p.redirects.length, 0);
-  p.click("刷新");
+  p.events.hide();
+  p.events.show();
   await p.finishRead("B");
   assert.match(p.text(), /合成接送孩子B/u);
 });
@@ -474,7 +476,8 @@ test("hide clears an issued QR, reentry loads the new parent, and unload discard
   assert.match(p.text(), /合成接送孩子B/u);
   old.props.onClick();
   assert.equal(p.writes.length, 1);
-  p.click("刷新");
+  p.events.hide();
+  p.events.show();
   await settle();
   p.events.unload();
   p.reads.at(-1).reply(projection("B", "ACTIVE"));
@@ -498,7 +501,8 @@ test("expiry clears the QR and a denied refresh cannot leave the previous code a
   await settle();
   p.render();
   assert.ok(p.canvas());
-  p.click("刷新");
+  p.events.hide();
+  p.events.show();
   await settle();
   p.reads.at(-1).reply({}, 403);
   await settle();
@@ -693,7 +697,8 @@ test("current parent creates, enables and revokes a draft through the page, with
 test("a signed-out pickup read offers login, and no fee or QR data survives", async () => {
   const p = mountPickup();
   await p.finishRead();
-  p.click("刷新");
+  p.events.hide();
+  p.events.show();
   await settle();
   p.reads.at(-1).reply({}, 401);
   await settle();

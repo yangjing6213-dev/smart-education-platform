@@ -1,4 +1,7 @@
-export interface ParentNotice {
+import { parseNoticeSource, type NoticeSource } from "../../../../packages/contracts/src/notice.ts";
+export { noticeSourceLabel } from "../../../../packages/contracts/src/notice.ts";
+
+export interface ParentNotice extends Partial<NoticeSource> {
   readonly id: string;
   readonly version: number;
   readonly status: "PUBLISHED";
@@ -37,9 +40,11 @@ function displayText(value: unknown): value is string {
 function parseNotice(value: unknown): ParentNotice {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw invalid();
   const record = value as Record<string, unknown>;
+  const source = parseNoticeSource(record);
+  const keys = source ? [...fields, "sourceLabel", "publishedAt"] : fields;
   if (
-    Object.keys(record).length !== fields.length ||
-    !Object.keys(record).every((key) => fields.includes(key)) ||
+    Object.keys(record).length !== keys.length ||
+    !Object.keys(record).every((key) => keys.includes(key)) ||
     typeof record.id !== "string" ||
     !UUID.test(record.id) ||
     !Number.isSafeInteger(record.version) ||
@@ -56,6 +61,7 @@ function parseNotice(value: unknown): ParentNotice {
   )
     throw invalid();
   return {
+    ...source,
     id: record.id,
     version: Number(record.version),
     status: "PUBLISHED",

@@ -1,10 +1,9 @@
 import { CarePhoto } from "../../../components/care-photo";
 import { Button, Text, View } from "@tarojs/components";
-import Taro from "@tarojs/taro";
+import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import { navigateBackOrRedirect } from "../../../navigation";
 import {
   careRecordValueLabel,
   loadParentCareRecords,
@@ -52,6 +51,7 @@ export default function ParentCareRecordPage() {
   const [busyId, setBusyId] = useState("");
   const mounted = useRef(false);
   const inFlight = useRef(false);
+  const recordsOwner = useRef<typeof inviteSession.snapshot | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -61,9 +61,27 @@ export default function ParentCareRecordPage() {
     };
   }, []);
 
+  const readId = useRef(0);
+  const returning = useRef(false);
+  useDidHide(() => {
+    returning.current = true;
+    recordsOwner.current = null;
+    inFlight.current = false;
+    setBusyId("");
+    readId.current++;
+    setRecords([]);
+    setStatus("LOADING");
+  });
+  useDidShow(() => {
+    if (returning.current) void loadInitial();
+    returning.current = false;
+  });
+
   async function loadInitial() {
-    const session = await inviteSession.restore();
-    if (!mounted.current) return;
+    const request = ++readId.current;
+    const session = await inviteSession.restore().catch(() => undefined);
+    if (!mounted.current || request !== readId.current) return;
+    if (!session) { setStatus("ERROR"); setMessage("暂时无法核对登录状态，请重试。"); return; }
     if (!hasRoleAccess(session, "PARENT")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -72,6 +90,8 @@ export default function ParentCareRecordPage() {
   }
 
   async function refresh() {
+    const request = ++readId.current;
+    const owner = inviteSession.snapshot;
     if (!hasRoleAccess(inviteSession.snapshot, "PARENT")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
@@ -79,15 +99,36 @@ export default function ParentCareRecordPage() {
     setStatus("LOADING");
     try {
       const next = await loadParentCareRecords((path) => inviteSession.getAuthenticated(path));
-      if (!mounted.current) return;
+      if (!mounted.current || request !== readId.current) return;
+      if (owner !== inviteSession.snapshot) { setStatus("ERROR"); setRecords([]); setMessage("账号已切换，请重试。"); return; }
+      recordsOwner.current = owner;
       setRecords(next);
       setMessage(next.length ? "以下内容已由老师审核并单独发布。" : "暂无已发布的成长记录。");
       setStatus("READY");
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || request !== readId.current) return;
       setMessage(errorMessage(error));
       setStatus("ERROR");
     }
+  }
+
+  function receiptGuard() {
+    const request = readId.current;
+    const owner = recordsOwner.current;
+    const sameVisit = () => mounted.current && request === readId.current && !returning.current;
+    const current = () => sameVisit() && !!owner && inviteSession.snapshot === owner && hasRoleAccess(owner, "PARENT");
+    return {
+      current,
+      finish() {
+        if (!sameVisit()) return;
+        inFlight.current = false;
+        setBusyId("");
+        if (!current()) {
+          setRecords([]);
+          void loadInitial();
+        }
+      },
+    };
   }
 
   async function openRecord(record: ParentCareRecord) {
@@ -96,6 +137,8 @@ export default function ParentCareRecordPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const operation = receiptGuard();
+    if (!operation.current()) return void loadInitial();
     inFlight.current = true;
     setBusyId(record.id);
     try {
@@ -105,20 +148,19 @@ export default function ParentCareRecordPage() {
         confirmText: "我已查看",
         cancelText: "返回",
       });
-      if (!opened.confirm || record.receipt !== "UNREAD") return;
+      if (!operation.current() || !opened.confirm || record.receipt !== "UNREAD") return;
       const read = await recordParentCareReceipt(
         (path, body) => inviteSession.postAuthenticated(path, body),
         record,
         "read",
       );
-      if (!mounted.current) return;
+      if (!operation.current()) return;
       setRecords((current) => current.map((item) => item.id === record.id ? read : item));
       setMessage("已记录查看状态；如有需要，可再单独确认知悉。");
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      if (operation.current()) setMessage(errorMessage(error));
     } finally {
-      inFlight.current = false;
-      if (mounted.current) setBusyId("");
+      operation.finish();
     }
   }
 
@@ -128,6 +170,8 @@ export default function ParentCareRecordPage() {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    const operation = receiptGuard();
+    if (!operation.current()) return void loadInitial();
     inFlight.current = true;
     setBusyId(record.id);
     try {
@@ -137,25 +181,25 @@ export default function ParentCareRecordPage() {
         confirmText: "确认知悉",
         cancelText: "再看看",
       });
-      if (!confirmation.confirm) return;
+      if (!operation.current() || !confirmation.confirm) return;
       const acknowledged = await recordParentCareReceipt(
         (path, body) => inviteSession.postAuthenticated(path, body),
         record,
         "acknowledge",
       );
-      if (!mounted.current) return;
+      if (!operation.current()) return;
       setRecords((current) => current.map((item) => item.id === record.id ? acknowledged : item));
       setMessage("已确认知悉。");
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      if (operation.current()) setMessage(errorMessage(error));
     } finally {
-      inFlight.current = false;
-      if (mounted.current) setBusyId("");
+      operation.finish();
     }
   }
 
   return (
     <View className="parent-care-page">
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <View className="parent-care-intro">
         <Text className="parent-care-eyebrow">家长服务 · 成长记录</Text>
         <Text className="parent-care-title">孩子的每日成长</Text>
@@ -167,9 +211,6 @@ export default function ParentCareRecordPage() {
           <Text className="parent-care-section-title">已发布记录</Text>
           <Text className="parent-care-message">{message}</Text>
         </View>
-        <Button className="parent-care-refresh mini-refresh-button" disabled={status === "LOADING" || !!busyId} onClick={() => void refresh()}>
-          刷新
-        </Button>
       </View>
 
       {status === "LOADING" ? (
@@ -182,7 +223,7 @@ export default function ParentCareRecordPage() {
         <View className="parent-care-state">
           <Text className="parent-care-state-title">暂时无法显示</Text>
           <Text className="parent-care-copy">{message}</Text>
-          <Button className="parent-care-button mini-refresh-button" onClick={() => void refresh()}>重新读取</Button>
+          <Button className="parent-care-button mini-refresh-button" onClick={() => void loadInitial()}>重新读取</Button>
         </View>
       ) : null}
       {status === "READY" && records.length === 0 ? (
@@ -229,16 +270,6 @@ export default function ParentCareRecordPage() {
         </View>
       )) : null}
 
-      <Button className="parent-care-button parent-care-button-secondary" onClick={() =>
-        navigateBackOrRedirect(
-          Taro.getCurrentPages().length,
-          "/pages/parent/home/index",
-          () => void Taro.navigateBack(),
-          (url) => void Taro.redirectTo({ url }),
-        )
-      }>
-        返回首页
-      </Button>
     </View>
   );
 }

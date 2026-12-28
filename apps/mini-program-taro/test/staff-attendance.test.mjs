@@ -308,7 +308,7 @@ test("page lifecycle reads without location, writes one punch and submits a corr
       return [
         values[i],
         (v) => {
-          values[i] = v;
+          values[i] = typeof v === "function" ? v(values[i]) : v;
         },
       ];
     },
@@ -388,6 +388,12 @@ test("page lifecycle reads without location, writes one punch and submits a corr
   assert.equal(locationCalls, 0);
   assert.equal(button("申请补卡"), undefined);
   assert.ok(button("我的请假"));
+  await click("我的请假");
+  const leavePanel = () => nodes(tree).find(n => n.type === "TeacherLeaves" && n.props.mode === "teacher");
+  assert.equal(leavePanel()?.props.reload, 0);
+  await click("刷新");
+  assert.equal(leavePanel()?.props.reload, 1);
+  await click("今日打卡");
   await click("上午上班打卡");
   assert.equal(locationCalls, 1);
   assert.equal(writes.length, 0);

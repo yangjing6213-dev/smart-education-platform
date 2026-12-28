@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   NoticeInviteClient,
+  noticeReference,
   type AdminNotice,
   type NoticeInviteSnapshot,
 } from "./notice-invite-client";
@@ -83,6 +84,7 @@ export function NoticeReviewPanel() {
           </h2>
         </div>
         <p className="notice-review-meta">{notice.classLabel ?? targetLabel(notice.target)}</p>
+        <p className="notice-review-meta">{noticeReference(notice)}</p>
         <p className="notice-review-body">{notice.body}</p>
         <label className="notice-review-confirm">
           <input type="checkbox" checked={confirmed} disabled={busy}
@@ -153,6 +155,9 @@ export function NoticeReviewPanel() {
         <h1 id="notice-review-title">通知审核与发布</h1>
         {snapshot.displayName && <p>审核账号：{snapshot.displayName}</p>}
         <p>校区负责人独立审核。审核通过后需另行发布，指定范围内的家长才可查看并确认。</p>
+        {ready && snapshot.canPublish && !snapshot.canRevoke && (
+          <p className="notice-review-message">当前账号可发布，不能撤回。若误发，请立即告知有撤回权限的校区负责人，说明班级、标题、发布时间和通知编号。由负责人在此页核对后撤回，再按需发布更正通知。</p>
+        )}
       </header>
 <div className="workspace-card workspace-panel-body">
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { sameDailyValues } from "../../../../../../../packages/contracts/src/workbench-draft.ts";
 import { beijingDate } from "../business-date";
 import { ReportChoice } from "../../../select-tools";
 import { ReportNoteField } from "../report-note-field";
@@ -100,6 +101,8 @@ export function StaffDailyPanel() {
   }
 
   function beginEdit(row: InviteStaffDailyRecord): void {
+    if (editingId || (!sameDailyValues(values, emptyValues) &&
+      !window.confirm("打开这份草稿将放弃当前未保存的填写，继续吗？"))) return;
     setEditingId(row.id);
     setEditingVersion(row.version);
     setEditingReturned(row.status === "RETURNED");
@@ -118,12 +121,18 @@ export function StaffDailyPanel() {
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const client = clientRef.current;
-    if (!client || !showForm || busy) return;
+    if (!client || !showForm || busy || staleEdit || client.snapshot.status !== "READY") return;
+    const send = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "send";
+    if ((send || editingReturned) && !window.confirm([
+      "确认按当前负责的全部班级保存并提交 " + date + " 的工作日报？",
+      ...fields.map(field => labels[field] + "：" + optionLabel(field, values[field])),
+      "补充说明：" + (values.reportNote?.trim() || "无"),
+    ].join("\n"))) return;
     const pending =
       editingId && editingVersion !== null
         ? editingReturned
           ? client.resubmit(editingId, editingVersion, values)
-          : client.edit(editingId, editingVersion, values)
+          : client.edit(editingId, editingVersion, values, send)
         : client.create(date, values);
     setSnapshot(client.snapshot);
     await pending;
@@ -138,11 +147,11 @@ export function StaffDailyPanel() {
 
   const selectedReport = snapshot.records.find((row) => row.date === date);
   const editingRow = editingId ? snapshot.records.find((row) => row.id === editingId) : null;
+  const staleEdit = editingId && (!editingRow || editingVersion !== editingRow.version ||
+    !editingRow.actions.some(action => action === "edit" || action === "resubmit"));
   function changeDate(next: string) {
     if (busy || next === date) return;
-    const initial = editingRow?.values ?? emptyValues;
-    const dirty = fields.some(field => values[field] !== initial[field]) ||
-      (values.reportNote ?? "") !== (initial.reportNote ?? "");
+    const dirty = !sameDailyValues(values, editingRow?.values ?? emptyValues);
     if (dirty && !window.confirm("切换日期会放弃当前未保存的修改，继续吗？")) return;
     clearEdit();
     setDate(next);
@@ -151,7 +160,7 @@ export function StaffDailyPanel() {
   const showForm =
     snapshot.status === "READY" &&
     snapshot.canCreate &&
-    (editingId ? Boolean(editingRow) : Boolean(date) && !selectedReport);
+    (Boolean(editingId) || (Boolean(date) && !selectedReport));
 
   return (
     <div>
@@ -180,7 +189,7 @@ export function StaffDailyPanel() {
             </button>
           )}
         </div>
-        <p className={styles.notice}>按固定选项记录当日工作，提交后由负责人审核。退回的日报可修改后重新提交。</p>
+        <p className={styles.notice}>每人每天一份日报，覆盖本人负责的班级。新接班级后，请编辑并重新保存草稿，再提交审核。</p>
       </header>
     <section
       className={styles.panel}
@@ -242,11 +251,16 @@ export function StaffDailyPanel() {
             disabled={busy}
             onChange={(reportNote) => setValues((previous) => ({ ...previous, reportNote }))}
           />
+          {staleEdit && <p role="alert">这份日报已变化，不能覆盖新版。请保留需要的文字，取消编辑后重新核对。</p>}
           <div className={styles.actions}>
+            {editingId && !editingReturned && (
+              <button className={styles.primaryButton} type="submit" value="send"
+                disabled={busy || !!staleEdit} data-staff-daily-send>保存并提交审核</button>
+            )}
             <button
-              className={styles.primaryButton}
+              className={editingId && !editingReturned ? styles.secondaryButton : styles.primaryButton}
               type="submit"
-              disabled={busy}
+              disabled={busy || !!staleEdit}
               data-staff-daily-save
             >
               {editingReturned ? "保存修改并重新提交" : editingId ? "保存草稿" : "保存日报草稿"}
@@ -309,7 +323,7 @@ export function StaffDailyPanel() {
                     <button
                       className={styles.secondaryButton}
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !!editingId}
                       onClick={() => beginEdit(row)}
                       data-staff-daily-edit={index}
                     >
@@ -318,7 +332,7 @@ export function StaffDailyPanel() {
                   ) : null}
                   {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit") || row.actions.includes("resubmit")) && (
                     <DiscardDraftButton
-                      kind="daily-reports" id={row.id} version={row.version} disabled={busy}
+                      kind="daily-reports" id={row.id} version={row.version} disabled={busy || !!editingId}
                       className={styles.secondaryButton} onDiscarded={() => { if (editingId === row.id) clearEdit(); run(client => client.refresh()); }}
                     />
                   )}
@@ -326,8 +340,8 @@ export function StaffDailyPanel() {
                     <button
                       className={styles.primaryButton}
                       type="button"
-                      disabled={busy}
-                      onClick={() => run((client) => client.submit(row.id, row.version))}
+                      disabled={busy || !!editingId}
+                      onClick={() => { if (!editingId) run((client) => client.submit(row.id, row.version)); }}
                       data-staff-daily-submit={index}
                     >
                       提交审核

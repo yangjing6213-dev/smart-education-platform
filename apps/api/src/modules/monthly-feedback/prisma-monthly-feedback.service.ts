@@ -1,4 +1,5 @@
-import { parseMonthlyReportFields } from "@student-care/contracts";
+import { createHash } from "node:crypto";
+import { parseMonthlyReportFields, validMonthlyTarget } from "@student-care/contracts";
 import {
   resolveCampusClassAccess,
   matchesCampusClass,
@@ -117,6 +118,19 @@ async function staffAccess(
   }
   if (!staff.length) return fail("FORBIDDEN_SCOPE");
   return staff;
+}
+// Scope only detects a stale form. Authorization comes from the current membership.
+async function writerFor(db: Database, s: Staff) {
+  const classes = [...new Set(s.classRefs)].sort();
+  const renamed = classes.length ? await db.$queryRaw<{ ref: string; label: string }[]>`
+    SELECT class_ref AS ref, display_name AS label FROM campus_classes
+    WHERE tenant_id=${s.tenantId}::uuid AND campus_id=${s.campusId}::uuid
+      AND class_ref IN (${Prisma.join(classes)}) AND display_name IS NOT NULL` : [];
+  const names = new Map(renamed.map(row => [row.ref, row.label]));
+  const labels = classes.map(ref => names.get(ref) || ref);
+  const scope = createHash("sha256")
+    .update(JSON.stringify([s.tenantId, s.campusId, s.membershipId, s.actorId, classes, labels])).digest("hex");
+  return { classes, labels, scope };
 }
 const scoped = (s: Staff) => ({
   tenantId: s.tenantId,
@@ -290,6 +304,8 @@ export class PrismaMonthlyFeedbackService {
         ok: true as const,
         data: {
           records: views,
+          ...(staff.length === 1 && staff[0]!.classRefs.length && staff[0]!.capabilities.includes("feedback:create")
+            ? { writer: await writerFor(db, staff[0]!) } : {}),
           canCreate:
             staff.length === 1 &&
             staff[0]!.classRefs.length === 1 &&
@@ -301,7 +317,9 @@ export class PrismaMonthlyFeedbackService {
 
   public create(context: MonthlyFeedbackContext, body: unknown) {
     return this.transaction(async (db) => {
-      const input = exact(body, ["month", "supplements"]);
+      const explicit = !!body && typeof body === "object" && ("classRef" in body || "scope" in body);
+      const input = exact(body, explicit ? ["month", "supplements", "classRef", "scope"] : ["month", "supplements"]);
+      if (explicit && !validMonthlyTarget(input)) return fail("VALIDATION_FAILED");
       if (
         typeof input.month !== "string" ||
         !/^(?:19|20|21)\d{2}-(?:0[1-9]|1[0-2])$/u.test(input.month)
@@ -309,12 +327,16 @@ export class PrismaMonthlyFeedbackService {
         return fail("VALIDATION_FAILED");
       const values = supplements(input.supplements);
       const staff = await staffAccess(db, context, "feedback:create");
-      if (staff.length !== 1 || staff[0]!.classRefs.length !== 1) return fail("FORBIDDEN_SCOPE");
+      if (staff.length !== 1) return fail("FORBIDDEN_SCOPE");
       const actor = staff[0]!;
+      const writer = await writerFor(db, actor);
+      const classRef = explicit ? input.classRef : writer.classes.length === 1 ? writer.classes[0] : undefined;
+      if (typeof classRef !== "string" || !writer.classes.includes(classRef) ||
+          (explicit && input.scope !== writer.scope)) return fail("FORBIDDEN_SCOPE");
       const scope = {
         tenantId: actor.tenantId,
         campusId: actor.campusId,
-        classRef: actor.classRefs[0]!,
+        classRef,
         month: input.month,
       };
       const sources = await sourceSnapshot(db, scope);

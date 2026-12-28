@@ -12,7 +12,6 @@ export default defineAppConfig({
     "pages/auth/login/index",
     "pages/organization/index",
     "pages/account/index",
-    "pages/usage-guide/index",
     "pages/parent/home/index",
     "pages/admin/community/index",
     "pages/admin/operations/index",
@@ -49,7 +48,8 @@ export default defineAppConfig({
     "pages/staff/notices/index",
     "pages/staff/health-report/index",
   ],
-  subPackages: [{ root: "trail", pages: ["index", "homework"] }, { root: "library", pages: ["index"] }],
+  subPackages: [{ root: "trail", pages: ["index", "homework"] }, { root: "library", pages: ["index"] },
+    { root: "pages/usage-guide", pages: ["index"] }],
   window: {
     navigationBarBackgroundColor: "#FBFAF3",
     navigationBarTextStyle: "black",

@@ -43,17 +43,37 @@ export async function loadFreshMonthlySources(
   const end = new Date(start);
   end.setUTCMonth(end.getUTCMonth() + 1);
   const range = { gte: start, lt: end };
-  const scope = { tenantId, campusId, classRef };
   const child = record.studentId ? { studentId: record.studentId } : {};
   const student = { select: { status: true, classRef: true } } as const;
   const sourceRef = { select: { sourceId: true, sourceVersion: true } } as const;
 
+  const daily = await (record.studentId
+      ? Promise.resolve([])
+      : db.staffDailyReport.findMany({
+          where: {
+            tenantId, campusId, date: range, status: "CONFIRMED", discardedAt: null,
+            OR: [{ classRef }, { coveredClassRefs: { has: classRef } }],
+          },
+          select: {
+            id: true,
+            version: true,
+            date: true, classRef: true, coveredClassRefs: true,
+            workTaskSources: sourceRef,
+            attendanceSources: sourceRef,
+            careRecordSources: sourceRef,
+            pickupRecordSources: sourceRef,
+            pickupExceptionSources: sourceRef,
+          },
+        }));
+  // Validate the entire frozen scope of shared reports. Return only this class's own sources.
+  const classes = new Set([classRef, ...daily.flatMap((r) => r.coveredClassRefs)]);
+  const scope = { tenantId, campusId, classRef: { in: [...classes] } };
   // One batch per monthly scope, including relation batches. No query runs inside a row loop.
-  const [care, attendance, daily, tasks, meals, pickups, exceptions] = await Promise.all([
+  const [care, attendance, tasks, meals, pickups, exceptions] = await Promise.all([
     db.careRecord.findMany({
       where: { ...scope, ...child, serviceDate: range, published: true },
       select: {
-        id: true,
+        id: true, classRef: true,
         studentId: true,
         version: true,
         serviceDate: true,
@@ -81,7 +101,7 @@ export async function loadFreshMonthlySources(
     db.attendanceRecord.findMany({
       where: { ...scope, ...child, serviceDate: range },
       select: {
-        id: true,
+        id: true, classRef: true,
         studentId: true,
         version: true,
         serviceDate: true,
@@ -92,31 +112,16 @@ export async function loadFreshMonthlySources(
     }),
     record.studentId
       ? Promise.resolve([])
-      : db.staffDailyReport.findMany({
-          where: { ...scope, date: range, status: "CONFIRMED" },
-          select: {
-            id: true,
-            version: true,
-            date: true,
-            workTaskSources: sourceRef,
-            attendanceSources: sourceRef,
-            careRecordSources: sourceRef,
-            pickupRecordSources: sourceRef,
-            pickupExceptionSources: sourceRef,
-          },
-        }),
-    record.studentId
-      ? Promise.resolve([])
       : db.workTask.findMany({
           where: { ...scope, dueDate: range, status: "CHECKED" },
-          select: { id: true, version: true, dueDate: true },
+          select: { id: true, classRef: true, version: true, dueDate: true },
         }),
     db.mealPlan.findMany({
       where: { tenantId, campusId, serviceDate: range },
       select: { id: true, version: true, serviceDate: true, publishStatus: true },
     }),
     db.pickupRecord.findMany({
-      where: { tenantId, campusId, ...child, serviceDate: range, student: { is: { classRef } } },
+      where: { tenantId, campusId, ...child, serviceDate: range, student: { is: { classRef: scope.classRef } } },
       select: {
         id: true,
         studentId: true,
@@ -134,12 +139,12 @@ export async function loadFreshMonthlySources(
       ? Promise.resolve([])
       : db.pickupException.findMany({
           where: { ...scope, date: range },
-          select: { id: true, version: true, date: true, student },
+          select: { id: true, version: true, date: true, classRef: true, student },
         }),
   ]);
 
-  const activeStudent = (row: { student: { status: string; classRef: string } }) =>
-    row.student.status === "ACTIVE" && row.student.classRef === classRef;
+  const activeStudent = (row: { classRef?: string; student: { status: string; classRef: string } }) =>
+    row.student.status === "ACTIVE" && (!row.classRef || row.student.classRef === row.classRef);
   const attendanceById = new Map(attendance.map((row) => [row.id, row]));
   const attendanceValid = new Map(
     attendance.map((row) => [row.id, activeStudent(row) && row.corrections.length === 0]),
@@ -195,7 +200,8 @@ export async function loadFreshMonthlySources(
       const onDate = (source: { serviceDate: Date }) =>
         dateKey(source.serviceDate) === dateKey(row.serviceDate);
       const forChild = (source: { serviceDate: Date; studentId: string }) =>
-        source.studentId === row.studentId && onDate(source);
+        source.studentId === row.studentId && onDate(source) &&
+      (!("classRef" in source) || source.classRef === row.classRef);
       const valid = careSourcesMatch(
         {
           captured: revision.sourcesCaptured,
@@ -241,7 +247,8 @@ export async function loadFreshMonthlySources(
   const pickupsByDate = byDate(
     pickups.map((row) => ({
       id: row.id,
-      version: 1, // Completed pickup records have no revision counter; the producer freezes 1.
+      classRef: row.student.classRef,
+      version: 1, // Completed pickup records  have no revision counter; the producer freezes 1.
       date: row.serviceDate,
       valid: pickupValid.get(row.id)!,
     })),
@@ -249,20 +256,23 @@ export async function loadFreshMonthlySources(
   const exceptionsByDate = byDate(exceptions.map((row) => ({ ...row, valid: activeStudent(row) })));
 
   return {
-    care: care.filter((row) => careValid.get(row.id)),
+    care: care.filter((row) => row.classRef === classRef && careValid.get(row.id)),
     attendance: attendance.filter(
       (row) =>
-        attendanceValid.get(row.id) && (row.status === "ARRIVED" || row.status === "DEPARTED"),
+        row.classRef === classRef && attendanceValid.get(row.id) && (row.status === "ARRIVED" || row.status === "DEPARTED"),
     ),
     daily: daily.filter((row) => {
       const date = dateKey(row.date);
+      const refs = new Set(row.coveredClassRefs.length ? row.coveredClassRefs : [row.classRef]);
+      const forReport = <T extends CurrentSource & { classRef: string }>(group: Map<string, T[]>) =>
+        (group.get(date) ?? []).filter((item) => refs.has(item.classRef));
       return (
-        matchesFrozenSources(row.workTaskSources, tasksByDate.get(date) ?? []) &&
-        matchesFrozenSources(row.attendanceSources, attendanceByDate.get(date) ?? []) &&
-        matchesFrozenSources(row.careRecordSources, careByDate.get(date) ?? []) &&
-        matchesFrozenSources(row.pickupRecordSources, pickupsByDate.get(date) ?? []) &&
-        matchesFrozenSources(row.pickupExceptionSources, exceptionsByDate.get(date) ?? [])
+        matchesFrozenSources(row.workTaskSources, forReport(tasksByDate)) &&
+        matchesFrozenSources(row.attendanceSources, forReport(attendanceByDate)) &&
+        matchesFrozenSources(row.careRecordSources, forReport(careByDate)) &&
+        matchesFrozenSources(row.pickupRecordSources, forReport(pickupsByDate)) &&
+        matchesFrozenSources(row.pickupExceptionSources, forReport(exceptionsByDate))
       );
-    }),
+    }).map(({ id, version, date }) => ({ id, version, date })),
   };
 }

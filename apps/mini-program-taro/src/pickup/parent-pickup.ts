@@ -58,7 +58,7 @@ export type ParentPickupInput = {
 
 export class PickupInputError extends Error {}
 
-export type PickupCredential = { readonly credential: string; readonly expiresAt: string };
+export type PickupCredential = { readonly credential: string; readonly expiresAt: string; readonly serverTime?: string };
 export type StaffPickupPreview = {
   readonly expiresAt: string;
   readonly studentLabel: string;
@@ -269,13 +269,18 @@ function parseCredential(value: unknown): string {
 }
 
 function parseCredentialResponse(value: unknown, expected?: { id: string; version: number }): PickupCredential {
-  const item = requireObject(value, ["authorizationId", "authorizationVersion", "credential", "expiresAt"], "接送凭证信息格式不正确。");
+  const keys = ["authorizationId", "authorizationVersion", "credential", "expiresAt"];
+  if (value && typeof value === "object" && "serverTime" in value) {
+    if (!validTimestamp(value.serverTime)) throw new Error("缺少接送码有效时间。");
+    keys.push("serverTime");
+  }
+  const item = requireObject(value, keys, "接送凭证信息格式不正确。");
   if (!validId(item.authorizationId) || !validVersion(item.authorizationVersion) ||
     (expected && (item.authorizationId !== expected.id || item.authorizationVersion !== expected.version)) ||
     typeof item.credential !== "string" || !CREDENTIAL.test(item.credential) || !validTimestamp(item.expiresAt)) {
     throw new Error("接送凭证信息格式不正确。");
   }
-  return { credential: item.credential, expiresAt: item.expiresAt };
+  return { credential: item.credential, expiresAt: item.expiresAt, ...(validTimestamp(item.serverTime) ? { serverTime: item.serverTime } : {}) };
 }
 
 export function isDelegateLabel(label: string): boolean {

@@ -288,6 +288,28 @@ test(
     }
     await shared.getByRole("button", { name: "修改申请" }).click();
     assert.equal(await picker("用途").locator("option:checked").innerText(), "模拟用途");
+    const oldSubmit = shared.getByRole("button", { name: "提交审核", exact: true });
+    const submitChanges = form.getByRole("button", { name: "保存并送审", exact: true });
+    const amount = form.getByLabel("采购金额（元）");
+    await form.getByLabel("数量（份）", { exact: true }).fill("3");
+    await amount.fill("0");
+    await form.getByText("采购金额：0.00 元（免费）", {exact:true}).waitFor();
+    await amount.fill("");
+    await form.getByText("采购金额：待核价", {exact:true}).waitFor();
+    await form.getByRole("checkbox").check();
+    assert.ok(await submitChanges.isEnabled());
+    assert.ok(await oldSubmit.isDisabled());
+    await amount.fill("15.67");
+    assert.ok(await submitChanges.isDisabled());
+    await form.getByRole("checkbox").check();
+    let preview;
+    teacher.once("dialog", async dialog => { preview = dialog.message(); await dialog.dismiss(); });
+    await submitChanges.click();
+    assert.match(preview, /3 份/);
+    assert.match(preview, /15\.67 元/);
+    assert.equal(await amount.inputValue(), "15.67");
+    await shared.getByText(/采购金额：¥12\.34/).waitFor();
+    assert.ok(await oldSubmit.isDisabled());
     await form.getByRole("button", { name: "取消修改" }).click();
     await click(teacher, shared, "提交审核", "/" + sharedId + "/command");
     await shared.getByText("待审核", { exact: true }).waitFor();

@@ -114,7 +114,7 @@ export function ClassesPanel() {
     }
   }
   async function archive(row: DirectoryClassRow) {
-    if (!data || busy || !window.confirm("删除「" + row.name + "」？该班将从当前清单移除，历史记录保留。")) return;
+    if (!data || busy || row.withdrawn || !window.confirm("删除「" + row.name + "」？该班将从当前清单移除，历史记录保留。")) return;
     setBusy(true);
     try {
       const response = await request("/archive", { class_ref: row.ref, campus_id: data.campus.id, version: row.version });
@@ -228,7 +228,8 @@ export function ClassesPanel() {
                         <a href={"/admin/campus-people?class=" + encodeURIComponent(c.ref)}>
                           查看名单
                         </a>
-                        {c.students === 0 && c.teachers.length === 0 && <button data-action-kind="danger" type="button" disabled={busy}
+                        {c.withdrawn > 0 && <span>有 {c.withdrawn} 份退园档案，暂不能删除该班。</span>}
+                      {c.students === 0 && c.withdrawn === 0 && c.teachers.length === 0 && <button data-action-kind="danger" type="button" disabled={busy}
                           onClick={() => void archive(c)}>删除班级</button>}
                       </div>
                     </td>

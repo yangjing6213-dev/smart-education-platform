@@ -178,3 +178,21 @@ test("parent fee reader accepts an unlinked binding label without exposing bindi
   assert.equal(result.documents.length, 1);
   assert.equal(JSON.stringify(result).includes("00000000-0000-4000-8000-000000000343"), false);
 });
+
+test("B02 validates full totals separately from a partial ledger page", async () => {
+  const subtotal = projection.ledger.reconciliation;
+  const payload = {
+    ...projection,
+    ledger: { ...projection.ledger, reconciliation: { ...subtotal, chargeMinor: 96000, balanceDueMinor: 96000 } },
+    paging: { asOf: "2026-10-20", refreshAfterMs: 60000, documentsPage: 1, documentsTotal: 1, ledgerPage: 2, ledgerTotal: 201,
+      collections: [], future: 0, pending: 0, payable: 96000, overdue: 0, subtotal },
+  };
+  const read = async path => { assert.equal(path, "/parent/fees?view=1.2"); return payload; };
+  const result = await feesModule.loadParentFees(read, 1, 2);
+  assert.equal(result.reconciliation.balanceDueMinor, 96000);
+  assert.equal(result.paging.subtotal.chargeMinor, 48000);
+  assert.equal(result.lines.length, 1);
+  for (const change of [{ refreshAfterMs: 0 }, { refreshAfterMs: 86400001 }, { payable: 1 }, { ledgerPage: 1 }, { subtotal: { ...subtotal, chargeMinor: 47000, balanceDueMinor: 47000 } }]) {
+    await assert.rejects(feesModule.loadParentFees(async () => ({ ...payload, paging: { ...payload.paging, ...change } }), 1, 2));
+  }
+});

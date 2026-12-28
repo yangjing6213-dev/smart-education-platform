@@ -170,7 +170,7 @@ export default function ParentChildMonthlyPage() {
 
   function back() {
     clearPage();
-    void Taro.redirectTo({ url: "/pages/parent/home/index" });
+    void Taro.reLaunch({ url: "/pages/parent/home/index" });
   }
 
   const { children } = view;
@@ -179,10 +179,7 @@ export default function ParentChildMonthlyPage() {
 
   return (
     <View className="child-monthly-page" data-child-monthly-state={view.status}>
-      <View className="child-monthly-topbar">
-        <Button className="child-monthly-back" onClick={back}>返回首页</Button>
-        <Text className="child-monthly-role">家长端</Text>
-      </View>
+      <Button className="parent-return" onClick={back}>返回首页</Button>
       <View className="child-monthly-card">
         <Text className="child-monthly-eyebrow">{inviteSession.brand.name} · 家长服务</Text>
         <Text className="child-monthly-title">孩子成长月报</Text>
@@ -198,13 +195,10 @@ export default function ParentChildMonthlyPage() {
               重新登录
             </Button>
           ) : null}
-          <Button
-            className="child-monthly-button mini-refresh-button"
-            disabled={view.status === "LOADING" || context.current.busy}
-            onClick={() => void perform()}
-          >
-            {view.status === "LOADING" ? "正在读取…" : view.status === "READY" ? "刷新月报" : "重新读取"}
-          </Button>
+          {view.status === "ERROR" && (
+            <Button className="child-monthly-button mini-refresh-button" disabled={context.current.busy}
+              onClick={() => void perform()}>重新读取</Button>
+          )}
         </View>
       </View>
       {view.status === "READY" && children.length > 0 ? (

@@ -37,7 +37,7 @@ const config = {
       to: resolve(__dirname, "..", outputRoot, "assets/school-day"),
     }, {
       from: resolve(__dirname, "../../../docs/user-guides/screenshots/mini-program"),
-      to: resolve(__dirname, "..", outputRoot, "assets/usage-guide"),
+      to: resolve(__dirname, "..", outputRoot, "pages/usage-guide/assets"),
     }],
   },
   framework: "react",

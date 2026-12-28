@@ -11,7 +11,6 @@ import {
   type ParentLearningProjection,
   type ParentLearningStudentSummary,
 } from "../../../learning/parent-learning-summary";
-import { navigateBackOrRedirect } from "../../../navigation";
 import "../home/index.css";
 
 function errorMessage(error: unknown): string {
@@ -195,13 +194,10 @@ export default function ParentLearningSummaryPage() {
 
   return (
     <View className="parent-learning-page">
-      <Button className="parent-button parent-page-back"
-        onClick={() => navigateBackOrRedirect(Taro.getCurrentPages().length, "/pages/parent/home/index",
-          () => void Taro.navigateBack(), url => void Taro.redirectTo({ url }))}>返回首页</Button>
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <View className="parent-results-heading">
         <Text className="parent-section-title">孩子学习摘要</Text>
-        <Button className="parent-refresh-button mini-refresh-button"
-          disabled={loading || contactBusy} loading={loading} onClick={() => void load()}>刷新</Button>
+          {problem && <Button className="mini-refresh-button" disabled={loading || contactBusy} onClick={() => void load()}>重试</Button>}
       </View>
       {(loading || problem) ? (
         <View className="parent-state-card">

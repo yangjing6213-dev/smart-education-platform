@@ -1,5 +1,7 @@
 "use client";
 
+import { schoolMonth } from "../../../../../../../packages/contracts/src/monthly-feedback.ts";
+
 import { ReportChoice } from "../../../select-tools";
 import { ReportNoteField } from "../report-note-field";
 import { DiscardDraftButton } from "../discard-draft-button";
@@ -54,7 +56,9 @@ const initialSnapshot: InviteStaffMonthlySnapshot = {
 export function StaffMonthlyPanel() {
   const clientRef = useRef<InviteStaffMonthlyClient | null>(null);
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [choice, setChoice] = useState("");
+  const scope = useRef<string | undefined>(undefined);
+  const [month, setMonth] = useState(() => schoolMonth());
   const [values, setValues] = useState<MonthlySupplements>(initialValues);
   const [editor, setEditor] = useState<{ id: string; version: number } | null>(null);
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
@@ -64,7 +68,7 @@ export function StaffMonthlyPanel() {
     const connecting = client.restore();
     setSnapshot(client.snapshot);
     void connecting.then(() => {
-      if (clientRef.current === client) setSnapshot(client.snapshot);
+      if (clientRef.current === client) receive(client.snapshot);
     });
     return () => {
       client.disconnect();
@@ -72,6 +76,25 @@ export function StaffMonthlyPanel() {
     };
   }, []);
 
+  function receive(next: InviteStaffMonthlySnapshot) {
+    if (next.denied || next.status === "READY") {
+      if (next.denied || scope.current !== next.writer?.scope) {
+        clearEdit();
+        setMonth(schoolMonth());
+        setChoice("");
+      }
+      scope.current = next.writer?.scope;
+    }
+    setSnapshot(next);
+  }
+  function allowSwitch() {
+    return !dirty || window.confirm("切换后会放弃当前未保存的内容，继续吗？选择取消可以先保存草稿。");
+  }
+  function changeMonth(next: string) {
+    if (busy || editor || next === month || !allowSwitch()) return;
+    clearEdit();
+    setMonth(next);
+  }
   function clearEdit(): void {
     setEditor(null);
     setValues(initialValues);
@@ -85,38 +108,46 @@ export function StaffMonthlyPanel() {
     setSnapshot(client.snapshot);
     const outcome = await pending;
     if (clientRef.current !== client) return;
-    setSnapshot(client.snapshot);
-    if (outcome === "conflict" || client.snapshot.status === "ERROR") clearEdit();
+    receive(client.snapshot);
     return outcome;
   }
   function edit(row: InviteStaffMonthlyRecord): void {
+    if (editor || !allowSwitch()) return;
+    setChoice(row.classRef);
     setEditor({ id: row.id, version: row.version });
     setMonth(row.month);
     setValues({ ...row.supplements });
   }
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (!showForm || stale || busy) return;
     const outcome = await run((client) =>
-      editor ? client.edit(editor.id, editor.version, values) : client.create(month, values),
+      editor ? client.edit(editor.id, editor.version, values) : client.create(month, values, selection),
     );
     if (outcome === "saved") clearEdit();
   }
   async function submit(row: InviteStaffMonthlyRecord): Promise<void> {
-    if (editor) return;
+    if (editor || dirty) return;
     const outcome = await run((client) => client.submit(row.id, row.version));
     if (outcome === "saved") clearEdit();
   }
   function refresh(): void {
-    clearEdit();
     void run((client) => client.refresh());
   }
   const editingRow = editor
     ? snapshot.records.find((row) => row.id === editor.id && row.actions.includes("edit"))
     : undefined;
-  const monthExists = snapshot.records.some((row) => row.month === month);
-  const showForm =
-    snapshot.status === "READY" && (Boolean(editingRow) || (snapshot.canCreate && !monthExists));
-
+  const classes = snapshot.writer?.classes ?? [];
+  const labelFor = (ref: string) => snapshot.writer?.labels?.[classes.indexOf(ref)] ?? ref;
+  const selection = classes.length === 1 ? classes[0] : choice;
+  const ready = !snapshot.writer || (!!selection && classes.includes(selection));
+  const monthExists = snapshot.records.some(row => row.month === month && (!snapshot.writer || row.classRef === selection));
+  const original = editingRow?.supplements ?? initialValues;
+  const dirty = fields.some(key => values[key] !== original[key]) ||
+    (values.reportNote ?? "") !== (original.reportNote ?? "");
+  const stale = editor ? editingRow?.version !== editor.version : monthExists;
+  const showForm = snapshot.status === "READY" && ready &&
+    (!!editor || (snapshot.canCreate && (!monthExists || dirty)));
   return (
     <section
       className={styles.panel}
@@ -157,6 +188,22 @@ export function StaffMonthlyPanel() {
           重新登录
         </a>
       ) : null}
+      {snapshot.status === "READY" && classes.length > 0 && (
+        <label className={styles.field}>负责班级
+          <select name="classRef" value={selection ?? ""} disabled={busy || !!editor || classes.length === 1}
+            onChange={event => {
+              if (editor || busy || !allowSwitch()) return;
+              clearEdit();
+              setChoice(event.target.value);
+            }}>
+            <option value="" disabled>请选择班级</option>
+            {classes.map(name => <option key={name} value={name}>{labelFor(name)}</option>)}
+          </select>
+        </label>
+      )}
+      {showForm && stale && <p role="alert">该班级本月的记录已变化。请保留所需文字，核对下方记录后重新编辑。
+        <button type="button" onClick={clearEdit}>放弃未保存的修改</button>
+      </p>}
       {showForm ? (
         <form
           className={styles.form}
@@ -177,7 +224,7 @@ export function StaffMonthlyPanel() {
               max="2199-12"
               required
               disabled={busy || Boolean(editor)}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={(event) => changeMonth(event.target.value)}
             />
           </label>
           <div className={styles.fields}>
@@ -198,7 +245,7 @@ export function StaffMonthlyPanel() {
             <button
               className={styles.primaryButton}
               type="submit"
-              disabled={busy}
+              disabled={busy || stale}
               data-staff-monthly-save
             >
               {editor ? "保存草稿" : "保存总结草稿"}
@@ -226,7 +273,7 @@ export function StaffMonthlyPanel() {
               value={month}
               min="1900-01"
               max="2199-12"
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={(event) => changeMonth(event.target.value)}
             />
           </label>
         </div>
@@ -241,7 +288,7 @@ export function StaffMonthlyPanel() {
             <article className={styles.card} key={row.id} data-staff-monthly-row={index}>
               <div className={styles.cardHeading}>
                 <h4>
-                  {row.month} · {row.classRef}
+                  {row.month} · {labelFor(row.classRef)}
                 </h4>
                 <span className={styles.badge} data-staff-monthly-status={row.status}>
                   {statuses[row.status]}
@@ -274,7 +321,7 @@ export function StaffMonthlyPanel() {
                     <button
                       className={styles.secondaryButton}
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !!editor}
                       onClick={() => edit(row)}
                       data-staff-monthly-edit={index}
                     >
@@ -283,7 +330,7 @@ export function StaffMonthlyPanel() {
                   ) : null}
                   {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit")) && (
                     <DiscardDraftButton
-                      kind="monthly-feedback" id={row.id} version={row.version} disabled={busy}
+                      kind="monthly-feedback" id={row.id} version={row.version} disabled={busy || !!editor || dirty}
                       className={styles.secondaryButton} onDiscarded={() => refresh()}
                     />
                   )}

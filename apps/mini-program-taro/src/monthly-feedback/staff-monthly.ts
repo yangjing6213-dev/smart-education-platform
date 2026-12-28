@@ -1,3 +1,5 @@
+import { monthlyWriter, type MonthlyWriter } from "../../../../packages/contracts/src/monthly-feedback.ts";
+export { schoolMonth } from "../../../../packages/contracts/src/monthly-feedback.ts";
 import { readReportNote, reportNoteIssue } from "../staff-daily/report-note.ts";
 export type StaffMonthlyStatus =
   "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED" | "PUBLISHED" | "REVIEW_REQUIRED";
@@ -29,6 +31,7 @@ export interface StaffMonthlyRecord {
 export interface StaffMonthlyListing {
   readonly records: readonly StaffMonthlyRecord[];
   readonly canCreate: boolean;
+  readonly writer?: MonthlyWriter;
 }
 
 type AuthenticatedGet = (path: string) => Promise<unknown>;
@@ -157,22 +160,26 @@ export async function loadStaffMonthlyReports(get: AuthenticatedGet): Promise<St
     throw invalid();
   const records = value.records.map(parseRecord);
   if (new Set(records.map((record) => record.id)).size !== records.length) throw invalid();
-  return { records, canCreate: value.canCreate };
+  const writer = monthlyWriter(value.writer);
+  if ("writer" in value && !writer) throw invalid();
+  return { records, canCreate: value.canCreate || !!writer, ...(writer ? { writer } : {}) };
 }
 
 export async function createStaffMonthlyDraft(
   post: AuthenticatedWrite,
   month: string,
   supplements: MonthlySupplements,
+  target?: { classRef: string; scope: string },
 ): Promise<StaffMonthlyRecord> {
   if (!validMonth(month)) throw new Error("请选择有效的月度总结月份。");
   const record = parseRecord(
     await post("/staff/monthly-feedback", {
       month,
+      ...(target ? { classRef: target.classRef, scope: target.scope } : {}),
       supplements: parseSupplements(supplements, true),
     }),
   );
-  if (record.month !== month) throw invalid();
+  if (record.month !== month || (target && record.classRef !== target.classRef)) throw invalid();
   return record;
 }
 

@@ -153,6 +153,7 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
   });
   await db.$transaction((tx) =>
     bindCreatedGuardian(tx, codec, a, parent, members[0]!, {
+      review: { campus_id: campus, student_id: student, student_name: input.name, class_ref: input.class_ref, student_version: 1, username: "synthetic-family", display_name: "模拟家长", phone: "00000000000", relation: "合成监护人" },
       student_id: student,
       relation: "合成监护人",
       phone: "00000000000",
@@ -228,6 +229,28 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
   const target = (await ops.classList(a)).classes.find((c) => c.ref === "合成空班")!;
   assert.equal(target.students, 0);
   assert.equal(target.withdrawn, 1);
+  await denied(directory.archiveClass(a, "合成空班", target.version), 409);
+  await denied(directory.archiveClass(a, "合成一班", 2), 409);
+  await directory.createClass(a, "模拟可删除空班");
+  await directory.archiveClass(a, "模拟可删除空班", 1);
+  assert.ok(!(await directory.classList(a)).classes.some(c => c.ref === "模拟可删除空班"));
+  // Reproduce a historical archived classroom without changing the released protection.
+  await db.$executeRaw`UPDATE campus_classes SET status='ARCHIVED' WHERE tenant_id=${tenant}::uuid AND campus_id=${campus}::uuid AND class_ref='合成空班'`;
+  const original = (await directory.list(a)).students.find(x => x.id === student)!;
+  const restore = { ...input, version: original.version };
+  await db.membershipClass.create({
+    data: { tenantId: tenant, campusId: campus, membershipId: members[2]!, classRef: moved.class_ref },
+  });
+  assert.ok(!(await directory.list(s)).students.some(item => item.id === student));
+  await denied(directory.student(s, student, { ...restore, class_ref: moved.class_ref }), 403);
+  await denied(directory.student(s,student,restore),404);
+  await denied(directory.student(a,student,{ ...restore, name: "模拟别名" }),409);
+  await directory.student(a,student,restore);
+  const recovered = (await directory.list(a)).students.find(x => x.id === student)!;
+  assert.equal(recovered.class_ref, input.class_ref);
+  assert.equal(recovered.record_status, "ACTIVE");
+  assert.equal(recovered.version, original.version + 1);
+  assert.equal(recovered.bound_guardians.length, original.bound_guardians.length);
   assert.equal(
     await db.studentTransferRequest.count({
       where: { tenantId: tenant, campusId: campus, id: request.request_id, status: "APPROVED" },
@@ -235,4 +258,19 @@ test("stable class labels, live counts and reviewed roster transfers preserve sc
     1,
   );
   await denied(ops.requestTransfer({ ...s, actorId: outsider }, student, "合成一班"), 403);
+  // A legacy archived child may have neither a registered class nor a private profile.
+  const missing = randomUUID(), lost = "模拟缺失班";
+  await db.student.create({ data: {
+    id: missing, tenantId: tenant, campusId: campus, classRef: lost, displayRef: "模拟无附表档案", status: "ARCHIVED",
+  } });
+  const before = await directory.list(a);
+  assert.ok(!before.classes.some(row => row.name === lost));
+  const defaults = { ...input, name: "模拟无附表档案", age: null };
+  await denied(directory.student(a, missing, { ...defaults, age: 10 }), 409);
+  await denied(directory.student(a, missing, { ...defaults, class_ref: lost }), 403);
+  await directory.student(a, missing, defaults);
+  const after = (await directory.list(a)).students.find(row => row.id === missing)!;
+  assert.equal(after.class_ref, input.class_ref);
+  assert.equal(after.record_status, "ACTIVE");
+  assert.equal(after.age, null);
 });

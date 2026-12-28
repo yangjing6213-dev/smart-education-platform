@@ -248,7 +248,22 @@ test(
         assert.deepEqual(separate.records, []);
         await call(as, "detail", { ...target, scope: separate.scope }, 404);
       }
-      await call("admin", "feed", channel, 403);
+      const school = await call<TrailFeed>("admin", "feed", channel);
+      assert.deepEqual(school.records.map(r => r.id), [homework]);
+      const adminTarget = { ...target, scope: school.scope };
+      assert.deepEqual((await call<TrailNote>("admin", "detail", adminTarget)).content, illustrated);
+      assert.deepEqual(Buffer.from(await (await request("admin", attachment)).arrayBuffer()), image);
+      await call("admin", "publish", { ...assignment, scope: school.scope }, 403);
+      await call("admin", "remove", { ...adminTarget, version: 1 }, 403);
+      for (const role of ["parent", "staff", "admin"]) {
+        const messages = (await call<TrailFeed>(role, "feed", { inbox: "operations" })).messages;
+        assert.equal(messages?.find(m => m.kind === "homework")?.target, homework);
+      }
+      for (const role of ["westAdmin", "outsideAdmin"]) {
+        const other = await call<TrailFeed>(role, "feed", channel);
+        assert.deepEqual(other.records, []);
+        await call(role, "detail", { ...target, scope: other.scope }, 404);
+      }
       const readHomework = () => call<TrailNote>("parent", "detail", { ...target, scope: received.scope });
       const first = await readHomework();
       assert.equal(first.day, day);
@@ -257,7 +272,7 @@ test(
       const file = await request("parent", attachment);
       assert.equal(file.status, 200);
       assert.deepEqual(Buffer.from(await file.arrayBuffer()), image);
-      for (const as of ["unbound", "colleague", "outside", "admin"])
+      for (const as of ["unbound", "colleague", "outside", "westAdmin", "outsideAdmin"])
         assert.equal((await request(as, attachment)).status, 404);
       await call("parent", "detail", { id: homework, scope: parent.scope }, 404);
       await call("parent", "like", { id: homework, scope: parent.scope, liked: true }, 404);
@@ -573,6 +588,19 @@ test(
         await call("parent", "detail", family, 404);
         assert.equal((await request("parent", media(file))).status, 404);
         await db.student.updateMany({ where: studentKey, data: { classRef } });
+        const beforeSuspension = { scope, classRef, kind: "homework", checkRecipients: true };
+        assert.equal((await call<TrailFeed>("staff", "feed", beforeSuspension)).recipientCount, 1);
+        const guardianWhere = { tenantId: f.tenant, userId: f.parent, role: "GUARDIAN" };
+        const suspended = await db.membership.updateMany({ where: guardianWhere, data: { status: "SUSPENDED" } });
+        assert.equal(suspended.count, 1);
+        assert.equal((await call<TrailFeed>("staff", "feed", beforeSuspension)).recipientCount, 0);
+        const missed = { ...post, kind: "homework", id: randomUUID() };
+        await call("staff", "publish", { ...missed, expectedRecipients: 1 }, 409);
+        await call("staff", "publish", { ...missed, expectedRecipients: 0 });
+        await db.membership.updateMany({ where: guardianWhere, data: { status: "ACTIVE" } });
+        assert.equal((await call<TrailFeed>("staff", "feed", beforeSuspension)).recipientCount, 1);
+        await call("parent", "detail", { scope: parent.scope, kind: "homework", id: missed.id }, 404);
+        await call("staff", "remove", { scope, kind: "homework", id: missed.id, version: 1 });
         await db.guardianRelationship.updateMany({
           where: { id: f.relationship },
           data: { status: "RELEASED", releasedAt: new Date() },
@@ -581,6 +609,15 @@ test(
         await call("parent", "like", { ...family, liked: true }, 404);
         assert.equal((await request("parent", media(file))).status, 404);
         assert.deepEqual(await inbox("parent"), []);
+        const emptyId = randomUUID();
+        const empty = { ...post, kind: "homework", id: emptyId };
+        const preflight = { scope, classRef, kind: "homework", checkRecipients: true };
+        assert.equal((await call<TrailFeed>("staff", "feed", preflight)).recipientCount, 0);
+        await call("parent", "feed", { ...preflight, scope: parent.scope }, 403);
+        await call("admin", "feed", { ...preflight, scope: (await feed("admin")).scope }, 403);
+        await call("staff", "publish", empty, 409);
+        await call("staff", "publish", { ...empty, expectedRecipients: 1 }, 409);
+        await call("staff", "publish", { ...empty, expectedRecipients: 0 });
         const binding = randomUUID();
         await db.bindingApplication.create({
           data: {
@@ -609,6 +646,9 @@ test(
           },
         });
         await call("unbound", "detail", { id, scope: other.scope }, 404);
+        assert.equal((await call<TrailFeed>("staff", "feed", preflight)).recipientCount, 1);
+        await call("unbound", "detail", { scope: other.scope, kind: "homework", id: emptyId }, 404);
+        await call("staff", "remove", { scope, id: emptyId, kind: "homework", version: 1 });
         await call("staff", "publish", {
           ...post,
           version: 1,

@@ -1,3 +1,4 @@
+import { monthlyWriter, type MonthlyWriter } from "@student-care/contracts";
 import {
   parseMonthlyReportFields,
   type MonthlyFeedbackSupplements,
@@ -30,12 +31,14 @@ export interface InviteStaffMonthlyRecord {
 export interface MonthlyListing {
   readonly records: readonly InviteStaffMonthlyRecord[];
   readonly canCreate: boolean;
+  readonly writer?: MonthlyWriter;
 }
 export interface InviteStaffMonthlySnapshot extends MonthlyListing {
   readonly status: "IDLE" | "CONNECTING" | "BUSY" | "READY" | "ERROR";
   readonly message: string;
   readonly error: string | null;
   readonly requiresLogin: boolean;
+  readonly denied?: boolean;
 }
 export type MonthlyMutationOutcome = "saved" | "conflict" | "failed" | "ignored";
 const statuses: readonly string[] = [
@@ -109,7 +112,9 @@ export function parseMonthlyListing(value: unknown): MonthlyListing {
     throw invalid();
   const records = value.records.map(parseMonthlyRecord);
   if (new Set(records.map((row) => row.id)).size !== records.length) throw invalid();
-  return { records, canCreate: value.canCreate };
+  const writer = monthlyWriter(value.writer);
+  if ("writer" in value && !writer) throw invalid();
+  return { records, canCreate: value.canCreate || !!writer, ...(writer ? { writer } : {}) };
 }
 
 const empty: InviteStaffMonthlySnapshot = {
@@ -203,9 +208,14 @@ export class InviteStaffMonthlyClient {
   public async create(
     selectedMonth: string,
     supplements: MonthlySupplements,
+    classRef?: string,
   ): Promise<MonthlyMutationOutcome> {
     if (!this.value.canCreate || !month(selectedMonth)) return "ignored";
-    return this.mutate("/staff/monthly-feedback", "POST", { month: selectedMonth, supplements });
+    const writer = this.value.writer;
+    if (writer && (!classRef || !writer.classes.includes(classRef))) return "ignored";
+    return this.mutate("/staff/monthly-feedback", "POST", {
+      month: selectedMonth, supplements, ...(writer && classRef ? { classRef, scope: writer.scope } : {}),
+    });
   }
   public async edit(
     id: string,
@@ -223,7 +233,7 @@ export class InviteStaffMonthlyClient {
     return (
       uuid.test(id) &&
       positive(version) &&
-      Boolean(this.value.records.find((row) => row.id === id && row.actions.includes(action)))
+      Boolean(this.value.records.find((row) => row.id === id && row.version === version && row.actions.includes(action)))
     );
   }
   private async mutate(
@@ -246,6 +256,8 @@ export class InviteStaffMonthlyClient {
       const row = parseMonthlyRecord(await this.request(path, method, body));
       if (generation !== this.generation) return "ignored";
       if (id !== undefined && row.id !== id) throw invalid();
+      if (object(body) && (("month" in body && body.month !== row.month) ||
+          ("classRef" in body && body.classRef !== row.classRef))) throw invalid();
       this.value = {
         ...this.value,
         status: "READY",
@@ -298,6 +310,7 @@ export class InviteStaffMonthlyClient {
       message,
       error: message,
       requiresLogin: status === 401,
+      denied: [401, 403, 404].includes(status ?? 0),
     };
   }
   private async request(path: string, method = "GET", body?: unknown): Promise<unknown> {

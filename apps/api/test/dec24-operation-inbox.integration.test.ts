@@ -177,7 +177,9 @@ test(
       const received = await read(parent, "parent");
       assert.equal(received.role, "parent");
       assert.ok(
-        received.messages?.every((m) => Object.keys(m).sort().join(",") === "at,id,kind,title"),
+      received.messages?.every((m) => m.kind === "homework"
+        ? Object.keys(m).sort().join(",") === "at,id,kind,target,title" && m.target === noteId
+        : Object.keys(m).sort().join(",") === "at,id,kind,title"),
       );
       assert.deepEqual([...kinds(received)].sort(), ["arrival", "binding", "homework", "monthly"]);
       assert.equal((await read(other, "parent")).messages?.length, 0);

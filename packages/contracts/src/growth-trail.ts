@@ -60,10 +60,15 @@ export type TrailNotification = {
 
 export const operationMessageKinds = [
   "arrival", "homework", "monthly", "attendance", "supply", "leave", "pickup",
-  "report", "library", "binding", "care", "notice", "account", "other",
+  "report", "library", "binding", "care", "health", "teacherLeave", "notice", "account", "other",
 ] as const;
-export type OperationMessage = { id: string; kind: typeof operationMessageKinds[number]; title: string; at: string };
+export type OperationMessage = { id: string; target?: string; kind: typeof operationMessageKinds[number]; title: string; at: string };
+export const classVisibility = "仅本班获准的家长、任课老师和本校区机构管理员可见";
+export const recipientLabel = (count: number) => count === 0
+  ? "接收家庭为 0。没有家长会收到，后来绑定的家庭也看不到。请先核对绑定，或确认仅向老师和管理员发布。"
+  : `当前有 ${count} 个家长账号可接收。发布后新绑定的家庭不会收到这条内容。`;
 export type TrailFeed = {
+  recipientCount?: number;
   messages?: OperationMessage[];
   campusId?: string;
   role: TrailRole;
@@ -84,7 +89,7 @@ export const TRAIL_MEDIA = [
 export type TrailMime = (typeof TRAIL_MEDIA)[number];
 type Target = { scope: string; id: string };
 export type TrailInput = {
-  feed: PublicationKind & { inbox?: true | "operations"; includeCampus?: true; offset?: number; classRef?: string; scope?: string };
+  feed: PublicationKind & { inbox?: true | "operations"; includeCampus?: true; checkRecipients?: true; offset?: number; classRef?: string; scope?: string };
   detail: Target & PublicationKind & { offset?: number };
   publish: Target & PublicationKind & {
     version: number;
@@ -92,6 +97,7 @@ export type TrailInput = {
     day: string;
     content: TrailBlock[];
     confirmed: true;
+    expectedRecipients?: number;
     mediaAuthorized?: true;
   };
   remove: Target & PublicationKind & { version: number };
@@ -243,7 +249,9 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
   if (!trailRecord(v)) return null;
   if (v.kind !== undefined && v.kind !== "homework") return null;
   if (action === "feed") {
-    return allowed(v, ["scope", "offset", "classRef", "inbox", "kind", "includeCampus"]) &&
+    return allowed(v, ["scope", "offset", "classRef", "inbox", "kind", "includeCampus", "checkRecipients"]) &&
+      (v.checkRecipients === undefined || (v.checkRecipients === true && v.inbox === undefined &&
+        v.offset === undefined && scope(v.scope) && classRef(v.classRef))) &&
       (v.includeCampus === undefined || (v.inbox === "operations" && v.includeCampus === true)) &&
       (v.inbox === undefined || ((v.inbox === true || v.inbox === "operations") && v.classRef === undefined && v.kind === undefined)) &&
       (v.offset === undefined || natural(v.offset)) &&
@@ -271,7 +279,8 @@ export function parseTrailCommand(action: string, v: unknown): TrailCommand | nu
       break;
     case "publish":
       if (
-        !only("version", "classRef", "day", "content", "confirmed", "mediaAuthorized", "kind") ||
+        !only("version", "classRef", "day", "content", "confirmed", "mediaAuthorized", "kind", "expectedRecipients") ||
+        (v.expectedRecipients !== undefined && (v.version !== 0 || !natural(v.expectedRecipients))) ||
         !natural(v.version) ||
         v.confirmed !== true ||
         !classRef(v.classRef) ||

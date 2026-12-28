@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { runInNewContext } from "node:vm";
 import test from "node:test";
 import { URL } from "node:url";
 import {
@@ -172,7 +173,9 @@ test("report menus reject stale callbacks and isolate added labels by account, s
 
 test("monthly route preserves every existing route and provides a permission-gated workbench entry", () => {
   const config = fs.readFileSync(new URL("../src/app.config.ts", import.meta.url), "utf8");
-  const paths = [...config.matchAll(/"(pages\/[^"]+)"/gu)].map((match) => match[1]);
+  const routes = runInNewContext(config.replace(/^export default /u, ""), { defineAppConfig: value => value });
+  const paths = [...routes.pages, ...routes.subPackages.flatMap(({ root, pages }) =>
+    pages.map(page => root + "/" + page))];
   const previous = [
     "admin/community", "admin/campus-people", "admin/classes", "staff/students", "staff/arrivals", "visitor/teachers", "visitor/contact",
     "visitor/home",
@@ -207,6 +210,7 @@ test("monthly route preserves every existing route and provides a permission-gat
     [...paths].sort(),
     [...previous, "staff/monthly", "staff/child-monthly", "parent/child-monthly", "account", "staff/supplies", "admin/supplies", "admin/statistics", "admin/staff-credentials", "admin/audit", "admin/operations", "parent/privacy", "staff/learning", "usage-guide", "admin/campus-files"]
       .map((path) => `pages/${path}/index`)
+      .concat("trail/index", "trail/homework", "library/index")
       .sort(),
   );
   assert.equal(new Set(paths).size, paths.length);
@@ -514,7 +518,7 @@ test("expired and forbidden mutations clear records and unsaved fields without e
   }
 });
 
-test("hidden read results cannot replace a new visit and hidden editing is cleared", async () => {
+test("hidden read results cannot replace a new visit and unchanged scope retains unsaved editing", async () => {
   const old = deferred();
   let reads = 0;
   const page = await mount({
@@ -532,11 +536,13 @@ test("hidden read results cannot replace a new visit and hidden editing is clear
   assert.doesNotMatch(page.text(), /合成月度甲班/u);
   const editing = await mount({ get: async () => listing([row()], false) });
   editing.click("编辑草稿");
+  editing.change("dailyHabits", 1);
   editing.events.hide();
   editing.events.show();
   await settle();
   editing.render();
-  assert.equal(editing.button("保存修改"), undefined);
+  assert.ok(editing.button("保存修改"));
+  assert.equal(editing.nodes().find(n => n.props["data-monthly-field"] === "dailyHabits").props.value, 1);
 });
 
 test("pending identity restoration is shared on reentry; temporary identity failures retry without login redirect", async () => {
@@ -687,4 +693,98 @@ test("parent home, app routes and usage guide omit the retired review entry", ()
     const source = fs.readFileSync(new URL(relative, import.meta.url), "utf8");
     assert.doesNotMatch(source, /parent\/reviews|我的评价|提交评价/u);
   }
+});
+
+test("B16 两个授权班级同月各写一份，明确选择后才允许新建", async () => {
+  const writer = { scope: "f".repeat(64), classes: ["模拟甲班", "模拟乙班"] };
+  const sent = [];
+  const page = await mount({
+    get: async () => ({ ...listing([row({ classRef: writer.classes[0] })], false), writer }),
+    post: async (_path, body) => { sent.push(body); return row({ classRef: writer.classes[1] }); },
+  });
+  page.change("month", "2026-10");
+  assert.equal(page.button("保存总结草稿"), undefined);
+  page.change("class", 0);
+  assert.equal(page.button("保存总结草稿"), undefined);
+  page.change("class", 1);
+  page.click("保存总结草稿");
+  await settle();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].month, "2026-10");
+  assert.equal(sent[0].classRef, writer.classes[1]);
+  assert.equal(sent[0].scope, writer.scope);
+});
+
+test("B08 month prompts and network retries preserve changes only for the same assigned class and campus", async () => {
+  let allow = false, failed = false;
+  const page = await mount({
+    modal: async () => ({ confirm: allow }),
+    get: async () => {
+      if (failed) throw Object.assign(Error("模拟中断"), { statusCode: 503 });
+      return listing([]);
+    },
+  });
+  const note = () => page.nodes().find(n => n.type === "Textarea")?.props;
+  const text = () => note()?.value;
+  const enter = () => { note().onInput({ detail: { value: "模拟未存内容" } }); page.render(); };
+  const month = () => page.nodes().find(n => n.props["data-monthly-field"] === "month").props.value;
+  const initial = month();
+  const other = initial === "2025-09" ? "2025-10" : "2025-09";
+  enter();
+  page.change("month", other);
+  await settle(); page.render();
+  assert.equal(month(), initial);
+  assert.equal(text(), "模拟未存内容");
+  failed = true;
+  page.events.hide(); page.events.show();
+  await settle(); page.render();
+  assert.equal(text(), undefined);
+  failed = false;
+  page.click("重新读取");
+  await settle(); page.render();
+  assert.equal(text(), "模拟未存内容");
+  allow = true;
+  page.change("month", other);
+  await settle(); page.render();
+  assert.equal(month(), other);
+  assert.equal(text(), "");
+  enter();
+  page.events.hide(); page.session.campus = "模拟乙校区"; page.events.show();
+  await settle(); page.render();
+  assert.equal(text(), "");
+  assert.equal(page.calls.filter(([method]) => method !== "GET").length, 0);
+});
+
+test("B08 同一次登录从指导页返回仍保留未存内容，更换登录或班级范围会清空", async () => {
+  let owner = {}, scope = "c".repeat(64);
+  const page = await mount({
+    owner: () => owner,
+    get: async () => ({ ...listing([]), writer: { classes: ["模拟甲班", "模拟乙班"], scope } }),
+  });
+  const field = () => page.nodes().find(n => n.type === "Textarea")?.props;
+  const resume = async () => {
+    page.events.hide();
+    page.session.snapshot = { ...page.session.snapshot };
+    page.events.show();
+    await settle();
+    page.render();
+  };
+  page.change("class", 0);
+  field().onInput({ detail: { value: "模拟未存甲班" } });
+  page.render();
+  await resume();
+  assert.equal(field()?.value, "模拟未存甲班");
+  scope = "d".repeat(64);
+  await resume();
+  assert.equal(field(), undefined);
+  page.change("class", 1);
+  assert.equal(field().value, "");
+  field().onInput({ detail: { value: "模拟未存乙班" } });
+  page.render();
+  owner = {};
+  await resume();
+  assert.equal(field(), undefined);
+  page.change("class", 1);
+  assert.equal(field().value, "");
+  assert.equal(page.calls.filter(([method]) => method !== "GET").length, 0);
 });

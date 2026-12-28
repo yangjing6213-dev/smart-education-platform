@@ -12,7 +12,7 @@ import { PrismaInviteAccountStore } from "../src/nest/prisma-invite-account.stor
 import { managedAccountCapabilities } from "../src/nest/invite-account.store.js";
 import { InviteAuthService, createInvitePasswordHash } from "../src/nest/invite-auth.service.js";
 import { createApiApp } from "../src/nest/api-app.js";
-import type { DirectoryPayload } from "@student-care/contracts";
+import { guardianReview, type DirectoryPayload } from "@student-care/contracts";
 import type { DirectoryContext } from "../src/nest/campus-directory.module.js";
 const denied = (promise: Promise<unknown>, status: number) =>
   assert.rejects(promise, (e) => e instanceof HttpException && e.getStatus() === status);
@@ -201,12 +201,20 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
       .length,
     1,
   );
+  const parentUsername = "virtual." + randomUUID();
+  const child = (await ops.list(admin)).students.find(s => s.id === studentId)!;
+  const reviewed = { student_id: studentId, relation: "母亲", phone: "00000000000", confirmed: true,
+    review: guardianReview(child,campus,parentUsername,"虚构新账号","00000000000","母亲") };
   const beforeInvalidBinding=await db.user.count();
-  await denied(create("GUARDIAN",{campus_id:campus,guardian:{student_id:randomUUID(),relation:"母亲",phone:"00000000000",confirmed:true}}),404);
+  const missing = randomUUID();
+  const scoped = { campus_id: campus, username: parentUsername, normalized_username: parentUsername };
+  await denied(create("GUARDIAN",{...scoped,guardian:{...reviewed,student_id:missing,review:{...reviewed.review,student_id:missing}}}),404);
+  await denied(create("GUARDIAN",{...scoped,guardian:{...reviewed,review:{...reviewed.review,student_version:child.version+1}}}),409);
+  assert.equal((await create("GUARDIAN",{...scoped,guardian:{...reviewed,student_id:otherStudent}})).result.ok,false);
   assert.equal(await db.user.count(),beforeInvalidBinding);
   const created = await create("GUARDIAN", {
     campus_id: campus,
-    guardian: { student_id: studentId, relation: "母亲", phone: "00000000000", confirmed: true },
+    username: parentUsername, normalized_username: parentUsername, guardian: reviewed,
   });
   assert.equal(created.result.ok, true);
   assert.ok(created.account);
@@ -423,8 +431,9 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
     ((await selected.json()) as { data: DirectoryPayload }).data.students.map((s) => s.id),
     [studentId],
   );
+  const currentChild = (await ops.list(admin)).students.find(s => s.id === studentId)!;
   const nativeCreate=await fetch(origin+"/admin/directory/accounts",{method:"POST",headers:{...headers,"content-type":"application/json","x-campus-selection":campus},
-    body:JSON.stringify({username:"virtual.native.parent",display_name:"虚构小程序家长",password:"Synthetic2026",role:"GUARDIAN",campus_id:campus,guardian:{student_id:studentId,relation:"父亲",phone:"00000000004",confirmed:true}})});
+    body:JSON.stringify({username:"virtual.native.parent",display_name:"虚构小程序家长",password:"Synthetic2026",role:"GUARDIAN",campus_id:campus,guardian:{student_id:studentId,relation:"父亲",phone:"00000000004",confirmed:true,review:guardianReview(currentChild,campus,"virtual.native.parent","虚构小程序家长","00000000004","父亲")}})});
   assert.equal(nativeCreate.status,201);
   const removable = randomUUID();
   await ops.student(admin, removable, input);
@@ -447,6 +456,14 @@ test("campus directories persist encrypted contacts and enforce roles, assigned 
     ),
   );
   assert.deepEqual(writes.map((r) => r.status).sort(), [201, 409]);
+  await db.student.updateMany({
+    where: { tenantId: tenant, campusId: campus, classRef: input.class_ref, status: "ACTIVE" },
+    data: { status: "ARCHIVED" },
+  });
+  await db.$executeRaw`UPDATE campus_classes SET status='ARCHIVED'
+    WHERE tenant_id=${tenant}::uuid AND campus_id=${campus}::uuid AND class_ref=${input.class_ref}`;
+  const historical = await create("STAFF", { campus_id: campus, class_refs: [input.class_ref] });
+  assert.deepEqual(historical.result, { ok: false, reason: "FORBIDDEN_SCOPE" });
 });
 
 test("five-campus bootstrap changes only the reviewed synthetic tenant and owner scope and retains all existing records",async t=>{

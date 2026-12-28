@@ -33,14 +33,16 @@ test("all pages whose visible back action promises a destination handle direct e
   const routes = [
     ["../src/pages/visitor/activity-detail/index.tsx", "/pages/visitor/activities/index"],
     ["../src/pages/parent/binding/index.tsx", "/pages/parent/home/index"],
-    ["../src/pages/parent/care-record/index.tsx", "/pages/parent/home/index"],
+    ...["care-record", "health-notices", "learning-summary", "children", "privacy", "fees", "notices", "child-monthly", "leave"]
+      .map(page => ["../src/pages/parent/" + page + "/index.tsx", "/pages/parent/home/index"]),
     ["../src/pages/parent/pickup/index.tsx", "/pages/parent/home/index"],
     ["../src/pages/staff/pickup/index.tsx", "/pages/staff/workbench/index"],
   ];
 
   for (const [path, route] of routes) {
     const page = await read(path);
-    assert.match(page, /navigateBackOrRedirect/u, path);
+    if (path.includes("/parent/")) assert.match(page, /Taro\.reLaunch\(\{ url: "\/pages\/parent\/home\/index"/u);
+    else assert.match(page, /navigateBackOrRedirect/u, path);
     assert.ok(page.includes(route), `${path} should use ${route} as direct-entry fallback`);
   }
 

@@ -2022,6 +2022,7 @@ model StaffDailyReport {
   campusId               String                                  @map("campus_id") @db.Uuid
   id                     String                                  @default(uuid()) @db.Uuid
   classRef               String                                  @map("class_ref") @db.VarChar(80)
+  coveredClassRefs       String[]                                @default([]) @map("covered_class_refs") @db.VarChar(80)
   date                   DateTime                                @db.Date
   arrival                StaffDailyArrivalCode
   homework               StaffDailyHomeworkCode

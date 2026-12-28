@@ -142,7 +142,10 @@ INSERT INTO retention_families VALUES
         + coalesce(sum(e.amount_minor) FILTER (WHERE e.entry_type='REFUND'),0)
         = coalesce(sum(e.amount_minor) FILTER (WHERE e.entry_type='PAYMENT'),0)
    FROM public.fee_ledger_entries e
-   WHERE (e.tenant_id,e.campus_id,e.document_id)=(r.tenant_id,r.campus_id,r.id))$$,
+   WHERE (e.tenant_id,e.campus_id,e.document_id)=(r.tenant_id,r.campus_id,r.id)
+     AND NOT EXISTS (SELECT FROM public.fee_settlement_events c
+       WHERE (c.tenant_id,c.campus_id,c.document_id,c.payment_id)=(e.tenant_id,e.campus_id,e.document_id,e.id)
+       AND c.action='CORRECTED'))$$,
  $$greatest(r.updated_at,r.valid_to+1)$$),
 ('public.fee_issuances','1 year','true', $$r.created_at$$),
 ('public.operational_message_events','6 months','true', $$r.occurred_at$$),
@@ -204,6 +207,8 @@ INSERT INTO retention_owners VALUES
 ('public.campus_point_event_corrections','public.campus_point_events'),
 ('public.staff_credential_photos','public.staff_credentials'),
 ('public.staff_credential_events','public.staff_credentials'),
+('public.fee_settlement_events','public.fee_documents'),
+('public.fee_settlement_events','public.fee_ledger_entries'),
 ('public.fee_ledger_entries','public.fee_documents'),
 ('public.fee_document_audit_events','public.fee_documents'),
 ('public.fee_payment_confirmations','public.fee_documents');
@@ -254,6 +259,7 @@ INSERT INTO retention_detail_times VALUES
 ('public.monthly_feedback_events','c.created_at'),('public.supply_request_events','c.occurred_at'),
 ('public.student_transfer_audit_events','c.occurred_at'),('public.web_contact_events','c.created_at'),
 ('public.campus_point_event_corrections','c.created_at'),('public.staff_credential_events','c.occurred_at'),
+('public.fee_settlement_events','c.occurred_at'),
 ('public.fee_ledger_entries','greatest(c.created_at,c.occurred_on)'),
 ('public.fee_document_audit_events','c.occurred_at'),('public.fee_payment_confirmations','c.confirmed_at'),
 ('public.learning_contact_completions','c.completed_at'),('public.web_community_events','c.occurred_at'),

@@ -5,17 +5,18 @@ import { createRequire } from "node:module";
 import process from "node:process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { URL, fileURLToPath, pathToFileURL } from "node:url";
+import { URL, fileURLToPath } from "node:url";
+import { browserApiModuleUrl, resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 import test from "node:test";
 import { startRoleSites } from "./helpers/website-role-fixture.mjs";
 
-const root = fileURLToPath(new URL("../..", import.meta.url)),
-  run = resolve(root, "artifacts/rc-a1652/run/audit-retry");
-const load = (name) =>
-  import(pathToFileURL(resolve(root, "apps/api/.dist-a1652-audit/src/" + name + ".js")).href);
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const dirs = resolveReleaseBrowserPaths(root);
+const run = dirs.artifactRoot;
+const load = (name) => import(browserApiModuleUrl(root, name + ".js"));
 const requireApi = createRequire(resolve(root, "apps/api/package.json"));
 const { PrismaPg } = requireApi("@prisma/adapter-pg"),
-  { chromium } = createRequire(resolve(root, "package.json"))("playwright");
+  { chromium } = createRequire(resolve(root, "apps/admin-web/package.json"))("playwright");
 const { PrismaClient } = await load("generated/prisma/client"),
   { createApiApp } = await load("nest/api-app"),
   { createProductionApiOptions } = await load("nest/production-api-options");
@@ -43,7 +44,7 @@ test(
     assert(privateRoot);
     assert.equal(
       dirname(resolve(privateRoot)),
-      resolve(root, "artifacts/rc-a1652/run/audit-retry-private"),
+      resolve(run, "supplies-private"),
     );
     const keyFile = resolve(privateRoot, "directory.key");
     await writeFile(keyFile, randomBytes(32).toString("base64") + "\n", { flag: "wx" });
@@ -54,6 +55,14 @@ test(
         slug: "browser-incident-" + tenantId,
         name: "虚构异常浏览器机构",
         status: "ACTIVE",
+      },
+    });
+    await db.organizationLicense.create({
+      data: {
+        tenantId,
+        features: ["core", "fees", "attendance"],
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt: new Date(Date.now() + 3_600_000),
       },
     });
     await db.campus.createMany({
@@ -194,7 +203,10 @@ test(
         tenant_id: tenantId,
         actor_id: roleData.admin.actor,
       }),
-      api = await createApiApp(options);
+      api = await createApiApp({
+      ...options,
+      licensingEntries: { ...options.licensingEntries, legacyPublicRef: publicRef },
+    });
     await api.listen(0, "127.0.0.1");
     owner.after(() => api.close());
     const origin = await startRoleSites(
@@ -204,7 +216,8 @@ test(
         root,
         run,
         publicRef,
-        distDirs: { user: ".next-a1652-audit-user", admin: process.env.A1652_AUDIT_RETRY_ADMIN_DIST??".next-a1652-audit-retry-admin" },
+        adminTsconfig: "next.tsconfig.json",
+        distDirs: { user: dirs.userDistDirectory, admin: dirs.adminDistDirectory },
       },
     );
     const browser = await chromium.launch({
@@ -243,7 +256,8 @@ test(
     await admin.locator("[data-audit-record]").nth(49).waitFor();
     await admin.route(url=>url.pathname==="/api/admin/operation-audit",route=>route.abort("failed"),{times:1});
     await admin.getByRole("button",{name:"应用筛选",exact:true}).click();
-    await writeFile(resolve(run,"network-state-"+(process.env.A1652_AUDIT_RETRY_ADMIN_DIST?"red":"final")+".json"),JSON.stringify({messages:await admin.getByRole("status").allTextContents()},null,2)+"\n");
+    await writeFile(resolve(run, "audit-network-state.json"),
+      JSON.stringify({ messages: await admin.getByRole("status").allTextContents() }, null, 2) + "\n");
     await admin.getByText("审计记录暂时无法读取，请检查网络后重试。",{exact:true}).waitFor();
     assert.equal(await admin.locator("[data-audit-record]").count(),0);
     await admin.getByRole("button",{name:"刷新记录",exact:true}).click();
@@ -290,9 +304,18 @@ test(
     );
     assert(!(await admin.locator("body").innerText()).includes("private-not-for-display"));
     await campus.selectOption(west);
-    await admin.waitForFunction(
-      () => document.querySelectorAll("[data-audit-record]").length === 1,
-    );
+    const westRecords = (await service.list({ ...context, campusId: west }, filter)).records;
+    const events = westRecords.map(row => row.source + "/" + row.action);
+    assert.equal(events.filter(name => name === "DIRECTORY/CLASS_CREATED").length, 1);
+    assert.ok(events.includes("ACCOUNT/SESSION_STARTED"));
+    assert.ok(events.every(name => name === "DIRECTORY/CLASS_CREATED" || name === "ACCOUNT/SESSION_STARTED"));
+    await admin.waitForFunction(ids => {
+      const visible = Array.from(document.querySelectorAll("[data-audit-record]"),
+        row => row.getAttribute("data-audit-record"));
+      return visible.length === ids.length && ids.every((id, i) => visible[i] === id);
+    }, westRecords.map(row => row.id));
+    assert.equal(await campus.inputValue(), west);
+    assert.equal(await admin.getByRole("combobox", { name: "业务", exact: true }).inputValue(), "");
     await campus.selectOption(campusId);
     await admin.locator("[data-audit-record]").nth(49).waitFor();
     await admin.reload();
@@ -323,13 +346,19 @@ test(
     assert.equal((await teacher.request.get(origin + "/api-local/staff/tasks")).status(), 200);
     await admin.goto(origin + "/admin/staff-credentials");
     const inactiveRow = admin.locator('[data-credential-id="' + inactiveCredential.id + '"]');
-    await inactiveRow.getByText("所属人员当前未启用，保留历史供核对。", { exact: true }).waitFor();
+    const record = inactiveRow.locator("details.workspace-disclosure");
+  await record.locator(":scope > summary").click();
+  assert.equal(await record.evaluate((node) => node.open), true);
+  await inactiveRow.getByText("所属人员当前未启用，保留历史供核对。", { exact: true }).waitFor();
     assert.equal(
       await inactiveRow.getByRole("button", { name: "保存修改", exact: true }).count(),
       0,
     );
     await inactiveRow.getByText("修改历史（1）", { exact: true }).click();
-    await inactiveRow.getByRole("listitem").filter({hasText:/^第 1 版 · 登记/}).waitFor();
+    const history = inactiveRow.getByRole("listitem");
+  await history.filter({ hasText: "登记 · " + input.issueDate + " 至 " + input.expiryDate }).waitFor();
+  assert.equal(await history.count(), 1);
+  assert.equal((await credentialService.list(context)).records.find((r) => r.id === inactiveCredential.id).history[0].version, 1);
     const denied = await admin.request.post(
       origin + "/api/admin/staff-credentials/" + inactiveCredential.id + "/edit",
       {
@@ -348,18 +377,19 @@ test(
         .history.length,
       1,
     );
-    await publicPage.goto(origin + "/web/visitor/institution/teachers");
-    await publicPage.getByRole("heading", { name: "虚构teacher", exact: true }).waitFor();
-    const publicData = (
-      await (
-        await fetch(
-          "http://127.0.0.1:" +
-            api.getHttpServer().address().port +
-            "/public/community?public_ref=" +
-            publicRef,
-        )
-      ).json()
-    ).data;
+  const publishedRoster = await fetch(
+    "http://127.0.0.1:" + api.getHttpServer().address().port + "/public/community?public_ref=" + publicRef,
+  );
+  assert.equal(publishedRoster.status, 200);
+  const publicData = (await publishedRoster.json()).data;
+  assert.equal(publicData.teachers.length, 1);
+  assert.equal(publicData.teachers[0].id, publicTeacherId);
+  assert.equal(publicData.teachers[0].name, "虚构teacher");
+  const pageReply = await publicPage.goto(origin + "/web/visitor/institution/teachers");
+  assert.equal(pageReply.status(), 200);
+  assert.equal(new URL(publicPage.url()).pathname, "/web/visitor/institution/teachers");
+  assert.equal(await publicPage.getByText("教师资料暂时无法读取，请稍后重试。").count(), 0);
+  await publicPage.getByRole("heading", { name: "虚构teacher", exact: true }).waitFor();
     assert.equal(publicData.teachers.length, 1);
     assert.deepEqual(
       Object.keys(publicData.teachers[0]).sort(),

@@ -42,7 +42,7 @@ test("parent routes keep native choices without preset editors or personal short
 test("free relation fields stay in the staff and administrator parts of the shared directory", () => {
   const file = read("directory/panel.tsx");
   const main = file.slice(0, file.indexOf("function StudentForm("));
-  assert.ok(main.includes('role === "parent" && data.guardian_contact'));
+  assert.doesNotMatch(main, /我的联系电话|保存联系电话/u);
   assert.doesNotMatch(main, /自定义/u);
   assert.match(main, /role === "admin" \? \([\s\S]{0,1900}<NewAccount\b/u);
   assert.match(main, /role !== "parent" \? \([\s\S]{0,420}<StudentForm\b/u);

@@ -60,7 +60,17 @@ test("staff private data and guardian binding require precise bounded fields and
     phone: "00000000000",
     confirmed: true,
   };
-  assert.deepEqual(parseGuardianLink(link), link);
+  assert.equal(parseGuardianLink(link), undefined, "旧勾选不能单独用于新建并绑定");
+  const account = { campus_id: "00000000-0000-4000-8000-000000000003", username: "family01", display_name: "模拟家长" };
+  const reviewed = { ...link, review: {
+    ...account, student_id: link.student_id, student_name: "模拟学生", class_ref: "模拟一班", student_version: 1,
+    relation: link.relation, phone: link.phone,
+  } };
+  assert.deepEqual(parseGuardianLink(reviewed, account), reviewed);
+  for (const change of [{ student_id: account.campus_id }, { phone: "00000000012" }, { relation: "父亲" }, { confirmed: false }, { approved_by: "forged" }])
+    assert.equal(parseGuardianLink({ ...reviewed, ...change }, account), undefined);
+  for (const change of [{ campus_id: link.student_id }, { username: "family02" }, { display_name: "模拟家长乙" }])
+    assert.equal(parseGuardianLink(reviewed, { ...account, ...change }), undefined);
   assert.equal(parseGuardianLink({ ...link, confirmed: false }), undefined);
   assert.equal(parseGuardianLink({ ...link, approved_by: "forged" }), undefined);
 });

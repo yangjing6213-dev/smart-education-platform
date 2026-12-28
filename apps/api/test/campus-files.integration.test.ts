@@ -279,21 +279,23 @@ test("campus files over 5 MB support isolation, replacement, versioned metadata 
       const directory = new PrismaCampusDirectory(db, new PrivateDirectory(randomBytes(32)));
       const admin = { tenantId, campusId, actorId, role: "admin" as const };
       const teacher = { ...admin, actorId: staff, role: "staff" as const };
-      const emptyClass = "虚构历史班", activeClass = "虚构活跃班";
+      const emptyClass = "虚构空班", historyClass = "虚构历史班", activeClass = "虚构活跃班";
+      await directory.createClass(admin, historyClass);
       await directory.createClass(admin, emptyClass);
       await directory.createClass(admin, activeClass);
       const activeStudent = randomUUID(), archivedStudent = randomUUID();
       await db.student.createMany({ data: [
-        { tenantId, campusId, id: archivedStudent, displayRef: "虚构离园学生", classRef: emptyClass, status: "ARCHIVED" },
+        { tenantId, campusId, id: archivedStudent, displayRef: "虚构离园学生", classRef: historyClass, status: "ARCHIVED" },
         { tenantId, campusId, id: activeStudent, displayRef: "虚构活跃学生", classRef: activeClass, status: "ACTIVE" },
       ] });
       await assert.rejects(directory.archiveClass(admin, activeClass, 1), { status: 409 });
       await assert.rejects(directory.archiveClass(admin, emptyClass, 2), { status: 409 });
       await assert.rejects(directory.archiveClass(teacher, emptyClass, 1), { status: 403 });
+      await assert.rejects(directory.archiveClass(admin, historyClass, 1), { status: 409 });
       await directory.archiveClass(admin, emptyClass, 1);
       const roster = await directory.classList(admin);
-      assert.deepEqual(roster.classes.map(row => row.name), [activeClass]);
-      assert.equal((await db.student.findFirst({ where: { id: archivedStudent, campusId } }))?.classRef, emptyClass);
+      assert.deepEqual(roster.classes.map(row => row.name).sort(), [activeClass, historyClass].sort());
+      assert.equal((await db.student.findFirst({ where: { id: archivedStudent, campusId } }))?.classRef, historyClass);
 
       const option = randomUUID();
       await directory.points(admin, { action: "SAVE_OPTION", campus_id: campusId, id: option,

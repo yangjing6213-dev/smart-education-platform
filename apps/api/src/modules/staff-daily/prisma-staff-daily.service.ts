@@ -203,7 +203,7 @@ function actions(record: DailyRecord, staff: StaffScope) {
   const allowed: string[] = [];
   if (record.status === "DRAFT" && staff.access.capabilities.includes("daily:create"))
     allowed.push("edit");
-  if (record.status === "DRAFT" && staff.access.capabilities.includes("daily:submit"))
+  if (record.status === "DRAFT" && staff.access.capabilities.includes("daily:submit") && upToDateCoverage(staff, record))
     allowed.push("submit");
   if (record.status === "RETURNED" && staff.access.capabilities.includes("daily:submit"))
     allowed.push("resubmit");
@@ -271,18 +271,35 @@ function scopeWhere(staff: StaffScope) {
   };
 }
 
+type Coverage = Pick<DailyRecord, "classRef" | "coveredClassRefs">;
+
+function covered(record: Coverage): readonly string[] {
+  return record.coveredClassRefs.length ? record.coveredClassRefs : [record.classRef];
+}
+
+function coversAll(member: StaffScope, record: Coverage) {
+  return covered(record).every((ref) => matchesCampusClass(member, ref));
+}
+
+function upToDateCoverage(staff: StaffScope, record: Coverage) {
+  // getRecord already checks access to all previously covered classes.
+  return staff.classRefs.length > 0 && staff.classRefs.every(ref => covered(record).includes(ref));
+}
+
 async function sourceSnapshot(
   transaction: Prisma.TransactionClient,
   staff: StaffScope,
-  classRef: string,
+  refs: readonly string[],
   date: Date,
 ): Promise<Sources> {
   const { tenantId, campusId } = staff.access.scope;
   if (campusId === undefined) throw forbidden();
+  const classRef = { in: [...refs] };
   const where = { tenantId, campusId, classRef };
   const student = { select: { status: true, classRef: true } } as const;
-  const activeStudent = (row: { student: { status: string; classRef: string } }) =>
-    row.student.status === "ACTIVE" && row.student.classRef === classRef;
+  const activeStudent = (row: { classRef?: string; student: { status: string; classRef: string } }) =>
+    row.student.status === "ACTIVE" &&
+    (row.classRef ? row.student.classRef === row.classRef : refs.includes(row.student.classRef));
   const tasks = await transaction.workTask.findMany({
     where: { ...where, dueDate: date, status: "CHECKED" },
     select: { id: true, version: true },
@@ -293,6 +310,7 @@ async function sourceSnapshot(
       id: true,
       version: true,
       studentId: true,
+      classRef: true,
       serviceDate: true,
       status: true,
       student,
@@ -331,7 +349,7 @@ async function sourceSnapshot(
   });
   const pickupExceptions = await transaction.pickupException.findMany({
     where: { ...where, date },
-    select: { id: true, version: true, student },
+    select: { id: true, version: true, classRef: true, student },
   });
   const attendanceById = new Map(attendance.map((row) => [row.id, row]));
   const attendanceValid = (row: (typeof attendance)[number]) =>
@@ -447,12 +465,12 @@ async function recheckListed(
   const key = JSON.stringify([
     record.tenantId,
     record.campusId,
-    record.classRef,
+    covered(record),
     dateString(record.date),
   ]);
   let sources = snapshots.get(key);
   if (!sources) {
-    sources = await sourceSnapshot(transaction, staff, record.classRef, record.date);
+    sources = await sourceSnapshot(transaction, staff, covered(record), record.date);
     snapshots.set(key, sources);
   }
   return sourcesMatch(record, sources) ? record : invalidate(transaction, record, staff);
@@ -522,7 +540,7 @@ async function getRecord(database: Database, staff: StaffScope, id: string): Pro
     include: dailyInclude,
   });
   if (!record) throw notFound();
-  if (record.createdByMembershipId !== staff.membershipId) throw notFound();
+  if (record.createdByMembershipId !== staff.membershipId || !coversAll(staff, record)) throw notFound();
   return record;
 }
 
@@ -557,7 +575,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               (member) =>
                 member.access.scope.tenantId === record.tenantId &&
                 member.access.scope.campusId === record.campusId &&
-                matchesCampusClass(member, record.classRef) &&
+                coversAll(member, record) &&
                 member.membershipId !== record.createdByMembershipId,
             );
             if (reviewer)
@@ -596,6 +614,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               tenantId: true,
               campusId: true,
               classRef: true,
+              coveredClassRefs: true,
               createdByMembershipId: true,
             },
           });
@@ -604,7 +623,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             (member) =>
               member.access.scope.tenantId === report.tenantId &&
               member.access.scope.campusId === report.campusId &&
-              matchesCampusClass(member, report.classRef) &&
+              coversAll(member, report) &&
               member.membershipId !== report.createdByMembershipId,
           );
           if (!reviewer) throw notFound();
@@ -683,7 +702,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             (member) =>
               member.access.scope.tenantId === record.tenantId &&
               member.access.scope.campusId === record.campusId &&
-              matchesCampusClass(member, record.classRef) &&
+              coversAll(member, record) &&
               member.membershipId !== record.createdByMembershipId,
           );
           if (!reviewer) throw notFound();
@@ -700,7 +719,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             action === "CONFIRM" &&
             !sourcesMatch(
               record,
-              await sourceSnapshot(transaction, reviewer, record.classRef, record.date),
+              await sourceSnapshot(transaction, reviewer, covered(record), record.date),
             )
           ) {
             await invalidate(transaction, record, reviewer);
@@ -767,6 +786,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             const member = staff.find(
               (item) =>
                 item.membershipId === record.createdByMembershipId &&
+                coversAll(item, record) &&
                 item.access.scope.tenantId === record.tenantId &&
                 item.access.scope.campusId === record.campusId,
             );
@@ -779,7 +799,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             records: listed,
             canCreate: staff.some(
               (member) =>
-                member.classRefs.length === 1 &&
+                staff.length === 1 && member.classRefs.length > 0 &&
                 member.access.capabilities.includes("daily:create"),
             ),
           };
@@ -797,14 +817,15 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
           const staff = await resolveStaff(transaction, context, "daily:create");
           if (staff.length !== 1) throw forbidden();
           const member = staff[0];
-          if (!member || member.classRefs.length !== 1) throw invalid();
-          const classRef = member.classRefs[0];
+          if (!member || !member.classRefs.length) throw invalid();
+          const coveredClassRefs = [...new Set(member.classRefs)].sort();
+          const classRef = coveredClassRefs[0];
           const campusId = member.access.scope.campusId;
           if (classRef === undefined || campusId === undefined) throw forbidden();
           const sources = await sourceSnapshot(
             transaction,
             member,
-            classRef,
+            coveredClassRefs,
             dateValue(input.date),
           );
           const record = await transaction.staffDailyReport.create({
@@ -812,6 +833,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               tenantId: member.access.scope.tenantId,
               campusId,
               classRef,
+              coveredClassRefs,
               date: dateValue(input.date),
               arrival: input.values.arrival,
               homework: input.values.homework,
@@ -905,10 +927,12 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
             throw conflict();
           if (action === "resubmit" && record.status !== "RETURNED") throw conflict();
           const date = dateString(record.date);
+          const coveredClassRefs = [...new Set(member.classRefs)].sort();
+          if (!coveredClassRefs.length) throw forbidden();
           const sources = await sourceSnapshot(
             transaction,
             member,
-            record.classRef,
+            coveredClassRefs,
             dateValue(date),
           );
           if (
@@ -927,6 +951,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
               status: action === "edit" ? { in: ["DRAFT", "RETURNED"] } : "RETURNED",
             },
             data: {
+              coveredClassRefs,
               arrival: input.values.arrival,
               homework: input.values.homework,
               activity: input.values.activity,
@@ -973,11 +998,11 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
           const member = staff[0];
           if (!member) throw forbidden();
           const record = await getRecord(transaction, member, reportId);
-          if (record.version !== input.version || record.status !== "DRAFT") throw conflict();
+          if (record.version !== input.version || record.status !== "DRAFT" || !upToDateCoverage(member, record)) throw conflict();
           if (
             !sourcesMatch(
               record,
-              await sourceSnapshot(transaction, member, record.classRef, record.date),
+              await sourceSnapshot(transaction, member, covered(record), record.date),
             )
           ) {
             await invalidate(transaction, record, member);

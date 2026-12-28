@@ -377,7 +377,8 @@ test("health summaries and receipt actions disappear when a pending read changes
     assert.doesNotMatch(page.text(), /student-A|summary-A|登录状态已过期/u);
     assert.equal(page.button("确认知悉"), undefined);
     assert.equal(page.session.snapshot.status, "READY");
-    await page.click("刷新消息");
+    await page.event("hide");
+    await page.event("show");
     assert.equal(page.calls[1].account, "B");
     await page.respond(1, 200, [healthNotice("B")]);
     assert.match(page.text(), /summary-B/u);
@@ -455,7 +456,10 @@ test("losing read or receipt access removes all summaries and actions; only 401 
     for (const code of [401, 403, 503]) {
       const page = await mountHealth();
       await page.respond(0, 200, [healthNotice()]);
-      await page.click(action);
+      if (action === "刷新消息") {
+        await page.event("hide");
+        await page.event("show");
+      } else await page.click(action);
       await page.respond(1, code);
       assert.doesNotMatch(page.text(), /summary-A|student-A/u);
       assert.equal(page.button("确认知悉"), undefined);
@@ -464,7 +468,7 @@ test("losing read or receipt access removes all summaries and actions; only 401 
         assert.deepEqual(page.routes, ["/pages/auth/login/index"]);
       } else {
         assert.equal(page.button("重新登录"), undefined);
-        await page.click("刷新消息");
+        await page.click("重试");
         await page.respond(2, 200, []);
         assert.match(page.text(), /暂无|有新内容/u);
       }
@@ -580,8 +584,8 @@ test("parent page renders only published summaries and requires read before ackn
   assert.match(page, /loadParentNotices/u);
   assert.match(page, /useDidShow/u);
   assert.match(page, /refreshNotices/u);
-  assert.match(page, /刷新消息|刷新/u);
-  assert.match(page, /正在刷新/u);
+  assert.doesNotMatch(page, /刷新消息/u);
+  assert.match(page, /正在读取已发布的健康消息/u);
   assert.match(page, /notice\.status === "PUBLISHED"/u);
   assert.match(page, /notice\.studentLabel/u);
   assert.match(page, /notice\.parentSummary/u);

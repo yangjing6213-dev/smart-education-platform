@@ -140,7 +140,7 @@ export async function forwardTrail(
         trailRecord(data) &&
         trailRecord(data.error) &&
         typeof data.error.code === "string" &&
-        ["SCOPE_CHANGED", "MEDIA_UNAVAILABLE", "MEDIA_NOT_CONFIGURED", "INVALID_MEDIA"].includes(
+        ["SCOPE_CHANGED", "AUDIENCE_CHANGED", "MEDIA_UNAVAILABLE", "MEDIA_NOT_CONFIGURED", "INVALID_MEDIA"].includes(
           data.error.code,
         )
           ? data.error.code

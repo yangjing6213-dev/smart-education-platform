@@ -30,7 +30,29 @@ export interface DirectoryStaffInput {
   classes: string[];
   version: number;
 }
+export interface GuardianReview {
+  campus_id: string;
+  student_id: string;
+  student_name: string;
+  class_ref: string;
+  student_version: number;
+  username: string;
+  display_name: string;
+  phone: string;
+  relation: string;
+}
+export function guardianReview(
+  student: Pick<DirectoryStudent, "id" | "name" | "class_ref" | "version">,
+  campus: string, username: string, displayName: string, phone: string, relation: string,
+): GuardianReview {
+  return {
+    campus_id: campus, student_id: student.id, student_name: student.name,
+    class_ref: student.class_ref, student_version: student.version,
+    username: username.trim(), display_name: displayName.trim(), phone: phone.trim(), relation: relation.trim(),
+  };
+}
 export interface GuardianLink {
+  review: GuardianReview;
   student_id: string;
   relation: string;
   phone: string;
@@ -183,17 +205,28 @@ export function parseDirectoryStaffInput(v: unknown): DirectoryStaffInput | unde
     version: v.version,
   };
 }
-export function parseGuardianLink(v: unknown): GuardianLink | undefined {
+export function parseGuardianLink(v: unknown, account?: object): GuardianLink | undefined {
   if (
-    !exact(v, ["student_id", "relation", "phone", "confirmed"]) ||
-    !directoryUuid(v.student_id) ||
-    !text(v.relation, 40) ||
-    !directoryPhone(v.phone) ||
-    !v.phone ||
-    v.confirmed !== true
-  )
-    return;
-  return { student_id: v.student_id, relation: v.relation, phone: v.phone, confirmed: true };
+    !exact(v, ["student_id", "relation", "phone", "confirmed", "review"]) ||
+    !directoryUuid(v.student_id) || !text(v.relation, 40) ||
+    !directoryPhone(v.phone) || !v.phone || v.confirmed !== true
+  ) return;
+  const r = v.review;
+  if (
+    !exact(r, ["campus_id", "student_id", "student_name", "class_ref", "student_version",
+      "username", "display_name", "phone", "relation"]) ||
+    r.student_id !== v.student_id || r.phone !== v.phone || r.relation !== v.relation ||
+    !directoryUuid(r.campus_id) || !text(r.student_name, 80) || !text(r.class_ref, 80) ||
+    !version(r.student_version) || !text(r.username, 128) || !text(r.display_name, 80) ||
+    (account !== undefined && (!directoryObject(account) || r.campus_id !== account.campus_id ||
+      r.username !== account.username || r.display_name !== account.display_name))
+  ) return;
+  return {
+    student_id: v.student_id, relation: v.relation, phone: v.phone, confirmed: true,
+    review: { campus_id: r.campus_id, student_id: v.student_id, student_name: r.student_name,
+      class_ref: r.class_ref, student_version: r.student_version, username: r.username,
+      display_name: r.display_name, relation: v.relation, phone: v.phone },
+  };
 }
 export function parseCampusCatalog(v: unknown): CampusCatalog | undefined {
   if (

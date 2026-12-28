@@ -6925,6 +6925,7 @@ export const StaffDailyReportScalarFieldEnum = {
   campusId: 'campusId',
   id: 'id',
   classRef: 'classRef',
+  coveredClassRefs: 'coveredClassRefs',
   date: 'date',
   arrival: 'arrival',
   homework: 'homework',

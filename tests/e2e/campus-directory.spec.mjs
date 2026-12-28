@@ -122,7 +122,9 @@ test(
           tenant_id: tenant,
           campus_ids: a.campuses,
           status: "ACTIVE",
-          capabilities: managedAccountCapabilities(a.role),
+          capabilities: a.role === "STAFF"
+            ? [...managedAccountCapabilities(a.role), "notice:create", "notice:submit"]
+            : managedAccountCapabilities(a.role),
         },
       ],
     }));
@@ -148,9 +150,10 @@ test(
     const otherAssigned = randomUUID(),
       removable = randomUUID();
     await ops.student(ctx, otherAssigned, { ...input, name: "虚构另一名学生" });
-    await ops.student(ctx, removable, { ...input, name: "虚构误录学生" });
-    await ops.student({ ...ctx, campusId: west }, randomUUID(), { ...input, name: "虚构滨海学生" });
-    await ops.student(ctx, randomUUID(), { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
+    const westStudent = randomUUID(), secondStudent = randomUUID();
+    await ops.student({ ...ctx, campusId: west }, westStudent, { ...input, name: "虚构滨海学生" });
+    await ops.student(ctx, secondStudent, { ...input, name: "虚构二班学生", class_ref: "虚构二班" });
+    await ops.student(ctx, removable, { ...input, name: "虚构同名学生" });
     // Use the same encrypted directory for setup and for the authenticated application.
     const keyPath = resolve(run, "tls", "directory-" + randomUUID() + ".key");
     await writeFile(keyPath, directoryKey.toString("base64"), { flag: "wx", mode: 0o600 });
@@ -203,8 +206,10 @@ test(
     await admin.goto(origin + "/admin/campus-people");
     await admin.locator("[data-directory-state=READY]").waitFor();
     const current = admin.getByLabel("当前校区", { exact: true });
+    const studentHeading = (page, name, id) =>
+      page.getByRole("heading", { name: name + " · " + id.slice(-6), exact: true });
     async function checkCampus(id, label, studentLabel) {
-      await admin.getByRole("heading", { name: studentLabel, exact: true }).waitFor();
+      await studentHeading(admin, studentLabel, id === west ? westStudent : secondStudent).waitFor();
       await current.waitFor();
       assert.equal(await current.inputValue(), id);
       assert.equal(await current.locator("option:checked").innerText(), label);
@@ -215,12 +220,12 @@ test(
       await admin.locator("[data-directory-state=READY]").waitFor();
     }
     await checkCampus(campus, "四小校区", "虚构二班学生");
-    assert.equal(await admin.getByText("虚构滨海学生", { exact: true }).count(), 0);
+    assert.equal(await studentHeading(admin, "虚构滨海学生", westStudent).count(), 0);
     await current.selectOption(west);
     await admin.waitForLoadState("domcontentloaded");
     await checkCampus(west, "滨海校区", "虚构滨海学生");
     assert.equal(
-      await admin.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      await studentHeading(admin, "虚构二班学生", secondStudent).count(),
       0,
     );
     await admin.getByLabel("当前校区", { exact: true }).selectOption(campus);
@@ -235,13 +240,23 @@ test(
     await admin.getByLabel("绑定学生", { exact: true }).selectOption(student);
     await admin.getByLabel("与学生的关系（可自定义）", { exact: true }).fill("母亲");
     await admin.getByLabel("家长联系电话", { exact: true }).fill("00000000000");
-    await admin.getByLabel("我已核对学生与监护人关系，并已取得所需授权。", { exact: true }).check();
+    const approved = admin.getByLabel("我已核对学生与监护人关系，并已取得所需授权。", { exact: true });
+    await approved.check();
+    const choose = admin.getByLabel("绑定学生", { exact: true });
+    await choose.selectOption(otherAssigned);
+    assert.equal(await approved.isChecked(), false);
+    assert.equal(await admin.getByRole("button", { name: "创建账号", exact: true }).isEnabled(), false);
+    await choose.selectOption(student);
+    assert.equal(await approved.isChecked(), false);
+    await approved.check();
     const created = admin.waitForResponse(
       (r) => r.url().includes("/identity/managed-accounts?") && r.request().method() === "POST",
     );
     await admin.getByRole("button", { name: "创建账号", exact: true }).click();
     const result = await created;
     assert.equal(result.status(), 201, JSON.stringify(await result.json()));
+    const guardianRow = admin.locator("[data-managed-account]").filter({hasText:"directory.parent"});
+    await guardianRow.getByText("虚构同名学生（虚构一班）", {exact:true}).waitFor({timeout:5000});
     await login(parent, "directory.parent");
     await parent.goto(origin + "/web/parent/home");
     await parent.getByRole("heading", {name:"学园消息", exact:true}).waitFor();
@@ -292,18 +307,25 @@ test(
     await checkStackedControls(parent, contact.getByLabel("紧急联系电话", {exact:true}));
     const originalSize = parent.viewportSize();
     await parent.setViewportSize({ width: 390, height: 660 });
+    await parent.locator("[data-member-inbox] .website-inbox-trigger").waitFor();
+    assert.equal(await parent.locator(".website-inbox-trigger").count(), 1);
+    assert.equal(await parent.locator(".website-inbox-trigger").evaluate(el => getComputedStyle(el).position), "static");
     const clearance = await phoneInput.evaluate((input) => {
       const inbox = document.querySelector(".website-inbox-trigger");
-      input.blur();
-      const top = inbox.getBoundingClientRect().top;
-      const gap = () => top - input.getBoundingClientRect().bottom;
-      document.defaultView.scrollBy({ top: -gap() - 12, behavior: "instant" });
-      const before = gap();
+      const initialTop = inbox.getBoundingClientRect().top;
+      input.scrollIntoView({ block: "center", behavior: "instant" });
       input.focus();
-      return { before, after: gap(), focused: document.activeElement === input };
+      const box = input.getBoundingClientRect();
+      const message = inbox.getBoundingClientRect();
+      return {
+        inHeader: !!inbox.closest(".site-header"),
+        startedAbove: initialTop < innerHeight,
+        focused: document.activeElement === input,
+        safe: message.bottom + 8 <= box.top || message.top >= box.bottom + 8,
+        clickable: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === input,
+      };
     });
-    assert.ok(clearance.before < 0, "测试需要先将联系电话滚动到站内消息下方");
-    assert.ok(clearance.focused && clearance.after >= 8, "站内消息不能挡住正在输入的联系电话");
+    assert.deepEqual(clearance, { inHeader: true, startedAbove: true, focused: true, safe: true, clickable: true });
     await parent.setViewportSize(originalSize);
     await phoneInput.fill("00000000001");
     await contact.getByLabel("紧急联系人", {exact:true}).fill("虚构应急联系人");
@@ -347,10 +369,41 @@ test(
     const rows = await menu.locator("a").evaluateAll(links => new Set(links.map(link => link.offsetTop)).size);
     assert.ok(rows >= 1 && rows <= 2, "Desktop staff menu should fit within two rows");
     await teacher.screenshot({path:resolve(out, "workbench.png")});
-    assert.equal(await teacher.locator(".site-header nav, .site-header button, .site-header a:not(.brand)").count(), 0);
+    {
+      const author = teacher.locator("[data-notice-author]");
+      const save = author.getByRole("button", { name: "保存草稿", exact: true });
+      const requests = [];
+      function recordDraft(request) {
+        if (request.method() === "POST" && request.url().endsWith("/staff/notices")) {
+          requests.push(request.postDataJSON().draftId);
+        }
+      }
+      teacher.on("request", recordDraft);
+      await author.locator("select").selectOption({ index: 1 });
+      await save.evaluate(button => { button.click(); button.click(); });
+      const another = author.getByRole("button", { name: "另建一份", exact: true });
+      await another.waitFor();
+      assert.equal(requests.length, 1);
+      assert.equal(await save.count(), 0);
+      await author.locator('[data-notice-id="' + requests[0] + '"]').getByText("本次保存的草稿").waitFor();
+      await author.evaluate(panel => panel.addEventListener("submit", () => {
+        panel.dataset.autoSubmitted = "yes";
+      }, { capture: true, once: true }));
+      await another.click();
+      await save.waitFor();
+      assert.equal(await author.getAttribute("data-auto-submitted"), null);
+      assert.equal(requests.length, 1);
+      await save.click();
+      await another.waitFor();
+      assert.equal(requests.length, 2);
+      assert.notEqual(requests[1], requests[0]);
+      await author.locator('[data-notice-id="' + requests[1] + '"]').getByText("本次保存的草稿").waitFor();
+      teacher.off("request", recordDraft);
+    }
+    assert.equal(await teacher.locator(".site-header nav, .site-header button:not(.website-inbox-trigger, [aria-label='关闭站内消息']), .site-header a:not(.brand)").count(), 0);
     await menu.getByRole("link", {name:"我的账号", exact:true}).click();
     await teacher.locator("#account-title").waitFor();
-    assert.equal(await teacher.locator(".site-header nav, .site-header button, .site-header a:not(.brand)").count(), 0);
+    assert.equal(await teacher.locator(".site-header nav, .site-header button:not(.website-inbox-trigger, [aria-label='关闭站内消息']), .site-header a:not(.brand)").count(), 0);
     assert.deepEqual(await menu.locator('a[aria-current="page"]').allTextContents(), ["我的账号"]);
     await menu.getByRole("link", {name:"老师工作台", exact:true}).click();
     await menu.getByRole("link", {name:"班级名单", exact:true}).click();
@@ -358,7 +411,7 @@ test(
     assert.equal(await teacher.evaluate(() => performance.timeOrigin), documentStart);
     await teacher.locator("[data-directory-state=READY]").waitFor();
     assert.equal(
-      await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      await studentHeading(teacher, "虚构二班学生", secondStudent).count(),
       0,
     );
     const card = teacher.locator("[data-student-id='" + student + "']");
@@ -373,7 +426,14 @@ test(
     for (const width of [320, 390, 1365]) {
       await teacher.setViewportSize({width, height: 850});
       await card.screenshot({path:resolve(out, "student-card-" + width + ".png")});
-      await teacher.locator("#staff-task-links").screenshot({path:resolve(out, "staff-menu-" + width + ".png")});
+      const taskToggle = teacher.locator('button[aria-controls="staff-task-links"]');
+      if (width < 860) {
+        assert.equal(await menu.isVisible(), false);
+        await taskToggle.click();
+        await menu.waitFor();
+      }
+      await menu.screenshot({path:resolve(out, "staff-menu-" + width + ".png")});
+      if (width < 860) await taskToggle.click();
       const searchRect = await teacher.getByRole("searchbox", {name:"查找学生"}).boundingBox();
       const filterRect = await teacher.getByRole("combobox", {name:"按班级筛选"}).boundingBox();
       assert.ok(searchRect && filterRect && Math.abs(searchRect.width - filterRect.width) <= 1);
@@ -387,8 +447,35 @@ test(
     }
     await teacher.setViewportSize(previousSize);
     const duplicate = teacher.locator("[data-student-id='" + removable + "']");
-    teacher.once("dialog", (dialog) => dialog.accept());
+    await card.locator("summary").click();
+    await card.getByText("虚构一班 · 虚构同名学生 · " + student.slice(-6), { exact: true }).waitFor();
+    const changeStudent = card.getByLabel("姓名", { exact: true });
+    await changeStudent.fill("虚构编辑中");
+    const searchList = teacher.getByRole("searchbox", {name:"查找学生"});
+    for (const attempt of [
+      () => duplicate.locator("summary").click(),
+      () => card.getByRole("button", { name:"返回名单" }).click(),
+      () => searchList.fill("虚构二班"),
+      () => card.locator("summary").click(),
+    ]) {
+      let question;
+      teacher.once("dialog", async dialog => { question = dialog.message(); await dialog.dismiss(); });
+      await attempt();
+      assert.match(question ?? "", /放弃.*未保存/);
+      assert.equal(await changeStudent.inputValue(), "虚构编辑中");
+      assert.equal(await searchList.inputValue(), "");
+    }
+    teacher.once("dialog", async dialog => { await dialog.accept(); });
+    await duplicate.locator("summary").click();
+    await duplicate.getByText("虚构一班 · 虚构同名学生 · " + removable.slice(-6), { exact: true }).waitFor();
+    assert.equal(await card.locator("details[open]").count(), 0);
+    assert.equal(await teacher.locator("[data-student-id][data-editing]").count(), 1);
+    await duplicate.getByRole("button", { name: "返回名单" }).click();
+    assert.equal(await teacher.locator("[data-student-id][data-editing]").count(), 0);
+    let removalPrompt;
+    teacher.once("dialog", async (dialog) => { removalPrompt = dialog.message(); await dialog.accept(); });
     await duplicate.getByRole("button", { name: "删除资料" }).click();
+    assert.ok(removalPrompt.includes("虚构一班 · 虚构同名学生 · " + removable.slice(-6)));
     await teacher.getByText("学生资料已从名单删除，历史记录已保留。", { exact: true }).waitFor();
     assert.equal(await duplicate.count(), 0);
     assert.equal(
@@ -488,7 +575,7 @@ test(
     await staffCard.getByRole("button", { name: "保存老师资料", exact: true }).click();
     await admin.getByText("已保存，相关名单已同步。", { exact: true }).waitFor();
     await teacher.reload();
-    await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).waitFor();
+    await studentHeading(teacher, "虚构二班学生", secondStudent).waitFor();
     assert.equal(await extra.count(), 1);
     assert.equal(await extra.getByLabel("虚构二班", { exact: true }).isChecked(), true);
     await staffCard.getByLabel("虚构二班", { exact: true }).uncheck();
@@ -497,7 +584,7 @@ test(
     await teacher.reload();
     await teacher.locator("[data-directory-state=READY]").waitFor();
     assert.equal(
-      await teacher.getByRole("heading", { name: "虚构二班学生", exact: true }).count(),
+      await studentHeading(teacher, "虚构二班学生", secondStudent).count(),
       0,
     );
     assert.equal(await extra.count(), 0);
@@ -505,8 +592,9 @@ test(
     await draft.fill("虚构未提交草稿");
     const search = teacher.getByRole("searchbox", {name:"查找学生"});
     await search.fill("虚构新增");
-    await ops.student(ctx, randomUUID(), { ...input, name: "虚构新增学生" });
-    await teacher.getByRole("heading", { name: "虚构新增学生", exact: true }).waitFor({timeout: 22000});
+    const addedId = randomUUID();
+    await ops.student(ctx, addedId, { ...input, name: "虚构新增学生" });
+    await studentHeading(teacher, "虚构新增学生", addedId).waitFor({timeout: 22000});
     assert.equal(await draft.inputValue(), "虚构未提交草稿");
     assert.equal(await search.inputValue(), "虚构新增");
     await search.fill("");

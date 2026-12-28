@@ -112,8 +112,29 @@ test("account, directory search and daily date controls allow for native roundin
   }
 });
 
-test("focusing the family phone reveals its card above the bottom navigation", () => {
+test("family profile has no editable phone card and still displays authorized contacts", () => {
   const directory = source("directory/panel.tsx");
-  assert.match(directory, /<View id="guardian-contact" className="mini-community-row">\s*<Text className="mini-section-title">我的联系电话/);
-  assert.match(directory, /ariaLabel="我的联系电话"[^>]*onFocus=\{\(\) => void Taro\.pageScrollTo\(\{ selector: "#guardian-contact", duration: 0 \}\)\}/);
+  assert.doesNotMatch(directory, /guardian-contact|我的联系电话|保存联系电话/u);
+  assert.match(directory, /绑定家长：[\s\S]+紧急联系人：/u);
+});
+
+test("小屏作业和班级笔记的工具按钮不会被二次缩放", () => {
+  const sheet = postcss.parse(source("trail/index.css"));
+  const heights = [];
+  sheet.walkRules(rule => {
+    if (rule.selectors.includes('.journal .journal-card button[size="mini"]')) {
+      rule.walkDecls("min-height", decl => heights.push(decl.value));
+    }
+  });
+  assert.ok(heights.length > 0);
+  for (const rolePage of [".arrivals-page", ".notice-author"]) {
+    const selector = "page .staff-surface" + rolePage + " button:not([hidden])";
+    assert.equal(value(selector, "min-width"), "44PX");
+    assert.equal(value(selector, "min-height"), "max(44PX, 96rpx)");
+  }
+  assert.match(source("trail/index.css"), /\.journal-back[^{]+\{[^}]+min-height:[^;]*44PX/);
+  assert.match(source("trail/index.css"), /\.journal-secondary button[^{}]+\{[^}]*min-width:\s*44PX/);
+  for (const height of heights) assert.match(height, /\b44PX\b/);
+  assert.match(source("pages/visitor/day-flow/index.css"),
+    /\.day-flow-page \.mini-home-header button\.mini-home-return\s*\{[^}]*min-height:[^;]*44PX/);
 });

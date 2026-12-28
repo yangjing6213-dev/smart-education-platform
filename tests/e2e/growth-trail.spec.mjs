@@ -18,6 +18,8 @@ import {
   assertLoopbackClosed,
   cleanupOwned,
 } from "./helpers/owned-local-lifecycle.mjs";
+import { startRoleSites } from "./helpers/website-role-fixture.mjs";
+import { resolveReleaseBrowserPaths } from "./helpers/release-browser-paths.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url)),
   run = resolve(root, process.env.TRAIL_EVIDENCE_ROOT || "artifacts/tx-growth-trail");
@@ -50,8 +52,9 @@ test(
     assert.equal(url.pathname, "/trail_synthetic");
     await mkdir(run, { recursive: true });
     const apiRoot = resolve(root, "apps/api");
-    const modulePath = (name) =>
-      import(pathToFileURL(resolve(apiRoot, "dist/" + name + ".js")).href);
+    const builds = process.env.TASK20_BROWSER_ARTIFACT_ROOT ? resolveReleaseBrowserPaths(root) : undefined;
+    const apiDist = builds ? resolve(builds.apiRuntimeRoot, "..") : resolve(apiRoot, "dist");
+    const modulePath = (name) => import(pathToFileURL(resolve(apiDist, name + ".js")).href);
     const { PrismaClient } = await modulePath("src/generated/prisma/client");
     const { PrismaPg } = createRequire(resolve(apiRoot, "package.json"))("@prisma/adapter-pg");
     const { campusOperationsFixture } = await modulePath("test/helpers/campus-operations-fixture");
@@ -201,8 +204,15 @@ test(
       assert.ok(ready, site + " 尚未就绪");
       return origin;
     }
-    const origin = await launchSite(false),
-      adminOrigin = await launchSite(true);
+    const origin = builds
+      ? await startRoleSites(t, backend, {
+          root,
+          run: builds.artifactRoot,
+          distDirs: { user: builds.userDistDirectory, admin: builds.adminDistDirectory },
+          adminTsconfig: "next.tsconfig.json",
+        })
+      : await launchSite(false);
+    const adminOrigin = builds ? origin : await launchSite(true);
     const browser = await chromium.launch({
       headless: true,
       executablePath:
@@ -289,6 +299,31 @@ test(
     await staff.locator('a[href="/web/staff/growth-trail"]').first().click();
     const editor = staff.getByRole("textbox", { name: "笔记内容" });
     await editor.waitFor();
+    async function checkPhoneEditor(field) {
+      const current = staff.viewportSize();
+      try {
+        for (const [width, height] of [[320, 568], [390, 844]]) {
+          await staff.setViewportSize({ width, height });
+          await staff.evaluate(() => document.fonts.ready.then(() => window.scrollTo({ top: 0, behavior: "instant" })));
+          const fits = await field.evaluate(input => {
+            const section = input.closest("section");
+            const rect = input.getBoundingClientRect();
+            const controls = section.querySelectorAll('[role="group"] :is(button, label, select)');
+            return rect.top >= 0 && rect.top + 44 <= window.innerHeight
+              && section.querySelector("select").getBoundingClientRect().top < rect.top
+              && section.querySelector('input[type="date"]').getBoundingClientRect().bottom <= rect.top
+              && controls.length > 5 && [...controls].every(control => {
+                const r = control.getBoundingClientRect();
+                return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= window.innerWidth;
+              });
+          });
+          assert.ok(fits, `${width}px 宽时首屏可选班级、日期并开始输入，工具点击区至少 44px`);
+        }
+      } finally {
+        await staff.setViewportSize(current);
+      }
+    }
+    await checkPhoneEditor(editor);
     for (const width of [320, 390, 768, 1365]) {
       await staff.setViewportSize({ width, height: 900 });
       const gap = await staff.getByLabel("字号", { exact: true }).evaluate((field) => {
@@ -679,6 +714,7 @@ test(
     await staff.locator('a[href="/web/staff/homework"]').first().click();
     const homework = staff.getByRole("textbox", { name: "作业内容" });
     await homework.waitFor();
+    await checkPhoneEditor(homework);
     await staff.getByLabel("日期", { exact: true }).fill("2026-12-15");
     await homework.fill("模拟数据 · 阅读一篇短文");
     await button(staff, "发布").click();
@@ -735,7 +771,7 @@ test(
           () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
         );
         assert.equal(
-          await parent.locator(".choice-tools-trigger, dialog.choice-tools[open]").count(),
+          await parent.locator("option[value=__manage], .choice-tools-trigger, dialog.choice-tools[open]").count(),
           0,
         );
       }
@@ -750,14 +786,26 @@ test(
           window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
         );
         const spacing = await parent.evaluate(() => {
-          const trigger = document.querySelector(".website-inbox-trigger").getBoundingClientRect();
-          const footer = document.querySelector(".site-footer").getBoundingClientRect();
+          const messages = document.querySelectorAll(".website-inbox-trigger");
+          const button = messages[0];
+          const trigger = button.getBoundingClientRect();
+          const footer = document.querySelector(".site-footer");
           const panel = document
             .querySelector("form[data-leave-form],select[name=studentId]")
             .getBoundingClientRect();
-          return { top: panel.top, gap: trigger.top - footer.bottom };
+          const links = [...footer.querySelectorAll("a")].filter(link => link.getClientRects().length);
+          return {
+            header: messages.length === 1 && !!button.closest(".site-header")
+              && window.getComputedStyle(button).position === "static"
+              && trigger.width >= 44 && trigger.height >= 44,
+            ordered: panel.top >= trigger.bottom && footer.getBoundingClientRect().top >= panel.bottom,
+            clickable: links.length > 0 && links.every(link => {
+              const box = link.getBoundingClientRect();
+              return link.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+            }),
+          };
         });
-        assert.ok(spacing.gap >= 0 && spacing.top >= 0, "底部空间不足 " + JSON.stringify(spacing));
+        assert.deepEqual(spacing, { header: true, ordered: true, clickable: true }, "站内消息不能遮挡家长表单和页脚链接");
         assert.ok(
           await parent
             .locator(".skip-link")
@@ -850,12 +898,16 @@ test(
         return field;
       }, container);
     }
-    const staffControl = await testDropdown(staff, "[data-workspace-role=staff]");
-    await staffControl.asElement().focus();
-    await staff.locator(".choice-tools-trigger").waitFor({ state: "attached" });
-    await staffControl.asElement().press("Alt+/");
-    await staff.locator("dialog.choice-tools[open]").waitFor();
+    // Teacher-only choices are scoped to report fields. Verify the actual control.
+    await staff.goto(origin + "/web/staff/daily");
+    const staffControl = staff.locator('[data-staff-daily-form] select[name="activity"]:enabled');
+    await staffControl.waitFor();
+    const previousChoice = await staffControl.inputValue();
+    await staffControl.selectOption({ label: "自定义选项…" });
+    await staff.locator("dialog.choice-tools[open]").getByLabel("新选项").waitFor();
     await staff.keyboard.press("Escape");
+    await staff.locator("dialog.choice-tools[open]").waitFor({ state: "detached" });
+    assert.equal(await staffControl.inputValue(), previousChoice);
     for (const [retired, destination] of [["reviews", "home"], ["practice", "learning"]]) {
       const response = await parent.goto(origin + "/web/parent/" + retired);
       assert.equal(response?.status(), 200);
@@ -901,7 +953,7 @@ test(
           () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
         );
         assert.equal(
-          await parent.locator(".choice-tools-trigger, dialog.choice-tools[open]").count(),
+          await parent.locator("option[value=__manage], .choice-tools-trigger, dialog.choice-tools[open]").count(),
           0,
           path,
         );

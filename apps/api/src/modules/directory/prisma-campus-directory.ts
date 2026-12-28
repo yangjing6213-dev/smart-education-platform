@@ -30,6 +30,10 @@ type Tx = Prisma.TransactionClient;
 const aad = (ctx: DirectoryScope, kind: string, id: string) =>
   ctx.tenantId + "/" + ctx.campusId + "/" + kind + "/" + id;
 const blank = { name: "", phone: "" };
+const defaultStudent = {
+  age: null, gender: "UNDISCLOSED", school: "", grade: "", care_type: "LUNCH",
+  contacts: [], emergency_contact: blank,
+};
 const defaultStaff = { education: "", phone: "", emergency_contact: blank, work_status: "NORMAL" };
 function assignmentRevision(ctx: DirectoryScope, ref: string, actorIds: readonly string[]) {
   return createHash("sha256")
@@ -52,29 +56,30 @@ async function membership(tx: Tx, c: DirectoryContext) {
   if (!m) directoryReject(403, "FORBIDDEN_SCOPE");
   return m;
 }
+// Only active pupils can supply a legacy class that predates the class registry.
+// A recorded archival always wins over historical pupils or teacher assignments.
+export async function activeDirectoryClasses(tx: Tx, tenantId: string, campusId: string, limit?: number) {
+  return tx.$queryRaw<{ class_ref: string; display_name: string | null }[]>`
+    SELECT class_ref, display_name FROM campus_classes
+      WHERE tenant_id=${tenantId}::uuid AND campus_id=${campusId}::uuid AND status='ACTIVE'
+    UNION ALL
+    SELECT DISTINCT s.class_ref, NULL FROM students s
+      WHERE s.tenant_id=${tenantId}::uuid AND s.campus_id=${campusId}::uuid AND s.status='ACTIVE'
+        AND NOT EXISTS (SELECT 1 FROM campus_classes c
+          WHERE (c.tenant_id,c.campus_id,c.class_ref)=(s.tenant_id,s.campus_id,s.class_ref))
+    ORDER BY class_ref ${limit ? Prisma.sql`LIMIT ${limit}` : Prisma.empty}`;
+}
 async function allowedClasses(tx: Tx, c: DirectoryContext) {
   const m = await membership(tx, c);
   if (c.role === "parent") return [];
-  if (c.role === "admin") {
-    const registered = await tx.$queryRaw<
-      { class_ref: string; status: string }[]
-    >`SELECT class_ref,status FROM campus_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`;
-    const existing = await tx.student.findMany({
-      where: { tenantId: c.tenantId, campusId: c.campusId },
-      select: { classRef: true },
-      distinct: ["classRef"],
-    });
-    return [
-      ...new Set([...registered.filter(row => row.status === "ACTIVE").map(row => row.class_ref),
-        ...existing.filter(row => !registered.some(classroom => classroom.class_ref === row.classRef)).map(row => row.classRef)]),
-    ];
-  }
-  return (
-    await tx.membershipClass.findMany({
-      where: { tenantId: c.tenantId, campusId: c.campusId, membershipId: m.id },
-      select: { classRef: true },
-    })
-  ).map((r) => r.classRef);
+  const active = await activeDirectoryClasses(tx, c.tenantId, c.campusId);
+  if (c.role === "admin") return active.map(row => row.class_ref);
+  const assigned = await tx.membershipClass.findMany({
+    where: { tenantId: c.tenantId, campusId: c.campusId, membershipId: m.id },
+    select: { classRef: true },
+  });
+  const refs = new Set(active.map(row => row.class_ref));
+  return assigned.map(row => row.classRef).filter(ref => refs.has(ref));
 }
 async function event(
   tx: Tx,
@@ -339,16 +344,8 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           const profile = profiles.find((p) => p.student_id === s.id),
             data = profile
               ? this.privateData.open(profile.private_payload, aad(c, "student", s.id))
-              : {
-                  age: null,
-                  gender: "UNDISCLOSED",
-                  school: "",
-                  grade: "",
-                  care_type: "LUNCH",
-                  contacts: [],
-                  emergency_contact: blank,
-                };
-          const parsed = parseDirectoryStudentInput({
+            : defaultStudent;
+        const parsed = parseDirectoryStudentInput({
             ...data,
             name: s.displayRef,
             class_ref: s.classRef,
@@ -508,7 +505,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
       if (!row) directoryReject(404, "CLASS_NOT_FOUND");
       if (version !== row.version) directoryReject(409, "VERSION_CONFLICT");
       const [students, assignments] = await Promise.all([
-        tx.student.count({ where: { tenantId: c.tenantId, campusId: c.campusId, classRef: ref, status: "ACTIVE" } }),
+        tx.student.count({ where: { tenantId: c.tenantId, campusId: c.campusId, classRef: ref, status: { in: ["ACTIVE", "ARCHIVED"] } } }),
         tx.membershipClass.count({ where: { tenantId: c.tenantId, campusId: c.campusId, classRef: ref } }),
       ]);
       if (students || assignments) directoryReject(409, "CLASS_IN_USE");
@@ -623,10 +620,14 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
         const old = await tx.student.findUnique({
           where: { tenantId_campusId_id: { tenantId: c.tenantId, campusId: c.campusId, id } },
         });
-        if (old && (old.status === "REMOVED" || !classes.includes(old.classRef)))
+        // Only the administrator may recover an orphaned historical record. Active students
+        // and students with an existing class still require the two-person transfer review.
+        const recovery = c.role === "admin" && old?.status === "ARCHIVED" &&
+          input.record_status === "ACTIVE" && !classes.includes(old.classRef);
+        if (old && (old.status === "REMOVED" || (!recovery && !classes.includes(old.classRef))))
           directoryReject(404, "NOT_FOUND");
         // Moving an existing pupil must use the existing reviewed transfer workflow.
-        if (old && old.classRef !== input.class_ref) directoryReject(409, "TRANSFER_REQUIRED");
+        if (old && !recovery && old.classRef !== input.class_ref) directoryReject(409, "TRANSFER_REQUIRED");
         if (!old && (input.version !== 0 || input.record_status !== "ACTIVE"))
           directoryReject(409, "VERSION_CONFLICT");
         const [profile] = await tx.$queryRaw<
@@ -642,6 +643,9 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           emergency_contact: input.emergency_contact,
         };
         const scope = aad(c, "student", id);
+        if (recovery && old && (old.displayRef !== input.name ||
+          !isDeepStrictEqual(profile ? this.privateData.open(profile.private_payload, scope) : defaultStudent, fields)))
+          directoryReject(409, "RESTORE_CHANGED");
         // A lost create response may be retried, but never overwrite a later edit.
         if (
           input.version === 0 && profile?.version === 1 &&
@@ -656,6 +660,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
           await tx.student.update({
             where: { tenantId_campusId_id: { tenantId: c.tenantId, campusId: c.campusId, id } },
             data: {
+              ...(recovery ? { classRef: input.class_ref } : {}),
               displayRef: input.name,
               status: input.record_status === "ACTIVE" ? "ACTIVE" : "ARCHIVED",
             },
@@ -684,6 +689,7 @@ export class PrismaCampusDirectory implements CampusDirectoryOperations {
               ? "STUDENT_RESTORED"
               : "STUDENT_SAVED",
           version,
+          recovery && old ? { from: old.classRef, to: input.class_ref, reason: "ARCHIVED_CLASS" } : {},
         );
       },
       { isolationLevel: "Serializable", timeout: 10000 },
@@ -797,6 +803,12 @@ export async function bindCreatedGuardian(
     },
   });
   if (!child || child.status !== "ACTIVE") directoryReject(404, "STUDENT_NOT_FOUND");
+  const [profile] = await tx.$queryRaw<{ version: number }[]>`
+    SELECT version FROM campus_student_profiles
+    WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND student_id=${child.id}::uuid`;
+  if (link.review.campus_id !== c.campusId || child.displayRef !== link.review.student_name ||
+      child.classRef !== link.review.class_ref || (profile?.version ?? 0) !== link.review.student_version)
+    directoryReject(409, "GUARDIAN_REVIEW_REQUIRED");
   const application = randomUUID(),
     relationship = randomUUID();
   await tx.bindingApplication.create({

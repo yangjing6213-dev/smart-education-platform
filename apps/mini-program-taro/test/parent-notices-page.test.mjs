@@ -74,6 +74,7 @@ async function mount(options = {}) {
     },
   };
   const taro = {
+    reLaunch: async ({ url }) => { routes.push(url); },
     redirectTo: ({ url }) => {
       routes.push(url);
       return Promise.resolve();
@@ -257,7 +258,8 @@ test("hidden, unloaded or switched-account pages discard late responses and relo
     let late = false;
     const page = await mount({ get: () => (late ? pending.promise : Promise.resolve([notice()])) });
     late = true;
-    page.click("刷新通知");
+    page.events.hide();
+    page.events.show();
     await settle();
     if (event === "account") page.session.snapshot = { status: "READY", roles: ["PARENT"] };
     else page.events[event]();
@@ -280,7 +282,8 @@ test("old responses cannot replace a newer visit and revoked relationships can r
   let reads = 0;
   const page = await mount({ get: () => (++reads === 1 ? old.promise : Promise.resolve([])) });
   assert.match(page.text(), /正在读取/u);
-  assert.equal(page.button("正在读取…").props.disabled, true);
+  assert.equal(page.button("正在读取…"), undefined);
+  assert.equal(page.button("刷新通知"), undefined);
   page.events.hide();
   page.events.show();
   await settle();
@@ -345,5 +348,31 @@ test("busy or temporarily unavailable identity can be retried without sending no
     assert.deepEqual(page.routes, []);
     assert.equal(page.calls.length, 0);
     assert.ok(page.button("重新读取"));
+  }
+});
+
+test("切换账号后旧通知卡片不允许给新家长代点回执", async () => {
+  for(const when of ["before","restore"]) {
+    let swap=false;
+    const page=await mount({restore:session=>{
+      if(swap && when==="restore") session.snapshot={status:"READY",roles:["PARENT"]};
+      return session.snapshot;
+    }});
+    swap=true;
+    if(when==="before") page.session.snapshot={status:"READY",roles:["PARENT"]};
+    page.click("标记已读");
+    await settle();page.render();
+    assert.equal(page.calls.filter(([method])=>method==="POST").length,0);
+    assert.doesNotMatch(page.text(),/已记录阅读/u);
+  }
+});
+test("通知权限变化或内容撤回可直接重读，登录过期才需重新登录", async () => {
+  for (const statusCode of [401,403,404]) {
+    let fail=true;
+    const page=await mount({ get:async()=>{if(fail)throw {statusCode};return [];} });
+    assert.ok(page.button(statusCode===401?"重新登录":"重新读取"));
+    if(statusCode===401)continue;
+    fail=false;page.click("重新读取");await settle();page.render();
+    assert.match(page.text(),/当前没有/u);
   }
 });

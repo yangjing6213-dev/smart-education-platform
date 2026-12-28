@@ -2,8 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Message = { id: string; kind: string; title: string; at: string };
-type Feed = { messages: Message[]; more: boolean };
+import { trailId } from "../../../../../packages/contracts/src/growth-trail";
+
+type Message = { target?: string; id: string; kind: string; title: string; at: string };
+function related(role: "parent" | "staff" | "admin", message: Message) {
+  if (message.kind === "homework" && trailId(message.target))
+    return (role === "admin" ? "/admin" : "/web/" + role) + "/homework#" + message.target;
+  if (role === "parent") {
+    if (message.kind === "health") return "/web/parent/home#parent-health";
+    if (message.kind === "care") return "/web/parent/home#parent-care";
+    if (message.kind === "leave") return "/web/parent/leave";
+  }
+  if (role === "staff") {
+    if (message.kind === "teacherLeave") return "/web/staff/attendance?tab=leave";
+    if (message.kind === "leave") return "/web/staff/leave";
+  }
+  return undefined;
+}
+type Feed = { scope: string; messages: Message[]; more: boolean };
 const timeFormat = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", dateStyle: "short", timeStyle: "short" });
 
 export function OperationMessages({ role }: { role: "parent" | "staff" | "admin" }) {
@@ -33,7 +49,7 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
         if (!res.ok) throw new Error(res.status === 401 ? "请登录后查看消息。" : "业务消息暂时无法读取。");
         const result = (await res.json()).data;
-        if (result?.role !== role || !Array.isArray(result.messages) || typeof result.more !== "boolean" ||
+        if (result?.role !== role || typeof result.scope !== "string" || !/^[a-f0-9]{32}$/u.test(result.scope) || !Array.isArray(result.messages) || typeof result.more !== "boolean" ||
           !result.messages.every((m: Message) => m && typeof m.id === "string" && typeof m.title === "string" && Number.isFinite(Date.parse(m.at))))
           throw new Error("业务消息无法核对，请重新读取。");
         if (controller.signal.aborted || checkAgain) return;
@@ -73,7 +89,22 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
     <h3>业务消息</h3>
     {error ? <p role="alert">{error}</p> : !feed ? <p role="status">正在读取消息…</p> :
       feed.messages.length ? <ul className="website-inbox-list">{feed.messages.map(m =>
-        <li key={m.id}><strong>{m.title}</strong> <time dateTime={m.at}>{timeFormat.format(new Date(m.at))}</time></li>)}</ul> : <p>暂无业务消息。</p>}
+        <li key={m.id}><strong>{m.title}</strong> <time dateTime={m.at}>{timeFormat.format(new Date(m.at))}</time>
+          {related(role, m) && <a href={related(role, m)} onClick={event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            const link = event.currentTarget;
+            if (link.pathname !== location.pathname) return;
+            if (m.kind === "homework") {
+              event.preventDefault();
+              if (link.dispatchEvent(new CustomEvent("trail-inbox-open", {
+                detail: { scope: feed.scope, id: m.target, kind: "homework" }, bubbles: true, cancelable: true,
+              }))) setError("当前作业页面暂不可用，请重新打开课后作业。");
+            } else {
+              link.closest("dialog")?.close();
+              if (link.hash) document.getElementById(link.hash.slice(1))?.focus();
+            }
+          }}>查看相关记录</a>}
+        </li>)}</ul> : <p>暂无业务消息。</p>}
     <div className="workspace-actions">
       {pages.length > 1 && <button type="button" onClick={() => change(pages.slice(0,-1))}>上一页</button>}
       {feed?.more && feed.messages.length > 0 && <button type="button" onClick={() => change([...pages, offset + feed.messages.length])}>下一页</button>}

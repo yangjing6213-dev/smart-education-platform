@@ -372,3 +372,18 @@ test("an acknowledged action survives a refresh outage, a rejected action does n
   assert.ok(board.state.error);
   board.close();
 });
+
+test("operation targets belong only to a valid homework record in this feed", async () => {
+  const req = { inbox: "operations" as const };
+  const message = { id: "a".repeat(32), at: new Date().toISOString(), title: "模拟数据", kind: "homework", target: id };
+  const read = (row: object) => trailClient(async () => ({
+    role: "parent", scope, classes: [], records: [], more: false, messages: [row],
+  }))("feed", req);
+  assert.deepEqual((await read(message)).messages, [message]);
+  await assert.rejects(read({ ...message, target: "bad/path" }));
+  await assert.rejects(read({ ...message, kind: "health" }));
+  await assert.rejects(read({ ...message, otherAccount: id }));
+  assert.ok(parseTrailCommand("feed", { scope, classRef: "模拟班", checkRecipients: true }));
+  assert.equal(parseTrailCommand("feed", { ...req, scope, checkRecipients: true }), null);
+  assert.equal(parseTrailCommand("feed", { checkRecipients: true, classRef: "模拟班" }), null);
+});

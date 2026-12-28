@@ -257,8 +257,8 @@
 .board .emojis button {
   background: transparent;
   padding: 7px 8px;
-  min-height: 38px;
-  min-width: 37px;
+  min-height: 44px;
+  min-width: 44px;
   border: 0;
   font-size: 14px;
 }
@@ -268,7 +268,7 @@
 }
 .board.board .toolbar select[aria-label="字号"] {
   width: 91px;
-  min-height: 38px;
+  min-height: 44px;
   padding-block: 6px;
   font-size: 14px;
   flex: none;
@@ -276,7 +276,7 @@
 .board .paper .toolbar button {
   border: 0;
   background: transparent;
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 9px;
   font-size: 14px;
 }
@@ -534,7 +534,7 @@
   .board .toolbar button,
   .board .toolbar .color {
     padding: 6px;
-    min-width: 36px;
+    min-width: 44px;
   }
   .board .tools {
     width: 100%;
@@ -565,4 +565,26 @@
   .board .conversation .row {
     gap: 8px;
   }
+}
+
+@media (max-width: 610px) {
+  .board .heading { gap: 6px; }
+  .board .heading h1 { font-size: 1.35rem; }
+  .board[data-trail-role="staff"] .heading { margin-bottom: 12px; }
+  .board[data-trail-role="staff"] .card:has(> .paper) { gap: 12px; padding: 12px; }
+  .board .fields { gap: 8px; }
+  .board .fields label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .board .fields :is(select, input[type="date"]) { flex: 1 1 8.4em; }
+  .board .fields strong { padding-inline: 8px; }
+  .board .paper .toolbar { gap: 8px; padding: 4px; }
+  .board .toolbar .tools { gap: 8px; flex-wrap: wrap; }
+  .board .toolbar .tools button {
+    padding: 5px;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 610px) and (max-height: 650px) {
+  .board[data-trail-role="staff"]:has(.paper) .heading p { display: none; }
 }

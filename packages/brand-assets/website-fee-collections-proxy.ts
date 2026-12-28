@@ -3,6 +3,7 @@ import {
   FEE_COLLECTION_UUID,
   FEE_ISSUE_BODY_BYTES,
   parseAdminFeeCollections,
+  parseFeeRegistration,
   parseFeeCode,
   parseParentFeeCollections,
 } from "../contracts/src/fee-collections.ts";
@@ -61,7 +62,9 @@ export async function forwardWebsiteFeeCollections(
   const confirm = !admin && id && route[3] === "confirm" && method === "POST";
   const list = collections && method === "GET";
   const issue = admin && collections && method === "POST";
-  if (!code && !confirm && !list && !issue) return;
+  const settle = admin && id && route[3] === "settlement" && method === "POST";
+  if (!code && !confirm && !list && !issue && !settle) return;
+  let expected: ReturnType<typeof parseFeeRegistration> = null;
   const url = new URL(request.url);
   if (url.search || url.hash || [
     "x-actor-id", "x-user-id", "x-role", "x-roles", "x-tenant-id", "x-campus-id", "x-campus-selection", "x-student-id", "x-member-id",
@@ -90,7 +93,13 @@ export async function forwardWebsiteFeeCollections(
     if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
     try {
       body = await readText(request);
-      if (!record(JSON.parse(body))) return failure(400);
+      const input: unknown = JSON.parse(body);
+      if (!record(input)) return failure(400);
+      if (settle) {
+        expected = parseFeeRegistration(input);
+        if (!expected) return failure(400);
+        body = JSON.stringify(expected);
+      }
       headers.set("content-type", "application/json");
     } catch (error) {
       return failure(error instanceof RangeError ? 413 : 400);
@@ -111,7 +120,10 @@ export async function forwardWebsiteFeeCollections(
     if (!record(payload)) return failure(502);
     const value = payload.data;
     let data: unknown;
-    if (code) data = parseFeeCode(value);
+    if (settle && expected && record(value) && value.id === route[2]?.toLowerCase() &&
+      value.version === expected.expected_version + 1 && value.status === (expected.action === "SETTLE" ? "PAID" : "AVAILABLE"))
+      data = { id: value.id, version: value.version, status: value.status };
+    else if (code) data = parseFeeCode(value);
     else if (confirm && record(value) && value.confirmed === true) data = { confirmed: true };
     else if (issue && record(value) && typeof value.count === "number" &&
       Number.isInteger(value.count) && value.count > 0 && value.count <= FEE_COLLECTION_LIMIT) data = { count: value.count };

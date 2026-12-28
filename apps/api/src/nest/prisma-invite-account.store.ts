@@ -1,7 +1,7 @@
 import { directoryUuid,parseGuardianLink } from "@student-care/contracts";
 import { PrismaManagedAccountEditor } from "./prisma-managed-account-editor.js";
 import { PrivateDirectory } from "../modules/directory/private-directory.js";
-import { bindCreatedGuardian } from "../modules/directory/prisma-campus-directory.js";
+import { activeDirectoryClasses, bindCreatedGuardian } from "../modules/directory/prisma-campus-directory.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { randomUUID } from "node:crypto";
 import type { TrustedMembership } from "@student-care/auth";
@@ -271,11 +271,11 @@ export class PrismaInviteAccountStore implements InviteAccountStore {
           if(!campus||campus.status!=="ACTIVE")return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
           if(input.role==="STAFF" && input.class_refs?.length){
             if(new Set(input.class_refs).size!==input.class_refs.length)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
-            const classes=await tx.$queryRaw<{class_ref:string}[]>`SELECT class_ref FROM campus_classes WHERE tenant_id=${input.scope.tenant_id}::uuid AND campus_id=${input.campus_id}::uuid AND status='ACTIVE'`;
-            const existing=await tx.student.findMany({where:{tenantId:input.scope.tenant_id,campusId:input.campus_id},select:{classRef:true},distinct:["classRef"]});
-            if(input.class_refs.some(c=>!classes.some(r=>r.class_ref===c)&&!existing.some(s=>s.classRef===c)))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          const classes = await activeDirectoryClasses(tx, input.scope.tenant_id, input.campus_id);
+          if (input.class_refs.some(ref => !classes.some(row => row.class_ref === ref)))
+            return { result: { ok: false, reason: "FORBIDDEN_SCOPE" } };
           } else if(input.class_refs?.length)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
-          if(input.role==="GUARDIAN"&&!parseGuardianLink(input.guardian))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
+          if(input.role==="GUARDIAN"&&!parseGuardianLink(input.guardian, input))return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
           if(input.role!=="GUARDIAN"&&input.guardian)return {result:{ok:false,reason:"FORBIDDEN_SCOPE"}};
         }
         await tx.user.create({ data: { id: input.actor_id, status: "ACTIVE" } });

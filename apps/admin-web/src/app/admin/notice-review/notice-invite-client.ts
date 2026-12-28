@@ -168,6 +168,12 @@ function parseNotice(value: unknown): AdminNotice {
   };
 }
 
+export function noticeReference(notice: AdminNotice): string {
+  const date = new Date(Date.parse(notice.updatedAt) + 8 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
+  const action = notice.status === "PUBLISHED" ? "发布" : "更新";
+  return `${date}（北京时间）${action} · 通知编号 ${notice.id.slice(-8)}`;
+}
+
 function parseNoticeList(value: unknown): AdminNotice[] {
   if (!Array.isArray(value) || value.length > 500)
     throw failure(502, "通知列表暂不可用，请稍后重试。");
@@ -311,7 +317,8 @@ export class NoticeInviteClient {
       if (result.id !== id || result.version !== version + 1 || result.status !== expectedResult[action])
         throw failure(502, "通知处理结果与提交内容不一致，已隐藏当前列表。");
       if (generation !== this.generation) return;
-      await this.load(generation, message, identity);
+      const receipt = action === "publish" ? message + " " + noticeReference(result) : message;
+      await this.load(generation, receipt, identity);
     } catch (cause) {
       if (generation === this.generation) this.fail(cause);
     } finally {

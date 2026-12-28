@@ -97,6 +97,21 @@ export function ParentContactSettings() {
 }
 
 export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" }) {
+  const [editor, setEditor] = useState("");
+  const returnPosition = useRef(0);
+  const editorDirty = useRef(false);
+  function confirmLeave() {
+    return !editorDirty.current || window.confirm("放弃这名学生尚未保存的资料修改？");
+  }
+  function leaveEditor() {
+    if (!confirmLeave()) return false;
+    setEditor("");
+    return true;
+  }
+  function closeEditor() {
+    if (!leaveEditor()) return;
+    window.requestAnimationFrame(() => window.scrollTo({ top: returnPosition.current, behavior: "instant" }));
+  }
   const saving = useRef(false);
   const version = useRef(0);
   const creation = useRef<StudentCreation | null>(null);
@@ -118,7 +133,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
     if (role !== "parent") {
       if (!/^[a-f0-9]{64}$/u.test(account)) throw new Error("账号范围未确认，请重新读取名单。");
       const scope = [account, role, next.campus.tenant_id, next.campus.id].join("/");
-      if (creation.current?.scope !== scope) creation.current = new StudentCreation(scope);
+      if (creation.current?.scope !== scope) { creation.current = new StudentCreation(scope); setEditor(""); setSearch(""); }
       reconciled = creation.current.reconcile(next.students);
       setDraftKey(creation.current.id);
     }
@@ -270,7 +285,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
               >
                 学生名单
               </button>
-              <button type="button" aria-pressed={tab === "staff"} onClick={() => setTab("staff")}>
+              <button type="button" aria-pressed={tab === "staff"} onClick={() => { if (tab !== "staff" && leaveEditor()) setTab("staff"); }}>
                 老师名单
               </button>
               {refreshButton}
@@ -279,7 +294,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
           {role !== "parent" ? (
             <label className="directory-class-filter">
               按班级筛选
-              <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+              <select value={classFilter} onChange={(e) => { if (leaveEditor()) setClassFilter(e.target.value); }}>
                 <option value="">全部班级</option>
                 {data.classes.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -299,7 +314,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                     <input
                       type="search"
                       value={search}
-                      onChange={(e) => setSearch(e.currentTarget.value)}
+                      onChange={(e) => { if (leaveEditor()) setSearch(e.currentTarget.value); }}
                       placeholder="姓名、班级、学校或绑定家长"
                     />
                   </label>
@@ -307,7 +322,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                     <input
                       type="checkbox"
                       checked={archived}
-                      onChange={(e) => setArchived(e.currentTarget.checked)}
+                      onChange={(e) => { if (leaveEditor()) setArchived(e.currentTarget.checked); }}
                     />
                     显示退园学生
                   </label>
@@ -323,10 +338,13 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                       </p>
                     </header>
                     <div className="directory-grid">
-                      {group.students.map((s) => (
-                        <article className="directory-person" key={s.id} data-student-id={s.id}>
+                        {group.students.map((s) => {
+                          const movedClass = role === "admin" && s.record_status === "ARCHIVED" && !data.classes.some(c => c.name === s.class_ref);
+                          const studentLabel = (labels[s.class_ref] ?? s.class_ref) + " · " + s.name + " · " + s.id.slice(-6);
+                          return (
+                        <article className="directory-person" data-editing={editor === s.id || undefined} key={s.id} data-student-id={s.id}>
                           <header>
-                            <h3>{s.name}</h3>
+                            <h3>{s.name}{role !== "parent" && <small> · {s.id.slice(-6)}</small>}</h3>
                             <span>
                               {s.record_status === "ARCHIVED"
                                 ? "退园"
@@ -386,10 +404,28 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                           </dl>
                           {role !== "parent" ? (
                             <>
-                              <details>
-                                <summary>编辑资料</summary>
+                            {movedClass
+                          ? <RestoreArchived key={JSON.stringify([data.campus.id, s.id, s.version, data.classes])}
+                              student={s} classes={data.classes} busy={busy}
+                              save={class_ref => save("/students/" + s.id, { ...studentInput(s, "ACTIVE"), class_ref }, "学生已在所选班级恢复，保留原有档案。")} />
+                          : <details open={editor === s.id}>
+                                <summary onClick={event => {
+                              event.preventDefault();
+                              if (editor === s.id) { closeEditor(); return; }
+                              if (!leaveEditor()) return;
+                              const summary = event.currentTarget;
+                              returnPosition.current = window.scrollY;
+                              setEditor(s.id);
+                              window.requestAnimationFrame(() => summary.scrollIntoView({ block: "start" }));
+                            }}>{editor === s.id ? "收起资料" : "编辑资料"}</summary>
+                            {editor === s.id && <>
+                            <div className="directory-edit-context">
+                              <strong>{labels[s.class_ref] ?? s.class_ref} · {s.name} · {s.id.slice(-6)}</strong>
+                              <button type="button" className="directory-secondary" onClick={closeEditor}>返回名单</button>
+                            </div>
                                 <StudentForm
-                                  key={role === "staff" ? "edit" : s.version}
+                              key={s.id}
+                              dirty={editorDirty}
                                   initial={s}
                                   classes={data.classes.map((c) => c.name)}
                                   labels={labels}
@@ -398,6 +434,7 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                                 />
                                 {s.record_status === "ACTIVE" ? (
                                   <TransferForm
+                                  key={JSON.stringify([s.id, s.version, data.transfer_classes ?? data.classes])}
                                     student={s}
                                     classes={data.transfer_classes ?? data.classes}
                                     busy={busy}
@@ -410,18 +447,20 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                                     }
                                   />
                                 ) : null}
-                              </details>
-                              <div className="directory-person-actions">
-                                <button data-action-kind={s.record_status === "ACTIVE" ? "danger" : "secondary"}
+                            </>}
+                            </details>}
+                            <div className="directory-person-actions">
+                              {!movedClass && <button data-action-kind={s.record_status === "ACTIVE" ? "danger" : "secondary"}
                                   type="button"
                                   className="directory-secondary"
                                   disabled={busy}
                                   onClick={() => {
+                                    if (editor === s.id && !confirmLeave()) return;
                                     if (
                                       window.confirm(
                                         s.record_status === "ACTIVE"
-                                          ? "将这名学生标为退园？已有记录和家长绑定会保留，当前班级在园人数将减少，可以恢复。"
-                                          : "恢复这名学生到当前班级？",
+                                          ? "将“" + studentLabel + "”标为退园？已有记录和家长绑定会保留，当前班级在园人数将减少，可以恢复。"
+                                          : "恢复" + s.name + "（" + s.id.slice(-6) + "）到" + (labels[s.class_ref] ?? s.class_ref) + "？",
                                       )
                                     )
                                       void save(
@@ -434,14 +473,15 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                                   }}
                                 >
                                   {s.record_status === "ACTIVE" ? "办理退园" : "恢复学生"}
-                                </button>
+                              </button>}
                                 <button data-action-kind="danger"
                                   type="button"
                                   className="directory-secondary"
                                   disabled={busy}
                                   onClick={() => {
+                                    if (editor === s.id && !confirmLeave()) return;
                                     if (window.confirm(
-                                      "确认从名单中删除“" + s.name + "”的资料？历史记录会保留，删除后无法从退园名单恢复。如仍有有效绑定或待处理业务，请先核对并处理。",
+                                      "确认从名单中删除“" + studentLabel + "”的资料？历史记录会保留，删除后无法从退园名单恢复。如仍有有效绑定或待处理业务，请先核对并处理。",
                                     )) void save(
                                       "/students/" + s.id + "/remove",
                                       { version: s.version },
@@ -455,7 +495,8 @@ export function DirectoryPanel({ role }: { role: "admin" | "staff" | "parent" })
                             </>
                           ) : null}
                         </article>
-                      ))}
+                          );
+                        })}
                     </div>
                   </section>
                 ))}
@@ -549,15 +590,22 @@ function StudentForm({
   classes,
   labels,
   busy,
+  dirty,
   onSave,
 }: {
   initial: DirectoryStudentInput;
   classes: string[];
   labels: Record<string, string>;
   busy: boolean;
+  dirty?: { current: boolean };
   onSave: (v: DirectoryStudentInput) => Promise<boolean>;
 }) {
   const [changes, setChanges] = useState<DirectoryStudentInput>();
+  useEffect(() => {
+    if (!dirty) return;
+    dirty.current = !!changes;
+    return () => { dirty.current = false; };
+  }, [dirty, changes]);
   const draft = changes ?? ("id" in initial ? studentInput(initial as DirectoryStudent) : initial);
   const outdated = draft.version !== initial.version || !classes.includes(draft.class_ref);
   const [validation, setValidation] = useState("");
@@ -876,7 +924,7 @@ function TransferForm({
         </select>
       </label>
       <label className="directory-check">
-        <input type="checkbox" required disabled={busy} />
+        <input type="checkbox" key={destination} required disabled={busy || !destination} />
         已核对目标班级
       </label>
       <button type="submit" disabled={busy || !destination}>
@@ -884,4 +932,28 @@ function TransferForm({
       </button>
     </form>
   );
+}
+
+function RestoreArchived({student, classes, busy, save}: {
+  student: DirectoryStudent;
+  classes: DirectoryPayload["classes"];
+  busy: boolean;
+  save: (ref: string) => Promise<boolean>;
+}) {
+  const [target, setTarget] = useState("");
+  const to = classes.find(c => c.name === target && c.status === "ACTIVE");
+  return <form className="directory-form" onSubmit={e => {
+    e.preventDefault();
+    if (!busy && to && window.confirm("将" + student.name + "（" + student.id.slice(-6) + "）从已归档的" +
+      student.class_ref + "恢复到" + (to.display_name ?? to.name) + "？保留原档案和已绑定关系。")) void save(to.name);
+  }}>
+    <p>原班已归档。{!classes.length && "请先创建在用班级。"}</p>
+    <label>恢复到班级
+      <select required disabled={busy || !classes.length} value={target} onChange={e => setTarget(e.currentTarget.value)}>
+        <option value="">请选择在用班级</option>
+        {classes.filter(c => c.status === "ACTIVE").map(c => <option key={c.name} value={c.name}>{c.display_name ?? c.name}</option>)}
+      </select>
+    </label>
+    <button type="submit" disabled={busy || !to}>恢复学生</button>
+  </form>;
 }

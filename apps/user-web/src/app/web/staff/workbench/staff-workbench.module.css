@@ -186,3 +186,26 @@
   .menu { margin-block-end: 10px; }
   .menu > nav[aria-label="老师任务"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.compactMenu { display: none; }
+@media (max-width: 860px) {
+  .menu[data-task-menu] { margin-block-end: 0; }
+  .compactMenu { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+  .compactMenu :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #b5d1bf;
+    border-radius: var(--tongxin-control-radius);
+    background: #fff;
+    color: #106149;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .menu[data-task-menu="closed"] > :is(nav[aria-label="老师任务"], .sortHint) { display: none; }
+  .menu[data-task-menu="open"] > nav { margin-block-start: 10px; }
+}

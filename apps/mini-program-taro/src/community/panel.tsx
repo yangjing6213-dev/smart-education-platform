@@ -281,13 +281,15 @@ export function CommunityPanel() {
       <View className="campus-shortcuts">
         <Button className="mini-primary" disabled={busy || !data || !campus} onClick={() => setMode("reviews")}>家长评价审核</Button>
         <Button onClick={()=>void Taro.navigateTo({url:"/pages/admin/classes/index"})}>班级清单</Button>
-        <Button disabled={busy || !data || !campus} onClick={() => {
-          if (!data?.campuses.some(item => item.id === campus)) return;
-          try {
-            setSelectedCampus(campus);
-            void Taro.navigateTo({ url: "/trail/index" });
-          } catch { setMessage("未能选择校区，请重试。"); }
-        }}>今日成长轨迹</Button>
+        {(["index", "homework"] as const).map((type) => (
+          <Button key={type} disabled={busy || !data || !campus} onClick={() => {
+            if (!data?.campuses.some(item => item.id === campus)) return;
+            try {
+              setSelectedCampus(campus);
+              void Taro.navigateTo({ url: type === "index" ? "/trail/index" : "/trail/homework" });
+            } catch { setMessage("未能选择校区，请重试。"); }
+          }}>{type === "index" ? "今日成长轨迹" : "课后作业"}</Button>
+        ))}
       </View>
       {message && <Text className="mini-status" aria-live="polite">{message}</Text>}
       <View className="campus-tools">

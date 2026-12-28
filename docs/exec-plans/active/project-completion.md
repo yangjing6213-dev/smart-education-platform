@@ -1,3 +1,372 @@
+### TX36 · 2026-12-29 · 逐项修复审计 B01–B30 并实施建议 01–07，重点解决对象改选、收费汇总、草稿版本、收件范围、时钟、导航及页面易用性。
+
+依据负责人 2026-12-29 指示，基于审计所核对的 7a1444dc06378019d778935c5ccdb62a41d78547，本轮工作记录 artifacts/tx36/。保留历史隔离边界、校区权限、既有部署目标和 V42。合成班级验证，不操作真实家庭或真实收款。业务决定确认前不改对应规则。
+
+1. 复用审计的失败记录，先做针对性验证，再修复并复查边界。分离网页与小程序工作副本，集成核对共用契约。
+2. 用隔离数据库、桌面与手机网页、微信开发者工具和 iPhone 自动真机调试复验。检查项目全量测试和 15 项本地发布矩阵，复核同源产物及目标，禁止降低断言。
+3. 阻塞项清零后仅向既有远端指定分支快进，部署既有网站和后端并检查，异常回退。小程序 1.0.36 等待实际确认 1.0.35 审核通过，核对版本、哈希后上传提审并确认审核状态，1.0.36 审核通过后再发布。
+
+- 2026-12-29 01:52 负责人答复：B01 旧版缺少对应确认时拒绝新建绑定并提示用网页。B04 管理员选在用班恢复原档，关联退园档案的班级禁止删除。B12 管理员可查看本机构作业。B15 同日规则防覆盖。B16 日报按人，月总结按班。B18 金额选填，空为待核价，0 为免费。B24/27 管理员核对登记全额结清，逾期保留待核对，更正留痕。B25 零家庭仍可单独二次确认，不对以后绑定的家庭开放历史。B26 保持撤回岗位权限。
+- B16 多班日报保存责任班级快照，旧记录仍仅归属原有班级。B27 结清与更正追加审计凭据，金额按分核对，不接入支付。Prisma 按原锁文件生成，排除无关格式差异。
+- 2026-12-29 02:02 负责人追加家长小程序九项调整，统一顶部全宽返回、进入刷新、移除多余标记/卡片与入口、全部使用指导和配图更新、按钮居中与图文换位。依要求 1.0.36 待 1.0.35 审核通过、全量复核通过后才可提审，1.0.36 获批后再按要求发布。02:03 负责人批准两项迁移、必要最小权限及本次使用既有 transfer.mjs 与按需补齐网关，保留回退，禁止导出生产资料。
+- 家长端测试使用真实页面进出生命周期，保留身份切换、延迟回执和失败重试断言。
+- B05、B17、B18 共用草稿内容比对和精确分币换算。编辑中只允许表单提交，比对保存回执后使用新版本送审。
+- B08、B09、B16 区分老师班级和北京时间月份，仅在相同授权范围内保留未保存内容。旧端单班结构不变，多班需明确选择。
+- B02/03/13/24/27 在原校区与绑定范围内，分页核对账目、分开总额与本页金额；明确区分家长反馈、机构核对和更正，原凭据保留。
+- B15 校区同日规则新建冲突时重新核对当前规则，明确编辑才可变更。B20 日期错误保留选班。B21 已打开的请假页面只重读请假列表。
+- B04 旧综合用例允许仍有关联退园档案的班级被删除。按已确认的规则，改为保留原班和离园档案，另设真正空班验证仍可归档。
+- 校验工作日报覆盖班级和缴费结清记录的最小权限。追加保留边界用例，日常应用无权改写结清历史，已更正的待核对款不清理。
+- S04 补齐其他机构的公开模板。没有已公开教师时一律不显示空入口，切换机构和过期响应不可沿用。
+- S06 在网页按钮离线用例应用任何样式前，先等浏览器空白页能绘制画面。原有 1800 毫秒点击时限及所有可见性、键盘和布局断言不变。
+- B10 导航收起后，访客组件测试包含 next/dynamic。单元测试打包与 next/link 采用同一方式解析动态模块。
+- B04 退园档案原班已删除时，补测旧任课关系和新老师建号两条路径。明确归档的注册班级不能重新分配或用历史关系恢复，不影响未登记旧班。
+- B04 班级在用清单按注册状态判断，未登记班级仅在仍有在园学生时兼容。补齐无扩展档案退园学生的默认字段校验。
+- 补测家长首页读数登录失效、请假自动刷新同账号草稿及回执更新、隐藏操作页时的确认框失效、通知重试和切换身份。
+- B05 新版退回后重新送审有原生确认，浏览器用例需验证修改的项目、先取消无写入、再确认仅提交一次。
+- B10、B30 调整账号和任务页回归断言，检查消息只出现一次且保留顶部位置，桌面完整导航和窄屏展开/收起后继续验证全部链接及44像素热区。
+- 实测 B10、B30 头部另有一个未打开的消息对话框关闭键，验证唯一常驻消息键和关闭键不可点击。浏览器接送核验在混合键盘和指针时会被平滑滚动挪动 50px，先定位后聚焦，仍顺序断言每个现场勾选和最终结果。
+- B02/24 补测 401 条混合流水在小程序来回翻页，所有账单都失效时仍应提示待核对余额，不回显失效资料或付款入口。
+- B02/B24/B27 用只提供必要列的隔离应用账号核对，发现家长汇总和流水的整行读取依赖额外权限。仅查询计算和显示所需字段，复核查询、反馈、结清和更正，不申请额外生产权限。
+- B24 账单页打开跨过北京时间零点时，需让收款码和反馈按钮及时失效。以服务端剩余时长为准，测试前台过期、后台清除、慢响应、到期日最后一毫秒和次日的重新读取。
+- 调班后如当天已有当前授权范围外的日报，继续拒绝读取和覆盖。冲突时说明先重新核对，仍看不到请联系管理员核对负责班级，保留日报和处理记录。未确认前不增加跨原班级的放弃权限。
+- 327 像素模拟器实测，小屏媒体规则将成长轨迹和作业工具按钮高度缩至 23 像素。沿用 S01、S02 的触控尺寸，核对小屏按钮换行和宽度。
+- 同批小屏实测，登记到校撤回和通知起草刷新按钮宽分别只有 36 和 38 像素。只为这些页面的紧凑操作补足触控宽度，复查日历和整页无溢出。
+- S01 补测 320、390 像素宽度和 150%、200% 字号，老师工作台链接实测 24 像素行框与 27/33 像素文字不匹配。限老师任务页修正。
+- S01 短屏编辑实测 320×568，班级日期可选但输入从 693/717 像素处开始。仅手机任务页收起重复路径、收紧间距与图文排版，保留正文、工具和工作台入口。
+- B10、S06 成长轨迹综合回归用例按原有发布检查配置运行 HTTPS 合成服务。消息已移入页眉，改为核对单一非悬浮入口、表单与页脚的顺序及每条可见页脚链接的命中情况。
+- 本地检查点。B24/27 更正后的提示明确仅有效期内可重新反馈，保留按当前版本登记的规则。B16 旧稿在失去原班权限后仍保护正文。两处例外处理尚待业务决定，不推定同意。使用指导已用隔离模拟器逐章核对 33 章、92 步、6 张原宽 780 像素配图及三种角色返回路径。小程序模拟器 51 页检查通过。iPhone 自动连接中断记为 INFRASTRUCTURE_ISSUE，未取得新包真机复测回执，禁止据此宣布发布。各项检查随候选提交重新执行。
+
+MODIFY 允许路径，未实际修改的不纳入提交
+- PLANS.md
+- apps/admin-web/src/app/admin-routes.ts
+- apps/admin-web/src/app/admin/accounts/managed-accounts-panel.tsx
+- apps/admin-web/src/app/admin/accounts/managed-accounts.module.css
+- apps/admin-web/src/app/admin/classes/classes-panel.tsx
+- apps/admin-web/src/app/admin/fees/fees-client.ts
+- apps/admin-web/src/app/admin/fees/fees-panel.module.css
+- apps/admin-web/src/app/admin/fees/fees-panel.tsx
+- apps/admin-web/src/app/admin/notice-review/notice-invite-client.ts
+- apps/admin-web/src/app/admin/notice-review/notice-review-panel.tsx
+- apps/admin-web/src/app/admin/statistics/campus-statistics-panel.tsx
+- apps/admin-web/src/app/admin/teacher-attendance/attendance-client.ts
+- apps/admin-web/src/app/admin/teacher-attendance/attendance-panel.tsx
+- apps/admin-web/src/app/admin/teacher-attendance/attendance-rules.tsx
+- apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- apps/admin-web/test/button-styles.test.mjs
+- apps/admin-web/test/next-admin-shell-browser.mjs
+- apps/api/prisma/schema.prisma
+- apps/api/src/generated/prisma/browser.ts
+- apps/api/src/generated/prisma/client.ts
+- apps/api/src/generated/prisma/commonInputTypes.ts
+- apps/api/src/generated/prisma/enums.ts
+- apps/api/src/generated/prisma/internal/class.ts
+- apps/api/src/generated/prisma/internal/prismaNamespace.ts
+- apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts
+- apps/api/src/generated/prisma/models.ts
+- apps/api/src/generated/prisma/models/AIInstitutionSetting.ts
+- apps/api/src/generated/prisma/models/AttendanceCorrection.ts
+- apps/api/src/generated/prisma/models/AttendanceRecord.ts
+- apps/api/src/generated/prisma/models/AttendanceRecordRevision.ts
+- apps/api/src/generated/prisma/models/BindingApplication.ts
+- apps/api/src/generated/prisma/models/Campus.ts
+- apps/api/src/generated/prisma/models/CareRecord.ts
+- apps/api/src/generated/prisma/models/CareRecordAttendanceSource.ts
+- apps/api/src/generated/prisma/models/CareRecordAuditEvent.ts
+- apps/api/src/generated/prisma/models/CareRecordMealPlanSource.ts
+- apps/api/src/generated/prisma/models/CareRecordPickupRecordSource.ts
+- apps/api/src/generated/prisma/models/CareRecordReceipt.ts
+- apps/api/src/generated/prisma/models/CareRecordRevision.ts
+- apps/api/src/generated/prisma/models/ChildMonthlyEvent.ts
+- apps/api/src/generated/prisma/models/ChildMonthlyReceipt.ts
+- apps/api/src/generated/prisma/models/ChildMonthlyReport.ts
+- apps/api/src/generated/prisma/models/FeeDocument.ts
+- apps/api/src/generated/prisma/models/FeeDocumentAuditEvent.ts
+- apps/api/src/generated/prisma/models/FeeLedgerEntry.ts
+- apps/api/src/generated/prisma/models/GuardianConsent.ts
+- apps/api/src/generated/prisma/models/GuardianRelationship.ts
+- apps/api/src/generated/prisma/models/GuardianRelationshipAuditEvent.ts
+- apps/api/src/generated/prisma/models/HealthIncident.ts
+- apps/api/src/generated/prisma/models/HealthIncidentReceipt.ts
+- apps/api/src/generated/prisma/models/IdentitySecurityEvent.ts
+- apps/api/src/generated/prisma/models/InstitutionContentPublicationEvent.ts
+- apps/api/src/generated/prisma/models/InstitutionContentRecord.ts
+- apps/api/src/generated/prisma/models/InviteAuthAccount.ts
+- apps/api/src/generated/prisma/models/InviteAuthSession.ts
+- apps/api/src/generated/prisma/models/LeaveRequest.ts
+- apps/api/src/generated/prisma/models/LeaveRequestRevision.ts
+- apps/api/src/generated/prisma/models/LicensingPlatformOwner.ts
+- apps/api/src/generated/prisma/models/LicensingRequestReceipt.ts
+- apps/api/src/generated/prisma/models/ManagedAccountAuditEvent.ts
+- apps/api/src/generated/prisma/models/MealPlan.ts
+- apps/api/src/generated/prisma/models/MealPlanItem.ts
+- apps/api/src/generated/prisma/models/MealPublicationEvent.ts
+- apps/api/src/generated/prisma/models/Membership.ts
+- apps/api/src/generated/prisma/models/MembershipCampus.ts
+- apps/api/src/generated/prisma/models/MembershipClass.ts
+- apps/api/src/generated/prisma/models/MonthlyFeedbackEvent.ts
+- apps/api/src/generated/prisma/models/MonthlyFeedbackReport.ts
+- apps/api/src/generated/prisma/models/Notice.ts
+- apps/api/src/generated/prisma/models/NoticeReceipt.ts
+- apps/api/src/generated/prisma/models/OrganizationAdminInvitation.ts
+- apps/api/src/generated/prisma/models/OrganizationAuthorizationEvent.ts
+- apps/api/src/generated/prisma/models/OrganizationLicense.ts
+- apps/api/src/generated/prisma/models/OrganizationLicenseCode.ts
+- apps/api/src/generated/prisma/models/ParentLearningContactIntent.ts
+- apps/api/src/generated/prisma/models/ParentLearningControl.ts
+- apps/api/src/generated/prisma/models/ParentLearningSession.ts
+- apps/api/src/generated/prisma/models/ParentLearningSummarySnapshot.ts
+- apps/api/src/generated/prisma/models/PickupAuthorization.ts
+- apps/api/src/generated/prisma/models/PickupCredential.ts
+- apps/api/src/generated/prisma/models/PickupException.ts
+- apps/api/src/generated/prisma/models/PickupRecord.ts
+- apps/api/src/generated/prisma/models/StaffDailyReport.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportAttendanceSource.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportAuditEvent.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportCareRecordSource.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportPickupExceptionSource.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportPickupRecordSource.ts
+- apps/api/src/generated/prisma/models/StaffDailyReportWorkTaskSource.ts
+- apps/api/src/generated/prisma/models/StaffLibraryActivity.ts
+- apps/api/src/generated/prisma/models/StaffLibraryItem.ts
+- apps/api/src/generated/prisma/models/Student.ts
+- apps/api/src/generated/prisma/models/StudentTransferAuditEvent.ts
+- apps/api/src/generated/prisma/models/StudentTransferRequest.ts
+- apps/api/src/generated/prisma/models/Tenant.ts
+- apps/api/src/generated/prisma/models/User.ts
+- apps/api/src/generated/prisma/models/UserProfileChangeRequest.ts
+- apps/api/src/generated/prisma/models/WorkTask.ts
+- apps/api/src/modules/directory/prisma-campus-directory.ts
+- apps/api/src/modules/fees/prisma-fees.service.ts
+- apps/api/src/modules/growth-trail/access.ts
+- apps/api/src/modules/growth-trail/inbox.ts
+- apps/api/src/modules/growth-trail/media.ts
+- apps/api/src/modules/growth-trail/operation-inbox.ts
+- apps/api/src/modules/growth-trail/prisma-growth-trail.service.ts
+- apps/api/src/modules/monthly-feedback/monthly-source-freshness.ts
+- apps/api/src/modules/monthly-feedback/prisma-monthly-feedback.service.ts
+- apps/api/src/modules/notices/prisma-notice.service.ts
+- apps/api/src/modules/pickup/prisma-parent-pickup.service.ts
+- apps/api/src/modules/staff-daily/prisma-staff-daily.service.ts
+- apps/api/src/modules/supplies/prisma-supply-request.service.ts
+- apps/api/src/modules/teacher-attendance/projection.ts
+- apps/api/src/modules/teacher-attendance/service.ts
+- apps/api/src/nest/api-tokens.ts
+- apps/api/src/nest/campus-directory.module.ts
+- apps/api/src/nest/fees.controller.ts
+- apps/api/src/nest/growth-trail.module.ts
+- apps/api/src/nest/identity.controller.ts
+- apps/api/src/nest/invite-account.store.ts
+- apps/api/src/nest/monthly-feedback.controller.ts
+- apps/api/src/nest/parent-notices.controller.ts
+- apps/api/src/nest/parent-pickup.controller.ts
+- apps/api/src/nest/prisma-invite-account.store.ts
+- apps/api/src/nest/prisma-managed-account-editor.ts
+- apps/api/src/nest/staff-daily.controller.ts
+- apps/api/test/campus-directory.integration.test.ts
+- apps/api/test/campus-directory.test.ts
+- apps/api/test/campus-files.integration.test.ts
+- apps/api/test/class-directory.integration.test.ts
+- apps/api/test/dec24-operation-inbox.integration.test.ts
+- apps/api/test/growth-trail.integration.test.ts
+- apps/api/test/managed-account-edit.integration.test.ts
+- apps/api/test/prisma-fees.integration.test.ts
+- apps/api/test/prisma-invite-account.store.test.ts
+- apps/api/test/prisma-monthly-feedback.integration.test.ts
+- apps/api/test/prisma-notice.integration.test.ts
+- apps/api/test/prisma-parent-pickup.integration.test.ts
+- apps/api/test/prisma-staff-daily.integration.test.ts
+- apps/api/test/prisma-supply-request.integration.test.ts
+- apps/api/test/teacher-attendance.test.ts
+- apps/mini-program-taro/config/index.ts
+- apps/mini-program-taro/src/app.config.ts
+- apps/mini-program-taro/src/app.css
+- apps/mini-program-taro/src/auth/invite-session.ts
+- apps/mini-program-taro/src/community/panel.tsx
+- apps/mini-program-taro/src/components/family-today.ts
+- apps/mini-program-taro/src/components/operation-inbox.tsx
+- apps/mini-program-taro/src/components/role-home.css
+- apps/mini-program-taro/src/components/staff-menu.ts
+- apps/mini-program-taro/src/components/supply-panel.tsx
+- apps/mini-program-taro/src/components/teacher-leaves.tsx
+- apps/mini-program-taro/src/components/trail-inbox.tsx
+- apps/mini-program-taro/src/directory/classes.tsx
+- apps/mini-program-taro/src/directory/panel.tsx
+- apps/mini-program-taro/src/directory/people-search.css
+- apps/mini-program-taro/src/fees/parent-fees.ts
+- apps/mini-program-taro/src/monthly-feedback/staff-monthly.ts
+- apps/mini-program-taro/src/navigation.ts
+- apps/mini-program-taro/src/notices/parent-notices.ts
+- apps/mini-program-taro/src/notices/staff-notices.ts
+- apps/mini-program-taro/src/organization/public-boundary.tsx
+- apps/mini-program-taro/src/pages/account/index.css
+- apps/mini-program-taro/src/pages/account/index.tsx
+- apps/mini-program-taro/src/pages/parent/binding/index.css
+- apps/mini-program-taro/src/pages/parent/binding/index.tsx
+- apps/mini-program-taro/src/pages/parent/care-record/index.css
+- apps/mini-program-taro/src/pages/parent/care-record/index.tsx
+- apps/mini-program-taro/src/pages/parent/child-monthly/index.css
+- apps/mini-program-taro/src/pages/parent/child-monthly/index.tsx
+- apps/mini-program-taro/src/pages/parent/children/index.tsx
+- apps/mini-program-taro/src/pages/parent/fees/index.css
+- apps/mini-program-taro/src/pages/parent/fees/index.tsx
+- apps/mini-program-taro/src/pages/parent/health-notices/index.css
+- apps/mini-program-taro/src/pages/parent/health-notices/index.tsx
+- apps/mini-program-taro/src/pages/parent/home/index.css
+- apps/mini-program-taro/src/pages/parent/home/index.tsx
+- apps/mini-program-taro/src/pages/parent/learning-summary/index.tsx
+- apps/mini-program-taro/src/pages/parent/learning/index.css
+- apps/mini-program-taro/src/pages/parent/learning/index.tsx
+- apps/mini-program-taro/src/pages/parent/leave/index.css
+- apps/mini-program-taro/src/pages/parent/leave/index.tsx
+- apps/mini-program-taro/src/pages/parent/notices/index.css
+- apps/mini-program-taro/src/pages/parent/notices/index.tsx
+- apps/mini-program-taro/src/pages/parent/pickup/index.css
+- apps/mini-program-taro/src/pages/parent/pickup/index.tsx
+- apps/mini-program-taro/src/pages/parent/privacy/index.tsx
+- apps/mini-program-taro/src/pages/staff/attendance/index.tsx
+- apps/mini-program-taro/src/pages/staff/daily-report/index.tsx
+- apps/mini-program-taro/src/pages/staff/monthly/index.tsx
+- apps/mini-program-taro/src/pages/staff/notices/index.tsx
+- apps/mini-program-taro/src/pages/staff/workbench/index.css
+- apps/mini-program-taro/src/pages/staff/workbench/index.tsx
+- apps/mini-program-taro/src/pages/usage-guide/index.css
+- apps/mini-program-taro/src/pages/usage-guide/index.tsx
+- apps/mini-program-taro/src/pages/visitor/day-flow/index.css
+- apps/mini-program-taro/src/pages/visitor/home/index.tsx
+- apps/mini-program-taro/src/pickup/parent-pickup.ts
+- apps/mini-program-taro/src/supplies/supply-workflow.ts
+- apps/mini-program-taro/src/trail/board-page.tsx
+- apps/mini-program-taro/src/trail/editor.tsx
+- apps/mini-program-taro/src/trail/index.css
+- apps/mini-program-taro/test/account-page.test.mjs
+- apps/mini-program-taro/test/action-styles.test.mjs
+- apps/mini-program-taro/test/care-record.test.mjs
+- apps/mini-program-taro/test/child-monthly-pages.test.mjs
+- apps/mini-program-taro/test/dec24-workflows.test.mjs
+- apps/mini-program-taro/test/growth-trail.test.mjs
+- apps/mini-program-taro/test/health-incident-pages.test.mjs
+- apps/mini-program-taro/test/helpers/parent-binding-page-harness.mjs
+- apps/mini-program-taro/test/helpers/staff-monthly-page-harness.mjs
+- apps/mini-program-taro/test/home-header-navigation.test.mjs
+- apps/mini-program-taro/test/leave-pages.test.mjs
+- apps/mini-program-taro/test/navigation.test.mjs
+- apps/mini-program-taro/test/organization-pages.test.mjs
+- apps/mini-program-taro/test/parent-binding-page.test.mjs
+- apps/mini-program-taro/test/parent-fee-page.test.mjs
+- apps/mini-program-taro/test/parent-fees.test.mjs
+- apps/mini-program-taro/test/parent-fixed-pickers.test.mjs
+- apps/mini-program-taro/test/parent-learning-pages.test.mjs
+- apps/mini-program-taro/test/parent-learning-session-page.test.mjs
+- apps/mini-program-taro/test/parent-notices-page.test.mjs
+- apps/mini-program-taro/test/parent-notices.test.mjs
+- apps/mini-program-taro/test/pickup-client.test.mjs
+- apps/mini-program-taro/test/pickup-pages.test.mjs
+- apps/mini-program-taro/test/refresh-alignment.test.mjs
+- apps/mini-program-taro/test/staff-attendance.test.mjs
+- apps/mini-program-taro/test/staff-daily-pages.test.mjs
+- apps/mini-program-taro/test/staff-menu.test.mjs
+- apps/mini-program-taro/test/staff-monthly-client.test.mjs
+- apps/mini-program-taro/test/staff-monthly-page.test.mjs
+- apps/mini-program-taro/test/staff-notices.test.mjs
+- apps/mini-program-taro/test/staff-workbench-pages.test.mjs
+- apps/mini-program-taro/test/supply-workflow.test.mjs
+- apps/mini-program-taro/test/usage-guide.test.mjs
+- apps/mini-program-taro/test/visitor-contact.test.mjs
+- apps/user-web/src/app/api-local/[...path]/handler.ts
+- apps/user-web/src/app/api-local/growth-trail-proxy.ts
+- apps/user-web/src/app/inbox-button.tsx
+- apps/user-web/src/app/layout.page.tsx
+- apps/user-web/src/app/web/directory-panel.tsx
+- apps/user-web/src/app/web/growth-trail/trail-dom.ts
+- apps/user-web/src/app/web/growth-trail/trail-editor.tsx
+- apps/user-web/src/app/web/growth-trail/trail-messages.tsx
+- apps/user-web/src/app/web/growth-trail/trail-panel.tsx
+- apps/user-web/src/app/web/growth-trail/trail.module.css
+- apps/user-web/src/app/web/operation-messages.tsx
+- apps/user-web/src/app/web/parent/fees/parent-fees-panel.tsx
+- apps/user-web/src/app/web/parent/home/parent-health-panel.tsx
+- apps/user-web/src/app/web/parent/home/parent-home-panel.tsx
+- apps/user-web/src/app/web/parent/home/parent-notices-panel.tsx
+- apps/user-web/src/app/web/site-inbox.tsx
+- apps/user-web/src/app/web/staff/attendance/attendance-panel.tsx
+- apps/user-web/src/app/web/staff/business-date.ts
+- apps/user-web/src/app/web/staff/child-monthly/staff-child-monthly-panel.tsx
+- apps/user-web/src/app/web/staff/daily/staff-daily-panel.tsx
+- apps/user-web/src/app/web/staff/daily/staff-daily.module.css
+- apps/user-web/src/app/web/staff/layout.page.tsx
+- apps/user-web/src/app/web/staff/monthly/staff-monthly-panel.tsx
+- apps/user-web/src/app/web/staff/roles.css
+- apps/user-web/src/app/web/staff/staff-navigation.tsx
+- apps/user-web/src/app/web/staff/staff-page.tsx
+- apps/user-web/src/app/web/staff/supplies/supply-panel.tsx
+- apps/user-web/src/app/web/staff/workbench/notice-author-panel.tsx
+- apps/user-web/src/app/web/staff/workbench/staff-workbench.module.css
+- apps/user-web/src/app/web/visitor/site-header.tsx
+- apps/user-web/src/local-synthetic/invite-staff-child-monthly-client.ts
+- apps/user-web/src/local-synthetic/invite-staff-daily-client.test.ts
+- apps/user-web/src/local-synthetic/invite-staff-daily-client.ts
+- apps/user-web/src/local-synthetic/invite-staff-monthly-client.test.ts
+- apps/user-web/src/local-synthetic/invite-staff-monthly-client.ts
+- apps/user-web/src/local-synthetic/parent-fees-invite-client.test.ts
+- apps/user-web/src/local-synthetic/parent-fees-invite-client.ts
+- apps/user-web/src/local-synthetic/parent-health-invite-client.ts
+- apps/user-web/src/local-synthetic/parent-notices-invite-client.test.ts
+- apps/user-web/src/local-synthetic/parent-notices-invite-client.ts
+- apps/user-web/src/local-synthetic/parent-pickup.ts
+- apps/user-web/src/pages/parent-fees.ts
+- apps/user-web/test-next-unit.mjs
+- apps/user-web/test/next-user-web-account-browser.mjs
+- docs/exec-plans/active/project-completion.md
+- docs/user-guides/mini-program.md
+- docs/user-guides/screenshots/mini-program/admin-classes.png
+- docs/user-guides/screenshots/mini-program/admin-workbench.png
+- docs/user-guides/screenshots/mini-program/parent-binding.png
+- docs/user-guides/screenshots/mini-program/parent-home.png
+- docs/user-guides/screenshots/mini-program/staff-attendance.png
+- docs/user-guides/screenshots/mini-program/staff-workbench.png
+- packages/brand-assets/web-interface.css
+- packages/brand-assets/website-fee-collections-proxy.ts
+- packages/brand-assets/website-navigation.tsx
+- packages/brand-assets/website-notice-author-proxy.ts
+- packages/contracts/src/campus-directory.ts
+- packages/contracts/src/fee-collections.ts
+- packages/contracts/src/growth-trail-client.ts
+- packages/contracts/src/growth-trail-inbox.ts
+- packages/contracts/src/growth-trail.ts
+- packages/contracts/src/index.ts
+- packages/contracts/src/mini-usage-guide.ts
+- packages/contracts/src/monthly-feedback.ts
+- packages/contracts/src/notice.ts
+- packages/contracts/src/staff-daily.ts
+- packages/contracts/src/supply-workflow.ts
+- packages/contracts/src/workbench-draft.ts
+- packages/contracts/test/campus-directory.test.ts
+- packages/contracts/test/growth-trail.test.ts
+- scripts/maintenance/test-workbench-record-retention.mjs
+- scripts/maintenance/workbench-record-retention.sql
+- tests/e2e/campus-directory.spec.mjs
+- tests/e2e/growth-trail.spec.mjs
+- tests/e2e/teacher-attendance.spec.mjs
+- tests/e2e/user-web-next-admin-staff-tasks.spec.mjs
+- tests/e2e/user-web-next-staff-daily-invite.spec.mjs
+- tests/e2e/user-web-next-staff-daily.spec.mjs
+- tests/e2e/user-web-next-staff-monthly-invite.spec.mjs
+- tests/e2e/user-web-next-staff-pickup.spec.mjs
+- tests/e2e/website-operation-audit.spec.mjs
+- tests/e2e/website-role-navigation.spec.mjs
+- tests/e2e/website-supply-workflow.spec.mjs
+
+CREATE 允许路径，未实际新增的不纳入提交
+- apps/admin-web/src/app/admin/homework/page.page.tsx
+- apps/api/prisma/migrations/202612290001_daily_covered_classes/migration.sql
+- apps/api/prisma/migrations/202612290002_fee_settlement_events/migration.sql
+- apps/api/src/modules/fees/fee-view.ts
+- apps/api/test/tx36-operations.test.ts
+- apps/mini-program-taro/test/tx36-operations.test.mjs
+- docs/operations/daily-and-settlements-privileges.sql
+- packages/contracts/test/tx36-operations.test.ts
+- tests/e2e/tx36-convenience.spec.mjs
+
 ### TX-SHIP35 · 2026-12-28 联系电话、接送码与校区资料
 
 依据负责人 12 月 28 日 Notion 清单 444a6ddae8bd803ea9a9e72e2de79f93 及修复、验证、上传审核和部署要求。基线 619a94224838d43d4e833db278ff94edae198f67（负责人确认小程序 1.0.34 已发布）。工作和核验记录位于 artifacts/tx-ship35/ 。不变更 V42、依赖、数据库结构、账号和角色权限。保留管理员明确发布及校区、班级、有效期、撤回和接送授权校验。

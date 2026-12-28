@@ -186,9 +186,12 @@ export class ParentPickupController {
     if (!access.ok) return this.sendAccessError(response, requestId, access);
     if (!hasNoQuery(request))
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
-    return this.sendOperation(response, requestId, () =>
-      this.service.issueSelfCredential(access.context, body),
-    );
+    return this.sendOperation(response, requestId, async () => {
+      const issued = await this.service.issueSelfCredential(access.context, body);
+      return request.headers["x-pickup-contract"] === "4"
+        ? { ...issued, serverTime: new Date().toISOString() }
+        : issued;
+    });
   }
 
   @Post("parent/pickup/authorizations")
@@ -256,9 +259,12 @@ export class ParentPickupController {
     if (!access.ok) return this.sendAccessError(response, requestId, access);
     if (!UUID.test(authorizationId) || !hasNoQuery(request))
       return response.status(400).json(errorBody("VALIDATION_FAILED", requestId));
-    return this.sendOperation(response, requestId, () =>
-      this.service.issueCredential(access.context, authorizationId, body),
-    );
+    return this.sendOperation(response, requestId, async () => {
+      const issued = await this.service.issueCredential(access.context, authorizationId, body);
+      return request.headers["x-pickup-contract"] === "4"
+        ? { ...issued, serverTime: new Date().toISOString() }
+        : issued;
+    });
   }
 
   @Get("staff/pickup/records")

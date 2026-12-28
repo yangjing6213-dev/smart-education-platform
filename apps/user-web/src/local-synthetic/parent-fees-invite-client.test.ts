@@ -179,3 +179,28 @@ for (const [status, expectedState] of [[401, "SIGNED_OUT"], [403, "DENIED"], [50
     if (status === 403) assert.doesNotMatch(client.snapshot.message, /登录/u);
   });
 }
+
+test("B02 fee client displays all pages total, rejects a forged subtotal on page two", async () => {
+  const payload = feesPayload("APPROVED");
+  const subtotal = payload.data.ledger.reconciliation;
+  let invalid = false;
+  const client = new ParentFeesInviteClient({ baseUrl: "https://parent.example", fetcher: async (_url, init) => {
+    const view = new Headers(init?.headers).get("x-fees-view");
+    if (view === "1.1") return Response.json(payload);
+    assert.equal(view, "1.2");
+    const ledger = { ...payload.data.ledger, reconciliation: { ...subtotal, chargeMinor: 69000, balanceDueMinor: 69000 } };
+    return Response.json({ ...payload, data: { ...payload.data, ledger, paging: {
+      asOf: "2026-10-20", refreshAfterMs: 60000, documentsPage: 1, documentsTotal: 1, ledgerPage: 2, ledgerTotal: 201,
+      collections: [], future: 0, pending: 0, payable: 69000, overdue: 0,
+      subtotal: invalid ? { ...subtotal, chargeMinor: 67000, balanceDueMinor: 67000 } : subtotal,
+    } } });
+  } });
+  await client.connect();
+  await client.refresh(1, 2);
+  assert.equal(client.snapshot.ledger?.reconciliation.balanceDueMinor, 69000);
+  assert.equal(client.snapshot.paging?.subtotal.chargeMinor, 68000);
+  invalid = true;
+  await client.refresh(1, 2);
+  assert.equal(client.snapshot.status, "ERROR");
+  assert.equal(client.snapshot.ledger, null);
+});

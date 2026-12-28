@@ -151,6 +151,7 @@ export default function Page() {
   }
   return (
     <View className="ops-page">
+      <Button className="parent-return" onClick={() => void Taro.reLaunch({ url: "/pages/parent/home/index" })}>返回首页</Button>
       <View className="ops-card mini-page-hero">
         <Text className="ops-title">授权与隐私</Text>
         <Text className="ops-copy">按孩子核对资料用途，查看机构对隐私申请的处理反馈。</Text>
@@ -158,9 +159,7 @@ export default function Page() {
       <Text className="ops-copy" aria-live="polite">
         {message}
       </Text>
-      <Button className="mini-refresh-button" disabled={busy} onClick={() => void load()}>
-        刷新状态
-      </Button>
+      {!data && !busy && <Button className="mini-refresh-button" onClick={() => void load()}>重试</Button>}
       {data && child ? (
         <>
           <Picker

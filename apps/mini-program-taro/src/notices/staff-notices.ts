@@ -49,10 +49,12 @@ export async function loadDrafts(get: (url: string) => Promise<unknown>) {
   return { classRefs, rows };
 }
 
-export async function createDraft(post: Post, classes: readonly string[], classRef: string) {
+export async function createDraft(post: Post, classes: readonly string[], classRef: string, draftId?: string) {
   if (!validClass(classRef) || !classes.includes(classRef)) throw new Error("请先选择班级。");
-  const saved = parseDraft(await post("/staff/notices", { templateCode: "CLASS_ACTIVITY", classRef }));
-  if (saved.classRef !== classRef || saved.status !== "DRAFT") throw new Error("请刷新核对草稿。");
+  if (draftId !== undefined && !idPattern.test(draftId)) throw new Error("提交编号无效。");
+  const saved = parseDraft(await post("/staff/notices", { templateCode: "CLASS_ACTIVITY", classRef,
+    ...(draftId ? { draftId } : {}) }));
+  if (saved.classRef !== classRef || saved.status !== "DRAFT" || saved.version !== 1 || (draftId && saved.id !== draftId)) throw new Error("请刷新核对草稿。");
   return saved;
 }
 

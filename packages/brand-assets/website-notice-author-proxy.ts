@@ -97,7 +97,7 @@ export async function forwardWebsiteNoticeAuthor(
   const session = readWebsiteSession(cookie, "student_care_session");
   if (!session) return fail(401);
   if (!origin) return fail(503);
-  let body: { version: number } | { templateCode: string; classRef: string } | undefined;
+  let body: { version: number } | { templateCode: string; classRef: string; draftId?: string } | undefined;
   if (!read) {
     if (!request.headers.get("content-type")?.startsWith("application/json")) return fail(400);
     const value = await readJson(request, 4096).catch(() => null);
@@ -112,12 +112,13 @@ export async function forwardWebsiteNoticeAuthor(
       body = { version: Number(value.version) };
     } else {
       if (
-        Object.keys(value).length !== 2 ||
+        (Object.keys(value).length !== 2 && !(Object.keys(value).length === 3 && noticeId(value.draftId))) ||
         value.templateCode !== classActivity.templateCode ||
         !noticeClass(value.classRef)
       )
         return fail(400);
-      body = { templateCode: classActivity.templateCode, classRef: value.classRef };
+      body = { templateCode: classActivity.templateCode, classRef: value.classRef,
+        ...(noticeId(value.draftId) ? { draftId: value.draftId } : {}) };
     }
   }
   const headers = {
@@ -154,6 +155,7 @@ export async function forwardWebsiteNoticeAuthor(
         !created ||
         created.status !== "DRAFT" ||
         created.classRef !== body.classRef ||
+        (body.draftId !== undefined && body.draftId !== created.id) ||
         created.version !== 1
       )
         return fail(502);

@@ -16,8 +16,11 @@ test("each authenticated workbench can reach its usage guide", () => {
     ["apps/mini-program-taro/src/pages/parent/home/index.tsx", "/pages/usage-guide/index"],
     ["apps/mini-program-taro/src/components/staff-menu.ts", "/pages/usage-guide/index"],
     ["apps/mini-program-taro/src/community/panel.tsx", "/pages/usage-guide/index"],
-    ["apps/mini-program-taro/src/app.config.ts", "pages/usage-guide/index"],
   ];
+  const config = source("apps/mini-program-taro/src/app.config.ts");
+  assert.match(config, /root: "pages\/usage-guide", pages: \["index"\]/u);
+  assert.match(source("apps/mini-program-taro/config/index.ts"), /"pages\/usage-guide\/assets"/u);
+  assert.match(source("apps/mini-program-taro/src/pages/usage-guide/index.tsx"), /"\/pages\/usage-guide\/assets\/"/u);
   for (const [path, target] of links) {
     assert(source(path).includes(target), path + " should link to " + target);
   }
@@ -80,6 +83,7 @@ test("each role has actual operating screenshots in the published guide and its 
         assert(markdown.includes("![" + alt + "](./" + relative + ")"));
         const bytes = readFileSync(new URL("docs/user-guides/" + relative, repo));
         if (png) {
+          assert(bytes.readUInt32BE(16) >= 640, image + " must stay legible on a high-density display");
           assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
         } else {
           assert.equal(bytes.toString("ascii", 0, 4), "RIFF");

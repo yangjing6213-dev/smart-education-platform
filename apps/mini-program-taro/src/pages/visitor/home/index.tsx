@@ -216,7 +216,7 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
       duration={400}
       onChange={event => setCurrent(event.detail.current)}
     >
-      {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image src={src} onError={() => fail(src)} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
+      {slides.map(([src,alt])=><SwiperItem key={src} onClick={()=>go("/pages/visitor/activities/index")}><Image lazyLoad src={src} onError={() => fail(src)} className="mini-campus-slide" mode="aspectFill" ariaLabel={alt}/></SwiperItem>)}
     </Swiper>
     </>:null}
     {activityLoading?<Text aria-live="polite">正在读取最新活动…</Text>:null}
@@ -226,13 +226,14 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
     {introError ? <Text aria-live="polite">{introError}</Text> : introductions?.length === 0 ? <Text>校区介绍整理中。</Text> : null}
     {introductions && introductions.length > 0 && <View className="mini-campus-introduction-list">
       {introductions.map((campus) => <View className="mini-community-row" key={campus.id}>
-        {campus.hasPhoto && !failedMedia.includes(campus.id) && <Image className="mini-campus-introduction-photo" onError={() => fail(campus.id)}
+        {campus.hasPhoto && !failedMedia.includes(campus.id) && <Image lazyLoad className="mini-campus-introduction-photo" onError={() => fail(campus.id)}
           src={publicCampusContentUrl("introductions/" + campus.id + "/photo")}
           mode="aspectFill" ariaLabel={campus.name + "照片"} />}
         <Text className="mini-section-title">{campus.name}</Text>
         <Text className="mini-campus-introduction-description">{campus.description}</Text>
       </View>)}
     </View>}
+    {!!community?.teachers?.length && <Button className="mini-home-link" onClick={()=>go("/pages/visitor/teachers/index")}>教师团队</Button>}
     {(error || !!community?.reviews.length) && <Text className="mini-section-title">家长评价</Text>}
     {community?.reviews.map(row=><View className="mini-community-row" key={row.id}><Text>{row.body}</Text><Text>{row.alias} · {row.rating} 分</Text></View>)}
     {error?<Text aria-live="polite">{error}</Text>:null}

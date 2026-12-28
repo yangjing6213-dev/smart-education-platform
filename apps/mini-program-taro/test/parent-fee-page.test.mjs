@@ -194,6 +194,9 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false, collectio
           },
         };
       }
+      if (path === "/parent/fees/00000000-0000-4000-8000-000000000342/collection-code") {
+        return { statusCode: 200, data: { data: { mime: "image/png", base64: "A".repeat(32) } } };
+      }
       if (path === "/parent/fees/collections") return { statusCode: collectionStatus, data: {} };
       assert.equal(path, "/parent/fees");
       readAccounts.push(options.headers.Authorization.endsWith("a") ? "A" : "B");
@@ -224,7 +227,14 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false, collectio
       }
     },
   };
+  const files = new Map();
   const taro = {
+    env: { USER_DATA_PATH: "/simulation" },
+    getFileSystemManager: () => ({
+      writeFileSync: (path, bytes) => files.set(path, bytes),
+      unlinkSync: (path) => files.delete(path),
+    }),
+    reLaunch: async ({ url }) => { routes.push(url); },
     redirectTo: ({ url }) => {
       routes.push(url);
       return Promise.resolve();
@@ -242,6 +252,7 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false, collectio
   const jsx = (type, props) => ({ type, props });
   const exports = {};
   vm.runInNewContext(compiled, {
+    Date, setTimeout, clearTimeout,
     exports,
     module: { exports },
     require(name) {
@@ -289,6 +300,8 @@ async function mountFees({ rolesAllowed = true, pauseIdentity = false, collectio
     readAccounts,
     identityChecks,
     routes,
+    files,
+    render,
     event,
     button,
     text: () => visible(tree),
@@ -406,11 +419,86 @@ test("a failed collection read can be retried in place and old amounts disappear
   await page.respond(0, 200, feesFixture());
   assert.match(page.text(), /480\.00/u);
   assert.match(page.text(), /收款码和付款确认暂时无法读取/u);
-  await page.click("重新读取");
+  await page.event("hide");
+  await page.event("show");
   assert.doesNotMatch(page.text(), /480\.00|合成学生甲/u);
   assert.equal(page.button("重新读取"), undefined);
   await page.respond(1, 200, feesFixture("合成学生甲", 75));
   assert.match(page.text(), /75\.00/u);
   assert.doesNotMatch(page.text(), /480\.00/u);
   assert.deepEqual(page.readAccounts, ["A", "A"]);
+});
+
+test("B24 the last bill expired but its balance is still open for reconciliation", async () => {
+  const page = await mountFees();
+  const body = boundBill();
+  const bill = body.documents[0];
+  delete bill.summary;
+  Object.assign(bill, { available: false, status: "EXPIRED", amount: null, currency: null, unavailableReason: "该资料已过期。" });
+  body.paging = { asOf: "2026-11-01", refreshAfterMs: 60_000, documentsPage: 1, documentsTotal: 1, ledgerPage: 1, ledgerTotal: 1,
+    collections: [], future: 0, pending: 0, payable: 0, overdue: 48000, subtotal: body.ledger.reconciliation };
+  await page.respond(0, 200, body);
+  assert.match(page.text(), /480\.00/u);
+  assert.match(page.text(), /仍有过期账单待核对/u);
+  assert.doesNotMatch(page.text(), /暂无可查看的费用资料|十月服务费用|本地合成费用说明|查看收款码|确认已付款/u);
+  assert.ok(page.button("查看明细"));
+  await page.event("unload");
+});
+
+function boundBill() {
+  const body = feesFixture();
+  body.bindingApplications.push({
+    id: "00000000-0000-4000-8000-000000000343", relationship: "GUARDIAN",
+    studentAlias: "student-00000000", studentLabel: "合成学生甲", status: "APPROVED",
+  });
+  return body;
+}
+
+function lastMinuteBill() {
+  const body = boundBill();
+  const { id, version } = body.documents[0];
+  body.paging = {
+    asOf: "2026-10-31", refreshAfterMs: 1000, documentsPage: 1, documentsTotal: 1, ledgerPage: 1, ledgerTotal: 1,
+    collections: [{ id, version, has_qr: true, confirmed: false }],
+    future: 0, pending: 0, payable: 48000, overdue: 0, subtotal: body.ledger.reconciliation,
+  };
+  return body;
+}
+
+test("B24 an open payment code expires at the server day boundary even on a slow phone", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-10-31T15:49:59Z") });
+  const page = await mountFees();
+  t.mock.timers.tick(200);
+  await page.respond(0, 200, lastMinuteBill());
+  await page.click("查看收款码");
+  assert.equal(page.files.size, 1);
+  t.mock.timers.tick(799);
+  page.render();
+  assert.ok(page.button("收起收款码"));
+  t.mock.timers.tick(1);
+  await settle();
+  page.render();
+  assert.equal(page.files.size, 0);
+  assert.equal(page.button("确认已付款"), undefined);
+  assert.equal(page.reads.length, 2);
+  await page.respond(1, 503, {});
+  assert.doesNotMatch(page.text(), /十月服务费用|查看收款码|确认已付款/u);
+});
+
+test("B24 discard a delayed bill and cancel expiry when the fee page is hidden", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-10-31T16:09:59Z") });
+  const page = await mountFees();
+  t.mock.timers.tick(1200);
+  await page.respond(0, 200, lastMinuteBill());
+  assert.doesNotMatch(page.text(), /十月服务费用|查看收款码|确认已付款/u);
+  await page.event("hide");
+  await page.event("show");
+  await page.respond(1, 200, lastMinuteBill());
+  await page.click("查看收款码");
+  assert.equal(page.files.size, 1);
+  await page.event("hide");
+  t.mock.timers.tick(1500);
+  await settle();
+  assert.equal(page.files.size, 0);
+  assert.equal(page.reads.length, 2);
 });

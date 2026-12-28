@@ -1,6 +1,8 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
+import dynamic from "next/dynamic";
+import { InboxButton } from "../../inbox-button";
 import { DirectionIcon } from "../direction-icon";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +11,8 @@ import { useWebsiteIdentity } from "../website-session-context";
 import { WebsiteBreadcrumb, WebsiteFooterLinks } from "../../../../../../packages/brand-assets/website-navigation";
 import { useOrganizationBrand } from "../../organization/context-panel";
 import { safePublicAsset } from "../../organization/licensing-client";
+
+const UserInboxMessages = dynamic(() => import("../site-inbox").then(module => module.UserInboxMessages));
 
 export type VisitorSection =
   | "login"
@@ -112,6 +116,7 @@ export function SiteHeader({ active }: { readonly active: VisitorSection }) {
           >
             {org&&!safePublicAsset(org.logo)?<strong>{org.name}</strong>:<img className="brand-logo" src={safePublicAsset(org?.logo)??"/assets/tongxin-logo.webp"} alt={org?.name??"同芯学园"} />}
           </BrandLink>
+        {isMember && <div data-member-inbox=""><InboxButton inHeader><UserInboxMessages /></InboxButton></div>}
           {!org && !isMember && active !== "login" && (
             <Link href="/web/login" className="mobile-signin">登录<DirectionIcon /></Link>
           )}

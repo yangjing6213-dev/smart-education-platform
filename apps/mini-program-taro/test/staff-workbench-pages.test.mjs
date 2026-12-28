@@ -161,7 +161,7 @@ test("默认老师和拆分权限均无通知入口，双授权老师仅起草�
     }];
     return list[0];
   };
-  const taro = {showModal: async () => ({confirm:true}), getStorageSync: () => []};
+  const taro = {communityId: async () => mockId(52), showModal: async () => ({confirm:true}), getStorageSync: () => []};
   const denied = await renderStaff("notices",session,taro);
   assert.equal(denied.button("保存草稿"),undefined);
   assert.deepEqual(reads,["/me"]);
@@ -178,6 +178,13 @@ test("默认老师和拆分权限均无通知入口，双授权老师仅起草�
   await page.flush();
   await page.click("保存草稿");
   assert.match(page.text(),/模拟班级活动内容/);
+  assert.deepEqual(JSON.parse(JSON.stringify(posts[0])), ["/staff/notices", {
+    templateCode:"CLASS_ACTIVITY", classRef:"模拟班", draftId:mockId(52),
+  }]);
+  page.pickers()[0].props.onChange({detail:{value:1}});
+  await page.flush();
+  assert.equal(page.button("保存草稿"), undefined);
+  assert.ok(page.button("另建一份"));
   taro.showModal = async () => ({confirm:false});
   await page.click("提交审核");
   assert.equal(posts.length,1);
@@ -201,7 +208,7 @@ test("通知草稿遇到弱网或权限失效时清空表单，不重放不明�
   });
   let writes = 0;
   session.postAuthenticated = async () => { writes++; throw Error("模拟网络中断，隐藏内部错误"); };
-  const page = await renderStaff("notices",session,{});
+  const page = await renderStaff("notices",session,{communityId: async () => mockId(53)});
   page.pickers()[0].props.onChange({detail:{value:1}});
   await page.flush();
   const create = page.button("保存草稿");

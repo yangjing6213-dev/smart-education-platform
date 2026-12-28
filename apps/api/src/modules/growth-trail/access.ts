@@ -36,7 +36,7 @@ export async function viewer(tx: Tx, c: TrailContext): Promise<Viewer> {
   const assigned =
     role === "admin"
       ? Prisma.sql`
-    SELECT DISTINCT class_ref FROM growth_trail_notes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND kind='trail'`
+    SELECT DISTINCT class_ref FROM growth_trail_notes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid`
       : role === "staff"
         ? Prisma.sql`
     SELECT class_ref FROM membership_classes WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND membership_id=${member}::uuid`
@@ -44,7 +44,7 @@ export async function viewer(tx: Tx, c: TrailContext): Promise<Viewer> {
       JOIN students s ON s.tenant_id=g.tenant_id AND s.campus_id=g.campus_id AND s.id=g.student_id
       JOIN binding_applications b ON b.tenant_id=g.tenant_id AND b.campus_id=g.campus_id AND b.id=g.binding_application_id AND b.applicant_user_id=g.guardian_user_id
       WHERE g.tenant_id=${c.tenantId}::uuid AND g.campus_id=${c.campusId}::uuid AND g.guardian_user_id=${c.actorId}::uuid
-        AND g.status='ACTIVE' AND b.status='APPROVED' AND s.status='ACTIVE'`;
+        AND g.status='ACTIVE' AND g.released_at IS NULL AND b.status='APPROVED' AND s.status='ACTIVE'`;
   const classes = await tx.$queryRaw<
     TrailClass[]
   >`SELECT a.class_ref AS ref, COALESCE(cc.display_name,a.class_ref) AS name
@@ -68,7 +68,7 @@ export function visible(v: Viewer, kind: TrailKind | null = "trail") {
       JOIN binding_applications b ON b.tenant_id=g.tenant_id AND b.campus_id=g.campus_id AND b.id=g.binding_application_id AND b.applicant_user_id=g.guardian_user_id
       JOIN students s ON s.tenant_id=g.tenant_id AND s.campus_id=g.campus_id AND s.id=g.student_id
     WHERE a.tenant_id=n.tenant_id AND a.campus_id=n.campus_id AND a.note_id=n.id AND s.class_ref=n.class_ref
-      AND g.guardian_user_id=${v.actorId}::uuid AND g.status='ACTIVE' AND b.status='APPROVED' AND s.status='ACTIVE')`;
+      AND g.guardian_user_id=${v.actorId}::uuid AND g.status='ACTIVE' AND g.released_at IS NULL AND b.status='APPROVED' AND s.status='ACTIVE')`;
   return Prisma.sql`n.tenant_id=${v.tenantId}::uuid AND n.campus_id=${v.campusId}::uuid
     AND n.class_ref IN (${Prisma.join(v.classes.map((c) => c.ref))})
     ${kind === null ? Prisma.empty : Prisma.sql`AND n.kind=${kind}`} ${audience}`;

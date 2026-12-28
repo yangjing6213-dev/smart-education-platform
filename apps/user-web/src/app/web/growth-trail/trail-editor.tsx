@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import {
   trailDayLabel,
+  classVisibility,
+  recipientLabel,
   trailEmojis,
   trailMediaType,
   trailSizes,
@@ -68,8 +70,24 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
   const [hint, setHint] = useState(""),
     [sending, setSending] = useState(""),
     [hasFiles, setHasFiles] = useState(false);
+  const [audience, setAudience] = useState<{ ref: string; count: number | null }>();
+  const recipients = audience?.ref === classRef ? audience.count : undefined;
+  const checked = !!note || typeof recipients === "number";
   const [preview, setPreview] = useState<TrailBlock[] | null>(null),
     [consent, setConsent] = useState(false);
+  useEffect(() => {
+    if (!preview || note) return;
+    let active = true;
+    void board.countRecipients(classRef).then(
+      count => { if (active) setAudience({ ref: classRef, count }); },
+      () => { if (active) setAudience({ ref: classRef, count: null }); },
+    );
+    return () => { active = false; };
+  }, [preview, note, board, classRef]);
+  const audienceText = note ? "更新仅对原接收范围中仍有权限的家庭可见。"
+    : recipients === undefined ? "正在核对接收家庭…"
+    : recipients === null ? "暂时无法核对接收家庭，请返回编辑后重试。"
+    : recipientLabel(recipients);
   const [camera, setCamera] = useState<"image" | "video" | null>(null);
   const [retry, setRetry] = useState<(File | TrailBlock)[]>([]);
   const selected = classes.find((c) => c.ref === classRef);
@@ -245,10 +263,11 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
     if (!target.current) target.current = crypto.randomUUID();
     setHint("");
     setConsent(false);
-    setPreview(value);
+    setAudience(undefined);
+      setPreview(value);
   }
   async function publish() {
-    if (!preview || locked || !selected) return;
+    if (!preview || !checked || locked || !selected) return;
     const pending = [...own.current];
     // Do not discard an attachment while the server is finalizing this note.
     const included = new Set(preview.flatMap((b) => ("id" in b ? [b.id] : [])));
@@ -260,6 +279,7 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
       version: note?.version ?? 0,
       content: preview,
       confirmed: true,
+      ...(!note && typeof recipients === "number" ? { expectedRecipients: recipients } : {}),
       ...(consent ? { mediaAuthorized: true } : {}),
     });
     if (!done && active.current) {
@@ -420,7 +440,7 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
           aria-multiline="true"
           contentEditable={!busy}
           suppressContentEditableWarning
-          data-empty="今天班里有什么值得记住的瞬间？"
+          data-empty={item === "作业" ? "请填写日期对应的作业内容" : "今天班里有什么值得记住的瞬间？"}
           onMouseUp={remember}
           onKeyUp={remember}
           onBlur={remember}
@@ -514,7 +534,7 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
         </div>
       )}
       <footer className={s.row}>
-        <small>仅本班获准的家长、任课老师和本校区机构管理员可见</small>
+        <small>{classVisibility}</small>
         <div className={s.actions}>
           {note && (
             <button
@@ -556,9 +576,10 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
           <p>
             {selected?.name} · {trailDayLabel(day)}
           </p>
+          <p className={recipients === 0 || recipients === null ? s.warn : undefined} role="status">{audienceText}</p>
           <TrailContent blocks={preview} />
           <p>
-            请确认班级和内容无误。发布后，本班获准的家长、任课老师{item === "作业" ? "" : "和本校区机构管理员"}可见。
+            请核对班级和内容。{classVisibility}。
             {note && item !== "作业" && "原有点赞和评论会保留。"}
           </p>
           {preview.some((b) => "id" in b) && (
@@ -577,10 +598,10 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
             </button>
             <button
               className={s.primary}
-              disabled={busy || (!consent && preview.some((b) => "id" in b))}
+              disabled={busy || !checked || (!consent && preview.some((b) => "id" in b))}
               onClick={() => void publish()}
             >
-              {note ? "确认更新" : "确认发布"}
+              {note ? "确认更新" : recipients === 0 ? "确认无家庭接收，仍发布" : "确认发布"}
             </button>
           </div>
         </Sheet>

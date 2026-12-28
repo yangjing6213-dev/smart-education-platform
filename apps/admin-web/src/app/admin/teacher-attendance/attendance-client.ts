@@ -88,7 +88,7 @@ export async function attendanceRequest(path: string, body?: object, signal?: Ab
       "message" in error &&
       typeof error.message === "string"
     )
-      throw new Error(error.message);
+      throw Object.assign(new Error(error.message), { status: response.status });
     throw new Error("考勤服务暂时不可用，请刷新后重试。");
   }
   return payload.data;

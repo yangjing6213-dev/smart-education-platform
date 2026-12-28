@@ -63,6 +63,7 @@ type InviteSessionOptions = {
 };
 
 type Identity = {
+  readonly actor?: string;
   readonly displayName: string;
   readonly roles: readonly InviteRole[];
   readonly canWriteCareRecords: boolean;
@@ -181,6 +182,7 @@ function identity(value: unknown, organizationId?: string): Identity {
   if (!projected) throw Object.assign(new Error("当前账号尚未开通可用服务。"), { statusCode: 403 });
   const roles: InviteRole[] = [projected.role === "admin" ? "ADMIN" : projected.role === "staff" ? "STAFF" : "PARENT"];
   return {
+    actor: value.actor_id,
     displayName: value.display_name,
     roles,
     canWriteCareRecords: memberships.some((membership) =>
@@ -208,6 +210,7 @@ export class InviteSession {
   private temporarySession: StoredInviteSession | null = null;
   // Opaque in-memory UI scope, never an account identifier or a stored credential.
   private preferenceOwner = {};
+  private activeActor = "";
   private current: InviteSessionSnapshot = signedOut();
   private busy = false;
   private restoring: Promise<InviteSessionSnapshot> | null = null;
@@ -300,9 +303,17 @@ export class InviteSession {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (options.data !== undefined) headers["Content-Type"] = options.upload?.contentType ?? "application/json";
     if (options.upload?.headers) Object.assign(headers, options.upload.headers);
+    if (options.method === "POST" && path.startsWith("/parent/pickup/") && path.endsWith("credential"))
+      headers["x-pickup-contract"] = "4";
+    if (options.method === "GET" && path === "/parent/notices") headers["x-notice-details"] = "1";
     if (options.method === "GET" && path === "/parent/pickup") headers["x-pickup-contract"] = "3";
     if (options.method === "POST" && path === "/staff/pickup/credentials/preview") {
       headers["x-pickup-contract"] = "2";
+    }
+    const feeView = options.method === "GET" ? /^\/parent\/fees(?:\?view=([1-9]\d{0,5}\.[1-9]\d{0,5}))?$/u.exec(path) : null;
+    if (feeView) {
+      headers["x-fees-view"] = feeView[1] ?? "1.1";
+      path = "/parent/fees";
     }
     if (options.method === "GET" && path === "/parent/learning") headers["x-contact-receipts"] = "1";
     if (options.method === "GET" && path === "/staff/leave-requests?history=approved") {
@@ -367,8 +378,9 @@ export class InviteSession {
        (method === "POST" && (/^\/staff\/supply-requests\?format=supply-v[23]$/u.test(path) ||
         (/^\/(?:staff\/supply-requests\/[0-9a-f-]+\/(?:command|edit)|admin\/supply-requests\/[0-9a-f-]+\/review)\?format=supply-v[23]$/iu.test(path)
           && directoryUuid(path.split("/")[3])))));
+    const feePage = method === "GET" && /^\/parent\/fees\?view=[1-9]\d{0,5}\.[1-9]\d{0,5}$/u.test(path);
     const guardianDisplay = method === "GET" && path === "/guardian-relationships?include=display";
-    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !careDetails && !supplyDetails && !(method === "GET" && path === "/staff/leave-requests?history=approved") && !guardianDisplay && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
+    if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/u.test(path) && !careDetails && !supplyDetails && !(method === "GET" && path === "/staff/leave-requests?history=approved") && !guardianDisplay && !feePage && !managedAccounts && !dayQuery && !attendanceMonth && !isStatisticsRead(path, method) && !isAuditRead(path,method) && !isLearningSafetyRead(path,method) && !isLearningReviewRead(path,method)) throw new Error("接口路径无效。");
     const before = this.snapshot;
     const epoch = this.organizations?.generation;
     this.organizations?.guard(path);
@@ -575,6 +587,7 @@ export class InviteSession {
     };
     return {
       get snapshot(){return valid()?readSession():signedOut("机构已变化。");},
+      preferenceActor: () => valid() && readSession().status === "READY" ? this.activeActor : "",
       preferenceScope: () => valid() && readSession().status === "READY" ? this.preferenceOwner : null,
       get organization(){return valid()?readOrganization():undefined;},
       restore:()=>valid()?this.restore().then(value=>valid()?value:signedOut()):Promise.resolve(signedOut()),
@@ -648,6 +661,7 @@ export class InviteSession {
       }
       this.preferenceOwner = {};
       this.credential = credential;
+      this.activeActor = verified.actor ?? "";
       this.current = {
         status: "READY",
         displayName: verified.displayName,
@@ -715,6 +729,7 @@ export class InviteSession {
     try {
       const verified = await this.readIdentity(expected.accessToken);
       if (!this.matchesStorage(expected)) return this.current;
+      this.activeActor = verified.actor ?? "";
       this.current = {
         status: "READY",
         displayName: verified.displayName,

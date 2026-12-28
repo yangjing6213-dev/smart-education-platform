@@ -3,6 +3,8 @@ import Taro from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import {
   trailDayLabel,
+  classVisibility,
+  recipientLabel,
   trailEmojis,
   trailRecord,
   trailSizes,
@@ -84,11 +86,29 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
     [problem, setProblem] = useState("");
   const [filesInUse, setFilesInUse] = useState(false),
     [retry, setRetry] = useState<Attachment[]>([]);
+  const [audience, setAudience] = useState<{ ref: string; count: number | null }>();
+  const recipients = audience?.ref === ref ? audience.count : undefined;
+  const checked = !!note || typeof recipients === "number";
   const [preview, setPreview] = useState<TrailBlock[] | null>(null),
     [consent, setConsent] = useState(false);
+  useEffect(() => {
+    if (!preview || note) return;
+    let active = true;
+    void board.countRecipients(ref).then(
+      count => { if (active) setAudience({ ref: ref, count }); },
+      () => { if (active) setAudience({ ref: ref, count: null }); },
+    );
+    return () => { active = false; };
+  }, [preview, note, board, ref]);
+  const audienceText = note ? "更新仅对原接收范围中仍有权限的家庭可见。"
+    : recipients === undefined ? "正在核对接收家庭…"
+    : recipients === null ? "暂时无法核对接收家庭，请返回编辑后重试。"
+    : recipientLabel(recipients);
   const [videos, setVideos] = useState<TrailMedia[]>([]);
   const context = useRef<Taro.EditorContext | null>(null),
     alive = useRef(true),
+    preparing = useRef(false),
+    publishing = useRef(false),
     uploading = useRef(false),
     cancel = useRef(false),
     id = useRef(note?.id ?? "");
@@ -265,10 +285,12 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
     setPalette("");
   }
   async function prepare() {
-    if (locked || !context.current || !selected) return;
+    if (locked || preparing.current || uploading.current || !context.current || !selected) return;
+    preparing.current = true;
     setProblem("");
     setPalette("");
     try {
+      if (!id.current) id.current = await communityId();
       const delta = await readEditor(context.current);
       let parsed = deltaToBlocks(delta, known.current);
       if (parsed.unsupported) {
@@ -278,23 +300,46 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
       if (parsed.pending.length) {
         const files = await Promise.all([...new Set(parsed.pending)].map(pastedAttachment));
         if (!(await send(files, true))) return;
-        parsed = deltaToBlocks(delta, known.current);
+        if (!alive.current || !context.current) return;
+        // Native editing stays enabled during uploads. Resolve by original path, preserving
+        // text edits, deletions and moves made while the attachment was in flight.
+        parsed = deltaToBlocks(await readEditor(context.current), known.current);
+        if (parsed.unsupported || parsed.pending.length) {
+          setProblem("附件有变化，请检查图片后重新预览。");
+          return;
+        }
       }
       if (parsed.pending.length || !validTrailContent(parsed.blocks)) {
         setProblem("请先写下文字，或添加照片和视频。");
         return;
       }
-      if (!id.current) id.current = await communityId();
       if (!alive.current) return;
       setConsent(false);
+      setAudience(undefined);
       setPreview(parsed.blocks);
       void Taro.pageScrollTo({ scrollTop: 0, duration: 150 });
     } catch {
       setProblem("未能读取完整内容，请重新选择图片或重试。");
+    } finally {
+      preparing.current = false;
     }
   }
   async function publish() {
-    if (!preview || busy || !selected) return;
+    if (!preview || !checked || busy || !selected || !context.current || preparing.current || uploading.current || publishing.current) return;
+    publishing.current = true;
+    try {
+      const live = deltaToBlocks(await readEditor(context.current), known.current);
+      if (!alive.current || live.unsupported || live.pending.length || JSON.stringify(live.blocks) !== JSON.stringify(preview))
+        throw new Error("内容有变化");
+    } catch {
+      publishing.current = false;
+      if (alive.current) {
+        setPreview(null);
+        setConsent(false);
+        setProblem("内容有变化或未读取完整，请重新预览后发布。");
+      }
+      return;
+    }
     const pending = [...drafts.current];
     for (const b of preview) if ("id" in b) drafts.current.delete(b.id);
     const ok = await board.publish({
@@ -304,14 +349,15 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
       day,
       content: preview,
       confirmed: true,
+      ...(!note && typeof recipients === "number" ? { expectedRecipients: recipients } : {}),
       ...(consent ? { mediaAuthorized: true } : {}),
-    });
+    }).catch(() => false).finally(() => { publishing.current = false; });
     if (!ok && alive.current) {
       for (const file of pending) drafts.current.add(file);
       setPreview(null);
     }
     if (ok) {
-      void Taro.showToast({ title: note ? "已更新" : "已发布", icon: "success" });
+      void Taro.showToast({ title: note ? "已更新" : recipients === 0 ? "已发布，接收家庭为 0" : "已发布", icon: recipients === 0 ? "none" : "success" });
       void Taro.pageScrollTo({ scrollTop: 0, duration: 120 });
     }
   }
@@ -414,7 +460,7 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
           <Editor
             id="journal-editor"
             className="journal-editor"
-            placeholder="写下班级里值得记住的瞬间…"
+            placeholder={item === "作业" ? "请填写日期对应的作业内容" : "写下班级里值得记住的瞬间…"}
             showImgToolbar
             showImgResize={false}
             style={{ height: box ? box + "px" : "auto", minHeight: "210px" }}
@@ -512,7 +558,7 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
             </Button>
           </View>
         )}
-        <View className="journal-muted">仅本班获准的家长、任课老师和本校区机构管理员可见</View>
+        <View className="journal-muted">{classVisibility}</View>
         <View className="journal-stack">
           <Button disabled={locked || !!retry.length || !selected} onClick={() => void prepare()}>
             {note ? "更新" + item : "发布"}
@@ -539,9 +585,10 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
           <View>
             {selected?.name} · {trailDayLabel(day)}
           </View>
+          <View aria-live="polite" className={recipients === 0 || recipients === null ? "journal-problem" : "journal-muted"}>{audienceText}</View>
           <JournalContent content={preview} session={session} paths={local.current} />
           <View className="journal-muted">
-            请核对班级和内容。发布后，{selected?.name}已获准的家长、任课老师{item === "作业" ? "" : "和本校区机构管理员"}可见。
+            请核对班级和内容。{classVisibility}。
           </View>
           {preview.some((b) => "id" in b) && (
             <CheckboxGroup onChange={(e) => setConsent(e.detail.value.includes("granted"))}>
@@ -551,10 +598,10 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
             </CheckboxGroup>
           )}
           <Button
-            disabled={busy || (preview.some((b) => "id" in b) && !consent)}
+            disabled={busy || !checked || (preview.some((b) => "id" in b) && !consent)}
             onClick={() => void publish()}
           >
-            {note ? "确认更新" : "确认发布"}
+            {note ? "确认更新" : recipients === 0 ? "确认无家庭接收，仍发布" : "确认发布"}
           </Button>
           <Button disabled={busy} onClick={() => setPreview(null)}>
             继续编辑

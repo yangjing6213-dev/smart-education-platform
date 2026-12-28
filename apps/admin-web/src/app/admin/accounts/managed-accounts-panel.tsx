@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { parseManagedAccountEditDetail, parseManagedAccountEditReceipt, type ManagedAccountEditDetail } from "../../../../../../packages/contracts/src/managed-account-edit";
-import { directoryClassLabel, parseCampusCatalog,parseDirectoryPayload,type CampusCatalog,type DirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
+import { type GuardianReview, guardianReview, directoryClassLabel, parseCampusCatalog,parseDirectoryPayload,type CampusCatalog,type DirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
 import styles from "./managed-accounts.module.css";
 import { switchWebsiteCampus } from "../../../../../user-web/src/app/web/campus-selector";
 
@@ -59,6 +59,7 @@ function errorMessage(status: number, code?: string): string {
   if (code === "LAST_ADMIN_REQUIRED") return "机构至少需要保留一名可用管理员。";
   if (code === "ACCOUNT_SCOPE_CONFLICT") return "该账号关联多个机构或校区，不能在当前范围直接修改或停用。";
   if (code === "USERNAME_UNAVAILABLE") return "这个用户名已被使用，请换一个用户名。";
+  if (code === "GUARDIAN_REVIEW_REQUIRED") return "学生或监护人资料已变化，请刷新名单后重新核对。";
   if (status === 409) return "账号状态已变化，请刷新列表后重试。";
   return "账号服务暂时无法完成请求，请稍后重试。";
 }
@@ -97,7 +98,7 @@ export function ManagedAccountsPanel() {
   const [studentId,setStudentId]=useState("");
   const [relation,setRelation]=useState("");
   const [phone,setPhone]=useState("");
-  const [confirmed,setConfirmed]=useState(false);
+  const [review,setReview] = useState<GuardianReview>();
   const [rows, setRows] = useState<ManagedAccount[]>([]);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -112,6 +113,7 @@ export function ManagedAccountsPanel() {
   const [editCampusId, setEditCampusId] = useState("");
   const [editBusy, setEditBusy] = useState(false);
   const [editMessage, setEditMessage] = useState("");
+  const chosen = directory?.students.find(s => s.id === studentId && s.record_status === "ACTIVE");
   const editHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (editDetail) editHeading.current?.focus(); }, [editDetail]);
   const manageableMemberships = useMemo(
@@ -155,7 +157,7 @@ export function ManagedAccountsPanel() {
       const catalog=parseCampusCatalog(await request("identity/campuses","GET"));
       const roster=parseDirectoryPayload(await request("directory","GET"));
       if(!catalog||!roster||catalog.selected_id!==roster.campus.id)throw new Error("请先选择有权管理的校区。");
-      setCampuses(catalog);setDirectory(roster);setCampusId(catalog.selected_id);setStudentId("");setConfirmed(false);
+      setCampuses(catalog);setDirectory(roster);setCampusId(catalog.selected_id);setStudentId("");setReview(undefined);
       if (!manageable.some((member) => member.tenant_id === roster.campus.tenant_id)) throw new Error("没有管理当前校区的权限。");
       setTenantId(roster.campus.tenant_id);
       await loadRows(roster.campus.tenant_id);
@@ -174,7 +176,7 @@ export function ManagedAccountsPanel() {
     setBusy(true);
     setMessage("正在切换校区并重新读取账号名单…");
     setCreateError("");
-    setDirectory(undefined);setRows([]);setStudentId("");setRelation("");setPhone("");setConfirmed(false);setPassword("");
+    setDirectory(undefined);setRows([]);setStudentId("");setRelation("");setPhone("");setReview(undefined);setPassword("");
     try {
       await switchWebsiteCampus(true, id);
       window.location.reload();
@@ -197,6 +199,9 @@ export function ManagedAccountsPanel() {
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !tenantId || !campusId || !directory || campusId!==directory.campus.id) return;
+    if (role === "GUARDIAN" && (!review || !chosen || !phone.trim() || !relation.trim())) {
+      setCreateError("请先核对当前学生与监护人资料。"); return;
+    }
     setCreateError("");
     setBusy(true);
     let created = false;
@@ -206,18 +211,29 @@ export function ManagedAccountsPanel() {
         "POST",
         { username: username.trim(), display_name: displayName.trim(), role, password,campus_id:campusId,
           ...(role === "STAFF" && staffStartDate ? { staff_start_date: staffStartDate } : {}),
-          ...(role==="GUARDIAN"?{guardian:{student_id:studentId,relation:relation.trim(),phone:phone.trim(),confirmed}}:{}) },
+          ...(role==="GUARDIAN"?{guardian:{student_id:studentId,relation:relation.trim(),phone:phone.trim(),confirmed:true,review}}:{}) },
       );
       if (!isManagedAccount(value)) throw new Error("创建结果暂时无法确认，请刷新列表核对。");
       created = true;
       setUsername("");
       setDisplayName("");
       setStaffStartDate("");
-      setPassword("");setStudentId("");setRelation("");setPhone("");setConfirmed(false);
+      setPassword("");setStudentId("");setRelation("");setPhone("");setReview(undefined);
+      if (role === "GUARDIAN") {
+        const roster = parseDirectoryPayload(await request("directory", "GET"));
+        const child = roster?.students.find(student => student.id === studentId);
+        if (!roster || roster.campus.tenant_id !== tenantId || roster.campus.id !== campusId
+          || !child?.bound_guardians.some(guardian => guardian.actor_id === value.actor_id)) {
+          throw new Error("关联结果待核对");
+        }
+        setDirectory(roster);
+      }
       await loadRows(tenantId);
       setMessage("账号已创建。初始密码不会显示在列表中。");
     } catch (error) {
-      setCreateError(created ? "账号已创建，请刷新列表查看。" : error instanceof Error ? error.message : "账号创建未能完成。");
+      setCreateError(created
+        ? (role === "GUARDIAN" ? "家长账号已创建，名单未更新。请刷新列表核对绑定学生，请勿重复创建。" : "账号已创建，请刷新列表查看。")
+        : error instanceof Error ? error.message : "账号创建未能完成。");
     } finally {
       setBusy(false);
     }
@@ -354,11 +370,11 @@ export function ManagedAccountsPanel() {
                 {campuses?.campuses.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <label htmlFor="managed-account-username">登录用户名</label>
-              <input id="managed-account-username" autoComplete="off" pattern="\s*\S.{4,}\S\s*" title="用户名至少 6 个字符" value={username} onChange={(event) => setUsername(event.currentTarget.value)} required />
+              <input id="managed-account-username" autoComplete="off" pattern="\s*\S.{4,}\S\s*" title="用户名至少 6 个字符" value={username} onChange={(event) => { setReview(undefined); setUsername(event.currentTarget.value); }} required />
               <label htmlFor="managed-account-display-name">显示姓名</label>
-              <input id="managed-account-display-name" autoComplete="name" maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.currentTarget.value)} required />
+              <input id="managed-account-display-name" autoComplete="name" maxLength={80} value={displayName} onChange={(event) => { setReview(undefined); setDisplayName(event.currentTarget.value); }} required />
               <label htmlFor="managed-account-role">角色</label>
-              <select id="managed-account-role" value={role} onChange={(event) => setRole(event.currentTarget.value as ManagedRole)}>
+              <select id="managed-account-role" value={role} onChange={(event) => { setReview(undefined); setRole(event.currentTarget.value as ManagedRole); }}>
                 <option value="GUARDIAN">家长</option>
                 <option value="STAFF">老师</option>
                 <option value="INSTITUTION_ADMIN">机构管理员</option>
@@ -370,11 +386,12 @@ export function ManagedAccountsPanel() {
               </>}
               {role==="GUARDIAN"?<>
                 <label htmlFor="managed-account-student">绑定学生</label>
-                <select id="managed-account-student" value={studentId} onChange={e=>setStudentId(e.currentTarget.value)} required><option value="">请选择同校区学生</option>
-                  {directory?.students.filter(s=>s.record_status==="ACTIVE").map(s=><option key={s.id} value={s.id}>{s.name} · {s.class_ref}</option>)}</select>
-                <label htmlFor="managed-account-relation">与学生的关系（可自定义）</label><input id="managed-account-relation" value={relation} onChange={e=>setRelation(e.currentTarget.value)} maxLength={40} required />
-                <label htmlFor="managed-account-phone">家长联系电话</label><input id="managed-account-phone" type="tel" value={phone} onChange={e=>setPhone(e.currentTarget.value)} maxLength={30} required />
-                <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.currentTarget.checked)} required />我已核对学生与监护人关系，并已取得所需授权。</label>
+                <select id="managed-account-student" value={studentId} onChange={e=> { setReview(undefined); setStudentId(e.currentTarget.value); }} required><option value="">请选择同校区学生</option>
+                  {directory?.students.filter(s=>s.record_status==="ACTIVE").map(s=><option key={s.id} value={s.id}>{s.name} · {directoryClassLabel(directory, s.class_ref)} · {s.id.slice(-6)}</option>)}</select>
+                <label htmlFor="managed-account-relation">与学生的关系（可自定义）</label><input id="managed-account-relation" value={relation} onChange={e=> { setReview(undefined); setRelation(e.currentTarget.value); }} maxLength={40} required />
+                <label htmlFor="managed-account-phone">家长联系电话</label><input id="managed-account-phone" type="tel" value={phone} onChange={e=> { setReview(undefined); setPhone(e.currentTarget.value); }} maxLength={30} required />
+                {directory && chosen && <p aria-live="polite">请核对：{directory.campus.name} · {chosen.name} · {directoryClassLabel(directory, chosen.class_ref)} · {chosen.id.slice(-6)}，监护人 {displayName || "未填写"}（{relation || "未填写"}），电话 {phone || "未填写"}</p>}
+                <label><input type="checkbox" disabled={!chosen || !username.trim() || !displayName.trim() || !phone.trim() || !relation.trim()} checked={!!review} onChange={e=>setReview(e.currentTarget.checked && chosen ? guardianReview(chosen, campusId, username, displayName, phone, relation) : undefined)} required />我已核对学生与监护人关系，并已取得所需授权。</label>
               </>:null}
               <label htmlFor="managed-account-password">初始密码</label>
               <input id="managed-account-password" type="password" autoComplete="new-password" pattern="(?=.*[A-Za-z])(?=.*[0-9]).+" title="密码须包含英文字母和数字" value={password} onChange={(event) => setPassword(event.currentTarget.value)} required />
@@ -382,7 +399,7 @@ export function ManagedAccountsPanel() {
               <div className={styles.createActions}>
                 <button data-action-kind="create" className={styles.primary} type="submit"
                   aria-describedby={createError ? "managed-account-create-error" : undefined}
-                  disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!confirmed))}>创建账号</button>
+                  disabled={busy || !tenantId || !campusId || (role==="GUARDIAN"&&(!studentId||!review))}>创建账号</button>
                 {createError && <span className={styles.createError} id="managed-account-create-error" role="alert">{createError}</span>}
               </div>
             </form>

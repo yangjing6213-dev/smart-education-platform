@@ -25,13 +25,20 @@ export function NoticeAuthorPanel() {
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const attempt = useRef<{ classRef: string; id: string } | undefined>(undefined);
+  const [highlight, setHighlight] = useState("");
+  const [another, setAnother] = useState(false);
+  const existing = list?.notices.find(row => row.classRef === selected && row.status === "DRAFT");
   const ongoing = useRef<AbortController | null>(null);
 
   async function update(action: "read" | "create" | AuthoredNotice) {
     if (ongoing.current) return;
     const create = action === "create";
     const submit = typeof action === "object";
-    if (create && !list?.classRefs.includes(selected)) return;
+    if (create) {
+      if (!list?.classRefs.includes(selected) || (existing && !another)) return;
+      if (attempt.current?.classRef !== selected) attempt.current = { classRef: selected, id: crypto.randomUUID() };
+    }
     if (
       submit &&
       !window.confirm("确认将“" + action.classRef + "”的班级活动通知送交校区负责人审核？")
@@ -64,7 +71,7 @@ export function NoticeAuthorPanel() {
             submit ? endpoint + "/" + action.id + "/submit" : endpoint,
             submit
               ? { version: action.version }
-              : { templateCode: classActivity.templateCode, classRef: selected },
+              : { templateCode: classActivity.templateCode, classRef: selected, draftId: attempt.current?.id },
           ),
         );
         if (
@@ -74,9 +81,14 @@ export function NoticeAuthorPanel() {
               result.version !== action.version + 1 ||
               result.status !== "SUBMITTED" ||
               result.classRef !== action.classRef
-            : result.classRef !== selected || result.status !== "DRAFT" || result.version !== 1)
+            : result.id !== attempt.current?.id || result.classRef !== selected || result.status !== "DRAFT" || result.version !== 1)
         )
           throw Error();
+        if (create) {
+          setHighlight(result.id);
+          attempt.current = undefined;
+          setAnother(false);
+        } else setHighlight("");
         saved = submit
           ? "已送审，等待校区负责人审核发布。"
           : "草稿已保存，请核对班级和内容后送审。";
@@ -85,6 +97,11 @@ export function NoticeAuthorPanel() {
       if (!next) throw Error();
       if (controller.signal.aborted) return;
       setList(next);
+      if (attempt.current && next.notices.some(row => row.id === attempt.current?.id)) {
+        setHighlight(attempt.current.id);
+        setAnother(false);
+        attempt.current = undefined;
+      }
       setSelected((value) => (next.classRefs.includes(value) ? value : ""));
       setMessage(
         saved ||
@@ -162,7 +179,7 @@ export function NoticeAuthorPanel() {
                 value={selected}
                 disabled={busy}
                 required
-                onChange={(e) => setSelected(e.currentTarget.value)}
+                onChange={(e) => { setAnother(false); setSelected(e.currentTarget.value); }}
               >
                 <option value="">请选择负责班级</option>
                 {list.classRefs.map((name) => (
@@ -172,14 +189,20 @@ export function NoticeAuthorPanel() {
                 ))}
               </select>
             </label>
-            <button className={buttons.primaryButton} disabled={busy || !selected} type="submit">
-              保存草稿
-            </button>
+            {existing && !another ? (
+              <button key="another" className={buttons.secondaryButton} disabled={busy} type="button"
+                onClick={(event) => { event.preventDefault(); attempt.current = undefined; setAnother(true); }}>另建一份</button>
+            ) : (
+              <button key="save" className={buttons.primaryButton} disabled={busy || !selected} type="submit">
+                保存草稿
+              </button>
+            )}
+            {existing && !another && <span>该班已有草稿，可在下方核对送审。</span>}
           </div>
         </form>
       )}
       {list?.notices.map((row) => (
-        <article className={styles.recordCard} key={row.id}>
+        <article className={styles.recordCard} key={row.id} data-notice-id={row.id}>
           <h4>
             {row.classRef} · {classActivity.title} · {authorStatuses[row.status]}
           </h4>
@@ -188,6 +211,7 @@ export function NoticeAuthorPanel() {
             <time dateTime={row.updatedAt}>{format.format(new Date(row.updatedAt))}</time>
           </p>
           <p>{classActivity.body}</p>
+          {highlight === row.id && <strong>本次保存的草稿</strong>}
           {["DRAFT", "RETURNED"].includes(row.status) && (
             <button
               className={buttons.primaryButton}

@@ -165,3 +165,33 @@ test("daily client rejects malformed projections and insecure remote origins", a
 
   assert.ok(STAFF_DAILY_OPTIONS.arrival.some(([code]) => code === values.arrival));
 });
+
+test("B05 submits only the verified next version and never sends stale data on conflicts", async () => {
+  const changed = { ...values, arrival: "LATE", reportNote: "模拟说明" };
+  for (const result of ["ok", "other-id", "stale", "lost-note", "conflict", "network"]) {
+    const calls: string[] = [];
+    const client = new InviteStaffDailyClient({
+      baseUrl: "https://school.example",
+      fetcher: async (path, init) => {
+        calls.push(init?.method ?? "GET");
+        if (init?.method === "GET") return ok({ records: [record], canCreate: true });
+        if (init?.method === "PATCH") {
+          assert.deepEqual(JSON.parse(String(init.body)), { version: 1, values: changed });
+          if (result === "conflict") return ok({}, 409);
+          if (result === "network") throw new Error("disconnected");
+          return ok({ ...record, version: result === "stale" ? 1 : 2, values: result === "lost-note" ? values : changed,
+            id: result === "other-id" ? "22222222-2222-4222-8222-222222222222" : record.id });
+        }
+        assert.equal(String(path).endsWith("/" + record.id + "/submit"), true);
+        assert.deepEqual(JSON.parse(String(init?.body)), { version: 2 });
+        return ok({ ...record, version: 3, status: "SUBMITTED", values: changed, actions: [] });
+      },
+    });
+    await client.restore();
+    await Promise.all([client.edit(record.id, 1, changed, true), client.edit(record.id, 1, changed, true)]);
+    assert.deepEqual(calls, result === "ok" ? ["GET", "PATCH", "POST"] : ["GET", "PATCH"]);
+    assert.equal(client.snapshot.status, result === "ok" ? "READY" : "ERROR");
+    if (result === "ok") assert.equal(client.snapshot.records[0]?.version, 3);
+    if (result === "conflict") assert.match(client.snapshot.message, /联系管理员核对负责班级/u);
+  }
+});

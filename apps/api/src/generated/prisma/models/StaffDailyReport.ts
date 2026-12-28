@@ -81,6 +81,7 @@ export type StaffDailyReportCountAggregateOutputType = {
   campusId: number
   id: number
   classRef: number
+  coveredClassRefs: number
   date: number
   arrival: number
   homework: number
@@ -154,6 +155,7 @@ export type StaffDailyReportCountAggregateInputType = {
   campusId?: true
   id?: true
   classRef?: true
+  coveredClassRefs?: true
   date?: true
   arrival?: true
   homework?: true
@@ -262,6 +264,7 @@ export type StaffDailyReportGroupByOutputType = {
   campusId: string
   id: string
   classRef: string
+  coveredClassRefs: string[]
   date: Date
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -306,6 +309,7 @@ export type StaffDailyReportWhereInput = {
   campusId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   id?: Prisma.UuidFilter<"StaffDailyReport"> | string
   classRef?: Prisma.StringFilter<"StaffDailyReport"> | string
+  coveredClassRefs?: Prisma.StringNullableListFilter<"StaffDailyReport">
   date?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyHomeworkCode
@@ -337,6 +341,7 @@ export type StaffDailyReportOrderByWithRelationInput = {
   campusId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
+  coveredClassRefs?: Prisma.SortOrder
   date?: Prisma.SortOrder
   arrival?: Prisma.SortOrder
   homework?: Prisma.SortOrder
@@ -372,6 +377,7 @@ export type StaffDailyReportWhereUniqueInput = Prisma.AtLeast<{
   campusId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   id?: Prisma.UuidFilter<"StaffDailyReport"> | string
   classRef?: Prisma.StringFilter<"StaffDailyReport"> | string
+  coveredClassRefs?: Prisma.StringNullableListFilter<"StaffDailyReport">
   date?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyHomeworkCode
@@ -403,6 +409,7 @@ export type StaffDailyReportOrderByWithAggregationInput = {
   campusId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
+  coveredClassRefs?: Prisma.SortOrder
   date?: Prisma.SortOrder
   arrival?: Prisma.SortOrder
   homework?: Prisma.SortOrder
@@ -432,6 +439,7 @@ export type StaffDailyReportScalarWhereWithAggregatesInput = {
   campusId?: Prisma.UuidWithAggregatesFilter<"StaffDailyReport"> | string
   id?: Prisma.UuidWithAggregatesFilter<"StaffDailyReport"> | string
   classRef?: Prisma.StringWithAggregatesFilter<"StaffDailyReport"> | string
+  coveredClassRefs?: Prisma.StringNullableListFilter<"StaffDailyReport">
   date?: Prisma.DateTimeWithAggregatesFilter<"StaffDailyReport"> | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeWithAggregatesFilter<"StaffDailyReport"> | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeWithAggregatesFilter<"StaffDailyReport"> | $Enums.StaffDailyHomeworkCode
@@ -451,6 +459,7 @@ export type StaffDailyReportScalarWhereWithAggregatesInput = {
 export type StaffDailyReportCreateInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -479,6 +488,7 @@ export type StaffDailyReportUncheckedCreateInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -504,6 +514,7 @@ export type StaffDailyReportUncheckedCreateInput = {
 export type StaffDailyReportUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -532,6 +543,7 @@ export type StaffDailyReportUncheckedUpdateInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -559,6 +571,7 @@ export type StaffDailyReportCreateManyInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -578,6 +591,7 @@ export type StaffDailyReportCreateManyInput = {
 export type StaffDailyReportUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -596,6 +610,7 @@ export type StaffDailyReportUncheckedUpdateManyInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -633,6 +648,7 @@ export type StaffDailyReportCountOrderByAggregateInput = {
   campusId?: Prisma.SortOrder
   id?: Prisma.SortOrder
   classRef?: Prisma.SortOrder
+  coveredClassRefs?: Prisma.SortOrder
   date?: Prisma.SortOrder
   arrival?: Prisma.SortOrder
   homework?: Prisma.SortOrder
@@ -872,6 +888,15 @@ export type StaffDailyReportUncheckedUpdateManyWithoutUpdatedByNestedInput = {
   deleteMany?: Prisma.StaffDailyReportScalarWhereInput | Prisma.StaffDailyReportScalarWhereInput[]
 }
 
+export type StaffDailyReportCreatecoveredClassRefsInput = {
+  set: string[]
+}
+
+export type StaffDailyReportUpdatecoveredClassRefsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
 export type EnumStaffDailyArrivalCodeFieldUpdateOperationsInput = {
   set?: $Enums.StaffDailyArrivalCode
 }
@@ -983,6 +1008,7 @@ export type StaffDailyReportUpdateOneRequiredWithoutPickupExceptionSourcesNested
 export type StaffDailyReportCreateWithoutCampusInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1008,6 +1034,7 @@ export type StaffDailyReportCreateWithoutCampusInput = {
 export type StaffDailyReportUncheckedCreateWithoutCampusInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1064,6 +1091,7 @@ export type StaffDailyReportScalarWhereInput = {
   campusId?: Prisma.UuidFilter<"StaffDailyReport"> | string
   id?: Prisma.UuidFilter<"StaffDailyReport"> | string
   classRef?: Prisma.StringFilter<"StaffDailyReport"> | string
+  coveredClassRefs?: Prisma.StringNullableListFilter<"StaffDailyReport">
   date?: Prisma.DateTimeFilter<"StaffDailyReport"> | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFilter<"StaffDailyReport"> | $Enums.StaffDailyHomeworkCode
@@ -1083,6 +1111,7 @@ export type StaffDailyReportScalarWhereInput = {
 export type StaffDailyReportCreateWithoutCreatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1108,6 +1137,7 @@ export type StaffDailyReportCreateWithoutCreatedByInput = {
 export type StaffDailyReportUncheckedCreateWithoutCreatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1142,6 +1172,7 @@ export type StaffDailyReportCreateManyCreatedByInputEnvelope = {
 export type StaffDailyReportCreateWithoutReviewedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1167,6 +1198,7 @@ export type StaffDailyReportCreateWithoutReviewedByInput = {
 export type StaffDailyReportUncheckedCreateWithoutReviewedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1201,6 +1233,7 @@ export type StaffDailyReportCreateManyReviewedByInputEnvelope = {
 export type StaffDailyReportCreateWithoutUpdatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1226,6 +1259,7 @@ export type StaffDailyReportCreateWithoutUpdatedByInput = {
 export type StaffDailyReportUncheckedCreateWithoutUpdatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1308,6 +1342,7 @@ export type StaffDailyReportUpdateManyWithWhereWithoutUpdatedByInput = {
 export type StaffDailyReportCreateWithoutAuditEventsInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1335,6 +1370,7 @@ export type StaffDailyReportUncheckedCreateWithoutAuditEventsInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1375,6 +1411,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutAuditEventsInput = {
 export type StaffDailyReportUpdateWithoutAuditEventsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1402,6 +1439,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAuditEventsInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1426,6 +1464,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAuditEventsInput = {
 export type StaffDailyReportCreateWithoutWorkTaskSourcesInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1453,6 +1492,7 @@ export type StaffDailyReportUncheckedCreateWithoutWorkTaskSourcesInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1493,6 +1533,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutWorkTaskSourcesInput = {
 export type StaffDailyReportUpdateWithoutWorkTaskSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1520,6 +1561,7 @@ export type StaffDailyReportUncheckedUpdateWithoutWorkTaskSourcesInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1544,6 +1586,7 @@ export type StaffDailyReportUncheckedUpdateWithoutWorkTaskSourcesInput = {
 export type StaffDailyReportCreateWithoutAttendanceSourcesInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1571,6 +1614,7 @@ export type StaffDailyReportUncheckedCreateWithoutAttendanceSourcesInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1611,6 +1655,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutAttendanceSourcesInput = 
 export type StaffDailyReportUpdateWithoutAttendanceSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1638,6 +1683,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAttendanceSourcesInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1662,6 +1708,7 @@ export type StaffDailyReportUncheckedUpdateWithoutAttendanceSourcesInput = {
 export type StaffDailyReportCreateWithoutCareRecordSourcesInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1689,6 +1736,7 @@ export type StaffDailyReportUncheckedCreateWithoutCareRecordSourcesInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1729,6 +1777,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutCareRecordSourcesInput = 
 export type StaffDailyReportUpdateWithoutCareRecordSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1756,6 +1805,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCareRecordSourcesInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1780,6 +1830,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCareRecordSourcesInput = {
 export type StaffDailyReportCreateWithoutPickupRecordSourcesInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1807,6 +1858,7 @@ export type StaffDailyReportUncheckedCreateWithoutPickupRecordSourcesInput = {
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1847,6 +1899,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutPickupRecordSourcesInput 
 export type StaffDailyReportUpdateWithoutPickupRecordSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1874,6 +1927,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupRecordSourcesInput = {
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1898,6 +1952,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupRecordSourcesInput = {
 export type StaffDailyReportCreateWithoutPickupExceptionSourcesInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1925,6 +1980,7 @@ export type StaffDailyReportUncheckedCreateWithoutPickupExceptionSourcesInput = 
   campusId: string
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -1965,6 +2021,7 @@ export type StaffDailyReportUpdateToOneWithWhereWithoutPickupExceptionSourcesInp
 export type StaffDailyReportUpdateWithoutPickupExceptionSourcesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -1992,6 +2049,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupExceptionSourcesInput = 
   campusId?: Prisma.StringFieldUpdateOperationsInput | string
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2016,6 +2074,7 @@ export type StaffDailyReportUncheckedUpdateWithoutPickupExceptionSourcesInput = 
 export type StaffDailyReportCreateManyCampusInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -2035,6 +2094,7 @@ export type StaffDailyReportCreateManyCampusInput = {
 export type StaffDailyReportUpdateWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2060,6 +2120,7 @@ export type StaffDailyReportUpdateWithoutCampusInput = {
 export type StaffDailyReportUncheckedUpdateWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2085,6 +2146,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCampusInput = {
 export type StaffDailyReportUncheckedUpdateManyWithoutCampusInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2104,6 +2166,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutCampusInput = {
 export type StaffDailyReportCreateManyCreatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -2122,6 +2185,7 @@ export type StaffDailyReportCreateManyCreatedByInput = {
 export type StaffDailyReportCreateManyReviewedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -2140,6 +2204,7 @@ export type StaffDailyReportCreateManyReviewedByInput = {
 export type StaffDailyReportCreateManyUpdatedByInput = {
   id?: string
   classRef: string
+  coveredClassRefs?: Prisma.StaffDailyReportCreatecoveredClassRefsInput | string[]
   date: Date | string
   arrival: $Enums.StaffDailyArrivalCode
   homework: $Enums.StaffDailyHomeworkCode
@@ -2158,6 +2223,7 @@ export type StaffDailyReportCreateManyUpdatedByInput = {
 export type StaffDailyReportUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2183,6 +2249,7 @@ export type StaffDailyReportUpdateWithoutCreatedByInput = {
 export type StaffDailyReportUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2207,6 +2274,7 @@ export type StaffDailyReportUncheckedUpdateWithoutCreatedByInput = {
 export type StaffDailyReportUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2225,6 +2293,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutCreatedByInput = {
 export type StaffDailyReportUpdateWithoutReviewedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2250,6 +2319,7 @@ export type StaffDailyReportUpdateWithoutReviewedByInput = {
 export type StaffDailyReportUncheckedUpdateWithoutReviewedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2274,6 +2344,7 @@ export type StaffDailyReportUncheckedUpdateWithoutReviewedByInput = {
 export type StaffDailyReportUncheckedUpdateManyWithoutReviewedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2292,6 +2363,7 @@ export type StaffDailyReportUncheckedUpdateManyWithoutReviewedByInput = {
 export type StaffDailyReportUpdateWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2317,6 +2389,7 @@ export type StaffDailyReportUpdateWithoutUpdatedByInput = {
 export type StaffDailyReportUncheckedUpdateWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2341,6 +2414,7 @@ export type StaffDailyReportUncheckedUpdateWithoutUpdatedByInput = {
 export type StaffDailyReportUncheckedUpdateManyWithoutUpdatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   classRef?: Prisma.StringFieldUpdateOperationsInput | string
+  coveredClassRefs?: Prisma.StaffDailyReportUpdatecoveredClassRefsInput | string[]
   date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   arrival?: Prisma.EnumStaffDailyArrivalCodeFieldUpdateOperationsInput | $Enums.StaffDailyArrivalCode
   homework?: Prisma.EnumStaffDailyHomeworkCodeFieldUpdateOperationsInput | $Enums.StaffDailyHomeworkCode
@@ -2437,6 +2511,7 @@ export type StaffDailyReportSelect<ExtArgs extends runtime.Types.Extensions.Inte
   campusId?: boolean
   id?: boolean
   classRef?: boolean
+  coveredClassRefs?: boolean
   date?: boolean
   arrival?: boolean
   homework?: boolean
@@ -2469,6 +2544,7 @@ export type StaffDailyReportSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   campusId?: boolean
   id?: boolean
   classRef?: boolean
+  coveredClassRefs?: boolean
   date?: boolean
   arrival?: boolean
   homework?: boolean
@@ -2494,6 +2570,7 @@ export type StaffDailyReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   campusId?: boolean
   id?: boolean
   classRef?: boolean
+  coveredClassRefs?: boolean
   date?: boolean
   arrival?: boolean
   homework?: boolean
@@ -2519,6 +2596,7 @@ export type StaffDailyReportSelectScalar = {
   campusId?: boolean
   id?: boolean
   classRef?: boolean
+  coveredClassRefs?: boolean
   date?: boolean
   arrival?: boolean
   homework?: boolean
@@ -2535,7 +2613,7 @@ export type StaffDailyReportSelectScalar = {
   discardedAt?: boolean
 }
 
-export type StaffDailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "date" | "arrival" | "homework" | "activity" | "classroom" | "followUp" | "status" | "version" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt" | "reportNote" | "discardedAt", ExtArgs["result"]["staffDailyReport"]>
+export type StaffDailyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"tenantId" | "campusId" | "id" | "classRef" | "coveredClassRefs" | "date" | "arrival" | "homework" | "activity" | "classroom" | "followUp" | "status" | "version" | "createdByMembershipId" | "reviewedByMembershipId" | "updatedByMembershipId" | "updatedAt" | "reportNote" | "discardedAt", ExtArgs["result"]["staffDailyReport"]>
 export type StaffDailyReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   campus?: boolean | Prisma.CampusDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.MembershipCampusDefaultArgs<ExtArgs>
@@ -2581,6 +2659,7 @@ export type $StaffDailyReportPayload<ExtArgs extends runtime.Types.Extensions.In
     campusId: string
     id: string
     classRef: string
+    coveredClassRefs: string[]
     date: Date
     arrival: $Enums.StaffDailyArrivalCode
     homework: $Enums.StaffDailyHomeworkCode
@@ -3032,6 +3111,7 @@ export interface StaffDailyReportFieldRefs {
   readonly campusId: Prisma.FieldRef<"StaffDailyReport", 'String'>
   readonly id: Prisma.FieldRef<"StaffDailyReport", 'String'>
   readonly classRef: Prisma.FieldRef<"StaffDailyReport", 'String'>
+  readonly coveredClassRefs: Prisma.FieldRef<"StaffDailyReport", 'String[]'>
   readonly date: Prisma.FieldRef<"StaffDailyReport", 'DateTime'>
   readonly arrival: Prisma.FieldRef<"StaffDailyReport", 'StaffDailyArrivalCode'>
   readonly homework: Prisma.FieldRef<"StaffDailyReport", 'StaffDailyHomeworkCode'>

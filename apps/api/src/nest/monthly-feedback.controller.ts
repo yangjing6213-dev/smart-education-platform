@@ -2,7 +2,7 @@ import { resolveAuthContext } from "@student-care/auth";
 import { resolveScope } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { parseMonthlyReportFields, parseWorkbenchDraftDiscard } from "@student-care/contracts";
+import { parseMonthlyReportFields, parseWorkbenchDraftDiscard, validMonthlyTarget } from "@student-care/contracts";
 import type {
   MonthlyFeedbackCapability,
   MonthlyFeedbackContext,
@@ -156,7 +156,8 @@ export class MonthlyFeedbackController {
     if (!access.ok) return error(response, access.status, requestId);
     if (
       Object.keys(request.query).length ||
-      !exact(body, ["month", "supplements"]) ||
+      !(exact(body, ["month", "supplements"]) ||
+        (exact(body, ["month", "supplements", "classRef", "scope"]) && validMonthlyTarget(body))) ||
       typeof body.month !== "string" ||
       !/^(19\d{2}|20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/u.test(body.month) ||
       !validSupplements(body.supplements)

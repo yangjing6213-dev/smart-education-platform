@@ -8,7 +8,7 @@ import { hasRoleAccess } from "../auth/role-gate";
 import { selectedCampus } from "../campus/current-campus";
 
 type Role = "parent" | "staff" | "admin";
-type Message = { id: string; kind: string; title: string; at: string };
+type Message = { id: string; kind: string; target?: string; title: string; at: string };
 type Scope = {
   snapshot: InviteSessionSnapshot;
   role: Role;
@@ -25,6 +25,7 @@ function isMessage(value: unknown): value is Message {
     typeof row.id === "string" &&
     row.id.length > 0 &&
     typeof row.kind === "string" &&
+    (row.target === undefined || (row.kind === "homework" && directoryUuid(row.target))) &&
     typeof row.title === "string" &&
     !!row.title.trim() &&
     typeof row.at === "string" &&
@@ -37,14 +38,16 @@ const destinations: Record<Role, Record<string, string>> = {
     monthly: "/pages/parent/child-monthly/index",
     leave: "/pages/parent/leave/index",
     care: "/pages/parent/care-record/index",
+    health: "/pages/parent/health-notices/index",
   },
   staff: {
     attendance: "/pages/staff/attendance/index",
+    teacherLeave: "/pages/staff/attendance/index?leave=1",
     supply: "/pages/staff/supplies/index",
     leave: "/pages/staff/leave/index",
     homework: "/trail/homework",
   },
-  admin: { supply: "/pages/admin/supplies/index" },
+  admin: { homework: "/trail/homework", supply: "/pages/admin/supplies/index" },
 };
 export function OperationInbox({ role, compact = false }: { role: Role; compact?: boolean }) {
   const session = useOrganizationPageSession();
@@ -200,7 +203,10 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
               size="mini"
               onClick={() => {
                 if (visible.current && current(batch?.owner))
-                  void Taro.navigateTo({ url: destinations[role][row.kind]! });
+                  void Taro.navigateTo({
+                      url: destinations[role][row.kind]! +
+                        (row.kind === "homework" && row.target ? "?id=" + row.target : ""),
+                    });
               }}
             >
               查看相关记录
@@ -230,6 +236,7 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
           下一页
         </Button>
       )}
+      {(role !== "parent" || error) && (
       <Button
         className="mini-refresh-button"
         size="mini"
@@ -239,8 +246,9 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
           void load();
         }}
       >
-        刷新消息
+        {role === "parent" ? "重试" : "刷新消息"}
       </Button>
+      )}
     </View>
   );
 }

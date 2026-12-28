@@ -282,11 +282,16 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
   );
   await evaluate(
     page,
-    "document.activeElement instanceof HTMLElement && document.activeElement.blur(); window.scrollTo(0,0)",
+    "document.activeElement instanceof HTMLElement && document.activeElement.blur(); window.scrollTo({top:0,behavior:'instant'})",
   );
   await capture(page, join(evidenceRoot, "staff-pickup-preview-desktop.png"), true);
 
-  await evaluate(page, "document.querySelector('[data-pickup-check=student]').focus()");
+  // Finish the scroll before mixing keyboard and pointer checks. Smooth scrolling can move the next checkbox after its coordinates have been measured.
+  await evaluate(page, `(() => {
+    const student = document.querySelector('[data-pickup-check=student]');
+    student.scrollIntoView({ block: 'center', behavior: 'instant' });
+    student.focus({ preventScroll: true });
+  })()`);
   for (const type of ["keyDown", "keyUp"])
     await page.send("Input.dispatchKeyEvent", {
       type,
@@ -303,8 +308,10 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
     true,
   );
 
-  for (const selector of ['[data-pickup-check="recipient"]', '[data-pickup-check="authorization"]'])
+  for (const selector of ['[data-pickup-check="recipient"]', '[data-pickup-check="authorization"]']) {
     await clickParentControl(page, selector);
+    assert.equal(await evaluate(page, `document.querySelector(${JSON.stringify(selector)}).checked`), true, selector);
+  }
   const checkState = await evaluate(
     page,
     "JSON.stringify({student:document.querySelector('[data-pickup-check=student]').checked,recipient:document.querySelector('[data-pickup-check=recipient]').checked,authorization:document.querySelector('[data-pickup-check=authorization]').checked,disabled:document.querySelector('[data-staff-pickup-confirm]').disabled})",
@@ -395,9 +402,27 @@ test("staff pickup verification previews, checks, consumes once, and clears the 
       true,
       `页面在 ${width}px 视口不得横向溢出。`,
     );
+      if (width <= 390) {
+        assert.equal(
+          await evaluate(page, `(() => {
+            const link = document.querySelector('[data-staff-page] .website-breadcrumb a[href="/web/staff/workbench"]');
+            if (!link) return false;
+            const old = link.style.fontSize;
+            try {
+              link.style.fontSize = '200%';
+              return link.clientHeight > 0 && link.scrollHeight <= link.clientHeight + 1
+                && link.getBoundingClientRect().right <= innerWidth;
+            } finally {
+              link.style.fontSize = old;
+            }
+          })()`),
+          true,
+          "放大到双倍字号后，返回老师工作台的链接仍应完整可见。",
+        );
+      }
     await evaluate(
       page,
-      "document.activeElement instanceof HTMLElement && document.activeElement.blur(); window.scrollTo(0,0)",
+      "document.activeElement instanceof HTMLElement && document.activeElement.blur(); window.scrollTo({top:0,behavior:'instant'})",
     );
     await capture(page, join(evidenceRoot, `staff-pickup-done-${width}.png`), true);
   }

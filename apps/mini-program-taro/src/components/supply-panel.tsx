@@ -8,7 +8,7 @@ import { hasRoleAccess } from "../auth/role-gate";
 import { loadSupplies, saveSupply, actSupply } from "../supplies/supply-workflow";
 import { resolveWebsiteIdentity } from "../../../../packages/contracts/src/website-role";
 import {
-  validSupplyOption,
+  validSupplyOption, sameSupplyDraft, supplyCostLabel,
   SUPPLY_ACTION_LABELS,
   SHARED_SUPPLY_LABEL,
   SUPPLY_CATALOG_LABELS,
@@ -151,10 +151,10 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     };
   }, []);
   useDidShow(() => {
-    if (shown.current) void refresh();
+    if (shown.current && (!editing || !current())) void refresh();
     shown.current = true;
   });
-  async function save() {
+  async function save(send = false) {
     if (
       inFlight.current ||
       !current() ||
@@ -175,36 +175,49 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
       quantity: Number(quantity),
       ...(amount.trim() ? { purchaseAmountCents: purchaseCents(amount) } : editing?.purchaseAmountCents != null ? { purchaseAmountCents: null } : {}),
     });
-    if (!draft) return;
+    if (!draft || !validAmount) return;
     inFlight.current = true;
     setBusy(true);
     try {
       const answer = await Taro.showModal({
-        title: editing ? "保存申请修改" : "保存物资草稿",
+        title: send ? "保存并送审" : editing ? "保存申请修改" : "保存物资草稿",
         content:
           className(draft.classRef, draft.campusShared) +
           " · " +
           supplyItemLabel(draft) +
           " · " +
           draft.quantity +
-          "份" + (draft.purchaseAmountCents == null ? "" : " · 采购金额 " + (draft.purchaseAmountCents / 100).toFixed(2) + " 元") + "。保存草稿后需要另行提交审核。",
-        confirmText: "确认保存",
+          "份 · 采购金额：" + supplyCostLabel(draft.purchaseAmountCents) + " · " +
+          (draft.customPurpose || SUPPLY_PURPOSE_LABELS[draft.purpose]) +
+          (send ? "。本次将直接提交审核。" : "。保存草稿后需要另行提交审核。"),
+        confirmText: send ? "确认送审" : "确认保存",
       });
       if (!answer.confirm || !current()) return;
-      await saveSupply(
+      const saved = await saveSupply(
         (path, body) => inviteSession.postAuthenticated(path, body),
         draft,
         editing ? { id: editing.id, version: editing.version } : undefined,
       );
       if (!current()) return;
+      if (send) {
+        setEditing(saved);
+        setData(previous => previous && { ...previous, records: previous.records.map(row => row.id === saved.id ? saved : row) });
+        const submitted = await actSupply(
+          (path, body) => inviteSession.postAuthenticated(path, body), saved.id,
+          { action: "SUBMIT", version: saved.version },
+        );
+        if (!current()) return;
+        if (!sameSupplyDraft(saved, submitted)) throw new Error("送审内容不匹配，请重新核对。");
+      }
       const value = await loadSupplies((path) => inviteSession.getAuthenticated(path));
       if (current()) {
         reset(value);
-        setMessage("草稿已保存，请核对后提交审核。");
+        setMessage(send ? "物资申请已提交审核。" : "草稿已保存，请核对后提交审核。");
       }
     } catch (error) {
       if (active.current) {
-        setData(null);
+        const code = Number((error as { statusCode?: number })?.statusCode);
+        if (!current() || code === 401 || code === 403) setData(null);
         setMessage(errorMessage(error));
       }
     } finally {
@@ -213,7 +226,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
     }
   }
   async function command(row: SupplyView, action: SupplyAction) {
-    if (inFlight.current || !current()) return;
+    if (inFlight.current || editing || !current()) return;
     inFlight.current = true;
     setBusy(true);
     try {
@@ -225,7 +238,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           supplyItemLabel(row) +
           " · " +
           row.quantity +
-          "份" + (row.purchaseAmountCents == null ? "" : " · 采购金额 " + (row.purchaseAmountCents / 100).toFixed(2) + " 元") + "。请确认已核对申请及本次操作。",
+          "份 · 采购金额：" + supplyCostLabel(row.purchaseAmountCents) + "。请确认已核对申请及本次操作。",
         confirmText: "确认操作",
       });
       if (!answer.confirm || !current()) return;
@@ -318,7 +331,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
           />
           <Text>采购金额（元，可选）</Text>
           <Input className="mini-field" ariaLabel="采购金额" type="digit" value={amount} disabled={busy}
-            placeholder="请填写金额，最多两位小数" onInput={e => setAmount(e.detail.value)} />
+            placeholder="留空待核价，0 表示免费" onInput={e => setAmount(e.detail.value)} />
           {!validAmount && <Text aria-live="polite">请输入 0 至 21474836.47 元的金额，最多两位小数。</Text>}
           <CustomChoicePicker label="用途" standard={standardPurposes} custom={savedPurposes.map(item => item.label)}
             value={customPurpose || standardPurposes[purpose]!} disabled={busy}
@@ -331,6 +344,10 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
               if (customPurpose === label) setCustomPurpose("");
               saveOptions(savedItems, savedPurposes.filter(item => item.label !== label));
             }} />
+          {editing && (
+            <Button className="mini-supply-primary" disabled={busy || !classRef || !validQuantity || !validName || !validAmount}
+              onClick={() => void save(true)}>保存并送审</Button>
+          )}
           <Button
             className="mini-supply-primary"
             disabled={busy || !classRef || !validQuantity || !validName || !validAmount}
@@ -376,12 +393,12 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             <Text>
               申请老师：{row.authorLabel}
             </Text>
-            {row.purchaseAmountCents != null && <Text>采购金额：{(row.purchaseAmountCents / 100).toFixed(2)} 元</Text>}
+            <Text>采购金额：{supplyCostLabel(row.purchaseAmountCents)}</Text>
             {row.reviewerLabel ? <Text>审核人：{row.reviewerLabel}</Text> : null}
             {row.claimerLabel ? <Text>领取人：{row.claimerLabel}</Text> : null}
             {!admin && ["DRAFT", "RETURNED"].includes(row.status) ? (
               <Button
-                disabled={busy}
+                disabled={busy || !!editing}
                 onClick={() => {
                   setEditing(row);
                   setClassRef(row.classRef);
@@ -403,7 +420,7 @@ export function SupplyPanel({ admin = false }: { admin?: boolean }) {
             ) : null}
             {actions.map((action) => (
               <Button className={action === "CANCEL" ? "mini-danger" :
-                ["SUBMIT", "CONFIRM", "CLAIM"].includes(action) ? "mini-primary" : "mini-secondary"} key={action} disabled={busy} onClick={() => void command(row, action)}>
+                ["SUBMIT", "CONFIRM", "CLAIM"].includes(action) ? "mini-primary" : "mini-secondary"} key={action} disabled={busy || !!editing} onClick={() => void command(row, action)}>
                 {action === "CANCEL" && row.status === "DRAFT" ? "删除草稿" : SUPPLY_ACTION_LABELS[action]}
               </Button>
             ))}

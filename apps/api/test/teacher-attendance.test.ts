@@ -372,7 +372,12 @@ test(
         slots: rule.slots.map((s) => (s.slot === "AM_OUT" ? { ...s, open: "11:50" } : s)),
       });
       const editDay = "2031-06-10";
-      await service.write(managerA, "rules", { ...rule, effective_date: editDay, radius_m: 100 });
+      const competing = await Promise.allSettled([100, 100].map(radius_m =>
+        service.write(managerA, "rules", { ...rule, effective_date: editDay, radius_m })));
+      assert.equal(competing.filter(r => r.status === "fulfilled").length, 1);
+      const rejected = competing.find(r => r.status === "rejected");
+      assert.match(String(rejected?.reason), /CONFLICT/u);
+      await assert.rejects(service.write(managerA, "rules", { ...rule, effective_date: editDay, radius_m: 50 }), /CONFLICT/u);
       const listRules = async () => ((await service.read(managerA, month)) as AdminAttendanceView).rules;
       const initial = (await listRules()).find(row => row.effective_date === editDay)!;
       const update = { action: "EDIT", rule_id: initial.id, rule: { ...rule, effective_date: editDay, radius_m: 50 } };

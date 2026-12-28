@@ -1,3 +1,4 @@
+import { parseAdminFeePage, parseFeeView } from "../../../../../../../packages/contracts/src/fee-collections.ts";
 import { queueSummary } from "../../../admin/workbench/queue-summary.ts";
 import { workbenchSummary } from "./workbench-proxy.ts";
 import { isPublishedFileNames } from "../../../../../../../packages/contracts/src/campus-files.ts";
@@ -656,7 +657,7 @@ function validBody(path: readonly string[], value: unknown, method: string): boo
       (value.staff_start_date===undefined||value.role==="STAFF"&&isStaffStartDate(value.staff_start_date)) &&
       (value.campus_id===undefined||directoryUuid(value.campus_id)) &&
       (value.class_refs===undefined||Array.isArray(value.class_refs)&&value.class_refs.length<=30&&value.class_refs.every(c=>typeof c==="string"&&c.length>0&&c.length<=80)) &&
-      (value.guardian===undefined||Boolean(parseGuardianLink(value.guardian))) &&
+      (value.guardian===undefined||Boolean(parseGuardianLink(value.guardian, value))) &&
       typeof value.username === "string" &&
       Array.from(value.username.trim()).length >= 6 &&
       typeof value.display_name === "string" &&
@@ -1216,7 +1217,7 @@ function safeFeeDocument(value: unknown): Record<string, unknown> | undefined {
     !UUID.test(value.studentId) ||
     typeof value.studentLabel !== "string" ||
     value.studentLabel.trim().length === 0 ||
-    value.studentLabel.length > 80 ||
+    value.studentLabel.length > 180 ||
     typeof value.period !== "string" ||
     !/^\d{4}-(?:0[1-9]|1[0-2])$/u.test(value.period) ||
     (value.amountMinor !== null &&
@@ -1275,7 +1276,7 @@ function safeFees(payload: unknown, method: string, pathLength: number): unknown
   const data = payload.data;
   if (
     !isRecord(data) ||
-    Object.keys(data).sort().join(",") !== "documents,students,synthetic" ||
+    Object.keys(data).sort().join(",") !== (Object.hasOwn(data, "paging") ? "documents,paging,students,synthetic" : "documents,students,synthetic") ||
     data.synthetic !== true ||
     !Array.isArray(data.students) ||
     data.students.length > 200 ||
@@ -1291,7 +1292,7 @@ function safeFees(payload: unknown, method: string, pathLength: number): unknown
       !UUID.test(student.id) ||
       typeof student.label !== "string" ||
       student.label.trim().length === 0 ||
-      student.label.length > 80
+      student.label.length > 180
     )
       return undefined;
     return { id: student.id, label: student.label };
@@ -1305,7 +1306,9 @@ function safeFees(payload: unknown, method: string, pathLength: number): unknown
       documents.length
   )
     return undefined;
-  return { data: { synthetic: true, students, documents } };
+  const paging = parseAdminFeePage(data.paging, students, documents);
+  if (Object.hasOwn(data, "paging") && !paging) return undefined;
+  return { data: { synthetic: true, students, documents, ...(paging ? { paging } : {}) } };
 }
 
 function safeQueue(payload: unknown): unknown | undefined {
@@ -1950,6 +1953,14 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   }
 
   const headers = new Headers({ accept: "application/json" });
+  if (method === "GET" && path.join("/") === "fees" && request.headers.has("x-fees-view")) {
+    const view = parseFeeView(request.headers.get("x-fees-view"), request.headers.get("x-fees-name") ?? undefined,
+      request.headers.get("x-fees-class") ?? undefined);
+    if (!view) return json({ error: { code: "VALIDATION_FAILED" } }, 400);
+    headers.set("x-fees-view", `${view.documents}.${view.rows}`);
+    if (view.name) headers.set("x-fees-name", encodeURIComponent(view.name));
+    if (view.classroom) headers.set("x-fees-class", encodeURIComponent(view.classroom));
+  }
   if (path[1] === "leave-requests" && (path[0] === "staff" || path[0] === "parent") &&
     request.headers.get("x-leave-intervals") === "1")
     headers.set("x-leave-intervals", "1");

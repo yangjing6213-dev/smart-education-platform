@@ -262,13 +262,31 @@ test("account updates persist and desktop and mobile navigation return each user
   returnLink = "#staff-task-links a[href='/web/staff/workbench']";
   assert.doesNotMatch(await evaluate(page, "document.body.innerText"), /已绑定孩子|模拟孩子/);
   await assertWorkspaceLayout("staff");
-  assert.equal(await evaluate(page, "document.querySelector('.site-header nav, .site-header button, .site-header a:not(.brand)') === null"), true);
+  assert.ok(await evaluate(page, `(() => {
+    const buttons = document.querySelectorAll('.site-header button:not(dialog:not([open]) button)');
+    const close = document.querySelector('.site-header dialog:not([open]) button[aria-label="关闭站内消息"]');
+    const inbox = document.querySelector('.site-header [data-member-inbox] .website-inbox-trigger');
+    return !document.querySelector('.site-header nav, .site-header a:not(.brand)') && buttons.length === 1 &&
+      close?.offsetHeight === 0 && buttons[0] === inbox && document.querySelectorAll('.website-inbox-trigger').length === 1 &&
+      getComputedStyle(inbox).position === 'static' && inbox.getBoundingClientRect().height >= 44;
+  })()`), "老师账号页只保留一个可点击的站内消息入口");
+  const taskToggle = 'button[aria-controls="staff-task-links"]';
+  assert.equal(await evaluate(page, `document.querySelector('${taskToggle}').getAttribute("aria-expanded")`), "false");
+  assert.ok(await evaluate(page, `document.querySelector('[data-task-menu="closed"] > div a[href="/web/staff/workbench"]').getBoundingClientRect().height >= 44`));
+  await clickParentControl(page, taskToggle);
+  await waitForExpression(page, `document.querySelector('${taskToggle}').getAttribute("aria-expanded") === "true"`, "老师可展开所有任务");
   assert.deepEqual(
     await evaluate(page, "Array.from(document.querySelectorAll('#staff-task-links a:is([href=\"/web/staff/workbench\"], [href=\"/web/account\"])'), a => a.getBoundingClientRect().width > 0 && a.textContent.trim())"),
     ["老师工作台", "我的账号"],
   );
   assert.deepEqual(await evaluate(page, currentStaffLinks), ["/web/account"]);
   assert.ok(await evaluate(page, `document.querySelector("${returnLink}").getBoundingClientRect().width > 0`));
+  await clickParentControl(page, taskToggle);
+  await waitForExpression(page, `document.querySelector('${taskToggle}')?.getAttribute('aria-expanded') === 'false' &&
+    document.querySelector('#staff-task-links')?.offsetHeight === 0`, "手机的任务菜单能够收起");
+  await clickParentControl(page, taskToggle);
+  await waitForExpression(page, `document.querySelector('${taskToggle}')?.getAttribute('aria-expanded') === 'true' &&
+    document.querySelector('#staff-task-links')?.offsetHeight > 0`, "手机的任务菜单可以重新展开");
   await clickParentControl(page, returnLink);
   await waitForExpression(page, "location.pathname === '/web/staff/workbench'", "老师从账号直链返回工作台");
   await assertWorkspaceLayout("staff");

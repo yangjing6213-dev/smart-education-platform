@@ -194,3 +194,22 @@ export function parseSupplyProjection(v: unknown): SupplyProjection | null {
 export function supplyItemLabel(item: SupplyItem): string {
   return item.catalog === "CUSTOM" ? item.customName : SUPPLY_CATALOG_LABELS[item.catalog];
 }
+
+export function purchaseCents(value: string): number | undefined {
+  const match = /^(0|[1-9]\d{0,7})(?:\.(\d{1,2}))?$/u.exec(value.trim());
+  if (!match) return;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents <= MAX_SUPPLY_PURCHASE_CENTS ? cents : undefined;
+}
+
+export function supplyCostLabel(cents?: number | null): string {
+  if (cents == null) return "待核价";
+  return cents === 0 ? "0.00 元（免费）" : (cents / 100).toFixed(2) + " 元";
+}
+
+export function sameSupplyDraft(a: SupplyDraft, b: SupplyDraft): boolean {
+  return a.classRef === b.classRef && a.campusShared === b.campusShared &&
+    a.catalog === b.catalog && (a.catalog !== "CUSTOM" || (b.catalog === "CUSTOM" && a.customName === b.customName)) &&
+    a.quantity === b.quantity && (a.purchaseAmountCents ?? null) === (b.purchaseAmountCents ?? null) &&
+    a.purpose === b.purpose && a.customPurpose === b.customPurpose;
+}

@@ -344,7 +344,10 @@ export class TeacherAttendanceService {
       }
       if (!scheduled && current.some(row => row.payload.effective_date === next.effective_date))
         reject("CONFLICT", 409);
-    } else next = ruleInput(value);
+    } else {
+      next = ruleInput(value);
+      if (current.some(row => row.payload.effective_date === next.effective_date)) reject("CONFLICT", 409);
+    }
 
     const date = next.effective_date;
     if (date <= today) reject("INVALID_INPUT");

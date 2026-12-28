@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../../packages/contracts/src/fee-collections";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { feePageCount, parseFeeCode, parseParentFeeCollections, type ParentFeeCollection } from "../../../../../../../packages/contracts/src/fee-collections";
 import {
   ParentFeesInviteClient,
   type ParentFeesInviteSnapshot,
@@ -25,7 +25,7 @@ const documentLabels = {
 } as const;
 const statusLabels = {
   AVAILABLE: "可查看",
-  PAID: "已记录",
+  PAID: "已结清",
   VOIDED: "已作废",
   EXPIRED: "已过期",
   REVOKED: "已撤回",
@@ -57,7 +57,8 @@ export function ParentFeesPanel() {
     if (snapshot.status !== "READY" || snapshot.bindingStatus !== "APPROVED") return;
     const scope = new AbortController();
     paymentScope.current = scope;
-    void fetch("/api-local/parent/fees/collections", { signal: scope.signal, cache: "no-store" })
+    if (snapshot.paging) setCollections(snapshot.paging.collections);
+    else void fetch("/api-local/parent/fees/collections", { signal: scope.signal, cache: "no-store" })
       .then(async response => {
         if (response.status === 404) return;
         if (!response.ok) throw new Error();
@@ -77,6 +78,13 @@ export function ParentFeesPanel() {
     const scope = paymentScope.current;
     if (!scope || scope.signal.aborted || paymentBusy.current) return;
     if (action === "confirm" && !window.confirm("确认已完成付款？提交后由机构核对。")) return;
+    if (snapshot.refreshBy !== undefined && Date.now() >= snapshot.refreshBy) {
+      scope.abort();
+      setActiveCode(null);
+      setCollections([]);
+      await refresh(snapshot.paging?.documentsPage, snapshot.paging?.ledgerPage);
+      return;
+    }
     paymentBusy.current = true;
     setSelected(row.id);
     setPaymentMessage("");
@@ -99,6 +107,7 @@ export function ParentFeesPanel() {
         setCollections(rows => rows.map(item => item.id === row.id ? { ...item, confirmed: true } : item));
         setActiveCode(null);
         setPaymentMessage("付款确认已提交，等待机构核对。");
+        if (snapshot.paging) await refresh(snapshot.paging.documentsPage, snapshot.paging.ledgerPage);
       }
     } catch {
       if (!scope.signal.aborted) {
@@ -128,13 +137,13 @@ export function ParentFeesPanel() {
     };
   }, []);
 
-  const refresh = async () => {
+  const refresh = useCallback(async (documents = 1, ledger = 1) => {
     const current = clientRef.current;
     if (!current || current.busy) return;
     current.busy = true;
     setSnapshot({ ...initialSnapshot, status: "BUSY", message: "正在更新学园缴费…" });
     try {
-      if (current.client.snapshot.status === "READY") await current.client.refresh();
+      if (current.client.snapshot.status === "READY") await current.client.refresh(documents, ledger);
       else await current.client.connect();
       if (clientRef.current === current) setSnapshot(current.client.snapshot);
     } catch {
@@ -148,8 +157,42 @@ export function ParentFeesPanel() {
     } finally {
       if (clientRef.current === current) current.busy = false;
     }
-  };
+  }, []);
 
+  const paging = snapshot.paging;
+  useEffect(() => {
+    if (!paging || snapshot.refreshBy === undefined) return;
+    const deadline = snapshot.refreshBy;
+    const expire = () => {
+      paymentScope.current?.abort();
+      setActiveCode(null);
+      setCollections([]);
+      void refresh(paging.documentsPage, paging.ledgerPage);
+    };
+    const onVisible = () => {
+      if (!document.hidden && Date.now() >= deadline) expire();
+    };
+    const timer = setTimeout(expire, Math.max(0, deadline - Date.now()));
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [paging, snapshot.refreshBy, refresh]);
+  const money = (value: number) => "¥" + (value / 100).toFixed(2);
+  function pager(documents: boolean) {
+    if (!paging) return null;
+    const page = documents ? paging.documentsPage : paging.ledgerPage;
+    const pages = feePageCount(documents ? paging.documentsTotal : paging.ledgerTotal);
+    if (pages < 2) return null;
+    const go = (delta: number) => void refresh(documents ? page + delta : paging.documentsPage,
+      documents ? paging.ledgerPage : page + delta);
+    return <div className={styles.toolbar}>
+      <button type="button" className={sharedStyles.secondaryButton} disabled={page === 1 || !!selected} onClick={() => go(-1)}>上一页</button>
+      <span>{documents ? "资料" : "流水"} · 第 {page} / {pages} 页</span>
+      <button type="button" className={sharedStyles.secondaryButton} disabled={page === pages || !!selected} onClick={() => go(1)}>下一页</button>
+    </div>;
+  }
   const busy = snapshot.status === "CONNECTING" || snapshot.status === "BUSY";
 
   return (
@@ -213,6 +256,17 @@ export function ParentFeesPanel() {
         <>
 
           {paymentMessage ? <p className={styles.status} role="status">{paymentMessage}</p> : null}
+          {paging ? <section className={styles.recordCard} aria-label="费用总计">
+            <h3>当前可付 {money(paging.payable)}</h3>
+            <dl className={styles.details}>
+              <div className={styles.detailItem}><dt>尚未开始</dt><dd>{money(paging.future)}</dd></div>
+              <div className={styles.detailItem}><dt>待机构核对</dt><dd>{money(paging.pending)}</dd></div>
+              <div className={styles.detailItem}><dt>过期待核对</dt><dd>{money(paging.overdue)}</dd></div>
+              <div className={styles.detailItem}><dt>全部待结余额</dt><dd>{money(paging.total.balanceDueMinor)}</dd></div>
+            </dl>
+            <p className={styles.recordMeta}>已反馈付款请勿重复支付。过期后请联系机构核对及安排补缴。</p>
+          </section> : null}
+          {pager(true)}
           <section aria-label="学园缴费" className={styles.recordList}>
             {snapshot.documents.length === 0 ? (
               <p className={styles.stateCard}>当前关系内暂无可查看学园缴费。</p>
@@ -227,7 +281,7 @@ export function ParentFeesPanel() {
                 >
                   <div className={styles.recordHeading}>
                     <h3>{document.title}</h3>
-                    <span className={styles.receipt}>{statusLabels[document.status]}</span>
+                    <span className={styles.receipt}>{paging && document.status === "AVAILABLE" && document.validFrom > paging.asOf ? "尚未开始" : statusLabels[document.status]}</span>
                   </div>
                   <p className={styles.recordMeta}>{document.studentLabel} · {documentLabels[document.documentType]}</p>
                   {document.available ? (
@@ -246,6 +300,7 @@ export function ParentFeesPanel() {
                           </dd>
                         </div>
                       </dl>
+                      <p className={styles.recordMeta}>有效期 {document.validFrom} 至 {document.validTo}</p>
                       <p className={styles.body}>{document.summary}</p>
                       {payment ? <div className={styles.recordList}>
                         {payment.confirmed ? <p className={styles.receipt}>已提交付款确认，待机构核对</p> : <>
@@ -265,7 +320,7 @@ export function ParentFeesPanel() {
                       </div> : null}
                     </>
                   ) : (
-                    <p className={styles.body}>{document.status === "EXPIRED" ? "该缴费已过期。" : document.unavailableReason ?? "当前不可查看。"}</p>
+                    <p className={styles.body}>{document.status === "EXPIRED" ? "该缴费已过期。请联系机构核对余额和补缴安排。" : document.unavailableReason ?? "当前不可查看。"}</p>
                   )}
                 </article>;
               })
@@ -290,6 +345,9 @@ export function ParentFeesPanel() {
                   </div>
                 ))}
               </dl>
+              {paging ? <p className={styles.recordMeta}>流水共 {paging.ledgerTotal} 笔。上方为全部合计。
+                本页小计 · 收费 {money(paging.subtotal.chargeMinor)} · 入账 {money(paging.subtotal.paymentMinor)} · 退款 {money(paging.subtotal.refundMinor)}</p> : null}
+              {pager(false)}
               {snapshot.ledger.entries.length === 0 ? (
                 <p className={styles.summary}>暂无流水记录。</p>
               ) : (

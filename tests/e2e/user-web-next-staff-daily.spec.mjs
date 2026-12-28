@@ -248,7 +248,21 @@ test(
     const embeddedSchemes = [];
     const pageErrors = [];
     const httpFailures = [];
+    const previews = [];
+    let resubmitAnswer;
     const observe = (role) => (method, params) => {
+      if (method === "Page.javascriptDialogOpening" && role === "teacher") {
+        const preview = params.type === "confirm" && params.message.includes("确认按当前负责的全部班级保存并提交") &&
+          params.message.includes("需要协助");
+        const accept = resubmitAnswer;
+        resubmitAnswer = undefined;
+        previews.push(preview);
+        if (!preview || typeof accept !== "boolean")
+          pageErrors.push({ role, text: "日报提交确认框内容或时机不符" });
+        void teacherPage.send("Page.handleJavaScriptDialog", { accept: preview && accept === true }).catch(() =>
+          pageErrors.push({ role, text: "日报提交确认框未处理" }),
+        );
+      }
       if (method === "Network.requestWillBeSent") {
         const url = new URL(params.request.url);
         if (url.protocol === "data:") {
@@ -617,6 +631,20 @@ test(
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
     await choose(teacherPage, '[data-staff-daily-form] select[name="homework"]', "需要协助");
+    const resubmissions = () => requests.filter((r) =>
+      r.role === "teacher" && r.method === "POST" && r.path.endsWith("/resubmit"),
+    );
+    resubmitAnswer = false;
+    await click(teacherPage, "[data-staff-daily-save]");
+    assert.deepEqual(previews, [true]);
+    assert.equal(resubmissions().length, 0);
+    assert.equal(
+      await evaluate(teacherPage, `!!document.querySelector('[data-staff-daily-status="RETURNED"]') &&
+        document.querySelector('[data-staff-daily-form] select[name="homework"]')?.selectedOptions[0]?.textContent.trim() === "需要协助"`),
+      true,
+      "取消时保留当前修改和原退回状态。",
+    );
+    resubmitAnswer = true;
     await click(teacherPage, "[data-staff-daily-save]");
     await waitForExpression(
       teacherPage,
@@ -630,6 +658,8 @@ test(
       "READY",
       "老师重新提交日报",
     );
+    assert.deepEqual(previews, [true, true]);
+    assert.equal(resubmissions().length, 1, "确认重提仅写入一次。");
 
     await click(managerPage, "[data-staff-daily-review-refresh]");
     await waitForExpression(
@@ -756,7 +786,15 @@ test(
       "撤回后老师刷新",
     );
     await click(teacherPage, '[data-staff-daily-edit="0"]');
+    resubmitAnswer = true;
     await click(teacherPage, "[data-staff-daily-save]");
+    await waitForExpression(
+      teacherPage,
+      "document.querySelector('[data-staff-daily-row=\"0\"] [data-staff-daily-status=\"SUBMITTED\"]')",
+      "撤回确认后老师主动重提必须恢复待审核状态。",
+    );
+    assert.deepEqual(previews, [true, true, true]);
+    assert.equal(resubmissions().length, 2);
     await waitState(
       teacherPage,
       "[data-staff-daily-panel]",
