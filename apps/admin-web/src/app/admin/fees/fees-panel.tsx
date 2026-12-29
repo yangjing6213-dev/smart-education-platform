@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FeeAccessError, FeesAdminClient, type FeeStudent, type FeeDocument, type FeeAdminSnapshot, type FeeCollectionOptions } from "./fees-client";
-import { FEE_COLLECTION_LIMIT, feePageCount, type FeeView, FEE_QR_IMAGE_BYTES, parseFeeCode } from "../../../../../../packages/contracts/src/fee-collections";
+import { FEE_COLLECTION_LIMIT, feePageCount, type FeeView, FEE_QR_IMAGE_BYTES, parseFeeCode, parseFeeRegistration } from "../../../../../../packages/contracts/src/fee-collections";
 import styles from "./fees-panel.module.css";
 
 const EMPTY: FeeAdminSnapshot = { students: [], documents: [] };
@@ -238,7 +238,7 @@ export function FeesPanel() {
       const answer = window.prompt(`${prompt}\n${label}\n最多 120 字，勿填联系方式`);
       if (answer === null) return;
       reason = answer.trim();
-      if (!reason || reason.length > 120 || /[\u0000-\u001f\u007f]/u.test(reason)) {
+      if (!parseFeeRegistration({ action, expected_version: doc.version, reason })) {
         setMessage("请填写 1 至 120 字的核对原因。");
         return;
       }
