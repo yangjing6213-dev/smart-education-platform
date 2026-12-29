@@ -345,9 +345,16 @@ test("rendered recovery page hides commercial information from families and offe
   }
 });
 
+test("parent home keeps the organization brand without a public-home shortcut", () => {
+  const parent = source("pages/parent/home/index.tsx");
+  assert.match(parent, /const session = useOrganizationPageSession\(\)/u);
+  assert.match(parent, /src=\{session\.brand\.logo\}/u);
+  assert.match(parent, /\{session\.brand\.name\}/u);
+  assert.doesNotMatch(parent, /返回首页|parent-return|\.publicHome|pages\/visitor\/home/u);
+});
+
 test("private home navigation carries the verified selected organization and switching clears the navigation stack", async () => {
   for (const f of [
-    "pages/parent/home/index.tsx",
     "pages/staff/workbench/index.tsx",
     "community/panel.tsx",
     "pages/admin/audit/index.tsx",
