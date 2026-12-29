@@ -35,6 +35,7 @@
 - S01 短屏编辑实测 320×568，班级日期可选但输入从 693/717 像素处开始。仅手机任务页收起重复路径、收紧间距与图文排版，保留正文、工具和工作台入口。
 - B10、S06 成长轨迹综合回归用例按原有发布检查配置运行 HTTPS 合成服务。消息已移入页眉，改为核对单一非悬浮入口、表单与页脚的顺序及每条可见页脚链接的命中情况。
 - 本地检查点。B24/27 更正后的提示明确仅有效期内可重新反馈，保留按当前版本登记的规则。B16 旧稿在失去原班权限后仍保护正文。两处例外处理尚待业务决定，不推定同意。使用指导已用隔离模拟器逐章核对 33 章、92 步、6 张原宽 780 像素配图及三种角色返回路径。小程序模拟器 51 页检查通过。iPhone 自动连接中断记为 INFRASTRUCTURE_ISSUE，未取得新包真机复测回执，禁止据此宣布发布。各项检查随候选提交重新执行。
+- 同步本轮网页使用说明与配套手册。更新站内消息入口、名单、打卡、通知、送审及费用核对步骤，避免继续引用旧操作位置。
 
 MODIFY 允许路径，未实际修改的不纳入提交
 - PLANS.md
@@ -324,6 +325,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - docs/user-guides/screenshots/mini-program/parent-home.png
 - docs/user-guides/screenshots/mini-program/staff-attendance.png
 - docs/user-guides/screenshots/mini-program/staff-workbench.png
+- docs/user-guides/website.md
 - packages/brand-assets/web-interface.css
 - packages/brand-assets/website-fee-collections-proxy.ts
 - packages/brand-assets/website-navigation.tsx
@@ -339,6 +341,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - packages/contracts/src/notice.ts
 - packages/contracts/src/staff-daily.ts
 - packages/contracts/src/supply-workflow.ts
+- packages/contracts/src/website-usage-guide.ts
 - packages/contracts/src/workbench-draft.ts
 - packages/contracts/test/campus-directory.test.ts
 - packages/contracts/test/growth-trail.test.ts
