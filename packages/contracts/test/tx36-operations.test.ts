@@ -56,3 +56,13 @@ test("B27 offline registration never accepts amounts or a blank correction", () 
   assert.equal(parseFeeRegistration({ ...input, action: "CORRECT", reason: " " }), null);
   assert.equal(parseFeeRegistration({ ...input, action: "CORRECT", reason: " 模拟核对有误 " })?.reason, "模拟核对有误");
 });
+
+test("A renewed offline registration has a distinct action and a mandatory reason", () => {
+  const input = { expected_version: 3, action: "RECHECK" };
+  for (const reason of [undefined, "", " ", "a\nb", "字".repeat(121)]) {
+    assert.equal(parseFeeRegistration({ ...input, reason }), null);
+  }
+  assert.equal(parseFeeRegistration(input), null);
+  assert.equal(parseFeeRegistration({ ...input, reason: "核实", amount: 1 }), null);
+  assert.deepEqual(parseFeeRegistration({ ...input, reason: " 复核已收齐 " }), { ...input, reason: "复核已收齐" });
+});

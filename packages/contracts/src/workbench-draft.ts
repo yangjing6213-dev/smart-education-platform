@@ -17,3 +17,9 @@ export function sameDailyValues(a: DailyInput, b: DailyInput): boolean {
     a.classroom === b.classroom && a.followUp === b.followUp &&
     (a.reportNote ?? "").trim() === (b.reportNote ?? "").trim();
 }
+
+export function parseUnavailableDailyDiscard(value: unknown): number | null {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !("discard" in value) || value.discard !== "unavailable") return null;
+  return parseWorkbenchDraftDiscard({ ...value, discard: true });
+}

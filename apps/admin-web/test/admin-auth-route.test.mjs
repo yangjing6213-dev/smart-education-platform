@@ -1001,3 +1001,35 @@ test("institution home-content proxy scopes draft methods and strips internal re
     },
   );
 });
+
+test("Admin settlement proxy validates the status for a rechecked bill, including retries", async (t) => {
+  await withEnvironment({
+    NODE_ENV: "development",
+    ADMIN_WEB_LOCAL_NEST_API: "http://127.0.0.1:4321",
+    ADMIN_WEB_NEST_API_BASE_URL: undefined,
+  }, async () => {
+    const id = "3b55a14f-6a85-46fb-859a-2679eb5d0bc4";
+    const path = ["fees", id, "settlement"];
+    const input = { action: "RECHECK", expected_version: 3, reason: "模拟复核已到账" };
+    let status = "PAID";
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", async (url, init) => {
+      assert.equal(new URL(url).pathname, "/admin/fees/" + id + "/settlement");
+      assert.deepEqual(JSON.parse(init.body), input);
+      calls++;
+      return Response.json({ data: { id, version: 4, status, ignored: true } });
+    });
+    const post = (body) => routeModule.POST(request(path, {
+      method: "POST", cookie: "student_care_admin_session=" + TOKEN, body,
+    }), context(path));
+    assert.equal((await post({ ...input, reason: " " })).status, 400);
+    for (let i = 0; i < 2; i++) {
+      const result = await post(input);
+      assert.equal(result.status, 200);
+      assert.deepEqual(await result.json(), { data: { id, version: 4, status } });
+    }
+    status = "AVAILABLE";
+    assert.equal((await post(input)).status, 502);
+    assert.equal(calls, 3);
+  });
+});

@@ -124,7 +124,6 @@ export default function ParentHomePage() {
   return (
     <View className="parent-learning-page">
       <View className="parent-brand">
-        <Button className="parent-return" onClick={() => void Taro.redirectTo({ url: session.publicHome })}>返回首页</Button>
         {session.brand.logo
           ? <Image className="parent-brand-logo" src={session.brand.logo} mode="widthFix" ariaLabel={session.brand.name} />
           : <Text>{session.brand.name}</Text>}

@@ -2,13 +2,13 @@ import { DAILY_CONFLICT_HELP, sameDailyValues } from "../../../../../../packages
 import { selectedCampus } from "../../../campus/current-campus";
 import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, Textarea, View } from "@tarojs/components";
-import Taro, { useDidShow } from "@tarojs/taro";
+import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
 import { useReportChoices } from "../../../components/report-choices";
 import { DiscardDraftButton } from "../../../components/discard-draft-button";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
-import type { StaffDailyValues } from "../../../../../../packages/contracts/src/staff-daily";
+import type { DailyDraftRef, StaffDailyValues } from "../../../../../../packages/contracts/src/staff-daily";
 import {
   STAFF_DAILY_FIELDS,
   dailyNoteIssue,
@@ -68,12 +68,15 @@ export default function StaffDailyReportPage() {
   const [status, setStatus] = useState<PageStatus>("LOADING");
   const [message, setMessage] = useState("正在读取当前账号可处理的工作日报…");
   const [records, setRecords] = useState<StaffDailyRecord[]>([]);
+  const [unavailable, setUnavailable] = useState<readonly DailyDraftRef[]>([]);
   const [canCreate, setCanCreate] = useState(false);
   const [date, setDate] = useState(today());
   const [values, setValues] = useState<StaffDailyValues>(INITIAL_VALUES);
   const [editing, setEditing] = useState<StaffDailyRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const selected = records.find(row => row.date === date);
+  const [expandedDates, setExpandedDates] = useState(false);
+  const priorDraft = unavailable.find(row => row.date === date);
   const ordered = selected ? [selected, ...records.filter(row => row.id !== selected.id)] : records;
   const mounted = useRef(false);
   const owner = useRef(inviteSession.snapshot);
@@ -92,8 +95,39 @@ export default function StaffDailyReportPage() {
     };
   }, []);
 
+  const visible = useRef(true);
+  const refreshPending = useRef(false);
+  function samePage() {
+    return mounted.current && visible.current && !refreshPending.current &&
+      owner.current === inviteSession.snapshot && campus.current === selectedCampus();
+  }
+  function finishRequest() {
+    inFlight.current = false;
+    if (mounted.current && visible.current && refreshPending.current) {
+      refreshPending.current = false;
+      void refresh();
+    }
+  }
+  function onWriteFailure(error: unknown) {
+    if (!mounted.current) return;
+    const code = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 0;
+    if ([401, 403, 404].includes(code)) {
+      setRecords([]);
+      setEditing(null);
+      setValues(INITIAL_VALUES);
+      setUnavailable([]);
+      setStatus("LOADING");
+      refreshPending.current = true;
+    }
+    setMessage(errorMessage(error));
+  }
+  useDidHide(() => {
+    visible.current = false;
+    setStatus("LOADING");
+  });
   useDidShow(() => {
-    if (initialLoadDone.current) void refresh();
+    visible.current = true;
+    if (initialLoadDone.current || inFlight.current) void refresh();
   });
 
   async function loadInitial() {
@@ -108,11 +142,13 @@ export default function StaffDailyReportPage() {
   }
 
   async function refresh() {
-    if (inFlight.current) return;
+    if (!mounted.current || !visible.current) return;
+    if (inFlight.current) { refreshPending.current = true; return; }
     if (!hasRoleAccess(inviteSession.snapshot, "STAFF")) {
       void Taro.redirectTo({ url: "/pages/auth/login/index" });
       return;
     }
+    refreshPending.current = false;
     inFlight.current = true;
     setStatus("LOADING");
     if (owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) {
@@ -124,23 +160,30 @@ export default function StaffDailyReportPage() {
     }
     try {
       const listing = await loadStaffDailyReports((path) => inviteSession.getAuthenticated(path));
-      if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+      if (!samePage()) return;
       setRecords([...listing.records]);
+      setUnavailable(listing.unavailable ?? []);
+      if (listing.unavailable?.some(item => item.date === date) ||
+          (editing && !listing.records.some(row => row.id === editing.id))) {
+        setEditing(null);
+        setValues(INITIAL_VALUES);
+      }
       setCanCreate(listing.canCreate);
       setMessage(
         listing.records.length
           ? `日报共 ${listing.records.length} 条`
-          : listing.canCreate ? "暂无日报，可在下方新建。" : "暂无日报。",
+          : listing.unavailable?.length ? "调班后有旧稿待处理。" : listing.canCreate ? "暂无日报，可在下方新建。" : "暂无日报。",
       );
       setStatus("READY");
     } catch (error) {
       if (!mounted.current) return;
       setRecords([]);
+      setUnavailable([]);
       setCanCreate(false);
       setMessage(errorMessage(error));
       setStatus("ERROR");
     } finally {
-      inFlight.current = false;
+      finishRequest();
     }
   }
 
@@ -155,9 +198,9 @@ export default function StaffDailyReportPage() {
           content: "切换后，当前未保存的修改将丢失。",
           confirmText: "继续切换", cancelText: "留在此页",
         });
-        if (!result.confirm || !mounted.current || inviteSession.snapshot !== identity) return;
+        if (!result.confirm || !samePage() || inviteSession.snapshot !== identity) return;
       } catch { return; }
-      finally { inFlight.current = false; }
+      finally { finishRequest(); }
     }
     if (target) return startEditing(target);
     setEditing(null);
@@ -184,7 +227,7 @@ export default function StaffDailyReportPage() {
 
   async function saveDraft(send = false) {
     if (inFlight.current || busy || status !== "READY" || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
-    if (editing ? editing.date !== date || staleEdit : !!selected) {
+    if (priorDraft || (editing ? editing.date !== date || staleEdit : !!selected)) {
       setMessage("该日期已有日报，请核对记录后再操作。");
       return;
     }
@@ -204,7 +247,7 @@ export default function StaffDailyReportPage() {
             "补充说明：" + (values.reportNote?.trim() || "无")].join("\n"),
           confirmText: "确认送审", cancelText: "再检查",
         });
-        if (!result.confirm || !mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+        if (!result.confirm || !samePage()) return;
       }
       let saved: StaffDailyRecord;
       if (editing?.actions.includes("resubmit")) {
@@ -225,7 +268,7 @@ export default function StaffDailyReportPage() {
         if (saved.id !== editing.id || saved.version !== editing.version + 1 ||
             saved.date !== date || saved.status !== "DRAFT" || !sameDailyValues(values, saved.values))
           throw new Error("工作日报草稿回执不匹配，请刷新核对。");
-        if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+        if (!samePage()) return;
         if (send) {
           if (!saved.actions.includes("submit")) throw new Error("工作日报当前无法送审，请刷新核对。");
           const draft = saved;
@@ -249,15 +292,15 @@ export default function StaffDailyReportPage() {
         );
         setMessage("日报草稿已保存。请核对后提交审核。");
       }
-      if (!mounted.current || owner.current !== inviteSession.snapshot || campus.current !== selectedCampus()) return;
+      if (!samePage()) return;
       setRecords((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
       setEditing(null);
       setValues(INITIAL_VALUES);
       setDate(today());
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      onWriteFailure(error);
     } finally {
-      inFlight.current = false;
+      finishRequest();
       if (mounted.current) setBusy(false);
     }
   }
@@ -277,19 +320,19 @@ export default function StaffDailyReportPage() {
         content: `确认提交 ${record.date} 的日报供机构审核？`,
         confirmText: "提交审核", cancelText: "再检查",
       });
-      if (!confirmation.confirm || !mounted.current || inviteSession.snapshot !== session) return;
+      if (!confirmation.confirm || !samePage() || inviteSession.snapshot !== session) return;
       const updated = await submitStaffDailyDraft(
         (path, body) => inviteSession.postAuthenticated(path, body),
         record.id,
         record.version,
       );
-      if (!mounted.current) return;
+      if (!samePage() || inviteSession.snapshot !== session) return;
       setRecords((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setMessage("工作日报已提交审核。");
     } catch (error) {
-      if (mounted.current) setMessage(errorMessage(error));
+      onWriteFailure(error);
     } finally {
-      inFlight.current = false;
+      finishRequest();
       if (mounted.current) setBusy(false);
     }
   }
@@ -326,7 +369,24 @@ export default function StaffDailyReportPage() {
         <Button size="mini" disabled={busy || status !== "READY" || date === today()}
           onClick={() => void changeDate(today())}>回到今天</Button>
       </View>
-      {status === "READY" && (editing || !selected) ? (
+      {status === "READY" && unavailable.length ? (
+        <View className="daily-state-card">
+          {priorDraft ? <>
+            <Text className="daily-copy">{priorDraft.date} 有一份调班前的旧稿。当前无法查看旧内容，放弃后可按现有班级重新填写。</Text>
+            <DiscardDraftButton key={priorDraft.id} path={"/staff/daily-reports/" + priorDraft.id}
+              version={priorDraft.version} unavailableDate={priorDraft.date} disabled={busy}
+              patch={inviteSession.patchAuthenticated} onUnavailable={() => void refresh()} onDiscarded={() => void refresh()} />
+          </> : <>
+            <Text className="daily-copy">以下日期有调班前的旧稿，选择日期后可处理。</Text>
+            {unavailable.slice(0, expandedDates ? undefined : 3).map(item => <Button key={item.id} disabled={busy}
+              onClick={() => void changeDate(item.date)}>{item.date}</Button>)}
+            {unavailable.length > 3 && <Button onClick={() => setExpandedDates(current => !current)}>
+              {expandedDates ? "收起日期" : "展开全部旧稿日期"}
+            </Button>}
+          </>}
+        </View>
+      ) : null}
+      {status === "READY" && !priorDraft && (editing || !selected) ? (
       <View className="daily-form-card">
         <Text className="daily-form-title">{editing ? "修改日报" : "新建日报"}</Text>
         {STAFF_DAILY_FIELDS.map((field) => (
@@ -393,7 +453,7 @@ export default function StaffDailyReportPage() {
           </Button>
         </View>
       ) : null}
-      {status === "READY" && records.length === 0 ? (
+      {status === "READY" && records.length === 0 && !unavailable.length ? (
         <View className="daily-state-card">
           <Text className="daily-state-title">暂无日报</Text>
           <Text className="daily-copy">新建日报后，草稿和审核状态会显示在这里。</Text>
@@ -441,7 +501,7 @@ export default function StaffDailyReportPage() {
                 {(record.status === "DRAFT" || record.status === "RETURNED") && (record.actions.includes("edit") || record.actions.includes("resubmit")) && (
                   <DiscardDraftButton path={"/staff/daily-reports/" + record.id} version={record.version}
                     patch={inviteSession.patchAuthenticated} disabled={busy || !!editing}
-                    onDiscarded={() => void refresh()} />
+                    onUnavailable={() => void refresh()} onDiscarded={() => void refresh()} />
                 )}
                 {record.actions.includes("submit") ? (
                   <Button

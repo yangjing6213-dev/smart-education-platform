@@ -306,6 +306,11 @@ export class InviteSession {
     if (options.method === "POST" && path.startsWith("/parent/pickup/") && path.endsWith("credential"))
       headers["x-pickup-contract"] = "4";
     if (options.method === "GET" && path === "/parent/notices") headers["x-notice-details"] = "1";
+    const daily = options.method === "GET" ? /^\/staff\/daily-reports(?:\?before=([0-9a-f-]{36}))?$/iu.exec(path) : null;
+    if (daily) {
+      headers["x-daily-view"] = daily[1] ? "1." + daily[1] : "1";
+      path = "/staff/daily-reports";
+    }
     if (options.method === "GET" && path === "/parent/pickup") headers["x-pickup-contract"] = "3";
     if (options.method === "POST" && path === "/staff/pickup/credentials/preview") {
       headers["x-pickup-contract"] = "2";

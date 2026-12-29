@@ -13,7 +13,7 @@ CREATE TABLE public.fee_settlement_events (
   PRIMARY KEY (tenant_id, campus_id, document_id, document_version),
   UNIQUE (tenant_id, campus_id, payment_id, action),
   CHECK ((action = 'SETTLED' AND reason IS NULL) OR
-         (action = 'CORRECTED' AND reason IS NOT NULL AND length(trim(reason)) BETWEEN 1 AND 120)),
+         (reason IS NOT NULL AND length(trim(reason)) BETWEEN 1 AND 120 AND reason !~ '[[:cntrl:]]')),
   FOREIGN KEY (tenant_id, campus_id, document_id)
     REFERENCES public.fee_documents(tenant_id, campus_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, campus_id, payment_id)

@@ -121,7 +121,7 @@ export async function forwardWebsiteFeeCollections(
     const value = payload.data;
     let data: unknown;
     if (settle && expected && record(value) && value.id === route[2]?.toLowerCase() &&
-      value.version === expected.expected_version + 1 && value.status === (expected.action === "SETTLE" ? "PAID" : "AVAILABLE"))
+      value.version === expected.expected_version + 1 && value.status === (expected.action === "CORRECT" ? "AVAILABLE" : "PAID"))
       data = { id: value.id, version: value.version, status: value.status };
     else if (code) data = parseFeeCode(value);
     else if (confirm && record(value) && value.confirmed === true) data = { confirmed: true };

@@ -76,11 +76,13 @@ async function requestJson(
   token: string,
   method: "GET" | "POST" | "PATCH" = "GET",
   body?: unknown,
+  currentView: boolean | string = false,
 ): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers: {
       authorization: `Bearer ${token}`,
+      ...(currentView ? { "x-daily-view": typeof currentView === "string" ? currentView : "1" } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -714,8 +716,86 @@ test(
       for (const ref of snapshot.coveredClassRefs) {
         assert.equal((await monthlyFor(ref)).daily.filter((r) => r.id === multiId).length, 1);
       }
+      const draftPath = "/staff/daily-reports";
+      const submittedBeforeTransfer = async (date: string) => {
+        const result = await requestJson(api!.baseUrl, draftPath, "writer", "POST", {
+          date, values: { ...values, reportNote: "模拟原班工作内容" },
+        });
+        assert.equal(result.status, 201);
+        const key = (result.body.data as { id: string }).id;
+        assert.equal((await requestJson(api!.baseUrl, draftPath + "/" + key + "/submit", "writer", "POST", { version: 1 })).status, 200);
+        return key;
+      };
+      const pendingId = await submittedBeforeTransfer("2026-10-23");
+      const returnedId = await submittedBeforeTransfer("2026-10-24");
+      assert.equal((await requestJson(api.baseUrl, "/admin/daily-reports/" + returnedId + "/review", "reviewer", "POST",
+        { version: 2, action: "RETURN" })).status, 200);
       await prisma.membershipClass.deleteMany({ where: { ...second, membershipId: writerMembershipId } });
       assert.equal(recordsOf((await requestJson(api.baseUrl, "/staff/daily-reports", "writer")).body).some((r) => r.id === multiId), false);
+      const readNewView = async (token = "writer") => {
+        const result = await requestJson(api!.baseUrl, draftPath, token, "GET", undefined, true);
+        assert.equal(result.status, 200);
+        return result.body.data as { unavailable?: unknown[] };
+      };
+      const relinquish = (id: string, version: number, token = "writer") =>
+        requestJson(api!.baseUrl, draftPath + "/" + id, token, "PATCH", { version, discard: "unavailable" });
+      const legacy = (await requestJson(api.baseUrl, draftPath, "writer")).body.data as object;
+      assert.deepEqual(Object.keys(legacy).sort(), ["canCreate", "records"]);
+      const view = await readNewView();
+      assert.deepEqual(view.unavailable, [
+        { id: returnedId, date: "2026-10-24", version: 3 },
+        { id: earlierId, date: "2026-10-22", version: 2 },
+      ]);
+      assert.doesNotMatch(JSON.stringify(view), /模拟原班工作内容|class-synthetic-b/u);
+      for (const actor of ["otherclass", "othercampus", "othertenant"]) {
+        assert.ok(!JSON.stringify(await readNewView(actor)).includes(earlierId));
+        assert.equal((await relinquish(earlierId, 2, actor)).status, 404);
+      }
+      const fill = () => requestJson(api!.baseUrl, draftPath, "writer", "POST", { date: "2026-10-22", values });
+      assert.equal((await fill()).status, 409);
+      for (const data of [{ version: 2, discard: true }, { version: 2, values }]) {
+        assert.equal((await requestJson(api.baseUrl, earlierPath, "writer", "PATCH", data)).status, 404);
+      }
+      assert.equal((await relinquish(earlierId, 1)).status, 409);
+      assert.equal((await relinquish(pendingId, 2)).status, 409);
+      assert.equal((await relinquish(multiId, 3)).status, 409);
+      assert.equal((await relinquish(earlierId, 2)).status, 200);
+      assert.equal((await relinquish(earlierId, 2)).status, 404);
+      const remade = await fill();
+      assert.equal(remade.status, 201);
+      const freshId = (remade.body.data as { id: string }).id;
+      assert.notEqual(freshId, earlierId);
+      assert.equal((await relinquish(freshId, 1)).status, 409);
+      assert.equal((await relinquish(returnedId, 3)).status, 200);
+      assert.equal((await readNewView()).unavailable?.length ?? 0, 0);
+      const historyFor = (id: string) => prisma.staffDailyReport.findFirstOrThrow({ where: { tenantId, campusId, id } });
+      assert.ok((await historyFor(earlierId)).discardedAt);
+      assert.ok((await historyFor(returnedId)).discardedAt);
+      assert.equal((await historyFor(returnedId)).status, "RETURNED");
+      assert.equal((await historyFor(pendingId)).discardedAt, null);
+      assert.equal((await historyFor(multiId)).discardedAt, null);
+      assert.deepEqual((await historyFor(freshId)).coveredClassRefs, ["class-synthetic-a"]);
+      // More than 200 prior drafts, including ones whose leading class is no longer assigned.
+      const backlog = Array.from({ length: 201 }, (_, i) => ({
+        ...values, ...second, id: randomUUID(), coveredClassRefs: [second.classRef],
+        createdByMembershipId: writerMembershipId, updatedByMembershipId: writerMembershipId,
+        date: new Date(Date.UTC(2024, 0, i + 1)), reportNote: "模拟调班前内容",
+      }));
+      await prisma.staffDailyReport.createMany({ data: backlog });
+      const chunk = await readNewView() as { records: unknown[]; unavailable: { id: string }[]; next?: string };
+      assert.equal(chunk.records.length + chunk.unavailable.length, 200);
+      assert.equal(chunk.next, chunk.unavailable.at(-1)?.id);
+      const more = async (key: string, actor = "writer") =>
+        requestJson(api!.baseUrl, draftPath, actor, "GET", undefined, "1." + key);
+      assert.equal((await more(chunk.next!, "otherclass")).status, 404);
+      assert.equal((await more(pendingId)).status, 404);
+      const tail = await more(chunk.next!);
+      assert.equal(tail.status, 200);
+      const endPage = tail.body.data as { unavailable: { id: string }[]; next?: string };
+      assert.ok(endPage.unavailable.length < 200);
+      assert.equal(endPage.next, undefined);
+      assert.deepEqual([...chunk.unavailable, ...endPage.unavailable].map(r => r.id), backlog.map(r => r.id).reverse());
+      assert.doesNotMatch(JSON.stringify([chunk, endPage]), /模拟调班前内容|class-synthetic-b/u);
       await prisma.workTask.updateMany({ where: { ...second, dueDate: new Date(sharedDate) }, data: { version: { increment: 1 } } });
       assert.equal((await monthlyFor("class-synthetic-a")).daily.some((r) => r.id === multiId), false);
 

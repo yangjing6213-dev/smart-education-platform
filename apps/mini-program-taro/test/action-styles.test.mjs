@@ -138,3 +138,13 @@ test("小屏作业和班级笔记的工具按钮不会被二次缩放", () => {
   assert.match(source("pages/visitor/day-flow/index.css"),
     /\.day-flow-page \.mini-home-header button\.mini-home-return\s*\{[^}]*min-height:[^;]*44PX/);
 });
+
+test("Parent home illustration and date use the full-width return button gutters", () => {
+  const home = postcss.parse(readFileSync(new URL("../src/pages/parent/home/index.css", import.meta.url), "utf8"));
+  let gutter;
+  home.walkRules(".parent-learning-page", rule => {
+    rule.walkDecls("padding", decl => { gutter = decl.value.split(/\s+/)[1]; });
+  });
+  assert.equal(gutter, "26rpx");
+  assert.equal(value('page button.parent-return:not([size="mini"])', "width"), "calc(100vw - 52rpx)");
+});

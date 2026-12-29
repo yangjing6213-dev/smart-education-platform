@@ -49,7 +49,7 @@ export function parseAdminFeeCollections(value: unknown): { classes: FeeClass[];
 
 export type FeeView = { documents: number; rows: number; name: string; classroom: string };
 export type FeeTotals = { chargeMinor: number; paymentMinor: number; refundMinor: number; balanceDueMinor: number; currency: "CNY" };
-export type FeeRegistration = { expected_version: number; action: "SETTLE" | "CORRECT"; reason?: string };
+export type FeeRegistration = { expected_version: number; action: "SETTLE" | "RECHECK" | "CORRECT"; reason?: string };
 const counted = (v: unknown): v is number => v === 0 || positive(v);
 const exactFeeFields = (v: Record<string, unknown>, fields: string) =>
   Object.keys(v).sort().join(",") === fields;
@@ -70,7 +70,7 @@ export function parseFeeRegistration(value: unknown): FeeRegistration | null {
   if (!record(value) || !positive(value.expected_version) || value.expected_version >= 2147483647) return null;
   const { action, expected_version, reason } = value;
   if (action === "SETTLE" && exactFeeFields(value, "action,expected_version")) return { action, expected_version };
-  if (action === "CORRECT" && exactFeeFields(value, "action,expected_version,reason") &&
+  if ((action === "CORRECT" || action === "RECHECK") && exactFeeFields(value, "action,expected_version,reason") &&
     typeof reason === "string" && reason.trim() && reason.length <= 120 && !/[\u0000-\u001f\u007f]/u.test(reason))
     return { action, expected_version, reason: reason.trim() };
   return null;
@@ -118,7 +118,7 @@ export function parseParentFeePage(value: unknown, docs: unknown, ledger: unknow
 export type ParentFeePage = NonNullable<ReturnType<typeof parseParentFeePage>>;
 
 export type FeeHistoryItem = { version: number; at: string; actor: string; action: "SETTLED" | "CORRECTED"; reason: string | null };
-export type FeeReport = { id: string; confirmedAt: string | null; history: FeeHistoryItem[] };
+export type FeeReport = { id: string; confirmedAt: string | null; priorConfirmedAt?: string; history: FeeHistoryItem[] };
 export type AdminFeePage = {
   documentsPage: number; documentsTotal: number; studentsPage: number; studentsTotal: number;
   campus: string; reports: FeeReport[]; classes: { id: string; ref: string }[];
@@ -145,11 +145,15 @@ export function parseAdminFeePage(value: unknown, students: unknown[], documents
     for (const event of item.history) {
       if (!record(event) || !timestamp(event.at) || !positive(event.version) || !positive(document.version) ||
         event.version > document.version || typeof event.actor !== "string" || !event.actor || event.actor.length > 100 ||
-        !(event.action === "SETTLED" && event.reason === null || event.action === "CORRECTED" &&
+        !(event.action === "SETTLED" && event.reason === null || (event.action === "CORRECTED" || event.action === "SETTLED") &&
           typeof event.reason === "string" && !!event.reason.trim() && event.reason.length <= 120)) return null;
       history.push({ at: event.at, version: event.version, actor: event.actor, action: event.action, reason: event.reason });
     }
-    result.reports.push({ id: item.id, confirmedAt: item.confirmedAt, history });
+    const last = history[history.length - 1];
+    const prior = item.priorConfirmedAt;
+    if (prior !== undefined && (!timestamp(prior) || item.confirmedAt !== null || document.status !== "AVAILABLE" ||
+      last?.action !== "CORRECTED" || last.version !== document.version)) return null;
+    result.reports.push({ id: item.id, confirmedAt: item.confirmedAt, history, ...(prior ? { priorConfirmedAt: prior } : {}) });
   }
   return result;
 }

@@ -113,10 +113,10 @@ export class FeesAdminClient {
   }
 
   async register(id: string, value: FeeRegistration): Promise<void> {
-    if (!UUID.test(id) || !parseFeeRegistration(value)) throw new Error("请核对账单和更正原因。");
+    if (!UUID.test(id) || !parseFeeRegistration(value)) throw new Error("请核对账单和登记原因。");
     const result = await this.request(`/api/admin/fees/${id}/settlement`, { method: "POST", body: JSON.stringify(value) });
     if (!record(result) || result.id !== id || result.version !== value.expected_version + 1 ||
-      result.status !== (value.action === "SETTLE" ? "PAID" : "AVAILABLE"))
+      result.status !== (value.action === "CORRECT" ? "AVAILABLE" : "PAID"))
       throw new Error("未能确认登记结果，请先查看最新记录。");
   }
 

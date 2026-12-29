@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { FEE_COLLECTION_LIMIT, FEE_QR_IMAGE_BYTES, parseFeeCode, parseFeeRegistration, type FeeView } from "@student-care/contracts";
-import { parentDocuments, parentSummary, adminReports, effectiveEntries, pageNumber, pageWindow, checkedTotals } from "./fee-view.js";
+import { parentDocuments, parentSummary, adminReports, priorFeedback, effectiveEntries, pageNumber, pageWindow, checkedTotals } from "./fee-view.js";
 import { inspectCampusMedia, type PrivateCampusMedia } from "../campus-content/private-media.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import type { FeesContext, FeesOperations } from "../../nest/api-tokens.js";
@@ -414,7 +414,7 @@ export class PrismaFeesService implements FeesOperations {
         ${scope}
         ORDER BY d.created_at DESC, d.id ${pageWindow(documentsPage)}
       `;
-      const reports = view ? await adminReports(tx, scope, documents) : [];
+      const reports = view ? await adminReports(tx, scope, documents, this.today()) : [];
       return {
         synthetic: true as const,
         students: students.map(({ id, label }) => ({ id, label })),
@@ -685,7 +685,7 @@ export class PrismaFeesService implements FeesOperations {
     const input = parseFeeRegistration(value);
     if (!UUID.test(id) || !input) throw invalid();
     const expected = input.expected_version;
-    const settle = input.action === "SETTLE";
+    const settle = input.action !== "CORRECT";
     const action = settle ? "SETTLED" : "CORRECTED";
     const status = settle ? "PAID" : "AVAILABLE";
     const next = expected + 1;
@@ -707,13 +707,15 @@ export class PrismaFeesService implements FeesOperations {
       const payment = settle ? randomUUID() : event?.payment;
       if (!payment || (!settle && event?.action !== "SETTLED")) throw conflict();
       if (settle) {
-        // Require the family report for this exact version, even if the administrator checks it later.
+        const today = this.today();
+        const proof = input.action === "RECHECK" ? Prisma.sql`${priorFeedback(today)} IS NOT NULL` :
+          Prisma.sql`EXISTS (SELECT FROM fee_payment_confirmations p WHERE
+            (p.tenant_id,p.campus_id,p.document_id,p.document_version)=(d.tenant_id,d.campus_id,d.id,d.version))`;
         const count = await tx.$executeRaw`INSERT INTO fee_ledger_entries
           (tenant_id,campus_id,id,document_id,student_id,entry_type,amount_minor,currency,period,occurred_on,created_by_membership_id)
-          SELECT tenant_id,campus_id,${payment}::uuid,id,student_id,'PAYMENT',amount_minor,currency,period,${this.today()}::date,${actor}::uuid
+          SELECT tenant_id,campus_id,${payment}::uuid,id,student_id,'PAYMENT',amount_minor,currency,period,${today}::date,${actor}::uuid
           FROM fee_documents d WHERE ${key} AND id=${id}::uuid
-          AND EXISTS (SELECT FROM fee_payment_confirmations p WHERE
-            (p.tenant_id,p.campus_id,p.document_id,p.document_version)=(d.tenant_id,d.campus_id,d.id,d.version))
+          AND ${proof}
           AND (SELECT sum(CASE WHEN l.entry_type='PAYMENT' THEN -l.amount_minor ELSE l.amount_minor END)
             ${effectiveEntries})=d.amount_minor`;
         if (count !== 1) throw conflict();

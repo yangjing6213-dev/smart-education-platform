@@ -2,6 +2,7 @@ import { resolveCampusClassAccess, matchesCampusClass, campusClassWhere } from "
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import {
   parseDailyReportFields,
+  type DailyDraftRef,
   type StaffDailyAuditEvent,
   type StaffDailyValues as DailyValues,
 } from "@student-care/contracts";
@@ -761,21 +762,48 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
 
   public list(
     context: StaffDailyContext,
+    includeUnavailable = false,
+    before?: string,
   ): Promise<
-    StaffDailyResult<{ readonly records: readonly unknown[]; readonly canCreate: boolean }>
+    StaffDailyResult<{ readonly records: readonly unknown[]; readonly canCreate: boolean; readonly unavailable?: readonly DailyDraftRef[]; readonly next?: string }>
   > {
     return execute(() =>
       this.prisma.$transaction(
         async (transaction) => {
           const staff = await resolveStaff(transaction, context, "daily:read");
           if (!staff.length) throw forbidden();
+          const owner = staff.length === 1 ? staff[0] : undefined;
+          const canCreate = !!owner?.classRefs.length && owner.access.capabilities.includes("daily:create");
+          const unavailable: DailyDraftRef[] = [];
+          let ids: string[] | undefined;
+          let next: string | undefined;
+          if (includeUnavailable && owner?.access.scope.campusId) {
+            // The leading class can change too. Filter the author's metadata before loading any content.
+            const authored = await transaction.staffDailyReport.findMany({
+              where: { tenantId: owner.access.scope.tenantId, campusId: owner.access.scope.campusId,
+                createdByMembershipId: owner.membershipId, discardedAt: null },
+              select: { id: true, date: true, version: true, status: true, classRef: true, coveredClassRefs: true },
+              orderBy: { date: "desc" },
+            });
+            const permitted = authored.filter(row => coversAll(owner, row) ||
+              (canCreate && (row.status === "DRAFT" || row.status === "RETURNED")));
+            const offset = before ? permitted.findIndex(row => row.id === before) + 1 : 0;
+            if (before && !offset) throw notFound();
+            const page = permitted.slice(offset, offset + 200);
+            if (offset + page.length < permitted.length) next = page.at(-1)?.id;
+            ids = [];
+            for (const row of page) {
+              if (coversAll(owner, row)) ids.push(row.id);
+              else unavailable.push({ id: row.id, date: dateString(row.date), version: row.version });
+            }
+          } else if (before) throw notFound();
           const scopes = staff.flatMap((member) => {
             const where = scopeWhere(member);
             return where ? [{ ...where, createdByMembershipId: member.membershipId }] : [];
           });
           const records = scopes.length
             ? await transaction.staffDailyReport.findMany({
-                where: { OR: scopes },
+                where: { OR: scopes, ...(ids ? { id: { in: ids } } : {}) },
                 include: dailyInclude,
                 orderBy: [{ date: "desc" }, { updatedAt: "desc" }],
               })
@@ -795,14 +823,7 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
                 projection(await recheckListed(transaction, record, member, snapshots), member),
               );
           }
-          return {
-            records: listed,
-            canCreate: staff.some(
-              (member) =>
-                staff.length === 1 && member.classRefs.length > 0 &&
-                member.access.capabilities.includes("daily:create"),
-            ),
-          };
+          return { records: listed, canCreate, ...(unavailable.length ? { unavailable } : {}), ...(next ? { next } : {}) };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       ),
@@ -878,18 +899,26 @@ export class PrismaStaffDailyService implements StaffDailyOperations {
     context: StaffDailyContext,
     reportId: string,
     version: number,
+    unavailable = false,
   ): Promise<StaffDailyResult<{ discarded: boolean }>> {
     return execute(() => this.prisma.$transaction(async (transaction) => {
       const staff = await resolveStaff(transaction, context, "daily:create");
       if (staff.length !== 1) throw forbidden();
       const member = staff[0]!;
-      const record = await getRecord(transaction, member, reportId);
+      const { tenantId, campusId } = member.access.scope;
+      if (!campusId || !member.classRefs.length) throw forbidden();
+      const record = await transaction.staffDailyReport.findFirst({
+        where: { tenantId, campusId, createdByMembershipId: member.membershipId, id: reportId, discardedAt: null },
+        select: { tenantId: true, campusId: true, status: true, version: true, classRef: true, coveredClassRefs: true },
+      });
+      if (!record || (!unavailable && !coversAll(member, record))) throw notFound();
+      if (unavailable && coversAll(member, record)) throw conflict();
       if (record.version !== version || !["DRAFT", "RETURNED"].includes(record.status))
         throw conflict();
       const changed = await transaction.staffDailyReport.updateMany({
         where: {
           tenantId: record.tenantId, campusId: record.campusId, id: reportId,
-          createdByMembershipId: member.membershipId, discardedAt: null, version,
+          createdByMembershipId: member.membershipId, discardedAt: null, version, status: record.status,
         },
         data: { discardedAt: new Date(), updatedByMembershipId: member.membershipId, version: { increment: 1 } },
       });

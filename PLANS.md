@@ -36,6 +36,8 @@
 - B10、S06 成长轨迹综合回归用例按原有发布检查配置运行 HTTPS 合成服务。消息已移入页眉，改为核对单一非悬浮入口、表单与页脚的顺序及每条可见页脚链接的命中情况。
 - 本地检查点。B24/27 更正后的提示明确仅有效期内可重新反馈，保留按当前版本登记的规则。B16 旧稿在失去原班权限后仍保护正文。两处例外处理尚待业务决定，不推定同意。使用指导已用隔离模拟器逐章核对 33 章、92 步、6 张原宽 780 像素配图及三种角色返回路径。小程序模拟器 51 页检查通过。iPhone 自动连接中断记为 INFRASTRUCTURE_ISSUE，未取得新包真机复测回执，禁止据此宣布发布。各项检查随候选提交重新执行。
 - 同步本轮网页使用说明与配套手册。更新站内消息入口、名单、打卡、通知、送审及费用核对步骤，避免继续引用旧操作位置。
+- 负责人确认 B24/B27 允许过期、更正后的原付款凭原反馈及线下复核重新登记结清，必须填写原因，仍不展示过期收款码。B16 仅原作者可明确确认放弃调班失权的草稿或退回稿并重填，不披露旧内容，保留旧记录，待审和确认状态不变。按 iPhone 393 点回执修正家长首页日期右侧边距，保留 2 点容差。
+- 负责人补充：家长首页本身不显示「返回首页」，也不预留按钮位置；子页面仍保留顶部全宽返回按钮。同步更新使用指导家长首页配图，复测首页及各入口往返。
 
 MODIFY 允许路径，未实际修改的不纳入提交
 - PLANS.md
@@ -53,6 +55,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - apps/admin-web/src/app/admin/teacher-attendance/attendance-panel.tsx
 - apps/admin-web/src/app/admin/teacher-attendance/attendance-rules.tsx
 - apps/admin-web/src/app/api/admin/[...path]/handler.ts
+- apps/admin-web/test/admin-auth-route.test.mjs
 - apps/admin-web/test/button-styles.test.mjs
 - apps/admin-web/test/next-admin-shell-browser.mjs
 - apps/api/prisma/schema.prisma
@@ -183,6 +186,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - apps/mini-program-taro/src/app.css
 - apps/mini-program-taro/src/auth/invite-session.ts
 - apps/mini-program-taro/src/community/panel.tsx
+- apps/mini-program-taro/src/components/discard-draft-button.tsx
 - apps/mini-program-taro/src/components/family-today.ts
 - apps/mini-program-taro/src/components/operation-inbox.tsx
 - apps/mini-program-taro/src/components/role-home.css
@@ -235,6 +239,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - apps/mini-program-taro/src/pages/visitor/day-flow/index.css
 - apps/mini-program-taro/src/pages/visitor/home/index.tsx
 - apps/mini-program-taro/src/pickup/parent-pickup.ts
+- apps/mini-program-taro/src/staff-daily/staff-daily.ts
 - apps/mini-program-taro/src/supplies/supply-workflow.ts
 - apps/mini-program-taro/src/trail/board-page.tsx
 - apps/mini-program-taro/src/trail/editor.tsx
@@ -264,6 +269,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - apps/mini-program-taro/test/pickup-pages.test.mjs
 - apps/mini-program-taro/test/refresh-alignment.test.mjs
 - apps/mini-program-taro/test/staff-attendance.test.mjs
+- apps/mini-program-taro/test/staff-daily-client.test.mjs
 - apps/mini-program-taro/test/staff-daily-pages.test.mjs
 - apps/mini-program-taro/test/staff-menu.test.mjs
 - apps/mini-program-taro/test/staff-monthly-client.test.mjs
@@ -294,6 +300,7 @@ MODIFY 允许路径，未实际修改的不纳入提交
 - apps/user-web/src/app/web/staff/child-monthly/staff-child-monthly-panel.tsx
 - apps/user-web/src/app/web/staff/daily/staff-daily-panel.tsx
 - apps/user-web/src/app/web/staff/daily/staff-daily.module.css
+- apps/user-web/src/app/web/staff/discard-draft-button.tsx
 - apps/user-web/src/app/web/staff/layout.page.tsx
 - apps/user-web/src/app/web/staff/monthly/staff-monthly-panel.tsx
 - apps/user-web/src/app/web/staff/roles.css

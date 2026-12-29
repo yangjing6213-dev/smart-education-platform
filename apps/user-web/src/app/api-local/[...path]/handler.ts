@@ -1,7 +1,7 @@
 import { isPublishedFileName, isPublishedFileNames } from "../../../../../../packages/contracts/src/campus-files.ts";
 import { monthlyWriter, validMonthlyTarget } from "../../../../../../packages/contracts/src/monthly-feedback.ts";
 import { parseMonthlyReportFields } from "../../../../../../packages/contracts/src/report-fields.ts";
-import { parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
+import { parseUnavailableDailyDiscard, parseWorkbenchDraftDiscard } from "../../../../../../packages/contracts/src/workbench-draft.ts";
 import { forwardWebsiteFeeCollections } from "../../../../../../packages/brand-assets/website-fee-collections-proxy.ts";
 import {forwardWebsiteGovernance} from "../../../../../../packages/brand-assets/website-campus-governance-proxy.ts";
 import {forwardWebsiteLearningSessions} from "../../../../../../packages/brand-assets/website-learning-session-proxy.ts";
@@ -363,7 +363,8 @@ function validMonth(value: unknown): value is string {
 }
 
 function workbenchDiscard(path: readonly string[], value: unknown) {
-  return path[0] === "staff" && path.length === 3 && parseWorkbenchDraftDiscard(value) !== null;
+  return path[0] === "staff" && path.length === 3 && (parseWorkbenchDraftDiscard(value) !== null ||
+    (path[1] === "daily-reports" && parseUnavailableDailyDiscard(value) !== null));
 }
 
 function validMonthlyBody(path: readonly string[], value: unknown): boolean {
@@ -845,6 +846,10 @@ async function handle(request: Request, context: RouteContext): Promise<Response
   if (receipts) headers.set("x-contact-receipts", "1");
   if (method === "GET" && target.pathname === "/parent/notices" && request.headers.get("x-notice-details") === "1")
     headers.set("x-notice-details", "1");
+    if (method === "GET" && target.pathname === "/staff/daily-reports") {
+      const daily = request.headers.get("x-daily-view");
+      if (daily && /^1(?:\.[0-9a-f-]{36})?$/iu.test(daily)) headers.set("x-daily-view", daily);
+    }
   if (method === "GET" && target.pathname === "/parent/fees" && request.headers.has("x-fees-view")) {
     const page = request.headers.get("x-fees-view")!;
     if (!/^[1-9]\d{0,5}\.[1-9]\d{0,5}$/u.test(page)) return json({ error: { code: "VALIDATION_FAILED" } }, 400);

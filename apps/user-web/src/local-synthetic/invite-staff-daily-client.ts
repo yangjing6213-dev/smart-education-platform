@@ -1,4 +1,4 @@
-import { DAILY_CONFLICT_HELP, parseDailyReportFields, sameDailyValues } from "@student-care/contracts";
+import { type DailyDraftRef, collectDailyPages, parseUnavailableDailyDrafts, DAILY_CONFLICT_HELP, parseDailyReportFields, sameDailyValues } from "@student-care/contracts";
 import type { StaffDailyValues } from "./staff-daily.js";
 
 export type InviteStaffDailyStatus = "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED";
@@ -26,6 +26,7 @@ export interface InviteStaffDailyRecord {
 }
 
 export interface InviteStaffDailySnapshot {
+  readonly unavailable?: readonly DailyDraftRef[];
   readonly status: "IDLE" | "CONNECTING" | "BUSY" | "READY" | "ERROR";
   readonly records: readonly InviteStaffDailyRecord[];
   readonly canCreate: boolean;
@@ -34,6 +35,7 @@ export interface InviteStaffDailySnapshot {
 }
 
 interface Listing {
+  readonly unavailable?: readonly DailyDraftRef[];
   readonly records: readonly InviteStaffDailyRecord[];
   readonly canCreate: boolean;
 }
@@ -142,11 +144,12 @@ function parseRecord(value: unknown): InviteStaffDailyRecord {
 }
 
 function parseListing(value: unknown): Listing {
-  if (!isObject(value) || !exactKeys(value, ["records", "canCreate"]) || !Array.isArray(value.records))
+  if (!isObject(value) || !exactKeys(value, "unavailable" in value ? ["records", "canCreate", "unavailable"] : ["records", "canCreate"]) || !Array.isArray(value.records))
     throw new Error("工作日报列表格式不正确。");
   if (value.records.length > 200 || typeof value.canCreate !== "boolean")
     throw new Error("工作日报列表格式不正确。");
-  return { records: value.records.map(parseRecord), canCreate: value.canCreate };
+  return { records: value.records.map(parseRecord), canCreate: value.canCreate,
+    ...("unavailable" in value ? { unavailable: parseUnavailableDailyDrafts(value.unavailable) } : {}) };
 }
 
 function safeOrigin(value: string): string {
@@ -216,12 +219,11 @@ export class InviteStaffDailyClient {
       error: null,
     };
     try {
-      const listing = parseListing(await this.request("/staff/daily-reports"));
+      const listing = await collectDailyPages(before => this.request("/staff/daily-reports", "GET", undefined, before), parseListing);
       if (generation !== this.generation) return;
       this.value = {
         status: "READY",
-        records: listing.records,
-        canCreate: listing.canCreate,
+        ...listing,
         message: "工作日报已更新。",
         error: null,
       };
@@ -349,8 +351,9 @@ export class InviteStaffDailyClient {
     }
   }
 
-  private async request(path: string, method = "GET", body?: unknown): Promise<unknown> {
+  private async request(path: string, method = "GET", body?: unknown, before?: string): Promise<unknown> {
     const headers = new Headers({ accept: "application/json" });
+    if (method === "GET" && path === "/staff/daily-reports") headers.set("x-daily-view", before ? "1." + before : "1");
     if (body !== undefined) headers.set("content-type", "application/json");
     let response: Response;
     try {

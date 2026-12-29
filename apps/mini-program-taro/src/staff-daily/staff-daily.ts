@@ -1,5 +1,5 @@
 import { readReportNote, reportNoteIssue } from "./report-note.ts";
-import type { StaffDailyValues } from "../../../../packages/contracts/src/staff-daily";
+import { collectDailyPages, parseUnavailableDailyDrafts, type DailyDraftRef, type StaffDailyValues } from "../../../../packages/contracts/src/staff-daily.ts";
 
 export type StaffDailyStatus = "DRAFT" | "SUBMITTED" | "RETURNED" | "CONFIRMED";
 export type StaffDailyAction = "edit" | "submit" | "resubmit";
@@ -22,6 +22,7 @@ export interface StaffDailyRecord {
 }
 
 export interface StaffDailyListing {
+  readonly unavailable?: readonly DailyDraftRef[];
   readonly records: readonly StaffDailyRecord[];
   readonly canCreate: boolean;
 }
@@ -228,13 +229,14 @@ function parseRecord(value: unknown): StaffDailyRecord {
 function parseListing(value: unknown): StaffDailyListing {
   if (
     !isObject(value) ||
-    !hasExactKeys(value, ["records", "canCreate"]) ||
+    !hasExactKeys(value, "unavailable" in value ? ["records", "canCreate", "unavailable"] : ["records", "canCreate"]) ||
     !Array.isArray(value.records) ||
     value.records.length > 200 ||
     typeof value.canCreate !== "boolean"
   )
     throw new Error("工作日报列表格式不正确。");
-  return { records: value.records.map(parseRecord), canCreate: value.canCreate };
+  return { records: value.records.map(parseRecord), canCreate: value.canCreate,
+    ...("unavailable" in value ? { unavailable: parseUnavailableDailyDrafts(value.unavailable) } : {}) };
 }
 
 function reportId(value: string): string {
@@ -248,7 +250,7 @@ function version(value: number): number {
 }
 
 export async function loadStaffDailyReports(get: AuthenticatedGet): Promise<StaffDailyListing> {
-  return parseListing(await get("/staff/daily-reports"));
+  return collectDailyPages(before => get("/staff/daily-reports" + (before ? "?before=" + before : "")), parseListing);
 }
 
 export async function createStaffDailyDraft(

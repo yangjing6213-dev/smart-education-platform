@@ -227,15 +227,26 @@ export function FeesPanel() {
   const reports = new Map(paging?.reports.map(row => [row.id, row]));
   const confirmed = new Map(paging ? paging.reports.flatMap(row => row.confirmedAt ? [[row.id, row.confirmedAt] as const] : [])
     : collections?.confirmations.map(row => [row.id, row.confirmed_at] as const));
-  function register(doc: FeeDocument) {
+  function register(doc: FeeDocument, recheck = false) {
     const settle = doc.status === "AVAILABLE";
+    const action = recheck ? "RECHECK" : settle ? "SETTLE" : "CORRECT";
     const label = `${doc.studentLabel}，${doc.period}，${doc.title}，¥${((doc.amountMinor ?? 0) / 100).toFixed(2)}`;
-    const reason = settle ? null : window.prompt(`更正结清登记后，本笔恢复为待核对。不会发起退款。\n${label}\n请填写更正原因（最多 120 字，勿填联系方式）`)?.trim();
+    let reason: string | undefined;
+    if (action !== "SETTLE") {
+      const prompt = recheck ? "账单已过期。请根据家长原反馈核实全款已到账，填写重新结清原因。"
+        : "更正结清登记后，本笔恢复为待核对。不会发起退款。请填写更正原因。";
+      const answer = window.prompt(`${prompt}\n${label}\n最多 120 字，勿填联系方式`);
+      if (answer === null) return;
+      reason = answer.trim();
+      if (!reason || reason.length > 120 || /[\u0000-\u001f\u007f]/u.test(reason)) {
+        setMessage("请填写 1 至 120 字的核对原因。");
+        return;
+      }
+    }
     if (settle && !window.confirm(`${label}\n请核实线下已收到全款，再登记结清。确认已核实？`)) return;
-    if (!settle && !reason) return;
-    void save(current => current.register(doc.id, { expected_version: doc.version,
-      action: settle ? "SETTLE" : "CORRECT", ...(reason ? { reason } : {}) }),
-      settle ? "已登记全额结清。" : "已更正登记，原记录已保留。仅在账单有效期内，家长可以重新反馈付款。");
+    void save(current => current.register(doc.id, { expected_version: doc.version, action, ...(reason ? { reason } : {}) }),
+      recheck ? "已根据原反馈和线下复核重新登记结清。" :
+        settle ? "已登记全额结清。" : "已更正登记，原记录已保留。仅在账单有效期内，家长可以重新反馈付款。");
   }
   function pager(key: "documents" | "rows") {
     if (!paging) return null;
@@ -410,19 +421,24 @@ export function FeesPanel() {
                   <article className={styles.row} key={document.id} data-fee-document>
                     <div>
                       <h3>{document.title}</h3>
-                      <p>{document.studentLabel} · {document.period} · {STATUS[document.status] ?? "状态未知"}</p>
+                      <p>{document.studentLabel} · {document.period} · {reports.get(document.id)?.priorConfirmedAt ? "已过期，待复核" : STATUS[document.status] ?? "状态未知"}</p>
                       <p>{document.amountMinor === null ? "未单列金额" : `¥${(document.amountMinor / 100).toFixed(2)}`}</p>
                       {document.status === "AVAILABLE" && confirmed.has(document.id) ? <p className={styles.confirmed}>
                         家长已确认，待机构核对 · <time dateTime={confirmed.get(document.id)}>{new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Shanghai" }).format(new Date(confirmed.get(document.id)!))}</time>
                       </p> : null}
                       <p>有效期 {document.validFrom} 至 {document.validTo}</p>
                       {reports.get(document.id)?.history.map(event => <p key={event.version}>
-                        {event.action === "SETTLED" ? "已核对结清" : "更正登记"} · {when(event.at)} · {event.actor}
+                        {event.action === "SETTLED" ? event.reason ? "复核后重新结清" : "已核对结清" : "更正登记"} · {when(event.at)} · {event.actor}
                         {event.reason ? ` · ${event.reason}` : ""}
                       </p>)}
                       {paging && document.status === "AVAILABLE" && confirmed.has(document.id)
                         ? <button type="button" disabled={busy || loading} className={styles.primaryButton}
                             onClick={() => register(document)}>核实并登记结清</button> : null}
+                      {reports.get(document.id)?.priorConfirmedAt ? <>
+                        <p>已过期 · 家长原反馈 {when(reports.get(document.id)!.priorConfirmedAt!)}。请线下核对，家长无需再次付款。</p>
+                        <button type="button" disabled={busy || loading} className={styles.primaryButton}
+                          onClick={() => register(document, true)}>复核并重新登记结清</button>
+                      </> : null}
                       {document.status === "PAID" && reports.get(document.id)?.history.at(-1)?.action === "SETTLED"
                         ? <button type="button" disabled={busy || loading} className={styles.secondaryButton}
                             onClick={() => register(document)}>更正结清登记</button> : null}

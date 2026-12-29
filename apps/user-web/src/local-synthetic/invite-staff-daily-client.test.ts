@@ -195,3 +195,45 @@ test("B05 submits only the verified next version and never sends stale data on c
     if (result === "conflict") assert.match(client.snapshot.message, /联系管理员核对负责班级/u);
   }
 });
+
+test("Daily view opts in to redacted prior drafts and refuses old content", async () => {
+  const blocked = { id: record.id, date: record.date, version: 4 };
+  let extra = false;
+  let view: string | null = null;
+  const client = new InviteStaffDailyClient({
+    baseUrl: "https://school.example",
+    fetcher: async (_input, init) => {
+      view = new Headers(init?.headers).get("x-daily-view");
+      return ok({ records: [], canCreate: true, unavailable: [extra ? { ...blocked, values } : blocked] });
+    },
+  });
+  await client.restore();
+  assert.equal(view, "1");
+  assert.equal(client.snapshot.status, "READY");
+  assert.deepEqual("unavailable" in client.snapshot && client.snapshot.unavailable, [blocked]);
+  extra = true;
+  await client.refresh();
+  assert.equal(client.snapshot.status, "ERROR");
+  assert.ok(!("unavailable" in client.snapshot && client.snapshot.unavailable));
+});
+
+test("Daily report continuation requests use the same authenticated endpoint", async () => {
+  const unavailable = Array.from({ length: 201 }, (_, i) => ({
+    id: "3629a750-4e4a-446c-9875-" + String(i).padStart(12, "0"), version: 1,
+    date: new Date(Date.UTC(2026, 9, 30 - i)).toISOString().slice(0, 10),
+  }));
+  const next = unavailable[199]!.id;
+  const views: (string | null)[] = [];
+  const client = new InviteStaffDailyClient({
+    baseUrl: "https://school.example",
+    fetcher: async (input, init) => {
+      assert.equal(String(input), "https://school.example/api-local/staff/daily-reports");
+      views.push(new Headers(init?.headers).get("x-daily-view"));
+      return ok({ records: [], canCreate: true, ...(views.length === 1
+        ? { unavailable: unavailable.slice(0, 200), next } : { unavailable: unavailable.slice(200) }) });
+    },
+  });
+  await client.restore();
+  assert.deepEqual(views, ["1", "1." + next]);
+  assert.deepEqual(client.snapshot.unavailable, unavailable);
+});

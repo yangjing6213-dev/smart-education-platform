@@ -2,7 +2,7 @@ import { resolveAuthContext, type AuthResolution } from "@student-care/auth";
 import { resolveScope, type ScopeContext } from "@student-care/tenant";
 import { Body, Controller, Get, Inject, Param, Patch, Post, Req, Res } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { parseDailyReportFields, parseWorkbenchDraftDiscard } from "@student-care/contracts";
+import { parseDailyReportFields, parseUnavailableDailyDiscard, parseWorkbenchDraftDiscard } from "@student-care/contracts";
 import { containsForgedIdentityClaim } from "../plugins/forged-identity-claims.js";
 import {
   STAFF_DAILY_OPERATIONS,
@@ -294,7 +294,11 @@ export class StaffDailyController {
       return response
         .status(400)
         .json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
-    return sendResult(await this.service.list(access.context), response, requestId);
+    const view = request.headers["x-daily-view"];
+    const before = typeof view === "string" && view.startsWith("1.") ? view.slice(2) : undefined;
+    if (view !== undefined && view !== "1" && !isUuid(before))
+      return response.status(400).json(errorBody("VALIDATION_FAILED", "Request is invalid.", requestId));
+    return sendResult(await this.service.list(access.context, view !== undefined, before), response, requestId);
   }
 
   @Post("staff/daily-reports")
@@ -324,9 +328,10 @@ export class StaffDailyController {
     const requestId = randomUUID();
     const access = await this.authorize(request, "daily:create");
     if (!access.ok) return this.sendAccessError(response, requestId, access);
-    const version = parseWorkbenchDraftDiscard(body);
+    const unavailable = parseUnavailableDailyDiscard(body);
+    const version = unavailable ?? parseWorkbenchDraftDiscard(body);
     if (version !== null && !this.rejectQuery(request) && isUuid(reportId) && this.service.discard)
-      return sendResult(await this.service.discard(access.context, reportId, version), response, requestId);
+      return sendResult(await this.service.discard(access.context, reportId, version, unavailable !== null), response, requestId);
     const input = updateBody(body);
     if (this.rejectQuery(request) || !isUuid(reportId) || !input)
       return response

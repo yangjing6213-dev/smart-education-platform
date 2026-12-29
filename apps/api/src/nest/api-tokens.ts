@@ -1,4 +1,4 @@
-import type { FeeView } from "@student-care/contracts";
+import type { FeeView, DailyDraftRef } from "@student-care/contracts";
 import type { ManagedAccountEditInput, ManagedAccountEditDetail, ManagedAccountEditReceipt } from "@student-care/contracts";
 import type {CampusOperations} from "../modules/campus-operations/prisma-campus-operations.service.js";
 import type {CampusGovernanceOperations} from "../modules/campus-operations/prisma-campus-governance.service.js";
@@ -588,7 +588,7 @@ export type StaffDailyResult<T> =
 
 export interface StaffDailyOperations {
   discard?(
-    context: StaffDailyContext, reportId: string, version: number,
+    context: StaffDailyContext, reportId: string, version: number, unavailable?: boolean,
   ): Promise<StaffDailyResult<{ discarded: boolean }>>;
   reviewList(
     context: StaffDailyContext,
@@ -611,14 +611,11 @@ export interface StaffDailyOperations {
     reportId: string,
     body: unknown,
   ): StaffDailyResult<unknown> | Promise<StaffDailyResult<unknown>>;
-  list(context: StaffDailyContext):
-    | StaffDailyResult<{
-        readonly records: readonly unknown[];
-        readonly canCreate: boolean;
-      }>
-    | Promise<
-        StaffDailyResult<{ readonly records: readonly unknown[]; readonly canCreate: boolean }>
-      >;
+  list(context: StaffDailyContext, includeUnavailable?: boolean, before?: string):
+    | StaffDailyResult<{ readonly records: readonly unknown[]; readonly canCreate: boolean;
+        readonly unavailable?: readonly DailyDraftRef[]; readonly next?: string }>
+    | Promise<StaffDailyResult<{ readonly records: readonly unknown[]; readonly canCreate: boolean;
+        readonly unavailable?: readonly DailyDraftRef[]; readonly next?: string }>>;
   create(
     context: StaffDailyContext,
     body: unknown,

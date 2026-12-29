@@ -73,11 +73,27 @@ export async function parentSummary(tx: Prisma.TransactionClient, scope: Prisma.
   return { total, documentsTotal: row.documents, ledgerTotal: row.entries, ...breakdown };
 }
 
-export async function adminReports(tx: Prisma.TransactionClient, scope: Prisma.Sql, documents: { id: string }[]) {
-  const rows = await tx.$queryRaw<{ id: string; confirmedAt: Date | null; history: FeeHistoryItem[] }[]>`
+// A correction preserves the original family feedback. Only a past-due, still
+// corrected bill can use it. A current-version report always takes precedence.
+export function priorFeedback(today: string) {
+  return Prisma.sql`(SELECT max(p.confirmed_at)
+    FROM fee_payment_confirmations p
+    JOIN fee_settlement_events s ON (s.tenant_id,s.campus_id,s.document_id)=(p.tenant_id,p.campus_id,p.document_id)
+      AND s.document_version=p.document_version+1 AND s.action='SETTLED'
+    WHERE (p.tenant_id,p.campus_id,p.document_id)=(d.tenant_id,d.campus_id,d.id)
+      AND d.status='AVAILABLE' AND d.valid_to < ${today}::date AND s.document_version<d.version
+      AND EXISTS (SELECT FROM fee_settlement_events c WHERE c.action='CORRECTED'
+        AND (c.tenant_id,c.campus_id,c.document_id,c.document_version)=(d.tenant_id,d.campus_id,d.id,d.version))
+      AND NOT EXISTS (SELECT FROM fee_payment_confirmations f WHERE
+        (f.tenant_id,f.campus_id,f.document_id,f.document_version)=(d.tenant_id,d.campus_id,d.id,d.version)))`;
+}
+
+export async function adminReports(tx: Prisma.TransactionClient, scope: Prisma.Sql, documents: { id: string }[], today: string) {
+  const rows = await tx.$queryRaw<{ id: string; confirmedAt: Date | null; priorConfirmedAt: Date | null; history: FeeHistoryItem[] }[]>`
     SELECT d.id::text, (SELECT max(p.confirmed_at) FROM fee_payment_confirmations p
       WHERE (p.tenant_id,p.campus_id,p.document_id)=(d.tenant_id,d.campus_id,d.id)
         AND (p.document_version=d.version OR (d.status='PAID' AND p.document_version=d.version-1))) AS "confirmedAt",
+      ${priorFeedback(today)} AS "priorConfirmedAt",
       coalesce((SELECT jsonb_agg(jsonb_build_object('at',e.occurred_at,'actor',
         coalesce(nullif(a.display_name,''),'管理员') || ' · ' || substr(e.actor_membership_id::text,1,8),
         'version',e.document_version,'action',e.action,'reason',e.reason) ORDER BY e.document_version)
@@ -87,5 +103,8 @@ export async function adminReports(tx: Prisma.TransactionClient, scope: Prisma.S
         WHERE (e.tenant_id,e.campus_id,e.document_id)=(d.tenant_id,d.campus_id,d.id)), '[]'::jsonb) AS history
     ${scope} AND d.id IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(documents.map(d => d.id))}::jsonb))
     ORDER BY d.created_at DESC,d.id`;
-  return rows.map(row => ({ ...row, confirmedAt: row.confirmedAt?.toISOString() ?? null }));
+  return rows.map(({ id, history, confirmedAt, priorConfirmedAt }) => ({
+    id, history, confirmedAt: confirmedAt?.toISOString() ?? null,
+    ...(priorConfirmedAt ? { priorConfirmedAt: priorConfirmedAt.toISOString() } : {}),
+  }));
 }

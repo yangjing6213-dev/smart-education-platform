@@ -141,3 +141,31 @@ test("daily custom choices preserve only validated notes during write and read",
   assert.deepEqual(saved.values, writes[0].values);
   assert.equal(daily.STAFF_DAILY_FIELDS.find(f=>f.key==="homework").label,"作业批改");
 });
+
+test("Daily prior drafts expose date and revision only", async () => {
+  const load = requireFunction("loadStaffDailyReports");
+  const blocked = { id: reportId, date: "2026-10-25", version: 4 };
+  const view = { records: [], canCreate: true, unavailable: [blocked] };
+  assert.deepEqual(await load(async () => view), view);
+  for (const bad of [{ ...blocked, values }, { ...blocked, date: "2026-02-30" }, { ...blocked, version: 0 }]) {
+    await assert.rejects(load(async () => ({ ...view, unavailable: [bad] })));
+  }
+});
+
+test("Transferred daily drafts continue after 200 without repeating a cursor", async () => {
+  const load = requireFunction("loadStaffDailyReports");
+  const unavailable = Array.from({ length: 201 }, (_, i) => ({
+    id: "3629a750-4e4a-446c-9875-" + String(i).padStart(12, "0"), version: 1,
+    date: new Date(Date.UTC(2026, 9, 30 - i)).toISOString().slice(0, 10),
+  }));
+  const next = unavailable[199].id;
+  const front = { records: [], canCreate: true, unavailable: unavailable.slice(0, 200), next };
+  const calls = [];
+  const result = await load(async path => {
+    calls.push(path);
+    return calls.length === 1 ? front : { records: [], canCreate: true, unavailable: unavailable.slice(200) };
+  });
+  assert.deepEqual(calls, ["/staff/daily-reports", "/staff/daily-reports?before=" + next]);
+  assert.deepEqual(result.unavailable, unavailable);
+  await assert.rejects(load(async () => front));
+});

@@ -60,7 +60,7 @@ function mountHome(route, introError = "", props = {}) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/components") return Object.fromEntries(
-        ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "View", "Swiper", "SwiperItem", "Video"].map(type => [type, type]),
+        ["Button", "Form", "Image", "Input", "Picker", "Switch", "Text", "Textarea", "View", "Swiper", "SwiperItem", "Video"].map(type => [type, type]),
       );
       if (name === "@tarojs/taro") return { __esModule: true, default: taro,
         useRouter: () => ({params:props.query ?? {}}), useDidShow: fn => { lifecycle.show = fn; }, useDidHide: fn => { lifecycle.hide = fn; }, useUnload: () => {} };
@@ -75,6 +75,11 @@ function mountHome(route, introError = "", props = {}) {
         },
       }; return { rememberedInviteUsername: () => "old-account", saveRememberedInviteUsername: () => {},
         publicEntry: { state: {} }, inviteSession: fixture, useOrganizationPageSession: () => props.session ?? fixture, currentBrand: () => brand, loginPublicHome:()=>"/pages/visitor/home/index" }; }
+      if (name.endsWith("contracts/src/workbench-draft")) return require("../../packages/contracts/src/workbench-draft.ts");
+      if (name.endsWith("staff-daily/staff-daily")) return require("./src/staff-daily/staff-daily.ts");
+      if (name.endsWith("components/staff-jobs")) return { StaffJobs: "StaffJobs" };
+      if (name.endsWith("components/report-choices")) return { useReportChoices: () => () => null };
+      if (name.endsWith("components/discard-draft-button")) return { DiscardDraftButton: "DiscardDraftButton" };
       if (name.endsWith("role-gate")) return { hasRoleAccess: props.hasRoleAccess ?? ((s,r) => s?.status === "READY" && s.roles.includes(r)) };
       if (name.endsWith("auth/invite-session") || name.endsWith("components/campus-selector")) return {};
       if (name.endsWith("campus/current-campus")) return { selectedCampus: () => props.campus };
@@ -393,7 +398,7 @@ test("staff home moves the existing home action beside the logo and keeps accoun
   assert.deepEqual(p.sessionCalls, ["logout"]);
 });
 
-test("parent home keeps all destinations in its top menu and opens the correct pages", async () => {
+test("parent home has no redundant return button and opens the correct pages from the top menu", async () => {
   const snapshot = { status: "READY", roles: ["PARENT"] };
   const session = {
     snapshot,
@@ -408,8 +413,8 @@ test("parent home keeps all destinations in its top menu and opens the correct p
   });
   const header = p.findClass("parent-brand");
   assert.equal(p.within(header, "Image")[0]?.props.src, "brand-logo.png");
-  const home = p.button("返回首页", header);
-  assert(home);
+  assert.equal(p.button("返回首页"), undefined);
+  assert.equal(p.within(header, "Button").length, 0);
   p.lifecycle.show();
   await setImmediate();
   p.renderAgain();
@@ -423,12 +428,13 @@ test("parent home keeps all destinations in its top menu and opens the correct p
     "学园消息0 条待确认", "课后作业", "接送授权", "请假申请", "今日成长轨迹", "查看成长记录",
     "孩子月报", "孩子资料", "申请关联学生", "费用信息", "使用指导", "账号设置",
   ]);
-  await p.click(p.button("返回首页", p.findClass("parent-brand")));
+  assert.equal(p.button("返回首页"), undefined);
+  assert.equal(p.findClass("parent-return"), undefined);
+  assert.deepEqual(p.routes, []);
   for (const label of ["课后作业", "孩子资料", "账号设置"]) {
     await p.click(p.button(label, menu));
   }
   assert.deepEqual(p.routes, [
-    { method: "redirectTo", url: "/pages/visitor/home/index" },
     { method: "navigateTo", url: "/trail/homework" },
     { method: "navigateTo", url: "/pages/parent/children/index" },
     { method: "navigateTo", url: "/pages/account/index" },
@@ -1055,4 +1061,51 @@ test("家长首页读取待确认数时登录失效，清空账号数据并仅�
   page.renderAgain();
   assert.deepEqual(page.routes,[{method:"redirectTo",url:"/pages/auth/login/index"}]);
   assert.doesNotMatch(page.text(page.tree),/待确认|孩子资料|常用入口/u);
+});
+
+test("Transferred staff never see a denied daily draft, even when returning during a write", async () => {
+  const ref = { id: "3b55a14f-6a85-46fb-859a-2679eb5d0bc4", date: "2026-12-13", version: 1 };
+  const values = { arrival: "ARRIVED_AS_PLANNED", homework: "COMPLETED", activity: "PARTICIPATED",
+    classroom: "ROUTINE", followUp: "NONE", reportNote: "模拟原班草稿" };
+  const record = { ...ref, status: "DRAFT", values, actions: ["edit", "submit"], learningSummary: null,
+    sourceCounts: { TASK: 0, ATTENDANCE: 0, CARE_RECORD: 0, PICKUP: 0, PICKUP_EXCEPTION: 0 } };
+  for (const edit of [true, false]) {
+    let calls = 0, transferred = false, rejectWrite;
+    const snapshot = { status: "READY", roles: ["STAFF"] };
+    const pending = () => new Promise((_resolve, reject) => { rejectWrite = reject; });
+    const session = { snapshot, restore: async () => snapshot, patchAuthenticated: pending, postAuthenticated: pending,
+      getAuthenticated: async () => {
+        calls++;
+        return { records: edit && !transferred ? [record] : [], canCreate: true,
+          ...(transferred ? { unavailable: [ref] } : {}) };
+      } };
+    const page = mountHome("staff/daily-report", "", { session, runEffects: true });
+    const paint = async () => { await setImmediate(); page.renderAgain(); };
+    await paint();
+    if (edit) {
+      assert.ok(page.button("修改内容"), page.text(page.tree) + " " + calls);
+      await page.click(page.button("修改内容"));
+    } else {
+      page.findClass("mini-report-note").props.onInput({ detail: { value: values.reportNote } });
+    }
+    await paint();
+    assert.equal(page.findClass("mini-report-note").props.value, values.reportNote);
+    await page.click(page.button(edit ? "保存修改" : "保存草稿"));
+    assert.equal(typeof rejectWrite, "function");
+    transferred = true;
+    if (!edit) { page.lifecycle.hide?.(); page.lifecycle.show(); }
+    rejectWrite({ statusCode: edit ? 404 : 503 });
+    await paint();
+    assert.equal(calls, 2);
+    assert.equal(page.findClass("mini-report-note"), undefined);
+    assert.ok(!page.text(page.tree).includes(values.reportNote));
+    const action = page.within(page.tree, "DiscardDraftButton")[0];
+    assert.equal(action.props.unavailableDate, ref.date);
+    transferred = false;
+    session.getAuthenticated = async () => ({ records: [], canCreate: true });
+    action.props.onDiscarded();
+    await paint();
+    assert.equal(page.findClass("mini-report-note").props.value, "");
+    page.unmount();
+  }
 });

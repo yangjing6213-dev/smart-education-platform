@@ -147,6 +147,16 @@ export function StaffDailyPanel() {
 
   const selectedReport = snapshot.records.find((row) => row.date === date);
   const editingRow = editingId ? snapshot.records.find((row) => row.id === editingId) : null;
+  const [expandedDates, setExpandedDates] = useState(false);
+  const priorDraft = snapshot.unavailable?.find(row => row.date === date);
+  useEffect(() => {
+    if (snapshot.status === "READY" && (priorDraft || (editingId && !editingRow))) {
+      setEditingId(null);
+      setEditingVersion(null);
+      setEditingReturned(false);
+      setValues(emptyValues);
+    }
+  }, [snapshot.status, editingId, editingRow, priorDraft]);
   const staleEdit = editingId && (!editingRow || editingVersion !== editingRow.version ||
     !editingRow.actions.some(action => action === "edit" || action === "resubmit"));
   function changeDate(next: string) {
@@ -159,7 +169,7 @@ export function StaffDailyPanel() {
 
   const showForm =
     snapshot.status === "READY" &&
-    snapshot.canCreate &&
+    snapshot.canCreate && !priorDraft &&
     (Boolean(editingId) || (Boolean(date) && !selectedReport));
 
   return (
@@ -230,6 +240,22 @@ export function StaffDailyPanel() {
         </div>
       )}
 
+      {snapshot.status === "READY" && snapshot.unavailable?.length ? (
+        <div className={styles.notice}>
+          {priorDraft ? <>
+            <p>{priorDraft.date} 有一份调班前的旧稿。当前无法查看旧内容，放弃后可按现有班级重新填写。</p>
+            <DiscardDraftButton key={priorDraft.id} kind="daily-reports" id={priorDraft.id} version={priorDraft.version}
+              unavailableDate={priorDraft.date} disabled={busy} className={styles.secondaryButton}
+              onUnavailable={() => run(client => client.refresh())} onDiscarded={() => run(client => client.refresh())} />
+          </> : <>
+            <p>以下日期有调班前的旧稿，选择日期后可处理。</p>
+            {snapshot.unavailable.slice(0, expandedDates ? undefined : 3).map(item => <button type="button" key={item.id}
+              className={styles.secondaryButton} onClick={() => changeDate(item.date)}>{item.date}</button>)}
+            {snapshot.unavailable.length > 3 && <button type="button" className={styles.secondaryButton}
+              onClick={() => setExpandedDates(current => !current)}>{expandedDates ? "收起日期" : "展开全部旧稿日期"}</button>}
+          </>}
+        </div>
+      ) : null}
       {showForm ? (
         <form className={styles.form} onSubmit={(event) => void save(event)} data-staff-daily-form>
           <h3>
@@ -333,7 +359,7 @@ export function StaffDailyPanel() {
                   {(row.status === "DRAFT" || row.status === "RETURNED") && (row.actions.includes("edit") || row.actions.includes("resubmit")) && (
                     <DiscardDraftButton
                       kind="daily-reports" id={row.id} version={row.version} disabled={busy || !!editingId}
-                      className={styles.secondaryButton} onDiscarded={() => { if (editingId === row.id) clearEdit(); run(client => client.refresh()); }}
+                      className={styles.secondaryButton} onUnavailable={() => run(client => client.refresh())} onDiscarded={() => { if (editingId === row.id) clearEdit(); run(client => client.refresh()); }}
                     />
                   )}
                   {row.actions.includes("submit") ? (
@@ -352,7 +378,7 @@ export function StaffDailyPanel() {
             </article>
           ))}
         </div>
-      ) : snapshot.status === "READY" ? (
+      ) : snapshot.status === "READY" && !snapshot.unavailable?.length ? (
         <p className={styles.notice}>当前没有工作日报。填写上方表单后可保存草稿。</p>
       ) : null}
       <p className={styles.footnote}>
