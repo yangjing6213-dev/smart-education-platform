@@ -706,7 +706,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "校区介绍的两张实景照应在访客首页清晰可见。",
   );
   assert.deepEqual(await evaluate(page, "[...document.querySelectorAll('.campus-scene-pair img')].map(image=>image.getAttribute('src'))"),
-    ["/assets/tongxin/campus-hall.jpg?v=37b", "/assets/tongxin/campus-reception.jpg?v=37b"]);
+    ["/assets/tongxin/campus-hall.jpg?v=37c", "/assets/tongxin/campus-reception.jpg?v=37c"]);
   const checkScenes = async () => {
     const window = await evaluate(page, `(() => {
       const frames = document.querySelectorAll('.campus-scene-pair');
@@ -720,7 +720,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
             Math.abs(rect.left - box.left - el.clientLeft) < 1 && Math.abs(rect.top - box.top - el.clientTop) < 1;
         }),
         border: ['Top','Right','Bottom','Left'].every(edge =>
-          parseFloat(style['border'+edge+'Width']) >= 2 && style['border'+edge+'Color'] === 'rgb(112, 173, 57)') };
+          style['border'+edge+'Width'] === '5px' && style['border'+edge+'Color'] === 'rgb(112, 173, 57)') };
     })()`);
     assert.deepEqual(window, { count: 1, active: 1, fit: true, border: true });
     assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.campus-scene-pair')).touchAction"),

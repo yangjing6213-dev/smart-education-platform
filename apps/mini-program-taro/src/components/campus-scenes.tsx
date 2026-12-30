@@ -5,8 +5,8 @@ import "./campus-scenes.css";
 
 const origin = __TARO_PUBLIC_ASSET_ORIGIN__.replace(/\/$/, "");
 const photos = [
-  { src: origin + "/assets/tongxin/campus-hall.jpg?v=37b", alt: "同芯学园走廊的餐食展示墙与阅读角" },
-  { src: origin + "/assets/tongxin/campus-reception.jpg?v=37b", alt: "同芯学园前台与图书陈列区" },
+  { src: origin + "/assets/tongxin/campus-hall.jpg?v=37c", alt: "同芯学园走廊的餐食展示墙与阅读角" },
+  { src: origin + "/assets/tongxin/campus-reception.jpg?v=37c", alt: "同芯学园前台与图书陈列区" },
 ];
 
 export function CampusScenes() {

@@ -1,3 +1,33 @@
+### TX37 学园实景照片与绿色边框 · 2026-12-31 网站发布
+
+TX37-PHOTO-RELEASE。负责人已查看本机预览，确认推送本轮源码并部署用户网站，取代下方预览阶段的暂缓决定。小程序 1.0.38 只在本地检查，不上传、不提审、不发布。
+
+沿用下方 TX37-PHOTO-PREVIEW 的 12 个 MODIFY 路径，产品与测试文件保持预览版原样。无新增仓库文件。仅在本机 artifacts/tx37-gallery/photo-release/ 创建发布检查、构建和回执。
+1. 核对预览文件、目标分支、提交和候选产物，检查 A1.470 十五项及同包微信开发者工具结果。
+2. 全部通过后快进推送原分支，仅部署用户网站。保留前一版，管理站、接口、网关和数据不变。
+3. 复核首页、学园介绍的两张照片、四边 5px 绿色边框和轮播。检查失败时停止相应操作，必要时回退用户网站。
+
+### TX37 学园实景照片与绿色边框 · 2026-12-31 本机预览
+
+TX37-PHOTO-PREVIEW。负责人要求先看网站和小程序效果再决定是否上线。基于 7dfc9ef401fbc718f9da110ac7d3845b18442dec，仅在本机使用已打码的两张照片，保留实景和海报，调整明暗、色彩与清晰度，网站绿边 5px、小程序 10rpx。首页及学园介绍共用资源。本轮不推送、不部署，不上传小程序或提审。
+
+- MODIFY
+  - `PLANS.md`
+  - `apps/mini-program-taro/src/components/campus-scenes.css`
+  - `apps/mini-program-taro/src/components/campus-scenes.tsx`
+  - `apps/mini-program-taro/test/home-header-navigation.test.mjs`
+  - `apps/mini-program-taro/test/visitor-home-images.test.mjs`
+  - `apps/user-web/public/assets/tongxin/campus-hall.jpg`
+  - `apps/user-web/public/assets/tongxin/campus-reception.jpg`
+  - `apps/user-web/src/app/web/visitor/route-view.tsx`
+  - `apps/user-web/src/styles/user-web.css`
+  - `docs/exec-plans/active/project-completion.md`
+  - `tests/e2e/user-web-next-public-institution.spec.mjs`
+  - `tests/e2e/user-web-next-visitor-public.spec.mjs`
+- CREATE 仅在隔离预览目录 photo-20261231 下生成验证记录、构建副本和预览文件，不新增跟踪文件。
+- 先复现旧边框与缓存版本，再核对照片来源、尺寸、体积和隐私遮挡，运行对应单测、构建与本机页面检查。
+- 改动限本工作树，可直接保留现有线上版本。范围清单 SHA-256 `53c86bd40648033f2a706503049cf93c817db9aff49ebd4e58984ad47cb63d12`。
+
 ### TX37 发布后复核 · 2026-12-30
 
 任务 TX37-POSTCHECK。按负责人要求复核线上网站与 1.0.37 的十项优化、北京时间和两处实景轮播。基线 9f92ca5137f019eca559d7e1e81d29ffc886f115。现场公开页只读，业务检查使用隔离模拟数据，小程序用 iPhone 自动真机调试，不扫码。

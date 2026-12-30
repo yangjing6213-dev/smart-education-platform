@@ -2,7 +2,7 @@
   box-sizing: border-box;
   width: 100%;
   overflow: hidden;
-  border: 5rpx solid #70ad39;
+  border: 10rpx solid #70ad39;
   border-radius: var(--mini-card-radius, 24rpx);
   background: #f5f8ec;
 }

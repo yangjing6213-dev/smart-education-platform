@@ -2611,7 +2611,7 @@ details p {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
-  border: 3px solid #70ad39;
+  border: 5px solid #70ad39;
   border-radius: var(--tongxin-card-radius);
   background: #f5f8ec;
 }

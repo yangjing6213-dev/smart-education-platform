@@ -928,7 +928,7 @@ test("学园实景只用一个窗口，隐藏暂停，单张失败时回到可�
   const carousel = () => scene.findClass("mini-campus-window").props;
   assert.equal(scene.within(scene.tree, "Swiper").length, 1);
   assert.deepEqual(images().map(img => img.props.src), ["hall", "reception"].map(name =>
-    "https://media.example.test/assets/tongxin/campus-" + name + ".jpg?v=37b"));
+    "https://media.example.test/assets/tongxin/campus-" + name + ".jpg?v=37c"));
   assert.ok(images().every(img => img.props.mode === "aspectFit" && img.props.ariaLabel));
   for (const image of images()) image.props.onLoad({ detail: { width: 1920, height: 1080 } });
   scene.renderAgain();

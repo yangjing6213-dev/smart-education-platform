@@ -82,7 +82,7 @@ test("校区介绍同时展示经过隐私处理的实景照和原有的校区�
   assert.match(scenes, /onLoad=/);
   assert.match(scenes, /onError=/);
   assert.match(scenes, /mode="aspectFit"/);
-  assert.match(styles, /border: 5rpx solid #70ad39/);
+  assert.match(styles, /border: 10rpx solid #70ad39/);
   assert.match(styles, /padding-top: 56.25%/);
   for (const name of ["hall", "reception"]) {
     const file = "campus-" + name + ".jpg";

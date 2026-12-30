@@ -83,8 +83,8 @@ function publicContentPage(
 }
 
 const campusScenes = [
-  ["/assets/tongxin/campus-hall.jpg?v=37b", "同芯学园走廊的餐食展示墙与阅读角"],
-  ["/assets/tongxin/campus-reception.jpg?v=37b", "同芯学园前台与图书陈列区"],
+  ["/assets/tongxin/campus-hall.jpg?v=37c", "同芯学园走廊的餐食展示墙与阅读角"],
+  ["/assets/tongxin/campus-reception.jpg?v=37c", "同芯学园前台与图书陈列区"],
 ] as const;
 
 function officialInstitutionPage() {

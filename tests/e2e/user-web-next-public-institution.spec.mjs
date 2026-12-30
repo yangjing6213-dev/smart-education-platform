@@ -5,6 +5,7 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { browserApiModuleUrl } from "./helpers/release-browser-paths.mjs";
 import {
   capture,
@@ -204,7 +205,9 @@ test("published public content works through Nest; drafts, private and other sco
     return frames.length === 1 && images.length === 2 &&
       frame.querySelectorAll('[data-active=true]').length === 1 &&
       [...images].every(img => img.complete && img.naturalWidth === 1920 && img.naturalHeight === 1080 && img.alt) &&
-      getComputedStyle(frame).borderBottomColor === 'rgb(112, 173, 57)';
+      ['Top','Right','Bottom','Left'].every(edge =>
+        getComputedStyle(frame)['border'+edge+'Width'] === '5px' &&
+        getComputedStyle(frame)['border'+edge+'Color'] === 'rgb(112, 173, 57)');
   })()`, "介绍页应有一扇带绿色边框的窗口，完整载入两张实景照");
   if (!await evaluate(page, "matchMedia('(prefers-reduced-motion: reduce)').matches")) {
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
@@ -301,7 +304,7 @@ test("published public content works through Nest; drafts, private and other sco
       const usable = "document.querySelector('.campus-scene-slide[data-active=true] img')?.naturalWidth === 1920";
       await waitForExpression(page, usable, "Show the available photo first on " + route);
       assert.ok(held.length > 0);
-      await new Promise(done => setTimeout(done, 4500));
+      await delay(4500);
       assert.equal(await evaluate(page, usable), true, "Never rotate to a pending photo");
       await Promise.all(held.splice(0).map(requestId => page.send("Fetch.continueRequest", { requestId })));
       await page.send("Fetch.disable");
