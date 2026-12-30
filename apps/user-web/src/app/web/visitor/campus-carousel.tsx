@@ -5,9 +5,10 @@ export function CampusCarousel({ photos, campus = false }: {
   photos?: readonly (readonly [string, string])[];
   campus?: boolean;
 }) {
-  const [failed, setFailed] = useState<string[]>([]);
+  const [photoState, setPhotoState] = useState<Record<string, "ready" | "failed">>({});
   const source = photos ?? defaultSlides;
-  const slides = campus ? source.filter(([src]) => !failed.includes(src)) : source;
+  const slides = campus ? source.filter(([src]) => photoState[src] !== "failed") : source;
+  const canSwitch = slides.length > 1 && (!campus || slides.every(([src]) => photoState[src] === "ready"));
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
     [focused, setFocused] = useState(false),
@@ -29,16 +30,21 @@ export function CampusCarousel({ photos, campus = false }: {
     };
   }, []);
   useEffect(() => {
-    if (paused || focused || hovered || hidden || reduced || slides.length<2) return;
+    if (paused || focused || hovered || hidden || reduced || !canSwitch) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), campus ? 4000 : 3000);
     return () => clearInterval(id);
-  }, [paused, focused, hovered, hidden, reduced, slides.length, campus]);
+  }, [paused, focused, hovered, hidden, reduced, slides.length, campus, canSwitch]);
+  function recordPhoto(src: string, width: number) {
+    const state = width > 0 ? "ready" : "failed";
+    setPhotoState(prev => prev[src] === state ? prev : { ...prev, [src]: state });
+  }
   function move(offset: number) {
-    if (slides.length < 2) return;
+    if (!canSwitch) return;
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
   }
-  const current=slides.length?index%slides.length:0;
+  const available = campus && !canSwitch ? slides.findIndex(([src]) => photoState[src] === "ready") : -1;
+  const current = available >= 0 ? available : slides.length ? index % slides.length : 0;
   if (campus && !slides.length) return null;
   if (!slides.length) return <div className="campus-carousel"><div className="visitor-section-heading"><h2 id="visitor-home-activity-heading">同芯学园动态</h2></div><p role="status">动态照片暂未发布。</p></div>;
   return (
@@ -68,10 +74,10 @@ export function CampusCarousel({ photos, campus = false }: {
         className={campus ? "campus-scene-pair" : "campus-carousel-viewport"}
         role="group"
         aria-label={campus ? "学园实景照片" : "动态照片"}
-        tabIndex={slides.length > 1 ? 0 : undefined}
-        aria-keyshortcuts={slides.length > 1 ? "ArrowLeft ArrowRight Space" : undefined}
+        tabIndex={canSwitch ? 0 : undefined}
+        aria-keyshortcuts={canSwitch ? "ArrowLeft ArrowRight Space" : undefined}
         onKeyDown={(event) => {
-          if (slides.length < 2) return;
+          if (!canSwitch) return;
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             move(event.key === "ArrowRight" ? 1 : -1);
@@ -106,7 +112,12 @@ export function CampusCarousel({ photos, campus = false }: {
           >
             <img
               className={campus ? undefined : "visitor-home-activity-photo"}
-              onError={campus ? () => setFailed(list => [...list, src]) : undefined}
+              ref={campus ? image => {
+                // A server-rendered photo may finish before React attaches its handlers.
+                if (image?.complete && !photoState[src]) recordPhoto(src, image.naturalWidth);
+              } : undefined}
+              onLoad={campus ? event => recordPhoto(src, event.currentTarget.naturalWidth) : undefined}
+              onError={campus ? () => recordPhoto(src, 0) : undefined}
               src={src}
               alt={alt}
               width={campus ? 1920 : 1600}
@@ -120,13 +131,13 @@ export function CampusCarousel({ photos, campus = false }: {
       {campus && slides.length > 1 && (
         <div className="campus-scene-controls">
           {slides.map(([src, alt], i) => (
-            <button type="button" key={src} aria-label={`查看${alt}`} aria-pressed={current === i}
+            <button type="button" key={src} disabled={!canSwitch} aria-label={`查看${alt}`} aria-pressed={current === i}
               onClick={() => { setIndex(i); setPaused(true); }}>
               <span aria-hidden="true" />
             </button>
           ))}
           {!reduced && (
-            <button type="button" aria-label={paused ? "继续播放学园实景" : "暂停播放学园实景"}
+            <button type="button" disabled={!canSwitch} aria-label={paused ? "继续播放学园实景" : "暂停播放学园实景"}
               onClick={() => { setPaused(!paused); setHovered(false); setFocused(false); }}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path d={paused ? "M4 2L14 8L4 14Z" : "M3 2H6V14H3Z M10 2H13V14H10Z"} />

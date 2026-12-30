@@ -899,6 +899,27 @@ test("活动延迟 8 秒仍可切换相册并进入专业陪护，失效校区�
   }
 });
 
+test("实景照片按任意顺序到达，先显示已加载的一张，两张就绪后才能轮播", () => {
+  for (const first of [0, 1]) {
+    const scene = mountHome("campus-scenes");
+    const images = () => scene.within(scene.tree, "Image");
+    const carousel = () => scene.findClass("mini-campus-window").props;
+    const load = i => {
+      images()[i].props.onLoad({ detail: { width: 1920, height: 1080 } });
+      scene.renderAgain();
+    };
+    assert.equal(carousel().autoplay, false);
+    load(first);
+    assert.equal(carousel().current, first);
+    assert.equal(scene.findClass("is-current"), images()[first]);
+    assert.equal(scene.findClass("is-loaded"), images()[first]);
+    assert.equal(carousel().autoplay, false);
+    assert.equal(carousel().indicatorDots, false);
+    load(1 - first);
+    assert.ok(carousel().autoplay && carousel().circular && carousel().indicatorDots);
+  }
+});
+
 test("学园实景只用一个窗口，隐藏暂停，单张失败时回到可用照片", () => {
   const home = mountHome("visitor/home");
   assert.equal(home.within(home.tree, "CampusScenes").length, 1);
@@ -909,8 +930,9 @@ test("学园实景只用一个窗口，隐藏暂停，单张失败时回到可�
   assert.deepEqual(images().map(img => img.props.src), ["hall", "reception"].map(name =>
     "https://media.example.test/assets/tongxin/campus-" + name + ".jpg?v=37b"));
   assert.ok(images().every(img => img.props.mode === "aspectFit" && img.props.ariaLabel));
+  for (const image of images()) image.props.onLoad({ detail: { width: 1920, height: 1080 } });
+  scene.renderAgain();
   assert.ok(carousel().circular && carousel().autoplay && carousel().indicatorDots);
-  images()[0].props.onLoad({ detail: { width: 1920, height: 1080 } });
   carousel().onChange({ detail: { current: 1 } });
   scene.renderAgain();
   assert.equal(scene.findClass("is-current"), images()[1]);

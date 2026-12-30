@@ -30,20 +30,24 @@ export function CampusScenes() {
 
   const slides = photos.filter(photo => !failed.includes(photo.src));
   if (!slides.length) return null;
+  // Either photo can arrive first. Keep it visible until the other one is usable.
+  const active = loaded.length === 1 ? slides.findIndex(photo => photo.src === loaded[0]) : current;
   return (
     <View className="mini-campus-frame">
       <View className="mini-campus-ratio">
         <Swiper key={slides.length} className="mini-campus-window"
-          ariaLabel={`学园实景，第${current + 1}张，共${slides.length}张`}
-          autoplay={visible && slides.length > 1}
-          circular={slides.length > 1}
+          current={active}
+          style={loaded.length > 1 ? undefined : { pointerEvents: "none" }}
+          ariaLabel={`学园实景，第${active + 1}张，共${slides.length}张`}
+          autoplay={visible && loaded.length > 1}
+          circular={loaded.length > 1}
           interval={4000} duration={400}
-          indicatorDots={slides.length > 1}
+          indicatorDots={loaded.length > 1}
           indicatorColor="rgba(255,255,255,.85)" indicatorActiveColor="#70ad39"
           onChange={({ detail }) => setCurrent(detail.current)}>
           {slides.map(({ src, alt }, index) => (
             <SwiperItem key={src}>
-              <Image className={`mini-campus-scene${loaded.includes(src) ? " is-loaded" : ""}${index === current ? " is-current" : ""}`}
+              <Image className={`mini-campus-scene${loaded.includes(src) ? " is-loaded" : ""}${index === active ? " is-current" : ""}`}
                 src={src} mode="aspectFit" ariaLabel={alt}
                 onLoad={({ detail }) => {
                   if (Number(detail.width) > 0 && Number(detail.height) > 0) {

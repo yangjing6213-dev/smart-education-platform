@@ -177,7 +177,9 @@ test("published public content works through Nest; drafts, private and other sco
   await unknownRef.body?.cancel();
 
   const errors = [];
-  const page = await runtime.connectPage((method) => {
+  const held = [];
+  const page = await runtime.connectPage((method, event) => {
+    if (method === "Fetch.requestPaused") held.push(event.requestId);
     if (method === "Runtime.exceptionThrown") errors.push(method);
   });
   await mkdir(evidence, { recursive: true });
@@ -257,6 +259,62 @@ test("published public content works through Nest; drafts, private and other sco
   assert.deepEqual(errors, []);
   await mkdir(evidence, { recursive: true });
   await capture(page, resolve(evidence, "published-content-mobile.png"));
+
+  // A photo may fail before hydration or later when scrolled into view.
+  await page.send("Network.enable");
+  await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+  try {
+    for (const [route, heading] of [
+      ["/home", "#visitor-home-heading"],
+      ["/web/visitor/institution", "[data-official-institution-profile]"],
+    ]) {
+      for (const broken of [["hall"], ["reception"], ["hall", "reception"], []]) {
+        await page.send("Network.setBlockedURLs", { urls: broken.map(name => `*campus-${name}.jpg*`) });
+        const path = `${route}?photos=${broken.join("-") || "restored"}`;
+        await navigate(page, runtime.baseUrl + path,
+          `location.pathname + location.search === ${JSON.stringify(path)} && document.querySelector('${heading}')`);
+        await evaluate(page, "document.querySelector('.campus-scene-pair')?.scrollIntoView({block:'center'})");
+        const expected = ["hall", "reception"].filter(name => !broken.includes(name));
+        await waitForExpression(page, `(() => {
+          const gallery = document.querySelector('.campus-scene-gallery');
+          if (!${expected.length}) return !gallery;
+          const photos = [...document.querySelectorAll('.campus-scene-pair img')];
+          return photos.length === ${expected.length} &&
+            photos.every((img, i) => img.complete && img.naturalWidth > 0 &&
+              new URL(img.src).pathname.endsWith('/campus-' + ${JSON.stringify(expected)}[i] + '.jpg')) &&
+            gallery.querySelectorAll('[data-active=true]').length === 1 &&
+            gallery.querySelectorAll('.campus-scene-controls button[aria-pressed]').length === ${expected.length > 1 ? 2 : 0} &&
+            (${expected.length > 1} || !gallery.querySelector('.campus-scene-controls'));
+        })()`, `Unexpected campus photo fallback on ${path}`);
+      }
+    }
+    // A request may still be pending when the first four-second interval ends.
+    for (const [route, slow] of [["/home", "reception"], ["/web/visitor/institution", "hall"]]) {
+      await page.send("Fetch.enable", { patterns: [{
+        urlPattern: runtime.baseUrl + "/*campus-" + slow + ".jpg*", resourceType: "Image",
+      }] });
+      const path = route + "?slow=" + slow;
+      await page.send("Page.navigate", { url: runtime.baseUrl + path });
+      await waitForExpression(page, `location.pathname + location.search === ${JSON.stringify(path)}
+        && document.querySelector('.campus-scene-pair')`, "Missing gallery on " + route);
+      await evaluate(page, "document.querySelector('.campus-scene-pair').scrollIntoView({block:'center'})");
+      const usable = "document.querySelector('.campus-scene-slide[data-active=true] img')?.naturalWidth === 1920";
+      await waitForExpression(page, usable, "Show the available photo first on " + route);
+      assert.ok(held.length > 0);
+      await new Promise(done => setTimeout(done, 4500));
+      assert.equal(await evaluate(page, usable), true, "Never rotate to a pending photo");
+      await Promise.all(held.splice(0).map(requestId => page.send("Fetch.continueRequest", { requestId })));
+      await page.send("Fetch.disable");
+      await waitForExpression(page, "document.querySelectorAll('.campus-scene-controls button[aria-pressed]:enabled').length === 2 && " +
+        "[...document.querySelectorAll('.campus-scene-pair img')].every(img => img.naturalWidth === 1920)",
+        "Both photos must become available on " + route);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.send("Fetch.disable");
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.send("Network.setCacheDisabled", { cacheDisabled: false });
+  }
 
   // Withdraw via the real service; a previously published URL must immediately become 404.
   assert.equal(service.unpublishHome(owner, "synthetic-public", 2).ok, true);

@@ -1,3 +1,15 @@
+### TX37 发布后复核 · 2026-12-30
+
+任务 TX37-POSTCHECK。按负责人要求复核线上网站与 1.0.37 的十项优化、北京时间和两处实景轮播。基线 9f92ca5137f019eca559d7e1e81d29ffc886f115。现场公开页只读，业务检查使用隔离模拟数据，小程序用 iPhone 自动真机调试，不扫码。
+
+1. 核对正式包文件、公开网站、两角色工作台及跨时区结果，记录真实设备与模拟器的区别。
+2. 在本地复现网站早期图片加载失败后仍可切回空白的问题，先补浏览器回归场景，再修复实景轮播。
+3. 复测两页单张失败、全部失败、恢复及正常轮播，执行相关网站检查并核查差异。本次不推送、部署、上传或改动正式包。
+
+补充复现后将慢加载纳入同一轮复核。分别延迟两张照片，确认网页与小程序在单张可用时只显示可用照片，两张就绪后恢复轮播。小程序仅改本地源码并单独验证，原 9484 端口继续用于原版 1.0.37 真机复核。
+
+MODIFY `PLANS.md`、`docs/exec-plans/active/project-completion.md`、`apps/user-web/src/app/web/visitor/campus-carousel.tsx`、`tests/e2e/user-web-next-public-institution.spec.mjs`、`apps/mini-program-taro/src/components/campus-scenes.tsx`、`apps/mini-program-taro/test/home-header-navigation.test.mjs`。CREATE 无产品或测试文件。复用同一记录 `artifacts/tx37-gallery/qa/post37-20261230-2208/verification.md`，测试产物隔离。回退可直接使用未修改的基线。
+
 ### TX37 学园实景轮播 · 2026-12-30
 
 任务 TX37-GALLERY。负责人在首轮网站切换后追加优化。基线 e29899b9b9376a44d98ba9c54f6a84ab49d31ce4 已推送，早先两张上下排列的 1.0.37 仅用于复核，未上传。沿用本轮已授权的正式目标和发布门禁，验证记录继续写入 artifacts/tx37-ui/qa/verification.md。
