@@ -2636,7 +2636,7 @@ details p {
   border-radius: 30px;
 }
 
-.visitor-main .campus-scene-controls button {
+[data-tongxin-web] .visitor-main .campus-scene-gallery .campus-scene-controls button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -2650,7 +2650,7 @@ details p {
   cursor: pointer;
 }
 
-.campus-scene-controls button:focus-visible {
+[data-tongxin-web] .visitor-main .campus-scene-controls button:focus-visible {
   outline: 2px solid white;
   outline-offset: -4px;
 }
