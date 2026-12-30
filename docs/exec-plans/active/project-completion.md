@@ -6,6 +6,8 @@
 2. 复用共享的北京时间月份判断。MODIFY 精确范围为 PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/monthly-feedback/child-monthly.ts、apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx、apps/mini-program-taro/test/child-monthly-pages.test.mjs、apps/mini-program-taro/test/helpers/child-monthly-page-harness.mjs。CREATE 无产品文件。V42 保持不变。
 3. 运行月报页面和客户端测试、小程序类型检查、构建与真机验证。保留原始发布目录用于比对，回退可直接使用未改动的发布版本。
 
+同一轮补充验证。网页老师成长记录以北京时间确定日期，小程序在 12 组时刻和时区组合中有 5 组默认日期与网页不一致。沿用工作日报的到校时钟，只改新建和保存后重置的默认日期，手动选择与历史记录保持原样。追加 MODIFY 范围为 PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/pages/staff/care-record/index.tsx、apps/mini-program-taro/test/care-record-pages.test.mjs。CREATE 无产品文件。复核跨年、跨月和编辑路径，重跑小程序测试和构建，使用新版隔离包自动真机验证。
+
 ### TX36 · 2026-12-29 · 逐项修复审计 B01–B30 并实施建议 01–07，重点解决对象改选、收费汇总、草稿版本、收件范围、时钟、导航及页面易用性。
 
 依据负责人 2026-12-29 指示，基于审计所核对的 7a1444dc06378019d778935c5ccdb62a41d78547，本轮工作记录 artifacts/tx36/。保留历史隔离边界、校区权限、既有部署目标和 V42。合成班级验证，不操作真实家庭或真实收款。业务决定确认前不改对应规则。

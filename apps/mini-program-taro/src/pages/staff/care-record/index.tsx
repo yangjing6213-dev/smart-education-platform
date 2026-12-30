@@ -16,6 +16,7 @@ import {
   type CareRecordStudent,
   type StaffCareRecord,
 } from "../../../care-record/care-record";
+import { attendanceClock } from "../../../directory/arrivals";
 import "./index.css";
 
 type PageStatus = "LOADING" | "READY" | "ERROR";
@@ -51,13 +52,7 @@ function errorMessage(error: unknown): string {
     : "成长记录暂时无法读取或提交，请稍后重试。";
 }
 
-function today(): string {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+const today = () => attendanceClock().day;
 
 export default function StaffCareRecordPage() {
   const inviteSession = useOrganizationPageSession();

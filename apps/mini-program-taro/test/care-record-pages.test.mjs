@@ -44,3 +44,24 @@ test("growth-record pages expose the gated employee flow and parent receipt flow
   assert.match(parentPage, /确认知悉/u);
   assert.match(parentPage, /先打开/u);
 });
+
+test("新建和保存后的成长记录按北京时间取今天，手选及编辑日期保持原值", async () => {
+  const page = await read("../src/pages/staff/care-record/index.tsx");
+  const { attendanceClock } = await import("../src/directory/arrivals.ts");
+  const now = Date.now;
+  try {
+    for (const [stamp, expected] of [
+      ["2026-12-31T15:59:59Z", "2026-12-31"],
+      ["2026-12-31T16:00:00Z", "2027-01-01"],
+      ["2027-02-28T16:00:00Z", "2027-03-01"],
+    ]) {
+      Date.now = () => Date.parse(stamp);
+      assert.equal(attendanceClock().day, expected);
+    }
+  } finally {
+    Date.now = now;
+  }
+  assert.ok(page.includes("const today = () => attendanceClock().day;"));
+  assert.ok(page.includes("useState(today())") && page.includes("setServiceDate(today())"));
+  assert.ok(page.includes("setServiceDate(event.detail.value)") && page.includes("setServiceDate(record.service_date)"));
+});
