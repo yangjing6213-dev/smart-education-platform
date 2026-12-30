@@ -705,7 +705,32 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "校区介绍的两张实景照应在访客首页清晰可见。",
   );
   assert.deepEqual(await evaluate(page, "[...document.querySelectorAll('.campus-scene-pair img')].map(image=>image.getAttribute('src'))"),
-    ["/assets/tongxin/campus-hall.jpg", "/assets/tongxin/campus-reception.jpg"]);
+    ["/assets/tongxin/campus-hall.jpg?v=37b", "/assets/tongxin/campus-reception.jpg?v=37b"]);
+  const checkScenes = async () => {
+    const window = await evaluate(page, `(() => {
+      const frames = document.querySelectorAll('.campus-scene-pair');
+      const el = frames[0], box = el.getBoundingClientRect(), style = getComputedStyle(el);
+      const photos = [...el.querySelectorAll('img')];
+      return { count: frames.length, active: el.querySelectorAll('[data-active=true]').length,
+        fit: box.left >= -1 && box.right <= innerWidth + 1 && photos.every(photo => {
+          const rect = photo.getBoundingClientRect();
+          return photo.naturalWidth === 1920 && photo.naturalHeight === 1080 &&
+            Math.abs(rect.width / rect.height - 16 / 9) < 0.015 &&
+            Math.abs(rect.left - box.left - el.clientLeft) < 1 && Math.abs(rect.top - box.top - el.clientTop) < 1;
+        }),
+        border: ['Top','Right','Bottom','Left'].every(edge =>
+          parseFloat(style['border'+edge+'Width']) >= 2 && style['border'+edge+'Color'] === 'rgb(112, 173, 57)') };
+    })()`);
+    assert.deepEqual(window, { count: 1, active: 1, fit: true, border: true });
+  };
+  await checkScenes();
+  await evaluate(page, "document.querySelector('.campus-scene-pair').focus()");
+  const firstScene = await evaluate(page, "document.querySelector('.campus-scene-pair [data-active=true] img').alt");
+  await pressNextPhoto();
+  await waitForExpression(page, `document.querySelector('.campus-scene-pair [data-active=true] img').alt !== ${JSON.stringify(firstScene)}`, "按方向键应切换实景照");
+  await checkScenes();
+  await evaluate(page, "document.querySelector('.campus-scene-controls button[aria-pressed=false]').click()");
+  await waitForExpression(page, `document.querySelector('.campus-scene-pair [data-active=true] img').alt === ${JSON.stringify(firstScene)}`, "点击照片指示器应切回");
   assert.deepEqual(
     await evaluate(
       page,
@@ -718,7 +743,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     /校区介绍暂时无法读取/u,
   );
 
-  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-introduction-section :is(select, a, button)').length"), 0);
+  assert.equal(await evaluate(page, "document.querySelectorAll('.campus-introduction-section :is(select, a, button):not(.campus-scene-controls button)').length"), 0);
   assert.deepEqual(await evaluate(page, "Array.from(document.querySelectorAll('.campus-introduction-card h3'), h=>h.textContent)"),
     campusIntroductions.map(campus=>campus.name));
   const homeOrigin = await evaluate(page, "performance.timeOrigin");

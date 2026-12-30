@@ -82,6 +82,11 @@ function publicContentPage(
   );
 }
 
+const campusScenes = [
+  ["/assets/tongxin/campus-hall.jpg?v=37b", "同芯学园走廊的餐食展示墙与阅读角"],
+  ["/assets/tongxin/campus-reception.jpg?v=37b", "同芯学园前台与图书陈列区"],
+] as const;
+
 function officialInstitutionPage() {
   const scenes = [
     { title: "愿景", copy: officialInstitution.vision, image: "welcome", alt: "两个小伙伴背着书包走进学园" },
@@ -111,6 +116,7 @@ function officialInstitutionPage() {
       <section className="institution-intro" aria-label="学园简介">
         <p>{officialInstitution.introduction}</p>
       </section>
+      <CampusCarousel photos={campusScenes} campus />
       <section id="institution-culture" className="institution-scenes" aria-label="同芯学园 · 企业文化">
         {scenes.map(({ title, copy, image, alt }) => (
           <article key={image}>
@@ -284,12 +290,7 @@ async function HomeCampuses() {
       <div className="visitor-section-heading">
         <h2 id="campus-introductions-heading">同芯校区介绍</h2>
       </div>
-      <div className="campus-scene-pair">
-        <img src="/assets/tongxin/campus-hall.jpg" width={1920} height={1080} loading="lazy"
-          alt="同芯学园走廊的餐食展示墙与阅读角" />
-        <img src="/assets/tongxin/campus-reception.jpg" width={1920} height={1080} loading="lazy"
-          alt="同芯学园前台与图书陈列区" />
-      </div>
+      <CampusCarousel photos={campusScenes} campus />
       {introductions.length ? (
         <CampusCards introductions={introductions} />
       ) : (

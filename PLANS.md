@@ -1,3 +1,29 @@
+### TX37 学园实景轮播 · 2026-12-30
+
+任务 TX37-GALLERY。负责人在首轮网站切换后追加优化。基线 e29899b9b9376a44d98ba9c54f6a84ab49d31ce4 已推送，早先两张上下排列的 1.0.37 仅用于复核，未上传。沿用本轮已授权的正式目标和发布门禁，验证记录继续写入 artifacts/tx37-ui/qa/verification.md。
+
+1. 在隔离工作区优化已打码的两张实景照的亮度、清晰度、传输体积。保留公开招生电话、遮挡区域、原比例及真实场景。
+2. 网站和小程序使用一个带绿色边框的实景轮播窗口，保持原有活动、校区资料和文化插画独立。验证自动切换、手动切换、窄屏和两张照片的加载。
+3. 汇总工作区差异，核对 A1.470 十五项及最终候选包，复测后快进推送同一分支。此增量仅更新用户网站和小程序，后端、管理端版本、数据库和接口规则不变。保留回退版本，微信自动真机调试不扫码，审核通过后发布。
+
+MODIFY
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `apps/user-web/src/app/web/visitor/campus-carousel.tsx`
+- `apps/user-web/src/app/web/visitor/route-view.tsx`
+- `apps/user-web/src/styles/user-web.css`
+- `apps/user-web/public/assets/tongxin/campus-hall.jpg`
+- `apps/user-web/public/assets/tongxin/campus-reception.jpg`
+- `tests/e2e/user-web-next-visitor-public.spec.mjs`
+- `apps/mini-program-taro/src/pages/visitor/home/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/home/index.css`
+- `apps/mini-program-taro/src/pages/visitor/institution/index.tsx`
+- `apps/mini-program-taro/test/visitor-home-images.test.mjs`
+
+CREATE
+- `apps/mini-program-taro/src/components/campus-scenes.tsx`
+- `apps/mini-program-taro/src/components/campus-scenes.css`
+
 ### TX37 界面优化与合并发布 · 2026-12-30
 
 任务 TX37-UI。负责人本轮十项优化和合并发布指令替代上轮暂缓上传要求。基线 df2c2ed2b14388741c8529fe6107404ac982817b，包含 1.0.36 之后的北京时间修复。保留 V42。仅用模拟班级和隔离环境测试，不接入真实儿童数据和生产数据库。

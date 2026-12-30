@@ -1,8 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 const defaultSlides = [] as const;
-export function CampusCarousel({photos}:{photos?:readonly (readonly [string,string])[]}) {
-  const slides=photos??defaultSlides;
+export function CampusCarousel({ photos, campus = false }: {
+  photos?: readonly (readonly [string, string])[];
+  campus?: boolean;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const source = photos ?? defaultSlides;
+  const slides = campus ? source.filter(([src]) => !failed.includes(src)) : source;
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
     [focused, setFocused] = useState(false),
@@ -25,30 +30,31 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
   }, []);
   useEffect(() => {
     if (paused || focused || hovered || hidden || reduced || slides.length<2) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), 3000);
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), campus ? 4000 : 3000);
     return () => clearInterval(id);
-  }, [paused, focused, hovered, hidden, reduced,slides.length]);
+  }, [paused, focused, hovered, hidden, reduced, slides.length, campus]);
   function move(offset: number) {
     if (slides.length < 2) return;
     setIndex((i) => (i + offset + slides.length) % slides.length);
     setPaused(true);
   }
   const current=slides.length?index%slides.length:0;
+  if (campus && !slides.length) return null;
   if (!slides.length) return <div className="campus-carousel"><div className="visitor-section-heading"><h2 id="visitor-home-activity-heading">同芯学园动态</h2></div><p role="status">动态照片暂未发布。</p></div>;
   return (
     <div
-      className="campus-carousel"
+      className={campus ? "campus-scene-gallery" : "campus-carousel"}
       role="region"
       aria-roledescription="轮播"
-      aria-label="同芯学园动态照片"
+      aria-label={campus ? "同芯学园实景" : "同芯学园动态照片"}
       onPointerEnter={(e) => {if(e.pointerType==="mouse")setHovered(true)}}
       onMouseLeave={() => setHovered(false)}
-      onFocusCapture={(e) => setFocused(e.target.classList.contains("campus-carousel-viewport"))}
+      onFocusCapture={(e) => setFocused(campus || e.target.classList.contains("campus-carousel-viewport"))}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
-      <div className="visitor-section-heading">
+      {!campus && <div className="visitor-section-heading">
         <h2 id="visitor-home-activity-heading">同芯学园动态</h2>
         {slides.length>1 && !reduced && <button type="button" className="gallery-motion"
           onClick={()=>{setPaused(!paused);setHovered(false);setFocused(false)}}>
@@ -57,11 +63,11 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
         <p className="section-note campus-carousel-caption" data-carousel-caption aria-live={focused || paused ? "polite" : "off"}>
           {slides[current]?.[1]}
         </p>
-      </div>
+      </div>}
       <div
-        className="campus-carousel-viewport"
+        className={campus ? "campus-scene-pair" : "campus-carousel-viewport"}
         role="group"
-        aria-label="动态照片"
+        aria-label={campus ? "学园实景照片" : "动态照片"}
         tabIndex={slides.length > 1 ? 0 : undefined}
         aria-keyshortcuts={slides.length > 1 ? "ArrowLeft ArrowRight Space" : undefined}
         onKeyDown={(event) => {
@@ -94,22 +100,41 @@ export function CampusCarousel({photos}:{photos?:readonly (readonly [string,stri
         {slides.map(([src, alt], i) => (
           <div
             key={src}
-            className="campus-carousel-slide"
+            className={campus ? "campus-scene-slide" : "campus-carousel-slide"}
             aria-hidden={current !== i}
             data-active={current === i}
           >
             <img
-              className="visitor-home-activity-photo"
+              className={campus ? undefined : "visitor-home-activity-photo"}
+              onError={campus ? () => setFailed(list => [...list, src]) : undefined}
               src={src}
               alt={alt}
-              width={1600}
-              height={977}
+              width={campus ? 1920 : 1600}
+              height={campus ? 1080 : 977}
               loading="lazy"
               decoding="async"
             />
           </div>
         ))}
       </div>
+      {campus && slides.length > 1 && (
+        <div className="campus-scene-controls">
+          {slides.map(([src, alt], i) => (
+            <button type="button" key={src} aria-label={`查看${alt}`} aria-pressed={current === i}
+              onClick={() => { setIndex(i); setPaused(true); }}>
+              <span aria-hidden="true" />
+            </button>
+          ))}
+          {!reduced && (
+            <button type="button" aria-label={paused ? "继续播放学园实景" : "暂停播放学园实景"}
+              onClick={() => { setPaused(!paused); setHovered(false); setFocused(false); }}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d={paused ? "M4 2L14 8L4 14Z" : "M3 2H6V14H3Z M10 2H13V14H10Z"} />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

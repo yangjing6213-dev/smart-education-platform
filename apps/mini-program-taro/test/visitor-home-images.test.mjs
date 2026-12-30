@@ -70,15 +70,28 @@ test("five owner-selected gallery presets retain their source files and titles f
 test("校区介绍同时展示经过隐私处理的实景照和原有的校区发布内容", async () => {
   const source = await read("../src/pages/visitor/home/index.tsx");
   const section = source.slice(source.indexOf("同芯校区介绍"), source.indexOf("教师团队", source.indexOf("同芯校区介绍")));
-  assert.match(section, /campusScenes/);
+  const scenes = await read("../src/components/campus-scenes.tsx");
+  const styles = await read("../src/components/campus-scenes.css");
+  assert.match(section, /<CampusScenes[ />]/);
+  assert.match(await read("../src/pages/visitor/institution/index.tsx"), /<CampusScenes[ />]/);
+  assert.equal((scenes.match(/<Swiper\s/g) ?? []).length, 1);
+  assert.match(scenes, /<SwiperItem/);
+  assert.match(scenes, /autoplay=\{[^}]*length > 1/);
+  assert.match(scenes, /circular=\{[^}]*length > 1/);
+  assert.match(scenes, /indicatorDots=\{[^}]*length > 1/);
+  assert.match(scenes, /onLoad=/);
+  assert.match(scenes, /onError=/);
+  assert.match(scenes, /mode="aspectFit"/);
+  assert.match(styles, /border: 5rpx solid #70ad39/);
+  assert.match(styles, /padding-top: 56.25%/);
   for (const name of ["hall", "reception"]) {
     const file = "campus-" + name + ".jpg";
-    assert.ok(source.includes(file));
+    assert.ok(scenes.includes(file));
     const image = await readFile(new URL("../../user-web/public/assets/tongxin/" + file, import.meta.url));
     assert.equal(image.readUInt16BE(0), 0xffd8);
     assert.equal(image.includes("Exif\0"), false);
     assert.ok(image.length < 450_000);
   }
-  assert.match(section, /mode="widthFix"/);
+  assert.match(section, /mode="aspectFill"/);
   assert.match(section, /publicCampusContentUrl\("introductions\//);
 });

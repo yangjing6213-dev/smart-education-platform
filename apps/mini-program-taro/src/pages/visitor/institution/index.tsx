@@ -5,6 +5,7 @@ import { Button, Image, Text, View } from "@tarojs/components";
 import { INSTITUTION_CULTURE, INSTITUTION_INTRODUCTION } from "../../../public/institution-profile";
 import { campusServiceText } from "../../../public/campus-content-client";
 import { usePublicCampusIntroductions } from "../../../public/use-campus-activities";
+import { CampusScenes } from "../../../components/campus-scenes";
 import "./index.css";
 
 const scenes = {
@@ -55,6 +56,7 @@ function VisitorInstitution() {
       <StoryImage file="subtitle.png" label="一起读书，一起长大" styleName="subtitle" />
       <StoryImage file="cover.jpg" label="两个小伙伴共读一本书" styleName="cover" />
       <Text className="story-intro">{INSTITUTION_INTRODUCTION}</Text>
+      <CampusScenes />
 
       <View ariaLabel="企业文化">
         {INSTITUTION_CULTURE.map(({ title, description }) => {

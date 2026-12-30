@@ -2593,18 +2593,78 @@ details p {
   margin-block-end: 8px;
 }
 
-.campus-scene-pair,
 .campus-introduction-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
+.campus-scene-gallery {
+  position: relative;
+  inline-size: min(100%, 960px);
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+
+.campus-scene-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border: 3px solid #70ad39;
+  border-radius: var(--tongxin-card-radius);
+  background: #f5f8ec;
+}
+
+.campus-scene-slide {
+  min-inline-size: 0;
+}
+
 .campus-scene-pair img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  border-radius: var(--radius);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.campus-scene-controls {
+  display: flex;
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-end: 12px;
+  background: rgb(17 49 35 / 80%);
+  border-radius: 30px;
+}
+
+.visitor-main .campus-scene-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.campus-scene-controls button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+
+.campus-scene-controls button span {
+  width: 9px;
+  height: 9px;
+  background: white;
+  border-radius: 9px;
+}
+
+.campus-scene-controls button[aria-pressed="true"] span {
+  width: 22px;
+  background: #b3dd53;
 }
 
 .campus-introduction-photo {
@@ -2626,7 +2686,6 @@ details p {
 }
 
 @media (max-width: 560px) {
-  .campus-scene-pair,
   .campus-introduction-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3611,14 +3670,17 @@ main [class*="login-panel_primary"]:hover {
 .campus-carousel { position: relative; }
 .campus-carousel-caption { margin:0; max-inline-size:42ch; }
 .campus-carousel-viewport { display: grid; overflow: hidden; border-radius: var(--tongxin-card-radius); background: #f5f8ec; }
+.campus-scene-pair:focus-visible,
 .campus-carousel-viewport:focus-visible { outline: 3px solid #227639; outline-offset: 3px; }
+.campus-scene-slide,
 .campus-carousel-slide { grid-area: 1/1; opacity: 0; visibility: hidden; transition: opacity 400ms ease-out, visibility 400ms; }
+.campus-scene-slide[data-active=true],
 .campus-carousel-slide[data-active=true] { opacity: 1; visibility: visible; }
 .campus-carousel-slide .visitor-home-activity-photo { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1605/980; object-fit: cover; margin: 0; }
 @media(max-width:600px) {
   .campus-carousel-slide .visitor-home-activity-photo { aspect-ratio: 4/3; }
 }
-@media(prefers-reduced-motion:reduce) { .campus-carousel-slide { transition: none; } }
+@media(prefers-reduced-motion:reduce) { .campus-scene-slide, .campus-carousel-slide { transition: none; } }
 
 
 .visitor-activity-video, .visitor-activity-photo {
