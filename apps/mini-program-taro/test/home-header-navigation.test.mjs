@@ -47,7 +47,7 @@ function mountHome(route, introError = "", props = {}) {
   const jsx = (type, props, key) => ({ type, props, key });
   const unused = () => { throw Error("Navigation rendering must not run a business request"); };
   const module = { exports: {} };
-  const widget = { "teacher-leaves": "TeacherLeaves", "trail-inbox": "TrailInboxCard" }[route];
+  const widget = { "campus-scenes": "CampusScenes", "teacher-leaves": "TeacherLeaves", "trail-inbox": "TrailInboxCard" }[route];
   const entry = widget ? `../src/components/${route}.tsx` : `../src/pages/${route}/index.tsx`;
   const source = readFileSync(new URL(entry, import.meta.url), "utf8");
   const compiled = ts.transpileModule(props.control ? source + "\nexport {ContactTeacher};" : source, { compilerOptions: {
@@ -120,6 +120,7 @@ function mountHome(route, introError = "", props = {}) {
         }, error: props.galleryError ?? "", loading: false, reload: props.reloadGallery ?? unused }),
       };
       if (name.endsWith("campus-content-client")) return { getPublishedCampusActivity: (rows,id) => rows.find(row => row.id === id), campusServiceText: campus => campus ? "模拟校区服务与费用" : "", publicCampusContentUrl: path => "/public/content/" + path };
+      if (name.endsWith("/components/campus-scenes")) return { CampusScenes: "CampusScenes" };
       if (name.endsWith("institution-profile")) return { INSTITUTION_INTRODUCTION: "模拟机构介绍" };
       if (name.endsWith("community/client")) return { loadPublicCommunity: props.loadReviews ?? unused };
       if (name.endsWith(".css")) return {};
@@ -896,6 +897,40 @@ test("活动延迟 8 秒仍可切换相册并进入专业陪护，失效校区�
     await page.click(page.button("预约咨询"));
     assert.equal(decodeURIComponent(page.routes[0].url), "/pages/visitor/contact/index" + (campus.startsWith("%E") ? "?campus=虚构东校区" : ""));
   }
+});
+
+test("学园实景只用一个窗口，隐藏暂停，单张失败时回到可用照片", () => {
+  const home = mountHome("visitor/home");
+  assert.equal(home.within(home.tree, "CampusScenes").length, 1);
+  const scene = mountHome("campus-scenes");
+  const images = () => scene.within(scene.tree, "Image");
+  const carousel = () => scene.findClass("mini-campus-window").props;
+  assert.equal(scene.within(scene.tree, "Swiper").length, 1);
+  assert.deepEqual(images().map(img => img.props.src), ["hall", "reception"].map(name =>
+    "https://media.example.test/assets/tongxin/campus-" + name + ".jpg?v=37b"));
+  assert.ok(images().every(img => img.props.mode === "aspectFit" && img.props.ariaLabel));
+  assert.ok(carousel().circular && carousel().autoplay && carousel().indicatorDots);
+  images()[0].props.onLoad({ detail: { width: 1920, height: 1080 } });
+  carousel().onChange({ detail: { current: 1 } });
+  scene.renderAgain();
+  assert.equal(scene.findClass("is-current"), images()[1]);
+  assert.equal(scene.findClass("is-loaded"), images()[0]);
+  scene.lifecycle.hide();
+  scene.renderAgain();
+  assert.equal(carousel().autoplay, false);
+  scene.lifecycle.show();
+  scene.renderAgain();
+  assert.equal(carousel().autoplay, true);
+  images()[1].props.onError();
+  scene.renderAgain();
+  assert.equal(images().length, 1);
+  assert.equal(scene.findClass("is-current"), images()[0]);
+  assert.equal(carousel().autoplay, false);
+  assert.equal(carousel().circular, false);
+  assert.equal(carousel().indicatorDots, false);
+  images()[0].props.onLoad({ detail: { width: 0, height: 0 } });
+  scene.renderAgain();
+  assert.equal(scene.tree, null);
 });
 
 test("图片加载失败时只保留可展示的图片，咨询入口和登录照常可用", async () => {
