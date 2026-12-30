@@ -2607,6 +2607,7 @@ details p {
 }
 
 .campus-scene-pair {
+  touch-action: pan-y pinch-zoom;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;

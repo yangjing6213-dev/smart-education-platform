@@ -723,6 +723,8 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
           parseFloat(style['border'+edge+'Width']) >= 2 && style['border'+edge+'Color'] === 'rgb(112, 173, 57)') };
     })()`);
     assert.deepEqual(window, { count: 1, active: 1, fit: true, border: true });
+    assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.campus-scene-pair')).touchAction"),
+      "pan-y pinch-zoom", "横滑切换照片，保留页面上下滚动和双指缩放");
     assert.equal(await evaluate(page,
       "[...document.querySelectorAll('.campus-scene-controls button')].every(button => getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)')"),
       true, "轮播按钮应透出深色背景，让白色指示点清晰可见");
