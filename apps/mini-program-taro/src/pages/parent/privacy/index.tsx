@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -292,7 +293,7 @@ export default function Page() {
                   {PRIVACY_TYPES[r.type]} · {PRIVACY_STATES[r.status]}
                 </Text>
                 <Text className="ops-copy">
-                  提交时间：{new Date(r.createdAt).toLocaleString("zh-CN")}
+                  提交时间：{beijingDateTime(r.createdAt)}
                 </Text>
                 {r.response && <Text className="ops-copy">机构反馈：{r.response}</Text>}
                 {["SUBMITTED", "IN_REVIEW"].includes(r.status) && (

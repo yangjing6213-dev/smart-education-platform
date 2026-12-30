@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDay } from "../../../beijing-time";
 import { useMemo, useState } from "react";
 import {
   PrivacyRequestReviewClient,
@@ -144,7 +145,7 @@ export function PrivacyRequestsPanel({ baseUrl }: PanelProps) {
                       <h3>{TYPE_LABEL[request.type]}</h3>
                       <span>{STATUS_LABEL[request.status]}</span>
                     </div>
-                    <p>更新日期：{request.updatedAt.slice(0, 10)}</p>
+                    <p>更新日期：{beijingDay(request.updatedAt)}</p>
                     {request.status === "SIMULATED_COMPLETE" ? (
                       <p className="privacy-review-result">申请处理状态已更新，实际资料的处理结果请由机构核实。</p>
                     ) : null}

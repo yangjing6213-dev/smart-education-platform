@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDay, beijingMinute } from "../../../beijing-time";
 import { useMemo, useState } from "react";
 import { AuditLogsPage, type AuditLogEventViewModel } from "../../../pages/audit-logs";
 import styles from "./audit-logs-panel.module.css";
@@ -152,7 +153,7 @@ export function AuditLogsPanel() {
   const filteredEvents = useMemo(
     () =>
       SYNTHETIC_EVENTS.filter((event) => {
-        const eventDate = event.occurred_at.slice(0, 10);
+        const eventDate = beijingDay(event.occurred_at);
         return (
           (actionFilter === "ALL" || event.action === actionFilter) &&
           (!fromDate || eventDate >= fromDate) &&
@@ -246,7 +247,7 @@ export function AuditLogsPanel() {
                 <dl className="audit-log-details">
                   <div>
                     <dt>发生时间</dt>
-                    <dd>{row.occurredAt.slice(0, 16).replace("T", " ")}</dd>
+                    <dd>{beijingMinute(row.occurredAt)}</dd>
                   </div>
                   <div>
                     <dt>对象类别</dt>

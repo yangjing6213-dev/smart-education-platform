@@ -204,7 +204,7 @@ export function AccountPanel() {
               {requests.length ? requests.map((row) => (
                 <article className={styles.request} key={row.id}>
                   <p>账号 {row.actor_id} 申请姓名“{row.display_name}”</p>
-                  <p>提交于 {new Date(row.created_at).toLocaleString("zh-CN")}</p>
+                  <p>提交于 {new Date(row.created_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</p>
                   <div className={styles.actions}>
                     <button className={styles.primary} type="button" disabled={busy} onClick={() => void review(row, "approve")}>批准</button>
                     <button className={styles.secondary} type="button" disabled={busy} onClick={() => void review(row, "reject")}>退回</button>

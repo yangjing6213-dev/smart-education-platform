@@ -1,3 +1,4 @@
+import * as beijingTime from "../src/beijing-time.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -85,6 +86,7 @@ async function renderStaff(route, session, taro, role = "staff") {
   };
   const jsx = (type, props) => ({ type, props });
   const modules = {
+    "../../../beijing-time": beijingTime,
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@tarojs/components": Object.fromEntries(["Button", "Input", "Text", "View", "Picker", "Checkbox", "Image"].map(x => [x, x])),

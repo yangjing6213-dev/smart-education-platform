@@ -1,3 +1,4 @@
+import { beijingDate } from "../app/web/staff/business-date.js";
 import type { MonthlyFeedbackSession, MonthlyFeedbackSnapshot } from "./monthly-feedback-client.js";
 
 export type MonthlyFeedbackStatus =
@@ -320,7 +321,7 @@ export function renderMonthlyFeedbackPanel(snapshot: MonthlyFeedbackSnapshot): s
   }
   const canCreate = session.actions.includes("feedback:create");
   const form = canCreate
-    ? `<form class="panel monthly-feedback-form" data-monthly-feedback-form><h2>填写月度反馈</h2><p class="notice">仅选择固定项；家长只会看到负责人发布后的摘要。</p><label>月份<input name="month" type="month" value="${new Date().toISOString().slice(0, 7)}" required></label><div class="shared-fields">${(Object.keys(FIELD_LABELS) as MonthlyFeedbackField[]).map((field) => `<label>${escape(FIELD_LABELS[field])}<select name="${field}" required>${optionMarkup(field)}</select></label>`).join("")}</div><button class="button button-solid" type="submit"${busy ? " disabled" : ""}>保存反馈草稿</button></form>`
+    ? `<form class="panel monthly-feedback-form" data-monthly-feedback-form><h2>填写月度反馈</h2><p class="notice">仅选择固定项；家长只会看到负责人发布后的摘要。</p><label>月份<input name="month" type="month" value="${beijingDate().slice(0, 7)}" required></label><div class="shared-fields">${(Object.keys(FIELD_LABELS) as MonthlyFeedbackField[]).map((field) => `<label>${escape(FIELD_LABELS[field])}<select name="${field}" required>${optionMarkup(field)}</select></label>`).join("")}</div><button class="button button-solid" type="submit"${busy ? " disabled" : ""}>保存反馈草稿</button></form>`
     : "";
   const rows = [...(snapshot.monthlyFeedbackOwned ?? []), ...(snapshot.monthlyFeedbackReview ?? [])]
     .filter((row): row is MonthlyFeedbackStaffRow => row.kind === "staff")

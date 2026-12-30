@@ -1,3 +1,4 @@
+import { shanghaiParts } from "../modules/attendance/service-day.js";
 import { randomUUID } from "node:crypto";
 import { exactBody, LocalError } from "./binding-leave.service.js";
 import {
@@ -167,7 +168,7 @@ function parentView(repository: LocalRepository, member: LocalMember, row: Healt
     studentId: row.studentId,
     bindingId: row.bindingId,
     bindingVersion: row.bindingVersion,
-    date: row.updatedAt.slice(0, 10),
+    date: shanghaiParts(new Date(row.updatedAt)).date,
     title: "机构已发布健康跟进摘要",
     parentSummary: summary,
     processingStatus:

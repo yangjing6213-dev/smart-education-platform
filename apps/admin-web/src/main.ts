@@ -1628,7 +1628,7 @@ function recordMealAction(action: MealAuditEntry["action"], mealId: string): voi
       id: mealAuditSequence,
       action,
       mealId,
-      occurredAt: new Date().toLocaleString("zh-CN", { hour12: false }),
+      occurredAt: new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }),
     },
     ...mealAuditEntries,
   ].slice(0, 50);

@@ -422,7 +422,7 @@ export function renderAdminResourceLibrary(snapshot: ResourceLibraryAdminSnapsho
               ? "已退回"
               : "未纳入学习资料";
       const sourceReviewDate = item.learningSourceGovernance?.reviewedAt
-        ? ` · 复核日期：${escapeHtml(item.learningSourceGovernance.reviewedAt.slice(0, 10))}`
+        ? ` · 复核日期：${escapeHtml(new Date(item.learningSourceGovernance.reviewedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" }))}`
         : "";
       const sourceReviewControls =
         item.status === "PUBLISHED" && sourceReviewStatus === "PENDING_REVIEW"

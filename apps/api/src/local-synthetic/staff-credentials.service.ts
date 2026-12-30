@@ -1,3 +1,4 @@
+import { shanghaiParts } from "../modules/attendance/service-day.js";
 import { randomUUID } from "node:crypto";
 import { exactBody, LocalError } from "./binding-leave.service.js";
 import { memberForActor, type LocalMember, type LocalSessions } from "./sessions.js";
@@ -63,7 +64,7 @@ function isOneOf<T extends string>(value: unknown, values: readonly T[]): value 
 }
 
 function expiryStatus(expiryDate: string, now: number): StaffCredentialExpiryStatus {
-  const today = utcDate(now);
+  const today = shanghaiParts(new Date(now)).date;
   if (expiryDate < today) return "EXPIRED";
   if (expiryDate <= shiftDate(today, 30)) return "EXPIRING_SOON";
   return "VALID";
@@ -76,7 +77,7 @@ export class StaffCredentialsService {
     private readonly sessions: LocalSessions,
     private readonly now: () => number = Date.now,
   ) {
-    const today = utcDate(this.now());
+    const today = shanghaiParts(new Date(this.now())).date;
     this.seed(uuid(3), "TEACHING_QUALIFICATION", shiftDate(today, 30));
     this.seed(uuid(9), "FIRST_AID_TRAINING", shiftDate(today, -1));
   }

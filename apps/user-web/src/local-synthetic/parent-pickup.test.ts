@@ -303,6 +303,16 @@ test("delegate cutoff includes all seconds of the last Beijing minute", async (t
   client.disconnect();
 });
 
+test("parent pickup credential expiry is shown in Beijing time across midnight", () => {
+  for (const expiresAt of ["2026-12-31T16:03:07.000Z", "2027-01-01T01:03:07+09:00"]) {
+    const html = renderParentPickupPanel(emptySnapshot({
+      credential: { authorizationId, expiresAt, deadline: Date.parse(expiresAt), value: "a".repeat(43) },
+    }));
+    assert.match(html, /北京时间\s*2027\/0?1\/0?1\s+00:03:07 前有效/u);
+    assert.ok(!html.includes(expiresAt));
+  }
+});
+
 test("parent panel hides authorization actions until an approved relationship exists", () => {
   const html = renderParentPickupPanel(emptySnapshot());
   assert.match(html, /尚无已审核的孩子关系/);

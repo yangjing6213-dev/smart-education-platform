@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { Button, Image, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow, useUnload } from "@tarojs/taro";
 import { useRef, useState } from "react";
@@ -189,7 +190,7 @@ export default function ParentHealthNoticesPage() {
               <Text className="parent-health-student">{notice.studentLabel}</Text>
               <Text className="parent-health-summary">{notice.parentSummary}</Text>
               <Text className="parent-health-meta">
-                更新时间：{notice.updatedAt.replace("T", " ").slice(0, 16)}
+                更新时间：{beijingDateTime(notice.updatedAt).slice(0, 16)}
               </Text>
               {notice.receiptStatus === "ACKNOWLEDGED" ? (
                 <Text className="parent-health-receipt">已确认知悉</Text>

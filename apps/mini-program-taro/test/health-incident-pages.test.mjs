@@ -1,8 +1,10 @@
+import * as beijingTime from "../src/beijing-time.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import test from "node:test";
+import { setImmediate } from "node:timers";
 import { URL } from "node:url";
 import { InviteSession } from "../src/auth/invite-session.ts";
 import * as roles from "../src/auth/role-gate.ts";
@@ -170,6 +172,7 @@ async function mountHealth({ role = "PARENT", pauseIdentity = false } = {}) {
     exports,
     module: { exports },
     require(name) {
+      if (name === "../../../beijing-time") return beijingTime;
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/taro") return { __esModule: true, default: taro, ...taro };
@@ -382,6 +385,7 @@ test("health summaries and receipt actions disappear when a pending read changes
     assert.equal(page.calls[1].account, "B");
     await page.respond(1, 200, [healthNotice("B")]);
     assert.match(page.text(), /summary-B/u);
+    assert.match(page.text(), /更新时间：2026-10-31 20:00/u);
   }
 });
 

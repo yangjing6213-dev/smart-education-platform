@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { TeacherLeaves } from "../../../components/teacher-leaves";
 import { TrailInboxCard } from "../../../components/trail-inbox";
 import { OperationInbox } from "../../../components/operation-inbox";
@@ -35,11 +36,6 @@ function errorMessage(error: unknown): string {
     if (statusCode === 503) return "机构服务暂未连接，请稍后再试。";
   }
   return "待审核申请暂时无法读取，请稍后重试。";
-}
-
-function submittedAt(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "" : date.toLocaleString("zh-CN");
 }
 
 export default function StaffWorkbenchPage() {
@@ -380,7 +376,7 @@ export default function StaffWorkbenchPage() {
               <Text className="staff-copy">申请关联：{item.studentLabel}</Text>
               <Text className="staff-copy">关系类型：监护人</Text>
               <Text className="staff-application-date">
-                提交时间：{submittedAt(item.submittedAt)}
+                提交时间：{beijingDateTime(item.submittedAt)}
               </Text>
               <View className="staff-decision-row">
                 <Button

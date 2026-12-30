@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDay } from "../../../beijing-time";
 import { useMemo, useState } from "react";
 import {
   ConsentReviewClient,
@@ -170,7 +171,7 @@ export function ConsentReviewPanel({ baseUrl }: PanelProps) {
                     <p>{record.necessity}</p>
                     <p>资料类别：{record.dataClasses.join("、")}</p>
                     <p>
-                      授权期限 {record.retentionDays} 天，日期 {record.retainUntil.slice(0, 10)}
+                      授权期限 {record.retentionDays} 天，日期 {beijingDay(record.retainUntil)}
                     </p>
                     {record.retentionOutcomeNotice ? (
                       <p className="consent-review-result">{record.retentionOutcomeNotice}</p>

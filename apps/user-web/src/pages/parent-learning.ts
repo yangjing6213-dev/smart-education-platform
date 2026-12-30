@@ -49,7 +49,7 @@ function activeSession(session: LearningSession, maxHintLevel = 3): string {
           )
           .join("")}</section>`
       : "";
-  return `<section class="learning-session" data-learning-session><div class="learning-session-heading"><div><p class="section-kicker">${escape(session.studentLabel)} · 限时学习</p><h2>${active ? (session.mainAttemptLimitReached ? "等待教师协助" : "学习进行中") : session.status === "HANDED_OFF" ? "教师已接手" : session.status === "COMPLETED" ? "练习已完成" : session.status === "EXPIRED" ? "学习时间已结束" : "本次学习已关闭"}</h2><p>结束时间：${escape(new Date(session.endsAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }))}</p></div>${active ? '<button class="button button-outline" type="button" data-learning-close>结束并撤回本次同意</button>' : ""}</div>${main}${active ? hint : ""}<div class="learning-hint-actions">${hintAction}</div>${practice}${session.needsTeacherFollowUp ? '<p class="learning-follow-up" role="status">这次内容可由教师继续陪伴回顾，不作能力或纪律判断。</p>' : ""}</section>`;
+  return `<section class="learning-session" data-learning-session><div class="learning-session-heading"><div><p class="section-kicker">${escape(session.studentLabel)} · 限时学习</p><h2>${active ? (session.mainAttemptLimitReached ? "等待教师协助" : "学习进行中") : session.status === "HANDED_OFF" ? "教师已接手" : session.status === "COMPLETED" ? "练习已完成" : session.status === "EXPIRED" ? "学习时间已结束" : "本次学习已关闭"}</h2><p>结束时间：${escape(new Date(session.endsAt).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false, hour: "2-digit", minute: "2-digit" }))}</p></div>${active ? '<button class="button button-outline" type="button" data-learning-close>结束并撤回本次同意</button>' : ""}</div>${main}${active ? hint : ""}<div class="learning-hint-actions">${hintAction}</div>${practice}${session.needsTeacherFollowUp ? '<p class="learning-follow-up" role="status">这次内容可由教师继续陪伴回顾，不作能力或纪律判断。</p>' : ""}</section>`;
 }
 
 function curatedKnowledge(resources: ParentLearningSnapshot["knowledgeResources"]): string {
@@ -123,6 +123,7 @@ export function renderParentLearningPage(snapshot: ParentLearningSnapshot): stri
     : "";
   const parentSummaryUpdatedAt = snapshot.parentSummaryUpdatedAt
     ? new Date(snapshot.parentSummaryUpdatedAt).toLocaleString("zh-CN", {
+        timeZone: "Asia/Shanghai",
         dateStyle: "medium",
         timeStyle: "short",
       })
@@ -142,7 +143,7 @@ export function renderParentLearningPage(snapshot: ParentLearningSnapshot): stri
         (snapshot.parentContactIntents ?? [])
           .map(
             (intent) =>
-              `<article class="learning-history-item"><div><strong>${escape(intent.studentLabel)}</strong><p>已记录家长联系意向 · ${escape(new Date(intent.createdAt).toLocaleDateString("zh-CN"))}</p><p>仅为本机记录，未发送消息。</p></div></article>`,
+              `<article class="learning-history-item"><div><strong>${escape(intent.studentLabel)}</strong><p>已记录家长联系意向 · ${escape(new Date(intent.createdAt).toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" }))}</p><p>仅为本机记录，未发送消息。</p></div></article>`,
           )
           .join("") || '<p class="learning-intro">目前没有家长联系意向。</p>'
       }</section>`

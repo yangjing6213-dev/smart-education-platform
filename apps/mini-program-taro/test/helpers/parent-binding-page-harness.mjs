@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import process from "node:process";
 import { setImmediate } from "node:timers";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL, URL } from "node:url";
 import vm from "node:vm";
 
 // Runs the real TSX, binding helpers and role gate. Only the React/Taro host,
@@ -21,6 +22,7 @@ export async function mountParentPage(route, options = {}) {
   const pagePath = path.join(appDir, `src/pages/parent/${route}/index.tsx`);
   const binding = await import(pathToFileURL(path.join(appDir, "src/binding/parent-binding.ts")));
   const roleGate = await import(pathToFileURL(path.join(appDir, "src/auth/role-gate.ts")));
+  const beijingTime = await import(pathToFileURL(path.join(appDir, "src/beijing-time.ts")));
   const navigation = await import(pathToFileURL(path.join(appDir, "src/navigation.ts")));
   const calls = [];
   const routes = [];
@@ -104,6 +106,7 @@ export async function mountParentPage(route, options = {}) {
     exports: module.exports,
     module,
     require(name) {
+      if (name === "../../../beijing-time") return beijingTime;
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };
       if (name === "@tarojs/components") {

@@ -1,3 +1,4 @@
+import { beijingDay } from "../beijing-time.js";
 import type {
   ConsentReviewRow,
   ConsentReviewSnapshot,
@@ -56,7 +57,7 @@ export function renderConsentReviewPage(
             <p>告知版本：${escapeHtml(row.noticeVersion)}</p>
             <p>${escapeHtml(row.necessity)}</p>
             <p>示例资料类别：${row.dataClasses.map(escapeHtml).join("、")}</p>
-            <time datetime="${escapeHtml(row.retainUntil)}">演示期限 ${row.retentionDays} 天，日期 ${escapeHtml(row.retainUntil.slice(0, 10))}</time>
+            <time datetime="${escapeHtml(row.retainUntil)}">演示期限 ${row.retentionDays} 天，日期 ${escapeHtml(beijingDay(row.retainUntil))}</time>
             ${resultNotice}
             ${actionButtons}
           </li>`;

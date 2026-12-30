@@ -653,7 +653,7 @@ export function renderParentPickupPanel(snapshot: ParentPickupSnapshot): string 
     ? `<form class="pickup-parent-card pickup-parent-form" data-parent-pickup-form><h3>新增接送安排</h3><label>孩子<select name="bindingId" required${disabled}>${bindings}</select></label><label>接送人<select name="recipient" required${disabled}><option value="guardian-self">已核准监护人本人</option></select></label><label>授权类型<select name="type" required${disabled}><option value="TEMPORARY">临时授权</option><option value="REGULAR">常用授权</option></select></label><div class="pickup-parent-fields"><label>开始日期<input name="startDate" type="date" required${disabled}></label><label>结束日期<input name="endDate" type="date" required${disabled}></label><label>开始时间<input name="startTime" type="time" required${disabled}></label><label>结束时间<input name="endTime" type="time" required${disabled}></label></div><button type="submit" class="button button-primary"${disabled}>保存接送安排</button></form>`
     : `<p class="pickup-parent-empty">尚无已审核的孩子关系，当前不能创建接送授权。</p>`;
   const credential = snapshot.credential
-    ? `<aside class="pickup-parent-credential" role="status"><strong>现场凭证已生成</strong><span>仅当前页面显示，${escapeHtml(snapshot.credential.expiresAt)} 前有效。</span><code>${escapeHtml(snapshot.credential.value)}</code></aside>`
+    ? `<aside class="pickup-parent-credential" role="status"><strong>现场凭证已生成</strong><span>仅当前页面显示，北京时间 ${escapeHtml(new Date(snapshot.credential.expiresAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hourCycle: "h23" }))} 前有效。</span><code>${escapeHtml(snapshot.credential.value)}</code></aside>`
     : "";
   const reconnect =
     snapshot.status === "ERROR"

@@ -317,7 +317,7 @@ export function PracticePanel() {
               disabled={busy}
               onClick={() => setSelected(row.id)}
             >
-              {new Date(row.startedAt).toLocaleString("zh-CN")} · {states[row.status]}
+              {new Date(row.startedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })} · {states[row.status]}
             </button>
           ))}
         </section>

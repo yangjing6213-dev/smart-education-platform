@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Image, Picker, Text, View } from "@tarojs/components";
 import Taro from "@tarojs/taro";
@@ -245,7 +246,7 @@ export default function StaffLeavePage() {
           <Text className="staff-leave-meta">请假时段：{leavePeriod(request)}</Text>
           <Text className="staff-leave-meta">申请原因：{reasonLabel(request.reasonCategory)}</Text>
           {request.reasonNote && <Text className="staff-leave-meta">请假事由：{request.reasonNote}</Text>}
-          <Text className="staff-leave-meta">最近更新：{new Date(request.updatedAt).toLocaleString("zh-CN")}</Text>
+          <Text className="staff-leave-meta">最近更新：{beijingDateTime(request.updatedAt)}</Text>
           {request.actions.includes("confirm") || request.actions.includes("return") ? (
             <View className="staff-leave-action-row">
               {request.actions.includes("confirm") ? (

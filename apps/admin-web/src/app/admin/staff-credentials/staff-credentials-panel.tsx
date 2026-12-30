@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDay } from "../../../beijing-time";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   createLocalStaffCredentialsTransport,
@@ -317,7 +318,7 @@ export function StaffCredentialsPanel({ servicePort }: Readonly<{ servicePort: n
                     <ul>
                       {row.history.map((event) => (
                         <li key={`${event.version}-${event.updatedAt}`}>
-                          {event.updatedAt.slice(0, 10)}
+                          {beijingDay(event.updatedAt)}
                         </li>
                       ))}
                     </ul>

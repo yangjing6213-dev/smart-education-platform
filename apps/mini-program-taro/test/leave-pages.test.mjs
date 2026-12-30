@@ -1,3 +1,4 @@
+import * as beijingTime from "../src/beijing-time.ts";
 import { URL } from "node:url";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -80,10 +81,10 @@ test("parent and staff pages show an error if invited-session restoration fails"
 });
 
 test("staff page labels updatedAt as the most recent update", async () => {
-  const page = await read("../src/pages/staff/leave/index.tsx");
-
-  assert.match(page, /最近更新：\{new Date\(request\.updatedAt\)/u);
-  assert.doesNotMatch(page, /提交时间：\{new Date\(request\.updatedAt\)/u);
+  const record = { ...leaveRecords("staff")[0], updated_at: "2026-12-31T16:05:09.000Z" };
+  const page = await leavePage("staff", { children: [relation(1)], records: [record] });
+  assert.match(page.text(), /最近更新：2027-01-01 00:05:09/u);
+  assert.doesNotMatch(page.text(), /提交时间：2027-01-01 00:05:09/u);
 });
 
 import { createRequire } from "node:module";
@@ -139,6 +140,7 @@ async function leavePage(role, data) {
   };
   const jsx = (type, props) => ({type, props});
   const modules = {
+    "../../../beijing-time": beijingTime,
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@tarojs/components": Object.fromEntries(["Button","Image","Picker","Text","Textarea","View"].map(k => [k,k])),

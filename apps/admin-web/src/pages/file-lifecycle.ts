@@ -122,7 +122,7 @@ export function renderFileLifecycle(
   const events =
     snapshot.profile !== "platform-admin" &&
     (snapshot.status === "READY" || snapshot.status === "ERROR")
-      ? `<section class="panel" aria-label="本机文件操作记录"><h2>本机操作记录</h2><p>只记录合成代号、动作、结果和时间，不保存文件内容或地址。</p>${snapshot.events.length ? `<ul>${snapshot.events.map((event) => `<li>${escape(event.occurredAt)} · ${escape(event.actorProfile)} · ${escape(event.action)} · ${escape(event.outcome)} · ${escape(event.assetAlias)}</li>`).join("")}</ul>` : "<p>暂无本机操作记录。</p>"}</section>`
+      ? `<section class="panel" aria-label="本机文件操作记录"><h2>本机操作记录</h2><p>只记录合成代号、动作、结果和时间，不保存文件内容或地址。</p>${snapshot.events.length ? `<ul>${snapshot.events.map((event) => `<li>${escape(new Date(event.occurredAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }))} · ${escape(event.actorProfile)} · ${escape(event.action)} · ${escape(event.outcome)} · ${escape(event.assetAlias)}</li>`).join("")}</ul>` : "<p>暂无本机操作记录。</p>"}</section>`
       : "";
   return `<div class="shell"><header class="topbar"><strong class="brand">同芯学园 · 文件管理</strong></header><main class="review-main" id="file-lifecycle"><section class="panel"><h1>文件与引用管理</h1><p class="notice">合成数据 · 本机演示 · 不是真实文件；不支持真实上传或下载。</p><label for="media-profile">本机演示身份</label><select id="media-profile" data-media-profile>${profileOptions}</select><button type="button" data-media-refresh${snapshot.status === "CONNECTING" || snapshot.status === "BUSY" ? " disabled" : ""}>刷新</button><p role="status" aria-live="polite" data-media-message>${escape(snapshot.message)}</p><p>平台管理员只看到匿名汇总；负责人只看到当前租户和校区的固定占位素材。</p><p>只读模式由本页面禁用操作；服务权限仍按本机合成身份核验。</p></section>${summary}${assets}${events}</main></div>`;
 }

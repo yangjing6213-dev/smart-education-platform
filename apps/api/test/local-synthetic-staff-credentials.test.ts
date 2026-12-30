@@ -232,3 +232,27 @@ test("fixed-date reminders, create/update history, exact fields, and versions ar
     await app.close();
   }
 });
+
+test("credential expires on the first Beijing midnight after the last valid day", async () => {
+  let now = Date.parse("2098-12-31T15:59:59.999Z");
+  const app = await buildLocalSyntheticServer({ mode: "local-synthetic", now: () => now });
+  try {
+    const owner = await login(app, "owner-east");
+    const created = await call(app, owner, "POST", "/local/staff-credentials", {
+      staffId: uuid(7),
+      category: "FIRST_AID_TRAINING",
+      issueDate: "2098-01-01",
+      expiryDate: "2098-12-31",
+      responsibleRole: "CAMPUS_OWNER",
+    });
+    assert.equal(created.statusCode, 201);
+    const item = created.json<Credential>();
+    assert.equal(item.expiryStatus, "EXPIRING_SOON");
+    now++;
+    const list = await call(app, owner, "GET", "/local/staff-credentials");
+    assert.equal(list.statusCode, 200);
+    assert.equal(list.json<Credential[]>().find((row) => row.id === item.id)?.expiryStatus, "EXPIRED");
+  } finally {
+    await app.close();
+  }
+});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ParentFeesClient, renderParentFeesPage } from "./parent-fees.js";
+import { ParentFeesClient, projectDocuments, projectLedger, renderParentFeesPage } from "./parent-fees.js";
 
 const uuid = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
 const feeDocument = {
@@ -49,6 +49,15 @@ const ledger = {
     currency: "CNY",
   },
 } as const;
+
+test("fee periods and ledger entries reject non-existent days without shifting valid dates", () => {
+  const leap = { ...feeDocument, validFrom: "2028-02-29", validTo: "2028-02-29" };
+  assert.equal(projectDocuments([leap])[0]?.validFrom, "2028-02-29");
+  assert.throws(() => projectDocuments([{ ...feeDocument, validFrom: "2026-02-29" }]), /INVALID_FEES/u);
+  assert.throws(() => projectDocuments([{ ...feeDocument, validTo: "2026-11-31" }]), /INVALID_FEES/u);
+  const entries = [{ ...ledger.entries[0], occurredOn: "2026-02-30" }];
+  assert.throws(() => projectLedger({ ...ledger, entries }), /INVALID_LEDGER/u);
+});
 
 function response(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {

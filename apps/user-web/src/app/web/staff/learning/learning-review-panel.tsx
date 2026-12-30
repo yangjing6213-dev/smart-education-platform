@@ -150,7 +150,7 @@ export function LearningReviewPanel() {
           </h2>
           {s.contactRequestedAt ? (
             <p data-learning-contact-request>
-              已收到家长联系请求 · {s.contactQueue && `共 ${s.contactQueue.pending} 条待办，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · `}{new Date(s.contactRequestedAt).toLocaleString("zh-CN")}
+              已收到家长联系请求 · {s.contactQueue && `共 ${s.contactQueue.pending} 条待办，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · `}{new Date(s.contactRequestedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}
               <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>void publish(s,true)}>标记已联系</button>
               。请通过机构约定方式联系，不会自动发送外部消息。
             </p>
@@ -170,7 +170,7 @@ export function LearningReviewPanel() {
             <p>另有 {s.activeSessions} 次练习进行中，结束后刷新再复核。</p>
           ) : null}
           {s.publishedAt ? (
-            <p>已人工复核并发布 · {new Date(s.publishedAt).toLocaleString("zh-CN")}</p>
+            <p>已人工复核并发布 · {new Date(s.publishedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</p>
           ) : s.canPublish ? (
             <form
               className={styles.section}

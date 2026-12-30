@@ -1,3 +1,4 @@
+import * as beijingTime from "../src/beijing-time.ts";
 import * as staffMenu from "../src/components/staff-menu.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -56,6 +57,7 @@ function mountHome(route, introError = "", props = {}) {
   vm.runInNewContext(compiled, {
     module, exports: module.exports, setInterval: props.interval ?? globalThis.setInterval, clearInterval: props.cancel ?? globalThis.clearInterval, __TARO_PUBLIC_ASSET_ORIGIN__: "https://media.example.test/",
     require(name) {
+      if (name === "../../../beijing-time") return beijingTime;
       if (name.endsWith("brand-assets/school-day")) return require("../../packages/brand-assets/school-day.ts");
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "Fragment" };

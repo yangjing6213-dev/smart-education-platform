@@ -1,3 +1,4 @@
+import { beijingDate } from "./app/web/staff/business-date.js";
 import {
   createSyntheticVisitorResponse,
   selectVisitorRoute,
@@ -307,11 +308,6 @@ function render(): void {
   setupRevealAnimations();
 }
 
-function localCalendarDate(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
-
 function updatePublicMeals(path: string): void {
   const mealPage = path === "/visitor/content/meal-plan";
   if (!mealPage) {
@@ -320,7 +316,7 @@ function updatePublicMeals(path: string): void {
     publicMealsState = undefined;
     return;
   }
-  const date = localCalendarDate();
+  const date = beijingDate();
   if (publicMealsRequestKey === date && publicMealsState !== undefined) return;
   publicMealsRequestKey = date;
   const generation = ++publicMealsRequestGeneration;
@@ -573,7 +569,7 @@ function setupStaffCareRecordPanel(): void {
         const version = Number(button.dataset.careRecordVersion);
         let operation: Promise<void> | null = null;
         if (action === "create") {
-          operation = teacherCareRecordClient.create(careRecordValues, currentCareRecordDate());
+          operation = teacherCareRecordClient.create(careRecordValues, beijingDate());
         } else if (action === "submit" && id && Number.isSafeInteger(version)) {
           operation = teacherCareRecordClient.command(id, version, "submit");
         } else if (action === "withdraw" && id && Number.isSafeInteger(version)) {
@@ -685,17 +681,6 @@ function setupParentNoticePanel(): void {
   });
 
   renderPanel();
-}
-
-function currentCareRecordDate(): string {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "00";
-  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 function setupParentPickupPanel(): void {

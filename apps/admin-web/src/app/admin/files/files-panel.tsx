@@ -403,7 +403,7 @@ export function FilesPanel({
               <ul>
                 {snapshot.events.map((event, index) => (
                   <li key={`${event.occurredAt}-${index}`}>
-                    <time>{event.occurredAt}</time>
+                    <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</time>
                     <span>{profileLabel(event.actorProfile)}</span>
                     <span>{ACTION_LABEL[event.action] ?? "文件操作"}</span>
                     <span>{OUTCOME_LABEL[event.outcome] ?? "已记录"}</span>

@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import type { PublicOrganization } from "../../../organization/public-entry";
 import { withPublicOrganization } from "../../../organization/public-boundary";
 import Taro from "@tarojs/taro";
@@ -15,16 +16,8 @@ const MEAL_LABELS = {
   DINNER: "晚餐",
 } as const;
 
-function localDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function VisitorMeals({organization}: {organization?:PublicOrganization} = {}) {
-  const [selectedDate, setSelectedDate] = useState(localDate);
+  const [selectedDate, setSelectedDate] = useState(() => beijingDateTime(Date.now()).slice(0, 10));
   const [reloadVersion, setReloadVersion] = useState(0);
   const [status, setStatus] = useState<MealPageStatus>("loading");
   const [meals, setMeals] = useState<readonly PublicMeal[]>([]);

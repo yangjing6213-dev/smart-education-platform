@@ -26,6 +26,8 @@ test("rule preview uses Beijing dates, excludes rest days and rejects overlappin
   assert.equal(beijingMonth(new Date("2026-11-30T16:01:00Z")), "2026-12");
   assert.equal(firstWorkday("2026-12-05", [1, 2, 3, 4, 5]), "2026-12-07");
   assert.equal(firstWorkday("2026-12-05", []), "");
+  assert.equal(firstWorkday("2027-02-29", [1, 2, 3, 4, 5]), "");
+  assert.equal(firstWorkday("2028-02-29", [2]), "2028-02-29");
   assert.equal(ruleIssue(defaultSlots, [1]), "");
   for (const grace of [120, 150, 180]) {
     assert.equal(

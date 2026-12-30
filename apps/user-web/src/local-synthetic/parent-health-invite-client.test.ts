@@ -220,3 +220,19 @@ test("parent health client rejects impossible calendar dates in updatedAt", asyn
   assert.equal(client.snapshot.status, "ERROR");
   assert.deepEqual(client.snapshot.records, []);
 });
+
+test("health summaries use their Beijing day and keep an existing calendar date unchanged", async () => {
+  for (const [source, expected] of [
+    [{ ...serverRecord, updatedAt: "2026-12-31T15:59:59.999Z" }, "2026-12-31"],
+    [{ ...serverRecord, updatedAt: "2026-12-31T16:00:00.000Z" }, "2027-01-01"],
+    [{ ...serverRecord, updatedAt: "2028-03-01T00:02:00+09:00" }, "2028-02-29"],
+    [record, record.date],
+  ] as const) {
+    const client = new ParentHealthInviteClient({
+      baseUrl: "http://127.0.0.1:3000",
+      fetcher: async () => Response.json({ data: [source] }),
+    });
+    await client.connect();
+    assert.equal(client.snapshot.records[0]?.date, expected);
+  }
+});

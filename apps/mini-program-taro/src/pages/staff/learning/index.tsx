@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { StaffJobs } from "../../../components/staff-jobs";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
@@ -187,7 +188,7 @@ export default function Page() {
           </Text>
           <Text>
             {s.contactRequestedAt
-              ? "待联系 · " + (s.contactQueue ? `共 ${s.contactQueue.pending} 条，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · ` : "") + new Date(s.contactRequestedAt).toLocaleString("zh-CN") + "，请通过校区约定方式联系家长。"
+              ? "待联系 · " + (s.contactQueue ? `共 ${s.contactQueue.pending} 条，先联系监护人 ${s.contactQueue.guardianOrder}（按当前绑定顺序） · ` : "") + beijingDateTime(s.contactRequestedAt) + "，请通过校区约定方式联系家长。"
               : "暂无家长联系请求。"}
           </Text>
           {s.contactRequestedAt && <Button disabled={busy} onClick={() => void confirmAction(s, "resolve-contact")}>
@@ -204,7 +205,7 @@ export default function Page() {
           ))}
           {s.activeSessions ? <Text>另有 {s.activeSessions} 次进行中，结束后再复核。</Text> : null}
           {s.publishedAt && !s.canPublish ? (
-            <Text>已人工复核并发布 · {s.publishedAt}</Text>
+            <Text>已人工复核并发布 · {beijingDateTime(s.publishedAt)}</Text>
           ) : (
             <Button className="mini-primary" disabled={busy || !s.canPublish} onClick={() => void confirmAction(s, "publish")}>
               核对并发布摘要

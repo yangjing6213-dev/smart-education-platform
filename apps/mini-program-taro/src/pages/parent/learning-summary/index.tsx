@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { Button, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -20,11 +21,6 @@ function errorMessage(error: unknown): string {
     if (statusCode === 403) return "当前账号没有查看家长学习摘要的权限。";
   }
   return "学习摘要暂时无法读取，请稍后重试。";
-}
-
-function updatedAt(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "" : date.toLocaleString("zh-CN");
 }
 
 function SummaryCard({ summary }: { readonly summary: ParentLearningStudentSummary }) {
@@ -82,7 +78,7 @@ function ContactTeacher({ control, disabled, inFlight, onBusyChange, onSaved }: 
   const active = useRef(false);
   const receipts = control.contactReceipts ?? [];
   const localTime = (value: string) =>
-    new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+    beijingDateTime(value).slice(0, 16);
 
   useEffect(() => {
     active.current = true;
@@ -235,7 +231,7 @@ export default function ParentLearningSummaryPage() {
                 parentControls: current.parentControls?.map(value => value.studentId === saved.studentId ? saved : value),
               }))} />
           )}
-          <Text className="parent-updated">更新时间：{updatedAt(projection.parentSummaryUpdatedAt)}</Text>
+          <Text className="parent-updated">更新时间：{beijingDateTime(projection.parentSummaryUpdatedAt)}</Text>
         </>
       ) : null}
     </View>

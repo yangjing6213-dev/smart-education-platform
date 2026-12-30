@@ -1,3 +1,4 @@
+import { beijingDate } from "../app/web/staff/business-date.js";
 export type ParentHealthInviteReceipt = "UNREAD" | "READ" | "ACKNOWLEDGED";
 export type ParentHealthInviteAction = "read" | "ack";
 
@@ -154,7 +155,7 @@ function parseRecord(value: unknown): ParentHealthInviteRecord {
     version: Number(value.version),
     status: "PUBLISHED",
     published: true,
-    date: new Date(value.updatedAt).toISOString().slice(0, 10),
+    date: beijingDate(Date.parse(value.updatedAt)),
     title: value.studentLabel,
     parentSummary: value.parentSummary,
     receiptStatus: value.receiptStatus,

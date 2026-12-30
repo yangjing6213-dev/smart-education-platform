@@ -112,7 +112,7 @@ export function StaffBindingPanel() {
                 <div className={styles.detailItem}>
                   <dt>提交时间</dt>
                   <dd>
-                    <time dateTime={application.submitted_at}>{application.submitted_at}</time>
+                    <time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</time>
                   </dd>
                 </div>
               </dl>

@@ -1,3 +1,4 @@
+import { beijingDate } from "../app/web/staff/business-date.js";
 export type ConsentPurposeKey = "CARE_RECORD" | "HEALTH_SUPPORT" | "LEARNING_SUPPORT";
 export type ParentBindingStatus = "NONE" | "PENDING" | "APPROVED" | "REJECTED" | "ENDED";
 export type ParentConsentStatus = "ACTIVE" | "REVOKED";
@@ -1291,7 +1292,7 @@ export function renderParentConsentPage(snapshot: ParentConsentSnapshot): string
             const record = index >= 0 ? snapshot.consents[index] : undefined;
             const activeRecord = record?.status === "ACTIVE" ? record : null;
             const state = activeRecord
-              ? `<p class="parent-consent-state">${retentionLabel(activeRecord.retentionStatus)} · 版本 ${activeRecord.version}</p><p>演示期限 ${activeRecord.retentionDays} 天，截止 ${escapeHtml(activeRecord.retainUntil.slice(0, 10))}。</p>${activeRecord.retentionOutcomeNotice ? `<p class="notice">${escapeHtml(activeRecord.retentionOutcomeNotice)}</p>` : ""}<label class="parent-consent-confirm"><input type="checkbox" data-parent-revoke-confirm="${index}" />我确认这是本机演示状态</label><button class="button button-light" type="button" data-parent-revoke="${index}" disabled>撤回授权</button>`
+              ? `<p class="parent-consent-state">${retentionLabel(activeRecord.retentionStatus)} · 版本 ${activeRecord.version}</p><p>演示期限 ${activeRecord.retentionDays} 天，截止 ${escapeHtml(beijingDate(Date.parse(activeRecord.retainUntil)))}。</p>${activeRecord.retentionOutcomeNotice ? `<p class="notice">${escapeHtml(activeRecord.retentionOutcomeNotice)}</p>` : ""}<label class="parent-consent-confirm"><input type="checkbox" data-parent-revoke-confirm="${index}" />我确认这是本机演示状态</label><button class="button button-light" type="button" data-parent-revoke="${index}" disabled>撤回授权</button>`
               : `<label class="parent-consent-confirm"><input type="checkbox" data-parent-grant-confirm="${policy.key}" />我已阅读并确认用途、告知版本和演示期限</label><button class="button button-primary" type="button" data-parent-grant="${policy.key}" ${snapshot.status !== "READY" ? "disabled" : ""}>确认并授权</button>`;
             return `<article class="content-card parent-consent-card"><p class="section-kicker">固定用途 · ${escapeHtml(policy.noticeVersion)}</p><h2>${escapeHtml(policy.title)}</h2><p>${escapeHtml(policy.necessity)}</p><p>示例资料类别：${policy.dataClasses.map(escapeHtml).join("、")}</p><p>${escapeHtml(policy.retentionNotice)}</p>${state}</article>`;
           })
@@ -1335,7 +1336,7 @@ export function renderParentConsentPage(snapshot: ParentConsentSnapshot): string
                       request.status === "SIMULATED_COMPLETE"
                         ? `<p class="notice">本机处理演示已完成，没有访问、复制、更正或删除真实资料；dataChanged=false。</p>`
                         : "";
-                    return `<li><strong>${privacyTypeLabels[request.type]}</strong><span>${privacyStatusLabels[request.status]}</span><time datetime="${escapeHtml(request.updatedAt)}">更新于 ${escapeHtml(request.updatedAt.slice(0, 10))}</time>${completedNotice}${canWithdraw ? `<button class="button button-light" type="button" data-parent-privacy-withdraw="${index}" ${snapshot.status !== "READY" ? "disabled" : ""}>撤回申请</button>` : ""}</li>`;
+                    return `<li><strong>${privacyTypeLabels[request.type]}</strong><span>${privacyStatusLabels[request.status]}</span><time datetime="${escapeHtml(request.updatedAt)}">更新于 ${escapeHtml(beijingDate(Date.parse(request.updatedAt)))}</time>${completedNotice}${canWithdraw ? `<button class="button button-light" type="button" data-parent-privacy-withdraw="${index}" ${snapshot.status !== "READY" ? "disabled" : ""}>撤回申请</button>` : ""}</li>`;
                   })
                   .join("")}</ul>`
           }

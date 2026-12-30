@@ -1,3 +1,4 @@
+import { beijingDay } from "../beijing-time.js";
 import type {
   PrivacyRequestStatus,
   PrivacyRequestType,
@@ -54,7 +55,7 @@ export function renderPrivacyRequestsPage(input: {
           return `<li>
             <strong>${typeLabels[row.type]}</strong>
             <span class="block-kind">${statusLabels[row.status]}</span>
-            <time datetime="${escapeHtml(row.updatedAt)}">更新于 ${escapeHtml(row.updatedAt.slice(0, 10))}</time>
+            <time datetime="${escapeHtml(row.updatedAt)}">更新于 ${escapeHtml(beijingDay(row.updatedAt))}</time>
             ${completion}
             ${action}
           </li>`;

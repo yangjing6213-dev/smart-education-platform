@@ -39,7 +39,7 @@ export function beijingMonth(now = new Date()) {
 }
 
 export function firstWorkday(date: string, weekdays: readonly number[]) {
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || !Number.isFinite(Date.parse(date))) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || !Number.isFinite(Date.parse(date)) || addDays(date, 0) !== date) return "";
   for (let offset = 0; offset < 7; offset++) {
     const day = addDays(date, offset);
     if (weekdays.includes(new Date(day + "T00:00:00Z").getUTCDay() || 7)) return day;

@@ -1,3 +1,86 @@
+### TX37 北京时间专项复核 · 2026-12-30
+
+依据负责人要求对网站、管理端、小程序、共享规则与后端进行日期和时间复核，基线 52f12fcae78e030a2ccff7ed2924d3be2debceb0。仅在本地隔离工作区使用模拟数据。1.0.37 暂不上传，不提审，不发布，不推送，不部署，不接触生产数据。V42 不变。
+
+1. 盘点时间读写、日历日期、筛选与到期判断，使用相同瞬间在不同时区复现偏差。
+2. 仅修正与北京时间不一致的显示、默认值和归日。保留接口 UTC 时间戳、手选日期、无时区业务时分、实际计时、数据库与权限规则。网页和小程序分别在独立工作区修改后合并验证。
+3. 复测北京时间午夜、月末、闰日、跨年、夏令时环境及偏移输入，执行各端单测、类型检查、构建和针对性页面验证。检查变更清单与 Git 状态，回退使用原始基线。统一验证记录见 artifacts/tx37-time/qa/verification.md。
+
+MODIFY
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `apps/api/src/local-synthetic/health-incident.service.ts`
+- `apps/api/src/local-synthetic/staff-credentials.service.ts`
+- `apps/api/test/local-synthetic-staff-credentials.test.ts`
+- `apps/mini-program-taro/src/pages/parent/binding/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/health-notices/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/learning-summary/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/privacy/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/learning/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/leave/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/meals/index.tsx`
+- `apps/admin-web/src/app/admin/account/account-panel.tsx`
+- `apps/admin-web/src/app/admin/audit-logs/audit-logs-panel.tsx`
+- `apps/admin-web/src/app/admin/binding-review/binding-review-panel.tsx`
+- `apps/admin-web/src/app/admin/consent-review/consent-review-panel.tsx`
+- `apps/admin-web/src/app/admin/files/files-panel.tsx`
+- `apps/admin-web/src/app/admin/privacy-requests/privacy-requests-panel.tsx`
+- `apps/admin-web/src/app/admin/staff-credentials/staff-credentials-panel.tsx`
+- `apps/admin-web/src/app/admin/student-transfers/student-transfers-panel.tsx`
+- `apps/admin-web/src/local-review/resource-library.ts`
+- `apps/admin-web/src/local-synthetic/staff-credentials.ts`
+- `apps/admin-web/src/main.ts`
+- `apps/admin-web/src/pages/consent-review.ts`
+- `apps/admin-web/src/pages/file-lifecycle.ts`
+- `apps/admin-web/src/pages/privacy-requests.ts`
+- `apps/user-web/src/app/web/parent/binding/parent-binding-panel.tsx`
+- `apps/user-web/src/app/web/parent/practice/practice-panel.tsx`
+- `apps/user-web/src/app/web/staff/binding/staff-binding-panel.tsx`
+- `apps/user-web/src/app/web/staff/learning/learning-review-panel.tsx`
+- `apps/user-web/src/local-synthetic/monthly-feedback.ts`
+- `apps/user-web/src/local-synthetic/parent-health-invite-client.ts`
+- `apps/user-web/src/local-synthetic/parent-health-invite-client.test.ts`
+- `apps/user-web/src/local-synthetic/staff-daily.ts`
+- `apps/user-web/src/main.ts`
+- `apps/user-web/src/pages/parent-consent.ts`
+- `apps/user-web/src/pages/parent-learning.ts`
+
+CREATE
+- `apps/mini-program-taro/src/beijing-time.ts`
+- `apps/mini-program-taro/test/beijing-time.test.mjs`
+- `apps/admin-web/src/beijing-time.ts`
+- `apps/admin-web/test/beijing-time.test.mjs`
+
+小程序首轮页面回归中，五个隔离环境需要显式加载新时间模块。接入真实实现，并用跨年模拟时间验证“最近更新”显示和原有文案边界。
+
+追加 MODIFY
+- `apps/mini-program-taro/test/health-incident-pages.test.mjs`
+- `apps/mini-program-taro/test/helpers/parent-binding-page-harness.mjs`
+- `apps/mini-program-taro/test/home-header-navigation.test.mjs`
+- `apps/mini-program-taro/test/leave-pages.test.mjs`
+- `apps/mini-program-taro/test/staff-workbench-pages.test.mjs`
+
+复测日期输入时，发现缴费资料和首个工作日预览会接受溢出日期。为验证本地网页的账单日期，也要去除其浏览器无法直接加载的工作区运行时导入，保留原有限额及编译期契约校验。
+
+追加 MODIFY
+- `apps/user-web/src/pages/parent-fees.ts`
+- `apps/user-web/src/pages/parent-fees.test.ts`
+- `apps/admin-web/src/app/admin/teacher-attendance/attendance-client.ts`
+- `apps/admin-web/test/teacher-attendance-proxy.test.mjs`
+
+补查接送凭证的旧版网页展示，只转换用户可见的到期时间，保留原始时间戳、时钟偏差保护和倒计时。
+
+追加 MODIFY
+- `apps/user-web/src/local-synthetic/parent-pickup.ts`
+- `apps/user-web/src/local-synthetic/parent-pickup.test.ts`
+
+本地复核结果（2026-12-30）
+
+- 复查 912 份运行源码，7 个时区、12 个时刻和 11 项判断共 924 项通过。用户网站 65 项、管理网站 21 项浏览器回归通过。校区统计使用补齐模拟机构授权的本地测试副本，跨年和闰日按来源编号核对。
+- 小程序自动化测试在两种模拟时区下各通过 534 项。微信开发者工具仅验证了同一构建的离线时间函数 89 项，未在 iPhone 上重测。本地构建保留，不上传。
+- 修改文件的类型和代码规范检查通过。全量代码规范检查有 4 处与时间无关的既有错误，详细位置在验证记录中。本地检查结果不作为线上验收或发布结论。
+
 ### TX36 发布后复核 · 2026-12-30
 
 按负责人要求复核已发布的 1.0.36 和网站共 46 项，基线 113b8c51ca0e3ddade8062e83a64987381741c5f。仅在隔离工作区修复并复测。线上只读公开内容，业务操作只用虚构账号与临时库。iPhone 使用微信自动调试，不扫码。本轮没有上传、推送或线上变更。验证记录统一存放在 artifacts/tx36/check-dec30/verification.md。

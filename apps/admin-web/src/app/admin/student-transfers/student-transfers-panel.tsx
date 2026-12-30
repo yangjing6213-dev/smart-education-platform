@@ -23,7 +23,7 @@ const EMPTY: StudentTransferListing = {
 };
 const STATUS = { PENDING: "待审核", APPROVED: "已批准", REJECTED: "已拒绝" };
 const ACTION = { CREATED: "提交申请", APPROVED: "批准并完成转班", REJECTED: "拒绝申请" };
-const date = (value: string) => new Date(value).toLocaleString("zh-CN", { hour12: false });
+const date = (value: string) => new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
 
 export function StudentTransfersPanel() {
   const [snapshot, setSnapshot] = useState(EMPTY);

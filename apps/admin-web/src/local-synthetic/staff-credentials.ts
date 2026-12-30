@@ -113,7 +113,7 @@ export function credentialExpiryStatus(expiryDate: string, today: string): Crede
 }
 
 export function createStaffCredentialStore(
-  today: () => string = () => new Date().toISOString().slice(0, 10),
+  today: () => string = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10),
 ): StaffCredentialStore {
   let nextId = 3;
   let records: StoredCredential[] = [

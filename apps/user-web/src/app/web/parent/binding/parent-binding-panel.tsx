@@ -1,5 +1,6 @@
 "use client";
 
+import { beijingDate } from "../../staff/business-date";
 import { useEffect, useRef, useState } from "react";
 import {
   ParentInviteConsentClient,
@@ -299,7 +300,7 @@ export function ParentBindingPanel() {
                               留存状态：{consent.retentionStatus === "REQUIRED_HOLD" ? "已记录保留复核" : consent.retentionStatus === "WITHIN_PERIOD" ? "复核周期内" : "待复核"}
                             </p>
                             <p className={styles.muted}>
-                              留存复核周期 {consent.retentionDays} 天，下次复核 {consent.retainUntil.slice(0, 10)}
+                              留存复核周期 {consent.retentionDays} 天，下次复核 {beijingDate(Date.parse(consent.retainUntil))}
                             </p>
                             {consent.retentionOutcomeNotice && <p className={styles.muted}>{consent.retentionOutcomeNotice}</p>}
                             {!activeConsent && <p className={styles.stateLabel}>当前状态：已撤回。留存复核不会恢复授权，本回执未更改业务资料。</p>}

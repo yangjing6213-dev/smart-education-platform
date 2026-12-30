@@ -254,7 +254,7 @@ export function AdminBindingReviewPanel() {
                     <span>待审核 · 监护关系</span>
                   </div>
                   <p>学生：{application.student_label}</p>
-                  <p>提交时间：{new Date(application.submitted_at).toLocaleString("zh-CN")}</p>
+                  <p>提交时间：{new Date(application.submitted_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}</p>
                   <div className="binding-review-actions">
                     <button
                       className="binding-review-primary"

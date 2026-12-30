@@ -1,3 +1,4 @@
+import { beijingDateTime } from "../../../beijing-time";
 import { Button, Image, Checkbox, CheckboxGroup, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidShow, useDidHide } from "@tarojs/taro";
 import { useEffect, useRef, useState } from "react";
@@ -331,7 +332,7 @@ export default function ParentBindingPage() {
               </Text>
               <Text className="binding-message">
                 {relationshipStatus[relationship.status]} · 审核时间：
-                {new Date(relationship.approvedAt).toLocaleString("zh-CN")}
+                {beijingDateTime(relationship.approvedAt)}
               </Text>
             </View>
             {relationship.status === "ACTIVE" ? (
@@ -404,7 +405,7 @@ export default function ParentBindingPage() {
             <Text className="binding-receipt-title">申请已提交</Text>
             <Text className="binding-message">审核状态：等待机构审核</Text>
             <Text className="binding-message">
-              提交时间：{new Date(receipt.submittedAt).toLocaleString("zh-CN")}
+              提交时间：{beijingDateTime(receipt.submittedAt)}
             </Text>
           </View>
         ) : null}
@@ -415,11 +416,11 @@ export default function ParentBindingPage() {
               审核状态：{applicationStatus[selectedApplication.status]}
             </Text>
             <Text className="binding-message">
-              提交时间：{new Date(selectedApplication.submittedAt).toLocaleString("zh-CN")}
+              提交时间：{beijingDateTime(selectedApplication.submittedAt)}
             </Text>
             {selectedApplication.reviewedAt ? (
               <Text className="binding-message">
-                审核时间：{new Date(selectedApplication.reviewedAt).toLocaleString("zh-CN")}
+                审核时间：{beijingDateTime(selectedApplication.reviewedAt)}
               </Text>
             ) : null}
           </View>

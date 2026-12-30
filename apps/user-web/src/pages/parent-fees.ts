@@ -1,4 +1,5 @@
-import { FEE_COLLECTION_LIMIT } from "@student-care/contracts";
+// This module also runs unbundled. Keep its limit checked against the shared contract at compile time.
+const FEE_COLLECTION_LIMIT: typeof import("@student-care/contracts").FEE_COLLECTION_LIMIT = 200;
 
 export type ParentFeeDocument = {
   readonly id: string;
@@ -76,7 +77,8 @@ function validDate(value: unknown): value is string {
   return (
     typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}$/u.test(value) &&
-    Number.isFinite(Date.parse(`${value}T00:00:00.000Z`))
+    Number.isFinite(Date.parse(`${value}T00:00:00.000Z`)) &&
+    new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value
   );
 }
 
@@ -132,7 +134,7 @@ export function approvedStudentLabels(value: unknown, paged = false): ReadonlyMa
 }
 
 export function projectDocuments(value: unknown): ParentFeeDocument[] {
-  if (!Array.isArray(value) || value.length > 200) throw new ParentFeesError("INVALID_FEES");
+  if (!Array.isArray(value) || value.length > FEE_COLLECTION_LIMIT) throw new ParentFeesError("INVALID_FEES");
   const rows = value.map((row): ParentFeeDocument | null => {
     if (
       !record(row) ||
@@ -192,7 +194,7 @@ export function projectLedger(value: unknown): ParentFeeLedger {
     value.scope !== "parent" ||
     value.synthetic !== true ||
     !Array.isArray(value.entries) ||
-    value.entries.length > 200 ||
+    value.entries.length > FEE_COLLECTION_LIMIT ||
     !record(value.reconciliation) ||
     Object.keys(value.reconciliation).sort().join(",") !==
       "balanceDueMinor,chargeMinor,currency,paymentMinor,refundMinor"
