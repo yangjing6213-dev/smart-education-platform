@@ -12,7 +12,8 @@ export function orderMenu(entries: readonly StaffEntry[], saved: unknown): Staff
   const remaining = new Map(entries.map(entry => [entry[0], entry]));
   const result: StaffEntry[] = [];
   if (Array.isArray(saved)) {
-    for (const path of saved) {
+    for (const prior of saved) {
+      const path = prior === "/pages/staff/learning/index" ? "/pages/account/index" : prior;
       const entry = remaining.get(path);
       if (entry) {
         result.push(entry);
@@ -59,7 +60,7 @@ export function staffEntries(services: string[], canAuthorNotice: boolean, canRe
   }
   if (canAuthorNotice) entries.push(["/pages/staff/notices/index", "通知起草"]);
   if (canReportHealth) entries.push(["/pages/staff/health-report/index", "健康事项上报"]);
-  if (services.includes("/web/staff/care")) entries.push(["/pages/staff/learning/index", "学习跟进与摘要复核"]);
+  entries.push(["/pages/account/index", "我的账号"]);
   entries.push(["/pages/usage-guide/index", "使用指导"]);
   // Preserve long-press preferences while grouping on-site and daily actions on first use.
   const priority = ["/arrivals/", "/pickup/", "/trail/homework", "/leave/"];

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { URL } from 'node:url';
 
 const deployedMigrationHashes = {
   '202610160001_org_scope_foundation': 'dacf925e926847c61376c85363b2184b43c507c1bdcccd85412f0139c017f48d',

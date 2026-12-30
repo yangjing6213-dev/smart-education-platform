@@ -11,7 +11,7 @@ export type StaffProgress = { title: string; detail: string; url?: string; retry
 type Get = (path: string) => Promise<unknown>;
 const tasks = {
   ASSIGNED: "待领取", CLAIMED: "待开始", IN_PROGRESS: "执行中", RETURNED: "待处理",
-  COMPLETED: "待检查", CHECKED: "", CANCELLED: "",
+  COMPLETED: "", CHECKED: "", CANCELLED: "",
 };
 const reportLabels = {
   DRAFT: "草稿", SUBMITTED: "待审核", RETURNED: "已退回", REVIEW_REQUIRED: "待复核",
@@ -59,7 +59,7 @@ export async function loadStaffProgress(
   add("workbench", "分派任务", async () => assignedTasks(await get("/staff/tasks")));
   add("supplies", "物资申请", async () => {
     const { records } = await loadSupplies(get);
-    const active = records.filter(row => row.status !== "CANCELLED" && row.status !== "CLAIMED");
+    const active = records.filter(row => ["DRAFT", "SUBMITTED", "RETURNED", "READY"].includes(row.status));
     if (!active.length) return [];
     const detail = active.slice(0, 3).map(row =>
       (row.catalog === "CUSTOM" ? row.customName : SUPPLY_CATALOG_LABELS[row.catalog]) + " × " + row.quantity +

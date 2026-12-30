@@ -2593,10 +2593,18 @@ details p {
   margin-block-end: 8px;
 }
 
+.campus-scene-pair,
 .campus-introduction-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+}
+
+.campus-scene-pair img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius);
 }
 
 .campus-introduction-photo {
@@ -2618,6 +2626,7 @@ details p {
 }
 
 @media (max-width: 560px) {
+  .campus-scene-pair,
   .campus-introduction-grid {
     grid-template-columns: minmax(0, 1fr);
   }

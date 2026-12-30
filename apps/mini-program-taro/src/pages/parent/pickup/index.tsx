@@ -466,6 +466,7 @@ export default function ParentPickupPage() {
             {bindings.length ? (
               <>
                 <Picker
+                  ariaLabel="选择接送学生"
                   mode="selector"
                   disabled={creating || !!busyId}
                   range={bindings.map((item) => `${item.studentLabel} · ${item.classLabel}`)}
@@ -483,7 +484,7 @@ export default function ParentPickupPage() {
                   }}
                 >
                   <View className="pickup-picker-value">
-                    {selectedBinding ? `${selectedBinding.studentLabel} · ${selectedBinding.classLabel}` : "选择已审核关联的学生"} ⌄
+                    {selectedBinding ? `${selectedBinding.studentLabel} · ${selectedBinding.classLabel}` : "选择已审核关联的学生"}
                   </View>
                 </Picker>
                 <Text className="pickup-muted">
@@ -535,6 +536,7 @@ export default function ParentPickupPage() {
                     <Text className="pickup-form-title">预约本人接送</Text>
                     <Text className="pickup-field-label">授权类型</Text>
                     <Picker
+                      ariaLabel="选择授权类型"
                       mode="selector"
                       range={[...typeLabels]}
                       value={authorizationType === "TEMPORARY" ? 0 : 1}
@@ -545,7 +547,7 @@ export default function ParentPickupPage() {
                       }}
                     >
                       <View className="pickup-picker-value">
-                        {authorizationType === "TEMPORARY" ? typeLabels[0] : typeLabels[1]} ⌄
+                        {authorizationType === "TEMPORARY" ? typeLabels[0] : typeLabels[1]}
                       </View>
                     </Picker>
                   </>
@@ -555,6 +557,7 @@ export default function ParentPickupPage() {
                 </Text>
                 <Text className="pickup-field-label">{delegating ? "代接日期" : "开始日期"}</Text>
                 <Picker
+                  ariaLabel="选择开始日期"
                   mode="date"
                   start={delegating ? beijingTime().slice(0, 10) : undefined}
                   end={delegating ? beijingTime(90 * 1440).slice(0, 10) : undefined}
@@ -565,18 +568,19 @@ export default function ParentPickupPage() {
                     if (authorizationType === "TEMPORARY") setEndDate(value);
                   }}
                 >
-                  <View className="pickup-picker-value">{showDate(startDate)} ⌄</View>
+                  <View className="pickup-picker-value">{showDate(startDate)}</View>
                 </Picker>
                 {authorizationType === "REGULAR" ? (
                   <>
                     <Text className="pickup-field-label">结束日期</Text>
                     <Picker
+                      ariaLabel="选择结束日期"
                       mode="date"
                       value={endDate}
                       start={startDate}
                       onChange={(event) => setEndDate(String(event.detail.value))}
                     >
-                      <View className="pickup-picker-value">{showDate(endDate)} ⌄</View>
+                      <View className="pickup-picker-value">{showDate(endDate)}</View>
                     </Picker>
                   </>
                 ) : null}
@@ -584,21 +588,23 @@ export default function ParentPickupPage() {
                   <View className="pickup-time-column">
                     <Text className="pickup-field-label">开始时间</Text>
                     <Picker
+                      ariaLabel="选择开始时间"
                       mode="time"
                       value={startTime}
                       onChange={(event) => setStartTime(String(event.detail.value))}
                     >
-                      <View className="pickup-picker-value">{startTime} ⌄</View>
+                      <View className="pickup-picker-value">{startTime}</View>
                     </Picker>
                   </View>
                   <View className="pickup-time-column">
                     <Text className="pickup-field-label">结束时间</Text>
                     <Picker
+                      ariaLabel="选择结束时间"
                       mode="time"
                       value={endTime}
                       onChange={(event) => setEndTime(String(event.detail.value))}
                     >
-                      <View className="pickup-picker-value">{endTime} ⌄</View>
+                      <View className="pickup-picker-value">{endTime}</View>
                     </Picker>
                   </View>
                 </View>

@@ -215,7 +215,7 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
         </View>
       ))}
       {!expanded && (rows.length > 3 || batch?.more) && (
-        <Button size="mini" onClick={() => setExpanded(true)}>
+        <Button size="mini" className="mini-centered-action" onClick={() => setExpanded(true)}>
           展开更多消息
         </Button>
       )}

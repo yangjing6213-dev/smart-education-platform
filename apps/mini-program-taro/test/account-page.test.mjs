@@ -6,15 +6,18 @@ import { URL } from "node:url";
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("account route is registered and accessible from both authenticated role homes", async () => {
-  const [config, account, parent, staff] = await Promise.all([
+  const [config, account, parent, staff, menu] = await Promise.all([
     read("../src/app.config.ts"),
     read("../src/pages/account/index.tsx"),
     read("../src/pages/parent/home/index.tsx"),
     read("../src/pages/staff/workbench/index.tsx"),
+    read("../src/components/staff-menu.ts"),
   ]);
   assert.match(config, /"pages\/account\/index"/u);
   assert.match(parent, /pages\/account\/index/u);
-  assert.match(staff, /pages\/account\/index/u);
+  assert.match(staff, /staffEntries\(services/u);
+  assert.match(menu, /\["\/pages\/account\/index", "我的账号"\]/u);
+  assert.doesNotMatch(staff, /退出登录|staff-utility-actions/u);
   assert.match(account, /inviteSession\.getAuthenticated\("\/identity\/account"\)/u);
   assert.match(account, /inviteSession\.patchAuthenticated\("\/identity\/account\/profile"/u);
   assert.match(account, /inviteSession\.postAuthenticated\("\/identity\/account\/profile-change-requests"/u);

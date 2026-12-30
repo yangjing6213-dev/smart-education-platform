@@ -284,6 +284,12 @@ async function HomeCampuses() {
       <div className="visitor-section-heading">
         <h2 id="campus-introductions-heading">同芯校区介绍</h2>
       </div>
+      <div className="campus-scene-pair">
+        <img src="/assets/tongxin/campus-hall.jpg" width={1920} height={1080} loading="lazy"
+          alt="同芯学园走廊的餐食展示墙与阅读角" />
+        <img src="/assets/tongxin/campus-reception.jpg" width={1920} height={1080} loading="lazy"
+          alt="同芯学园前台与图书陈列区" />
+      </div>
       {introductions.length ? (
         <CampusCards introductions={introductions} />
       ) : (

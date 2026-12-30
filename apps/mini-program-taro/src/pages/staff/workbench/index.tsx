@@ -1,13 +1,12 @@
-import { beijingDateTime } from "../../../beijing-time";
+import { beijingDateTime, beijingDayLabel } from "../../../beijing-time";
 import { TeacherLeaves } from "../../../components/teacher-leaves";
 import { TrailInboxCard } from "../../../components/trail-inbox";
 import { OperationInbox } from "../../../components/operation-inbox";
 import { menuKey, moveMenu, orderMenu, staffEntries } from "../../../components/staff-menu";
 import { loadStaffProgress, type StaffProgress } from "../../../components/staff-progress";
-import welcome from "../../../assets/tongxin-welcome.png";
-import { attendanceClock, canArrive } from "../../../directory/arrivals";
+import { attendanceClock } from "../../../directory/arrivals";
 import { parseAttendanceStaffList } from "../../../../../../packages/contracts/src/attendance";
-import { directoryObject, parseDirectoryPayload } from "../../../../../../packages/contracts/src/campus-directory";
+import { directoryObject } from "../../../../../../packages/contracts/src/campus-directory";
 import { resolveWebsiteIdentity } from "../../../../../../packages/contracts/src/website-role";
 import { Button, Image, Text, View } from "@tarojs/components";
 import { staffAttendanceSummary } from "../../../../../../packages/contracts/src/teacher-attendance-calendar";
@@ -46,7 +45,7 @@ export default function StaffWorkbenchPage() {
   const [attendance, setAttendance] = useState<ReturnType<typeof staffAttendanceSummary>>();
   const [attendanceError, setAttendanceError] = useState(false);
   const [sections, setSections] = useState<Record<string,StaffProgress[]>>({});
-  const [arrivals, setArrivals] = useState<{ day:string; count:number | null; overlap:number }>();
+  const [overlap, setOverlap] = useState<{ day: string; count: number }>();
   const [drafts, setDrafts] = useState(false);
   const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? []), ...(sections.care ?? [])];
   const records = ["supplies","daily","monthly","child-monthly"].flatMap(key => sections[key] ?? []);
@@ -135,27 +134,16 @@ export default function StaffWorkbenchPage() {
     }
   }
 
-  async function countArrivals(sequence: number) {
+  async function checkLeaveOverlap(sequence: number) {
     if (!servicesRef.current.includes("/web/staff/arrivals")) return;
     const { day } = attendanceClock();
-    let count: number | null = null;
-    let overlap = 0;
     try {
-      const [directoryData, attendanceData] = await Promise.all([
-        inviteSession.getAuthenticated("/staff/directory"),
-        inviteSession.getAuthenticated("/staff/attendance-records?service_date=" + day),
-      ]);
-      const directory = parseDirectoryPayload(directoryData);
-      const rows = parseAttendanceStaffList(attendanceData, day);
-      if (directory && rows) {
-        const records = new Map(rows.map(row => [row.student_id, row]));
-        overlap = rows.filter(row => row.leave_overlap === true).length;
-        count = directory.students.filter(student => canArrive(student, records.get(student.id), day)).length;
+      const result = await inviteSession.getAuthenticated("/staff/attendance-records?service_date=" + day);
+      const rows = parseAttendanceStaffList(result, day);
+      if (rows && mounted.current && progressRead.current === sequence && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
+        setOverlap({ day, count: rows.filter(row => row.leave_overlap === true).length });
       }
-    } catch { /* 缺少任一来源时不用 0 代替。 */ }
-    if (mounted.current && progressRead.current === sequence && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
-      setArrivals({day, count, overlap});
-    }
+    } catch { /* 登记到校页面会重新核对冲突。 */ }
   }
 
   async function refreshProgress(only?: string) {
@@ -165,8 +153,8 @@ export default function StaffWorkbenchPage() {
       progressRead.current++;
       retries.current.clear();
       setSections({});
-      setArrivals(undefined);
-      void countArrivals(progressRead.current);
+      setOverlap(undefined);
+      void checkLeaveOverlap(progressRead.current);
     } else retries.current.add(only);
     const sequence = progressRead.current;
     await loadStaffProgress(inviteSession.getAuthenticated, only ? [path] : servicesRef.current, (service, rows) => {
@@ -242,11 +230,6 @@ export default function StaffWorkbenchPage() {
     }
   }
 
-  async function switchAccount() {
-    await inviteSession.logout();
-    void Taro.reLaunch({ url: "/pages/auth/login/index" });
-  }
-
   const entries = staffEntries(services, canAuthorNotice, canReportHealth, attendanceEnabled());
   const menu = orderMenu(entries, savedOrder);
   function storeOrder(order: string[]) {
@@ -270,11 +253,12 @@ export default function StaffWorkbenchPage() {
     <View className="staff-workbench-page staff-surface">
       <View className="staff-brand">
         {inviteSession.brand.logo ? <Image className="staff-brand-logo" src={inviteSession.brand.logo} mode="widthFix" ariaLabel={inviteSession.brand.name} /> : <Text>{inviteSession.brand.name}</Text>}
+        <Text className="staff-date">{beijingDayLabel(today)}</Text>
         <Button className="staff-secondary-button staff-home-button mini-home-return" onClick={()=>void Taro.redirectTo({url:inviteSession.publicHome})}>返回首页</Button>
       </View>
 
       {status === "READY" && <MiniPeopleSearch role="STAFF" />}
-      {services.length > 0 ? <View className="staff-menu">
+      {services.length > 0 || hasRoleAccess(inviteSession.snapshot, "STAFF") ? <View className="staff-menu">
         <View className="staff-menu-grid">
           {menu.map(([url, title], index) => (
             <Button key={url}
@@ -291,18 +275,8 @@ export default function StaffWorkbenchPage() {
         </View> : menu.length > 2 ? <View className="staff-tools">
           <Text className="staff-menu-tip">长按可调整顺序</Text>
         </View> : null}
-        <View className="staff-intro">
-          <View>
-            <Text className="staff-date">{today} · 老师工作台</Text>
-            <Text className="staff-title">{!services.includes("/web/staff/arrivals") ? "今日工作"
-              : arrivals?.day !== today ? "正在读取到校进度…"
-              : arrivals.count === null ? "到校进度暂不可用"
-              : arrivals.count + " 人待登记"}</Text>
-            {arrivals?.day === today && arrivals.overlap > 0 &&
-              <Text className="mini-status">请假与离校时间重叠 {arrivals.overlap} 人，请在登记到校中核对。</Text>}
-          </View>
-          {inviteSession.brand.original && <Image className="staff-scene" src={welcome} mode="aspectFit" aria-hidden/>}
-        </View>
+        {overlap?.day === today && overlap.count > 0 &&
+          <Text className="mini-status">请假与离校时间重叠 {overlap.count} 人，请在登记到校中核对。</Text>}
       </View> : null}
 
       {hasRoleAccess(inviteSession.snapshot, "STAFF") && <OperationInbox role="staff" compact />}
@@ -398,10 +372,6 @@ export default function StaffWorkbenchPage() {
             </View>
           ))
         : null}
-      <View className="staff-utility-actions">
-       <Button className="staff-secondary-button" onClick={() => void Taro.navigateTo({ url: "/pages/account/index" })}>账号设置</Button>
-       <Button className="staff-secondary-button staff-signout-button" onClick={()=>void switchAccount()}>退出登录</Button>
-      </View>
     </View>
   );
 }

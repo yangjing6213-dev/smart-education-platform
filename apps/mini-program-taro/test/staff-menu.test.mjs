@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { menuKey, orderMenu, moveMenu } from "../src/components/staff-menu.ts";
+import { menuKey, orderMenu, moveMenu, staffEntries } from "../src/components/staff-menu.ts";
 import { loadStaffProgress } from "../src/components/staff-progress.ts";
+
+test("老师将旧菜单的学习入口换成我的账号，原排序继续有效", () => {
+  const account = "/pages/account/index";
+  const saved = ["/pages/staff/learning/index", "/pages/staff/students/index", account];
+  for (const services of [["/web/staff/care", "/web/staff/students"], ["/web/staff/students"]]) {
+    const entries = staffEntries(services, false, false, false);
+    assert.deepEqual(entries.slice(-2), [[account, "我的账号"], ["/pages/usage-guide/index", "使用指导"]]);
+    const ordered = orderMenu(entries, saved);
+    assert.deepEqual(ordered.map(([url]) => url), [account, saved[1],
+      ...(services.includes("/web/staff/care") ? ["/pages/staff/care-record/index"] : []), "/pages/usage-guide/index"]);
+  }
+});
 
 test("菜单顺序仅适用于当前教师与机构，忽略无权限、重复和伪造路径", () => {
   const key = menuKey("mock-teacher", "mock-org");
@@ -48,14 +60,16 @@ test("工作进度只读取获准的服务，保留真实物资申请和任务�
   const task = { title: "完成活动准备", status: "ASSIGNED", dueDate: "2026-12-20", instructions: "模拟活动安排", targetLabel: "模拟一班" };
   const result = await loadStaffProgress(async path => {
     paths.push(path);
-    if (path === "/staff/tasks") return { tasks: [task, { ...task, status: "CHECKED" }] };
+    if (path === "/staff/tasks") return { tasks: [task, ...["COMPLETED", "CHECKED", "CANCELLED"].map(status => ({ ...task, status }))] };
     if (path === "/staff/supply-requests?format=supply-v3")
-      return { records: [row], classes: ["模拟一班"], canCreate: true, canReview: false };
+      return { records: [row, { ...row, id: "a1652000-0000-4000-8000-000000000002", status: "OUT_OF_STOCK", reviewerLabel: "模拟管理员" }], classes: ["模拟一班"], canCreate: true, canReview: false };
     throw new Error();
   }, ["/web/staff/workbench", "/web/staff/supplies", "/web/staff/daily"]);
   assert.equal(paths.length, 3);
   assert.equal(result.length, 3);
   assert.match(result[0].detail, /模拟活动安排/);
+  assert.equal(result[1].title, "物资申请 · 1 笔");
+  assert.doesNotMatch(result[1].detail, /审核未通过/);
   assert.match(result[1].detail, /日常文具包.*2.*草稿/);
   assert.equal(result[1].url, "/pages/staff/supplies/index");
   assert.match(result[2].detail, /暂时无法读取/);

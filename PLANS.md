@@ -1,3 +1,62 @@
+### TX37 界面优化与合并发布 · 2026-12-30
+
+任务 TX37-UI。负责人本轮十项优化和合并发布指令替代上轮暂缓上传要求。基线 df2c2ed2b14388741c8529fe6107404ac982817b，包含 1.0.36 之后的北京时间修复。保留 V42。仅用模拟班级和隔离环境测试，不接入真实儿童数据和生产数据库。
+
+1. 两张指定照片在本机遮挡人员信息卡和二维码，按确认保留公开招生电话。网站与小程序仅在同芯校区介绍展示，保留原有校区内容。
+2. 分工作区修改老师和家长首页、名单、任务、成长记录、账号与接送控件，同步指导和验证。仅处理会影响本轮验证的既有检查问题，不变更权限、账务与数据结构。
+3. 在合并工作区核对差异，复测北京时间、页面、任务和权限，执行 A1.470 的 15 项验证及同包微信开发者工具复核。全部通过并核对版本与目标后，仅快进推送原分支，用已确认原脚本部署至既有站点并保留回退版本，微信 1.0.37 按平台审核流程上线。失败则停止受影响发布并核查状态。统一记录 artifacts/tx37-ui/qa/verification.md。
+
+MODIFY
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `apps/api/src/modules/campus-content/campus-text-preview.ts`
+- `apps/api/test/campus-business-scope.integration.test.ts`
+- `apps/api/test/staff-library-migration-history.test.mjs`
+- `apps/mini-program-taro/src/app.css`
+- `apps/mini-program-taro/src/components/staff-menu.ts`
+- `apps/mini-program-taro/src/components/staff-progress.ts`
+- `apps/mini-program-taro/src/components/operation-inbox.tsx`
+- `apps/mini-program-taro/src/directory/panel.tsx`
+- `apps/mini-program-taro/src/pages/parent/home/index.tsx`
+- `apps/mini-program-taro/src/pages/parent/home/index.css`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.css`
+- `apps/mini-program-taro/src/pages/staff/care-record/index.tsx`
+- `apps/mini-program-taro/src/pages/staff/care-record/index.css`
+- `apps/mini-program-taro/src/pages/visitor/home/index.tsx`
+- `apps/mini-program-taro/src/pages/visitor/home/index.css`
+- `apps/mini-program-taro/src/pages/parent/pickup/index.tsx`
+- `apps/mini-program-taro/src/pages/account/index.css`
+- `apps/mini-program-taro/test/staff-workbench-pages.test.mjs`
+- `apps/mini-program-taro/test/home-header-navigation.test.mjs`
+- `apps/mini-program-taro/test/staff-menu.test.mjs`
+- `apps/mini-program-taro/test/staff-sync.test.mjs`
+- `apps/mini-program-taro/test/visitor-home-images.test.mjs`
+- `packages/contracts/src/mini-usage-guide.ts`
+- `docs/user-guides/screenshots/mini-program/parent-home.png`
+- `docs/user-guides/screenshots/mini-program/staff-workbench.png`
+- `apps/admin-web/test/metadata-audit.test.mjs`
+- `apps/user-web/src/app/web/visitor/route-view.tsx`
+- `apps/user-web/src/styles/user-web.css`
+- `tests/e2e/user-web-next-visitor-public.spec.mjs`
+
+CREATE
+- `apps/user-web/public/assets/tongxin/campus-hall.jpg`
+- `apps/user-web/public/assets/tongxin/campus-reception.jpg`
+- `apps/mini-program-taro/test/home-service-layout.test.mjs`
+
+家长和老师首页用同一个北京业务日期计算星期，避免时区偏移。
+
+追加 MODIFY
+- `apps/mini-program-taro/src/beijing-time.ts`
+
+同步账号入口、按机构显示品牌的测试与自动生成的小程序使用手册，保留原有账号和权限校验。
+
+追加 MODIFY
+- `apps/mini-program-taro/test/account-page.test.mjs`
+- `apps/mini-program-taro/test/mini-experience.test.mjs`
+- `docs/user-guides/mini-program.md`
+
 ### TX37 北京时间专项复核 · 2026-12-30
 
 依据负责人要求对网站、管理端、小程序、共享规则与后端进行日期和时间复核，基线 52f12fcae78e030a2ccff7ed2924d3be2debceb0。仅在本地隔离工作区使用模拟数据。1.0.37 暂不上传，不提审，不发布，不推送，不部署，不接触生产数据。V42 不变。

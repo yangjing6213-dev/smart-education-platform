@@ -19,3 +19,18 @@
 .account-session-actions button { min-width:0; }
 .account-home { margin-top: 8rpx; }
 .account-primary::after, .account-secondary::after { border: 0; }
+
+/* Keep the complete frame outside WeChat's picker content clipping area. */
+.account-card .mini-campus-selector picker {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1PX solid #cbd8c0;
+  border-radius: var(--mini-card-radius);
+  background: #fff;
+}
+.account-card .mini-campus-selector .mini-field {
+  border: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}

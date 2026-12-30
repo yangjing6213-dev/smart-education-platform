@@ -152,6 +152,16 @@
   font-size: 28rpx;
 }
 
+.staff-care-photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10rpx;
+}
+
+.staff-care-photo-actions button {
+  margin: 0;
+}
+
 .staff-care-form-actions,
 .staff-care-actions {
   display: flex;

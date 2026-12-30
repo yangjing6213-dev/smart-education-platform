@@ -699,6 +699,13 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "Array.from(document.querySelectorAll('.campus-introduction-photo')).length === 2 && Array.from(document.querySelectorAll('.campus-introduction-photo')).every((image) => image.complete && image.naturalWidth > 0)",
     "已发布的校区照片没有全部成功加载。",
   );
+  await waitForExpression(
+    page,
+    "document.querySelectorAll('.campus-introduction-section .campus-scene-pair img').length === 2 && [...document.querySelectorAll('.campus-scene-pair img')].every(image => image.complete && image.naturalWidth >= 1200 && image.alt && image.getBoundingClientRect().width > 0 && image.getBoundingClientRect().right <= innerWidth + 1)",
+    "校区介绍的两张实景照应在访客首页清晰可见。",
+  );
+  assert.deepEqual(await evaluate(page, "[...document.querySelectorAll('.campus-scene-pair img')].map(image=>image.getAttribute('src'))"),
+    ["/assets/tongxin/campus-hall.jpg", "/assets/tongxin/campus-reception.jpg"]);
   assert.deepEqual(
     await evaluate(
       page,

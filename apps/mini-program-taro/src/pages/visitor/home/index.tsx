@@ -13,6 +13,11 @@ import type { PublicCommunity } from "../../../../../../packages/contracts/src/w
 import "./index.css";
 
 const assetOrigin = __TARO_PUBLIC_ASSET_ORIGIN__.replace(/\/$/, "");
+const campusScenes = [
+  { src: assetOrigin + "/assets/tongxin/campus-hall.jpg", alt: "同芯学园走廊的餐食展示墙与阅读角" },
+  { src: assetOrigin + "/assets/tongxin/campus-reception.jpg", alt: "同芯学园前台与图书陈列区" },
+];
+
 // The three interleaved highlights have the same ratio, so autoplay never shifts the page.
 const photoSizes = {
   enrich: [912, 456], fun: [1216, 608], writing: [896, 448],
@@ -223,6 +228,10 @@ function VisitorHome({ organization, homeCampus = "" }: PublicProps = {}) {
     {activityError?<Text aria-live="polite">最新活动暂时无法读取，稍后自动重试。</Text>:null}
     {activities?.slice(0,3).map(activity=><View className="mini-community-row" key={activity.id}><Text>{activity.title}</Text><Text>{activity.summary}</Text></View>)}
     <Text className="mini-section-title">同芯校区介绍</Text>
+    {campusScenes.map(({ src, alt }) => !failedMedia.includes(src) && (
+      <Image key={src} className="mini-campus-scene" lazyLoad mode="widthFix"
+        src={src} ariaLabel={alt} onError={() => fail(src)} />
+    ))}
     {introError ? <Text aria-live="polite">{introError}</Text> : introductions?.length === 0 ? <Text>校区介绍整理中。</Text> : null}
     {introductions && introductions.length > 0 && <View className="mini-campus-introduction-list">
       {introductions.map((campus) => <View className="mini-community-row" key={campus.id}>

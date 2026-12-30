@@ -1,4 +1,10 @@
-const unusualControl = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f]/u;
+function hasUnusualControl(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code <= 8 || (code >= 14 && code <= 31) || (code >= 127 && code <= 159)) return true;
+  }
+  return false;
+}
 
 export function decodeCampusText(bytes: Uint8Array, truncated: boolean): string | undefined {
   const utf8Bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
@@ -9,7 +15,7 @@ export function decodeCampusText(bytes: Uint8Array, truncated: boolean): string 
     try {
       // A preview boundary may split a UTF-8 or GB18030 character.
       const text = new TextDecoder(encoding, { fatal: true }).decode(bytes, { stream: truncated });
-      if (!unusualControl.test(text)) return text;
+      if (!hasUnusualControl(text)) return text;
     } catch {
       // Existing uploads did not record an encoding.
     }

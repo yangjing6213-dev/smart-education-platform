@@ -139,6 +139,13 @@
   overflow-wrap: anywhere;
 }
 
+.community-mini-home .mini-campus-scene {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--mini-card-radius);
+}
+
 .community-mini-home .mini-campus-introduction-list {
   display: flex;
   flex-direction: column;

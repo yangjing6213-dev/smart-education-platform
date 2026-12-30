@@ -53,9 +53,10 @@ test("multi-campus administrator reviews selected-campus classes without teacher
   t.after(()=>app.close());
   await listenOnFetchSafePort(port=>app.listen(port,"127.0.0.1"));
   const address=app.getHttpServer().address() as {port:number};
-  const get=async(path:string,token="admin",campus=campuses[0]!)=>{
+  type TaskData = {canAssign:boolean; choices:{assigneeRef:string}[]};
+  const get=async <Data = unknown>(path:string,token="admin",campus=campuses[0]!)=>{
     const response=await fetch("http://127.0.0.1:"+address.port+path,{headers:{authorization:"Bearer "+token,"x-campus-selection":campus}});
-    return {status:response.status,body:await response.json() as {data:any;error?:{code:string}}};
+    return {status:response.status,body:await response.json() as {data:Data;error?:{code:string}}};
   };
   await db.user.createMany({data:[teacher,otherTeacher].map(id=>({id,status:"ACTIVE"}))});
   await db.membership.createMany({data:[{id:teacherMember,userId:teacher},{id:otherMember,userId:otherTeacher}].map(p=>({...p,tenantId:tenant,role:"STAFF",status:"ACTIVE"}))});
@@ -82,6 +83,15 @@ test("multi-campus administrator reviews selected-campus classes without teacher
       ids.health.push((await db.healthIncident.create({data:{tenantId:tenant,campusId,studentId,guardianUserId:guardian,guardianRelationshipId:relationship,guardianRelationshipVersion:1,observationCode:"ROUTINE_OBSERVATION",dispositionCode:"OBSERVATION_RECHECKED",status:"SUBMITTED",createdByMembershipId:member!,updatedByMembershipId:member!}})).id);
     }
   }
+  const queueRows = (data: unknown, key: "records" | null) => {
+    let rows = data;
+    if (key) {
+      assert.ok(data && typeof data === "object" && "records" in data);
+      rows = data[key];
+    }
+    assert.ok(Array.isArray(rows));
+    return rows;
+  };
   const paths=[
     ["daily","/admin/daily-reports","records"], ["care","/staff/care-records",null],
     ["monthly","/admin/monthly-feedback","records"], ["child","/admin/child-monthly-reports","records"],
@@ -90,24 +100,24 @@ test("multi-campus administrator reviews selected-campus classes without teacher
   for(const [kind,path,key] of paths)await t.test(kind+" selected-campus queue",async()=>{
     for(const campus of campuses){
       const result=await get(path,"admin",campus);assert.equal(result.status,200,JSON.stringify(result.body));
-      const rows=key?result.body.data[key]:result.body.data;
+      const rows=queueRows(result.body.data,key);
       assert.ok(Array.isArray(rows),JSON.stringify(result.body));
       assert.deepEqual(rows.map((r:{id:string})=>r.id).sort(),[...expected.get(campus)![kind]].sort());
     }
     assert.equal((await get(path,"admin",outside)).status,403);
     const limited=await get(path,"reviewer");assert.equal(limited.status,200);
-    const rows=key?limited.body.data[key]:limited.body.data;
+    const rows=queueRows(limited.body.data,key);
     assert.ok(rows.every((r:{id:string})=>r.id===expected.get(campuses[0]!)![kind][0]),"teacher may not read other classes");
     assert.equal((await get(path,"reviewer",campuses[1]!)).status,403);
   });
   await t.test("new persisted teachers are assignable without restarting or static invite configuration",async()=>{
-    const result=await get("/admin/tasks");assert.equal(result.status,200);
+    const result=await get<TaskData>("/admin/tasks");assert.equal(result.status,200);
     assert.equal(result.body.data.canAssign,true);
     assert.ok(result.body.data.choices.some((c:{assigneeRef:string})=>c.assigneeRef===teacherMember));
     assert.ok(result.body.data.choices.some((c:{assigneeRef:string})=>c.assigneeRef===otherMember));
     assert.equal((await get("/admin/tasks","admin",outside)).status,403);
     assert.equal((await get("/admin/tasks","teacher")).status,403);
     await db.user.update({where:{id:teacher},data:{status:"SUSPENDED"}});
-    assert.ok(!(await get("/admin/tasks")).body.data.choices.some((c:{assigneeRef:string})=>c.assigneeRef===teacherMember),"suspended teachers are not assignable");
+    assert.ok(!(await get<TaskData>("/admin/tasks")).body.data.choices.some((c:{assigneeRef:string})=>c.assigneeRef===teacherMember),"suspended teachers are not assignable");
   });
 });

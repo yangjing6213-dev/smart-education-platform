@@ -67,6 +67,7 @@ export function DirectoryPanel({
     [message, setMessage] = useState("正在读取名单…"),
     [tab, setTab] = useState("students"),
     [showArchived, setShowArchived] = useState(false),
+    [selectedStudent, setSelectedStudent] = useState(""),
     [query, setQuery] = useState(""),
     [classFilter, setClassFilter] = useState(""),
     [editing, setEditing] = useState<DirectoryStudent>(),
@@ -99,6 +100,7 @@ export function DirectoryPanel({
       if (!visible.current || !mounted.current || run !== epoch.current) return;
       if (directoryObject(error) && [401, 403].includes(Number(error.statusCode))) {
         ready.current = false;
+        setSelectedStudent("");
         setData(undefined);
         setEditing(undefined);
         setMessage("请核对账号与校区权限。");
@@ -107,7 +109,7 @@ export function DirectoryPanel({
       reading.current = false;
     }
   }
-  useDidHide(() => { visible.current = false; epoch.current++; });
+  useDidHide(() => { visible.current = false; epoch.current++; setSelectedStudent(""); });
   useDidShow(() => {
     if (!visible.current) {
       visible.current = true;
@@ -128,6 +130,9 @@ export function DirectoryPanel({
         if (Taro.getStorageSync(saved.key) === saved.id) Taro.removeStorageSync(saved.key);
         savedDraft.current = undefined;
         setAwaitingRoster(false);
+      }
+      if (role === "staff") {
+        setSelectedStudent(id => id && next.students.some(row => row.id === id) ? id : "");
       }
       setData(next);
     }
@@ -374,6 +379,7 @@ export function DirectoryPanel({
               }
               onChange={(e) => {
                 const i = Number(e.detail.value);
+                setSelectedStudent("");
                 setClassFilter(i === 0 ? "" : (data.classes[i - 1]?.name ?? "__unassigned"));
               }}
             >
@@ -394,24 +400,37 @@ export function DirectoryPanel({
                     className="mini-field mini-roster-control"
                     ariaLabel="查找学生"
                     value={query}
-                    onInput={(e) => setQuery(e.detail.value)}
+                    onInput={(e) => { setQuery(e.detail.value); setSelectedStudent(""); }}
                     placeholder="姓名、班级或学校"
                   />
                   <View className="mini-switch">
                     <Switch
                       checked={showArchived}
-                      onChange={(e) => setShowArchived(e.detail.value)}
+                      onChange={(e) => { setShowArchived(e.detail.value); setSelectedStudent(""); }}
                       color="#1c7039"
                     />
                     <Text>显示退园学生</Text>
                   </View>
                 </>
               ) : null}
-              {[...new Set(students.map((s) => s.class_ref))].map((ref) => (
-                <View className="mini-class-group" key={ref}>
+              {role === "staff" && <Text className="mini-section-title">学生名单（{students.length}人）</Text>}
+              {[...new Set(students.map((s) => s.class_ref))].map((ref) => {
+                const group = students.filter(row => row.class_ref === ref);
+                return <View className="mini-class-group" key={ref}>
                   <Text className="mini-section-title">{labels[ref] ?? ref}</Text>
-                  {students
-                    .filter((s) => s.class_ref === ref)
+                  {role === "staff" && <View className="mini-student-grid">
+                    {group.map(row => (
+                      <Button
+                        key={row.id}
+                        className={selectedStudent === row.id ? "mini-student-selected" : ""}
+                        disabled={busy}
+                        ariaLabel={(selectedStudent === row.id ? "收起" : "查看") + row.name + " · " + row.id.slice(-6) + "的资料"}
+                        onClick={() => setSelectedStudent(id => id === row.id ? "" : row.id)}
+                      >{row.name} · {row.id.slice(-6)}{row.record_status === "ARCHIVED" ? " · 退园" : ""}</Button>
+                    ))}
+                  </View>}
+                  {group
+                    .filter(s => role !== "staff" || s.id === selectedStudent)
                     .map((s) => (
                       <View className="mini-community-row" key={s.id}>
                         <Text className="mini-section-title">
@@ -490,8 +509,8 @@ export function DirectoryPanel({
                         ) : null}
                       </View>
                     ))}
-                </View>
-              ))}
+                </View>;
+              })}
               {!students.length ? <Text>当前范围暂无符合条件的学生。</Text> : null}
               {role !== "parent" ? (
                 <>

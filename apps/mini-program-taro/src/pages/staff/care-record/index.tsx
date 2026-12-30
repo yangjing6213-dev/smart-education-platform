@@ -451,7 +451,7 @@ export default function StaffCareRecordPage() {
 
               <Text className="staff-care-field-label">成长照片（选填一张）</Text>
               <Canvas type="2d" id="care-photo-canvas" style={{position:"fixed",left:"-3000px",width:"1px",height:"1px"}} />
-              <View className="mini-leave-pair">
+              <View className="staff-care-photo-actions">
                 <Button disabled={busy || !!busyId || choosing} onClick={() => void choose("album")}>从相册选择</Button>
                 <Button disabled={busy || !!busyId || choosing} onClick={() => void choose("camera")}>拍照</Button>
               </View>

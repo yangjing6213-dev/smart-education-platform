@@ -28,11 +28,11 @@ test("staff workbench reloads its scoped review queue when shown again", async (
   assert.equal(identity(["care:write","task:read"]).services.some(s=>s.href.startsWith("/web/parent/")),false);
 });
 
-test("老师菜单在标题前且只显示一次，登记到校独立于学生资料，菜单支持长按调整", async () => {
+test("老师菜单在消息前且只显示一次，登记到校独立于学生资料，菜单支持长按调整", async () => {
   const page = await read("../src/pages/staff/workbench/index.tsx") + await read("../src/components/staff-menu.ts");
   const directory = await read("../src/directory/panel.tsx");
   const arrivals = await read("../src/pages/staff/arrivals/index.tsx");
-  assert.ok(page.indexOf('className="staff-menu"') > 0 && page.indexOf('className="staff-menu"') < page.indexOf('className="staff-title"'));
+  assert.ok(page.indexOf('className="staff-menu"') > 0 && page.indexOf('className="staff-menu"') < page.indexOf('<OperationInbox'));
   assert.equal(page.match(/pages\/staff\/arrivals\/index/g)?.length, 1);
   assert.match(page, /onLongPress/);
   assert.match(page, /loadStaffProgress/);
@@ -89,7 +89,7 @@ async function renderStaff(route, session, taro, role = "staff") {
     "../../../beijing-time": beijingTime,
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
-    "@tarojs/components": Object.fromEntries(["Button", "Input", "Text", "View", "Picker", "Checkbox", "Image"].map(x => [x, x])),
+    "@tarojs/components": Object.fromEntries(["Button", "Input", "Text", "View", "Picker", "Checkbox", "Image", "Switch"].map(x => [x, x])),
     "@tarojs/taro": { __esModule: true, default: taro, useDidShow() {}, useDidHide() {} },
     "community/client": { communityId: taro.communityId }, "tongxin-welcome.png": "tongxin-welcome.png",
     "auth/runtime-session": { useOrganizationPageSession: () => session },
@@ -132,7 +132,7 @@ async function renderStaff(route, session, taro, role = "staff") {
   await flush();
   const studentForm = () => all(tree).find(node => node.type?.name === "StudentForm")?.props;
   const trail = () => all(tree).find(node => node.type === "TrailInboxCard");
-  return { button, click, flush, trail, async poll(){assert.ok(refresh);await refresh();await flush();}, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
+  return { button, click, flush, trail, fields: type => all(tree).filter(n => n.type === type), async poll(){assert.ok(refresh);await refresh();await flush();}, studentForm, pickers: () => all(tree).filter(n => n.type === "Picker"), text: () => text(tree) };
 }
 
 function mockSession(getAuthenticated) {
@@ -242,7 +242,10 @@ test("老师工作台实页长按后选择目标、重进保持顺序，权限�
     return teacher(caps);
   });
   const page = await renderStaff("workbench", session, taro);
-  assert.match(page.text(), /1 人待登记/);
+  assert.doesNotMatch(page.text(), /人待登记|到校进度|退出登录|学习跟进与摘要复核/);
+  assert.match(page.text(), /星期[一二三四五六日]/u);
+  await page.click("我的账号");
+  assert.deepEqual(opened.splice(0), ["/pages/account/index"]);
   assert.equal(!!page.button("登记到校").props.hidden, false);
   assert.equal(!!page.button("接送核验").props.hidden, false);
   assert.equal(page.button("全部功能"), undefined);
@@ -276,6 +279,47 @@ function mockRoster() {
     })), staff: [],
   };
 }
+
+test("老师点选同名学生才显示对应资料，搜索、退园开关和名单更新清除失效选择", async () => {
+  const roster = mockRoster();
+  const [a, b] = roster.students;
+  a.school = "模拟甲校";
+  b.school = "模拟乙校";
+  b.name = a.name;
+  roster.students.push({ ...a, id: mockId(9), name: "模拟退园", record_status: "ARCHIVED", school: "模拟丙校" });
+  const page = await renderStaff("directory", mockSession(async () => roster), { getCurrentInstance: () => ({}) });
+  const pick = row => row.name + " · " + row.id.slice(-6);
+  assert.match(page.text(), /显示退园学生.*学生名单/);
+  assert.doesNotMatch(page.text(), /模拟[甲乙丙]校|模拟退园|编辑资料/);
+  await page.click(pick(a));
+  assert.match(page.text(), /模拟甲校/);
+  assert.doesNotMatch(page.text(), /模拟乙校/);
+  await page.click(pick(b));
+  assert.doesNotMatch(page.text(), /模拟甲校/);
+  assert.match(page.text(), /模拟乙校/);
+  await page.click(pick(b));
+  assert.doesNotMatch(page.text(), /模拟乙校/);
+  await page.click(pick(a));
+  const search = async value => { page.fields("Input")[0].props.onInput({ detail:{ value } }); await page.flush(); };
+  await search("乙校");
+  assert.doesNotMatch(page.text(), /模拟甲校|编辑资料/);
+  assert.equal(page.button(pick(a)), undefined);
+  await search("");
+  assert.doesNotMatch(page.text(), /模拟甲校/);
+  const archived = async value => { page.fields("Switch")[0].props.onChange({detail:{value}}); await page.flush(); };
+  await archived(true);
+  await page.click(pick(roster.students[2]) + " · 退园");
+  assert.match(page.text(), /模拟丙校/);
+  await archived(false);
+  assert.doesNotMatch(page.text(), /模拟丙校|模拟退园/);
+  await page.click(pick(b));
+  roster.students.splice(1, 1);
+  await page.poll();
+  assert.doesNotMatch(page.text(), /模拟乙校|编辑资料/);
+  roster.students.push(b);
+  await page.poll();
+  assert.doesNotMatch(page.text(), /模拟乙校|编辑资料/);
+});
 
 for (const role of ["staff", "admin"]) {
   test(role + " 回执丢失但名单已更新时，不清空下一位学生的表单", async () => {
@@ -434,6 +478,7 @@ test("老师和管理员实页删除资料需确认及版本号，刷新读回�
       assert.equal(page.button("删除资料"), undefined);
       continue;
     }
+    if (role === "staff") await page.click(roster.students[0].name + " · " + roster.students[0].id.slice(-6));
     await page.click("删除资料");
     assert.equal(writes.length, 0);
     confirm = true;

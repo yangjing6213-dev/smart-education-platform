@@ -146,6 +146,24 @@ page .mini-action-grid button:not([size="mini"]) { flex: 1 1 220rpx; width: auto
 .mini-workspace .mini-actions button{width:auto;flex:1 1 220rpx;min-width:0}
 .mini-class-group{display:flex;flex-direction:column;gap:24px}
 .mini-class-group:empty{display:none}
+.mini-student-grid {
+  display: grid;
+  gap: 12rpx;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: 392rpx;
+  overflow-y: auto;
+}
+page .mini-student-grid button:not([size="mini"]) {
+  margin: 0;
+  padding: 12rpx 8rpx;
+  min-height: max(44PX, 88rpx);
+  font-size: 26rpx;
+  overflow-wrap: anywhere;
+}
+page .mini-student-grid button.mini-student-selected {
+  box-shadow: inset 0 0 0 4rpx var(--mini-ink);
+  font-weight: 700;
+}
 .mini-class-choice{display:flex;justify-content:space-between;align-items:center;min-height:88px;padding:16px 0;border-bottom:1px solid #d9e3d0}
 
 /* Existing visitor-home actions use document flow, below the native navigation bar. */
@@ -223,6 +241,13 @@ page button {
 page button text,
 page button view {
   color: inherit !important;
+}
+
+page button.mini-centered-action[size="mini"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 page button[size="mini"] {

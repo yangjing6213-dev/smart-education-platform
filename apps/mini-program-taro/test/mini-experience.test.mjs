@@ -45,15 +45,20 @@ test("物资接口缓慢或失败时先显示已返回的老师任务，单独�
   assert.deepEqual(paths, ["/staff/tasks", "/staff/supply-requests?format=supply-v3", "/staff/supply-requests?format=supply-v3"]);
 });
 
-test("首页视觉遵循用户选择，所有私有首页的插图均按机构品牌开关显示", () => {
+test("家长和老师首页仅显示机构品牌与日期，管理端和登录页插图仍受品牌开关保护", () => {
   const css = source("app.css");
   assert.match(css, /font-family: "Microsoft YaHei", "微软雅黑"/);
   assert.doesNotMatch(css, /OPPO/);
   for (const path of ["pages/parent/home/index.tsx","pages/staff/workbench/index.tsx","community/panel.tsx"]) {
     const page = source(path);
-    assert.match(page, /brand\??\.original && <Image/);
-    if (path === "community/panel.tsx") assert.match(page, /className="mini-dock"/);
-    else assert.doesNotMatch(page, /mini-dock/);
+    if (path === "community/panel.tsx") {
+      assert.match(page, /brand\??\.original && <Image/);
+      assert.match(page, /className="mini-dock"/);
+    } else {
+      assert.match(page, /src=\{\w+\.brand\.logo\}/);
+      assert.match(page, /beijingDayLabel\(/);
+      assert.doesNotMatch(page, /mini-dock|parent-scene|staff-scene|tongxin-(bye|welcome)\.png/);
+    }
   }
   assert.match(source("pages/auth/login/index.tsx"), /brand\.original && <Image/);
   assert.match(source("pages/visitor/home/index.tsx"), /withPublicOrganization\(VisitorHome, "home"\)/);

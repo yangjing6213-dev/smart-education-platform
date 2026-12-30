@@ -8,14 +8,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16rpx;
+  flex-wrap: wrap;
+  gap: 12rpx;
   margin: 8rpx 0 28rpx;
 }
 
-.staff-brand-logo {
+page .staff-brand .staff-brand-logo {
   display: block;
   margin-left: 0;
-  width: 340rpx;
+  width: 228rpx;
   min-width: 0;
   height: 100rpx;
 }
@@ -27,10 +28,11 @@
   height: auto;
   flex: 0 0 auto;
   margin: 0;
-  padding: 7rpx 22rpx;
+  padding: 12rpx 14rpx;
+  min-height: max(44PX, 88rpx);
+  font-size: 26rpx;
 }
 
-.staff-title,
 .staff-copy,
 .staff-section-title,
 .staff-message,
@@ -55,14 +57,6 @@
   color: #477b21;
   font-size: 24rpx;
   font-weight: 700;
-}
-
-.staff-title {
-  margin-top: 0;
-  color: #244b32;
-  font-size: 50rpx;
-  font-weight: 700;
-  line-height: 1.5;
 }
 
 .staff-copy,
@@ -224,21 +218,6 @@ page .staff-menu-grid button:not([size="mini"]) {
   .staff-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.staff-utility-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
-  margin-top: 18rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #d9e3d0;
-}
-
-.staff-utility-actions button {
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-}
-
 .staff-footnote {
   margin: 14rpx 0 0;
   color: #53685a;
@@ -264,9 +243,8 @@ page .staff-menu-grid button:not([size="mini"]) {
   color: #214332;
 }
 
-.staff-intro, .staff-tools { display:flex; justify-content:space-between; align-items:center; gap:14rpx; padding:14rpx 0 24rpx; }
-.staff-date { display:block; font-size:26rpx; color:#4d665f; margin-bottom:12rpx; }
-.staff-scene { width:240rpx; height:194rpx; flex:none; }
+.staff-tools { display:flex; justify-content:space-between; align-items:center; gap:14rpx; padding:14rpx 0 24rpx; }
+.staff-date { display:block; font-size:26rpx; font-weight:700; color:var(--mini-ink); white-space:nowrap; }
 .staff-tools { padding-bottom:0; }
 .staff-tools button { width:auto; margin:0; }
 .staff-tools .staff-menu-tip { margin:0; }
@@ -277,7 +255,6 @@ page .staff-menu-grid button.mini-primary::after {
 }
 .staff-workbench-page .staff-progress { background:#fff; padding:0 26rpx; border:0; border-radius:var(--mini-card-radius); }
 .staff-progress-row .staff-copy { white-space:pre-wrap; }
-.staff-workbench-page .staff-utility-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .staff-menu-grid button:not(.mini-primary):not(.staff-menu-active):nth-child(2)::after {
   display:block; position:static; transform:none; width:0; height:0; margin-left:16rpx;
   border:10rpx solid transparent; border-left:14rpx solid var(--action-fill); border-right:0;

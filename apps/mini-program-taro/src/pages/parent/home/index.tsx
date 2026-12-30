@@ -1,7 +1,7 @@
 import { Button, Image, Text, View } from "@tarojs/components";
 import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
 import { useRef, useState } from "react";
-import bye from "../../../assets/tongxin-bye.png";
+import { beijingDayLabel } from "../../../beijing-time";
 import { useOrganizationPageSession } from "../../../auth/runtime-session";
 import { hasRoleAccess } from "../../../auth/role-gate";
 import { familyAttendance } from "../../../components/family-today";
@@ -82,7 +82,6 @@ export default function ParentHomePage() {
       Taro.setStorageSync(menu.current, next);
     } catch { void Taro.showToast({ title: "本次调整仅当前页面有效", icon: "none" }); }
   }
-  const weekday = "星期" + "日一二三四五六"[new Date(day + "T00:00:00Z").getUTCDay()];
 
   async function load() {
     const request = ++generation.current;
@@ -127,11 +126,8 @@ export default function ParentHomePage() {
         {session.brand.logo
           ? <Image className="parent-brand-logo" src={session.brand.logo} mode="widthFix" ariaLabel={session.brand.name} />
           : <Text>{session.brand.name}</Text>}
-      </View>
-      <View className="parent-intro">
-        {session.brand.original && <Image className="parent-scene" src={bye} mode="aspectFit" aria-hidden />}
         <View className="parent-date-block">
-          <Text className="parent-date">{day} · {weekday}</Text>
+          <Text className="parent-date">{beijingDayLabel(day)}</Text>
           {attendance && <Text className="parent-muted">{attendance}</Text>}
         </View>
       </View>
@@ -156,7 +152,7 @@ export default function ParentHomePage() {
         {noticeFailed && <Button className="mini-refresh-button" onClick={() => void loadCounts(generation.current)}>重试读取待确认数</Button>}
         <View className="parent-preferences">
           <Text>长按固定或取消常用入口，最多固定 4 个</Text>
-          {!!pinned.length && <Button size="mini" onClick={() => savePins()}>恢复默认</Button>}
+          {!!pinned.length && <Button size="mini" className="mini-centered-action" onClick={() => savePins()}>恢复默认</Button>}
         </View>
         <OperationInbox role="parent" compact />
           <TrailInboxCard role="parent" compact />

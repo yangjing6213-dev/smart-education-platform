@@ -380,24 +380,18 @@ test("从其他老师页面返回后重新读取请假消息，拒绝过期回�
   page.unmount();
 });
 
-test("staff home moves the existing home action beside the logo and keeps account/logout together", async () => {
+test("老师工作台把日期放到品牌右边，保留访客首页导航，移除底部重复操作", async () => {
   const p = mountHome("staff/workbench"), header = p.findClass("staff-brand");
   assert.equal(p.within(header, "Image")[0]?.props.src, "brand-logo.png");
-  const home = p.button("返回首页", header);
-  assert(home, "Home must be inside the logo header");
-  const utility = p.findClass("staff-utility-actions");
+  assert.match(p.text(header), /2026-12-13 · 星期日/);
+  assert.equal(p.findClass("staff-utility-actions"), undefined);
+  assert.equal(p.findClass("staff-intro"), undefined);
   assert.equal(p.findClass("mini-dock"), undefined);
   assert.equal(p.findClass("mini-dock-space"), undefined);
-  assert.deepEqual(p.within(utility, "Button").map(p.text), ["账号设置", "退出登录"]);
-  await p.click(home);
-  await p.click(p.button("账号设置", utility));
-  await p.click(p.button("退出登录", utility));
-  assert.deepEqual(p.routes, [
-    { method: "redirectTo", url: "/pages/visitor/home/index" },
-    { method: "navigateTo", url: "/pages/account/index" },
-    { method: "reLaunch", url: "/pages/auth/login/index" },
-  ]);
-  assert.deepEqual(p.sessionCalls, ["logout"]);
+  assert.equal(p.button("退出登录"), undefined);
+  await p.click(p.button("返回首页", header));
+  assert.deepEqual(p.routes, [{ method: "redirectTo", url: "/pages/visitor/home/index" }]);
+  assert.deepEqual(p.sessionCalls, []);
 });
 
 test("parent home has no redundant return button and opens the correct pages from the top menu", async () => {
@@ -421,7 +415,9 @@ test("parent home has no redundant return button and opens the correct pages fro
   await setImmediate();
   p.renderAgain();
   assert.deepEqual(titles, ["同芯智慧学园"]);
-  assert.match(p.text(p.tree), /2026-12-13 · 星期日/u);
+  assert.match(p.text(p.findClass("parent-brand")), /2026-12-13 · 星期日/u);
+  assert.equal(p.findClass("parent-scene"), undefined);
+  assert.equal(p.within(p.tree, "Image").length, 1);
   assert.doesNotMatch(p.text(p.tree), /全家今日|到校记录暂不可用|今日动态|申请记录|健康消息|切换账号|固定题目练习|学习辅助设置|孩子学习摘要/u);
   assert.equal(p.findClass("mini-dock"), undefined);
   assert.equal(p.findClass("mini-dock-space"), undefined);

@@ -7,7 +7,9 @@
 .parent-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding-right: 36rpx;
   margin-bottom: 28rpx;
 }
 
@@ -290,11 +292,8 @@
   text-align: center;
 }
 
-.parent-intro { display:flex; align-items:center; justify-content:space-between; gap:14rpx; padding: 20rpx 0 6rpx; }
-.parent-intro .parent-title { font-size:50rpx; line-height:1.5; color:#153f34; margin:12rpx 0; font-weight:700; }
 .parent-date-block { flex: 1; min-width: 0; text-align: right; }
-.parent-date { display:block; font-size:26rpx; color:#4d665f; }
-.parent-scene { width:238rpx; height:194rpx; flex:none; }
+.parent-date { display:block; font-size:28rpx; font-weight:700; color:var(--mini-ink); white-space:nowrap; }
 page .parent-learning-page .parent-task-actions button:not([size="mini"]) {
   display: flex;
   align-items: center;

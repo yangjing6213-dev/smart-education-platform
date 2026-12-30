@@ -45,7 +45,7 @@ test("老师工作页面都带工作导航，工作台默认完整显示",async(
   const src=await readFile(new URL(dir+"/index.tsx",pages),"utf8");
   if(dir==="workbench") {
    assert.match(src,/mode="messages"/);
-   assert.ok(src.indexOf('className="staff-menu-grid"') < src.indexOf('className="staff-title"'));
+   assert.ok(src.indexOf('className="staff-menu-grid"') < src.indexOf('<OperationInbox'));
    assert.doesNotMatch(src,/hidden=\{index|!expanded/);
     assert.ok(src.indexOf("返回首页") < src.indexOf("<MiniPeopleSearch") && src.indexOf("<MiniPeopleSearch") < src.indexOf('className="staff-menu-grid"'));
     assert.doesNotMatch(src, /mini-dock/);

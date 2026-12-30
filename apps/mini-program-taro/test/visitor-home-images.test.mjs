@@ -66,3 +66,19 @@ test("five owner-selected gallery presets retain their source files and titles f
     assert(bytes.length<5242880);
   }
 });
+
+test("校区介绍同时展示经过隐私处理的实景照和原有的校区发布内容", async () => {
+  const source = await read("../src/pages/visitor/home/index.tsx");
+  const section = source.slice(source.indexOf("同芯校区介绍"), source.indexOf("教师团队", source.indexOf("同芯校区介绍")));
+  assert.match(section, /campusScenes/);
+  for (const name of ["hall", "reception"]) {
+    const file = "campus-" + name + ".jpg";
+    assert.ok(source.includes(file));
+    const image = await readFile(new URL("../../user-web/public/assets/tongxin/" + file, import.meta.url));
+    assert.equal(image.readUInt16BE(0), 0xffd8);
+    assert.equal(image.includes("Exif\0"), false);
+    assert.ok(image.length < 450_000);
+  }
+  assert.match(section, /mode="widthFix"/);
+  assert.match(section, /publicCampusContentUrl\("introductions\//);
+});
