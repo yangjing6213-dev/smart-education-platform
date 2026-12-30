@@ -11,6 +11,7 @@ import {
   CHILD_MONTHLY_OPTIONS,
   childMonthlyValueLabel,
   monthlyNoteIssue,
+  schoolMonth,
   createStaffChildMonthlyReport,
   editStaffChildMonthlyReport,
   loadStaffChildMonthlyReports,
@@ -49,10 +50,9 @@ const statusLabels: Record<ChildMonthlyStaffReport["status"], string> = {
 };
 
 function newForm(studentId = ""): Form {
-  const date = new Date();
   return {
     studentId,
-    month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+    month: schoolMonth(),
     supplements: {
       learningParticipation: "KEEP_WATCHING",
       dailyHabits: "KEEP_WATCHING",

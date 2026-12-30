@@ -1,5 +1,6 @@
 import { readReportNote, reportNoteIssue } from "../staff-daily/report-note.ts";
 import { monthlyChildLabel } from "../../../../packages/contracts/src/child-monthly.ts";
+export { schoolMonth } from "../../../../packages/contracts/src/monthly-feedback.ts";
 
 export type ChildMonthlySupplement = "KEEP_WATCHING" | "PROGRESSING" | "FOLLOW_UP" | "EXCELLENT" | "CUSTOM";
 export type ChildMonthlySupplements = Readonly<{

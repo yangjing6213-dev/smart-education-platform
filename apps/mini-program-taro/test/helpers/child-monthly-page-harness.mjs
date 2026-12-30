@@ -126,6 +126,7 @@ export async function mountChildMonthlyPage(role, options = {}) {
   vm.runInNewContext(
     compiled,
     {
+      Date,
       exports: module.exports,
       module,
       require(name) {

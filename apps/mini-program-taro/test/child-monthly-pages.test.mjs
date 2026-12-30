@@ -58,6 +58,34 @@ test("两个月报页面已注册，员工工作台与家长首页提供入口",
   assert.match(parentHome, /孩子月报/u);
 });
 
+test("B09 手机仍在十二月时，孩子月报按北京时间跨年，手动选择的月份仍可保存", async (t) => {
+  const previousZone = process.env.TZ;
+  process.env.TZ = "UTC";
+  t.after(() => {
+    if (previousZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousZone;
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T15:59:59Z") });
+  const open = () => mountChildMonthlyPage("staff", {
+    get: async () => ({
+      students: [{ id: studentId, displayRef: "模拟学生", classRef: "模拟班级" }],
+      records: [],
+    }),
+    post: async (_path, body) => ({ ...staffDraft, month: body.month, supplements: body.supplements }),
+  });
+  const month = (page) => page.nodes().find(
+    (node) => node.props["data-child-monthly-field"] === "month",
+  ).props.value;
+  assert.equal(month(await open()), "2026-12");
+  t.mock.timers.tick(1000);
+  const page = await open();
+  assert.equal(month(page), "2027-01");
+  await page.choose("student", 0);
+  await page.choose("month", "2026-11");
+  await page.click("保存月报草稿");
+  assert.equal(page.calls.find(([method]) => method === "POST")[2].month, "2026-11");
+});
+
 test("员工页可保存草稿、修改记录并按服务端动作提交审核", async () => {
   let record = null;
   const page = await mountChildMonthlyPage("staff", {

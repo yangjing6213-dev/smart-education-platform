@@ -1,3 +1,11 @@
+### TX36 发布后复核 · 2026-12-30
+
+按负责人要求复核已发布的 1.0.36 和网站共 46 项，基线 113b8c51ca0e3ddade8062e83a64987381741c5f。仅在隔离工作区修复并复测。线上只读公开内容，业务操作只用虚构账号与临时库。iPhone 使用微信自动调试，不扫码。本轮没有上传、推送或线上变更。验证记录统一存放在 artifacts/tx36/check-dec30/verification.md。
+
+1. B09 复现时区差异导致老师新建孩子个人月报错月，核对跨年和手动选择月份。
+2. 复用共享的北京时间月份判断。MODIFY 精确范围为 PLANS.md、docs/exec-plans/active/project-completion.md、apps/mini-program-taro/src/monthly-feedback/child-monthly.ts、apps/mini-program-taro/src/pages/staff/child-monthly/index.tsx、apps/mini-program-taro/test/child-monthly-pages.test.mjs、apps/mini-program-taro/test/helpers/child-monthly-page-harness.mjs。CREATE 无产品文件。V42 保持不变。
+3. 运行月报页面和客户端测试、小程序类型检查、构建与真机验证。保留原始发布目录用于比对，回退可直接使用未改动的发布版本。
+
 ### TX36 · 2026-12-29 · 逐项修复审计 B01–B30 并实施建议 01–07，重点解决对象改选、收费汇总、草稿版本、收件范围、时钟、导航及页面易用性。
 
 依据负责人 2026-12-29 指示，基于审计所核对的 7a1444dc06378019d778935c5ccdb62a41d78547，本轮工作记录 artifacts/tx36/。保留历史隔离边界、校区权限、既有部署目标和 V42。合成班级验证，不操作真实家庭或真实收款。业务决定确认前不改对应规则。
