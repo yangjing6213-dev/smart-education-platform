@@ -15,6 +15,7 @@ MODIFY
 - `apps/user-web/public/assets/tongxin/campus-hall.jpg`
 - `apps/user-web/public/assets/tongxin/campus-reception.jpg`
 - `tests/e2e/user-web-next-visitor-public.spec.mjs`
+- `tests/e2e/user-web-next-public-institution.spec.mjs`（分开核对原插画与新增单窗实景照）
 - `apps/mini-program-taro/src/pages/visitor/home/index.tsx`
 - `apps/mini-program-taro/src/pages/visitor/home/index.css`
 - `apps/mini-program-taro/src/pages/visitor/institution/index.tsx`

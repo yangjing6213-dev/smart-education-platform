@@ -195,7 +195,24 @@ test("published public content works through Nest; drafts, private and other sco
   assert.equal(await evaluate(page, "document.querySelectorAll('main a[href$=\"/teachers\"], main .campus-choice').length"), 0);
   assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.website-breadcrumb [aria-current]')).fontWeight"), "400");
   assert.equal(await evaluate(page, "getComputedStyle(document.querySelector('.institution-cover')).backgroundColor === getComputedStyle(document.body).backgroundColor"), true);
-  await waitForExpression(page, "document.querySelectorAll('main img:not([aria-hidden])').length === 4 && document.querySelectorAll('.cover-lettering[data-loaded=true] img[aria-hidden=true]').length === 2 && [...document.querySelectorAll('main img')].every(img => img.complete && img.naturalWidth > 0 && img.offsetHeight > 0 && (img.closest('.cover-lettering') ? img.alt === '' : !!img.alt))",
+  await evaluate(page, "document.querySelector('.institution-story .campus-scene-pair').scrollIntoView({block:'center'})");
+  await waitForExpression(page, `(() => {
+    const frames = document.querySelectorAll('.institution-story .campus-scene-pair');
+    const frame = frames[0], images = frame?.querySelectorAll('img');
+    return frames.length === 1 && images.length === 2 &&
+      frame.querySelectorAll('[data-active=true]').length === 1 &&
+      [...images].every(img => img.complete && img.naturalWidth === 1920 && img.naturalHeight === 1080 && img.alt) &&
+      getComputedStyle(frame).borderBottomColor === 'rgb(112, 173, 57)';
+  })()`, "介绍页应有一扇带绿色边框的窗口，完整载入两张实景照");
+  if (!await evaluate(page, "matchMedia('(prefers-reduced-motion: reduce)').matches")) {
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+    const activeScene = await evaluate(page, "document.querySelector('.campus-scene-pair [data-active=true] img').alt");
+    await waitForExpression(page,
+      `document.querySelector('.campus-scene-pair [data-active=true] img').alt !== ${JSON.stringify(activeScene)}`,
+      "介绍页应自动切换到另一张实景照");
+  }
+  await evaluate(page, "window.scrollTo({top:0,behavior:'instant'})");
+  await waitForExpression(page, "document.querySelectorAll('main img:not([aria-hidden])').length === 6 && document.querySelectorAll('.institution-cover img:not([aria-hidden]), .institution-scenes img:not([aria-hidden])').length === 4 && document.querySelectorAll('.cover-lettering[data-loaded=true] img[aria-hidden=true]').length === 2 && [...document.querySelectorAll('main img')].every(img => img.complete && img.naturalWidth > 0 && img.offsetHeight > 0 && (img.closest('.cover-lettering') ? img.alt === '' : !!img.alt))",
     "学园介绍的主图和三幅插画均应可读取、可见且有替代文字。");
   assert.match(visibleInstitution, /做家长最信任的托育平台/u);
   assert.match(visibleInstitution, /创新协作，修己达人/u);

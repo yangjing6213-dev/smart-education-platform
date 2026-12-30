@@ -397,6 +397,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
   });
   try {
     await navigate(page, baseUrl + "/home", "location.pathname === '/home' && document.querySelector('#visitor-home-heading')");
+    await waitForExpression(page, "document.querySelector('.school-day video')", "首页的一日流程视频应就绪");
     await evaluate(page, "document.querySelector('.school-day video').scrollIntoView({ block: 'center' })");
     await waitForExpression(page,
       "(() => { const v = document.querySelector('.school-day video'); return v.readyState >= 3 && v.muted; })()",
@@ -858,6 +859,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     page,
     "document.querySelector('.campus-introduction-section')?.scrollIntoView({ block: 'start' })",
   );
+  await checkScenes();
   await capture(page, resolve(evidenceRoot, "screenshots/visitor-desktop.png"));
   await page.send("Emulation.setDeviceMetricsOverride", {
     width: 390,
@@ -871,6 +873,7 @@ test("visitor home layout, contact intent, and public meals API", async (t) => {
     "document.querySelector('.campus-introduction-section')?.scrollIntoView({ block: 'start' })",
   );
   await assertCompactHomepage(page);
+  await checkScenes();
   await assertHomepagePhotoLayout(page);
   assert.equal(await evaluate(page, "Boolean(document.querySelector('.menu-toggle'))"), true);
   await evaluate(page, "document.querySelector('.menu-toggle').click()");
