@@ -7,6 +7,7 @@ import {
 } from "@student-care/contracts";
 import { Prisma } from "../../generated/prisma/client.js";
 import { campusAuditSources } from "../audit/prisma-operation-audit.service.js";
+import {homeworkEvents} from "./homework-access.js";
 import { visible, type Viewer } from "./access.js";
 
 type Kind = OperationMessage["kind"];
@@ -89,6 +90,13 @@ const actions: Record<string, string> = {
   CHECKED: "已核对",
 };
 function title(source: string, action: string): string {
+  if(source==="HOMEWORK"){
+    if(action==="SUBMITTED")return "作业批阅 · 家长已交回作业";
+    if(action==="RESUBMITTED")return "作业批阅 · 家长再次交回作业";
+    if(action==="DONE")return "作业批阅 · 已完成";
+    if(action==="REVISE")return "作业批阅 · 需订正";
+    if(action==="CORRECTED")return "作业批阅 · 老师已更正";
+  }
   if (source === "SUPPLY" && action === "CONFIRM") return "物资申请审核通过";
   if (source === "SUPPLY" && action === "OUT_OF_STOCK") return "物资申请审核未通过";
   const label =
@@ -323,6 +331,7 @@ export async function readOperationInbox(
         ? yes
         : assigned("d.class_ref"),
   );
+  if(!admin&&canReceive(v,"HOMEWORK"))parts.push(homeworkEvents(v,offset+pageSize+1));
   // The audience snapshot stops new or unrelated families from receiving old assignments.
   add(
     "HOMEWORK",

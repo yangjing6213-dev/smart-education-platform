@@ -47,7 +47,7 @@ export default function StaffWorkbenchPage() {
   const [sections, setSections] = useState<Record<string,StaffProgress[]>>({});
   const [overlap, setOverlap] = useState<{ day: string; count: number }>();
   const [drafts, setDrafts] = useState(false);
-  const followUp = [...(sections.workbench ?? []), ...(sections.leave ?? []), ...(sections.care ?? [])];
+  const followUp = [...(sections.workbench ?? []), ...(sections.homework ?? []), ...(sections.leave ?? []), ...(sections.care ?? [])];
   const records = ["supplies","daily","monthly","child-monthly"].flatMap(key => sections[key] ?? []);
   const progress = (drafts && records.length > 0) || !followUp.length ? records : followUp;
   const today = attendanceClock().day;
@@ -157,6 +157,20 @@ export default function StaffWorkbenchPage() {
       void checkLeaveOverlap(progressRead.current);
     } else retries.current.add(only);
     const sequence = progressRead.current;
+    if ((!only||only==="homework")&&servicesRef.current.includes("/web/staff/homework")){
+      const owner=inviteSession.snapshot;
+      const update=(rows:StaffProgress[])=>{
+        if(mounted.current&&sequence===progressRead.current&&inviteSession.snapshot===owner&&hasRoleAccess(owner,"STAFF"))
+          setSections(current=>({...current,homework:rows}));
+      };
+      void inviteSession.postAuthenticated("/growth-trail/feed",{kind:"homework",reviewList:"pending",offset:0}).then(feed=>{
+        if(!directoryObject(feed)||feed.role!=="staff"||!Array.isArray(feed.records))throw Error();
+        const count=feed.records.reduce((total,row)=>
+          total+(directoryObject(row)&&directoryObject(row.collection)&&row.collection.assigned===true&&
+          typeof row.collection.waiting==="number"&&row.collection.waiting>0?row.collection.waiting:0),0);
+        update(count?[{title:"作业批阅",detail:(feed.more?"至少 ":"")+"待批阅 "+count+" 份",url:"/trail/homework?pending=1"}]:[]);
+      }).catch(()=>update([{title:"作业批阅",detail:"待批数量暂时无法读取",retry:"homework"}]));
+    }
     await loadStaffProgress(inviteSession.getAuthenticated, only ? [path] : servicesRef.current, (service, rows) => {
       if (mounted.current && sequence === progressRead.current && hasRoleAccess(inviteSession.snapshot, "STAFF")) {
         setSections(current => ({ ...current, [service]: rows }));

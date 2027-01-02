@@ -1,3 +1,61 @@
+### HW39 · 课后作业提交和人工批阅 · 2027-01-02
+
+负责人本次要求按已确认方案开发，核查「同芯相伴」作业相关长期订阅可用性，使用模拟班级在网站和 iPhone 自动调试复测，不扫码。以 1.0.38 的 7e72b39c9 为基线。仅本地，不改生产、账号、依赖、线上配置，不推送、上传或发布。模板和身份映射未核实前不调用微信发送服务。
+
+1. 先用契约和隔离 PostgreSQL 测试证明权限与状态边界，再实现作业按生收取、加密文件、版本、草稿、批注和站内信。旧作业继续只读，接收关系与当前权限取交集。
+2. 网站与小程序在各自隔离工作树开发并按下列路径合并。模拟数据测试多孩、同班隔离、补交、订正、撤回、更换批阅人及两端绘制、视频、接续和直达。
+3. 串行执行相关单测、集成、构建、浏览器和微信开发者工具模拟器与 iPhone 自动调试，对发现的问题修复复测。在本任务 artifacts/hw39 下使用隔离构建及测试材料。Windows 下 Next 跨卷解析依赖失败，网站构建和 PG16 使用本仓库原同盘工作区 artifacts/hw39-qa-0102 和临时 PG 目录，核验后清理。回退为保留 1.0.38 工作树，不迁移线上数据。
+
+CREATE
+- `packages/contracts/src/homework-review.ts`
+- `packages/contracts/src/homework-marks.ts`
+- `apps/api/prisma/migrations/202701020001_homework_review/migration.sql`
+- `apps/api/src/modules/growth-trail/homework-review.ts`
+- `apps/api/src/modules/growth-trail/homework-access.ts`
+- `apps/api/src/modules/growth-trail/homework-media.ts`
+- `apps/api/test/homework-review.integration.test.ts`
+- `apps/user-web/src/app/web/growth-trail/homework-review.tsx`
+- `apps/user-web/src/app/web/growth-trail/homework-image.tsx`
+- `apps/user-web/src/app/web/growth-trail/homework.module.css`
+- `apps/mini-program-taro/src/trail/review.tsx`
+- `apps/mini-program-taro/src/trail/review-image.tsx`
+- `apps/mini-program-taro/src/trail/submit.tsx`
+- `apps/mini-program-taro/src/trail/review.css`
+- `apps/mini-program-taro/src/trail/review-files.ts`
+- `apps/mini-program-taro/test/homework-review.test.mjs`
+- `tests/e2e/homework-review.spec.mjs`
+
+MODIFY
+- `PLANS.md`
+- `docs/exec-plans/active/project-completion.md`
+- `packages/contracts/src/growth-trail.ts`
+- `packages/contracts/src/growth-trail-client.ts`
+- `packages/contracts/test/growth-trail.test.ts`
+- `apps/api/src/modules/growth-trail/prisma-growth-trail.service.ts`
+- `apps/api/src/modules/growth-trail/media.ts`
+- `apps/api/src/modules/growth-trail/operation-inbox.ts`
+- `apps/api/src/nest/growth-trail.module.ts`
+- `apps/api/package.json`
+- `docs/operations/growth-trail-privileges.sql`
+- `scripts/growth-trail-gateway.mjs`
+- `scripts/growth-trail-gateway.test.mjs`
+- `apps/user-web/src/app/api-local/growth-trail-proxy.ts`
+- `apps/user-web/src/app/web/growth-trail/trail-panel.tsx`
+- `apps/user-web/src/app/web/growth-trail/trail-editor.tsx`
+- `apps/user-web/src/app/web/operation-messages.tsx`
+- `apps/mini-program-taro/src/trail/board-page.tsx`
+- `apps/mini-program-taro/src/trail/editor.tsx`
+- `apps/mini-program-taro/src/trail/reader.tsx`
+- `apps/mini-program-taro/src/trail/files.ts`
+- `apps/mini-program-taro/src/components/operation-inbox.tsx`
+- `apps/mini-program-taro/src/pages/staff/workbench/index.tsx`
+- `docs/operations/trial-mini-api.nginx.conf`
+- `apps/mini-program-taro/src/trail/publication.ts`
+- `tests/e2e/growth-trail.spec.mjs`
+- `apps/mini-program-taro/test/dec24-workflows.test.mjs`
+- `apps/mini-program-taro/test/staff-workbench-pages.test.mjs`
+- `scripts/local-release-preflight.test.mjs`
+
 ### TX37 学园实景照片与绿色边框 · 2026-12-31 网站发布
 
 TX37-PHOTO-RELEASE。负责人已查看本机预览，确认推送本轮源码并部署用户网站，取代下方预览阶段的暂缓决定。小程序 1.0.38 只在本地检查，不上传、不提审、不发布。

@@ -7,7 +7,7 @@ import { trailId } from "../../../../../packages/contracts/src/growth-trail";
 type Message = { target?: string; id: string; kind: string; title: string; at: string };
 function related(role: "parent" | "staff" | "admin", message: Message) {
   if (message.kind === "homework" && trailId(message.target))
-    return (role === "admin" ? "/admin" : "/web/" + role) + "/homework#" + message.target;
+    return (role === "admin" ? "/admin" : "/web/" + role) + "/homework" + (message.title.startsWith("作业批阅") ? "?receipt="+encodeURIComponent(message.id) : "") + "#" + message.target;
   if (role === "parent") {
     if (message.kind === "health") return "/web/parent/home#parent-health";
     if (message.kind === "care") return "/web/parent/home#parent-care";
@@ -97,7 +97,7 @@ export function OperationMessages({ role }: { role: "parent" | "staff" | "admin"
             if (m.kind === "homework") {
               event.preventDefault();
               if (link.dispatchEvent(new CustomEvent("trail-inbox-open", {
-                detail: { scope: feed.scope, id: m.target, kind: "homework" }, bubbles: true, cancelable: true,
+                detail: { scope: feed.scope, id: m.target, kind: "homework", receipt: m.title.startsWith("作业批阅") ? m.id : "" }, bubbles: true, cancelable: true,
               }))) setError("当前作业页面暂不可用，请重新打开课后作业。");
             } else {
               link.closest("dialog")?.close();

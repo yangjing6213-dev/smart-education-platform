@@ -33,7 +33,12 @@ export function withGrowthTrailRoutes(config, kind) {
       '    "~^/guardian-relationships\\?include=display$" /guardian-relationships;\n',
       "",
     );
-  const after = (anchor, line) => replace(anchor, anchor + "\n    " + line);
+  const after = (anchor, line) => {
+    // Other modules can add entries before an existing rule in the same map.
+    const start=source.indexOf(anchor);
+    if(start>=0 && source.slice(start,source.indexOf("\n}",start)).includes("\n    "+line+"\n"))return;
+    replace(anchor, anchor + "\n    " + line);
+  };
   const uuid = id.replace("-4[", "-[1-8][");
   // A gateway strips all request headers. Forward only known opt-in values on leave routes.
   const leaveMaps = ["note", "intervals"]
@@ -76,13 +81,14 @@ export function withGrowthTrailRoutes(config, kind) {
     '"~^POST:' + part + '$" 1;',
   );
   if (kind === "mini") {
+    source=source.replace('report|upload|discard)$" session;', 'report|upload|discard|review)$" session;');
     after(
       "map $request_uri $trial_mini_shape {",
       '"~^' + part + '$" @trail-part;\n    "~^/growth-trail/media/' + id + '$" @trail-media;',
     );
     after(
       'map "$request_method:$trial_mini_shape" $trial_mini_access {',
-      '"~^POST:/growth-trail/(?:feed|detail|publish|remove|like|comment|edit-comment|remove-comment|report|upload|discard)$" session;\n    "~^POST:@trail-part$" session;\n    "~^GET:@trail-media$" session;',
+      '"~^POST:/growth-trail/(?:feed|detail|publish|remove|like|comment|edit-comment|remove-comment|report|upload|discard|review)$" session;\n    "~^POST:@trail-part$" session;\n    "~^GET:@trail-media$" session;',
     );
     after(
       '    "~^/growth-trail/media/' + id + '$" @trail-media;',

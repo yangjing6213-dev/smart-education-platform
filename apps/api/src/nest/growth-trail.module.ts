@@ -98,7 +98,7 @@ class TrailController {
   @Header("Cache-Control", "private, no-store")
   async part(@Req() req: ApiHttpRequest, @Param("id") id: string, @Param("part") part: string) {
     const ctx = await this.context(req);
-    if (ctx.role !== "staff") fail(403);
+    if (ctx.role !== "staff" && ctx.role !== "parent") fail(403);
     if (
       !trailId(id) ||
       !/^(0|[1-9]\d{0,10})$/u.test(part) ||

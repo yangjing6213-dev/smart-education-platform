@@ -30,6 +30,9 @@ import { request, adminRequest, adminHomeworkRequest, homeworkRequest } from "./
 import { TrailEditor } from "./trail-editor";
 import { Sheet, TrailContent } from "./trail-content";
 import s from "./trail.module.css";
+import { HomeworkReview } from "./homework-review";
+import { collectionLabel } from "../../../../../../packages/contracts/src/homework-review";
+import h from "./homework.module.css";
 
 export function TrailLanding({ path }: { path: string | null }) {
   useEffect(() => {
@@ -204,7 +207,7 @@ function Reading({ board, note, busy, dirty, onEdit, homework }: {
           </small>
         </div>
         {!readOnly && !note.mine && report()}
-        {!readOnly && note.mine && (
+        {!readOnly && note.mine && !note.collection && (
           <div className={s.actions}>
             <button className={s.quiet} disabled={busy} onClick={onEdit}>
               <PenLine size={16} />
@@ -366,6 +369,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
   const boardRef = useRef<TrailBoard | null>(null),
     dirty = useRef(false);
   const [state, changed] = useState(emptyBoard);
+  const [receipt, setReceipt] = useState("");
   const [reload, setReload] = useState(0);
   const area = useRef<HTMLDivElement>(null);
   const canLeave = () =>
@@ -377,7 +381,9 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
     const board = new TrailBoard(call, role, changed);
     boardRef.current = board;
     const id = location.hash.slice(1);
-    void board.start(trailId(id) ? id : "");
+    const message = new URLSearchParams(location.search).get("receipt") || "";
+    setReceipt(message);
+    void board.start(trailId(id) ? id : "", "", homework && message && role==="staff" ? "assigned" : undefined);
     const refresh = () => {
       if (document.visibilityState === "visible") void board.sync();
     };
@@ -390,8 +396,10 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
       if (board.state.busy || !canLeave()) return;
       dirty.current = false;
       dialog.close();
-      history.replaceState(history.state, "", location.pathname + "#" + target);
-      void board.start(target).then(() => {
+      const receipt = typeof event.detail.receipt === "string" ? event.detail.receipt : "";
+      setReceipt(receipt);
+      history.replaceState(history.state, "", location.pathname + (receipt?"?receipt="+encodeURIComponent(receipt):"") + "#" + target);
+      void board.start(target,"",receipt && role==="staff" ? "assigned" : undefined).then(() => {
         if (boardRef.current === board) area.current?.scrollIntoView({ block: "start" });
       });
     }
@@ -413,18 +421,19 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
   const change = (action: () => void) => {
     if (busy || !canLeave()) return;
     dirty.current = false;
-    if (location.hash) history.replaceState(null, "", location.pathname);
+    setReceipt("");
+    if (location.hash || location.search) history.replaceState(null, "", location.pathname);
     action();
     area.current?.scrollIntoView({ block: "start" });
   };
   return (
     <div className={s.board} data-trail-role={role}>
-      <header className={s.heading}>
+      <header className={staff && homework && board && feed && mode === "new" ? `${s.heading} ${h.writing}` : s.heading}>
         <div>
           <h1>{homework ? (staff ? "发布作业" : "课后作业") : "今日成长轨迹"}</h1>
           <p>
             {homework
-              ? (staff ? "选择班级和日期，发布当天的作业内容。" : role === "admin" ? "只读查看当前校区已发布的作业。" : "查看老师发布的日期和作业内容。")
+              ? (staff ? (board?.reviewList ? "选择作业和学生，查看已交回的作品并发布批阅。" : "选择班级和日期，发布作业时可要求家长交回。") : role === "admin" ? "只读查看当前校区已发布的作业。" : "查看作业要求和老师已发布的批阅，交回作业请用小程序。")
               : role === "admin"
               ? "只读查看当前校区已发布的班级笔记与互动。"
               : staff
@@ -432,7 +441,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 : "读一读老师分享的班级日常，和孩子聊聊今天。"}
           </p>
         </div>
-        {staff && mode === "read" && board && !!feed?.classes.length && (
+        {staff && mode === "read" && board && !board.reviewList && !!feed?.classes.length && (
           <button
             className={s.primary}
             disabled={busy}
@@ -443,6 +452,11 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
           </button>
         )}
       </header>
+      {staff && homework && board && feed && <nav className={h.tabs} aria-label="作业功能">
+        <button disabled={busy} aria-pressed={!board.reviewList} onClick={()=>change(()=>void board.start("",filter))}>布置作业</button>
+        <button disabled={busy} aria-pressed={board.reviewList==="assigned"} onClick={()=>change(()=>void board.start("",filter,"assigned"))}>作业批阅</button>
+        <button disabled={busy} aria-pressed={board.reviewList==="pending"} onClick={()=>change(()=>void board.start("",filter,"pending"))}>仅看待批</button>
+      </nav>}
       {error && (
         <div className={s.warn} role="alert">
           {error}
@@ -476,6 +490,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 filter={filter}
               />
             ) : note ? (
+              <>
               <Reading
                 key={feed.scope + note.id}
                 note={note}
@@ -485,6 +500,10 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 homework={homework}
                 onEdit={() => change(() => board.compose(true))}
               />
+              {homework && role !== "admin" && note.collection && (role==="parent" || note.collection.assigned) &&
+                <HomeworkReview key={feed.scope+note.id+receipt} board={board} id={note.id} receipt={receipt} dirty={dirty}/>}
+              {homework && staff && note.collection && !note.collection.assigned && <p>本次作业由其他老师批阅。</p>}
+              </>
             ) : (
               <div className={s.blank}>
                 <BookOpen size={34} />
@@ -497,7 +516,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                         : "暂无已绑定的班级"
                     : feed.records.length
                       ? (homework ? "请选择一份班级作业" : "请选择一篇班级笔记")
-                      : "还没有班级" + item}
+                      : board.reviewList==="pending"?"目前没有待批作业":board.reviewList?"没有需要你批阅的作业":"还没有班级" + item}
                 </h2>
                 {role === "parent" && !feed.classes.length && (
                   <a href="/web/parent/binding">查看家长关系绑定</a>
@@ -518,7 +537,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 value={filter}
                 onChange={(e) => {
                   const value = e.currentTarget.value;
-                  change(() => void board.start("", value));
+                  change(() => void board.start("", value,board.reviewList));
                 }}
               >
                 <option value="">全部班级</option>
@@ -543,6 +562,7 @@ export function TrailPanel({ role, kind = "trail" }: { role: TrailRole; kind?: T
                 <small>{trailDayLabel(r.day)}</small>
                 <strong>{r.className}</strong>
                 <span>{r.excerpt || "照片与视频"}</span>
+                  {r.collection && role!=="admin" && <small>{collectionLabel(r.collection,staff)}</small>}
                 {homework ? (
                   <small>{[r.mediaCount ? `${r.mediaCount} 个附件` : "", r.reported && r.mine ? "待核查" : ""].filter(Boolean).join(" · ")}</small>
                 ) : (

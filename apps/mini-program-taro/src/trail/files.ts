@@ -19,7 +19,7 @@ export type Attachment = {
   bytes?: (offset: number, length: number) => Promise<ArrayBuffer>;
 };
 
-function readPart(filePath: string, position: number, length: number) {
+export function readPart(filePath: string, position: number, length: number) {
   return new Promise<ArrayBuffer>((resolve, reject) =>
     Taro.getFileSystemManager().readFile({
       filePath,
@@ -30,7 +30,7 @@ function readPart(filePath: string, position: number, length: number) {
     }),
   );
 }
-async function pickFile(path: string, size: number): Promise<Attachment> {
+export async function pickFile(path: string, size: number): Promise<Attachment> {
   let mime = trailMediaType("", path);
   if (!mime) {
     const first = new Uint8Array(await readPart(path, 0, Math.min(size, 24)));

@@ -9,7 +9,10 @@ import { confirm } from "./files";
 import { JournalEditor } from "./editor";
 import { publicationClient } from "./publication";
 import { JournalReader } from "./reader";
+import { HomeworkReview } from "./review";
+import { collectionLabel } from "../../../../packages/contracts/src/homework-review";
 import "./index.css";
+import "./review.css";
 
 export function ClassPublications({ kind }: { kind: TrailKind }) {
   const homework = kind === "homework";
@@ -24,7 +27,8 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
     dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [state, update] = useState(emptyBoard),
-    [hidden, hide] = useState(true);
+    [hidden, hide] = useState(true),
+    [focused, setFocused] = useState(false);
   function stopTimer() {
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
@@ -88,7 +92,9 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
         });
         boardRef.current = board;
         hide(false);
-        void board.start(trailId(id) ? id : "");
+        if (homework && role === "staff" && (params.pending==="1" || params.receipt))
+          void board.start(trailId(id) ? id : "", "", params.pending==="1"?"pending":"assigned");
+        else void board.start(trailId(id) ? id : "");
       } catch {
         if (entry === generation.current) {
           hide(false);
@@ -134,6 +140,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
   }
   return (
     <View className="journal" style={{ visibility: hidden ? "hidden" : "visible" }}>
+      {!focused && <>
       <Button
         className={teacher || admin ? "journal-back" : "parent-return"}
         disabled={busy}
@@ -163,7 +170,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
         <View className="journal-heading-text">{homework ? (teacher ? "发布作业" : "课后作业") : "今日成长轨迹"}</View>
         <Text className="journal-muted">
           {homework
-            ? (teacher ? "选择班级和日期，发布当天的作业内容。" : admin ? "只读查看当前校区已发布的作业。" : "查看老师发布的日期和作业内容。")
+            ? (teacher ? (board?.reviewList ? "选择作业和学生，查看作品并发布批阅。" : "选择班级和日期，发布时可要求家长交回作业。") : admin ? "只读查看当前校区已发布的作业。" : "查看老师布置的作业，按要求交回照片或视频，查收批阅。")
             : admin
             ? "只读查看当前校区已发布的班级笔记。"
             : teacher
@@ -171,6 +178,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
               : "读一读老师发布的班级日常，和孩子聊聊今天。"}
         </Text>
       </View>
+      </>}
       {error && (
         <View className="journal-problem">
           {error}
@@ -194,7 +202,11 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
         !error && <Text>正在读取班级{item}…</Text>
       ) : (
         <>
-          {mode === "read" && teacher && !!feed.classes.length && (
+          {homework&&!focused&&teacher&&<View className="work-tabs">
+            {(["","assigned","pending"] as const).map((mode,i)=><Button key={i} size="mini" className={"work-tab-"+i+((board.reviewList||"")===mode?" work-on":"")} disabled={busy}
+              onClick={()=>void change(()=>void board.start("",filter,mode||undefined))}>{["布置作业","作业批阅","仅看待批"][i]}</Button>)}
+          </View>}
+          {!focused && mode === "read" && teacher && !board.reviewList && !!feed.classes.length && (
             <Button onClick={() => void change(() => board.compose())} disabled={busy}>
               {homework ? "新建作业" : "写笔记"}
             </Button>
@@ -212,7 +224,8 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
               dirty={dirty}
             />
           ) : note ? (
-            <JournalReader
+            <>
+            {!focused && <JournalReader
               key={feed.scope + note.id}
               item={item}
               board={board}
@@ -220,7 +233,11 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
               session={session}
               busy={busy}
               onEdit={() => void change(() => board.compose(true))}
-            />
+            />}
+            {homework && !admin && note.collection && (!teacher || note.collection.assigned) && <HomeworkReview key={feed.scope+note.id} board={board}
+              focus={setFocused} id={note.id} session={session} title={note.excerpt||"照片与视频"} receipt={id===note.id?params.receipt||"":""} dirty={dirty} hidden={hidden}/>}
+            {homework&&teacher&&note.collection&&!note.collection.assigned&&<Text className="journal-muted">本次作业由其他老师批阅。</Text>}
+            </>
           ) : (
             <View className="journal-card">
               {!feed.classes.length
@@ -231,7 +248,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
                     : "暂无已绑定的班级"
                 : feed.records.length
                   ? (homework ? "请选择一份班级作业" : "请选择一篇班级笔记")
-                  : "还没有班级" + item}
+                  : board.reviewList==="pending"?"目前没有待批作业":board.reviewList?"没有需要你批阅的作业":"还没有班级" + item}
               {board.role === "parent" && !feed.classes.length && (
                 <Button
                   onClick={() => void Taro.navigateTo({ url: "/pages/parent/binding/index" })}
@@ -241,7 +258,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
               )}
             </View>
           )}
-          <View className="journal-card">
+          {!focused && <View className="journal-card">
             <View className="journal-title">{teacher ? "发布记录" : "班级" + item}</View>
             {feed.classes.length > 1 && (
               <Picker
@@ -251,7 +268,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
                 disabled={busy}
                 onChange={(e) => {
                   const ref = feed.classes[Number(e.detail.value) - 1]?.ref ?? "";
-                  void change(() => void board.start("", ref));
+                  void change(() => void board.start("", ref,board.reviewList));
                 }}
               >
                 <View className="journal-field">
@@ -282,6 +299,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
                 </View>
                 <View className="journal-muted">{trailDayLabel(r.day)}</View>
                 <View className="journal-excerpt">{r.excerpt || "照片与视频"}</View>
+                {r.collection && !admin && <Text className="work-badge">{collectionLabel(r.collection,teacher)}</Text>}
                 {r.mediaCount > 0 && <View className="journal-muted">{r.mediaCount} 个附件</View>}
                 {r.reported && r.mine && <View className="journal-muted">待核查</View>}
               </View>
@@ -291,7 +309,7 @@ export function ClassPublications({ kind }: { kind: TrailKind }) {
                 更多记录
               </Button>
             )}
-          </View>
+          </View>}
         </>
       )}
     </View>

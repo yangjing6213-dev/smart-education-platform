@@ -13,7 +13,7 @@ export function publicationClient(
   const call = trailClient(post, kind);
   return async (action, body) => {
     if (
-      !actions.includes(action) ||
+      (action === "review" ? kind !== "homework" : !actions.includes(action)) ||
       "commentId" in body ||
       "inbox" in body ||
       (action === "detail" && "offset" in body && body.offset)

@@ -130,3 +130,11 @@ test("deployed leave and guardian display mappings are forwarded exactly once", 
     assert.equal(withGrowthTrailRoutes(merged, kind), merged);
   }
 });
+
+test("upgrade an existing publication map in place without duplicating protected paths",()=>{
+  const old=mini.replace("report|upload|discard|review)", "report|upload|discard)");
+  assert.notEqual(old,mini);
+  assert.equal(withGrowthTrailRoutes(old,"mini"),mini);
+  assert.equal(policy("POST","/growth-trail/review"),"session");
+  assert.equal(policy("GET","/growth-trail/review"),"");
+});

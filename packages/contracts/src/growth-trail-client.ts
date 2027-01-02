@@ -2,6 +2,7 @@ import { isTrailInbox } from "./growth-trail-inbox.ts";
 import { CAMPUS_FILE_PART_BYTES } from "./campus-files.ts";
 import {
   parseTrailCommand,
+  validHomeworkBoard,validHomeworkSummary,
   operationMessageKinds,
   trailDayLabel,
   trailId,
@@ -24,6 +25,7 @@ function summary(v: unknown): v is TrailSummary & Record<string, unknown> {
     trailRecord(v) &&
     trailId(v.id) &&
     ref(v.className) &&
+    (v.collection===undefined||validHomeworkSummary(v.collection)) &&
     ref(v.classRef) &&
     typeof v.day === "string" &&
     !!trailDayLabel(v.day) &&
@@ -63,6 +65,7 @@ export function validTrailResult<K extends TrailAction>(
   v: unknown,
 ): v is TrailResult<K> {
   if (!trailRecord(v)) return false;
+  if(action==="review")return validHomeworkBoard(v);
   if (action === "feed" && "messages" in v) {
     const keys = ["role", "scope", "classes", "records", "more", "messages"];
     if ("campusId" in v) {
@@ -107,7 +110,7 @@ export function trailClient(
   kind: TrailKind = "trail",
 ) {
   return async <K extends TrailAction>(action: K, body: TrailInput[K]): Promise<TrailResult<K>> => {
-    const payload = kind === "homework" && action !== "upload" && action !== "discard"
+    const payload = kind === "homework" && action !== "upload" && action !== "discard" && action !== "review"
       ? { ...body, kind }
       : body;
     if (!parseTrailCommand(action, payload))
@@ -115,6 +118,7 @@ export function trailClient(
     const data = await post("/growth-trail/" + action, payload);
     if (
       !validTrailResult(action, data) ||
+      (action==="review"&&"id" in body&&"id" in data&&(data.id!==body.id||!("scope" in data)||data.scope!==body.scope)) ||
       (action === "detail" && "id" in body && "id" in data && data.id !== body.id)
     )
       throw new Error("笔记暂时无法读取。");
@@ -133,6 +137,13 @@ export function trailError(e: unknown) {
     switch (e.code) {
       case "COMMENT_REMOVED":
         return "这条评论已删除，已更新当前笔记。";
+      case "WORK_CHANGED":return "作业已更新，请重新打开核对最新版本，原记录没有被覆盖。";
+      case "WORK_PAUSED":return "批阅老师的任课安排有变，现已暂停收取，请联系机构。";
+      case "WORK_REVISIONS":return "有待订正的作业时不能停止收取，停止收取后也无法要求订正。";
+      case "WORK_LOCKED":return "老师已开始批阅或停止收取，暂时不能替换。";
+      case "WORK_COLLECTED":return "已设置交回作业，请改用补充说明或停止收取。";
+      case "WORK_LIMIT":return "最多 9 张照片和 1 段 60 秒以内的视频，合计不超过 50 MB。";
+      case "WORK_VIDEO":return "请选用 60 秒以内可播放的 MP4 或 MOV 视频。";
       case "INVALID_MEDIA":
         return "文件内容与格式不符，请重新选择照片或视频。";
       case "MEDIA_UNAVAILABLE":
@@ -229,6 +240,7 @@ export class TrailBoard {
   state: BoardState = emptyBoard;
   private alive = true;
   private refreshId = 0;
+  reviewList: "assigned" | "pending" | undefined;
   readonly call: TrailCall;
   readonly role: TrailRole;
   private readonly changed: (s: BoardState) => void;
@@ -288,6 +300,7 @@ export class TrailBoard {
     const feed = await this.call("feed", {
       ...(this.scope ? { scope: this.scope } : {}),
       ...(filter ? { classRef: filter } : {}),
+      ...(this.reviewList ? { reviewList: this.reviewList } : {}),
       offset,
     });
     if (feed.role !== this.role || (this.scope && feed.scope !== this.scope))
@@ -319,6 +332,7 @@ export class TrailBoard {
       likeCount: note.likeCount,
       commentCount: note.commentCount,
       reported: note.reported,
+      ...(note.collection ? { collection: note.collection } : {}),
     };
     this.patch({
       mode: "read",
@@ -336,11 +350,12 @@ export class TrailBoard {
       result.recipientCount === undefined || !count(result.recipientCount)) throw new Error("接收家庭暂时无法核对");
     return result.recipientCount;
   }
-  start(id = "", filter = "") {
+  start(id = "", filter = "", reviewList?: "assigned" | "pending") {
     return this.run(async () => {
+      this.reviewList = reviewList;
       const feed = await this.list(filter);
       if (!this.alive) return;
-      const compose = this.role === "staff" && !!feed.classes.length && !id;
+      const compose = this.role === "staff" && !!feed.classes.length && !id && !reviewList;
       this.set({ ...emptyBoard, filter, feed, busy: true, mode: compose ? "new" : "read" });
       const ref = id || (!compose && feed.records[0]?.id);
       if (ref) this.present(await this.read(ref));

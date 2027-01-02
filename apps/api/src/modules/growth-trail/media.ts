@@ -8,6 +8,7 @@ import {
 } from "@student-care/contracts";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import { inspectCampusMedia, type PrivateCampusMedia } from "../campus-content/private-media.js";
+import {privateFile,writeHomeworkPart} from "./homework-media.js";
 import { fail, viewer, visible, type TrailContext, type Viewer } from "./access.js";
 
 type Tx = Prisma.TransactionClient;
@@ -131,6 +132,7 @@ export async function writePart(
   bytes: Buffer,
   crypto?: PrivateCampusMedia,
 ) {
+  if(v.role==="parent")return writeHomeworkPart(tx,v,id,index,bytes,mediaCrypto(crypto));
   if (v.role !== "staff") fail(403);
   const [file] = await tx.$queryRaw<
     FileRow[]
@@ -212,13 +214,13 @@ async function accessible(tx: Tx, v: Viewer, id: string) {
     AND m.id=${id}::uuid AND m.received=m.size_bytes AND
     ((m.note_id IS NULL AND m.author_id=${v.member}::uuid AND m.updated_at>now()-interval '24 hours')
       OR EXISTS(SELECT 1 FROM growth_trail_notes n WHERE ${visible(v, null)} AND n.id=m.note_id AND n.class_ref=m.class_ref))`;
+  if(!row)return privateFile(tx,v,id);
   if (
-    !row ||
     !v.classes.some((cl) => cl.ref === row.class_ref) ||
     (!row.note_id && v.role !== "staff")
   )
     fail(404);
-  return row;
+  return {...row,homework:false};
 }
 export async function readMedia(
   db: PrismaClient,
@@ -239,10 +241,11 @@ export async function readMedia(
       for (let i = Math.floor(start / PART); i <= Math.floor(end / PART); i++) {
         const part = await db.$transaction(
           async (tx) => {
-            await accessible(tx, await viewer(tx, c), id);
+            const current=await accessible(tx, await viewer(tx, c), id);
+            if(current.homework!==file.homework)fail(404);
             const [row] = await tx.$queryRaw<
               { checksum: string; encrypted: Uint8Array }[]
-            >`SELECT checksum,encrypted FROM growth_trail_parts
+            >`SELECT checksum,encrypted FROM ${file.homework?Prisma.sql`homework_parts`:Prisma.sql`growth_trail_parts`}
           WHERE tenant_id=${c.tenantId}::uuid AND campus_id=${c.campusId}::uuid AND file_id=${id}::uuid AND part_number=${BigInt(i)}`;
             if (!row) fail(404);
             return key.open(row.encrypted, { ...c, fileId: id, partNumber: i }, row.checksum);

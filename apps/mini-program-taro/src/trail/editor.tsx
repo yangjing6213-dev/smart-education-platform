@@ -30,6 +30,8 @@ import {
   type TrailSession,
   type Attachment,
 } from "./files";
+import { Deadline } from "./review";
+import { homeworkClock } from "../../../../packages/contracts/src/homework-review";
 import { JournalContent } from "./reader";
 
 const colors = [
@@ -77,6 +79,7 @@ function readEditor(editor: Taro.EditorContext) {
 
 export function JournalEditor({ board, item, filter, session, feed, note, busy, dirty }: Props) {
   const { classes, scope } = feed;
+  const [collect,setCollect]=useState(false),[deadline,setDeadline]=useState<string|null>(null);
   const [day, setDay] = useState(note?.day ?? trailToday()),
     [ref, setRef] = useState(note?.classRef ?? (filter || classes[0]?.ref || ""));
   const [initialized, setInitialized] = useState(false),
@@ -348,6 +351,7 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
       version: note?.version ?? 0,
       day,
       content: preview,
+      ...(collect && !note && item==="作业"?{collect:{deadline}}:{}),
       confirmed: true,
       ...(!note && typeof recipients === "number" ? { expectedRecipients: recipients } : {}),
       ...(consent ? { mediaAuthorized: true } : {}),
@@ -393,6 +397,15 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
             </View>
           </Picker>
         </View>
+        {item==="作业"&&!note&&<View className="work-form">
+          <CheckboxGroup onChange={e=>{setCollect(e.detail.value.includes("yes"));dirty.current=true;}}>
+            <Checkbox className="work-collect" value="yes" color="#28644b" disabled={locked} checked={collect}>需要交回</Checkbox>
+          </CheckboxGroup>
+          {collect ? <>
+            <Deadline value={deadline} disabled={locked} set={v=>{setDeadline(v);dirty.current=true;}}/>
+            <Text className="journal-muted">按孩子收取，超过截止时间仍可提交并标记迟交。发布后请用补充说明更正要求。</Text>
+          </> : <Text className="journal-muted">只发布作业内容，家长无需提交。</Text>}
+        </View>}
         <View className="journal-box">
           <View className="journal-toolbar">
             {["字号", "加粗", "字色", "底色", "分隔线", "表情", "撤销", "重做"].map((key) => (
@@ -586,6 +599,7 @@ export function JournalEditor({ board, item, filter, session, feed, note, busy, 
             {selected?.name} · {trailDayLabel(day)}
           </View>
           <View aria-live="polite" className={recipients === 0 || recipients === null ? "journal-problem" : "journal-muted"}>{audienceText}</View>
+          {collect&&<View>需要交回 · {deadline ? homeworkClock(deadline)+" 截止（北京时间）" : "不限提交时间"}</View>}
           <JournalContent content={preview} session={session} paths={local.current} />
           <View className="journal-muted">
             请核对班级和内容。{classVisibility}。

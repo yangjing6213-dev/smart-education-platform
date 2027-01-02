@@ -36,6 +36,8 @@ import { blockNode, clipboardBlocks, post, readBlocks, request } from "./trail-d
 import { Sheet, TrailContent } from "./trail-content";
 import { TrailCamera } from "./trail-camera";
 import s from "./trail.module.css";
+import h from "./homework.module.css";
+import { beijingDue } from "../../../../../../packages/contracts/src/homework-review";
 
 type Props = {
   board: TrailBoard;
@@ -62,6 +64,8 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
     known = useRef(new Set<string>());
   const uploadLock = useRef(false),
     target = useRef(note?.id ?? "");
+  const [collect, setCollect] = useState(false);
+  const [cutoff, setCutoff] = useState("");
   const [day, setDay] = useState(note?.day ?? trailToday()),
     [classRef, setClassRef] = useState(note?.classRef ?? (filter || classes[0]?.ref || ""));
   const [format, setFormat] = useState({ size: 18, foreColor: "#174737", hiliteColor: "#ffefa8" });
@@ -278,6 +282,7 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
       id: target.current,
       version: note?.version ?? 0,
       content: preview,
+      ...(collect && !note && item === "作业" ? {collect: { deadline: cutoff ? beijingDue(cutoff.slice(0,10), cutoff.slice(11,16)) : null }} : {}),
       confirmed: true,
       ...(!note && typeof recipients === "number" ? { expectedRecipients: recipients } : {}),
       ...(consent ? { mediaAuthorized: true } : {}),
@@ -500,6 +505,15 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
           </button>
         </div>
       </div>
+      {item === "作业" && !note && <div className={h.collect}>
+        <label><input type="checkbox" checked={collect} disabled={locked}
+          onChange={e=>{setCollect(e.target.checked);dirty.current=true;}}/>需要交回</label>
+        {collect ? <>
+          <label>截止时间（选填，北京时间）<input type="datetime-local" value={cutoff} disabled={locked}
+            onChange={e=>{setCutoff(e.target.value);dirty.current=true;}}/></label>
+          <small>按孩子收取，超过截止时间仍可提交并标记迟交。发布后请用补充说明更正要求。</small>
+        </> : <small>只发布作业内容，家长无需提交照片或视频。</small>}
+      </div>}
       {hint && (
         <p role="alert" className={s.warn}>
           {hint}
@@ -577,6 +591,7 @@ export function TrailEditor({ board, item, feed, note, dirty, busy, filter }: Pr
             {selected?.name} · {trailDayLabel(day)}
           </p>
           <p className={recipients === 0 || recipients === null ? s.warn : undefined} role="status">{audienceText}</p>
+          {collect&&<p>需要交回 · {cutoff ? cutoff.replace("T"," ")+" 截止（北京时间）" : "不限提交时间"}</p>}
           <TrailContent blocks={preview} />
           <p>
             请核对班级和内容。{classVisibility}。

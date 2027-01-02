@@ -1,4 +1,7 @@
 import test from "node:test";
+import {unitPoint,moveLabel,eraseMark,inkStroke,paintMarks,markAt} from "../src/homework-marks.ts";
+import {ReviewDesk} from "../src/homework-review.ts";
+import {blankFeedback,type HomeworkBoard} from "../src/growth-trail.ts";
 import assert from "node:assert/strict";
 import { resolveWebsiteIdentity } from "../src/website-role.ts";
 
@@ -386,4 +389,143 @@ test("operation targets belong only to a valid homework record in this feed", as
   assert.ok(parseTrailCommand("feed", { scope, classRef: "模拟班", checkRecipients: true }));
   assert.equal(parseTrailCommand("feed", { ...req, scope, checkRecipients: true }), null);
   assert.equal(parseTrailCommand("feed", { checkRecipients: true, classRef: "模拟班" }), null);
+});
+
+test("collect only new homework, accept a real Beijing deadline and reject spoofed recipients", () => {
+  const item = {...post, kind:"homework", collect:{deadline:"2028-02-29T00:01:00+08:00"}};
+  assert.ok(parseTrailCommand("publish",item));
+  assert.ok(parseTrailCommand("publish",{...item,collect:{deadline:null}}));
+  for (const bad of [
+    {...item,kind:undefined}, {...item,version:1}, {...item,collect:{deadline:"2027-02-29T15:59:00+08:00"}},
+    {...item,collect:{deadline:"2027-03-05T15:59:00Z"}}, {...item,collect:{deadline:null,studentId:id}},
+  ]) assert.equal(parseTrailCommand("publish",bad),null);
+});
+
+test("submission must identify a frozen slot and current version, has no external path or actor overrides", () => {
+  const send = {scope,id,op:"submit",slot:id,version:0,request:id,files:[id],message:"模拟数据",confirmed:true,authorized:true};
+  assert.ok(parseTrailCommand("review",send));
+  for(const diff of [{slot:"x"},{version:-1},{actorId:id},{files:[id,id]},{files:[]},{files:["https://example.invalid/a"]},{authorized:false},{confirmed:false},{request:""}])
+    assert.equal(parseTrailCommand("review",{...send,...diff}),null);
+  const file = {scope,id,slot:id,version:1,op:"file",size:52428800,mime:"video/mp4"};
+  assert.ok(parseTrailCommand("review",file));
+  for(const diff of [{size:52428801},{mime:"application/pdf"},{owner:id},{size:0}])
+    assert.equal(parseTrailCommand("review",{...file,...diff}),null);
+});
+
+test("grading requires real feedback, bounded per-file ink, and a reason for corrections", () => {
+  const ink={file:id,kind:"ink",color:"#e33b3b",width:4,points:[[0,1000],[501,28]]};
+  const grade={scope,id,slot:id,op:"grade",version:2,request:id,confirmed:true};
+  const mark={outcome:"done",comment:"",marks:[ink],deadline:null};
+  const accept = (patch:object) => parseTrailCommand("review",{...grade,review:{...mark,...patch}});
+  assert.ok(accept({}));
+  assert.ok(accept({marks:[{kind:"time",file:id,second:12,text:"听听这里"}]}));
+  assert.ok(accept({marks:[{kind:"text",file:id,x:503,y:450,text:"再想想",color:"#e33b3b",width:4}]}));
+  assert.ok(accept({outcome:"revise",comment:"请补一张清晰的作业照"}));
+  for (const patch of [{marks:[]},{outcome:"revise",comment:" "},{marks:[{...ink,points:[[1,2],[1,1001]]}]},
+    {marks:[{...ink,color:"url(x)"}]},{marks:[{...ink,points:[[1,2]]}]},{marks:[{kind:"time",file:id,second:61,text:"再看"}]},
+    {marks:[{...ink,uid:id}]},{deadline:"2028-02-29T00:01:00+08:00"}]) assert.equal(accept(patch),null);
+});
+
+test("photo edits retain original coordinates across sizes, erase one stroke and keep the other page",async()=>{
+  assert.deepEqual(unitPoint(60,90,240,120),[250,750]);
+  assert.deepEqual(unitPoint(120,180,480,240),[250,750]);
+  assert.deepEqual(unitPoint(-10,700,480,240),[0,1000]);
+  const stroke=inkStroke(id,{color:"#e33b3b",width:4},[[10,10],[100,100],[500,500]]);
+  assert.deepEqual(stroke.points.at(-1),[500,500]);
+  const other={...stroke,file:"10bc72b1-e1ae-41ed-aea1-582cf2c467c0"};
+  assert.deepEqual(eraseMark([stroke,other],id,[250,250]),[other]);
+  const label=moveLabel({...stroke,kind:"text",x:0,y:0,text:"模拟批注"},[200,300]);
+  assert.deepEqual([label.x,label.y,label.text],[200,300,"模拟批注"]);
+});
+test("teacher autosave serializes newer edits; stale tabs cannot publish or resurrect a closed desk",async()=>{
+  const data:HomeworkBoard={
+    id,scope,role:"staff",closed:false,version:1,deadline:null,notices:[],reviewers:[],
+    rows:[{slot:id,name:"模拟学生",turn:1,state:"grading",late:false,event:null,version:2,read:false}],
+    work:{slot:id,history:[],more:false,draft:null,due:null,uploads:[]}};
+  const writes:string[]=[];
+  let release=()=>{},stale=false;
+  const desk=new ReviewDesk({id,scope,role:"staff"},async q=>{
+    if(q.op==="save"){
+      if(stale)throw {statusCode:409,code:"WORK_CHANGED"};
+      writes.push(q.review.comment);
+      assert.equal(q.version,data.rows[0]!.version);
+      if(writes.length===1)await new Promise<void>(ok=>{release=ok;});
+      data.rows[0]!.version++;
+      data.work!.draft=q.review;
+    }
+    assert.ok(q.op==="save"||q.op==="board","no stale publish");
+    return structuredClone(data);
+  },()=>{});
+  await desk.open(id);
+  desk.edit({...blankFeedback(),comment:"先保存"});
+  const first=desk.flush();
+  await Promise.resolve();
+  desk.edit({...blankFeedback(),comment:"最新批注"});
+  release();
+  assert.equal(await first,true);
+  assert.deepEqual(writes,["先保存","最新批注"]);
+  assert.equal(desk.feedback.comment,"最新批注");
+  stale=true;
+  desk.edit({...blankFeedback(),comment:"另一设备有修改"});
+  assert.equal(await desk.flush(),false);
+  assert.equal(await desk.publish(id),false);
+  desk.close();
+  assert.equal(desk.data,undefined);
+});
+
+test("a replaced notification never opens a different published reply",async()=>{
+  const event="1".repeat(32);
+  const desk=new ReviewDesk({id,scope,role:"parent"},async q=>({
+    id,scope,role:"parent",closed:false,version:1,deadline:null,notices:[],reviewers:[],
+    rows:[{slot:id,name:"模拟学生",turn:1,state:"done",late:false,event:"slot" in q? "2".repeat(32):event,version:2,read:false}],
+    ...("slot" in q?{work:{slot:id,history:[],more:false,draft:null,due:null,uploads:[]}}:{})
+  }),()=>{});
+  await desk.open(undefined,event);
+  assert.equal(desk.data?.work,undefined);
+  assert.match(desk.error,/撤回|更新/);
+  assert.equal(await desk.open(id),true);
+  assert.equal(desk.row?.slot,id);
+  desk.close();
+});
+test("a newer editor keeps unsaved input isolated until explicit refresh or access loss",async()=>{
+  let denied=false,version=3;
+  const desk=new ReviewDesk({id,scope,role:"staff"},async ()=>{
+    if(denied)throw {statusCode:403};
+    return {id,scope,role:"staff",closed:false,version:1,deadline:null,notices:[],reviewers:[],
+      rows:[{slot:id,name:"模拟学生",turn:1,state:"grading",late:false,event:null,version,read:false}],
+      work:{slot:id,history:[],more:false,draft:null,due:null,uploads:[]}};
+  },()=>{});
+  await desk.open(id);
+  desk.edit({...blankFeedback(),comment:"模拟数据本地编辑中"});
+  version++;
+  await desk.recheck();
+  assert.equal(desk.stale,true);
+  assert.equal(desk.dirty,true);
+  assert.equal(desk.feedback.comment,"模拟数据本地编辑中");
+  assert.equal(await desk.open(id),false);
+  denied=true;
+  await desk.recheck();
+  assert.equal(desk.data,undefined);
+  assert.equal(desk.feedback.comment,"");
+  desk.close();
+});
+
+test("labels placed at the lower right are selectable at the visible text, including wrapped lines",()=>{
+  const labels= ["模拟长批注".repeat(6),"注意这里"].map(text=>({file:id,kind:"text" as const,text,color:"#e33b3b" as const,width:4 as const,x:999,y:999}));
+  for(const label of labels){
+    const lines:Array<[string,number,number]>=[];
+    const pen = {
+      beginPath(){},moveTo(){},lineTo(){},stroke(){},clearRect(){},strokeText(){},
+      fillText(s:string,x:number,y:number){lines.push([s,x,y]);},
+      measureText:(s:string)=>({width:s.length*24}),lineWidth:0,lineCap:"",lineJoin:"",
+      strokeStyle:"",fillStyle:"",font:"",textBaseline:""
+    };
+    const boxes=paintMarks(pen,400,720,id,[label]);
+    for(const [,x,y] of lines){
+      const hit=unitPoint(x+5,y+6,400,720);
+      assert.equal(markAt([label],id,hit,true,boxes),0);
+      assert.deepEqual(eraseMark([label],id,hit,boxes),[]);
+    }
+    assert.equal(markAt([label],id,[20,20],true,boxes),-1);
+  }
 });

@@ -71,6 +71,7 @@ async function page(file, exportName, props, fixture) {
       },
       require: (name) => {
         if (name === "react") return hooks;
+        if (name === "./review") return { Deadline: "Deadline" };
         if (name === "./reader") return { JournalContent: "JournalContent" };
         if (name === "./blocks") return blocks;
         if (name === "./files") return fixture.files;
@@ -556,7 +557,7 @@ test("pasted images use the final native editor order, text and removals in prev
   const preview = plain(view.find("JournalContent").props.content);
   assert.deepEqual(preview.map((part) => part.id ?? part.text), [uuid(802), intro.insert, "上传时补充"]);
   assert.equal(submitted, undefined);
-  view.find("CheckboxGroup").props.onChange({ detail: { value: ["granted"] } });
+  view.find("CheckboxGroup", n => n.props.children?.props.value === "granted").props.onChange({ detail: { value: ["granted"] } });
   await view.flush();
   await view.click("确认发布");
   assert.deepEqual(submitted.content, preview);

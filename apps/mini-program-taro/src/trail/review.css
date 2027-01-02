@@ -1,0 +1,209 @@
+.work-desk,
+.work-section,
+.work-form,
+.work-feedback,
+.work-file {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 18rpx;
+  box-sizing: border-box;
+  word-break: break-word;
+}
+.work-desk {
+  gap: 24rpx;
+}
+.work-head,
+.work-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  min-width: 0;
+}
+.work-grid,
+.work-tabs,
+.work-tools,
+.work-pens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12rpx;
+  min-width: 0;
+}
+.work-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.work-tools {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.work-pens {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8rpx;
+}
+.journal .work-desk button[size="mini"],
+.journal .work-form button[size="mini"],
+.journal .work-tabs button[size="mini"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #204d3c;
+  border: 2rpx solid #ceddc8;
+  background: #fff;
+  border-radius: 18rpx;
+  min-height: max(44px, 86rpx);
+  font-size: 27rpx;
+  line-height: 1.4;
+  padding: 12rpx 14rpx;
+  margin: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: normal;
+}
+.journal .work-tools button[size="mini"],
+.journal .work-pens button[size="mini"],
+.journal .work-zoom button[size="mini"],
+.journal .work-grid button[size="mini"],
+.journal .work-tabs button[size="mini"] {
+  width: 100%;
+  padding-left: 6rpx;
+  padding-right: 6rpx;
+}
+.journal .work-zoom button[size="mini"] {
+  width: auto;
+  padding: 8rpx 18rpx;
+}
+.journal .work-desk button.work-on[size="mini"],
+.journal .work-tabs button.work-on[size="mini"] {
+  background: #e9f5da;
+  border-color: #529055;
+  color: #184934;
+  font-weight: 700;
+}
+.journal .work-desk button.work-primary,
+.journal .work-grid button.work-primary[size="mini"] {
+  background: #a7d044;
+  color: #163d30;
+  border: 0;
+  padding: 20rpx 12rpx;
+  font-size: 30rpx;
+  line-height: 1.4;
+  font-weight: 700;
+  margin: 0;
+  width: 100%;
+}
+.journal .work-desk button[disabled],
+.journal .work-tabs button[disabled] {
+  opacity: 0.58;
+}
+.work-desk .work-student[size="mini"] {
+  flex-direction: column;
+  gap: 3rpx;
+  min-height: 110rpx;
+}
+.work-caption {
+  color: #456756;
+  font-size: 24rpx;
+  font-weight: 400;
+}
+.work-detail {
+  border-top: 2rpx solid #dce6d4;
+  padding-top: 24rpx;
+}
+.journal .work-desk .work-input,
+.work-form .work-input {
+  display: block;
+  border-radius: 16rpx;
+  border: 2rpx solid #c8dac5;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  padding: 16rpx 18rpx;
+  height: 98rpx;
+  line-height: 1.5;
+  font-size: 28rpx;
+}
+.journal .work-desk textarea.work-input {
+  height: 156rpx;
+}
+.journal .work-desk textarea.work-comment {
+  height: 208rpx;
+}
+.work-form,
+.work-file,
+.work-feedback {
+  padding: 20rpx;
+  border-radius: 18rpx;
+  background: #f3f8ed;
+}
+.work-file {
+  border: 2rpx solid #dbe6d3;
+  background: #fbfcf7;
+}
+.work-feedback {
+  border-left: 8rpx solid #8ab941;
+}
+.work-feedback-text {
+  white-space: pre-wrap;
+}
+.work-color {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+}
+.work-photo {
+  display: block;
+  width: 100%;
+}
+.work-layer {
+  position: relative;
+  display: block;
+  min-width: 100%;
+}
+.work-layer .work-canvas {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.work-scroll {
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  background: #f6f6ee;
+  border-radius: 12rpx;
+}
+.work-video {
+  width: 100%;
+  height: 380rpx;
+  background: #1b251e;
+  border-radius: 16rpx;
+}
+.work-badge {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #266644;
+}
+.work-roster {
+  width: 100%;
+}
+.work-notice {
+  padding: 12rpx 18rpx;
+  border-radius: 12rpx;
+  background: #edf8e2;
+}
+.work-form .journal-field,
+.work-desk .journal-field {
+  min-width: 0;
+  font-size: 27rpx;
+  box-sizing: border-box;
+}
+.work-desk checkbox,
+.work-form checkbox {
+  line-height: 1.6;
+  font-size: 28rpx;
+}

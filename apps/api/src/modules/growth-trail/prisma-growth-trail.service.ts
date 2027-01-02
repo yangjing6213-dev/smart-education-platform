@@ -15,6 +15,8 @@ import {
 import type { PrivateCampusMedia } from "../campus-content/private-media.js";
 import { attachMedia, discardMedia, readMedia, startMedia, writePart } from "./media.js";
 
+import {addSummaries,freezeCollection,reviewFilter,protectCollection} from "./homework-access.js";
+import {reviewWork} from "./homework-review.js";
 import { readOperationInbox } from "./operation-inbox.js";
 import { readTrailInbox } from "./inbox.js";
 import { fail, viewer, visible, type Viewer, type TrailContext } from "./access.js";
@@ -64,8 +66,9 @@ async function feed(tx: Tx, v: Viewer, input: TrailInput["feed"]): Promise<Trail
     return { role: v.role, scope: v.scope, classes: [], records: [], more: false, recipientCount: row!.total };
   }
   const rows = await tx.$queryRaw<TrailSummary[]>`SELECT ${fields(v)} ${fromNotes}
-    WHERE ${visible(v, input.kind)} ${input.classRef ? Prisma.sql`AND n.class_ref=${input.classRef}` : Prisma.empty}
+    WHERE ${visible(v, input.kind)} ${reviewFilter(v,input.reviewList)} ${input.classRef ? Prisma.sql`AND n.class_ref=${input.classRef}` : Prisma.empty}
     ORDER BY n.day DESC,n.published_at DESC,n.id LIMIT 21 OFFSET ${input.offset ?? 0}`;
+  if(input.kind==="homework")await addSummaries(tx,v,rows);
   return {
     role: v.role,
     scope: v.scope,
@@ -80,7 +83,10 @@ async function detail(tx: Tx, v: Viewer, input: TrailInput["detail"]): Promise<T
   >`SELECT ${fields(v)},n.content ${fromNotes}
     WHERE ${visible(v, input.kind)} AND n.id=${input.id}::uuid`;
   if (!note) fail(404);
-  if (input.kind === "homework") return { ...note, comments: [], moreComments: false };
+  if (input.kind === "homework") {
+    await addSummaries(tx,v,[note]);
+    return { ...note, comments: [], moreComments: false };
+  }
   // Numeric labels are local to one discussion. Do not project family names, profiles or user IDs.
   const comments = await tx.$queryRaw<TrailComment[]>`
     WITH thread AS (
@@ -137,9 +143,11 @@ async function publish(tx: Tx, v: Viewer, p: TrailInput["publish"]) {
       FROM added JOIN eligible ON eligible.id=added.relationship_id`;
     if (!audience || (p.expectedRecipients === undefined ? audience.total === 0 : p.expectedRecipients !== audience.total))
       fail(409, "AUDIENCE_CHANGED");
+    await freezeCollection(tx,v,p);
   } else {
     const n = await currentNote(tx, v, p.id, p.kind);
     if (!n.mine) fail(403);
+    if(p.kind==="homework")await protectCollection(tx,v,p.id);
     if (n.version !== p.version || n.ref !== p.classRef) fail(409);
     await tx.$executeRaw`UPDATE growth_trail_notes SET content=${JSON.stringify(p.content)}::jsonb,day=${p.day}::date,
       excerpt=${excerpt},media_count=${media.length},updated_at=clock_timestamp(),version=version+1
@@ -160,6 +168,7 @@ async function interact(tx: Tx, v: Viewer, command: Social) {
   if (command.action === "remove") {
     if (v.role !== "staff" || !note.mine) fail(403);
     if (note.version !== command.body.version) fail(409);
+    if(command.body.kind==="homework")await protectCollection(tx,v,id);
     await log(tx, v, id, "remove");
     await tx.$executeRaw`DELETE FROM growth_trail_notes WHERE tenant_id=${v.tenantId}::uuid AND campus_id=${v.campusId}::uuid AND id=${id}::uuid`;
     return { id };
@@ -233,6 +242,8 @@ export class PrismaGrowthTrail {
         if (command.body.scope !== undefined && v.scope !== command.body.scope)
           fail(409, "SCOPE_CHANGED");
         switch (command.action) {
+          case "review":
+            return reviewWork(tx,v,command.body,this.crypto);
           case "feed":
             return feed(tx, v, command.body);
           case "detail":
@@ -249,7 +260,7 @@ export class PrismaGrowthTrail {
       },
       {
         isolationLevel:
-          command.action === "feed" || command.action === "detail"
+          command.action === "feed" || command.action === "detail" || (command.action==="review" && command.body.op==="board") || (command.action==="publish" && !!command.body.collect)
             ? "RepeatableRead"
             : "ReadCommitted",
       },
@@ -258,6 +269,7 @@ export class PrismaGrowthTrail {
   async part(c: TrailContext, id: string, index: number, bytes: Buffer) {
     return this.prisma.$transaction(async (tx) =>
       writePart(tx, await viewer(tx, c), id, index, bytes, this.crypto),
+      {timeout:30000},
     );
   }
   async read(c: TrailContext, id: string, range?: string) {

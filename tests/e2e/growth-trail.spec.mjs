@@ -212,7 +212,8 @@ test(
           adminTsconfig: "next.tsconfig.json",
         })
       : await launchSite(false);
-    const adminOrigin = builds ? origin : await launchSite(true);
+    const onlyHomework = process.env.HOMEWORK_E2E === "1";
+    const adminOrigin = builds || onlyHomework ? origin : await launchSite(true);
     const browser = await chromium.launch({
       headless: true,
       executablePath:
@@ -295,6 +296,13 @@ test(
       }
     };
     await login(staff, "teacher");
+    if (onlyHomework) {
+      const { exerciseReview } = await import("./homework-review.spec.mjs");
+      await login(parent, "parent");
+      await exerciseReview({ staff, parent, origin, button, text, frame });
+      assert.deepEqual(issues, []);
+      return;
+    }
     await staff.goto(origin + "/web/staff/workbench");
     await staff.locator('a[href="/web/staff/growth-trail"]').first().click();
     const editor = staff.getByRole("textbox", { name: "笔记内容" });

@@ -139,6 +139,11 @@ function mockSession(getAuthenticated) {
   const snapshot = { status: "READY", roles: ["STAFF"] };
   return {
     snapshot, restore: async () => snapshot, getAuthenticated,
+    async postAuthenticated(path, body) {
+      assert.equal(path, "/growth-trail/feed");
+      assert.deepEqual(JSON.parse(JSON.stringify(body)), {kind:"homework",reviewList:"pending",offset:0});
+      return { role:"staff", records:[], more:false };
+    },
     organization: { selected: { id: mockId(3) } }, brand: { name: "模拟机构" },
   };
 }
@@ -154,7 +159,9 @@ test("默认老师和拆分权限均无通知入口，双授权老师仅起草�
     if (path === "/staff/notices") return list;
     throw Error("不访问其他资源");
   });
+  const readPending = session.postAuthenticated;
   session.postAuthenticated = async (path, body) => {
+    if(path==="/growth-trail/feed")return readPending(path,body);
     posts.push([path,body]);
     list = [{
       id: mockId(52), classRef:"模拟班", target:"CLASS", templateCode:"CLASS_ACTIVITY", synthetic:true,

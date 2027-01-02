@@ -205,7 +205,7 @@ export function OperationInbox({ role, compact = false }: { role: Role; compact?
                 if (visible.current && current(batch?.owner))
                   void Taro.navigateTo({
                       url: destinations[role][row.kind]! +
-                        (row.kind === "homework" && row.target ? "?id=" + row.target : ""),
+                        (row.kind === "homework" && row.target ? "?id=" + row.target + (row.title.startsWith("作业批阅") ? "&receipt="+encodeURIComponent(row.id):"") : ""),
                     });
               }}
             >

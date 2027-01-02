@@ -147,7 +147,7 @@ export function JournalReader({
         {note.version > 1 ? " · 已编辑" : ""}
       </View>
       <JournalContent content={note.content} session={session} />
-      {author && (
+      {author && !note.collection && (
         <View className="journal-row">
           <Button size="mini" disabled={busy} onClick={onEdit}>
             编辑{item}
